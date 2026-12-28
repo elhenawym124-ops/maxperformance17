@@ -32,6 +32,7 @@ const ROLE_CATEGORY = {
   MARKETING: 'marketing',
   MEDIA_BUYER: 'marketing',
   COMPETITOR: 'marketing',
+  STORE_DESIGNER: 'marketing',
 
   AOV_SPECIALIST: 'growth',
   AOV_ANALYST: 'growth',

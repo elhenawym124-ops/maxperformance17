@@ -1040,3 +1040,22 @@ roles:
     - manage_todo
     - handoff_to_agent
     - export_report_visual
+
+  STORE_DESIGNER:
+    - store_design_read
+    - store_theme_search
+    - store_section_catalog
+    - store_design_draft_save
+    - store_design_draft_discard
+    - store_design_publish
+    - store_design_restore
+    - product_search
+    - category_list
+    - product_top_selling
+    - company_snapshot
+    - conversion_tools_read
+    - competitor_read_store
+    - session_search
+    - knowledge_search
+    - handoff_to_agent
+    - record_learned_rule

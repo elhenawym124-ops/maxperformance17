@@ -106,6 +106,7 @@ const AGENT_ROLE_LABELS: Record<string, string> = {
   HR_ASSISTANT: "شؤون موظفين",
   AGENCY_MANAGER: "مدير وكالة",
   CONTENT_ANALYST: "تحليل محتوى",
+  STORE_DESIGNER: "تصميم متاجر",
   GROWTH_DIRECTOR: "مدير نمو",
   CUSTOM: "مخصص",
 };

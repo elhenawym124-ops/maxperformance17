@@ -490,6 +490,8 @@ const APPROVAL_ACTION_LABELS = {
   unlock_advanced_tools: 'فتح أدوات متقدمة',
   report_platform_request: 'رفع طلب أو مشكلة لفريق منصة MaxP',
   growth_automation_manage: 'أتمتة واتساب وقوالب ميتا',
+  store_design_publish: 'نشر التصميم على المتجر',
+  store_design_restore: 'الرجوع لتصميم سابق',
   facebook_ad_create_full_draft: 'تجهيز مسودات إعلان',
   facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
   facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
@@ -509,6 +511,9 @@ function normalizeOwnerPhone(raw) {
 function summarizeApprovalArgs(actionType, args = {}) {
   if (actionType === 'conversion_tool_toggle') {
     return `${args.enable ? 'تفعيل' : 'إيقاف'} «${args.tool_key || args.toolKey || ''}»`;
+  }
+  if (actionType === 'store_design_publish' || actionType === 'store_design_restore') {
+    return String(args.summary || '').trim().slice(0, 300);
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
   if (actionType === 'competitor_save') {

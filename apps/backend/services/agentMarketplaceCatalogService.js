@@ -312,6 +312,18 @@ const BUILTIN_AGENT_META = {
     position: 'محللة نتائج المحتوى والنشر عبر المنصات',
     summary: 'تحليل أداء المنشورات والمشاهدات والتفاعل وأوقات النشر وأتمتة التعليقات عبر فيسبوك وإنستجرام وتيك توك ويوتيوب.',
   },
+  'store-designer-agent': {
+    category: 'marketing',
+    kind: 'solo',
+    tier: 'free',
+    priceMonthly: 0,
+    channels: ['dashboard'],
+    department: 'marketing',
+    sortOrder: 113,
+    visible: true,
+    position: 'مصممة واجهة المتجر وتجربة الشراء',
+    summary: 'قراءة المتجر واقتراح اتجاه تصميم واحد، حفظه كمسودة لمعاينته من المحرر، ونشره بعد موافقة التاجر مع إمكانية التراجع.',
+  },
   'browser-copilot-agent': {
     category: 'executive',
     kind: 'solo',

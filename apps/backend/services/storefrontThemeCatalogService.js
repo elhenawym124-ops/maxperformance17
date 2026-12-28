@@ -2243,7 +2243,7 @@ class StorefrontThemeCatalogService {
 
   async saveThemeDraftForCompany(
     themeId,
-    { companyId = '', releaseId = '', presetId = '', customTokens = null } = {},
+    { companyId = '', releaseId = '', presetId = '', customTokens = null, source = '', baseHash = '' } = {},
   ) {
     const normalizedThemeId = normalizeText(themeId);
     if (!normalizedThemeId) {
@@ -2314,6 +2314,8 @@ class StorefrontThemeCatalogService {
           : {},
       startedAt: existingDraft?.startedAt || now,
       updatedAt: now,
+      ...(normalizeText(source) ? { source: normalizeText(source) } : {}),
+      ...(normalizeText(baseHash) ? { baseHash: normalizeText(baseHash) } : {}),
     };
 
     await executeWithRetry(async () =>
@@ -2410,5 +2412,6 @@ module.exports = {
   DEFAULT_STOREFRONT_THEME_ID,
   DEFAULT_THEME_CURRENCY,
   resolveThemePresetsDirectory,
+  normalizeThemeDesignTokens,
   storefrontThemeCatalogService: new StorefrontThemeCatalogService(),
 };

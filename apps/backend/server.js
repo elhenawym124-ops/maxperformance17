@@ -303,6 +303,7 @@ const commentRoutes = require("./routes/commentRoutes");
 const companyDashboardRoutes = require("./routes/companyDashboardRoutes");
 const companyRoutes = require("./routes/companyRoutes");
 const storefrontSettingsRoutes = require("./routes/storefrontSettingsRoutes");
+const storefrontDesignRoutes = require("./routes/storefrontDesignRoutes");
 const storefrontThemeCatalogRoutes = require("./routes/storefrontThemeCatalogRoutes");
 const companyConnectionRoutes = require("./routes/companyConnectionRoutes");
 const conversationRoutes = require("./routes/conversationRoutes");
@@ -1102,6 +1103,7 @@ app.use("/api/v1/marketing-plans", marketingPlanRoutes);
 app.use("/api/v1/analytics/order-movement", require("./routes/orderMovementRoutes"));
 app.use("/api/v1/storefront-settings", storefrontSettingsRoutes);
 app.use("/api/v1/storefront/settings", storefrontSettingsRoutes); // Convenient alias
+app.use("/api/v1/storefront-design", storefrontDesignRoutes);
 app.get("/api/v1/storefront/public-settings", (req, res, next) => require("./controller/storefrontSettingsController").getPublicSettings(req, res, next));
 app.use("/api/v1/checkout-form-settings", checkoutFormSettingsRoutes);
 app.use("/api/v1/post-purchase-offer", postPurchaseOfferRoutes);

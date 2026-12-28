@@ -26,7 +26,7 @@ DEPARTMENT_ROLE_MAP: dict[str, list[str]] = {
     "sales": ["SALES", "SAS_SALES"],
     "support": ["SUPPORT"],
     "inventory": ["INVENTORY", "PRICING"],
-    "marketing": ["MARKETING", "MEDIA_BUYER", "CONTENT_ANALYST"],
+    "marketing": ["MARKETING", "MEDIA_BUYER", "CONTENT_ANALYST", "STORE_DESIGNER"],
     "operations": ["SHIPPING"],
     "hr": ["HR_ASSISTANT"],
 }
@@ -48,6 +48,7 @@ ROLE_DEFAULT_TEMPLATES: dict[str, tuple[str, str]] = {
     "INVENTORY": ("inventory-pricing-agent", "خبير المخزون والتسعير"),
     "COMPETITOR": ("competitor-analysis", "محلل المنافسين والأسعار"),
     "CONTENT_ANALYST": ("content-analytics-agent", "ليلى — محللة نتائج المحتوى والنشر"),
+    "STORE_DESIGNER": ("store-designer-agent", "تالا — مصممة المتاجر"),
     "SUPPORT": ("support-agent", "خدمة العملاء والدعم الفني"),
     "PRODUCT_CREATOR": ("product-creator-agent", "أكرم — اختصاصي إدارة وإدراج المنتجات"),
     "HR_ASSISTANT": ("hr-assistant-agent", "مستشارة شؤون الموظفين"),
@@ -65,6 +66,8 @@ ROLE_ALIASES: dict[str, str] = {
     "عباس": "MEDIA_BUYER",
     "ليلى": "CONTENT_ANALYST",
     "تحليل المحتوى": "CONTENT_ANALYST",
+    "تالا": "STORE_DESIGNER",
+    "تصميم المتجر": "STORE_DESIGNER",
 }
 
 

@@ -101,6 +101,15 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   affiliate_settings_read: "إعدادات التسويق بالعمولة",
   affiliates_list: "المسوقون بالعمولة",
 
+  // Store design
+  store_design_read: "شكل المتجر الحالي",
+  store_theme_search: "البحث في القوالب",
+  store_section_catalog: "أقسام المتجر المتاحة",
+  store_design_draft_save: "حفظ مسودة التصميم",
+  store_design_draft_discard: "إلغاء مسودة التصميم",
+  store_design_publish: "نشر التصميم على المتجر",
+  store_design_restore: "الرجوع لتصميم سابق",
+
   // Content & ads
   content_analytics_overview: "ملخص نتائج المحتوى",
   content_automation_performance: "أداء الرد على التعليقات",

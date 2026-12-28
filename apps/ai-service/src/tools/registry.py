@@ -200,6 +200,10 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "content_post_detail",
     "content_automation_performance",
     "content_publishing_readiness",
+    # Storefront design (store-designer agent)
+    "store_design_read",
+    "store_theme_search",
+    "store_section_catalog",
     # Carrier ticket threads & customer answering (shipping-agent T26)
     "shipping_thread_list",
     "shipping_thread_get",
@@ -379,6 +383,9 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_broadcast_24h_manage",
     "loyalty_retention_manage",
     "growth_automation_manage",
+    # Storefront design publish/restore — live store changes always need merchant approval.
+    "store_design_publish",
+    "store_design_restore",
 }
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
@@ -434,6 +441,10 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # Generates/fetches a Kashier checkout link + wallet transfer details for an
     # existing unpaid order (merchant-only via MERCHANT_OPS_ONLY_TOOLS).
     "order_payment_link",
+    # Storefront design draft only: visitors never see the draft, and it stays
+    # reversible/merchant-owned in Company.settings.themeDraft until publish.
+    "store_design_draft_save",
+    "store_design_draft_discard",
 }
 
 
@@ -605,6 +616,13 @@ content_top_posts_tool = _registry.resolve("content_top_posts")
 content_post_detail_tool = _registry.resolve("content_post_detail")
 content_automation_performance_tool = _registry.resolve("content_automation_performance")
 content_publishing_readiness_tool = _registry.resolve("content_publishing_readiness")
+store_design_read_tool = _registry.resolve("store_design_read")
+store_theme_search_tool = _registry.resolve("store_theme_search")
+store_section_catalog_tool = _registry.resolve("store_section_catalog")
+store_design_draft_save_tool = _registry.resolve("store_design_draft_save")
+store_design_draft_discard_tool = _registry.resolve("store_design_draft_discard")
+store_design_publish_tool = _registry.resolve("store_design_publish")
+store_design_restore_tool = _registry.resolve("store_design_restore")
 
 # Backward-compatible re-exports of Input models from definitions modules.
 from src.tools.definitions.web import (  # noqa: E402 F401

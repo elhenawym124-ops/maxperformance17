@@ -25,6 +25,7 @@ export const ROLE_LABELS: Record<string, string> = {
   PRODUCT_CREATOR: 'إدراج المنتجات',
   COMPETITOR: 'تحليل المنافسين',
   CONTENT_ANALYST: 'تحليل المحتوى',
+  STORE_DESIGNER: 'تصميم المتاجر',
   AOV_SPECIALIST: 'رفع متوسط الطلب',
   HR_ASSISTANT: 'شؤون الموظفين',
   EDUCATION_CENTER: 'المركز التعليمي',

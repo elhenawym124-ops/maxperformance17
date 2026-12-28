@@ -29,6 +29,7 @@ OPERATOR_ROLES: frozenset[str] = frozenset({
     "GROWTH_DIRECTOR",
     "COMPETITOR",
     "AOV_SPECIALIST",
+    "STORE_DESIGNER",
 })
 
 

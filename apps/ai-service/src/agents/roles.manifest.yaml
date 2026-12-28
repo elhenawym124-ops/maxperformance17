@@ -713,3 +713,21 @@ roles:
     memory_policy:
       retain_days: 90
       auto_embed: true
+
+  STORE_DESIGNER:
+    label: "تالا — مصممة المتاجر"
+    domain: "STOREFRONT"
+    playbook_id: "store_designer_playbook"
+    playbook_title: "كتيب تصميم واجهة المتجر وتجربة الشراء للتاجر المصري"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      allowed_scopes: ["STOREFRONT", "STORE_OPS", "CATALOG"]
+      forbidden_prefixes: ["hr_", "payroll_", "internal_"]
+    memory_policy:
+      retain_days: 90
+      auto_embed: true

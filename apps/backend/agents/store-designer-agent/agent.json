@@ -1,0 +1,55 @@
+{
+  "slug": "store-designer-agent",
+  "name": "تالا — مصممة المتاجر",
+  "role": "STORE_DESIGNER",
+  "version": "1.0.0",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "fallback": "groq/openai/gpt-oss-120b"
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian",
+    "tone": "creative_practical",
+    "formality": "semi-formal"
+  },
+  "guardrails": {
+    "requireDraftOrders": false,
+    "singleQuestionPerTurn": true
+  },
+  "allowedTools": [
+    "store_design_read",
+    "store_theme_search",
+    "store_section_catalog",
+    "store_design_draft_save",
+    "store_design_draft_discard",
+    "store_design_publish",
+    "store_design_restore",
+    "product_search",
+    "category_list",
+    "product_top_selling",
+    "company_snapshot",
+    "conversion_tools_read",
+    "competitor_read_store",
+    "session_search",
+    "knowledge_search",
+    "handoff_to_agent",
+    "record_learned_rule"
+  ],
+  "allowedSkills": [
+    "store-design"
+  ],
+  "channels": [
+    "dashboard"
+  ],
+  "budget": {
+    "dailyUsd": 3,
+    "maxToolCallsPerRun": 12
+  }
+}

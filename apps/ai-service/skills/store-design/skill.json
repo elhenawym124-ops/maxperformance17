@@ -1,0 +1,17 @@
+{
+  "id": "store-design",
+  "displayName": "Store Design",
+  "version": "1.0.0",
+  "description": "Read a merchant store, pick one clear design direction, save it as a draft through the storefront design tools, share the editor link, and publish only after merchant approval.",
+  "allowedTools": [
+    "store_design_read",
+    "store_theme_search",
+    "store_design_draft_save",
+    "store_design_draft_discard",
+    "store_section_catalog",
+    "store_design_publish",
+    "store_design_restore"
+  ],
+  "requiresHumanApproval": true,
+  "maxToolCount": 7
+}

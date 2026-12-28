@@ -21,6 +21,10 @@ const OUTPUT_PATH = path.join(
   REPO_ROOT,
   'apps/backend/services/themeMarketplace/generated/section-registry.json',
 );
+const CATALOG_OUTPUT_PATH = path.join(
+  REPO_ROOT,
+  'apps/backend/services/themeMarketplace/generated/section-catalog.json',
+);
 
 const manifestMod = await import(pathToFileURL(MANIFEST_PATH).href);
 const componentMapMod = await import(pathToFileURL(COMPONENT_MAP_PATH).href);
@@ -99,4 +103,42 @@ fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
 fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 console.log(
   `Generated ${path.relative(REPO_ROOT, OUTPUT_PATH)} (${payload.sectionTypes.length} sections, ${Object.keys(payload.allowedPages).length} page-scoped, ${Object.keys(payload.allowedVariants).length} variant-scoped)`,
+);
+
+// Section catalogue used by the server-side store designer agent:
+// only real, editable sections (not legacy) that expose settings fields.
+const sectionCatalog = {};
+for (const sectionId of Object.keys(manifest).sort((a, b) => a.localeCompare(b))) {
+  const entry = manifest[sectionId];
+  if (!entry || entry.legacy || !Array.isArray(entry.fields) || entry.fields.length === 0) {
+    continue;
+  }
+  sectionCatalog[sectionId] = {
+    label: String(entry.label || sectionId),
+    note: typeof entry.note === 'string' ? entry.note : '',
+    pages: Array.isArray(entry.pages) ? [...entry.pages] : [],
+    variants: Array.isArray(entry.variants)
+      ? entry.variants.map((variant) => ({
+          value: String(variant?.value ?? ''),
+          label: String(variant?.label ?? variant?.value ?? ''),
+        }))
+      : [],
+    fields: entry.fields.map((field) => ({
+      key: field.key,
+      label: field.label || field.key,
+      type: field.type,
+      options: Array.isArray(field.options)
+        ? field.options.map((option) => ({
+            label: option.label,
+            value: option.value,
+          }))
+        : [],
+    })),
+  };
+}
+
+fs.mkdirSync(path.dirname(CATALOG_OUTPUT_PATH), { recursive: true });
+fs.writeFileSync(CATALOG_OUTPUT_PATH, `${JSON.stringify(sectionCatalog, null, 2)}\n`, 'utf8');
+console.log(
+  `Generated ${path.relative(REPO_ROOT, CATALOG_OUTPUT_PATH)} (${Object.keys(sectionCatalog).length} editable sections)`,
 );

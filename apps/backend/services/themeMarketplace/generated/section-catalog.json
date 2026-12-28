@@ -1,0 +1,9042 @@
+{
+  "academy-interactive-lab": {
+    "label": "معمل التجربة التفاعلي للأكاديمية (Interactive Lab)",
+    "note": "معمل تفاعلي حي للرؤية الحاسوبية ومحاكاة الفيزياء داخل الصفحة لتعريف الآباء والطلاب بالتطبيق العملي.",
+    "pages": [
+      "home",
+      "shop",
+      "collections",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص زر الإجراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط زر الإجراء",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "academy-story-stage": {
+    "label": "مسرح القصة والمناهج المتراكبة (Academy Story Stage)",
+    "note": "عرض تفاعلي يدمج الكشف التلقائي للكلمات مع السكرول وبطاقات المراحل المتراكبة وبنتو النتائج.",
+    "pages": [
+      "home",
+      "about",
+      "collections"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "manifestoEyebrow",
+        "label": "شارة المنهجية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "manifestoText",
+        "label": "نص المنهجية التفاعلي",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "journeyBadge",
+        "label": "شارة المسار",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "journeyTitle",
+        "label": "عنوان مسار التطور",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "bentoTitle",
+        "label": "عنوان بطاقة الإنجاز",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص زر الإجراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط زر الإجراء",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "add-to-cart": {
+    "label": "زر أضف للسلة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "primary",
+        "label": "أساسي"
+      },
+      {
+        "value": "outline",
+        "label": "محدد"
+      },
+      {
+        "value": "ghost",
+        "label": "شفاف"
+      }
+    ],
+    "fields": [
+      {
+        "key": "label",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "outOfStockLabel",
+        "label": "نص الزر عند النفاد",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "missingOptionsMessage",
+        "label": "رسالة الخيارات المفقودة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "size",
+        "label": "الحجم",
+        "type": "select",
+        "options": [
+          {
+            "label": "صغير",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط",
+            "value": "md"
+          },
+          {
+            "label": "كبير",
+            "value": "lg"
+          }
+        ]
+      },
+      {
+        "key": "fullWidth",
+        "label": "عرض كامل",
+        "type": "checkbox",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-article-seo": {
+    "label": "Article SEO (Article + WebSite schema)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "headline",
+        "label": "Headline",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "Description",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "Hero image URL",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "datePublished",
+        "label": "Date published",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "authorName",
+        "label": "Author name",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-breadcrumbs": {
+    "label": "Breadcrumbs (with BreadcrumbList schema)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "items",
+        "label": "Breadcrumbs",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-disclosure": {
+    "label": "Affiliate Disclosure Bar",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "text",
+        "label": "Disclosure text",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "linkText",
+        "label": "Link text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "linkHref",
+        "label": "Link href",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-faq": {
+    "label": "Affiliate FAQ (with FAQPage schema)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة أعلى العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "faqs",
+        "label": "FAQs",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-pro-tip": {
+    "label": "Pro Tip Box",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "text",
+        "label": "Text",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "icon",
+        "label": "Icon",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-quiz": {
+    "label": "Affiliate Quiz Picker",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Quiz title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "Subtitle",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "CTA text",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-sources": {
+    "label": "Sources & Author",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "Sources",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "updatedAt",
+        "label": "Updated date",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "authorName",
+        "label": "Author name",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-toc": {
+    "label": "Table of Contents",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "Items",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "affiliate-top-picks": {
+    "label": "Affiliate Top Picks (Amazon)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Section title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "Subtitle",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "products",
+        "label": "Products (textarea)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "article-grid": {
+    "label": "Article Grid (Blog)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "Subtitle",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "Limit",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "automotive-bento": {
+    "label": "مواصفات هندسية Bento (Automotive Spec Bento)",
+    "note": "شبكة بينتو هندسية بمواصفات تقنية وتيليمتري حراري للسيارات بمعايير 2026.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "automotive-bento",
+        "label": "بينتو هندسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "back-in-stock": {
+    "label": "Back in Stock",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "backInStockTitle",
+        "label": "عنوان العودة للمخزون",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "backInStockDescription",
+        "label": "وصف العودة للمخزون",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "backInStockSuccessMessage",
+        "label": "رسالة نجاح التسجيل",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "backInStockStyle",
+        "label": "نمط العودة للمخزون",
+        "type": "select",
+        "options": [
+          {
+            "label": "Panel",
+            "value": "panel"
+          },
+          {
+            "label": "Inline",
+            "value": "inline"
+          },
+          {
+            "label": "Accent",
+            "value": "accent"
+          }
+        ]
+      }
+    ]
+  },
+  "background-video": {
+    "label": "Background Video (فيديو خلفية)",
+    "note": "قسم فيديو خلفية مع poster وأعمدة متحركة أو محتوى مركزي.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "full-bleed",
+        "label": "عرض كامل"
+      },
+      {
+        "value": "banners",
+        "label": "أعمدة"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "video",
+        "label": "رابط الفيديو",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "poster",
+        "label": "صورة الغلاف",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "before-after": {
+    "label": "Before/After Image Slider (مقارنة قبل وبعد)",
+    "note": "مقارنة تفاعلية بين صورتين عبر مقبض قابل للسحب.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "beforeImage",
+        "label": "صورة قبل",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "afterImage",
+        "label": "صورة بعد",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "beforeLabel",
+        "label": "نص قبل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "afterLabel",
+        "label": "نص بعد",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "bought-together": {
+    "label": "Bought Together",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "stacked",
+        "label": "Stacked"
+      },
+      {
+        "value": "compact",
+        "label": "Compact"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "complete-look",
+        "label": "كملي الإطلالة"
+      },
+      {
+        "value": "pairing-rail",
+        "label": "شريط التنسيق"
+      },
+      {
+        "value": "gift-pairings",
+        "label": "تنسيقات الهدية"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "limit",
+        "label": "عدد المنتجات المقترحة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "addBundleText",
+        "label": "نص زر إضافة الباقة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "totalLabel",
+        "label": "عنوان الإجمالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "currentProductLabel",
+        "label": "شارة المنتج الحالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendationLabel",
+        "label": "شارة المنتج المقترح",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "quickAddText",
+        "label": "نص الإضافة السريعة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "chooseOptionsText",
+        "label": "نص اختيار الخيارات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "bundleVariantHint",
+        "label": "رسالة المنتجات المتغيرة",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "bulk-savings": {
+    "label": "Bulk Savings",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      }
+    ]
+  },
+  "button": {
+    "label": "زر",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "primary",
+        "label": "أساسي"
+      },
+      {
+        "value": "outline",
+        "label": "محدد"
+      },
+      {
+        "value": "ghost",
+        "label": "شفاف"
+      }
+    ],
+    "fields": [
+      {
+        "key": "label",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "href",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "variant",
+        "label": "نوع الزر",
+        "type": "select",
+        "options": [
+          {
+            "label": "أساسي",
+            "value": "primary"
+          },
+          {
+            "label": "محدد",
+            "value": "outline"
+          },
+          {
+            "label": "شفاف",
+            "value": "ghost"
+          }
+        ]
+      },
+      {
+        "key": "size",
+        "label": "الحجم",
+        "type": "select",
+        "options": [
+          {
+            "label": "صغير",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط",
+            "value": "md"
+          },
+          {
+            "label": "كبير",
+            "value": "lg"
+          }
+        ]
+      }
+    ]
+  },
+  "car-model-matcher": {
+    "label": "مطابقة موديل السيارة (Car Model Matcher)",
+    "note": "أداة بحث تفاعلية لمطابقة موديل وسنة صنع السيارة والتأكد من توافق باترون الفابريقة.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "placeholder",
+        "label": "نص خانة البحث",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "fitMessage",
+        "label": "رسالة التطابق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "customNoteMessage",
+        "label": "رسالة التفصيل المخصص",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص زر الإجراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط زر الإجراء",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "cart-items": {
+    "label": "قائمة السلة",
+    "note": "",
+    "pages": [
+      "cart",
+      "checkout"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "compact",
+        "label": "Compact"
+      },
+      {
+        "value": "market-basket",
+        "label": "سلة سوق دافئة"
+      },
+      {
+        "value": "nature-cart",
+        "label": "سلة طبيعية هادئة"
+      },
+      {
+        "value": "playful-basket",
+        "label": "سلة ألعاب (أطفال)"
+      },
+      {
+        "value": "command-cart",
+        "label": "مراجعة تقنية"
+      },
+      {
+        "value": "wardrobe-cart",
+        "label": "مراجعة الدولاب"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان السلة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف السلة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "emptyTitle",
+        "label": "عنوان السلة الفارغة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "emptyText",
+        "label": "نص السلة الفارغة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "continueShoppingText",
+        "label": "نص زر متابعة التسوق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "productLabel",
+        "label": "نص عمود المنتج",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "priceLabel",
+        "label": "نص عمود السعر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "quantityLabel",
+        "label": "نص عمود الكمية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "totalLabel",
+        "label": "نص عمود الإجمالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "removeLabel",
+        "label": "نص أزرار الحذف",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "cart-items-element": {
+    "label": "بنود السلة",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "emptyTitle",
+        "label": "عنوان السلة الفارغة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "emptySubtitle",
+        "label": "رسالة السلة الفارغة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showImage",
+        "label": "عرض صورة المنتج",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showAttributes",
+        "label": "عرض الخصائص والمقاسات",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showLineTotal",
+        "label": "عرض إجمالي البند",
+        "type": "checkbox",
+        "options": []
+      }
+    ]
+  },
+  "cart-totals": {
+    "label": "إجمالي السلة",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "subtotalLabel",
+        "label": "عنوان المجموع الفرعي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingLabel",
+        "label": "عنوان الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "discountLabel",
+        "label": "عنوان الخصم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "totalLabel",
+        "label": "عنوان الإجمالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingCost",
+        "label": "تكلفة الشحن الثابتة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "showSubtotal",
+        "label": "عرض المجموع الفرعي",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showShipping",
+        "label": "عرض بند الشحن",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showDiscount",
+        "label": "عرض بند الخصم",
+        "type": "checkbox",
+        "options": []
+      }
+    ]
+  },
+  "checkout-button": {
+    "label": "زر إتمام الطلب",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "primary",
+        "label": "أساسي"
+      },
+      {
+        "value": "outline",
+        "label": "محدد"
+      },
+      {
+        "value": "ghost",
+        "label": "شفاف"
+      }
+    ],
+    "fields": [
+      {
+        "key": "label",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "size",
+        "label": "الحجم",
+        "type": "select",
+        "options": [
+          {
+            "label": "صغير",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط",
+            "value": "md"
+          },
+          {
+            "label": "كبير",
+            "value": "lg"
+          }
+        ]
+      },
+      {
+        "key": "fullWidth",
+        "label": "عرض كامل",
+        "type": "checkbox",
+        "options": []
+      }
+    ]
+  },
+  "checkout-form": {
+    "label": "بيانات الدفع",
+    "note": "",
+    "pages": [
+      "checkout"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "split",
+        "label": "Split Cards"
+      },
+      {
+        "value": "compact",
+        "label": "Compact"
+      },
+      {
+        "value": "market-checkout",
+        "label": "إتمام سوق واضح"
+      },
+      {
+        "value": "nature-checkout",
+        "label": "إتمام طبيعي هادئ"
+      },
+      {
+        "value": "safe-adventure",
+        "label": "مسار مغامرة (أطفال)"
+      },
+      {
+        "value": "command-checkout",
+        "label": "إتمام تقني"
+      },
+      {
+        "value": "soft-flow",
+        "label": "تدفق ناعم"
+      },
+      {
+        "value": "fitting-room-checkout",
+        "label": "Fitting room checkout"
+      }
+    ],
+    "fields": [
+      {
+        "key": "contactTitle",
+        "label": "عنوان بيانات التواصل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "contactDescription",
+        "label": "وصف بيانات التواصل",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "shippingTitle",
+        "label": "عنوان الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingDescription",
+        "label": "وصف الشحن",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "notesTitle",
+        "label": "عنوان الملاحظات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "notesDescription",
+        "label": "وصف الملاحظات",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "notesOptionalLabel",
+        "label": "نص الحقل الاختياري",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "autoDetectHint",
+        "label": "رسالة الاقتراح التلقائي",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "autoDetectSuccessText",
+        "label": "رسالة نجاح الاقتراح",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "cod-badge": {
+    "label": "شارة الدفع عند الاستلام",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "soft",
+        "label": "ناعم (Soft Emerald)"
+      },
+      {
+        "value": "bold",
+        "label": "بارز (Solid Green)"
+      },
+      {
+        "value": "outline",
+        "label": "محدد (Outline)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "text",
+        "label": "نص الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "style",
+        "label": "نمط الشارة",
+        "type": "select",
+        "options": [
+          {
+            "label": "ناعم (افتراضي)",
+            "value": "soft"
+          },
+          {
+            "label": "بارز (Solid)",
+            "value": "bold"
+          },
+          {
+            "label": "محدد (Outline)",
+            "value": "outline"
+          }
+        ]
+      }
+    ]
+  },
+  "collection-tab": {
+    "label": "Collection Tab (تبويبات أقسام)",
+    "note": "شبكة منتجات بأعمدة وتبويبات حسب الموسم أو المناسبة مع أسهم تنقّل.",
+    "pages": [
+      "home",
+      "shop",
+      "sale",
+      "collections",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "split",
+        "label": "مقسّم"
+      },
+      {
+        "value": "pills",
+        "label": "حبوب"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الرابط",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الرابط",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "columns",
+        "label": "عدد الأعمدة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "showArrows",
+        "label": "إظهار الأسهم",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "tabs",
+        "label": "التبويبات (label|title|subtitle|image|link)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "combined-listing": {
+    "label": "Combined Listing (عرض منتج مدمج)",
+    "note": "اعرضي منتجًا رئيسيًا مع أجزائه المكملة في بلوك واحد.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "mainImage",
+        "label": "صورة القطعة الرئيسية",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "mainTitle",
+        "label": "اسم القطعة الرئيسية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mainPrice",
+        "label": "سعر القطعة الرئيسية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mainLink",
+        "label": "رابط القطعة الرئيسية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "parts",
+        "label": "الأجزاء (الاسم|السعر|الصورة|الرابط) سطر لكل جزء",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "compare": {
+    "label": "المقارنة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "icon",
+        "label": "أيقونة فقط"
+      },
+      {
+        "value": "button",
+        "label": "زر مع نص"
+      }
+    ],
+    "fields": [
+      {
+        "key": "showLabel",
+        "label": "عرض النص",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "label",
+        "label": "النص الافتراضي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "activeLabel",
+        "label": "النص عند الإضافة",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "contact-form": {
+    "label": "فورم تواصل",
+    "note": "",
+    "pages": [
+      "contact",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف المختصر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "whatsapp",
+        "label": "رقم واتساب للاستقبال",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "email",
+        "label": "البريد الإلكتروني",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "submitText",
+        "label": "نص زر الإرسال",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "successText",
+        "label": "نص بعد الإرسال",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "conversion-stack": {
+    "label": "Conversion Stack",
+    "note": "يفضل استخدام أدوات التحويل المنفصلة في القوالب الجديدة، ويُستخدم هذا القسم فقط عندما يكون التجميع مقصودًا.",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "countdownLabel",
+        "label": "نص العداد",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "countdownStyle",
+        "label": "نمط العداد",
+        "type": "select",
+        "options": [
+          {
+            "label": "عداد تصاعدي (Timer)",
+            "value": "timer"
+          },
+          {
+            "label": "عداد مقسم (Split)",
+            "value": "split"
+          },
+          {
+            "label": "بسيط (Minimal)",
+            "value": "minimal"
+          },
+          {
+            "label": "كبسولة (Urgency Pill)",
+            "value": "pill"
+          }
+        ]
+      },
+      {
+        "key": "preOrderLabel",
+        "label": "نص الطلب المسبق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "preOrderStyle",
+        "label": "نمط الطلب المسبق",
+        "type": "select",
+        "options": [
+          {
+            "label": "نبض (Pulse)",
+            "value": "pulse"
+          },
+          {
+            "label": "شريط (Ticker)",
+            "value": "ticker"
+          },
+          {
+            "label": "كبسولة (Pill)",
+            "value": "pill"
+          }
+        ]
+      },
+      {
+        "key": "lowStockLabel",
+        "label": "شارة المخزون المنخفض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "lowStockMessage",
+        "label": "رسالة المخزون المنخفض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "lowStockStyle",
+        "label": "نمط المخزون المنخفض",
+        "type": "select",
+        "options": [
+          {
+            "label": "Alert",
+            "value": "alert"
+          },
+          {
+            "label": "Meter",
+            "value": "meter"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      },
+      {
+        "key": "estimatedDeliveryLabel",
+        "label": "نص التوصيل المتوقع",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "estimatedDeliveryStyle",
+        "label": "نمط التوصيل المتوقع",
+        "type": "select",
+        "options": [
+          {
+            "label": "Card",
+            "value": "card"
+          },
+          {
+            "label": "Timeline",
+            "value": "timeline"
+          },
+          {
+            "label": "Pill",
+            "value": "pill"
+          }
+        ]
+      },
+      {
+        "key": "fakeVisitorMessage",
+        "label": "رسالة عدد المشاهدين",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "fakeVisitorStyle",
+        "label": "نمط عدد المشاهدين",
+        "type": "select",
+        "options": [
+          {
+            "label": "Pulse",
+            "value": "pulse"
+          },
+          {
+            "label": "Ticker",
+            "value": "ticker"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      },
+      {
+        "key": "soldCounterMessage",
+        "label": "رسالة المبيعات الحديثة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "soldCounterStyle",
+        "label": "نمط المبيعات الحديثة",
+        "type": "select",
+        "options": [
+          {
+            "label": "Spotlight",
+            "value": "spotlight"
+          },
+          {
+            "label": "Badge",
+            "value": "badge"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      },
+      {
+        "key": "purchaseFomoMessage",
+        "label": "رسالة نية الشراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "purchaseFomoStyle",
+        "label": "نمط نية الشراء",
+        "type": "select",
+        "options": [
+          {
+            "label": "Alert",
+            "value": "alert"
+          },
+          {
+            "label": "Timeline",
+            "value": "timeline"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      },
+      {
+        "key": "backInStockStyle",
+        "label": "نمط العودة للمخزون",
+        "type": "select",
+        "options": [
+          {
+            "label": "Panel",
+            "value": "panel"
+          },
+          {
+            "label": "Inline",
+            "value": "inline"
+          },
+          {
+            "label": "Accent",
+            "value": "accent"
+          }
+        ]
+      },
+      {
+        "key": "trustedBadgeTitle",
+        "label": "عنوان شارات الثقة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeSubtitle",
+        "label": "وصف شارات الثقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeItems",
+        "label": "عناصر شارات الثقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeStyle",
+        "label": "نمط شارات الثقة",
+        "type": "select",
+        "options": [
+          {
+            "label": "شريط (Strip)",
+            "value": "strip"
+          },
+          {
+            "label": "شبكة (Grid)",
+            "value": "grid"
+          },
+          {
+            "label": "بسيطة (Minimal)",
+            "value": "minimal"
+          },
+          {
+            "label": "عطرية هادئة",
+            "value": "perfume-minimal"
+          },
+          {
+            "label": "زجاجية (Glass)",
+            "value": "glass"
+          }
+        ]
+      },
+      {
+        "key": "showPulseRow",
+        "label": "إظهار صف النبض (Social Proof)",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showUrgencyTicker",
+        "label": "إظهار شريط الطوارئ (Urgency)",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showConfidenceGrid",
+        "label": "إظهار شبكة الثقة (Trust)",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  "cookie-consent": {
+    "label": "شريط موافقة الكوكيز",
+    "note": "شريط يظهر للزائر قبل أي قياس، يحفظ القبول أو الرفض، ولا يبعت أي حدث قياس قبل الموافقة.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "inline",
+        "label": "داخل الصفحة"
+      },
+      {
+        "value": "fixed",
+        "label": "ملتصق بأسفل الشاشة"
+      }
+    ],
+    "fields": [
+      {
+        "key": "locale",
+        "label": "اللغة",
+        "type": "select",
+        "options": [
+          {
+            "label": "عربي",
+            "value": "ar"
+          },
+          {
+            "label": "English",
+            "value": "en"
+          }
+        ]
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "acceptLabel",
+        "label": "نص زر القبول",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "rejectLabel",
+        "label": "نص زر الرفض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "policyHref",
+        "label": "رابط سياسة الخصوصية",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "policyLabel",
+        "label": "نص رابط السياسة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "variant",
+        "label": "طريقة العرض",
+        "type": "select",
+        "options": [
+          {
+            "label": "داخل الصفحة",
+            "value": "inline"
+          },
+          {
+            "label": "ملتصق بأسفل الشاشة",
+            "value": "fixed"
+          }
+        ]
+      }
+    ]
+  },
+  "countdown": {
+    "label": "Countdown",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "countdownLabel",
+        "label": "نص العداد",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "countdownStyle",
+        "label": "نمط العداد",
+        "type": "select",
+        "options": [
+          {
+            "label": "عداد تصاعدي (Timer)",
+            "value": "timer"
+          },
+          {
+            "label": "عداد مقسم (Split)",
+            "value": "split"
+          },
+          {
+            "label": "بسيط (Minimal)",
+            "value": "minimal"
+          },
+          {
+            "label": "كبسولة (Urgency Pill)",
+            "value": "pill"
+          }
+        ]
+      }
+    ]
+  },
+  "countdown-banner": {
+    "label": "Countdown Banner (عدّاد تنازلي)",
+    "note": "قسم عدّاد تنازلي مستقل بخلفية صورة وأرقام أيام/ساعات/دقائق/ثواني حية.",
+    "pages": [
+      "home",
+      "sale"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "layered",
+        "label": "طبقة"
+      },
+      {
+        "value": "inline",
+        "label": "مضمّن"
+      }
+    ],
+    "fields": [
+      {
+        "key": "heading",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "صورة الخلفية",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "endAt",
+        "label": "وقت الانتهاء (ISO أو ملّي ثوانٍ)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "counterBg",
+        "label": "لون خلفية العداد",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "counterText",
+        "label": "لون نص العداد",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "coupon": {
+    "label": "كود الخصم",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "placeholder",
+        "label": "نص الإدخال التوضيحي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "buttonLabel",
+        "label": "نص زر التطبيق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "removeLabel",
+        "label": "نص زر الإزالة",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "craft-home": {
+    "label": "Craft Home (Editorial Storefront)",
+    "note": "الصفحة الرئيسية لقالب Craft التحريري: عنوان تحريري كبير، كروت تصنيفات غير متماثلة، فيديو، آراء عملاء، باكدجات، قيم المتجر، مجلة، ونشرة بريدية داكنة.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "heroTitle",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "videoTitle",
+        "label": "عنوان الفيديو",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "videoUrl",
+        "label": "رابط الفيديو",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "videoPoster",
+        "label": "صورة الفيديو",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "statement",
+        "label": "عبارة الرسالة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "bundlesTitle",
+        "label": "عنوان الباكدجات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "journalTitle",
+        "label": "عنوان المجلة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "newsletterTitle",
+        "label": "عنوان النشرة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "newsletterText",
+        "label": "نص النشرة",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "dawn-home": {
+    "label": "Dawn Home (Shopify Dawn 1:1)",
+    "note": "الصفحة الرئيسية لقالب Dawn الافتراضي: بانر صورة كامل، نص تحريري، شبكة منتجات ٤ أعمدة، كولاج «رجعت للمخزن»، فيديو، واقتباسات — أبيض وأسود وحواف حادة.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "heroTitle",
+        "label": "عنوان البانر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "heroSubtitle",
+        "label": "وصف البانر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "heroCtaText",
+        "label": "نص زر البانر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "heroCtaLink",
+        "label": "رابط زر البانر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "heroImage",
+        "label": "صورة البانر (ديسكتوب)",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "heroImageMobile",
+        "label": "صورة البانر (موبايل)",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "richTitle",
+        "label": "عنوان النص التحريري",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "richText",
+        "label": "نص الفقرة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "collageTitle",
+        "label": "عنوان الكولاج",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "videoPoster",
+        "label": "صورة الفيديو",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "videoUrl",
+        "label": "رابط الفيديو",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "featuredProducts",
+        "label": "عدد منتجات الشبكة",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "dawn-related": {
+    "label": "Dawn Related Products (Shopify Dawn 1:1)",
+    "note": "شبكة منتجات مقترحة بستايل Dawn: ٤ أعمدة، صور مربعة، وعناوين وأسعار.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "declarative-block": {
+    "label": "بلوك مخصص من القالب",
+    "note": "قسم تعريفي آمن معرف داخل theme.json (customBlocks).",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "cart",
+      "about",
+      "contact",
+      "faq",
+      "article",
+      "custom"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "blockId",
+        "label": "معرّف البلوك",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "delivery-proof": {
+    "label": "Delivery Proof",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "estimatedDeliveryLabel",
+        "label": "نص التوصيل المتوقع",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "estimatedDeliveryStyle",
+        "label": "نمط التوصيل المتوقع",
+        "type": "select",
+        "options": [
+          {
+            "label": "Card",
+            "value": "card"
+          },
+          {
+            "label": "Timeline",
+            "value": "timeline"
+          },
+          {
+            "label": "Pill",
+            "value": "pill"
+          }
+        ]
+      }
+    ]
+  },
+  "dental-3d-showcase": {
+    "label": "معاينة ثلاثية الأبعاد للتركيبات (Dental 3D Showcase)",
+    "note": "معاينة تفاعلية 360° لتركيبات الأسنان والزيركون مع محاكي درجات الألوان VITA ودورة العمل الرقمية CAD/CAM.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "interactive-3d",
+        "label": "تفاعلي 3D"
+      },
+      {
+        "value": "workflow-focus",
+        "label": "مسار العمل"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص زر الإجراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط زر الإجراء",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "dental-sample-kit": {
+    "label": "طقم عينات الأسنان (Dental Sample Kit)",
+    "note": "طلب كيت عينات مجاني لعيادات الأسنان مع نماذج زيركون خماسي الطبقات 5Y-PSZ وعدسات إيماكس.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "about",
+      "contact"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "compact",
+        "label": "مضغوط"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "divider": {
+    "label": "فاصل",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "thickness",
+        "label": "السماكة",
+        "type": "select",
+        "options": [
+          {
+            "label": "1px (افتراضي)",
+            "value": "1px"
+          },
+          {
+            "label": "2px",
+            "value": "2px"
+          },
+          {
+            "label": "4px",
+            "value": "4px"
+          }
+        ]
+      },
+      {
+        "key": "color",
+        "label": "اللون",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "width",
+        "label": "العرض",
+        "type": "select",
+        "options": [
+          {
+            "label": "كامل (100%)",
+            "value": "full"
+          },
+          {
+            "label": "ثلاثة أرباع (75%)",
+            "value": "3/4"
+          },
+          {
+            "label": "نصف (50%)",
+            "value": "1/2"
+          },
+          {
+            "label": "ربع (25%)",
+            "value": "1/4"
+          }
+        ]
+      }
+    ]
+  },
+  "featured-collections": {
+    "label": "التصنيفات المميزة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard-showcase",
+        "label": "عرض قياسي"
+      },
+      {
+        "value": "editorial-categories",
+        "label": "تصنيفات تحريرية"
+      },
+      {
+        "value": "gallery-columns",
+        "label": "جاليري أعمدة تحريرية"
+      },
+      {
+        "value": "fast-nav-grid",
+        "label": "شبكة تنقل سريع"
+      },
+      {
+        "value": "tech-decision-lanes",
+        "label": "مسارات تقنية احترافية"
+      },
+      {
+        "value": "catalog-pills",
+        "label": "حبوب أقسام ناعمة"
+      },
+      {
+        "value": "retail-category-tiles",
+        "label": "بلاطات أقسام مباشرة"
+      },
+      {
+        "value": "pastel-category-lane",
+        "label": "مسار أقسام باستيل"
+      },
+      {
+        "value": "easyorders-circles",
+        "label": "دوائر الفئات (EasyOrders)"
+      },
+      {
+        "value": "oceanwp-about-circles",
+        "label": "دوائر عن المطعم (OceanWP)"
+      },
+      {
+        "value": "oceanwp-specialties",
+        "label": "OceanWP House Specialties"
+      },
+      {
+        "value": "fragrance-ledger",
+        "label": "دفتر العائلات العطرية"
+      },
+      {
+        "value": "butcher-cut-map",
+        "label": "خريطة تقطيعات جزارة Premium"
+      },
+      {
+        "value": "elessi-merch-panels",
+        "label": "ألواح Elessi البيعية"
+      },
+      {
+        "value": "elessi-bag-categories",
+        "label": "فئات حقائب Elessi"
+      },
+      {
+        "value": "elessi-pill-shelf",
+        "label": "رف أقسام Elessi"
+      },
+      {
+        "value": "elessi-story-cards",
+        "label": "بطاقات Elessi القصصية"
+      },
+      {
+        "value": "elessi-utility-cards",
+        "label": "بطاقات Elessi العملية"
+      },
+      {
+        "value": "elessi-organic-routes",
+        "label": "مسارات العضوي Elessi"
+      },
+      {
+        "value": "elessi-digital-departments",
+        "label": "أقسام الرقمية Elessi"
+      },
+      {
+        "value": "elessi-bike-panels",
+        "label": "ألواح الدراجات Elessi"
+      },
+      {
+        "value": "elessi-plant-categories",
+        "label": "فئات النباتات Elessi"
+      },
+      {
+        "value": "occasion-ribbon",
+        "label": "شريط مناسبات"
+      },
+      {
+        "value": "travel-postcards",
+        "label": "بطاقات رحلة"
+      },
+      {
+        "value": "legacy-circle-categories",
+        "label": "تصنيفات دائرية كلاسيكية"
+      },
+      {
+        "value": "menu-categories",
+        "label": "تصنيفات منيو"
+      },
+      {
+        "value": "playful-bubbles",
+        "label": "فقاعات مرحة (أطفال)"
+      },
+      {
+        "value": "marketplace-tiles",
+        "label": "بلاطات أقسام ماركت بليس (شريط صور)"
+      },
+      {
+        "value": "floating-bubbles",
+        "label": "فقاعات عائمة (أطفال)"
+      },
+      {
+        "value": "glazier-tracks",
+        "label": "خريطة المسارات والأعمار (Glazier)"
+      },
+      {
+        "value": "impact-image-links",
+        "label": "شريط صور أقسام (تحريري)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "limit",
+        "label": "عدد البطاقات",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص رابط القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط القسم",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "collections",
+        "label": "بطاقات الأقسام",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "featured-product": {
+    "label": "Featured Product (منتج مميز)",
+    "note": "عرض منتج واحد كبير مع معرض صور مصغّرة وسعر وأزرار.",
+    "pages": [
+      "home",
+      "collections"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "split",
+        "label": "مقسّم"
+      },
+      {
+        "value": "spotlight",
+        "label": "متفرّد"
+      },
+      {
+        "value": "woodmart-organic-spotlight",
+        "label": "إبراز منتج WoodMart Organic بمواصفات 2×2"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "اسم المنتج",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "الصورة الرئيسية",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "gallery",
+        "label": "معرض الصور (سطر لكل صورة)",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "price",
+        "label": "السعر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "comparePrice",
+        "label": "السعر قبل الخصم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "colors",
+        "label": "الألوان (الاسم|#كود — سطر لكل لون)",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "sizes",
+        "label": "المقاسات (مفصولة بفاصلة)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "payments",
+        "label": "وسائل الدفع (مفصولة بفاصلة)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "taxesNote",
+        "label": "ملاحظة الضرائب/الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "featured-products": {
+    "label": "المنتجات المميزة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "بطاقات قياسية"
+      },
+      {
+        "value": "minimal-card",
+        "label": "بطاقات مبسطة"
+      },
+      {
+        "value": "boutique-shelf",
+        "label": "رف بوتيك كلاسيكي"
+      },
+      {
+        "value": "boutique-rail",
+        "label": "ريل بوتيك أفقي"
+      },
+      {
+        "value": "retail-air-grid",
+        "label": "شبكة بيع خفيفة"
+      },
+      {
+        "value": "retail-direct-grid",
+        "label": "شبكة بيع مباشرة"
+      },
+      {
+        "value": "quick-view-fashion-grid",
+        "label": "شبكة أزياء مع quick view"
+      },
+      {
+        "value": "fastly-offer-wall",
+        "label": "شبكة عروض Fastly"
+      },
+      {
+        "value": "spec-rack",
+        "label": "رف مقارنة تقني"
+      },
+      {
+        "value": "elessi-bag-grid",
+        "label": "شبكة حقائب Elessi"
+      },
+      {
+        "value": "elessi-bag-shop-grid",
+        "label": "شبكة متجر الحقائب Elessi"
+      },
+      {
+        "value": "elessi-spotlight-grid",
+        "label": "شبكة Elessi مميزة"
+      },
+      {
+        "value": "elessi-listing-grid",
+        "label": "شبكة Elessi قائمة"
+      },
+      {
+        "value": "elessi-compact-shelf",
+        "label": "رف Elessi كثيف"
+      },
+      {
+        "value": "elessi-editorial-stack",
+        "label": "تكديس Elessi تحريري"
+      },
+      {
+        "value": "elessi-organic-market-grid",
+        "label": "شبكة السوق العضوي Elessi"
+      },
+      {
+        "value": "elessi-organic-shop-grid",
+        "label": "شبكة متجر العضوي Elessi"
+      },
+      {
+        "value": "butcher-cut-grid",
+        "label": "شبكة تقطيعات الجزارة"
+      },
+      {
+        "value": "butcher-atelier-grid",
+        "label": "شبكة جزارة Premium داكنة"
+      },
+      {
+        "value": "farmison-grid",
+        "label": "شبكة Farmison نظيفة (٥ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-grid",
+        "label": "شبكة WoodMart Organic المميزة (٤ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-tabs",
+        "label": "تبويبات WoodMart Organic التفاعلية (٥ أعمدة)"
+      },
+      {
+        "value": "elessi-digital-launch-grid",
+        "label": "شبكة إطلاق رقمية Elessi"
+      },
+      {
+        "value": "elessi-digital-catalog-grid",
+        "label": "كتالوج رقمي Elessi"
+      },
+      {
+        "value": "elessi-bike-grid",
+        "label": "شبكة الدراجات Elessi"
+      },
+      {
+        "value": "elessi-bike-shop-grid",
+        "label": "شبكة متجر الدراجات Elessi"
+      },
+      {
+        "value": "elessi-plant-favorites",
+        "label": "مفضلات النباتات Elessi"
+      },
+      {
+        "value": "elessi-plant-nursery-grid",
+        "label": "شبكة مشتل Elessi"
+      },
+      {
+        "value": "perfume-cabinet",
+        "label": "خزانة عطور"
+      },
+      {
+        "value": "perfume-shelf",
+        "label": "رف زجاجات"
+      },
+      {
+        "value": "overlay-card",
+        "label": "بطاقات تراكبية"
+      },
+      {
+        "value": "compact",
+        "label": "شبكة كثيفة"
+      },
+      {
+        "value": "curated-rack",
+        "label": "رف منسق (حريمي)"
+      },
+      {
+        "value": "fit-catalog",
+        "label": "شبكة اكتشاف المقاس"
+      },
+      {
+        "value": "deal-edit",
+        "label": "شبكة العروض المركزة"
+      },
+      {
+        "value": "luxury-card",
+        "label": "بطاقات فاخرة"
+      },
+      {
+        "value": "editorial-card",
+        "label": "بطاقات تحريرية"
+      },
+      {
+        "value": "glass-card",
+        "label": "بطاقات زجاجية"
+      },
+      {
+        "value": "list-card",
+        "label": "عرض قائمة"
+      },
+      {
+        "value": "legacy-compact-listing",
+        "label": "قائمة كلاسيكية كثيفة"
+      },
+      {
+        "value": "carousel",
+        "label": "سلايدر أفقي"
+      },
+      {
+        "value": "marketplace-tabs",
+        "label": "شبكة بتبويبات ماركت بليس"
+      },
+      {
+        "value": "marketplace-rail",
+        "label": "رف ماركت بليس المضغوط (٦ أعمدة)"
+      },
+      {
+        "value": "warehouse-wholesale",
+        "label": "شبكة جملة وتوزيع Warehouse"
+      },
+      {
+        "value": "pharmacy-clinical-grid",
+        "label": "شبكة صيدلية إكلينيكية (كروت طبية متباينة)"
+      },
+      {
+        "value": "pharmacy-carousel",
+        "label": "كاروسيل صيدلية أفقي (Shofy)"
+      },
+      {
+        "value": "pharmacy-carousel",
+        "label": "كاروسيل صيدلية أفقي (Shofy)"
+      },
+      {
+        "value": "grocery-stepper-grid",
+        "label": "شبكة بقالة وسوبر ماركت سريعة (عداد كميات مباشر)"
+      },
+      {
+        "value": "grid",
+        "label": "شبكة افتراضية"
+      },
+      {
+        "value": "playful-toybox",
+        "label": "صندوق ألعاب مرح (أطفال)"
+      },
+      {
+        "value": "baby-shop-grid",
+        "label": "شبكة بيبي شوب (مواليد)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "عدد المنتجات",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "saleOnly",
+        "label": "منتجات مخفضة فقط",
+        "type": "select",
+        "options": [
+          {
+            "label": "لا",
+            "value": "false"
+          },
+          {
+            "label": "نعم",
+            "value": "true"
+          }
+        ]
+      }
+    ]
+  },
+  "features-bar": {
+    "label": "شريط المزايا المصوّر",
+    "note": "",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "collections",
+      "contact",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "trust-strip",
+        "label": "شريط المزايا (أساسي)"
+      },
+      {
+        "value": "service-clarity",
+        "label": "وضوح الخدمة"
+      },
+      {
+        "value": "delivery-clarity",
+        "label": "وضوح التوصيل"
+      },
+      {
+        "value": "system-assurance",
+        "label": "لوحة ثقة احترافية"
+      },
+      {
+        "value": "butcher-proof-board",
+        "label": "لوحة ضمانات جزارة Premium"
+      },
+      {
+        "value": "farmison-usp",
+        "label": "شريط مزايا Farmison (تقييم + ٣ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-how-it-works",
+        "label": "كيف نعمل WoodMart Organic (شعاعي)"
+      },
+      {
+        "value": "woodmart-organic-steps",
+        "label": "شريط ٤ خطوات ملون WoodMart Organic"
+      },
+      {
+        "value": "kids-guarantee",
+        "label": "ضمان الأطفال (مرح)"
+      },
+      {
+        "value": "store-advantages-pastel",
+        "label": "مزايا المتجر الباستيل"
+      },
+      {
+        "value": "vela-store-advantages",
+        "label": "مزايا متجر Vela"
+      },
+      {
+        "value": "automotive-bento",
+        "label": "مواصفات هندسية Bento (2026)"
+      },
+      {
+        "value": "marketplace-utility-strip",
+        "label": "شريط خدمات داكن بلا عنوان (ماركت بليس)"
+      },
+      {
+        "value": "impact-features",
+        "label": "صف أيقونات هادئ"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "رابط الصورة الجانبية",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "imageAlt",
+        "label": "نص بديل للصورة",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "filters-sidebar": {
+    "label": "Filters Sidebar",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة العمود",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان العمود",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف العمود",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "showSort",
+        "label": "إظهار الفرز",
+        "type": "select",
+        "options": [
+          {
+            "label": "إظهار",
+            "value": "true"
+          },
+          {
+            "label": "إخفاء",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showCategories",
+        "label": "إظهار التصنيفات",
+        "type": "select",
+        "options": [
+          {
+            "label": "إظهار",
+            "value": "true"
+          },
+          {
+            "label": "إخفاء",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showPriceFilter",
+        "label": "فلتر السعر",
+        "type": "select",
+        "options": [
+          {
+            "label": "إظهار",
+            "value": "true"
+          },
+          {
+            "label": "إخفاء",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "categoryStyle",
+        "label": "أسلوب عرض التصنيفات",
+        "type": "select",
+        "options": [
+          {
+            "label": "قائمة",
+            "value": "list"
+          },
+          {
+            "label": "قائمة منسدلة",
+            "value": "dropdown"
+          }
+        ]
+      },
+      {
+        "key": "clearButtonText",
+        "label": "نص إعادة الضبط",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showMobileLabel",
+        "label": "نص زر الموبايل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "hideMobileLabel",
+        "label": "نص إغلاق الموبايل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mobileTitle",
+        "label": "عنوان لوحة الموبايل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mobileSubtitle",
+        "label": "وصف لوحة الموبايل",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "mobileApplyText",
+        "label": "نص زر التطبيق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mobileResetText",
+        "label": "نص زر إعادة ضبط الموبايل",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "heading": {
+    "label": "عنوان",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "text",
+        "label": "نص العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "level",
+        "label": "المستوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "H2 (افتراضي)",
+            "value": "h2"
+          },
+          {
+            "label": "H3 (فرعي)",
+            "value": "h3"
+          },
+          {
+            "label": "H4 (مبسط)",
+            "value": "h4"
+          }
+        ]
+      },
+      {
+        "key": "align",
+        "label": "المحاذاة",
+        "type": "select",
+        "options": [
+          {
+            "label": "بداية (يمين)",
+            "value": "start"
+          },
+          {
+            "label": "توسيط",
+            "value": "center"
+          },
+          {
+            "label": "نهاية (يسار)",
+            "value": "end"
+          }
+        ]
+      },
+      {
+        "key": "color",
+        "label": "اللون",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "hero-banner": {
+    "label": "البنر الرئيسي",
+    "note": "يمكنك تخصيص النصوص والصور وأزرار الإجراء مباشرة من لوحة الإعدادات، والتحكم في شكل العرض وترتيب القسم.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "centered",
+        "label": "عنوان في المنتصف"
+      },
+      {
+        "value": "full-bleed",
+        "label": "عرض كامل"
+      },
+      {
+        "value": "cinematic-plinth",
+        "label": "منصة سينمائية فاخرة"
+      },
+      {
+        "value": "split-panel",
+        "label": "تقسيم جانبي"
+      },
+      {
+        "value": "retail-direct-banner",
+        "label": "بانر بيع مباشر"
+      },
+      {
+        "value": "fashion-billboard",
+        "label": "لوحة أزياء باستيل"
+      },
+      {
+        "value": "easyorders-masonry",
+        "label": "ماسونري EasyOrders (صورة كبيرة + صورتين)"
+      },
+      {
+        "value": "dawn-image-banner",
+        "label": "بانر Dawn (صورة كاملة + محتوى أسفل)"
+      },
+      {
+        "value": "style-ledger",
+        "label": "مذكرة الإطلالة"
+      },
+      {
+        "value": "graceful-banner",
+        "label": "بانر Graceful (صورة كاملة)"
+      },
+      {
+        "value": "retail-command",
+        "label": "لوحة بيع تقنية"
+      },
+      {
+        "value": "soft-showcase",
+        "label": "عرض تقني ناعم"
+      },
+      {
+        "value": "travel-dashboard",
+        "label": "لوحة سفر عائمة"
+      },
+      {
+        "value": "neon-dark",
+        "label": "نيون داكن"
+      },
+      {
+        "value": "luxury-minimal",
+        "label": "فخامة مبسطة"
+      },
+      {
+        "value": "organic-bloom",
+        "label": "تزهر عضوي"
+      },
+      {
+        "value": "speed-banner",
+        "label": "شريط سرعة"
+      },
+      {
+        "value": "warm-cozy",
+        "label": "دافئ ومريح"
+      },
+      {
+        "value": "baby-shop-banner",
+        "label": "بانر بيبي شوب (مواليد)"
+      },
+      {
+        "value": "cyber-glitch",
+        "label": "سايبر جليتش"
+      },
+      {
+        "value": "drop-board",
+        "label": "لوحة دروب"
+      },
+      {
+        "value": "runway-grid",
+        "label": "شبكة رانواي"
+      },
+      {
+        "value": "wardrobe-planner",
+        "label": "مخطط خزانة"
+      },
+      {
+        "value": "modest-cascade",
+        "label": "تدرج الطبقات المحتشم"
+      },
+      {
+        "value": "legacy-image-slider",
+        "label": "سلايدر صور كلاسيكي"
+      },
+      {
+        "value": "boutique-muse",
+        "label": "بوتيك كلاسيكي هادئ"
+      },
+      {
+        "value": "nature-breeze",
+        "label": "نسمة طبيعية"
+      },
+      {
+        "value": "scent-portrait",
+        "label": "بورتريه العطر"
+      },
+      {
+        "value": "elessi-spotlight",
+        "label": "Elessi Spotlight"
+      },
+      {
+        "value": "elessi-bag-hero",
+        "label": "Elessi Bag Hero"
+      },
+      {
+        "value": "elessi-beauty-ritual",
+        "label": "Elessi Beauty Ritual"
+      },
+      {
+        "value": "elessi-jewel-salon",
+        "label": "Elessi Jewel Salon"
+      },
+      {
+        "value": "elessi-dual-merch",
+        "label": "Elessi Dual Merch"
+      },
+      {
+        "value": "elessi-pet-sunroom",
+        "label": "Elessi Pet Sunroom"
+      },
+      {
+        "value": "elessi-promo-cascade",
+        "label": "Elessi Promo Cascade"
+      },
+      {
+        "value": "elessi-garage-command",
+        "label": "Elessi Garage Command"
+      },
+      {
+        "value": "elessi-utility-stage",
+        "label": "Elessi Utility Stage"
+      },
+      {
+        "value": "elessi-soft-departments",
+        "label": "Elessi Soft Departments"
+      },
+      {
+        "value": "elessi-organic-harvest",
+        "label": "Elessi Organic Harvest"
+      },
+      {
+        "value": "butcher-counter",
+        "label": "عداد جزارة طازة"
+      },
+      {
+        "value": "butcher-atelier",
+        "label": "جزارة Premium سينمائية"
+      },
+      {
+        "value": "farmison-banner",
+        "label": "بانر Farmison كلاسيكي (صورة كاملة)"
+      },
+      {
+        "value": "woodmart-organic-slider",
+        "label": "سلايدر WoodMart Organic بعرض كامل (٣ شرائح)"
+      },
+      {
+        "value": "elessi-digital-launch",
+        "label": "Elessi Digital Launch"
+      },
+      {
+        "value": "elessi-bike-hero",
+        "label": "Elessi Bike Hero"
+      },
+      {
+        "value": "elessi-plant-slider",
+        "label": "Elessi Plant Slider"
+      },
+      {
+        "value": "playful-split",
+        "label": "تقسيم مرح (أطفال)"
+      },
+      {
+        "value": "layered-parallax-sky",
+        "label": "سماء تفاعلية (أطفال)"
+      },
+      {
+        "value": "grooming-hero",
+        "label": "Hero مدونة Grooming (داكن)"
+      },
+      {
+        "value": "dental-precision-hero",
+        "label": "معمل أسنان رقمي CAD/CAM فاخر"
+      },
+      {
+        "value": "skill-lab-motion",
+        "label": "أكاديمية Skill Lab بحركات 3D وساندبوكس"
+      },
+      {
+        "value": "academy-3d-wave",
+        "label": "مسرح الأكاديمية ثلاثي الأبعاد 3D Wave"
+      },
+      {
+        "value": "marketplace-slider",
+        "label": "سلايدر ماركت بليس + عرض جانبي + أقسام ساخنة"
+      },
+      {
+        "value": "shofy-banner",
+        "label": "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)"
+      },
+      {
+        "value": "easyorders-image-banner",
+        "label": "بانر صورة EasyOrders (بالصورة الأصلية)"
+      },
+      {
+        "value": "hyper-editorial",
+        "label": "بانر Hyper تحريري (صورة كبيرة + بطاقة منتج)"
+      },
+      {
+        "value": "impact-sound-slider",
+        "label": "سلايدر تحريري واسع (إطار مدوّر)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "eyebrow",
+        "label": "شارة أعلى العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "العنوان الفرعي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر الأساسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر الأساسي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "secondaryCtaText",
+        "label": "نص الزر الثانوي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "secondaryCtaLink",
+        "label": "رابط الزر الثانوي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "backgroundImage",
+        "label": "رابط الصورة",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "hover-cards": {
+    "label": "Hover Cards (هيرو بطاقات ملونة)",
+    "note": "هيرو تحريري بكروت متدرجة لها حافة mask كما في Soft Graceful — تتسع عند المرور وتكشف المنتج.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "editorial",
+        "label": "تحريري"
+      },
+      {
+        "value": "dark",
+        "label": "داكن"
+      },
+      {
+        "value": "marketplace-trio",
+        "label": "٣ بانرات ماركت بليس (صور كاملة)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "heading",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "gradientFrom",
+        "label": "لون التدرج البداية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "gradientTo",
+        "label": "لون التدرج النهاية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "cards",
+        "label": "البطاقات (العنوان|الوصف|الصورة|نص الزر|الرابط)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "icon": {
+    "label": "أيقونة",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "name",
+        "label": "اسم الأيقونة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "size",
+        "label": "الحجم",
+        "type": "select",
+        "options": [
+          {
+            "label": "صغير (16px)",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط (24px)",
+            "value": "md"
+          },
+          {
+            "label": "كبير (36px)",
+            "value": "lg"
+          },
+          {
+            "label": "كبير جداً (48px)",
+            "value": "xl"
+          }
+        ]
+      },
+      {
+        "key": "color",
+        "label": "اللون",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "image": {
+    "label": "صورة",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "src",
+        "label": "رابط الصورة",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "alt",
+        "label": "النص البديل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "href",
+        "label": "رابط التحويل",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "radius",
+        "label": "استدارة الحواف",
+        "type": "select",
+        "options": [
+          {
+            "label": "افتراضي المتجر (--store-radius)",
+            "value": "store"
+          },
+          {
+            "label": "بدون استدارة (0)",
+            "value": "none"
+          },
+          {
+            "label": "صغير (4px)",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط (8px)",
+            "value": "md"
+          },
+          {
+            "label": "كبير (16px)",
+            "value": "lg"
+          },
+          {
+            "label": "دائري كامل",
+            "value": "full"
+          }
+        ]
+      }
+    ]
+  },
+  "image-hotspot": {
+    "label": "Image Hotspot (نقاط تفاعلية على الصورة)",
+    "note": "أضيفي نقاط تفاعلية على صورة المنتج لتسليط الضوء على الخامات والتفاصيل.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "رابط الصورة",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "imageAlt",
+        "label": "وصف الصورة البديل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "hotspots",
+        "label": "النقاط (x|y|الاسم|النص|الرابط) سطر لكل نقطة",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "info-content": {
+    "label": "محتوى نصي",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "marketplace-simple",
+        "label": "نص بعمود واحد + اقرأ المزيد"
+      },
+      {
+        "value": "split-form-cards",
+        "label": "اتصل بنا — نموذج مقسّم وبطاقات معلومات"
+      },
+      {
+        "value": "glazier-branches",
+        "label": "شبكة الفروع والتواصل (Glazier)"
+      },
+      {
+        "value": "oceanwp-find-us",
+        "label": "OceanWP Find Us"
+      },
+      {
+        "value": "farmison-specs",
+        "label": "مواصفات Farmison المفتوحة (عمودان)"
+      },
+      {
+        "value": "woodmart-organic-pdp-tabs",
+        "label": "تبويبات صفحة المنتج WoodMart Organic"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف المختصر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "body",
+        "label": "المحتوى",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "detailsTitle",
+        "label": "عنوان التفاصيل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "details",
+        "label": "عناصر التفاصيل",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "journal-strip": {
+    "label": "يوميات أو مدونة خفيفة",
+    "note": "",
+    "pages": [
+      "home",
+      "lookbook",
+      "collections",
+      "blogs",
+      "journal"
+    ],
+    "variants": [
+      {
+        "value": "editorial-cards",
+        "label": "بطاقات تحريرية"
+      },
+      {
+        "value": "vela-customer-testimonials",
+        "label": "شهادات عملاء Vela"
+      },
+      {
+        "value": "farmison-recipes",
+        "label": "شبكة وصفات Farmison (٤ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-blog",
+        "label": "كاروسيل مدونة WoodMart Organic (٣ أعمدة)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "بطاقات اليوميات",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "look-mosaic": {
+    "label": "فسيفساء اللوكات",
+    "note": "",
+    "pages": [
+      "home",
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "bento",
+        "label": "بنتو"
+      },
+      {
+        "value": "masonry",
+        "label": "ماسونري"
+      },
+      {
+        "value": "impact-media-grid",
+        "label": "شبكة صور 2×2 (تحريرية)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "التسمية",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "look-planner": {
+    "label": "مخطّط اللوك",
+    "note": "",
+    "pages": [
+      "home",
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "stepper",
+        "label": "خطوات"
+      },
+      {
+        "value": "chips",
+        "label": "شرائح"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "التسمية",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "look-progress": {
+    "label": "سلّم الإطلالة",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "ladder",
+        "label": "سلّم"
+      },
+      {
+        "value": "compact",
+        "label": "مضغوط"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "التسمية",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "lookbook-showcase": {
+    "label": "قسم الإلهام",
+    "note": "",
+    "pages": [
+      "home",
+      "lookbook",
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "boutique-storyboard",
+        "label": "لوحة بوتيك هادئة"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "عدد البطاقات",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "categoryCards",
+        "label": "بطاقات التصنيفات",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "loop": {
+    "label": "تكرار (Loop)",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "source",
+        "label": "مصدر البيانات",
+        "type": "select",
+        "options": [
+          {
+            "label": "المنتجات (Products)",
+            "value": "products"
+          },
+          {
+            "label": "مجموعة محددة (Collection)",
+            "value": "collection"
+          },
+          {
+            "label": "المقالات (Articles)",
+            "value": "articles"
+          }
+        ]
+      },
+      {
+        "key": "limit",
+        "label": "الحد الأقصى للعدد (سقف 50)",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "columns",
+        "label": "عدد الأعمدة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "collectionId",
+        "label": "معرّف المجموعة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "emptyMessage",
+        "label": "رسالة الحالة الفارغة",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "lottie": {
+    "label": "أنيميشن Lottie",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "url",
+        "label": "رابط ملف JSON (Lottie)",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "fallbackImage",
+        "label": "صورة بديلة (Fallback)",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "autoplay",
+        "label": "تشغيل تلقائي",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "loop",
+        "label": "تكرار مستمر",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "ratio",
+        "label": "نسبة الأبعاد",
+        "type": "select",
+        "options": [
+          {
+            "label": "1:1 (مربع)",
+            "value": "1:1"
+          },
+          {
+            "label": "16:9",
+            "value": "16:9"
+          },
+          {
+            "label": "4:3",
+            "value": "4:3"
+          }
+        ]
+      }
+    ]
+  },
+  "low-stock": {
+    "label": "Low Stock",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "lowStockLabel",
+        "label": "شارة المخزون المنخفض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "lowStockMessage",
+        "label": "رسالة المخزون المنخفض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "lowStockStyle",
+        "label": "نمط المخزون المنخفض",
+        "type": "select",
+        "options": [
+          {
+            "label": "Alert",
+            "value": "alert"
+          },
+          {
+            "label": "Meter",
+            "value": "meter"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      }
+    ]
+  },
+  "marketing-consent": {
+    "label": "موافقة تسويقية",
+    "note": "خانة اختيار اختيارية للرسائل التسويقية، منفصلة عن موافقة الكوكيز.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "locale",
+        "label": "اللغة",
+        "type": "select",
+        "options": [
+          {
+            "label": "عربي",
+            "value": "ar"
+          },
+          {
+            "label": "English",
+            "value": "en"
+          }
+        ]
+      },
+      {
+        "key": "label",
+        "label": "نص الموافقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "helperText",
+        "label": "نص مساعد",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "name",
+        "label": "اسم الحقل",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "marketplace-magazine": {
+    "label": "بلوك مجلة ماركت بليس",
+    "note": "تكوين ماركت بليس الأوسط: عمود ضيق (بانر + مقالات + رف منتجات) وعمود واسع (شبكة بتبويبات + بانر داكن + شبكة أجهزة) في ٣ صفوف متوازية.",
+    "pages": [
+      "home",
+      "shop"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "bannerTitle",
+        "label": "عنوان البانر الجانبي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "bannerImage",
+        "label": "صورة البانر الجانبي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "bannerLink",
+        "label": "رابط البانر الجانبي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "tabsTitle",
+        "label": "عنوان شبكة التبويبات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "tabFeaturedLabel",
+        "label": "عنوان تبويب المميز",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "tabDiscountLabel",
+        "label": "عنوان تبويب الخصومات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "tabLowestLabel",
+        "label": "عنوان تبويب الأقل سعراً",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "promoBadge",
+        "label": "شارة البانر الداكن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "promoTitle",
+        "label": "عنوان البانر الداكن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "promoText",
+        "label": "نص البانر الداكن",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "promoImage",
+        "label": "صورة البانر الداكن",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "promoLink",
+        "label": "رابط البانر الداكن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "appliancesTitle",
+        "label": "عنوان شبكة الأجهزة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "appliancesCategorySlug",
+        "label": "تصنيف قسم الأجهزة (Slug)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "articlesTitle",
+        "label": "عنوان قائمة المقالات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "latestTitle",
+        "label": "عنوان أحدث المنتجات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "عدد المنتجات",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "marquee": {
+    "label": "شريط متحرك",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "text",
+        "label": "النص المتحرك",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "speed",
+        "label": "السرعة (بالثواني)",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "direction",
+        "label": "اتجاه الحركة",
+        "type": "select",
+        "options": [
+          {
+            "label": "يسار (افتراضي)",
+            "value": "left"
+          },
+          {
+            "label": "يمين",
+            "value": "right"
+          }
+        ]
+      },
+      {
+        "key": "pauseOnHover",
+        "label": "إيقاف مؤقت عند التحويم",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "gap",
+        "label": "المسافة بين العناصر (px)",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "member-registration": {
+    "label": "تسجيل العضوية",
+    "note": "",
+    "pages": [
+      "registration"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "glazier-trial-booking",
+        "label": "حجز حصة تقييم مجانية (Glazier)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان التسجيل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف التسجيل",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "newsletter": {
+    "label": "الاشتراك والدعوة",
+    "note": "يمكنك تخصيص نصوص الاشتراك والدعوة وحقول النموذج مباشرة من لوحة الإعدادات، والتحكم في شكل العرض وترتيب القسم.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "split-panel",
+        "label": "تقسيم جانبي"
+      },
+      {
+        "value": "minimal",
+        "label": "مبسط"
+      },
+      {
+        "value": "editorial-strip",
+        "label": "شريط تحريري هادئ"
+      },
+      {
+        "value": "farmison-newsletter",
+        "label": "شريط Farmison وردي ترابي"
+      },
+      {
+        "value": "impact-newsletter",
+        "label": "نشرة هادئة (عنوان كبير + حقل واحد)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "buttonText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "placeholder",
+        "label": "النص الإرشادي للبريد",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "offer-bento": {
+    "label": "بنتو العروض التجارية",
+    "note": "",
+    "pages": [
+      "home",
+      "shop",
+      "sale",
+      "collections"
+    ],
+    "variants": [
+      {
+        "value": "category-promo",
+        "label": "ترويج تصنيفي"
+      },
+      {
+        "value": "daily-picks",
+        "label": "اختيارات يومية"
+      },
+      {
+        "value": "campaign-stack",
+        "label": "Stack حملات"
+      },
+      {
+        "value": "editorial-columns",
+        "label": "أعمدة تحريرية مفتوحة"
+      },
+      {
+        "value": "combo-deals",
+        "label": "صفقات كومبو"
+      },
+      {
+        "value": "bundle-matrix",
+        "label": "مصفوفة باقات تقنية"
+      },
+      {
+        "value": "boutique-duo",
+        "label": "ثنائي بوتيك تحريري"
+      },
+      {
+        "value": "vela-fashion-mosaic",
+        "label": "موزاييك Vela Fashion"
+      },
+      {
+        "value": "woodmart-organic-mosaic",
+        "label": "موزاييك WoodMart Organic الباستيل (٤ بطاقات)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "cards",
+        "label": "بطاقات البنتو",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "order-confirmation": {
+    "label": "تأكيد الطلب",
+    "note": "",
+    "pages": [
+      "thank-you"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "market-aftercare",
+        "label": "متابعة سوق دافئة"
+      },
+      {
+        "value": "nature-aftercare",
+        "label": "متابعة طبيعية هادئة"
+      },
+      {
+        "value": "command-aftercare",
+        "label": "متابعة تقنية واضحة"
+      },
+      {
+        "value": "boutique-aftercare",
+        "label": "متابعة بوتيك هادئة"
+      },
+      {
+        "value": "soft-thanks",
+        "label": "شكر ناعم مباشر"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان رسالة النجاح",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "description",
+        "label": "رسالة الشكر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "continueShoppingText",
+        "label": "نص زر متابعة التسوق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "orderNumberPrefix",
+        "label": "نص بادئة رقم الطلب",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "supportText",
+        "label": "نص الدعم الفني",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "supportEmail",
+        "label": "البريد الإلكتروني للدعم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "statusLabel",
+        "label": "Order status label",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "whatsappSupportLabel",
+        "label": "WhatsApp button label",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showTimeline",
+        "label": "Show timeline",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showRecommended",
+        "label": "Show post-purchase block",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showTrackOrder",
+        "label": "Show track-order card",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showReorder",
+        "label": "Show reorder card",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "trackOrderTitle",
+        "label": "Track-order title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "trackOrderDescription",
+        "label": "Track-order description",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "trackOrderButtonText",
+        "label": "Track-order button text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "trackOrderPhoneLabel",
+        "label": "Track-order phone label",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "trackOrderPhonePlaceholder",
+        "label": "Track-order phone placeholder",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "reorderTitle",
+        "label": "Reorder title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "reorderDescription",
+        "label": "Reorder description",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "reorderButtonText",
+        "label": "Reorder button text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "reorderSuccessText",
+        "label": "Reorder success text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendedTitle",
+        "label": "Post-purchase title",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendedSubtitle",
+        "label": "Post-purchase description",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "recommendedBadge",
+        "label": "Post-purchase badge",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendedLimit",
+        "label": "Suggested products count",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "recommendedCtaLabel",
+        "label": "Add button text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendedChooseOptionsLabel",
+        "label": "Choose options text",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "recommendedVariant",
+        "label": "Post-purchase style",
+        "type": "select",
+        "options": [
+          {
+            "label": "قياسي",
+            "value": "standard"
+          },
+          {
+            "label": "بوتيك هادئ",
+            "value": "boutique-afterglow"
+          }
+        ]
+      }
+    ]
+  },
+  "order-summary": {
+    "label": "ملخص الطلب",
+    "note": "",
+    "pages": [
+      "cart",
+      "checkout"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "highlighted",
+        "label": "Highlighted"
+      },
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "market-summary",
+        "label": "ملخص سوق دافئ"
+      },
+      {
+        "value": "nature-summary",
+        "label": "ملخص طبيعي هادئ"
+      },
+      {
+        "value": "command-summary",
+        "label": "ملخص تقني"
+      },
+      {
+        "value": "boutique-summary",
+        "label": "ملخص بوتيك هادئ"
+      },
+      {
+        "value": "fitting-room-summary",
+        "label": "Fitting room app summary"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "shippingHelpText",
+        "label": "رسالة ملاحظة الشحن",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "couponPlaceholder",
+        "label": "Placeholder الكوبون",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "couponButtonText",
+        "label": "نص زر تطبيق الكوبون",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "checkoutButtonText",
+        "label": "نص زر إكمال الشراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtotalLabel",
+        "label": "نص المجموع الفرعي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingLabel",
+        "label": "نص الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingValueText",
+        "label": "قيمة الشحن الافتراضية",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "totalLabel",
+        "label": "نص الإجمالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "secureCheckoutText",
+        "label": "نص الثقة الأول",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "returnsText",
+        "label": "نص الثقة الثاني",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "freeShippingTitle",
+        "label": "رسالة تقدم الشحن المجاني",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "freeShippingReachedText",
+        "label": "رسالة تحقق الشحن المجاني",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showTrustRow",
+        "label": "إظهار شريط الثقة",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showCouponField",
+        "label": "إظهار حقل الكوبون",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showFreeShippingProgress",
+        "label": "إظهار تقدم الشحن المجاني",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      }
+    ]
+  },
+  "payment": {
+    "label": "طريقة الدفع",
+    "note": "",
+    "pages": [
+      "checkout"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "cards",
+        "label": "Cards"
+      },
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "market-payment",
+        "label": "دفع سوق دافئ"
+      },
+      {
+        "value": "nature-payment",
+        "label": "دفع طبيعي هادئ"
+      },
+      {
+        "value": "command-payment",
+        "label": "دفع تقني"
+      },
+      {
+        "value": "boutique-payment",
+        "label": "دفع بوتيك هادئ"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "summaryTitle",
+        "label": "عنوان الملخص",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "summaryDescription",
+        "label": "وصف الملخص",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "confirmOrderText",
+        "label": "نص زر تأكيد الطلب",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "payButtonPrefix",
+        "label": "بادئة زر الدفع",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "processingText",
+        "label": "نص حالة المعالجة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingPromptText",
+        "label": "رسالة انتظار اختيار المحافظة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "enterGovernorateText",
+        "label": "نص خانة الشحن قبل الاختيار",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtotalLabel",
+        "label": "نص المجموع الفرعي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingLabel",
+        "label": "نص الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "totalLabel",
+        "label": "نص الإجمالي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "calculatingText",
+        "label": "نص حالة حساب الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingCalculatedText",
+        "label": "رسالة نجاح حساب الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "noShippingChargeText",
+        "label": "رسالة عدم وجود رسوم شحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingErrorText",
+        "label": "رسالة خطأ حساب الشحن",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "governorateRequiredText",
+        "label": "رسالة إلزام المحافظة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "invalidEmailText",
+        "label": "رسالة البريد غير الصحيح",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "invalidPhoneText",
+        "label": "رسالة الهاتف غير الصحيح",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "securityText",
+        "label": "نص الأمان",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "payment-methods": {
+    "label": "طرق الدفع",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "badges",
+        "label": "شارات نصية مع أيقونات"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "methods",
+        "label": "طرق الدفع (مفصولة بفاصلة)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "align",
+        "label": "المحاذاة",
+        "type": "select",
+        "options": [
+          {
+            "label": "توسيط (افتراضي)",
+            "value": "center"
+          },
+          {
+            "label": "بداية (يمين)",
+            "value": "start"
+          },
+          {
+            "label": "نهاية (يسار)",
+            "value": "end"
+          }
+        ]
+      },
+      {
+        "key": "note",
+        "label": "ملاحظة أمان إضافية",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "pdp-checkout": {
+    "label": "شيك أوت داخل صفحة المنتج",
+    "note": "يعرض فورم طلب سريع مخصص داخل صفحة المنتج مع حقول مستقلة ومسار طلب مباشر من نفس الصفحة.",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "badgeText",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "emptyStateText",
+        "label": "رسالة قبل إضافة المنتج",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "readyStateText",
+        "label": "رسالة الجاهزية",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "foreignCartStateText",
+        "label": "رسالة وجود سلة حالية",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "scrollToBuyBoxText",
+        "label": "نص زر الانتقال لصندوق الشراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showCheckoutText",
+        "label": "نص زر إظهار الشيك أوت",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "hideCheckoutText",
+        "label": "نص زر إخفاء الشيك أوت",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "fullCheckoutLinkText",
+        "label": "نص رابط صفحة الدفع الكاملة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "formVariant",
+        "label": "نسخة نموذج البيانات",
+        "type": "select",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Split Cards",
+            "value": "split"
+          },
+          {
+            "label": "Compact",
+            "value": "compact"
+          },
+          {
+            "label": "أحذية رجالي مصر",
+            "value": "men-shoes-eg"
+          },
+          {
+            "label": "مسار مغامرة (أطفال)",
+            "value": "safe-adventure"
+          }
+        ]
+      },
+      {
+        "key": "placement",
+        "label": "مكان النموذج داخل صفحة المنتج",
+        "type": "select",
+        "options": [
+          {
+            "label": "قبل تفاصيل المنتج",
+            "value": "before-description"
+          },
+          {
+            "label": "بعد تفاصيل المنتج",
+            "value": "after-description"
+          }
+        ]
+      },
+      {
+        "key": "surfaceMode",
+        "label": "أسلوب الدمج مع صندوق الشراء",
+        "type": "select",
+        "options": [
+          {
+            "label": "كتلة مستقلة",
+            "value": "standalone"
+          },
+          {
+            "label": "مكتلة مع المتغيرات والشراء",
+            "value": "merged-buybox"
+          }
+        ]
+      },
+      {
+        "key": "paymentVariant",
+        "label": "نسخة الدفع",
+        "type": "select",
+        "options": [
+          {
+            "label": "Standard",
+            "value": "standard"
+          },
+          {
+            "label": "Cards",
+            "value": "cards"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      }
+    ]
+  },
+  "pharmacy-branches": {
+    "label": "فروع الصيدلية",
+    "note": "بطاقات فروع الصيدلية بالعنوان والمواعيد والهاتف ورابط الاتجاهات على الخريطة.",
+    "pages": [
+      "home",
+      "contact",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "branches",
+        "label": "الفروع",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "pre-order": {
+    "label": "Pre-order",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "preOrderLabel",
+        "label": "نص الطلب المسبق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "preOrderStyle",
+        "label": "نمط الطلب المسبق",
+        "type": "select",
+        "options": [
+          {
+            "label": "نبض (Pulse)",
+            "value": "pulse"
+          },
+          {
+            "label": "شريط (Ticker)",
+            "value": "ticker"
+          },
+          {
+            "label": "كبسولة (Pill)",
+            "value": "pill"
+          }
+        ]
+      }
+    ]
+  },
+  "privacy-policy": {
+    "label": "سياسة الخصوصية",
+    "note": "نص عام محايد جاهز للتعديل، مع تذكير ظاهر بمراجعة مستشارك القانوني.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "locale",
+        "label": "اللغة",
+        "type": "select",
+        "options": [
+          {
+            "label": "عربي",
+            "value": "ar"
+          },
+          {
+            "label": "English",
+            "value": "en"
+          }
+        ]
+      },
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف المختصر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "body",
+        "label": "الفقرات",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "lastUpdated",
+        "label": "تاريخ آخر تحديث",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "product-grid": {
+    "label": "شبكة المنتجات",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "بطاقات قياسية"
+      },
+      {
+        "value": "minimal-card",
+        "label": "بطاقات مبسطة"
+      },
+      {
+        "value": "boutique-shelf",
+        "label": "رف بوتيك كلاسيكي"
+      },
+      {
+        "value": "boutique-rail",
+        "label": "ريل بوتيك أفقي"
+      },
+      {
+        "value": "retail-air-grid",
+        "label": "شبكة بيع خفيفة"
+      },
+      {
+        "value": "retail-direct-grid",
+        "label": "شبكة بيع مباشرة"
+      },
+      {
+        "value": "quick-view-fashion-grid",
+        "label": "شبكة أزياء مع quick view"
+      },
+      {
+        "value": "fastly-offer-wall",
+        "label": "شبكة عروض Fastly"
+      },
+      {
+        "value": "spec-rack",
+        "label": "رف مقارنة تقني"
+      },
+      {
+        "value": "elessi-bag-grid",
+        "label": "شبكة حقائب Elessi"
+      },
+      {
+        "value": "elessi-bag-shop-grid",
+        "label": "شبكة متجر الحقائب Elessi"
+      },
+      {
+        "value": "elessi-spotlight-grid",
+        "label": "شبكة Elessi مميزة"
+      },
+      {
+        "value": "elessi-listing-grid",
+        "label": "شبكة Elessi قائمة"
+      },
+      {
+        "value": "elessi-compact-shelf",
+        "label": "رف Elessi كثيف"
+      },
+      {
+        "value": "elessi-editorial-stack",
+        "label": "تكديس Elessi تحريري"
+      },
+      {
+        "value": "elessi-organic-market-grid",
+        "label": "شبكة السوق العضوي Elessi"
+      },
+      {
+        "value": "elessi-organic-shop-grid",
+        "label": "شبكة متجر العضوي Elessi"
+      },
+      {
+        "value": "butcher-cut-grid",
+        "label": "شبكة تقطيعات الجزارة"
+      },
+      {
+        "value": "butcher-atelier-grid",
+        "label": "شبكة جزارة Premium داكنة"
+      },
+      {
+        "value": "farmison-grid",
+        "label": "شبكة Farmison نظيفة (٥ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-grid",
+        "label": "شبكة WoodMart Organic المميزة (٤ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-tabs",
+        "label": "تبويبات WoodMart Organic التفاعلية (٥ أعمدة)"
+      },
+      {
+        "value": "elessi-digital-launch-grid",
+        "label": "شبكة إطلاق رقمية Elessi"
+      },
+      {
+        "value": "elessi-digital-catalog-grid",
+        "label": "كتالوج رقمي Elessi"
+      },
+      {
+        "value": "elessi-bike-grid",
+        "label": "شبكة الدراجات Elessi"
+      },
+      {
+        "value": "elessi-bike-shop-grid",
+        "label": "شبكة متجر الدراجات Elessi"
+      },
+      {
+        "value": "elessi-plant-favorites",
+        "label": "مفضلات النباتات Elessi"
+      },
+      {
+        "value": "elessi-plant-nursery-grid",
+        "label": "شبكة مشتل Elessi"
+      },
+      {
+        "value": "perfume-cabinet",
+        "label": "خزانة عطور"
+      },
+      {
+        "value": "perfume-shelf",
+        "label": "رف زجاجات"
+      },
+      {
+        "value": "overlay-card",
+        "label": "بطاقات تراكبية"
+      },
+      {
+        "value": "compact",
+        "label": "شبكة كثيفة"
+      },
+      {
+        "value": "curated-rack",
+        "label": "رف منسق (حريمي)"
+      },
+      {
+        "value": "fit-catalog",
+        "label": "شبكة اكتشاف المقاس"
+      },
+      {
+        "value": "deal-edit",
+        "label": "شبكة العروض المركزة"
+      },
+      {
+        "value": "luxury-card",
+        "label": "بطاقات فاخرة"
+      },
+      {
+        "value": "editorial-card",
+        "label": "بطاقات تحريرية"
+      },
+      {
+        "value": "glass-card",
+        "label": "بطاقات زجاجية"
+      },
+      {
+        "value": "list-card",
+        "label": "عرض قائمة"
+      },
+      {
+        "value": "legacy-compact-listing",
+        "label": "قائمة كلاسيكية كثيفة"
+      },
+      {
+        "value": "carousel",
+        "label": "سلايدر أفقي"
+      },
+      {
+        "value": "marketplace-tabs",
+        "label": "شبكة بتبويبات ماركت بليس"
+      },
+      {
+        "value": "marketplace-rail",
+        "label": "رف ماركت بليس المضغوط (٦ أعمدة)"
+      },
+      {
+        "value": "warehouse-wholesale",
+        "label": "شبكة جملة وتوزيع Warehouse"
+      },
+      {
+        "value": "pharmacy-clinical-grid",
+        "label": "شبكة صيدلية إكلينيكية (كروت طبية متباينة)"
+      },
+      {
+        "value": "pharmacy-carousel",
+        "label": "كاروسيل صيدلية أفقي (Shofy)"
+      },
+      {
+        "value": "pharmacy-carousel",
+        "label": "كاروسيل صيدلية أفقي (Shofy)"
+      },
+      {
+        "value": "grocery-stepper-grid",
+        "label": "شبكة بقالة وسوبر ماركت سريعة (عداد كميات مباشر)"
+      },
+      {
+        "value": "grid",
+        "label": "شبكة افتراضية"
+      },
+      {
+        "value": "playful-toybox",
+        "label": "صندوق ألعاب مرح (أطفال)"
+      },
+      {
+        "value": "baby-shop-grid",
+        "label": "شبكة بيبي شوب (مواليد)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان الشبكة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "العدد في الصفحة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "saleOnly",
+        "label": "منتجات مخفضة فقط",
+        "type": "select",
+        "options": [
+          {
+            "label": "لا",
+            "value": "false"
+          },
+          {
+            "label": "نعم",
+            "value": "true"
+          }
+        ]
+      }
+    ]
+  },
+  "product-info": {
+    "label": "Product Info",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "accordion",
+        "label": "Accordion"
+      },
+      {
+        "value": "specs-grid",
+        "label": "Specs Grid"
+      },
+      {
+        "value": "command-specs",
+        "label": "Command Specs"
+      },
+      {
+        "value": "bento-specs",
+        "label": "Bento Specs"
+      },
+      {
+        "value": "gear-loadout",
+        "label": "Gear Loadout (Gaming)"
+      },
+      {
+        "value": "playful-story",
+        "label": "كتاب قصص (أطفال)"
+      },
+      {
+        "value": "style-ledger",
+        "label": "مذكرة الإطلالة"
+      },
+      {
+        "value": "atelier-buybox",
+        "label": "شراء تحريري مفتوح"
+      },
+      {
+        "value": "boutique-ledger",
+        "label": "دفتر بوتيك هادئ"
+      },
+      {
+        "value": "utility-rail",
+        "label": "شريط الخدمات التجاري"
+      },
+      {
+        "value": "fashion-direct-buybox",
+        "label": "صندوق شراء أزياء مباشر"
+      },
+      {
+        "value": "scent-brief",
+        "label": "نبذة العطر"
+      },
+      {
+        "value": "elessi-bag-buybox",
+        "label": "شراء الحقائب Elessi"
+      },
+      {
+        "value": "elessi-buybox",
+        "label": "صندوق شراء Elessi"
+      },
+      {
+        "value": "elessi-spec-buybox",
+        "label": "شراء المواصفات Elessi"
+      },
+      {
+        "value": "elessi-garage-buybox",
+        "label": "شراء الجراج Elessi"
+      },
+      {
+        "value": "elessi-digital-buybox",
+        "label": "شراء الرقمية Elessi"
+      },
+      {
+        "value": "elessi-bike-buybox",
+        "label": "شراء الدراجات Elessi"
+      },
+      {
+        "value": "elessi-gift-buybox",
+        "label": "شراء الهدايا Elessi"
+      },
+      {
+        "value": "elessi-pet-buybox",
+        "label": "شراء الحيوانات Elessi"
+      },
+      {
+        "value": "elessi-watch-buybox",
+        "label": "شراء الساعات Elessi"
+      },
+      {
+        "value": "elessi-care-buybox",
+        "label": "شراء العناية Elessi"
+      },
+      {
+        "value": "shofy-buybox",
+        "label": "صفحة منتج بأسلوب شوفاي"
+      },
+      {
+        "value": "elessi-organic-buybox",
+        "label": "شراء العضوي Elessi"
+      },
+      {
+        "value": "elessi-plant-buybox",
+        "label": "شراء النباتات Elessi"
+      },
+      {
+        "value": "marketplace-bazaar",
+        "label": "Marketplace Bazaar"
+      },
+      {
+        "value": "butcher-atelier",
+        "label": "كاونتر الجزارة والأتيليه"
+      },
+      {
+        "value": "farmison-buybox",
+        "label": "صندوق شراء Farmison الفاتح"
+      },
+      {
+        "value": "woodmart-organic-buybox",
+        "label": "صندوق شراء WoodMart Organic"
+      }
+    ],
+    "fields": [
+      {
+        "key": "addToCartText",
+        "label": "نص زر الإضافة للسلة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "descriptionTitle",
+        "label": "عنوان الوصف",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "shippingTitle",
+        "label": "عنوان الشحن والإرجاع",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingText",
+        "label": "نص الشحن والإرجاع",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "shippingInteraction",
+        "label": "طريقة عرض الشحن والإرجاع",
+        "type": "select",
+        "options": [
+          {
+            "label": "Accordion",
+            "value": "accordion"
+          },
+          {
+            "label": "Modal",
+            "value": "modal"
+          }
+        ]
+      },
+      {
+        "key": "shippingTriggerText",
+        "label": "نص مختصر قبل فتح النافذة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "shippingModalTitle",
+        "label": "عنوان نافذة الشحن والإرجاع",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showGuarantees",
+        "label": "إظهار قسم الضمانات",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "guaranteesTitle",
+        "label": "عنوان الضمانات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "guaranteesSubtitle",
+        "label": "Guarantees description",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "guaranteeItems",
+        "label": "Guarantee items",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "guaranteeStyle",
+        "label": "Guarantee style",
+        "type": "select",
+        "options": [
+          {
+            "label": "Strip",
+            "value": "strip"
+          },
+          {
+            "label": "Grid",
+            "value": "grid"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      },
+      {
+        "key": "showTrustBadges",
+        "label": "إظهار شريط الثقة (الشحن والاستبدال)",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "showSizeGuide",
+        "label": "إظهار دليل المقاسات",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "sizeGuideText",
+        "label": "نص رابط المقاسات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "sizeGuideLayout",
+        "label": "شكل إظهار دليل المقاسات",
+        "type": "select",
+        "options": [
+          {
+            "label": "Panel",
+            "value": "panel"
+          },
+          {
+            "label": "Compact",
+            "value": "compact"
+          }
+        ]
+      },
+      {
+        "key": "sizeGuideInteraction",
+        "label": "طريقة عرض دليل المقاسات",
+        "type": "select",
+        "options": [
+          {
+            "label": "Inline",
+            "value": "inline"
+          },
+          {
+            "label": "Modal",
+            "value": "modal"
+          }
+        ]
+      },
+      {
+        "key": "sizeGuideModalTitle",
+        "label": "عنوان نافذة المقاسات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "sizeGuideLink",
+        "label": "رابط دليل المقاسات",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "fitNote",
+        "label": "ملاحظة المقاس",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "product-options": {
+    "label": "خيارات المنتج",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "showLabels",
+        "label": "عرض عناوين الخيارات",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "displayStyle",
+        "label": "طريقة العرض",
+        "type": "select",
+        "options": [
+          {
+            "label": "أزرار وشرائح (Buttons)",
+            "value": "buttons"
+          },
+          {
+            "label": "قائمة منسدلة (Dropdown)",
+            "value": "dropdown"
+          }
+        ]
+      }
+    ]
+  },
+  "product-price": {
+    "label": "سعر المنتج",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "currency",
+        "label": "العملة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showCompareAt",
+        "label": "عرض السعر قبل الخصم",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showDiscountBadge",
+        "label": "عرض شارة نسبة الخصم",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "align",
+        "label": "المحاذاة",
+        "type": "select",
+        "options": [
+          {
+            "label": "بداية (يمين)",
+            "value": "start"
+          },
+          {
+            "label": "توسيط",
+            "value": "center"
+          },
+          {
+            "label": "نهاية (يسار)",
+            "value": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "product-rating": {
+    "label": "تقييم المنتج",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "showCount",
+        "label": "عرض عدد التقييمات",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "showNumber",
+        "label": "عرض الرقم العشري للتقييم",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "starColor",
+        "label": "لون النجوم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "align",
+        "label": "المحاذاة",
+        "type": "select",
+        "options": [
+          {
+            "label": "بداية (يمين)",
+            "value": "start"
+          },
+          {
+            "label": "توسيط",
+            "value": "center"
+          },
+          {
+            "label": "نهاية (يسار)",
+            "value": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "product-stock": {
+    "label": "شريط الستوك",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "showBar",
+        "label": "عرض شريط التقدم",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "inStockTemplate",
+        "label": "قالب التوفر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "outOfStockText",
+        "label": "نص نفاد المخزون",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "lowStockThreshold",
+        "label": "حد المخزون المنخفض",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "promo-strip": {
+    "label": "شريط المزايا",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "benefit-ribbon",
+        "label": "شريط مزايا حريمي"
+      },
+      {
+        "value": "sale-signal",
+        "label": "شريط خصومات حريمي"
+      },
+      {
+        "value": "butcher-proof-marquee",
+        "label": "ماركيه ضمانات جزارة Premium"
+      },
+      {
+        "value": "easyorders-black-bar",
+        "label": "شريط أسود (EasyOrders)"
+      },
+      {
+        "value": "hyper-countdown",
+        "label": "شريط Hyper أصفر بعداد تنازلي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة العرض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "الرسالة الرئيسية",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "saleLabel",
+        "label": "شارة الخصم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "shippingLabel",
+        "label": "شارة الشحن",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "returnLabel",
+        "label": "شارة الاستبدال",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص زر الإجراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط زر الإجراء",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "purchase-fomo": {
+    "label": "Purchase FOMO",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "purchaseFomoMessage",
+        "label": "رسالة نية الشراء",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "purchaseFomoStyle",
+        "label": "نمط نية الشراء",
+        "type": "select",
+        "options": [
+          {
+            "label": "Alert",
+            "value": "alert"
+          },
+          {
+            "label": "Timeline",
+            "value": "timeline"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      }
+    ]
+  },
+  "quantity-offers": {
+    "label": "Quantity Offers",
+    "note": "يعتمد على تفعيل تطبيق Quantity Offers Pro ووجود عروض كميات فعلية على المنتج.",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "stacked-cards",
+        "label": "بطاقات متتالية"
+      },
+      {
+        "value": "compact-buybox",
+        "label": "كتلة شراء مضغوطة"
+      },
+      {
+        "value": "single-offer-focus",
+        "label": "تركيز على العرض النشط"
+      },
+      {
+        "value": "look-builder",
+        "label": "منسق الإطلالة"
+      },
+      {
+        "value": "selection-rail",
+        "label": "شريط الحسم المسطح"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "placement",
+        "label": "مكان الظهور داخل صفحة المنتج",
+        "type": "select",
+        "options": [
+          {
+            "label": "كتلة مستقلة بعد معلومات المنتج",
+            "value": "companion"
+          },
+          {
+            "label": "داخل كتلة الحسم قبل الفورم",
+            "value": "inline-buybox"
+          }
+        ]
+      },
+      {
+        "key": "decisionMode",
+        "label": "دور عروض الكميات في الحسم",
+        "type": "select",
+        "options": [
+          {
+            "label": "مساند",
+            "value": "supporting"
+          },
+          {
+            "label": "القرار الأساسي",
+            "value": "primary"
+          }
+        ]
+      },
+      {
+        "key": "addOfferLabel",
+        "label": "نص زر الإضافة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "copyFirstSelectionLabel",
+        "label": "نص نسخ الاختيار الأول",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "freeShippingLabel",
+        "label": "شارة الشحن المجاني",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "bestValueLabel",
+        "label": "شارة الأفضل توفيرًا",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "recently-viewed": {
+    "label": "شوهدت مؤخرًا",
+    "note": "يعرض آخر المنتجات التي فتحها الزائر، محفوظة محليًا في المتصفح، بتصميم شبكة كروت المنتجات المطابقة للقالب.",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "cart"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "عدد المنتجات",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "related-products": {
+    "label": "Related Products",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "graceful-related",
+        "label": "كروت Graceful"
+      },
+      {
+        "value": "compact",
+        "label": "مضغوط"
+      },
+      {
+        "value": "editorial",
+        "label": "تحريري"
+      },
+      {
+        "value": "glass",
+        "label": "زجاجي"
+      },
+      {
+        "value": "list",
+        "label": "قائمة"
+      },
+      {
+        "value": "luxury",
+        "label": "فاخر"
+      },
+      {
+        "value": "minimal",
+        "label": "مبسط"
+      },
+      {
+        "value": "playful",
+        "label": "مرح"
+      },
+      {
+        "value": "overlay",
+        "label": "تراكبي"
+      },
+      {
+        "value": "fastly-offer-wall",
+        "label": "شبكة عروض Fastly"
+      },
+      {
+        "value": "closet-pairings",
+        "label": "تنسيقات الدولاب"
+      },
+      {
+        "value": "scent-circle",
+        "label": "دائرة الروائح"
+      },
+      {
+        "value": "command-alternatives",
+        "label": "بدائل القرار التقني"
+      },
+      {
+        "value": "elessi-merch-rail",
+        "label": "شريط بيع Elessi"
+      },
+      {
+        "value": "elessi-complete-set",
+        "label": "طقم كامل Elessi"
+      },
+      {
+        "value": "elessi-discovery-strip",
+        "label": "شريط اكتشاف Elessi"
+      },
+      {
+        "value": "elessi-organic-related",
+        "label": "منتجات عضوية مكملة Elessi"
+      },
+      {
+        "value": "elessi-digital-related",
+        "label": "منتجات رقمية مكملة Elessi"
+      },
+      {
+        "value": "elessi-bike-related",
+        "label": "منتجات دراجات مكملة Elessi"
+      },
+      {
+        "value": "elessi-plant-related",
+        "label": "منتجات نباتات مكملة Elessi"
+      },
+      {
+        "value": "farmison-recommended",
+        "label": "مقترحات Farmison (٥ أعمدة)"
+      },
+      {
+        "value": "woodmart-organic-related",
+        "label": "منتجات ذات صلة WoodMart Organic"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "عدد المنتجات",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "mobileLimit",
+        "label": "عدد المنتجات على الموبايل",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      }
+    ]
+  },
+  "review-circle": {
+    "label": "Review Circle (دائرة المراجعات)",
+    "note": "مراجعات بحلقة صور دائرية تقلب بين المستخدمين كما في Soft Graceful — اسم، دور، اقتباس.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "circle",
+        "label": "دائرة"
+      },
+      {
+        "value": "cards",
+        "label": "بطاقات"
+      },
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "farmison-reviews",
+        "label": "شريط مراجعات Farmison الكريمي"
+      },
+      {
+        "value": "woodmart-organic-testimonials",
+        "label": "كاروسيل آراء العملاء WoodMart Organic"
+      },
+      {
+        "value": "oceanwp-testimonials",
+        "label": "OceanWP Testimonials"
+      }
+    ],
+    "fields": [
+      {
+        "key": "eyebrow",
+        "label": "السطر فوق العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "intro",
+        "label": "المقدمة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "reviews",
+        "label": "المراجعات (name|role|quote|avatar|rating)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "reviews": {
+    "label": "Reviews",
+    "note": "",
+    "pages": [
+      "home",
+      "pdp",
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "Standard"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "compact",
+        "label": "Compact"
+      },
+      {
+        "value": "voice-notes",
+        "label": "ملاحظات المشترِيات"
+      },
+      {
+        "value": "scent-notes",
+        "label": "ملاحظات العطر"
+      },
+      {
+        "value": "command-proof",
+        "label": "ثقة ما بعد الشراء"
+      },
+      {
+        "value": "elessi-proof-wall",
+        "label": "جدار الثقة Elessi"
+      },
+      {
+        "value": "elessi-story-grid",
+        "label": "شبكة القصص Elessi"
+      },
+      {
+        "value": "elessi-trust-pile",
+        "label": "كومة الثقة Elessi"
+      },
+      {
+        "value": "elessi-plant-reviews",
+        "label": "مراجعات النباتات Elessi"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "writeReviewText",
+        "label": "نص زر إضافة مراجعة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "emptyText",
+        "label": "نص الحالة الفارغة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "verifiedLabel",
+        "label": "نص العميل الموثق",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "reviewsLabel",
+        "label": "نص عدد المراجعات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "outOfText",
+        "label": "نص التقييم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mediaTitle",
+        "label": "عنوان الميديا",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "mediaDescription",
+        "label": "وصف الميديا",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "listTitle",
+        "label": "عنوان قائمة المراجعات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "showMediaFeed",
+        "label": "إظهار معرض الميديا",
+        "type": "select",
+        "options": [
+          {
+            "label": "نعم",
+            "value": "true"
+          },
+          {
+            "label": "لا",
+            "value": "false"
+          }
+        ]
+      },
+      {
+        "key": "reviewLimit",
+        "label": "عدد المراجعات المعروضة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "mobileReviewLimit",
+        "label": "عدد المراجعات على الموبايل",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "galleryStyle",
+        "label": "شكل معرض الميديا",
+        "type": "select",
+        "options": [
+          {
+            "label": "Mosaic",
+            "value": "mosaic"
+          },
+          {
+            "label": "Carousel",
+            "value": "carousel"
+          },
+          {
+            "label": "Stack",
+            "value": "stack"
+          }
+        ]
+      },
+      {
+        "key": "cardStyle",
+        "label": "شكل بطاقات المراجعات",
+        "type": "select",
+        "options": [
+          {
+            "label": "Elevated",
+            "value": "elevated"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          },
+          {
+            "label": "Editorial",
+            "value": "editorial"
+          }
+        ]
+      }
+    ]
+  },
+  "richtext": {
+    "label": "Rich Text (نص تحريري)",
+    "note": "بلوك نصي بسيط بشارة وعنوان فرعي مميز.",
+    "pages": [
+      "home",
+      "collections",
+      "about"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "centered",
+        "label": "مركز"
+      },
+      {
+        "value": "split",
+        "label": "مقسّم"
+      },
+      {
+        "value": "impact-statement",
+        "label": "نص تحريري كبير"
+      },
+      {
+        "value": "impact-split",
+        "label": "صور + نص (تحريري)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "العنوان الفرعي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "body",
+        "label": "المحتوى",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "صورة جانبية (يسار)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "secondaryImage",
+        "label": "صورة جانبية (يمين)",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "scrolling-cards": {
+    "label": "Scrolling Cards (كروت متحركة)",
+    "note": "كروت أفقية بأيقونات أو صور مع خلفية لونية لكل كارت.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "layered",
+        "label": "طبقة"
+      },
+      {
+        "value": "style2",
+        "label": "نمط 2"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "images",
+        "label": "صور الطبقات (سطر لكل صورة — للنمط الطبقي)",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "cards",
+        "label": "الكروت (title|description|image|icon|bg)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "services-grid": {
+    "label": "شبكة الخدمات والمزايا",
+    "note": "",
+    "pages": [
+      "home",
+      "collections",
+      "services",
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "mixed-highlight",
+        "label": "شبكة غير منتظمة"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "columns",
+        "label": "عدد الأعمدة",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "shipping-partners": {
+    "label": "شركاء الشحن",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "badges",
+        "label": "شارات أسماء الشركات"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "partners",
+        "label": "شركات الشحن (مفصولة بفاصلة)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "note",
+        "label": "ملاحظة موعد الشحن",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "shoe-fit-finder": {
+    "label": "مساعد اختيار الحذاء",
+    "note": "",
+    "pages": [
+      "home",
+      "pdp"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "primaryCtaText",
+        "label": "نص الزر الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "primaryCtaLink",
+        "label": "رابط الزر الرئيسي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "routes",
+        "label": "مسارات الاختيار",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shofy-banners": {
+    "label": "بانرات مزدوجة (Shofy)",
+    "note": "بانرين جنب بعض بصور كبيرة ونص فوق الصورة، بستايل أقسام البانرات في شوفاي.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "items",
+        "label": "البانرات",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shofy-offers-banner": {
+    "label": "بانر عروض كبير (Shofy)",
+    "note": "بانر عروض عنابي بعدّاد تنازلي وزر أصفر، بستايل قسم الخصومات في شوفاي.",
+    "pages": [
+      "home",
+      "sale"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "endAt",
+        "label": "وقت الانتهاء",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "shofy-poster-grid": {
+    "label": "شبكة بوسترات (Shofy)",
+    "note": "شبكة 4 صور طولية بعناوين سفلية، بستايل أقسام البوسترات في شوفاي.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "البوسترات",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shofy-quick-links": {
+    "label": "روابط أقسام سريعة (Shofy)",
+    "note": "صف كروت أقسام بصور مقصوصة واسم القسم، بستايل الصفحة الرئيسية لشوفاي.",
+    "pages": [
+      "home"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص رابط الكل",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الكل",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "الأقسام",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shop-command-bar": {
+    "label": "Shop Command Bar",
+    "note": "",
+    "pages": [
+      "shop"
+    ],
+    "variants": [
+      {
+        "value": "default-discovery",
+        "label": "اكتشاف افتراضي"
+      },
+      {
+        "value": "marketplace-dense",
+        "label": "شريط كثيف"
+      },
+      {
+        "value": "minimal-toolbar",
+        "label": "شريط مبسط"
+      },
+      {
+        "value": "menu-quick-order",
+        "label": "طلب سريع للمنيو"
+      },
+      {
+        "value": "boutique-discovery",
+        "label": "دليل بوتيك هادئ"
+      },
+      {
+        "value": "fit-finder",
+        "label": "دليل المقاس والفلترة"
+      },
+      {
+        "value": "soft-sort-bar",
+        "label": "شريط ترتيب ناعم"
+      },
+      {
+        "value": "fragrance-console",
+        "label": "كونسول العطر"
+      },
+      {
+        "value": "spec-console",
+        "label": "لوحة مقارنة تقنية"
+      },
+      {
+        "value": "decision-deck",
+        "label": "غرفة قرار الشراء"
+      },
+      {
+        "value": "graceful-bar",
+        "label": "شريط Graceful (فلتر/عدد/ترتيب)"
+      },
+      {
+        "value": "occasion-planner",
+        "label": "مخطط المناسبة"
+      },
+      {
+        "value": "butcher-cut-console",
+        "label": "كونسول تقطيع جزارة Premium"
+      },
+      {
+        "value": "elessi-bag-toolbar",
+        "label": "شريط حقائب Elessi"
+      },
+      {
+        "value": "elessi-filter-deck",
+        "label": "لوحة فلاتر Elessi"
+      },
+      {
+        "value": "elessi-category-ribbon",
+        "label": "شريط أقسام Elessi"
+      },
+      {
+        "value": "elessi-spec-toolbar",
+        "label": "شريط مواصفات Elessi"
+      },
+      {
+        "value": "elessi-bike-toolbar",
+        "label": "شريط الدراجات Elessi"
+      },
+      {
+        "value": "elessi-gift-toolbar",
+        "label": "شريط هدايا Elessi"
+      },
+      {
+        "value": "elessi-organic-toolbar",
+        "label": "شريط العضوي Elessi"
+      },
+      {
+        "value": "elessi-digital-toolbar",
+        "label": "شريط الرقمية Elessi"
+      },
+      {
+        "value": "elessi-plant-toolbar",
+        "label": "شريط النباتات Elessi"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان الشريط",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "searchPlaceholder",
+        "label": "Placeholder البحث",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "allCategoriesLabel",
+        "label": "نص كل التصنيفات",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "resultsLabel",
+        "label": "نص عداد النتائج",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "clearButtonText",
+        "label": "نص زر إزالة الفلاتر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "stickyLabel",
+        "label": "شارة الشريط",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "chipLimit",
+        "label": "عدد Chips التصنيفات",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "shop-promo-rail": {
+    "label": "Shop Promo Rail",
+    "note": "",
+    "pages": [
+      "home",
+      "shop",
+      "collections"
+    ],
+    "variants": [
+      {
+        "value": "trust-rail",
+        "label": "مسار ثقة"
+      },
+      {
+        "value": "campaign-rail",
+        "label": "مسار حملات"
+      },
+      {
+        "value": "stylist-rail",
+        "label": "مسار منسقة المظهر"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "spotlightLabel",
+        "label": "شارة بطاقة العرض",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "spotlightTitle",
+        "label": "عنوان بطاقة الـ Spotlight",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "spotlightText",
+        "label": "نص بطاقة الـ Spotlight",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "trustItems",
+        "label": "بطاقات الثقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "highlights",
+        "label": "بطاقات الـ Highlights",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shop-the-look": {
+    "label": "Shop The Look (هوتسبوت)",
+    "note": "صورة أزياء تفاعلية بنقاط Hotspot نبضية تكشف تفاصيل وأسعار المنتج كما في Soft Graceful.",
+    "pages": [
+      "home",
+      "lookbook"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      },
+      {
+        "value": "spotlight",
+        "label": "متفرّد"
+      },
+      {
+        "value": "full",
+        "label": "عرض كامل"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "tabs",
+        "label": "التبويبات (label|title|image|hotspots)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "shopping-intents": {
+    "label": "مسارات تسوق سريعة",
+    "note": "",
+    "pages": [
+      "home",
+      "shop"
+    ],
+    "variants": [],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "items",
+        "label": "بطاقات المسارات",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "size-guide": {
+    "label": "Size Guide",
+    "note": "",
+    "pages": [
+      "pdp",
+      "size-guide"
+    ],
+    "variants": [
+      {
+        "value": "detailed",
+        "label": "Detailed"
+      },
+      {
+        "value": "compact",
+        "label": "Compact"
+      },
+      {
+        "value": "quick",
+        "label": "Quick (جدول سريع)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "note",
+        "label": "ملاحظة المقاس",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "guideImage",
+        "label": "صورة توضيحية لطريقة القياس",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "measurementSteps",
+        "label": "خطوات القياس",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "fitTips",
+        "label": "نصائح اختيار المقاس",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "guideRows",
+        "label": "جدول المقاسات الديناميكي",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "guideOverrides",
+        "label": "عناوين وملاحظات مخصصة",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "social-gallery": {
+    "label": "Social Gallery (معرض المجتمع)",
+    "note": "شريط صور Instagram متحرك (marquee) أو شبكة بأيقونة انستغرام عند المرور.",
+    "pages": [
+      "home",
+      "about",
+      "lookbook"
+    ],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "شريط"
+      },
+      {
+        "value": "grid",
+        "label": "شبكة"
+      },
+      {
+        "value": "marquee",
+        "label": "متحرك"
+      },
+      {
+        "value": "woodmart-organic-lists-instagram",
+        "label": "قوائم منتجات WoodMart + إنستغرام 3×3"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "handle",
+        "label": "اسم المستخدم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "images",
+        "label": "الصور (سطر لكل صورة)",
+        "type": "textarea",
+        "options": []
+      }
+    ]
+  },
+  "sold-counter": {
+    "label": "Sold Counter",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "soldCounterMessage",
+        "label": "رسالة المبيعات الحديثة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "soldCounterStyle",
+        "label": "نمط المبيعات الحديثة",
+        "type": "select",
+        "options": [
+          {
+            "label": "Spotlight",
+            "value": "spotlight"
+          },
+          {
+            "label": "Badge",
+            "value": "badge"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      }
+    ]
+  },
+  "spacer": {
+    "label": "مسافة",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "height",
+        "label": "الارتفاع",
+        "type": "select",
+        "options": [
+          {
+            "label": "كثافة المتجر تلقائياً (--store-density-gap)",
+            "value": "density"
+          },
+          {
+            "label": "صغير (12px)",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط (24px)",
+            "value": "md"
+          },
+          {
+            "label": "كبير (48px)",
+            "value": "lg"
+          },
+          {
+            "label": "كبير جداً (64px)",
+            "value": "xl"
+          }
+        ]
+      }
+    ]
+  },
+  "story-parallax": {
+    "label": "قصة العلامة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "غلاف بارالاكس"
+      },
+      {
+        "value": "split-editorial",
+        "label": "تقسيم تحريري"
+      },
+      {
+        "value": "farmison-editorial",
+        "label": "تقسيم Farmison كحلي داكن"
+      },
+      {
+        "value": "woodmart-organic-stats-banner",
+        "label": "بانر WoodMart Organic الوردي بالإحصائيات"
+      },
+      {
+        "value": "oceanwp-banner",
+        "label": "بانر بارالاكس داكن (OceanWP)"
+      },
+      {
+        "value": "oceanwp-split",
+        "label": "تقسيم صورة ونص (OceanWP)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "content",
+        "label": "النص",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "image",
+        "label": "رابط الصورة",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "overlayOpacity",
+        "label": "شفافية الطبقة الداكنة",
+        "type": "number",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الرابط",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط القصة",
+        "type": "url",
+        "options": []
+      }
+    ]
+  },
+  "terms-of-use": {
+    "label": "شروط الاستخدام",
+    "note": "نص عام محايد جاهز للتعديل، مع تذكير ظاهر بمراجعة مستشارك القانوني.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "locale",
+        "label": "اللغة",
+        "type": "select",
+        "options": [
+          {
+            "label": "عربي",
+            "value": "ar"
+          },
+          {
+            "label": "English",
+            "value": "en"
+          }
+        ]
+      },
+      {
+        "key": "badge",
+        "label": "الشارة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف المختصر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "body",
+        "label": "الفقرات",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "lastUpdated",
+        "label": "تاريخ آخر تحديث",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "text": {
+    "label": "نص",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "content",
+        "label": "محتوى النص",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "size",
+        "label": "الحجم",
+        "type": "select",
+        "options": [
+          {
+            "label": "صغير",
+            "value": "sm"
+          },
+          {
+            "label": "متوسط (افتراضي)",
+            "value": "md"
+          },
+          {
+            "label": "كبير",
+            "value": "lg"
+          }
+        ]
+      },
+      {
+        "key": "align",
+        "label": "المحاذاة",
+        "type": "select",
+        "options": [
+          {
+            "label": "بداية (يمين)",
+            "value": "start"
+          },
+          {
+            "label": "توسيط",
+            "value": "center"
+          },
+          {
+            "label": "نهاية (يسار)",
+            "value": "end"
+          }
+        ]
+      }
+    ]
+  },
+  "tiktok-feed": {
+    "label": "تيك توك",
+    "note": "يعرض مقاطع TikTok من حساب المتجر.",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "username",
+        "label": "اسم المستخدم على TikTok",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "count",
+        "label": "عدد المقاطع (اختياري)",
+        "type": "number",
+        "options": []
+      }
+    ]
+  },
+  "trusted-badges": {
+    "label": "Trusted Badges",
+    "note": "",
+    "pages": [
+      "home",
+      "shop",
+      "pdp",
+      "cart",
+      "checkout"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "trustedBadgeTitle",
+        "label": "عنوان شارات الثقة",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeSubtitle",
+        "label": "وصف شارات الثقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeItems",
+        "label": "عناصر شارات الثقة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "trustedBadgeStyle",
+        "label": "نمط شارات الثقة",
+        "type": "select",
+        "options": [
+          {
+            "label": "شريط (Strip)",
+            "value": "strip"
+          },
+          {
+            "label": "شبكة (Grid)",
+            "value": "grid"
+          },
+          {
+            "label": "بسيطة (Minimal)",
+            "value": "minimal"
+          },
+          {
+            "label": "عطرية هادئة",
+            "value": "perfume-minimal"
+          },
+          {
+            "label": "زجاجية (Glass)",
+            "value": "glass"
+          }
+        ]
+      }
+    ]
+  },
+  "video": {
+    "label": "فيديو",
+    "note": "",
+    "pages": [],
+    "variants": [],
+    "fields": [
+      {
+        "key": "url",
+        "label": "رابط الفيديو (YouTube/Vimeo/MP4)",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "poster",
+        "label": "صورة الغلاف",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "ratio",
+        "label": "نسبة الأبعاد",
+        "type": "select",
+        "options": [
+          {
+            "label": "16:9 (عريض)",
+            "value": "16:9"
+          },
+          {
+            "label": "4:3 (كلاسيكي)",
+            "value": "4:3"
+          },
+          {
+            "label": "1:1 (مربع)",
+            "value": "1:1"
+          },
+          {
+            "label": "9:16 (رأسي)",
+            "value": "9:16"
+          }
+        ]
+      },
+      {
+        "key": "autoplay",
+        "label": "تشغيل تلقائي",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "muted",
+        "label": "كتم الصوت",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "loop",
+        "label": "تكرار مستمر",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "controls",
+        "label": "أزرار التحكم",
+        "type": "checkbox",
+        "options": []
+      }
+    ]
+  },
+  "viewer-counter": {
+    "label": "Viewer Counter",
+    "note": "",
+    "pages": [
+      "pdp"
+    ],
+    "variants": [
+      {
+        "value": "minimal",
+        "label": "Minimal"
+      },
+      {
+        "value": "balanced",
+        "label": "Balanced"
+      },
+      {
+        "value": "editorial",
+        "label": "Editorial"
+      },
+      {
+        "value": "seamless",
+        "label": "Seamless (Fragmented)"
+      },
+      {
+        "value": "couture-minimal",
+        "label": "Couture Minimal"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "عنوان القسم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "وصف القسم",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "contentAlign",
+        "label": "محاذاة المحتوى",
+        "type": "select",
+        "options": [
+          {
+            "label": "في المنتصف",
+            "value": "center"
+          },
+          {
+            "label": "على الطرف",
+            "value": "start"
+          }
+        ]
+      },
+      {
+        "key": "fakeVisitorMessage",
+        "label": "رسالة عدد المشاهدين",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "fakeVisitorStyle",
+        "label": "نمط عدد المشاهدين",
+        "type": "select",
+        "options": [
+          {
+            "label": "Pulse",
+            "value": "pulse"
+          },
+          {
+            "label": "Ticker",
+            "value": "ticker"
+          },
+          {
+            "label": "Minimal",
+            "value": "minimal"
+          }
+        ]
+      }
+    ]
+  },
+  "warehouse-brands-strip": {
+    "label": "شريط ماركات ويرهاوس (Brands We Distribute)",
+    "note": "شريط الماركات المعتمدة في ثيم Warehouse Metal.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "warehouse-collection-list": {
+    "label": "قائمة أقسام ويرهاوس الدائرية (Our Collections)",
+    "note": "شريط أقسام دائري مع عداد المنتجات في كل قسم مطابق لثيم Warehouse Metal.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "warehouse-hero-cascade": {
+    "label": "بانر ويرهاوس المتتالي وصفقة اليوم",
+    "note": "بانر رئيسي مقسم ومستوحى من ثيم Warehouse مع صفقة فلاش حصرية وشريط الثقة للعبايات والزي المحتشم.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "badge",
+        "label": "شارة أعلى البانر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "primaryButtonText",
+        "label": "نص الزر الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "primaryButtonLink",
+        "label": "رابط الزر الرئيسي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "secondaryButtonText",
+        "label": "نص الزر الثانوي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "secondaryButtonLink",
+        "label": "رابط الزر الثانوي",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "flashDealTitle",
+        "label": "عنوان صفقة اليوم",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "flashDealPrice",
+        "label": "سعر صفقة اليوم",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "warehouse-product-tabs": {
+    "label": "تبويبات منتجات ويرهاوس (Featured Collection Tabs)",
+    "note": "سكشن تبويبات المنتجات المطابق لثيم Warehouse Metal مع تبويبات الأكثر مبيعاً والعروض والترند.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "warehouse-urgency-bento": {
+    "label": "بينتو ويرهاوس لحجم المبيعات ونفاد المخزون",
+    "note": "شبكة بينتو لعروض تجار التجزئة والجملة والأكثر طلباً وخدمات الأتيليه والتفصيل.",
+    "pages": [],
+    "variants": [
+      {
+        "value": "standard",
+        "label": "قياسي"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان الرئيسي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  "whatsapp-cta": {
+    "label": "زر واتساب",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "green",
+        "label": "أخضر واتساب (افتراضي)"
+      },
+      {
+        "value": "primary",
+        "label": "لون المتجر الأساسي"
+      },
+      {
+        "value": "outline",
+        "label": "محدد (Outline)"
+      }
+    ],
+    "fields": [
+      {
+        "key": "phone",
+        "label": "رقم الواتساب (دولي/محلي)",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "الرسالة المجهزة",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "label",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "نص فرعي توضيحي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "variant",
+        "label": "نمط الزر",
+        "type": "select",
+        "options": [
+          {
+            "label": "أخضر واتساب (افتراضي)",
+            "value": "green"
+          },
+          {
+            "label": "لون المتجر الأساسي",
+            "value": "primary"
+          },
+          {
+            "label": "محدد",
+            "value": "outline"
+          }
+        ]
+      }
+    ]
+  },
+  "wishlist": {
+    "label": "المفضلة",
+    "note": "",
+    "pages": [],
+    "variants": [
+      {
+        "value": "icon",
+        "label": "أيقونة فقط"
+      },
+      {
+        "value": "button",
+        "label": "زر مع نص"
+      }
+    ],
+    "fields": [
+      {
+        "key": "showLabel",
+        "label": "عرض النص",
+        "type": "checkbox",
+        "options": []
+      },
+      {
+        "key": "label",
+        "label": "النص الافتراضي",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "activeLabel",
+        "label": "النص عند الإضافة",
+        "type": "text",
+        "options": []
+      }
+    ]
+  }
+}
