@@ -68,9 +68,7 @@ export const FreeShippingBar: React.FC = () => {
   const isCraftDemo =
     theme.id === "craft-demo" || theme.id === "marketplace-avenue-ar";
 
-  const subtotal = useCartStore((state) =>
-    state.items.reduce((total, item) => total + item.price * item.quantity, 0),
-  );
+  const subtotal = useCartStore((state) => state.getSubtotal());
 
   const currency =
     settings?.storefront?.settings?.currency || settings?.company?.currency || "EGP";

@@ -5,6 +5,7 @@ import PaymentSection from "../PaymentSection";
 import { useCartStore } from "../../store/useCartStore";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { localizeCartItemName } from "./beyoursData";
 import { ByIcon, ByPrice, useByLocale } from "./beyoursShared";
 import "./beyours.css";
@@ -17,7 +18,7 @@ export const BeyoursCheckout: React.FC = () => {
   const currency = settings?.storefront?.settings?.currency || settings?.company?.currency || "EGP";
   const items = useCartStore((state) => state.items);
   const href = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
-  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const subtotal = useCartStore((state) => state.getSubtotal());
 
   const formLabels = {
     contactTitle: isAr ? "بيانات التواصل" : "Contact details",
@@ -125,9 +126,9 @@ export const BeyoursCheckout: React.FC = () => {
                   </div>
                   <div className="by-checkout__lineinfo">
                     <p>{localizeCartItemName(item, locale)}</p>
-                    <span>{item.quantity} × <ByPrice amount={Number(item.price)} currency={currency} locale={locale} /></span>
+                    <span>{item.quantity} × <ByPrice amount={getCartItemPricing(item, items).effectiveUnitPrice} currency={currency} locale={locale} /></span>
                   </div>
-                  <ByPrice amount={Number(item.price) * item.quantity} currency={currency} locale={locale} />
+                  <ByPrice amount={getCartItemPricing(item, items).lineSubtotal} currency={currency} locale={locale} />
                 </div>
               ))}
             </div>

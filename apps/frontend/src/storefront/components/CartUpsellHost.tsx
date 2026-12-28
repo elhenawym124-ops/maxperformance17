@@ -19,6 +19,7 @@ import { useStorefrontTheme } from "../engine/ThemeProvider";
 import { useStorefrontLocale } from "../i18n";
 import { isMarketplaceThemePreview } from "../preview/previewContext";
 import { isKhemetLuxeTheme } from "../utils/navigationGuards";
+import { getCartItemPricing } from "../utils/cartQuantityOffers";
 
 interface CartUpsellHostProps {
   open: boolean;
@@ -381,9 +382,9 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
   const upsellStyle = String(conversionUi["cartUpsellStyle"] || "stacked");
   const firstCartItem = items[0] || null;
   const firstCartItemName = String(firstCartItem?.name || "").trim();
-  const firstCartItemUnitPrice = Number(
-    firstCartItem?.basePrice ?? firstCartItem?.price ?? 0,
-  );
+  const firstCartItemUnitPrice = firstCartItem
+    ? getCartItemPricing(firstCartItem, items).effectiveUnitPrice
+    : 0;
   const canIncreaseFirstCartItem = Boolean(
     firstCartItem && !firstCartItem.quantityOffer?.groupId,
   );

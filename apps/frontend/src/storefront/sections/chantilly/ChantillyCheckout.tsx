@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { CheckoutForm } from "../CheckoutForm";
 import { PaymentSection } from "../PaymentSection";
 import { useOrderSummaryController } from "../order-summary/useOrderSummaryController";
@@ -152,7 +153,7 @@ export const ChantillyCheckout: React.FC = () => {
                         })()}
                         <small>{locale === "ar" ? "الكمية" : "Qty"} {item.quantity}</small>
                       </div>
-                      <b>{price(Number(item.price) * item.quantity)}</b>
+                      <b>{price(getCartItemPricing(item, summary.items).lineSubtotal)}</b>
                     </div>
                   ))}
                 </div>

@@ -7,6 +7,7 @@ import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
 import { buildStorefrontPath } from "../../utils/paths";
 import { formatStorefrontCurrency } from "../../utils/currency";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import "./kadence.css";
 
 export const KadenceCheckout: React.FC = () => {
@@ -92,7 +93,7 @@ export const KadenceCheckout: React.FC = () => {
                   <div className="kd-checkout__line-info">
                     <p>{item.name}</p>
                     <span>
-                      {item.quantity} × {formatStorefrontCurrency(Number(item.price) || 0, currency)}
+                      {item.quantity} × {formatStorefrontCurrency(getCartItemPricing(item, items).effectiveUnitPrice, currency)}
                     </span>
                   </div>
                 </div>

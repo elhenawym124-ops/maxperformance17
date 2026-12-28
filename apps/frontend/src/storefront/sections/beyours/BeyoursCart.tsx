@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { localizeCartItemName } from "./beyoursData";
 import { ByIcon, ByPrice, useByLocale } from "./beyoursShared";
 import "./beyours.css";
@@ -17,7 +18,7 @@ export const BeyoursCart: React.FC = () => {
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
   const href = (to: string) => buildStorefrontPath(location.pathname, to, location.search);
-  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const subtotal = useCartStore((state) => state.getSubtotal());
   const shippingTarget = 1500;
   const remaining = Math.max(0, shippingTarget - subtotal);
   const progress = Math.min(100, (subtotal / shippingTarget) * 100);
@@ -79,7 +80,7 @@ export const BeyoursCart: React.FC = () => {
                 </button>
               </div>
               <div className="by-cartline__price">
-                <ByPrice amount={Number(item.price) * item.quantity} currency={currency} locale={locale} />
+                <ByPrice amount={getCartItemPricing(item, items).lineSubtotal} currency={currency} locale={locale} />
               </div>
             </article>
           ))}

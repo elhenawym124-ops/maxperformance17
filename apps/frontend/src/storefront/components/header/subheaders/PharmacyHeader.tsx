@@ -26,7 +26,7 @@ export const PharmacyHeader: React.FC<{ controller: StorefrontHeaderController }
   const [searchTerm, setSearchTerm] = useState("");
   const items = useCartStore((s) => s.items);
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const cartTotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const cartTotal = useCartStore((s) => s.getSubtotal());
 
   const toPath = (target: string) => buildStorefrontPath(pathname, target, search);
 

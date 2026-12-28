@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCartStore } from '../../store/useCartStore';
+import { getCartItemPricing } from '../../utils/cartQuantityOffers';
 import { RUFF_PRODUCTS, formatRuffPrice } from './ruffData';
 import { RuffLink, RuffProductCard, RuffSectionHeading, useRuffEnglishLocale } from './RuffShared';
 import './ruff.css';
@@ -13,7 +14,7 @@ export const RuffCart: React.FC = () => {
   const items = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
-  const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0);
+  const subtotal = useCartStore((state) => state.getSubtotal());
 
   return (
     <div className="ruff-cart">
@@ -40,7 +41,7 @@ export const RuffCart: React.FC = () => {
                   <div className="ruff-cart__item-info">
                     <h2>{item.name}</h2>
                     {item.attributes?.Size ? <p>Size: {item.attributes.Size}</p> : null}
-                    <p className="ruff-cart__item-price">{formatRuffPrice(item.price)}</p>
+                    <p className="ruff-cart__item-price">{formatRuffPrice(getCartItemPricing(item, items).effectiveUnitPrice)}</p>
                   </div>
                   <div className="ruff-cart__item-qty">
                     <button type="button" onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))} aria-label="Decrease quantity">−</button>
