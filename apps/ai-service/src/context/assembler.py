@@ -1038,6 +1038,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     "customer, not about the store. They come before any script or question order in your "
                     "instructions: before you ask the customer anything, check this list, and if the answer "
                     "is here, use it or confirm it in a few words (\"نفس مقاس 38؟\") instead of asking again. "
+                    "When your instructions say to collect details (a name, an age, a size, an address, a branch) "
+                    "and ask only for what is missing, these count as already given: ask only for the rest. "
                     "Use them when you suggest products, branches or plans, and say so when a choice clashes "
                     "with them. If the customer says something different now, the customer is right. "
                     "If a fact gives the customer's name, call them by it."

@@ -165,6 +165,7 @@ async def test_prompt_names_the_customer_and_says_when_nothing_is_stored():
     prompt = await ContextAssembler().build_system_prompt(ctx)
     assert "call them by it" in prompt
     assert "instead of asking again" in prompt and "before any script" in prompt
+    assert "these count as already given" in prompt
 
     ctx.episodic_memories = []
     prompt = await ContextAssembler().build_system_prompt(ctx)
