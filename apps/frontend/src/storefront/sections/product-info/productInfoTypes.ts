@@ -165,6 +165,7 @@ export interface ProductInfoController {
   mergedInlinePdpQuickOrder?: React.ReactNode;
   inlineQuantityOffers?: React.ReactNode;
   isPrimaryQuantityOffersDecision?: boolean;
+  offersReplaceSelectors?: boolean;
 
   // External / affiliate
   externalProductConfig: {

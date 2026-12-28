@@ -2,12 +2,13 @@
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import ProductInfo from '../sections/ProductInfo';
 import { useCartStore } from '../store/useCartStore';
 import { usePdpSelectionStore } from '../store/usePdpSelectionStore';
+import { useQuantityOfferSelectionStore } from '../store/useQuantityOfferSelectionStore';
 
 const mockUseProduct = vi.hoisted(() => vi.fn());
 const mockUseStorefrontSettings = vi.hoisted(() => vi.fn());
@@ -400,5 +401,57 @@ describe('KHEMET inline quick-order buybox', () => {
 
     expect(await screen.findByTestId('pdp-quick-order-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('inline-quantity-offers')).not.toBeInTheDocument();
+  });
+
+  it('lets the offers replace the variant selectors and buttons when the store asks for it', async () => {
+    const [info, offers, checkout] = standardBuyboxTheme.pages.pdp.sections;
+    mockUseStorefrontTheme.mockReturnValue({
+      theme: {
+        ...standardBuyboxTheme,
+        pages: {
+          pdp: {
+            sections: [
+              info,
+              { ...offers, settings: { ...offers!.settings, replaceSelectors: true } },
+              checkout,
+            ],
+          },
+        },
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/store/products/khemet-cloud-sneaker?companyId=company123']}>
+        <Routes>
+          <Route
+            path="/store/products/:id"
+            element={<ProductInfo section={{ variant: 'standard' }} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findAllByTestId('inline-quantity-offers')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /أضف للسلة|أضيفي للسلة|Add to cart/i })).not.toBeInTheDocument();
+
+    const product = mockUseProduct.mock.results.at(-1)!.value.product;
+    const picked = { Color: 'بترولي' };
+    act(() => {
+      useQuantityOfferSelectionStore.getState().syncSelection({
+        productId: product.id,
+        offerId: 'one',
+        offerLabel: 'قطعة واحدة',
+        offerQuantity: 1,
+        offerTotal: 800,
+        unitPrice: 800,
+        savings: 0,
+        freeShipping: false,
+        selections: [picked],
+        isReady: true,
+      });
+    });
+    await waitFor(() =>
+      expect(usePdpSelectionStore.getState().selection?.attributes).toEqual(picked),
+    );
   });
 });

@@ -17,6 +17,8 @@ interface ReviewsProps {
     title?: string;
     subtitle?: string;
     intro?: string;
+    /** Small line above the title; an empty string hides it. */
+    eyebrow?: string;
     ctaText?: string;
     backgroundImage?: string;
     reviews?: ReviewItem[] | string;
@@ -503,13 +505,18 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   const isImpactSound = theme?.id === 'tpl-009-modular-catalog-kids-fashion';
 
   if (isCards) {
+    const eyebrow =
+      settings?.eyebrow ??
+      (theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS');
     return (
       <section className={`${isImpactSound ? 'impact-reviews' : ''} w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
           <div className={`text-center ${isOrganicButchery ? 'mb-8' : 'mb-10'}`}>
-            <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
-              {theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS'}
-            </span>
+            {eyebrow ? (
+              <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
+                {eyebrow}
+              </span>
+            ) : null}
             <h2 className={`mt-3 font-heading text-3xl ${isOrganicButchery ? 'font-semibold leading-[1.08] md:text-[38px]' : 'font-bold md:text-4xl'} ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`} style={isOrganicButchery ? { fontWeight: 600 } : undefined}>{title}</h2>
             {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#524e48]'}`}>{intro}</p>}
           </div>

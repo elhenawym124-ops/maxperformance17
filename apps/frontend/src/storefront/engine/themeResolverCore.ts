@@ -853,6 +853,13 @@ const normalizeThemeOverrides = (
     normalized.seo = seo;
   }
 
+  const customCss = [input.designTokens, settings?.['designTokens']]
+    .map((source: unknown) => (isRecord(source) ? source['customCss'] : undefined))
+    .find((css): css is string => typeof css === 'string' && Boolean(css.trim()));
+  if (customCss) {
+    normalized.customCss = customCss;
+  }
+
   if (input.pages) {
     if (Array.isArray(input.pages)) {
       normalized.pages = input.pages.reduce((acc, curr) => {

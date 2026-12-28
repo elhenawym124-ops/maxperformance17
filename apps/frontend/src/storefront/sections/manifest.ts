@@ -4696,6 +4696,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "oceanwp-testimonials", label: "OceanWP Testimonials" },
     ],
     fields: [
+      { key: "eyebrow", label: "السطر فوق العنوان", type: "text" },
       { key: "title", label: "العنوان", type: "text", placeholder: "The Best Reviews From Clients" },
       { key: "intro", label: "المقدمة", type: "textarea" },
       { key: "reviews", label: "المراجعات (name|role|quote|avatar|rating)", type: "textarea", placeholder: "Mackle Johnathan|Manager|Great quality|https://...|5" },
