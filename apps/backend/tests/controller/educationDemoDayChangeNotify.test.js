@@ -28,6 +28,8 @@ const controller = require('../../controller/educationDemoDayController');
 const prisma = sharedDatabase.getSharedPrismaClient();
 
 const COMPANY_ID = 'company_codetreps';
+// Relative dates: a finished event sends no change message, so a fixed date expires.
+const inDays = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 const currentEvent = {
   id: 'demo_1',
   companyId: COMPANY_ID,
@@ -35,7 +37,7 @@ const currentEvent = {
   description: null,
   subjectId: null,
   teacherId: null,
-  scheduledAt: new Date('2026-12-15T13:00:00.000Z'),
+  scheduledAt: inDays(3),
   durationMinutes: 45,
   locationType: 'OFFLINE',
   meetingLink: null,
@@ -81,7 +83,7 @@ describe('educationDemoDayController.updateDemoDay — change notification', () 
 
   test('notifies every registered/confirmed attendee when the time changes', async () => {
     const res = mockRes();
-    await controller.updateDemoDay(mockReq({ scheduledAt: '2026-12-16T15:30:00.000Z' }), res);
+    await controller.updateDemoDay(mockReq({ scheduledAt: inDays(4).toISOString() }), res);
 
     expect(res.body.success).toBe(true);
     expect(res.body.data.changeNotification).toEqual({
