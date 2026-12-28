@@ -1,4 +1,5 @@
 export * from './types';
+export * from './kitchenItems';
 export * from './posPrintService';
 export * from './posOrderService';
 export * from './usePosTabs';

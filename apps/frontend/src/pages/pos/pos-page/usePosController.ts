@@ -17,6 +17,7 @@ import { printReceipt, printKitchenTicket } from "./posPrintService";
 import { submitPosOrder } from "./posOrderService";
 import { usePosSettings } from "./usePosSettings";
 import { posTotals } from "./posTotals";
+import { unsentItems } from "./kitchenItems";
 
 export function usePosController() {
   const { t, i18n } = useTranslation();
@@ -226,11 +227,11 @@ export function usePosController() {
     t,
   });
 
-  const checkout = async () => {
-    if (!cart.length) return;
-    if (paymentMethod === "CASH" && cashReceived < total) return;
+  const checkout = async (): Promise<boolean> => {
+    if (!cart.length) return false;
+    if (paymentMethod === "CASH" && cashReceived < total) return false;
     if (paymentMethod === "SPLIT" && splitCash + splitCard < Math.floor(total))
-      return;
+      return false;
 
     setProcessing(true);
     try {
@@ -307,11 +308,14 @@ export function usePosController() {
         setCashReceived(0);
         setDiscountType("NONE");
         setDiscountPercent(0);
+        return true;
       } else {
         alert(result.message);
+        return false;
       }
     } catch {
       alert(t("posPage.connectionError"));
+      return false;
     } finally {
       setProcessing(false);
     }
@@ -331,8 +335,16 @@ export function usePosController() {
     setShowShiftReport(false);
   };
 
+  const unsentOrderItems = useMemo(
+    () => (lastOrder ? unsentItems(lastOrder.items) : []),
+    [lastOrder],
+  );
+
   const handlePrintReceipt = () => printReceipt(lastOrder, locale, t);
-  const handlePrintKitchenTicket = () => printKitchenTicket(lastOrder, locale);
+  const handlePrintKitchenTicket = () => {
+    if (!lastOrder || !unsentOrderItems.length) return;
+    printKitchenTicket({ ...lastOrder, items: unsentOrderItems }, locale);
+  };
 
   return {
     t,
@@ -398,5 +410,6 @@ export function usePosController() {
     resetShift,
     handlePrintReceipt,
     handlePrintKitchenTicket,
+    hasUnsentOrderItems: unsentOrderItems.length > 0,
   };
 }

@@ -17,6 +17,7 @@ export interface Product {
 export interface CartItem extends Product {
   cartItemId?: string;
   qty: number;
+  sentQty?: number;
   selectedModifiers?: ModifierOptionItem[];
   itemNotes?: string;
 }

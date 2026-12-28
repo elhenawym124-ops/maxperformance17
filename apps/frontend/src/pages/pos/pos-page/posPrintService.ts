@@ -170,41 +170,43 @@ export const printKitchenTicket = (
   }
 };
 
+/** Must run inside the click itself: later on, phones block the window. */
+export const openTicketWindow = () => window.open("", "", "width=400,height=550");
+
 export const fireKitchenTicketWindow = (
+  w: Window,
   cart: CartItem[],
   activeTabName: string | null,
   locale: string,
+  again = false,
 ) => {
-  const w = window.open("", "", "width=400,height=550");
-  if (w) {
+  w.document.write(
+    '<html dir="rtl"><head><title>تذكرة بار / مطبخ</title><style>body{font:13px monospace;max-width:280px;margin:auto;padding:15px;color:#000}.c{text-align:center}.r{display:flex;justify-content:space-between;margin:5px 0;font-weight:bold;font-size:14px}.mod{font-size:11px;color:#555;padding-right:8px}.note{font-size:11px;color:#c00;padding-right:8px;font-style:italic}.hr{border-top:2px dashed #000;margin:8px 0}</style></head><body>'
+  );
+  w.document.write(
+    '<div class="c"><h2 style="margin:0;font-size:16px">تذكرة تجهيز بار / مطبخ' + (again ? ' (إعادة)' : '') + '</h2>' +
+    (activeTabName ? '<h1 style="margin:4px 0;font-size:20px;border:1px solid #000;padding:4px">' + activeTabName + '</h1>' : '<h3 style="margin:4px 0">طلب صالة / سفري</h3>') +
+    '<p style="margin:0;font-size:11px">' + new Date().toLocaleTimeString(locale) + '</p></div><div class="hr"></div>'
+  );
+  cart.forEach((i) => {
     w.document.write(
-      '<html dir="rtl"><head><title>تذكرة بار / مطبخ</title><style>body{font:13px monospace;max-width:280px;margin:auto;padding:15px;color:#000}.c{text-align:center}.r{display:flex;justify-content:space-between;margin:5px 0;font-weight:bold;font-size:14px}.mod{font-size:11px;color:#555;padding-right:8px}.note{font-size:11px;color:#c00;padding-right:8px;font-style:italic}.hr{border-top:2px dashed #000;margin:8px 0}</style></head><body>'
+      '<div class="r"><span>' + i.name + '</span><span>x ' + i.qty + '</span></div>'
     );
-    w.document.write(
-      '<div class="c"><h2 style="margin:0;font-size:16px">تذكرة تجهيز بار / مطبخ</h2>' +
-      (activeTabName ? '<h1 style="margin:4px 0;font-size:20px;border:1px solid #000;padding:4px">' + activeTabName + '</h1>' : '<h3 style="margin:4px 0">طلب صالة / سفري</h3>') +
-      '<p style="margin:0;font-size:11px">' + new Date().toLocaleTimeString(locale) + '</p></div><div class="hr"></div>'
-    );
-    cart.forEach((i) => {
-      w.document.write(
-        '<div class="r"><span>' + i.name + '</span><span>x ' + i.qty + '</span></div>'
-      );
-      if (i.selectedModifiers && i.selectedModifiers.length > 0) {
-        i.selectedModifiers.forEach((m) => {
-          w.document.write('<div class="mod">+ ' + m.name + (m.additionalPrice > 0 ? ' (+' + m.additionalPrice + ')' : '') + '</div>');
-        });
-      }
-      if (i.itemNotes) {
-        w.document.write('<div class="note">ملاحظة: ' + i.itemNotes + '</div>');
-      }
-    });
-    w.document.write(
-      '<div class="hr"></div><p class="c" style="font-size:10px;margin:4px 0">يرجى سرعة التجهيز والتقديم</p></body></html>'
-    );
-    w.document.close();
-    setTimeout(() => {
-      w.print();
-      w.close();
-    }, 300);
-  }
+    if (i.selectedModifiers && i.selectedModifiers.length > 0) {
+      i.selectedModifiers.forEach((m) => {
+        w.document.write('<div class="mod">+ ' + m.name + (m.additionalPrice > 0 ? ' (+' + m.additionalPrice + ')' : '') + '</div>');
+      });
+    }
+    if (i.itemNotes) {
+      w.document.write('<div class="note">ملاحظة: ' + i.itemNotes + '</div>');
+    }
+  });
+  w.document.write(
+    '<div class="hr"></div><p class="c" style="font-size:10px;margin:4px 0">يرجى سرعة التجهيز والتقديم</p></body></html>'
+  );
+  w.document.close();
+  setTimeout(() => {
+    w.print();
+    w.close();
+  }, 300);
 };
