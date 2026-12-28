@@ -7,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach } from "vitest";
 import AgentChatBubble from "../AgentChatBubble";
 import AgentChatMessageBody from "../AgentChatMessageBody";
+import { extractQuickActions } from "../../../../components/unified-agent-chat/roleStarters";
 
 afterEach(cleanup);
 
@@ -192,5 +193,16 @@ describe("AgentChatMessageBody blocks", () => {
     const links = Array.from(container.querySelectorAll("a"));
     expect(links.some((a) => a.getAttribute("href") === "https://maxp.online/uploads/reports/swan.pdf")).toBe(true);
     expect(links.some((a) => (a.getAttribute("href") || "").startsWith("javascript:"))).toBe(false);
+  });
+
+  test("a bare link opens, and is not offered as an option to pick", () => {
+    const url = "https://maxp.online/settings/storefront/editor?draft=1&theme=atelier-chronos";
+    const text = `المسودة جاهزة:\n${url}\nراجعها (${url}). ننشر؟`;
+    const { container } = render(<AgentChatMessageBody text={text} />);
+    const links = Array.from(container.querySelectorAll("a"));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([url, url]);
+    expect(container.textContent).toContain(`(${url}). ننشر؟`);
+    expect(extractQuickActions(text)).toEqual([]);
+    expect(extractQuickActions("collections_followup — ترتيب المتأخرات\nأبدأ؟")).toHaveLength(1);
   });
 });

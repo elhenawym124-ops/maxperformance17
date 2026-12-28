@@ -6,7 +6,7 @@ import { Check, Copy, FileSpreadsheet } from "lucide-react";
  * `` `code` ``, bullet or numbered list, or pipe table. Enough to keep raw markdown
  * marks off a merchant screen without pulling a markdown parser into the admin bundle.
  */
-const INLINE = /(!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+const INLINE = /(!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>"`|*«»]*[^\s<>"`|*«».,،؛:;!?؟()[\]])/g;
 
 const SAFE_URL = /^(?:\/(?!\/)|https?:\/\/|data:image\/)/i;
 
@@ -133,6 +133,19 @@ function Inline({ text }: { text: string }) {
               >
                 {part.slice(1, -1)}
               </code>
+            );
+          }
+          if (/^https?:\/\//.test(part)) {
+            return (
+              <a
+                key={index}
+                href={part}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+              >
+                <bdi dir="ltr">{part}</bdi>
+              </a>
             );
           }
           return <Bidi key={index} text={part} />;

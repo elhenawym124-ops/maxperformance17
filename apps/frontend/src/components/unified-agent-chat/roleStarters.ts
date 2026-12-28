@@ -129,7 +129,7 @@ export function extractQuickActions(text: string): Array<{ label: string; prompt
 
   for (const line of lines) {
     // Pattern: `collections_followup — ترتيب المتأخرات...` or `1. متابعة التحصيل — ...`
-    const codeMatch = /^(?:[-•*\d.)\s]+)?[`"]?([a-z][a-z0-9_.-]{2,40})[`"]?\s*[—–\-:]\s*(.+)$/i.exec(line);
+    const codeMatch = /^(?:[-•*\d.)\s]+)?[`"]?(?!https?:)([a-z][a-z0-9_.-]{2,40})[`"]?\s*[—–\-:]\s*(.+)$/i.exec(line);
     if (codeMatch) {
       const desc = codeMatch[2].replace(/\*\*/g, "").trim();
       const shortLabel = desc.split(/[،,.]/)[0].trim().slice(0, 46);
