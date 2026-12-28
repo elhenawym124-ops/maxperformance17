@@ -52,7 +52,7 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
   return (
     <>
       {/* Sidebar Layout Section */}
-      <div className="bg-card shadow rounded-lg p-6 mb-8">
+      <div className="bg-card shadow rounded-lg p-3 sm:p-6 mb-4 sm:mb-8">
         <h2 className="text-xl font-semibold text-foreground mb-4 flex items-center">
           <ChartBarIcon className="h-6 w-6 text-primary me-2" />
           {isEn ? "Sidebar Layout" : "نظام القائمة الجانبية"}
@@ -93,7 +93,7 @@ export const CompanyAppearanceTab: React.FC<CompanyAppearanceTabProps> = ({
       </div>
 
       {/* Dashboard Font Section */}
-      <div className="bg-card shadow rounded-lg p-6 mb-8">
+      <div className="bg-card shadow rounded-lg p-3 sm:p-6 mb-4 sm:mb-8">
         <h2 className="text-xl font-semibold text-foreground mb-4 flex items-center">
           <Type className="h-5 w-5 text-primary me-2" />
           {isEn ? "Interface Font" : "خط الواجهة"}

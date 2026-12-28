@@ -113,8 +113,8 @@ const MerchantRegister: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-muted/40 p-6">
-      <div className="max-w-2xl mx-auto bg-card rounded-lg shadow-lg p-8">
+    <div className="min-h-screen sm:bg-muted/40 sm:p-6">
+      <div className="max-w-2xl mx-auto sm:bg-card sm:rounded-lg sm:shadow-lg sm:p-8">
         <h1 className="text-3xl font-bold text-foreground mb-2">
           تسجيل تاجر جديد
         </h1>

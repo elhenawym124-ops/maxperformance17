@@ -15,7 +15,7 @@ export const CompanyLogoSection: React.FC<CompanyLogoSectionProps> = ({
   return (
     <>
       {/* Logo Upload Section */}
-      <div className="bg-card shadow rounded-lg p-6 mb-8">
+      <div className="bg-card shadow rounded-lg p-3 sm:p-6 mb-4 sm:mb-8">
         <h3 className="text-lg font-medium text-foreground mb-4">
           لوجو الشركة
         </h3>
@@ -92,7 +92,7 @@ export const CompanyLogoSection: React.FC<CompanyLogoSectionProps> = ({
       </div>
 
       {/* Custom Domain Redirect Section */}
-      <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-xl p-6 mb-8">
+      <div className="bg-primary/10 dark:bg-primary/20 border border-primary dark:border-primary rounded-xl p-3 sm:p-6 mb-4 sm:mb-8">
         <div className="flex items-start gap-4">
           <div className="p-2 bg-primary/10 rounded-lg shrink-0">
             <GlobeAltIcon className="h-6 w-6 text-primary" />

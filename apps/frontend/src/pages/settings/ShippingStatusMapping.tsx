@@ -524,7 +524,7 @@ export const ShippingStatusMapping: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="p-4 sm:p-6 w-full min-w-0 max-w-5xl mx-auto" dir="rtl">
+      <div className="sm:p-6 w-full min-w-0 max-w-5xl mx-auto" dir="rtl">
         <div className="bg-card border border-border/70 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
@@ -546,7 +546,7 @@ export const ShippingStatusMapping: React.FC = () => {
   }
 
   return (
-    <div className="p-4 sm:p-6 w-full min-w-0 max-w-6xl mx-auto space-y-5" dir="rtl">
+    <div className="sm:p-6 w-full min-w-0 max-w-6xl mx-auto space-y-5" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
         <div className="flex items-center gap-2.5">
           <Link
@@ -593,7 +593,7 @@ export const ShippingStatusMapping: React.FC = () => {
         </div>
       )}
 
-      <div className="bg-card border border-border/70 rounded-xl p-4 flex flex-wrap items-center gap-3">
+      <div className="bg-card border border-border/70 rounded-xl p-3 sm:p-4 flex flex-wrap items-center gap-3">
         <label htmlFor="shipping-status-provider" className="text-xs font-semibold text-foreground">
           شركة الشحن
         </label>
