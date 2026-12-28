@@ -475,6 +475,27 @@ const getCompanyIdsWithPermission = (userId, permissionKey, companyIds = null) =
     return memberships.filter((_, i) => allowed[i]).map((m) => m.companyId);
   });
 
+const FINANCIAL_VIEW_ROLES = ['OWNER', 'COMPANY_ADMIN', 'MANAGER'];
+
+/** Company revenue and profit: management, or a role granted the financial reports. */
+const canViewCompanyFinancials = async (user, companyId) => {
+  if (!user?.id || !companyId) return false;
+  if (user.role === 'SUPER_ADMIN') return true;
+  const membership = await getSharedPrismaClient().userCompany.findUnique({
+    where: { userId_companyId: { userId: user.id, companyId } },
+    select: { isActive: true, role: true, roleRef: { select: { key: true } } },
+  });
+  if (membership && !membership.isActive) return false;
+  // A custom role keeps the old enum value in `role`, so its own key decides. Accounts
+  // from before memberships have no row yet and carry the role on the user.
+  const roleKey = membership ? membership.roleRef?.key || membership.role : user.role;
+  if (FINANCIAL_VIEW_ROLES.includes(roleKey)) return true;
+  return hasPermission(
+    await getUserPermissions(user.id, companyId),
+    ['analytics.financial.view', 'accounting.reports.view']
+  );
+};
+
 module.exports = {
   getPermissions,
   getCompanyIdsWithPermission,
@@ -486,6 +507,7 @@ module.exports = {
   setUserRole,
   getUserPermissions,
   hasPermission,
+  canViewCompanyFinancials,
   clearUserPermissionCache,
   PERMISSION_ALIASES,
 };

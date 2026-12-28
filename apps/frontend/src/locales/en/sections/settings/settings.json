@@ -101,6 +101,7 @@
   "defaultPage": "Default Landing Page",
   "defaultPageHint": "Choose which page opens after login",
   "selectDefaultPage": "Select default page",
+  "page_auto": "Automatic by role",
   "page_apps": "Apps",
   "page_company-dashboard": "Dashboard",
   "page_orders": "Orders",

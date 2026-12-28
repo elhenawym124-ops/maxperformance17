@@ -29,7 +29,7 @@ const AccessDenied: React.FC<AccessDeniedProps> = ({
   const resolvedHome = resolvePostAuthDestination(user);
   // Never offer the page the user is currently denied from — avoid a bounce loop.
   const homePath =
-    resolvedHome === location.pathname ? "/marketplace" : resolvedHome;
+    resolvedHome === location.pathname ? "/apps" : resolvedHome;
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">

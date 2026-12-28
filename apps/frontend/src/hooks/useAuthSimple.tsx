@@ -43,6 +43,7 @@ interface User {
   lastName: string;
   role: string;
   permissions?: string[];
+  hasEmployeeProfile?: boolean;
   timezone?: string;
   lastLoginAt?: string | null;
   companyId: string | null;

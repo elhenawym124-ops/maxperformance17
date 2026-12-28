@@ -21,6 +21,7 @@ import DateRangeToolbar from "./DateRangeToolbar";
 import { InstalledAppsDashboard } from "../../components/dashboard/InstalledAppsDashboard";
 import { SpecialtyDashboardHeader } from "../../components/dashboard/SpecialtyDashboardHeader";
 import { hasStoreApp as checkStoreApp } from "../../utils/storeShortcut";
+import { filterAssignedApps } from "../../utils/roleLanding";
 
 type PeriodPreset = "today" | "yesterday" | "7d" | "30d" | "90d" | "thisWeek" | "thisMonth" | "thisYear" | "custom";
 
@@ -53,7 +54,10 @@ export default function MainDashboardPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const activeApps: string[] = user?.company?.activeApps ?? [];
+  const activeApps = useMemo(
+    () => filterAssignedApps(user, user?.company?.activeApps ?? [], (slug) => slug),
+    [user],
+  );
   // Store setup is the owner's job; staff have no use for it on their home screen.
   const canSetUpStore = ["OWNER", "COMPANY_ADMIN", "SUPER_ADMIN", "MANAGER"].includes(user?.role ?? "");
   const locale = i18n.language?.startsWith("ar") ? "ar-EG" : "en-US";
@@ -114,7 +118,7 @@ export default function MainDashboardPage() {
 
   const installedApps = useMemo(() => {
     if (dashboard?.installedApps && dashboard.installedApps.length > 0) {
-      return dashboard.installedApps;
+      return filterAssignedApps(user, dashboard.installedApps, (app) => app.slug);
     }
     return activeApps.map((slug) => ({
       id: slug,
@@ -125,7 +129,7 @@ export default function MainDashboardPage() {
       status: "ACTIVE",
       pricingModel: "SUBSCRIPTION",
     }));
-  }, [dashboard?.installedApps, activeApps]);
+  }, [dashboard?.installedApps, activeApps, user]);
 
   const hasStoreApp = useMemo(() => {
     return checkStoreApp(activeApps);

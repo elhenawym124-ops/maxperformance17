@@ -18,6 +18,7 @@ import {
   Settings,
   Store,
   MessageSquare,
+  Sparkles,
 } from "lucide-react";
 import type { ElementType } from "react";
 
@@ -27,7 +28,11 @@ export interface DefaultPageOption {
   icon: ElementType<{ className?: string }>;
 }
 
+/** The select cannot hold an empty value; callers see "" for "by role". */
+const AUTO_PAGE = "auto";
+
 export const DEFAULT_PAGE_OPTIONS: DefaultPageOption[] = [
+  { value: AUTO_PAGE, labelKey: "settings.page_auto", icon: Sparkles },
   { value: "/apps", labelKey: "settings.page_apps", icon: LayoutGrid },
   { value: "/company-dashboard", labelKey: "settings.page_company-dashboard", icon: BarChart3 },
   { value: "/orders", labelKey: "settings.page_orders", icon: ShoppingCart },
@@ -57,7 +62,7 @@ export function DefaultPageSelector({
     () =>
       DEFAULT_PAGE_OPTIONS.find(
         (o) =>
-          o.value === value ||
+          o.value === (value || AUTO_PAGE) ||
           (o.value.startsWith("/whatsapp") && value.startsWith("/whatsapp")),
       ),
     [value],
@@ -76,7 +81,7 @@ export function DefaultPageSelector({
       <p className="text-[11px] text-muted-foreground">
         {t("settings.defaultPageHint", "الصفحة التي يتم فتحها مباشرة بعد تسجيل الدخول")}
       </p>
-      <Select value={value || "/apps"} onValueChange={onChange} disabled={disabled}>
+      <Select value={value || AUTO_PAGE} onValueChange={(page) => onChange(!page || page === AUTO_PAGE ? "" : page)} disabled={disabled}>
         <SelectTrigger className="h-9.5 rounded-xl border border-border/70 bg-card hover:bg-muted/40 transition-all text-xs text-foreground cursor-pointer shadow-2xs">
           <SelectValue placeholder={t("settings.selectDefaultPage", "اختر الصفحة الافتراضية")}>
             {selectedOption && (

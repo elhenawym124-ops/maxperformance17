@@ -4,7 +4,7 @@ import { Lock, AlertTriangle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { useCompany } from "../../contexts/CompanyContext";
 import AccessDenied from "./AccessDenied";
-import { normalizeRole } from "../../utils/routeAccess";
+import { normalizeRole, type RouteAccessUser } from "../../utils/routeAccess";
 
 interface CompanyProtectedRouteProps {
   children: ReactNode;
@@ -122,12 +122,15 @@ export const withCompanyProtection = (
 interface RoleProtectedRouteProps {
   children: ReactNode;
   allowedRoles: string[];
+  /** Lets in roles the fixed list cannot know, such as a company's custom roles. */
+  allowIf?: (user: RouteAccessUser) => boolean;
   fallback?: ReactNode;
 }
 
 export const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({
   children,
   allowedRoles,
+  allowIf,
   fallback,
 }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -163,7 +166,7 @@ export const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({
   const userRoleNormalized = normalizeRole(user.role);
   const normalizedAllowedRoles = allowedRoles.map((r) => normalizeRole(r));
 
-  if (!normalizedAllowedRoles.includes(userRoleNormalized) && !allowedRoles.includes(user.role)) {
+  if (!normalizedAllowedRoles.includes(userRoleNormalized) && !allowedRoles.includes(user.role) && !allowIf?.(user)) {
     return fallback || <AccessDenied />;
   }
 

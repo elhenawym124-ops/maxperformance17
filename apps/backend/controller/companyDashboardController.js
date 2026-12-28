@@ -221,6 +221,13 @@ const fetchCompanySpecialtyAndApps = async (companyId, prisma) => {
     return { businessSpecialty, installedApps, specialtyMetrics };
 };
 
+const withoutFinancials = ({ financials, previousPeriod, topProducts, revenueHistory, ...rest }) => ({
+    ...rest,
+    previousPeriod: previousPeriod && (({ revenue, aov, ...others }) => others)(previousPeriod),
+    topProducts: (topProducts || []).map(({ revenue, ...product }) => product),
+    revenueHistory: []
+});
+
 const companyDashboardOverview = async (req, res) => {
     try {
         const companyId = req.user.companyId;
@@ -606,7 +613,7 @@ const companyDashboardOverview = async (req, res) => {
         res.json({
             success: true,
             message: 'تم جلب بيانات لوحة التحكم بنجاح',
-            data: dashboardData
+            data: req.canViewFinancials === true ? dashboardData : withoutFinancials(dashboardData)
         });
 
     } catch (error) {
@@ -1245,6 +1252,7 @@ const getWidgetData = async (req, res) => {
 
 module.exports = {
     companyDashboardOverview,
+    withoutFinancials,
     companySettings,
     updateCompanySettings,
     getCompanyLinks,

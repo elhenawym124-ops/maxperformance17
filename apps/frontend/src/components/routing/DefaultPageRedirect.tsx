@@ -3,25 +3,22 @@ import { Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { apiClient } from "../../services/apiClient";
-import { resolvePostAuthDestination, saveDefaultPagePreference } from "../../utils/postAuthRouting";
+import { resolvePostAuthDestination } from "../../utils/postAuthRouting";
 
 export function DefaultPageRedirect() {
   const { user } = useAuth();
   const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    // Warm the local default-page cache from the server so the user's saved
-    // preference keeps working, then let the unified resolver decide the
-    // landing (saved default → last page → role fallback).
+    // The signed-in user object can hold older settings than the server, so read
+    // them fresh, then let the unified resolver decide the landing.
     apiClient
       .get("/user/settings", { _skipErrorToast: true } as Record<string, unknown>)
       .then((res: any) => {
-        const dp = res?.data?.data?.defaultPage;
-        if (dp) {
-          saveDefaultPagePreference(user, dp);
-        }
+        if (!cancelled) setSettings(res?.data?.data ?? null);
       })
       .catch(() => {})
       .finally(() => {
@@ -46,7 +43,7 @@ export function DefaultPageRedirect() {
     );
   }
 
-  const destination = resolvePostAuthDestination(user);
+  const destination = resolvePostAuthDestination(user && settings ? { ...user, settings } : user);
   const search = typeof window !== "undefined" ? window.location.search : "";
   return <Navigate to={`${destination}${search}`} replace />;
 }

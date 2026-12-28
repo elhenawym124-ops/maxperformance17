@@ -8,7 +8,7 @@
  *
  * القاعدة:
  *   - OWNER / COMPANY_ADMIN / SUPER_ADMIN / AI_SERVICE → تمرير مباشر (نفس سلوك السايدبار).
- *   - employees  → تتطلب hr.employees
+ *   - employees / dashboard → تتطلب hr.employees
  *   - attendance → تتطلب hr.attendance
  *   - payroll    → تتطلب hr.payroll
  *   - مسارات الخدمة الذاتية (me / my-* / check-in / check-out) تمرير دائم.
@@ -19,6 +19,7 @@ const permissionService = require('../services/permissionService');
 const BYPASS_ROLES = new Set(['SUPER_ADMIN', 'OWNER', 'COMPANY_ADMIN', 'AI_SERVICE']);
 
 const RULES = {
+  dashboard: { permission: 'hr.employees', selfPrefixes: [] },
   employees: {
     permission: 'hr.employees',
     selfPrefixes: ['employees/me', 'employees/request-link'],

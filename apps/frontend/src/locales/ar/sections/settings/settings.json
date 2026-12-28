@@ -101,6 +101,7 @@
   "defaultPage": "الصفحة الافتراضية بعد تسجيل الدخول",
   "defaultPageHint": "اختر الصفحة التي يفتح عليها النظام بعد تسجيل الدخول",
   "selectDefaultPage": "اختر الصفحة الافتراضية",
+  "page_auto": "تلقائي حسب الدور",
   "page_apps": "التطبيقات",
   "page_company-dashboard": "لوحة التحكم",
   "page_orders": "الطلبات",

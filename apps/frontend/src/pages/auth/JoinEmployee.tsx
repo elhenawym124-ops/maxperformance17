@@ -12,6 +12,8 @@ import {
 import { apiClient } from "../../services/apiClient";
 import { AuthNotice, AuthSurface } from "../../components/auth/AuthSurface";
 import { tokenManager } from "../../utils/tokenManager";
+import { useAuth } from "../../hooks/useAuthSimple";
+import { resolvePostAuthDestination } from "../../utils/postAuthRouting";
 import { toast } from "sonner";
 import { DateInput } from "../../components/ui/DateInput";
 import { formatDate } from "../../utils/dateFormat";
@@ -49,6 +51,7 @@ const contractDisplayMap: Record<string, string> = {
 export const JoinEmployee: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const token = searchParams.get("token");
 
   const [loading, setLoading] = useState(true);
@@ -158,8 +161,10 @@ export const JoinEmployee: React.FC = () => {
         if (user) localStorage.setItem("user", JSON.stringify(user));
 
         toast.success("تم ربط حسابك بالشركة بنجاح!");
+        const signedInUser = await refreshUser();
+        const destination = signedInUser ? resolvePostAuthDestination(signedInUser) : "/auth/login";
         setTimeout(() => {
-          navigate("/conversations");
+          navigate(destination, { replace: true });
         }, 1800);
       } else {
         setError(response.data?.message || "فشل قبول الدعوة");
@@ -244,8 +249,10 @@ export const JoinEmployee: React.FC = () => {
             ? "تم التحقق من حسابك وربطك بفريق العمل بنجاح!"
             : "تم تسجيل بياناتك وحسابك بنجاح!"
         );
+        const signedInUser = await refreshUser();
+        const destination = signedInUser ? resolvePostAuthDestination(signedInUser) : "/auth/login";
         setTimeout(() => {
-          navigate("/conversations");
+          navigate(destination, { replace: true });
         }, 1800);
       } else {
         setError(response.data?.message || "فشل إتمام التسجيل");

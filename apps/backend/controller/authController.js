@@ -1386,6 +1386,7 @@ const me = async (req, res) => {
     const user = await getSharedPrismaClient().user.findUnique({
       where: { id: decoded.userId },
       include: {
+        employees: { select: { companyId: true } },
         company: {
           select: {
             id: true,
@@ -1605,7 +1606,7 @@ const me = async (req, res) => {
     // all-companies list is exposed here.
 
     // Return user without password
-    const { password: _, userCompanies: __, role: ___, companyId: ____, ...userWithoutSensitive } = user;
+    const { password: _, userCompanies: __, role: ___, companyId: ____, employees: employeeProfile, ...userWithoutSensitive } = user;
 
     // Get the current active company (from token's companyId)
     const currentCompany = companiesMap.get(decoded.companyId) || user.company;
@@ -1643,6 +1644,7 @@ const me = async (req, res) => {
         role: currentActiveRole, // âœ¦ Override with context-aware role
         merchantId: user.merchantId || null,
         permissions,
+        hasEmployeeProfile: Boolean(employeeProfile) && employeeProfile.companyId === (decoded.companyId || user.companyId),
         affiliate: affiliateProfile,
         company: currentCompany, // âœ¦ Return the currently selected company
         companies: Array.from(companiesMap.values()),

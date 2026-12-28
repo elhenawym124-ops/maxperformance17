@@ -12,6 +12,7 @@ import {
 } from "./utils/merchantAccess";
 import { shouldRedirectDeveloperToPortal } from "./utils/developerAccess";
 import { saveLastPath } from "./utils/postAuthRouting";
+import { canOpenCompanyDashboard, isCompanyRole } from "./utils/routeAccess";
 import { pushNotificationService } from "./services/pushNotificationService";
 import { isCapacitorNative } from "./config/environment";
 import { telephonyClientService } from "./services/telephonyService";
@@ -4094,7 +4095,7 @@ const AppContent = () => {
                   path="/company-dashboard"
                   element={
                     <Layout>
-                      <RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER', 'TEAM_LEADER', 'MODERATOR', 'EMPLOYEE', 'ADMIN', 'HR_MANAGER', 'Team Lead', 'Project Manager', 'Developer', 'Tester', 'Agent', 'AGENT']}>
+                      <RoleProtectedRoute allowedRoles={['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER', 'TEAM_LEADER', 'MODERATOR', 'EMPLOYEE', 'ADMIN', 'HR_MANAGER', 'Team Lead', 'Project Manager', 'Developer', 'Tester', 'Agent', 'AGENT']} allowIf={canOpenCompanyDashboard}>
                         <MainDashboardPage />
                       </RoleProtectedRoute>
                     </Layout>
@@ -4107,6 +4108,7 @@ const AppContent = () => {
                     <Layout>
                       <RoleProtectedRoute
                         allowedRoles={['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER', 'TEAM_LEADER', 'MODERATOR', 'EMPLOYEE', 'ADMIN', 'HR_MANAGER', 'Team Lead', 'Project Manager', 'Developer', 'Tester', 'Agent', 'AGENT']}
+                        allowIf={(u) => isCompanyRole(u.role)}
                         fallback={<Navigate to="/super-admin/dev-dashboard" replace />}
                       >
                         <div />
@@ -4120,6 +4122,7 @@ const AppContent = () => {
                     <Layout>
                       <RoleProtectedRoute
                         allowedRoles={['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER', 'TEAM_LEADER', 'MODERATOR', 'EMPLOYEE', 'ADMIN', 'HR_MANAGER', 'Team Lead', 'Project Manager', 'Developer', 'Tester', 'Agent', 'AGENT']}
+                        allowIf={(u) => isCompanyRole(u.role)}
                         fallback={<Navigate to="/super-admin/dev-dashboard" replace />}
                       >
                         <div />

@@ -4,9 +4,21 @@ const companyDashboardController = require('../controller/companyDashboardContro
 const companyLinksController = require('../controller/companyLinksController');
 const verifyToken = require("../utils/verifyToken");
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
+const permissionService = require('../services/permissionService');
 
-router.get('/', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, cacheMiddleware(60000), companyDashboardController.companyDashboardOverview)
-router.get('/dashboard', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, cacheMiddleware(60000), companyDashboardController.companyDashboardOverview) // Alias for compatibility
+// Runs before the shared company cache, which keeps the two versions apart.
+const resolveFinancialAccess = async (req, res, next) => {
+  try {
+    req.canViewFinancials = await permissionService.canViewCompanyFinancials(req.user, req.user?.companyId);
+  } catch (error) {
+    console.error('[DASHBOARD] Financial access check failed:', error.message);
+    req.canViewFinancials = false;
+  }
+  next();
+};
+
+router.get('/', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, resolveFinancialAccess, cacheMiddleware(60000), companyDashboardController.companyDashboardOverview)
+router.get('/dashboard', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, resolveFinancialAccess, cacheMiddleware(60000), companyDashboardController.companyDashboardOverview) // Alias for compatibility
 
 router.get('/widget-data', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, cacheMiddleware(30000), companyDashboardController.getWidgetData)
 

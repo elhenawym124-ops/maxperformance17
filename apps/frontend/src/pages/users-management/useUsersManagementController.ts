@@ -331,13 +331,13 @@ export function useUsersManagementController() {
 
   const openEditUser = async (targetUser: UserRecord) => {
     setEditingUser(targetUser);
-    let defaultPage = "/apps";
+    let defaultPage = "";
     try {
       const freshPayload = await requestApi<any>(`companies/${user?.companyId}/users/${targetUser.id}`);
       if (freshPayload.success && freshPayload.data) {
         targetUser = freshPayload.data;
         setEditingUser(targetUser);
-        defaultPage = freshPayload.data.defaultPage || "/apps";
+        defaultPage = freshPayload.data.defaultPage || "";
       }
     } catch {
       // Fall back to original user object
@@ -472,7 +472,7 @@ export function useUsersManagementController() {
         hireDate: userForm.hireDate || undefined,
         contractType: userForm.contractType,
         baseSalary: userForm.baseSalary || undefined,
-        ...(isEditMode && { settings: { defaultPage: userForm.defaultPage, assignedApps: userForm.assignedApps } }),
+        ...(isEditMode && { settings: { defaultPage: userForm.defaultPage || null, assignedApps: userForm.assignedApps } }),
       };
 
       if (userForm.password.trim()) {
@@ -491,7 +491,7 @@ export function useUsersManagementController() {
         throw new Error(response.message || String(t("users.saveError")));
       }
 
-      if (isEditMode && editingUser?.id === user?.id && userForm.defaultPage) {
+      if (isEditMode && editingUser?.id === user?.id) {
         try {
           saveDefaultPagePreference(user, userForm.defaultPage);
         } catch {

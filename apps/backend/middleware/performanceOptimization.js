@@ -218,7 +218,7 @@ const cacheMiddleware = (ttl = 300000) => {
       req.originalUrl.includes('/companies/current');
 
     const cacheKey = isCompanyScoped
-      ? `${req.originalUrl}_company_${companyId}`
+      ? `${req.originalUrl}_company_${companyId}${req.canViewFinancials === false ? '_nofinancials' : ''}`
       : `${req.originalUrl}_${userId}_${companyId}`;
 
     // Check cache

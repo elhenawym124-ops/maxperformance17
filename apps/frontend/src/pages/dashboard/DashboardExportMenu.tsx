@@ -22,7 +22,7 @@ export function DashboardExportMenu({ dashboard, periodLabel, disabled }: Props)
 
   const { rows, columns } = useMemo(() => {
     const c = dashboard.counts ?? {};
-    const f = dashboard.financials ?? {};
+    const f = dashboard.financials;
     const m = dashboard.metrics ?? {};
     const oh = dashboard.orderHealth ?? {};
     const inv = dashboard.inventory ?? { lowStockCount: 0, outOfStockCount: 0 };
@@ -37,9 +37,13 @@ export function DashboardExportMenu({ dashboard, periodLabel, disabled }: Props)
       mk(t("companyDashboard.rangeStats.items"), m.items),
       mk(t("companyDashboard.rangeStats.storeVisits"), m.visits),
       mk(t("companyDashboard.rangeStats.conversionRate"), m.conversionRate),
-      mk(t("companyDashboard.financials.revenue"), f.totalRevenue),
-      mk(t("companyDashboard.financials.profit"), f.grossProfit),
-      mk(t("companyDashboard.financials.aov"), f.aov),
+      ...(f
+        ? [
+            mk(t("companyDashboard.financials.revenue"), f.totalRevenue),
+            mk(t("companyDashboard.financials.profit"), f.grossProfit),
+            mk(t("companyDashboard.financials.aov"), f.aov),
+          ]
+        : []),
       mk(t("companyDashboard.metrics.confirmationRate"), oh.confirmedRate),
       mk(t("companyDashboard.metrics.cancellationRate"), oh.cancellationRate),
       mk(t("companyDashboard.metrics.returnRate"), oh.returnRate),

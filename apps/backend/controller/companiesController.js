@@ -1462,10 +1462,10 @@ const getCompanyUsers = async (req, res) => {
           try {
             if (uc.user.settings) {
               const parsed = JSON.parse(uc.user.settings);
-              return parsed.defaultPage || "/apps";
+              return parsed.defaultPage || null;
             }
           } catch { /* ignore */ }
-          return "/apps";
+          return null;
         })(),
         // ✅ Parse settings for assignedApps (per-user app access restriction)
         assignedApps: (() => {
@@ -1635,10 +1635,10 @@ const getSingleUser = async (req, res) => {
         try {
           if (userCompany.user.settings) {
             const parsed = JSON.parse(userCompany.user.settings);
-            return parsed.defaultPage || "/apps";
+            return parsed.defaultPage || null;
           }
         } catch { /* ignore */ }
-        return "/apps";
+        return null;
       })(),
       // ✅ Parse settings for assignedApps (per-user app access restriction)
       assignedApps: (() => {
@@ -2354,10 +2354,10 @@ const updateUser = async (req, res) => {
         try {
           if (userCompanyAfterUpdate.user.settings) {
             const parsed = JSON.parse(userCompanyAfterUpdate.user.settings);
-            return parsed.defaultPage || "/apps";
+            return parsed.defaultPage || null;
           }
         } catch { /* ignore */ }
-        return "/apps";
+        return null;
       })(),
       assignedApps: (() => {
         try {

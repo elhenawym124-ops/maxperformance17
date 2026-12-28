@@ -3,30 +3,29 @@
  *
  * Precedence:
  *   1. session resume path (state.from — freshest intent, validated)
- *   2. last app page visited before logout (validated)
- *   3. saved default page (user.settings.defaultPage, then localStorage)
- *   4. role-based fallback
- *
- * Also tracks the "last page before logout" per user+company.
+ *   2. saved default page (user.settings; localStorage only when settings are unknown)
+ *   3. last page before logout — portal and system roles only, company staff
+ *      always start on their role's page
+ *   4. role-based page (see roleLanding.ts)
  */
 
+import { canOpenCompanyDashboard, isPathAllowedForUser, isCompanyRole } from "./routeAccess";
 import {
-  isPathAllowedForUser,
-  isCompanyRole,
-  type RouteAccessUser,
-} from "./routeAccess";
+  parseUserSettings,
+  readActiveAppSlugs,
+  resolveRoleLanding,
+  type RoleLandingUser,
+} from "./roleLanding";
 import {
   isMerchantPrivatePathAllowed,
   isAffiliatePrivatePathAllowed,
 } from "./merchantAccess";
 import { isDeveloperPortalPath } from "./developerAccess";
 
-export interface PostAuthUser extends RouteAccessUser {
+export interface PostAuthUser extends RoleLandingUser {
   id?: string;
   companyId?: string | null;
   company?: { id?: string | null; activeApps?: unknown[] } | null;
-  activeApps?: unknown[];
-  settings?: string | Record<string, unknown> | null;
 }
 
 const SYSTEM_ROLES = new Set(["SUPER_ADMIN"]);
@@ -57,22 +56,6 @@ const isOrderSurfacePath = (path: string): boolean =>
     (prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`),
   );
 
-const readActiveAppSlugs = (user?: PostAuthUser | null): string[] => {
-  const candidates = [user?.company?.activeApps, user?.activeApps];
-  const list = candidates.find(
-    (value): value is unknown[] => Array.isArray(value) && value.length > 0,
-  );
-  if (!list) return [];
-  return list
-    .map((entry: unknown) => {
-      if (typeof entry === "string") return entry;
-      const record = entry as { slug?: unknown; app?: { slug?: unknown } } | null;
-      return record?.slug || record?.app?.slug;
-    })
-    .filter((slug): slug is string => typeof slug === "string" && slug.trim().length > 0)
-    .map((slug) => slug.trim().toLowerCase());
-};
-
 /** الشركة مفيهاش بيانات تطبيقات → ما نمنعش (fail-open). */
 const canLandOnOrderSurface = (user?: PostAuthUser | null): boolean => {
   const slugs = readActiveAppSlugs(user);
@@ -84,15 +67,8 @@ const isSystemUserRole = (role?: string | null): boolean =>
   Boolean(role && SYSTEM_ROLES.has(role));
 
 const readDefaultPage = (settings: unknown): string | null => {
-  if (!settings) return null;
-  try {
-    const parsed =
-      typeof settings === "string" ? JSON.parse(settings) : settings;
-    const page = (parsed as { defaultPage?: string } | null)?.defaultPage;
-    return page && isAllowedPostAuthPath(page) ? page : null;
-  } catch {
-    return null;
-  }
+  const page = parseUserSettings(settings)["defaultPage"];
+  return typeof page === "string" && isAllowedPostAuthPath(page) ? page : null;
 };
 
 /** Paths that are public / auth / checkout and must never be a post-auth landing. */
@@ -135,12 +111,13 @@ const getDefaultPageKey = (user?: PostAuthUser | null): string => {
 
 export const saveDefaultPagePreference = (
   user: PostAuthUser | null | undefined,
-  page: string,
+  page: string | null,
 ): void => {
-  if (!isAllowedPostAuthPath(page)) return;
+  if (page && !isAllowedPostAuthPath(page)) return;
   try {
     const key = getDefaultPageKey(user);
-    localStorage.setItem(key, page);
+    if (page) localStorage.setItem(key, page);
+    else localStorage.removeItem(key);
     // Remove legacy un-scoped key if present
     localStorage.removeItem("maxp-default-page");
   } catch {
@@ -173,7 +150,7 @@ export const saveLastPath = (
   user: PostAuthUser | null | undefined,
   pathname: string,
 ): void => {
-  if (!user?.id || !isAllowedPostAuthPath(pathname)) return;
+  if (!user?.id || isCompanyRole(user.role) || !isAllowedPostAuthPath(pathname)) return;
   // System roles (SUPER_ADMIN) must only resume their own dashboard surface,
   // never company pages like /apps that are technically allowed but not the
   // intended landing after login.
@@ -212,6 +189,7 @@ const isResumePathAllowed = (
     return false;
   }
   if (!isPathAllowedForUser(path, user)) return false;
+  if (/^\/company-dashboard(?:[?#]|$)/.test(path) && !canOpenCompanyDashboard(user)) return false;
 
   // شركة من غير تطبيقات متجر/أوردرات (زي مركز تعليمي) ما تهبطش على صفحة الأوردرات (403)
   if (isOrderSurfacePath(path) && !canLandOnOrderSurface(user)) return false;
@@ -242,24 +220,14 @@ export const resolvePostAuthDestination = (
   }
 
   // 2) Saved default landing page (user's configured preference).
-  try {
-    const defaultPage = readDefaultPage(user?.settings);
-    if (defaultPage && isResumePathAllowed(defaultPage, user)) {
-      saveDefaultPagePreference(user, defaultPage);
-      return defaultPage;
-    }
-  } catch {
-    // ignore malformed settings
-  }
-  try {
-    const stored = getDefaultPagePreference(user);
-    if (stored && isResumePathAllowed(stored, user)) return stored;
-  } catch {
-    // ignore storage errors
-  }
+  const defaultPage =
+    user?.settings === undefined
+      ? getDefaultPagePreference(user)
+      : readDefaultPage(user?.settings);
+  if (defaultPage && isResumePathAllowed(defaultPage, user)) return defaultPage;
 
-  // 3) Last app page before logout.
-  const lastPath = getLastPath(user);
+  // 3) Last page before logout (portal and system roles).
+  const lastPath = isCompanyRole(user?.role) ? null : getLastPath(user);
   if (lastPath && isResumePathAllowed(lastPath, user)) {
     return lastPath;
   }
@@ -278,7 +246,7 @@ export const resolvePostAuthDestination = (
     }
     return "/super-admin/dashboard";
   }
-  if (isCompanyRole(user?.role)) return "/company-dashboard";
+  if (user && isCompanyRole(user.role)) return resolveRoleLanding(user);
   return "/marketplace";
 };
 

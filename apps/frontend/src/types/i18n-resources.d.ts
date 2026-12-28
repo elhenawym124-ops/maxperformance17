@@ -18784,6 +18784,7 @@ declare module 'react-i18next' {
         defaultPage: string;
         defaultPageHint: string;
         selectDefaultPage: string;
+        page_auto: string;
         page_apps: string;
         'page_company-dashboard': string;
         page_orders: string;

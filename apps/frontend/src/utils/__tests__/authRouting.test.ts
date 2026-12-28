@@ -101,10 +101,11 @@ describe("getPostAuthDestination", () => {
     expect(getPostAuthDestination({ role: "Team Lead" })).toBe("/company-dashboard");
   });
 
-  it("returns /company-dashboard for regular company roles", () => {
-    expect(getPostAuthDestination({ role: "MODERATOR" })).toBe("/company-dashboard");
+  it("returns /company-dashboard for management and /apps for staff without a matching page", () => {
     expect(getPostAuthDestination({ role: "COMPANY_ADMIN" })).toBe("/company-dashboard");
-    expect(getPostAuthDestination({ role: "EMPLOYEE" })).toBe("/company-dashboard");
+    expect(getPostAuthDestination({ role: "MANAGER" })).toBe("/company-dashboard");
+    expect(getPostAuthDestination({ role: "MODERATOR" })).toBe("/apps");
+    expect(getPostAuthDestination({ role: "EMPLOYEE" })).toBe("/apps");
   });
 
   it("returns /marketplace for unknown roles and null users", () => {
@@ -136,19 +137,17 @@ describe("resolvePostAuthDestination precedence", () => {
 
   it("ignores state.from when the user no longer has access", () => {
     const user = companyUser({ permissions: ["orders.view"] });
-    expect(resolvePostAuthDestination(user, "/customers/42")).toBe(
-      "/company-dashboard",
-    );
+    expect(resolvePostAuthDestination(user, "/customers/42")).toBe("/apps");
   });
 
   it("skips /orders for tenants without any store or order app (e.g. education)", () => {
     const educationUser = companyUser({
       company: { id: "c1", activeApps: ["education-app", "whatsapp-business"] },
     });
-    expect(resolvePostAuthDestination(educationUser, "/orders/123")).toBe("/company-dashboard");
+    expect(resolvePostAuthDestination(educationUser, "/orders/123")).toBe("/apps");
     expect(
       resolvePostAuthDestination({ ...educationUser, settings: { defaultPage: "/orders?page=1" } }),
-    ).toBe("/company-dashboard");
+    ).toBe("/apps");
   });
 
   it("keeps /orders when the tenant has a store app", () => {
@@ -166,16 +165,17 @@ describe("resolvePostAuthDestination precedence", () => {
     expect(resolvePostAuthDestination(user)).toBe("/whatsapp#chat");
   });
 
-  it("falls back to the last saved page before logout when default page is not set", () => {
-    const user = companyUser();
+  it("starts company staff on their role's page, not on the last page they had open", () => {
+    const user = companyUser({ role: "MANAGER" });
+    localStorage.setItem("maxp_lastPath:u1:c1", "/settings");
     saveLastPath(user, "/settings");
-    expect(resolvePostAuthDestination(user)).toBe("/settings");
+    expect(resolvePostAuthDestination(user)).toBe("/company-dashboard");
   });
 
-  it("does not resume a last path the user cannot access anymore", () => {
-    const user = companyUser({ permissions: [] });
-    saveLastPath(user, "/customers");
-    expect(resolvePostAuthDestination(user)).toBe("/company-dashboard");
+  it("ignores a default page left in the browser once the server says there is none", () => {
+    localStorage.setItem("maxp_defaultPage:u1:c1", "/settings");
+    expect(resolvePostAuthDestination(companyUser({ settings: null }))).toBe("/apps");
+    expect(resolvePostAuthDestination(companyUser())).toBe("/settings");
   });
 
   it("saves last path per user+company", () => {

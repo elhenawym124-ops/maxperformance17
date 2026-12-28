@@ -143,6 +143,17 @@ export const isCompanyRole = (role?: string | null): boolean => {
   return true;
 };
 
+/** Built-in company roles, or a custom role that was granted the dashboard. */
+export const canOpenCompanyDashboard = (user?: RouteAccessUser | null): boolean => {
+  const role = normalizeRole(user?.role);
+  return (
+    role === SUPER_ADMIN_ROLE ||
+    COMPANY_ROLES.has(role) ||
+    COMPANY_ROLES.has(user?.role || "") ||
+    (isCompanyRole(role) && (user?.permissions || []).includes("dashboard.view"))
+  );
+};
+
 /**
  * True when the given path may be opened by the user. Unknown/unguarded app
  * paths return true (the page's own guard still enforces access on render);

@@ -60,7 +60,7 @@ export const useProfileData = () => {
   const [activeTab, setActiveTab] = useState(normalizeTab(searchParams.get("tab")));
   const [myCustody, setMyCustody] = useState<CustodyAsset[]>([]);
   const [warnings, setWarnings] = useState<WarningRecord[]>([]);
-  const [defaultPage, setDefaultPage] = useState("/apps");
+  const [defaultPage, setDefaultPage] = useState("");
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [formData, setFormData] = useState<ProfileFormData>(initialFormData);
 
@@ -233,7 +233,7 @@ export const useProfileData = () => {
     setDefaultPage(page);
     saveDefaultPagePreference(user, page);
     try {
-      await apiClient.put("/user/settings", { settings: { defaultPage: page } });
+      await apiClient.put("/user/settings", { settings: { defaultPage: page || null } });
     } catch {
       // silent
     }

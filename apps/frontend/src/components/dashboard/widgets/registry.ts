@@ -54,13 +54,12 @@ export const widgetRegistry: WidgetDefinition[] = [
     fetchData: (d): WidgetData | null => {
       if (!d) return null;
       const orders = d.orderHealth?.newOrders ?? d.counts?.orders ?? 0;
-      const revenue = d.financials?.totalRevenue ?? 0;
       const customers = d.counts?.customers ?? 0;
       return {
         status: "active",
         metrics: [
           { label: "companyDashboard.widgets.ecommerce.orders", value: fmt(orders), trend: pctDelta(d.orderHealth?.trackedOrders, d.previousPeriod?.trackedOrders) },
-          { label: "companyDashboard.widgets.ecommerce.revenue", value: fmt(revenue) },
+          ...(d.financials ? [{ label: "companyDashboard.widgets.ecommerce.revenue", value: fmt(d.financials.totalRevenue) }] : []),
           { label: "companyDashboard.widgets.ecommerce.customers", value: fmt(customers), trend: pctDelta(d.recentActivity?.newCustomers, d.previousPeriod?.newCustomers) },
         ],
       };

@@ -11,6 +11,8 @@ import {
 import { apiClient } from "../../services/apiClient";
 import { AuthNotice, AuthSurface } from "../../components/auth/AuthSurface";
 import { tokenManager } from "../../utils/tokenManager";
+import { useAuth } from "../../hooks/useAuthSimple";
+import { resolvePostAuthDestination } from "../../utils/postAuthRouting";
 
 interface InvitationData {
   id: string;
@@ -34,6 +36,7 @@ const roleLabels: Record<string, string> = {
 const AcceptInvitation: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const token = searchParams.get("token");
 
   const [loading, setLoading] = useState(true);
@@ -101,7 +104,9 @@ const AcceptInvitation: React.FC = () => {
           tokenManager.setRefreshToken(response.data.data.refreshToken);
         }
         localStorage.setItem("user", JSON.stringify(response.data.data.user));
-        setTimeout(() => navigate("/conversations"), 1500);
+        const signedInUser = await refreshUser();
+        const destination = signedInUser ? resolvePostAuthDestination(signedInUser) : "/auth/login";
+        setTimeout(() => navigate(destination, { replace: true }), 1500);
       } else {
         setError(response.data?.message || "فشل في قبول الدعوة");
       }

@@ -29,7 +29,7 @@ export type UserRecord = {
     department?: { id: string; name: string; color?: string | null } | null;
     position?: { id: string; title: string } | null;
   } | null;
-  defaultPage?: string;
+  defaultPage?: string | null;
   assignedApps?: string[];
 };
 
@@ -127,7 +127,7 @@ export const createInitialUserForm = (): UserFormState => ({
   hireDate: new Date().toISOString().split("T")[0] ?? "",
   contractType: "FULL_TIME",
   baseSalary: "",
-  defaultPage: "/apps",
+  defaultPage: "",
   assignedApps: [],
 });
 
