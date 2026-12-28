@@ -558,14 +558,21 @@ async def _conversation_report(
                    ) AS phone
             FROM ({base}) msgs
             WHERE content ~ '[0-9٠-٩۰-۹]'
+        ), senders AS (
+            SELECT conv_id, channel, MAX(name) AS name, MAX(saved_phone) AS saved_phone, MIN(ts) AS first_ts,
+                   (ARRAY_AGG(phone ORDER BY ts DESC))[1] AS phone
+            FROM phones
+            WHERE phone IS NOT NULL
+            GROUP BY conv_id, channel
         )
-        SELECT conv_id, channel, MAX(name) AS name, MAX(saved_phone) AS saved_phone,
-               {local_day("MIN(ts)")} AS day,
-               (ARRAY_AGG(phone ORDER BY ts DESC))[1] AS phone
-        FROM phones
-        WHERE phone IS NOT NULL
-        GROUP BY conv_id, channel
-        ORDER BY MIN(ts) DESC
+        SELECT conv_id, channel, name, saved_phone, phone, {local_day("first_ts")} AS day,
+               EXISTS (
+                   SELECT 1 FROM public.customers o
+                   WHERE o."companyId" = :cid
+                     AND o."phoneNormalized" = '+20' || RIGHT(regexp_replace(phone, '[^0-9]', '', 'g'), 10)
+               ) AS known_phone
+        FROM senders
+        ORDER BY first_ts DESC
         """
     )
     sender_rows = (
@@ -578,6 +585,8 @@ async def _conversation_report(
             "customer_label": sanitize_transcript_text(r.get("name") or "عميل", max_len=60),
             "phone_masked": mask_phone(r.get("phone")),
             "saved_on_customer": bool(str(r.get("saved_phone") or "").strip()),
+            # One customer per number: it stays on the record that already owns it.
+            "saved_on_another_record": not str(r.get("saved_phone") or "").strip() and bool(r.get("known_phone")),
             "day": str(r["day"]),
         }
         for r in sender_rows
@@ -613,6 +622,7 @@ async def _conversation_report(
         "phones": {
             "customers_who_sent_a_number": len(senders),
             "saved_on_customer": sum(1 for sender in senders if sender["saved_on_customer"]),
+            "saved_on_another_record": sum(1 for sender in senders if sender["saved_on_another_record"]),
             "customers": senders[:MAX_REPORT_SENDERS],
         },
         "security_notice": UNTRUSTED_DATA_NOTICE,
@@ -1119,7 +1129,8 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
             f"تقرير المحادثات من {result.get('from_day')} لمدة {result.get('days')} يوم (توقيت القاهرة، المحادثة تُحسب في اليوم الذي كتب فيه العميل):",
             f"إجمالي المحادثات: {result.get('total_conversations', 0)}" + (f" ({by_channel})" if by_channel else ""),
             f"عملاء كتبوا رقم موبايل: {phones.get('customers_who_sent_a_number', 0)} — "
-            f"محفوظ في ملف العميل: {phones.get('saved_on_customer', 0)}",
+            f"محفوظ في ملف العميل: {phones.get('saved_on_customer', 0)} — "
+            f"محفوظ في ملف عميل آخر بنفس الرقم: {phones.get('saved_on_another_record', 0)}",
             "اليوم | محادثات | كتبوا رقم",
         ]
         lines += [f"{d['day']} | {d['conversations']} | {d['sent_phone']}" for d in result.get("daily") or []]
@@ -1128,7 +1139,8 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
             lines += [UNTRUSTED_DATA_NOTICE, "<untrusted_customer_transcript>"]
             lines += [
                 f"{c['day']} [{c['channel']}] {c['customer_label']} {c['phone_masked']} "
-                f"({'محفوظ' if c['saved_on_customer'] else 'غير محفوظ'}) {c['conversation_id']}"
+                f"({'محفوظ' if c['saved_on_customer'] else 'محفوظ في ملف آخر' if c['saved_on_another_record'] else 'غير محفوظ'}) "
+                f"{c['conversation_id']}"
                 for c in customers
             ]
             lines.append("</untrusted_customer_transcript>")
