@@ -149,13 +149,55 @@ export function scopeOf(companyId: string | null | undefined): string | null {
   return createHash('sha256').update(`${userId}:${companyId}`).digest('hex').slice(0, 16);
 }
 
+type SavedSettings = Partial<AppSettings> & { localMcpServersEnc?: string };
+
+/** A sealed list this run could not open. It stays in the file: the keychain may open it on another start. */
+let unreadableServers: string | null = null;
+
+/**
+ * A local server's command line and environment often carry keys, so on disk the list is kept
+ * through the OS keychain, like the sign-in. Where the keychain is missing it stays as it was.
+ */
+function readSettings(): Partial<AppSettings> {
+  const { localMcpServersEnc: sealed, ...rest } = store.get<SavedSettings>('settings', {});
+  if (!sealed) return rest;
+  try {
+    return { ...rest, localMcpServers: JSON.parse(safeStorage.decryptString(Buffer.from(sealed, 'base64'))) };
+  } catch {
+    unreadableServers = sealed;
+    return { ...rest, localMcpServers: [] };
+  }
+}
+
+function writeSettings(next: AppSettings): void {
+  const { localMcpServers, ...rest } = next;
+  let saved: SavedSettings = next;
+  if (!localMcpServers?.length) {
+    // Saving another setting must not throw away a list that could not be opened this time.
+    if (unreadableServers) saved = { ...next, localMcpServersEnc: unreadableServers };
+  } else {
+    unreadableServers = null;
+    try {
+      const text = JSON.stringify(localMcpServers);
+      const sealed = encryptionAvailable() ? safeStorage.encryptString(text) : null;
+      // Only a seal that opens again replaces the readable copy.
+      if (sealed && safeStorage.decryptString(sealed) === text) {
+        saved = { ...rest, localMcpServersEnc: sealed.toString('base64') };
+      }
+    } catch {
+      // saved as it was
+    }
+  }
+  store.set('settings', saved);
+}
+
 export const settings = {
   get(): AppSettings {
-    return { ...DEFAULT_SETTINGS, ...store.get<Partial<AppSettings>>('settings', {}) };
+    return { ...DEFAULT_SETTINGS, ...readSettings() };
   },
   set(patch: Partial<AppSettings>): AppSettings {
     const next = { ...settings.get(), ...patch };
-    store.set('settings', next);
+    writeSettings(next);
     return next;
   },
 };
@@ -199,4 +241,6 @@ export const companiesCache = {
 
 export function initStore(): void {
   store.init();
+  // Servers saved before the list was sealed are sealed on the first start.
+  if (store.get<SavedSettings>('settings', {}).localMcpServers?.length) writeSettings(settings.get());
 }
