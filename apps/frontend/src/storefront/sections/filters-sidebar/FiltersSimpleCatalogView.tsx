@@ -106,7 +106,7 @@ export const FiltersSimpleCatalogView: React.FC<FiltersSimpleCatalogViewProps> =
         </div>
       ) : null}
 
-      {showPriceFilter ? (
+      {showPriceFilter && priceRangeOptions.length > 0 ? (
         <div className={simpleSectionClassName}>
           <button
             type="button"
@@ -132,7 +132,7 @@ export const FiltersSimpleCatalogView: React.FC<FiltersSimpleCatalogViewProps> =
                     onChange={() => onPriceRangeSelect(range.value)}
                     className="h-4 w-4 accent-[#241d18]"
                   />
-                  <span dir="ltr" className="tabular-nums">{range.label}</span>
+                  <span dir={themeDirection} className="tabular-nums">{range.label}</span>
                 </label>
               ))}
             </div>

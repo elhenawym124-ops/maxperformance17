@@ -180,9 +180,19 @@ describeDb('restaurant orders', () => {
     expect(Number(direct.sale.serviceCharge)).toBe(0);
   });
 
+  test('the web page says what it printed before the table was opened, never less than the kitchen has', async () => {
+    const line = { id: `${latte.id}_x2`, name: 'لاتيه', price: 60, qty: 2 };
+    const saved = await web.saveOrUpdateTab({ companyId, tableName: 'ويب 2', items: [{ ...line, sentQty: 9 }] });
+    const sent = async () => (await tabs.listTabs(companyId)).find((tab) => tab.id === saved.id).lines.map((row) => [row.qty, row.sentQty]);
+    expect(await sent()).toEqual([[2, 2]]);
+    await web.saveOrUpdateTab({ companyId, tabId: saved.id, items: [{ ...line, qty: 3, sentQty: 0 }] });
+    expect(await sent()).toEqual([[3, 2]]);
+    await web.deleteTab(companyId, saved.id);
+  });
+
   test('an order touched by the web page cannot bring its own prices or kitchen count', async () => {
     const saved = await web.saveOrUpdateTab({
-      companyId, tableName: 'ويب', items: [{ id: `${latte.id}_x1`, name: 'لاتيه', price: 1, qty: 2, priced: true, sentQty: 2 }],
+      companyId, tableName: 'ويب', items: [{ id: `${latte.id}_x1`, name: 'لاتيه', price: 1, qty: 2, priced: true }],
     });
     const [tab] = await tabs.listTabs(companyId);
     expect(tab.lines[0]).toMatchObject({ productId: latte.id, sentQty: 0, priced: false });

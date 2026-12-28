@@ -4,7 +4,7 @@ import QuantitySelector from "../../components/QuantitySelector";
 import { getCartItemQuantityRange } from "../../utils/quantityTierVariants";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { getCartItemImageCandidates } from "../../utils/productImages";
-import { getCartItemPricing } from "../../utils/cartQuantityOffers";
+import { getCartItemPricing, getDisplayAttributes } from "../../utils/cartQuantityOffers";
 import type { CartItem as StoreCartItem } from "../../store/useCartStore";
 
 export interface CartItem {
@@ -85,7 +85,11 @@ export const OrderSummaryLineItems: React.FC<OrderSummaryLineItemsProps> = ({
             item as unknown as StoreCartItem,
             items as unknown as StoreCartItem[],
           );
-          const attributeSummary = Object.entries(item.attributes || {})
+          const attributeSummary = (
+            prefersArabicCopy
+              ? Object.entries(item.attributes || {})
+              : getDisplayAttributes(item.attributes, false)
+          )
             .map(([key, value]) => `${key}: ${value}`)
             .join(" • ");
           const canEditQuantity =

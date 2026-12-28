@@ -14,6 +14,7 @@ import {
   getProductVolumeDiscounts,
 } from "../utils/volumeDiscounts";
 import VariantSelector from "./VariantSelector";
+import { useStorefrontTheme } from "../engine/ThemeProvider";
 import { useCartStore } from "../store/useCartStore";
 import { usePdpSelectionStore } from "../store/usePdpSelectionStore";
 import { useQuantityOfferSelectionStore } from "../store/useQuantityOfferSelectionStore";
@@ -185,7 +186,11 @@ const buildFallbackQuantityOffers = (product: Product | null | undefined) => {
     .filter((offer): offer is QuantityOffer => Boolean(offer));
 };
 
-const getSelectionRailOfferTitle = (offer: QuantityOffer) => {
+const getSelectionRailOfferTitle = (offer: QuantityOffer, isArabic: boolean) => {
+  if (!isArabic) {
+    return offer.quantity <= 1 ? "1 piece" : `${offer.quantity} pieces`;
+  }
+
   if (offer.quantity <= 1) {
     return "قطعة واحدة";
   }
@@ -216,12 +221,16 @@ const matchesOfferAmountInText = (text: string, amount: number): boolean => {
   );
 };
 
+const ARABIC_TEXT = /[\u0600-\u06FF]/;
+
 const resolveOfferBuyText = (
   offer: QuantityOffer,
   totals: { offerTotal: number; originalTotal: number },
   currency: string,
+  isArabic: boolean,
 ): string => {
-  const trimmed = offer.buyText ? offer.buyText.trim() : "";
+  const ownText = offer.buyText ? offer.buyText.trim() : "";
+  const trimmed = isArabic || !ARABIC_TEXT.test(ownText) ? ownText : "";
   const hasMatchingOfferTotal =
     Boolean(trimmed) && matchesOfferAmountInText(trimmed, totals.offerTotal);
   const hasMatchingOriginalTotal =
@@ -231,6 +240,13 @@ const resolveOfferBuyText = (
 
   if (trimmed && hasMatchingOfferTotal && hasMatchingOriginalTotal) {
     return trimmed;
+  }
+
+  if (!isArabic) {
+    const buy = `Buy ${offer.quantity} for ${formatStorefrontCurrency(totals.offerTotal, currency)}`;
+    return totals.originalTotal > totals.offerTotal
+      ? `${buy} instead of ${formatStorefrontCurrency(totals.originalTotal, currency)}`
+      : buy;
   }
 
   if (totals.originalTotal > totals.offerTotal) {
@@ -254,6 +270,11 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
   seedAttributes,
   settings,
 }) => {
+  const isArabic = useStorefrontTheme().theme.direction !== "ltr";
+  const text = (ar: string, en: string) => (isArabic ? ar : en);
+  // Merchant copy is Arabic; in English it gives way to the built-in English text.
+  const merchantText = (value?: string) =>
+    value && (isArabic || !ARABIC_TEXT.test(value)) ? value : "";
   const addItem = useCartStore((state) => state.addItem);
   const syncQuantityOfferSelection = useQuantityOfferSelectionStore(
     (state) => state.syncSelection,
@@ -350,17 +371,21 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     });
   }, [activeOffer, stableSeedAttributes, variants]);
 
-  const title = settings?.title || "عروض الكميات";
+  const title = merchantText(settings?.title) || text("عروض الكميات", "Quantity offers");
   const subtitle =
-    settings?.subtitle ||
-    "اختر العرض المناسب ثم حدّد اللون أو المقاس لكل قطعة من نفس المكان.";
-  const addOfferLabel = settings?.addOfferLabel || "أضف العرض إلى السلة";
+    merchantText(settings?.subtitle) ||
+    text(
+      "اختر العرض المناسب ثم حدّد اللون أو المقاس لكل قطعة من نفس المكان.",
+      "Choose an offer, then pick the colour or size of each piece.",
+    );
+  const addOfferLabel = merchantText(settings?.addOfferLabel) || text("أضف العرض إلى السلة", "Add offer to cart");
   const continueToFormLabel =
-    settings?.continueToFormLabel || "متابعة الطلب";
+    merchantText(settings?.continueToFormLabel) || text("متابعة الطلب", "Continue to order");
   const copyFirstSelectionLabel =
-    settings?.copyFirstSelectionLabel || "نسخ اختيار القطعة الأولى";
-  const freeShippingLabel = settings?.freeShippingLabel || "شحن مجاني";
-  const bestValueLabel = settings?.bestValueLabel || "الأكثر توفيرًا";
+    merchantText(settings?.copyFirstSelectionLabel) ||
+    text("نسخ اختيار القطعة الأولى", "Copy the first piece");
+  const freeShippingLabel = merchantText(settings?.freeShippingLabel) || text("شحن مجاني", "Free shipping");
+  const bestValueLabel = merchantText(settings?.bestValueLabel) || text("الأكثر توفيرًا", "Best value");
   const isPrimaryDecisionMode = settings?.decisionMode === "primary";
   const hideWhenSingleOffer = settings?.hideWhenSingleOffer === true;
   const hideVariantSelectors = settings?.hideVariantSelectors === true;
@@ -472,7 +497,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
         activeSelections.every((selection) =>
           Boolean(resolveVariantFromAttributes(variants, selection || {})),
         );
-    const offerLabel = resolveOfferBuyText(activeOffer, activeTotals, currency);
+    const offerLabel = resolveOfferBuyText(activeOffer, activeTotals, currency, isArabic);
 
     syncQuantityOfferSelection({
       productId: String(product.id),
@@ -598,7 +623,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
       return;
     }
     const offerTotals = getOfferTotals(activeOffer);
-    const offerLabel = resolveOfferBuyText(activeOffer, offerTotals, currency);
+    const offerLabel = resolveOfferBuyText(activeOffer, offerTotals, currency, isArabic);
 
     const builtOfferItems = buildQuantityOfferCartItems({
       product,
@@ -621,8 +646,8 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     if (!builtOfferItems) {
       toast.error(
         activeOffer.quantity > 1
-          ? `يرجى استكمال اختيار كل قطعة أولًا`
-          : `يرجى استكمال اختيار المنتج أولًا`,
+          ? text("يرجى استكمال اختيار كل قطعة أولًا", "Please complete your choice for every piece first")
+          : text("يرجى استكمال اختيار المنتج أولًا", "Please complete your product choice first"),
       );
       return;
     }
@@ -632,7 +657,12 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     });
 
     window.dispatchEvent(new Event("cartUpdated"));
-    toast.success(`تمت إضافة عرض ${activeOffer.quantity} قطع إلى السلة`);
+    toast.success(
+      text(
+        `تمت إضافة عرض ${activeOffer.quantity} قطع إلى السلة`,
+        `Added the ${activeOffer.quantity}-piece offer to your cart`,
+      ),
+    );
     void trackStorefrontAppUsage({
       slug: "quantity-offers-pro",
       feature: "quantity_offer_add_to_cart",
@@ -657,8 +687,8 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     if (!isActiveOfferSelectionReady) {
       toast.error(
         activeOffer?.quantity && activeOffer.quantity > 1
-          ? "يرجى استكمال اختيار كل قطعة أولًا"
-          : "يرجى استكمال اختيار المنتج أولًا",
+          ? text("يرجى استكمال اختيار كل قطعة أولًا", "Please complete your choice for every piece first")
+          : text("يرجى استكمال اختيار المنتج أولًا", "Please complete your product choice first"),
       );
       return;
     }
@@ -681,6 +711,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
               activeOffer,
               getOfferTotals(activeOffer),
               currency,
+              isArabic,
             ),
             offerTotal: getOfferTotals(activeOffer).offerTotal,
             savings: getOfferTotals(activeOffer).savings,
@@ -701,13 +732,13 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     <section className={panelShellClassName}>
       <div className="space-y-1">
         {!isCompactLike ? (
-          <p className={headerKickerClassName}>عروض الكميات</p>
+          <p className={headerKickerClassName}>{text("عروض الكميات", "Quantity offers")}</p>
         ) : null}
         <div className="flex items-center justify-between gap-2">
           <h2 className={headerTitleClassName}>{title}</h2>
           {isSelectionRail ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-700 border border-emerald-200/60">
-              ✓ خصومات فورية
+              ✓ {text("خصومات فورية", "Instant savings")}
             </span>
           ) : null}
         </div>
@@ -725,10 +756,10 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
             ).size > 1;
           const totals = getOfferTotals(offer);
           const buyText = isSelectionRail
-            ? (offer.buyText?.trim()
-                ? resolveOfferBuyText(offer, totals, currency)
-                : getSelectionRailOfferTitle(offer))
-            : resolveOfferBuyText(offer, totals, currency);
+            ? (merchantText(offer.buyText?.trim())
+                ? resolveOfferBuyText(offer, totals, currency, isArabic)
+                : getSelectionRailOfferTitle(offer, isArabic))
+            : resolveOfferBuyText(offer, totals, currency, isArabic);
           const isBestValue = totals.savings > 0 && totals.savings === bestSavings;
           const isMostPopular =
             offer.quantity === 2 || Boolean(offer.helperText?.includes("الأكثر طلباً"));
@@ -806,26 +837,28 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {offer.helperText ? (
-                        <span className="inline-flex items-center rounded-md bg-amber-500 text-white px-2.5 py-0.5 text-[10.5px] font-black shadow-xs">
-                          {offer.helperText}
-                        </span>
+                        merchantText(offer.helperText) ? (
+                          <span className="inline-flex items-center rounded-md bg-amber-500 text-white px-2.5 py-0.5 text-[10.5px] font-black shadow-xs">
+                            {offer.helperText}
+                          </span>
+                        ) : null
                       ) : isMostPopular ? (
                         <span className="inline-flex items-center rounded-md bg-gradient-to-r from-amber-500 to-amber-600 text-white px-2.5 py-0.5 text-[10.5px] font-black shadow-xs">
-                          ⭐ الأكثر طلباً
+                          ⭐ {text("الأكثر طلباً", "Most popular")}
                         </span>
                       ) : isBiggestSavings ? (
                         <span className="inline-flex items-center rounded-md bg-gradient-to-r from-rose-500 to-rose-600 text-white px-2.5 py-0.5 text-[10.5px] font-black shadow-xs">
-                          🔥 التوفير الأكبر
+                          🔥 {text("التوفير الأكبر", "Biggest saving")}
                         </span>
                       ) : null}
 
                       {totals.savings > 0 && offer.quantity > 1 ? (
                         <span className="inline-flex items-center rounded-md bg-emerald-600 text-white px-2.5 py-0.5 text-[10.5px] font-black shadow-xs">
-                          وفّر {formatStorefrontCurrency(totals.savings, currency)}
+                          {text("وفّر", "Save")} {formatStorefrontCurrency(totals.savings, currency)}
                         </span>
                       ) : totals.savings > 0 && offer.quantity === 1 ? (
                         <span className="inline-flex items-center rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 px-2 py-0.5 text-[10px] font-bold border border-stone-200 dark:border-stone-700">
-                          وفّر {formatStorefrontCurrency(totals.savings, currency)}
+                          {text("وفّر", "Save")} {formatStorefrontCurrency(totals.savings, currency)}
                         </span>
                       ) : null}
 
@@ -858,7 +891,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
 
                     {!offer.hideUnitPrice && offer.quantity > 1 ? (
                       <p className="text-[11px] text-muted-foreground font-medium">
-                        سعر القطعة داخل العرض:{" "}
+                        {text("سعر القطعة داخل العرض:", "Price per piece in this offer:")}{" "}
                         <span className="font-bold text-foreground">
                           {formatStorefrontCurrency(offer.unitPrice, currency)}
                         </span>
@@ -899,7 +932,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                       : "border-primary/15 dark:border-stone-800 px-4 pb-4 pt-4"
                   }`}
                 >
-                  {offer.helperDescription ? (
+                  {merchantText(offer.helperDescription) ? (
                     <p
                       className={`mb-3 text-sm leading-6 text-muted-foreground ${
                         isSelectionRail
@@ -916,7 +949,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                       {offer.quantity > 1 ? (
                         <div className={`flex items-center justify-between gap-2 flex-wrap rounded-xl bg-stone-50/80 border border-stone-200/70 px-3 py-2`}>
                           <p className={isSelectionRail ? "text-[11.5px] font-bold text-[#6d4c4a]" : isCompactLike ? "text-xs font-semibold text-foreground" : "text-sm font-semibold text-foreground"}>
-                            حددي مقاس ولون كل قطعة:
+                            {text("حددي مقاس ولون كل قطعة:", "Choose the size and colour of each piece:")}
                           </p>
                           <button
                             type="button"
@@ -985,11 +1018,11 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                                         {slotIndex + 1}
                                       </span>
                                       <h4 className={isSelectionRail ? "text-[12px] font-black text-[#3f2432]" : isCompactLike ? "text-xs font-black text-foreground" : "text-sm font-black text-foreground"}>
-                                        القطعة {slotIndex + 1}
+                                        {text("القطعة", "Piece")} {slotIndex + 1}
                                       </h4>
                                     </div>
                                     <span className="text-[10px] font-bold text-muted-foreground">
-                                      {slotIndex + 1} من {offer.quantity}
+                                      {slotIndex + 1} {text("من", "of")} {offer.quantity}
                                     </span>
                                   </div>
                                 ) : null}
@@ -1013,8 +1046,8 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                                       }`}
                                     >
                                       {slotStock <= 10
-                                        ? `المتبقي ${slotStock}`
-                                        : "جاهز للتوصيل"}
+                                        ? text(`المتبقي ${slotStock}`, `${slotStock} left`)
+                                        : text("جاهز للتوصيل", "Ready to ship")}
                                     </span>
                                   </div>
                                 ) : null}
@@ -1038,7 +1071,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                     >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-bold text-foreground">
-                          إجمالي الباقة:
+                          {text("إجمالي الباقة:", "Bundle total:")}
                         </span>
                         <span className="text-[14px] font-black text-foreground">
                           {formatStorefrontCurrency(totals.offerTotal, currency)}
@@ -1051,7 +1084,7 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
                       </div>
                       {totals.savings > 0 ? (
                         <span className="inline-flex items-center rounded-full bg-emerald-700 text-white px-2.5 py-0.5 text-[11px] font-black shadow-xs">
-                          وفرت {formatStorefrontCurrency(totals.savings, currency)}
+                          {text("وفرت", "You save")} {formatStorefrontCurrency(totals.savings, currency)}
                         </span>
                       ) : null}
                     </div>

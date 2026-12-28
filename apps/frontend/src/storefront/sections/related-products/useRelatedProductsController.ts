@@ -203,6 +203,7 @@ export const useRelatedProductsController = ({ section, settings }: RelatedProdu
     isActive,
     isMarketplacePreview,
     limit,
+    prefersArabicCopy, // names come back in the active language
     previewDataset,
     product?.id,
   ]);

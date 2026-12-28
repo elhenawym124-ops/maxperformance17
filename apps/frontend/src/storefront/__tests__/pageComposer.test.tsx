@@ -33,8 +33,12 @@ afterEach(() => {
 
 vi.mock('../engine/ComponentRegistry', () => {
   const createMockSection = (sectionId: string) => {
-    const MockSection = () => (
-      <div data-testid="mock-section" data-section-id={sectionId}>
+    const MockSection = ({ settings }: { settings?: Record<string, unknown> }) => (
+      <div
+        data-testid="mock-section"
+        data-section-id={sectionId}
+        data-show-sort={String(settings?.['showSort'])}
+      >
         {sectionId}
       </div>
     );
@@ -441,6 +445,37 @@ describe('PageComposer layouts', () => {
       'newsletter',
       'shop-promo-rail',
     ]);
+  });
+
+  it('puts the filters beside the products when commerce-3col has no promo rail', () => {
+    const { container } = render(
+      <PageComposer
+        pageConfig={{
+          sections: ['hero-banner', 'shop-command-bar', 'filters-sidebar', 'product-grid', 'newsletter'],
+        }}
+        layout="commerce-3col"
+      />,
+    );
+
+    const ids = (root: Element | null | undefined) =>
+      [...(root?.querySelectorAll('[data-section-id]') ?? [])].map((el) => el.getAttribute('data-section-id'));
+    const aside = container.querySelector('aside');
+    expect(ids(container)).toEqual(['hero-banner', 'shop-command-bar', 'filters-sidebar', 'product-grid', 'newsletter']);
+    expect(ids(aside)).toEqual(['filters-sidebar']);
+    expect(ids(aside?.parentElement)).toEqual(['filters-sidebar', 'product-grid']);
+    // The command bar on the same page already sorts.
+    expect(aside?.querySelector('[data-section-id]')?.getAttribute('data-show-sort')).toBe('false');
+  });
+
+  it('keeps the sort in the filters when there is no command bar or the store asked for it', () => {
+    const showSort = (sections: any[]) => {
+      const { container } = render(<PageComposer pageConfig={{ sections }} layout="commerce-3col" />);
+      const value = container.querySelector('aside [data-section-id]')?.getAttribute('data-show-sort');
+      cleanup();
+      return value;
+    };
+    expect(showSort(['filters-sidebar', 'product-grid'])).toBe('undefined');
+    expect(showSort(['shop-command-bar', { type: 'filters-sidebar', settings: { showSort: true } }, 'product-grid'])).toBe('true');
   });
 
   it('uses 2-column layout when PDP checkout is active on marketplace themes instead of 3 columns', () => {

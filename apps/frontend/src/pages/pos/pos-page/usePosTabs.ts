@@ -1,7 +1,8 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { companyAwareApi } from "../../../services/companyAwareApi";
 import { OpenTab, CartItem, Customer, safeJsonParse } from "./types";
-import { fireKitchenTicketWindow } from "./posPrintService";
+import { unsentItems, markSent } from "./kitchenItems";
+import { fireKitchenTicketWindow, openTicketWindow } from "./posPrintService";
 
 interface UsePosTabsProps {
   cart: CartItem[];
@@ -39,6 +40,15 @@ export function usePosTabs({
 
   const [kotFiring, setKotFiring] = useState(false);
   const [kotSuccessNotice, setKotSuccessNotice] = useState<string | null>(null);
+  const kotNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const lastTicket = useRef<{ tabId: string | null; items: CartItem[] } | null>(null);
+
+  const showKotNotice = useCallback((msg: string) => {
+    setKotSuccessNotice(msg);
+    if (kotNoticeTimer.current) clearTimeout(kotNoticeTimer.current);
+    kotNoticeTimer.current = setTimeout(() => setKotSuccessNotice(null), 3500);
+  }, []);
 
   const fetchCloudTabs = useCallback(async () => {
     try {
@@ -47,7 +57,12 @@ export function usePosTabs({
         const mapped: OpenTab[] = res.data.data.map((t: any) => ({
           id: t.id,
           name: t.tableName,
-          items: Array.isArray(t.items) ? t.items : [],
+          items: Array.isArray(t.items)
+            ? t.items.map((item: CartItem) => ({
+                ...item,
+                sentQty: item.sentQty ?? (t.kotPrintedAt ? item.qty : 0),
+              }))
+            : [],
           customer: t.customerName
             ? { id: "guest", name: t.customerName, phone: t.customerPhone || "" }
             : null,
@@ -64,23 +79,27 @@ export function usePosTabs({
     }
   }, []);
 
-  const handleParkCart = async (e: React.FormEvent) => {
+  const saveCloudTab = async (tableName: string) => {
+    await companyAwareApi.post("/cafe/tables", {
+      tabId: activeTabId || undefined,
+      tableName,
+      items: cart,
+      subtotal,
+      tax,
+      total,
+      customerName: customer?.name,
+      customerPhone: customer?.phone,
+    });
+  };
+
+  const handleParkCart = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
-    if (!cart.length) return;
+    if (!cart.length) return false;
     const tabName =
       parkTableName.trim() || activeTabName || `طاولة ${openTabs.length + 1}`;
 
     try {
-      await companyAwareApi.post("/cafe/tables", {
-        tabId: activeTabId || undefined,
-        tableName: tabName,
-        items: cart,
-        subtotal,
-        tax,
-        total,
-        customerName: customer?.name,
-        customerPhone: customer?.phone,
-      });
+      await saveCloudTab(tabName);
       await fetchCloudTabs();
     } catch {
       const newTab: OpenTab = {
@@ -107,6 +126,7 @@ export function usePosTabs({
     setParkTableName("");
     setDiscountType("NONE");
     setDiscountPercent(0);
+    return true;
   };
 
   const handleRestoreTab = (tab: OpenTab) => {
@@ -146,17 +166,32 @@ export function usePosTabs({
 
   const fireKitchenTicket = async () => {
     if (!cart.length) return;
+    const fresh = unsentItems(cart);
+    const last = lastTicket.current;
+    if (!fresh.length) {
+      const canRepeat = last && last.tabId === activeTabId;
+      if (!canRepeat) return showKotNotice("مفيش أصناف جديدة للمطبخ");
+      if (!window.confirm("مفيش أصناف جديدة. تطبع آخر تذكرة تاني؟")) return;
+    }
+    const ticketWindow = openTicketWindow();
+    if (!ticketWindow) return alert("المتصفح منع نافذة الطباعة، اسمح بيها وابعت تاني");
+    if (!fresh.length) return fireKitchenTicketWindow(ticketWindow, last!.items, activeTabName, locale, true);
+
     setKotFiring(true);
     try {
       if (activeTabId) {
+        // Stored first: /fire-kot marks whatever is stored as sent.
+        await saveCloudTab(activeTabName || `طاولة ${openTabs.length + 1}`);
         await companyAwareApi.post(`/cafe/tables/${activeTabId}/fire-kot`, {});
       }
-      fireKitchenTicketWindow(cart, activeTabName, locale);
-
-      setKotSuccessNotice("تم إرسال تذكرة التحضير للبار بنجاح");
-      setTimeout(() => setKotSuccessNotice(null), 3500);
+      fireKitchenTicketWindow(ticketWindow, fresh, activeTabName, locale);
+      lastTicket.current = { tabId: activeTabId, items: fresh };
+      setCart((prev) => markSent(prev, fresh));
+      showKotNotice("تم إرسال تذكرة التحضير للبار بنجاح");
+      if (activeTabId) await fetchCloudTabs();
     } catch (err) {
       console.error(err);
+      ticketWindow.close();
       alert("حدث خطأ أثناء إرسال تذكرة البار");
     } finally {
       setKotFiring(false);

@@ -468,6 +468,17 @@ const StorefrontBootstrap: React.FC = () => {
     void import("../utils/webVitals").then(({ initWebVitals }) => initWebVitals());
   }, []);
 
+  // The API returns names in the active language, so a switch has to load the catalog again.
+  React.useEffect(() => {
+    const reloadCatalog = () => {
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => queryKey[0] === "storefront" && queryKey[1] !== "settings",
+      });
+    };
+    window.addEventListener("storefront:locale-change", reloadCatalog);
+    return () => window.removeEventListener("storefront:locale-change", reloadCatalog);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter

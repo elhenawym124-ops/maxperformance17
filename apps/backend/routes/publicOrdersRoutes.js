@@ -1152,12 +1152,12 @@ router.post('/', async (req, res) => {
     for (const ci of cartItems) {
       const q = Math.max(1, Number(ci.quantity) || 1);
       const pid = String(ci.productId || '');
-      if (pid) {
-        productTotalUnitsMap.set(pid, (productTotalUnitsMap.get(pid) || 0) + q);
-      }
       const qo = getQuantityOfferMetadata(ci);
+      // Offer pieces are priced by their own offer, so they never lower a plain piece's price.
       if (qo?.groupId) {
         groupTotalUnitsMap.set(qo.groupId, (groupTotalUnitsMap.get(qo.groupId) || 0) + q);
+      } else if (pid) {
+        productTotalUnitsMap.set(pid, (productTotalUnitsMap.get(pid) || 0) + q);
       }
     }
 

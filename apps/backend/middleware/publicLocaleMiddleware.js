@@ -5,6 +5,7 @@
  * touching every handler's Prisma `select` in a 2.4k-line router, this middleware rewrites the
  * outgoing payload: any object whose `id` has an English name gets `name` swapped. The lookup is one
  * raw query per company, cached for five minutes, so a page of 24 products costs one query at most.
+ * An English description is optional too, and travels in the product's own `metadata.i18n.en`.
  *
  * Arabic requests never enter this path, so existing responses and Redis cache keys stay untouched.
  */
@@ -47,8 +48,32 @@ async function loadEnglishNames(companyId) {
   return names;
 }
 
-const withEnglishName = (item, names) =>
-  item && item.id && names.has(item.id) ? { ...item, name: names.get(item.id) } : item;
+function englishDescription(metadata) {
+  try {
+    const parsed = typeof metadata === 'string' ? JSON.parse(metadata) : metadata;
+    return parsed?.i18n?.en?.description;
+  } catch {
+    return undefined;
+  }
+}
+
+function withEnglishText(item, names) {
+  if (!item || !item.id) {
+    return item;
+  }
+  const next = { ...item };
+  if (names.has(item.id)) {
+    next.name = names.get(item.id);
+  }
+  if (item.category && item.category.id) {
+    next.category = withEnglishText(item.category, names);
+  }
+  const description = item.description && englishDescription(item.metadata);
+  if (description) {
+    next.description = description;
+  }
+  return next;
+}
 
 function localizePublicResponse(req, res, next) {
   const lang = String(req.query.lang || '').trim().toLowerCase();
@@ -75,8 +100,8 @@ function localizePublicResponse(req, res, next) {
           return originalJson(payload);
         }
         const nextPayload = isList
-          ? { ...payload, data: data.map((item) => withEnglishName(item, names)) }
-          : { ...payload, data: withEnglishName(data, names) };
+          ? { ...payload, data: data.map((item) => withEnglishText(item, names)) }
+          : { ...payload, data: withEnglishText(data, names) };
         return originalJson(nextPayload);
       })
       .catch((error) => {

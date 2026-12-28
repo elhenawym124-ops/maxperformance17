@@ -5,11 +5,10 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import FiltersSidebar from '../FiltersSidebar';
 import {
+  buildPriceRanges,
   isShopIndexRoute,
   parsePriceParam,
   formatPriceRangeLabel,
-  getElegantLuxePriceRangeOptions,
-  getKhemetLuxePriceRangeOptions,
   resolveSidebarPriceRangeValue,
 } from '../filters-sidebar/types';
 
@@ -40,6 +39,16 @@ vi.mock('../../hooks/useCategories', () => ({
   }),
 }));
 
+let mockPrices = [500, 900];
+
+vi.mock('../../hooks/useProducts', () => ({
+  useProducts: ({ sortOrder }: { sortOrder: string }) => ({
+    products: mockPrices.length
+      ? [{ price: sortOrder === 'asc' ? Math.min(...mockPrices) : Math.max(...mockPrices) }]
+      : [],
+  }),
+}));
+
 vi.mock('../../hooks/useStorefrontSettings', () => ({
   useStorefrontSettings: () => ({
     settings: mockStorefrontSettings,
@@ -55,6 +64,7 @@ vi.mock('../../engine/ThemeProvider', () => ({
 describe('FiltersSidebar - Modular Storefront Suite', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPrices = [500, 900];
     mockCategories = [
       { id: 'cat-shoes', name: 'أحذية رياضية', slug: 'shoes' },
       { id: 'cat-shirts', name: 'قمصان', slug: 'shirts' },
@@ -120,21 +130,55 @@ describe('FiltersSidebar - Modular Storefront Suite', () => {
       expect(overLabel).toContain('أكثر من');
     });
 
-    it('getElegantLuxePriceRangeOptions and getKhemetLuxePriceRangeOptions generate formatted lists', () => {
-      const elegantOptions = getElegantLuxePriceRangeOptions('EGP', 'ar-EG', 'rtl');
-      expect(elegantOptions.length).toBeGreaterThan(0);
-      expect(elegantOptions[0].value).toBe('under-1500');
-
-      const khemetOptions = getKhemetLuxePriceRangeOptions('EGP', 'ar-EG', 'rtl');
-      expect(khemetOptions.length).toBeGreaterThan(0);
-      expect(khemetOptions[0].value).toBe('under-2000');
-    });
-
     it('resolveSidebarPriceRangeValue resolves matched option value', () => {
-      const options = getElegantLuxePriceRangeOptions('EGP', 'ar-EG', 'rtl');
+      const options = [{ value: '1500-3000', label: '', minPrice: 1500, maxPrice: 3000 }];
       const params = new URLSearchParams('minPrice=1500&maxPrice=3000');
       const resolved = resolveSidebarPriceRangeValue(params, options);
       expect(resolved).toBe('1500-3000');
+    });
+  });
+
+  describe('Price ranges follow the store prices', () => {
+    const limits = (lowest: number, highest: number) =>
+      buildPriceRanges(lowest, highest).map(({ minPrice, maxPrice }) => [minPrice, maxPrice]);
+
+    it('splits the real price span with round limits', () => {
+      expect(limits(500, 900)).toEqual([[undefined, 600], [600, 700], [700, 800], [800, undefined]]);
+      expect(limits(5, 9)).toEqual([[undefined, 6], [6, 7], [7, 8], [8, undefined]]);
+    });
+
+    it('keeps every limit inside the span, however skewed the catalog is', () => {
+      const spans: Array<[number, number]> = [[100, 20000], [1200, 1400], [0, 5000], [0.5, 3], [999, 1001], [7, 1e6]];
+      for (const [lowest, highest] of spans) {
+        for (const [min, max] of limits(lowest, highest)) {
+          for (const limit of [min, max]) {
+            if (limit === undefined) continue;
+            expect(limit).toBeGreaterThan(lowest);
+            expect(limit).toBeLessThan(highest);
+          }
+        }
+      }
+    });
+
+    it('has nothing to filter when there is one price or no products', () => {
+      expect(buildPriceRanges(500, 500)).toEqual([]);
+      expect(buildPriceRanges(0, 0)).toEqual([]);
+      expect(buildPriceRanges(NaN, NaN)).toEqual([]);
+    });
+
+    it('selects and clears a range, written right-to-left in Arabic', () => {
+      renderFiltersSidebar();
+      const radio = () => screen.getAllByRole('radio')[1] as HTMLInputElement;
+      expect(screen.getAllByText(/600.*700/)[0]).toHaveProperty('dir', 'rtl');
+      expect(radio().checked).toBe(false);
+      fireEvent.click(radio());
+      expect(radio().checked).toBe(true);
+    });
+
+    it('hides the price block when the store has no products', () => {
+      mockPrices = [];
+      renderFiltersSidebar();
+      expect(screen.queryByTestId('filters-sidebar-price')).toBeNull();
     });
   });
 
