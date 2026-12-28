@@ -7,7 +7,7 @@ import {
   byPick,
   type ByLocale,
 } from "./beyoursData";
-import { ByIcon, ByPrice, ByStars, useByHref } from "./beyoursShared";
+import { ByIcon, ByPrice, useByHref } from "./beyoursShared";
 
 const MEDIA = "/assets/themes/tpl-033-skincare-derme-editorial/media";
 
@@ -101,7 +101,6 @@ export const BeyoursFeaturedProduct: React.FC<{ locale: ByLocale; currency: stri
         <div className="by-featured__info">
           <span className="by-eyebrow">{isAr ? product.vendorAr : product.vendor}</span>
           <h2 className="by-display">{isAr ? product.nameAr : product.name}</h2>
-          <ByStars rating={product.rating} count={product.reviewCount} locale={locale} />
           <ByPrice amount={product.price} compare={product.comparePrice} currency={currency} locale={locale} />
           <p className="by-featured__note">
             {isAr

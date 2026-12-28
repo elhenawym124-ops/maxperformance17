@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Zap, CheckCircle2, Star } from 'lucide-react';
+import { ShoppingCart, Zap, CheckCircle2 } from 'lucide-react';
 import { useProducts, type Product } from '../hooks/useProducts';
 import { useCartStore } from '../store/useCartStore';
 
@@ -172,14 +172,7 @@ export const WarehouseFeaturedProduct: React.FC = () => {
                 {activeProduct.title}
               </h1>
 
-              <div className="flex items-center gap-2 text-[#ffc220] text-xs mb-4">
-                <div className="flex items-center">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 fill-[#ffc220] text-[#ffc220]" />
-                  ))}
-                </div>
-                <span className="text-neutral-600 font-bold">5.0 (38 مراجعة موثقة)</span>
-                <span className="text-neutral-300">|</span>
+              <div className="flex items-center gap-2 text-xs mb-4">
                 <span className="text-emerald-700 font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>خامة أصلية مضمونة</span>

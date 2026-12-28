@@ -23,6 +23,8 @@ vi.mock('../../hooks/useProduct', () => ({
   useProduct: () => ({ product: mockProduct }),
 }));
 
+let mockRouteParams: { id?: string } = { id: 'prod-1' };
+
 let mockReviewsState = {
   reviews: [
     {
@@ -91,7 +93,7 @@ vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return {
     ...actual,
-    useParams: () => ({ id: 'prod-1' }),
+    useParams: () => mockRouteParams,
   };
 });
 
@@ -149,6 +151,7 @@ describe('Storefront ReviewsSection Modular Suite', () => {
 
   afterEach(() => {
     cleanup();
+    mockRouteParams = { id: 'prod-1' };
   });
 
   const renderSection = (props = {}) => {
@@ -207,6 +210,17 @@ describe('Storefront ReviewsSection Modular Suite', () => {
     renderSection();
 
     expect(screen.getByText('لا توجد مراجعات بعد')).toBeDefined();
+  });
+
+  it('hides the home section when its example reviews have no text and no rating', () => {
+    mockRouteParams = {};
+    mockReviewsState = { ...mockReviewsState, reviews: [], totalCount: 0, averageRating: 0 };
+
+    const { container } = renderSection({
+      settings: { reviews: [{ author: 'مثال', rating: 0, comment: '', media: [] }] },
+    });
+
+    expect(container.innerHTML).toBe('');
   });
 
   it('opens write review dialog when clicking write review action', () => {

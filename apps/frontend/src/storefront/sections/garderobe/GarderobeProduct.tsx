@@ -69,7 +69,7 @@ const GarderobeProduct: React.FC = () => {
       ? demoProduct.categoryAr
       : demoProduct.category
     : (product?.category as { name?: string } | undefined)?.name || "";
-  const rating = demoProduct?.rating ?? (Number((product as { rating?: number })?.rating) || 5);
+  const rating = demoProduct?.rating ?? (Number((product as { rating?: number })?.rating) || 0);
   const reviewCount =
     demoProduct?.reviews ?? (Number((product as { reviewCount?: number })?.reviewCount) || 0);
   const details = demoProduct
@@ -224,6 +224,7 @@ const GarderobeProduct: React.FC = () => {
         <div className="product-main">
           <div className="product-summary">
             <h1 className="product-title">{name}</h1>
+            {rating > 0 ? (
             <div className="product-rating">
               <span className="stars" aria-label={`Rated ${rating} out of 5`}>
                 <span className="stars__base" aria-hidden="true">★★★★★</span>
@@ -240,6 +241,7 @@ const GarderobeProduct: React.FC = () => {
                 {locale === "ar" ? "تقييم" : reviewCount === 1 ? "customer review" : "customer reviews"})
               </span>
             </div>
+            ) : null}
 
             <p className="product-price">
               <span>{priceLabel(price)}</span>
@@ -325,21 +327,25 @@ const GarderobeProduct: React.FC = () => {
                 <h2 className="product-reviews__title">
                   {reviewCount} {copy.pdpReviews} — {name}
                 </h2>
-                <article className="review-item">
-                  <div className="review-item__head">
-                    <span>{locale === "ar" ? "سارة" : "Jane Blayck"}</span>
-                    <span className="review-item__meta">{locale === "ar" ? "12 مارس 2026" : "March 12, 2026"}</span>
-                  </div>
-                  <span className="stars" aria-label="Rated 5 out of 5">
-                    <span className="stars__base" aria-hidden="true">★★★★★</span>
-                    <span className="stars__fill" style={{ width: "100%" }} aria-hidden="true">★★★★★</span>
-                  </span>
-                  <p>
-                    {locale === "ar"
-                      ? "الخامة ممتازة والتفاصيل واضحة. وصل بسرعة والتغليف كان أنيق جدًا."
-                      : "The weight is perfect — heavy enough to feel considered, but it still falls softly. I've worn it twice a week since it arrived."}
-                  </p>
-                </article>
+                {demoProduct ? (
+                  <article className="review-item">
+                    <div className="review-item__head">
+                      <span>{locale === "ar" ? "سارة" : "Jane Blayck"}</span>
+                      <span className="review-item__meta">{locale === "ar" ? "12 مارس 2026" : "March 12, 2026"}</span>
+                    </div>
+                    <span className="stars" aria-label="Rated 5 out of 5">
+                      <span className="stars__base" aria-hidden="true">★★★★★</span>
+                      <span className="stars__fill" style={{ width: "100%" }} aria-hidden="true">★★★★★</span>
+                    </span>
+                    <p>
+                      {locale === "ar"
+                        ? "الخامة ممتازة والتفاصيل واضحة. وصل بسرعة والتغليف كان أنيق جدًا."
+                        : "The weight is perfect — heavy enough to feel considered, but it still falls softly. I've worn it twice a week since it arrived."}
+                    </p>
+                  </article>
+                ) : (
+                  <p>{locale === "ar" ? "لا توجد تقييمات بعد." : "No reviews yet."}</p>
+                )}
               </div>
             )}
           </div>

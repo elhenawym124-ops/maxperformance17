@@ -164,22 +164,6 @@ export const NoorHome: React.FC = () => (
       </div>
     </section>
 
-    {/* Reviews */}
-    <section className="bg-white py-10 md:py-12">
-      <div className="mx-auto max-w-[1425px] px-4 md:px-6">
-        <h2 className="mb-7 text-center text-[26px] font-bold md:text-[32px]">What customers are saying</h2>
-        <div className="grid gap-4 md:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="bg-[#1c1c1c] p-5 text-white">
-              <div className="flex gap-0.5 text-[#f5b301]">{'★★★★★'.split('').map((s, i) => <span key={i}>{s}</span>)}</div>
-              <p className="mt-3 text-[12px] leading-6 text-white/85">“Great quality and true to size. The fabric feels premium and the fit is exactly what I wanted.”</p>
-              <p className="mt-4 text-[11px] font-semibold">Verified buyer</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
     {/* Features */}
     <section className="border-y border-[#eeeeee] bg-white py-8">
       <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-6 px-4 text-center md:grid-cols-4 md:px-6">

@@ -438,7 +438,6 @@
           "type": "features-bar",
           "variant": "farmison-usp",
           "settings": {
-            "ratingSummary": "٤.٨ بناءً على ٣,٤٢٠ تقييم موثق",
             "items": [
               {
                 "icon": "calendar",
@@ -458,7 +457,6 @@
             ],
             "i18n": {
               "en": {
-                "ratingSummary": "4.8 based on 3,420 verified reviews",
                 "items": [
                   {
                     "icon": "calendar",
@@ -535,7 +533,6 @@
           "variant": "farmison-reviews",
           "settings": {
             "title": "تقييمات العملاء",
-            "intro": "متوسط ٤.٨ · ٣,٤٢٠ تقييم",
             "reviews": [
               {
                 "name": "أحمد المنشاوي",
@@ -571,7 +568,6 @@
             "i18n": {
               "en": {
                 "title": "Customer Reviews",
-                "intro": "4.8 average · 3,420 reviews",
                 "reviews": [
                   {
                     "name": "Ahmed El-Menshawy",

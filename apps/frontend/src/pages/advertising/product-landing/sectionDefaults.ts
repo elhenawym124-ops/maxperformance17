@@ -110,8 +110,6 @@ export function createDefaultSection(
               },
             ]
           : undefined,
-      satisfactionRate:
-        type === "LIVE_PROOF" ? "4.9 / 5 (أكثر من 1,420 تقييم)" : undefined,
       recentOrders:
         type === "LIVE_PROOF"
           ? [

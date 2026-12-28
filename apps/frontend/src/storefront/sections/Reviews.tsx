@@ -59,16 +59,17 @@ const parseReviews = (value: ReviewsProps['settings'] extends undefined ? never 
 };
 
 const DEFAULT_REVIEWS: ReviewItem[] = [
-  { name: 'Mackle Johnathan', role: 'Manager', quote: 'The quality and fit are outstanding — every piece feels curated and premium.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle_45444.png', rating: 5 },
-  { name: 'Noah Anderson', role: 'Stylist', quote: 'From the fabric to the stitching, everything reads intentional and timeless.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle93_3.png', rating: 5 },
-  { name: 'Ava Thompson', role: 'Buyer', quote: 'Effortless to style and always gets compliments — my go-to wardrobe edit.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle45440.png', rating: 4 },
-  { name: 'James Richardson', role: 'Director', quote: 'Professional, polished, and a seamless shopping experience start to finish.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle33_7.png', rating: 5 },
-  { name: 'Olivia Bennett', role: 'Creator', quote: 'The color and size options made the decision effortless and exact.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--88396e42bdc4fabeb247862b7d9c51cef76aa494.jpg', rating: 5 },
-  { name: 'Emma Wilson', role: 'Client', quote: 'Refined pieces that move beautifully from the office to the evening.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle96_7.png', rating: 4 },
+  { name: 'Mackle Johnathan', role: 'Manager', quote: 'The quality and fit are outstanding — every piece feels curated and premium.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle_45444.png' },
+  { name: 'Noah Anderson', role: 'Stylist', quote: 'From the fabric to the stitching, everything reads intentional and timeless.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle93_3.png' },
+  { name: 'Ava Thompson', role: 'Buyer', quote: 'Effortless to style and always gets compliments — my go-to wardrobe edit.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle45440.png' },
+  { name: 'James Richardson', role: 'Director', quote: 'Professional, polished, and a seamless shopping experience start to finish.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle33_7.png' },
+  { name: 'Olivia Bennett', role: 'Creator', quote: 'The color and size options made the decision effortless and exact.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--88396e42bdc4fabeb247862b7d9c51cef76aa494.jpg' },
+  { name: 'Emma Wilson', role: 'Client', quote: 'Refined pieces that move beautifully from the office to the evening.', avatar: '/assets/themes/soft-graceful/soft-graceful--defaults--Rectangle96_7.png' },
 ];
 
 const renderStars = (rating: number | string | undefined, isDark = false) => {
-  const value = Number(rating) || 5;
+  const value = Number(rating) || 0;
+  if (value <= 0) return null;
   return (
     <div className={`flex justify-center gap-1 ${isDark ? 'text-[#d7b674]' : 'text-[#e16244]'}`}>
       {[1, 2, 3, 4, 5].map((star) => (
@@ -413,19 +414,10 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
         <div className="mx-auto max-w-[1360px] px-5 md:px-10">
           <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[220px_1fr]">
             <div className="flex flex-col items-center justify-center gap-2.5 bg-[#1C2B45] px-5 py-7 text-center text-[#F9F9F8]">
-              <span className="font-heading text-xl font-bold">
-                {isRtl ? 'ممتاز' : 'Excellent'}
-              </span>
-              <div className="flex gap-1 text-[#F9F9F8]" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <svg key={star} viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-                    <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
-                  </svg>
-                ))}
-              </div>
-              <span className="font-sans text-xs text-[#F9F9F8]/85">
-                {intro || (isRtl ? 'متوسط ٤.٨ · ٣,٤٢٠ تقييم' : '4.8 average · 3,420 reviews')}
-              </span>
+              <span className="font-heading text-xl font-bold">{title}</span>
+              {settings?.intro ? (
+                <span className="font-sans text-xs text-[#F9F9F8]/85">{settings.intro}</span>
+              ) : null}
             </div>
 
             <div className="flex min-w-0 flex-col justify-between">
@@ -443,17 +435,16 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
                         <span className="font-heading text-sm font-bold text-[#1C2B45]">
                           {review.name}
                         </span>
-                        <span className="font-sans text-[11px] text-[#465368]">
-                          ✓ {isRtl ? 'عميل موثق' : 'Verified'}
-                        </span>
                       </div>
-                      <div className="flex gap-1 text-[#945D5E]" aria-hidden="true">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <svg key={star} viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
-                            <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
-                          </svg>
-                        ))}
-                      </div>
+                      {Number(review.rating) > 0 ? (
+                        <div className="flex gap-1 text-[#945D5E]" aria-label={`${review.rating} / 5`}>
+                          {Array.from({ length: Math.min(5, Math.round(Number(review.rating))) }).map((_, star) => (
+                            <svg key={star} viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+                              <path d="M12 2l2.9 6.26 6.6.63-5 4.4 1.5 6.5L12 16.9 5.99 19.79 7.5 13.29 2.5 8.89l6.6-.63L12 2z" />
+                            </svg>
+                          ))}
+                        </div>
+                      ) : null}
                       <p className="text-[15px] leading-relaxed text-[#1C2B45]">
                         “{review.quote}”
                       </p>
@@ -507,7 +498,7 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   if (isCards) {
     const eyebrow =
       settings?.eyebrow ??
-      (theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS');
+      (theme?.direction === 'rtl' ? 'آراء العملاء' : 'CUSTOMER REVIEWS');
     return (
       <section className={`${isImpactSound ? 'impact-reviews' : ''} w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
@@ -532,9 +523,9 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
               >
                 {isDark ? (
                   renderStars(review.rating, isDark)
-                ) : (
-                  <div className="flex items-center justify-center gap-[2px]" aria-label="5 stars">
-                    {[1, 2, 3, 4, 5].map((star) => (
+                ) : Number(review.rating) > 0 ? (
+                  <div className="impact-review-stars flex items-center justify-center gap-[2px]" aria-label={`${review.rating} / 5`}>
+                    {Array.from({ length: Math.min(5, Math.round(Number(review.rating))) }).map((_, star) => (
                       <span
                         key={star}
                         className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white"
@@ -543,7 +534,7 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
                       </span>
                     ))}
                   </div>
-                )}
+                ) : null}
                 <p className={`mt-4 text-sm leading-7 ${isDark ? 'text-[#e8decb]' : 'text-[#2b2a27]'}`}>“{review.quote}”</p>
                 <div className="mt-5 flex items-center gap-3">
                   {review.avatar && <img src={review.avatar} alt={review.name || 'reviewer'} loading="lazy" className={`h-11 w-11 rounded-full object-cover border ${isDark ? 'border-[#8b6b3e]/40' : 'border-[#d5d1c7]'}`} />}

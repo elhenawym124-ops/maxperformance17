@@ -942,7 +942,7 @@
   padding: 24px 0 8px 24px !important;
 }
 
-.impact-reviews .impact-review-card > div[aria-label="5 stars"] {
+.impact-reviews .impact-review-card > .impact-review-stars {
   display: none !important;
 }
 

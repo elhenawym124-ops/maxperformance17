@@ -294,7 +294,6 @@ export const ChantillyHome: React.FC = () => {
 
       <section className="ch-testimonials ch-container--wide">
         <div className="ch-testimonials__copy">
-          <span className="ch-stars ch-stars--large" aria-hidden="true">★★★★★</span>
           <blockquote>“{chPick(currentTestimonial.quote, locale)}”</blockquote>
           <p>{chPick(currentTestimonial.author, locale)}</p>
           <div className="ch-testimonials__nav">

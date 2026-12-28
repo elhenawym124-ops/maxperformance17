@@ -172,7 +172,7 @@ export const BeyoursProduct: React.FC = () => {
           <div className="by-pdp__info">
             <span className="by-eyebrow">{isAr ? data.vendorAr : data.vendor}</span>
             <h1 className="by-display">{name}</h1>
-            <ByStars rating={data.rating} count={data.reviewCount} locale={locale} />
+            {isPreview ? <ByStars rating={data.rating} count={data.reviewCount} locale={locale} /> : null}
             <ByPrice amount={price} compare={comparePrice} currency={currency} locale={locale} className="by-pdp__price" />
 
             <div className="by-pdp__specs">

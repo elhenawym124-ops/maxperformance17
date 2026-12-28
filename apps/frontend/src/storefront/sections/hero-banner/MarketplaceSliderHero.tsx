@@ -215,7 +215,7 @@ export const MarketplaceSliderHero: React.FC<HeroVariantProps> = (props) => {
         comparePrice: prod.comparePrice && Number(prod.comparePrice) > Number(prod.price)
           ? formatStorefrontCurrency(prod.comparePrice)
           : undefined,
-        rating: (prod as any).rating ? String((prod as any).rating) : '5',
+        rating: (prod as any).rating ? String((prod as any).rating) : undefined,
         link: `/product/${prod.slug || prod.id}`,
       }));
     }

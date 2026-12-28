@@ -88,7 +88,7 @@ export interface LandingSection {
     buttonLabel?: string;
     faqs?: Array<{ question: string; answer: string }>;
     features?: Array<{ title: string; desc: string; icon: string }>;
-    reviews?: Array<{ name: string; text: string; rating: number; avatar?: string; heading?: string; dateOrSource?: string }>;
+    reviews?: Array<{ name: string; text: string; rating?: number; avatar?: string; heading?: string; dateOrSource?: string }>;
     bannerText?: string;
     bannerBg?: string;
     text?: string;

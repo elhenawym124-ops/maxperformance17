@@ -19,45 +19,6 @@ import {
 } from './expanseContent';
 import './expanse.css';
 
-const REVIEWS = [
-  {
-    stars: 5,
-    quote: {
-      ar: 'منتج رائع! هشتريه تاني أكيد.',
-      en: 'Great Product! I will definitely buy again!',
-    },
-    author: 'Sarah E.',
-    note: 'Los Angeles, CA',
-  },
-  {
-    stars: 5,
-    quote: {
-      ar: 'جيبته لأختي وهي حبته جداً! شكراً على خدمة العملاء والتوصيل في الوقت.',
-      en: 'I bought it for my sister and she absolutely loves it! Thank you for great customer service and delivery on time!',
-    },
-    author: 'Diana K.',
-    note: 'Atlanta, GA',
-  },
-  {
-    stars: 5,
-    quote: {
-      ar: 'أحسن خدمة عملاء! طلبت لون مخصص ووصل أحلى من اللي تخيلته.',
-      en: 'The best customer service! I chose a custom colour and the order arrived even nicer than I could imagine.',
-    },
-    author: 'Gene H.',
-    note: 'Charlotte, NC',
-  },
-  {
-    stars: 4,
-    quote: {
-      ar: 'أنماط جميلة وجودة ممتازة.',
-      en: 'Lovely patterns and quality.',
-    },
-    author: 'Kathrine S.',
-    note: 'Reno, CA',
-  },
-];
-
 const COLOR_MAP: Record<string, string> = {
   red: '#b3261e',
   black: '#111111',
@@ -478,20 +439,6 @@ const ExpanseProduct: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="ex-pdp-reviews">
-          <h2 className="ex-pdp-reviews-title">{locale === 'en' ? 'From our customers' : 'من عملائنا'}</h2>
-          <div className="ex-pdp-review-grid">
-            {REVIEWS.map((review) => (
-              <div className="ex-pdp-review" key={review.author}>
-                <div className="ex-pdp-stars">{'★'.repeat(review.stars)}{'☆'.repeat(5 - review.stars)}</div>
-                <p style={{ margin: 0 }}>{expanseCopy(review.quote, locale)}</p>
-                <div className="ex-pdp-review-author">
-                  {review.author} — {review.note}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );

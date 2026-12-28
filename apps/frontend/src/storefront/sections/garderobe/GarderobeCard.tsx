@@ -29,8 +29,9 @@ interface Props {
   showCategory?: boolean;
 }
 
-const Stars: React.FC<{ rating?: number }> = ({ rating = 5 }) => {
+const Stars: React.FC<{ rating?: number }> = ({ rating }) => {
   const value = Math.max(0, Math.min(5, Number(rating) || 0));
+  if (value <= 0) return null;
   const width = `${(value / 5) * 100}%`;
   return (
     <span className="stars" aria-label={`Rated ${value} out of 5`}>

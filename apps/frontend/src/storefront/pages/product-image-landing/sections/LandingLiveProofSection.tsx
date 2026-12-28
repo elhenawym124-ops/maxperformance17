@@ -6,6 +6,9 @@ export interface LandingLiveProofSectionProps {
   productName: string;
 }
 
+// Pages created before 2026-12-28 were saved with this made-up rating already filled in.
+const SEEDED_RATING = "4.9 / 5 (أكثر من 1,420 تقييم)";
+
 export const LandingLiveProofSection: React.FC<LandingLiveProofSectionProps> = ({
   section,
   idx,
@@ -13,7 +16,7 @@ export const LandingLiveProofSection: React.FC<LandingLiveProofSectionProps> = (
 }) => {
   const content = section.content || {};
   const satisfaction =
-    content.satisfactionRate || "4.9 / 5 (أكثر من 1,420 تقييم)";
+    content.satisfactionRate === SEEDED_RATING ? "" : content.satisfactionRate;
   const recent = content.recentOrders || [
     {
       buyer: "أميرة م.",
@@ -47,6 +50,7 @@ export const LandingLiveProofSection: React.FC<LandingLiveProofSectionProps> = (
             <span className="pil-live-dot" />
             <strong>طلب مباشر نشط الآن</strong>
           </div>
+          {satisfaction ? (
           <div className="pil-liveproof-rating">
             <svg
               className="pil-star-svg"
@@ -60,6 +64,7 @@ export const LandingLiveProofSection: React.FC<LandingLiveProofSectionProps> = (
             </svg>
             <span className="pil-liveproof-rating-val">{satisfaction}</span>
           </div>
+          ) : null}
         </div>
         <div className="pil-liveproof-ticker">
           <span>

@@ -132,7 +132,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
               </span>
             </div>
           </div>
-          {!isZenOrganic ? <StarRating rating={review.rating || 5} /> : null}
+          {!isZenOrganic && review.rating > 0 ? <StarRating rating={review.rating} /> : null}
         </div>
       ) : null}
 
@@ -144,13 +144,14 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
           <p className="max-w-2xl text-sm leading-relaxed text-[#1a3328]/60">
             {review.comment || defaultFeedbackText}
           </p>
+          {review.rating > 0 ? (
           <div className="flex gap-2">
             <div className="flex gap-0.5 text-[#ffb800]">
               {[1, 2, 3, 4, 5].map((star) => (
                 <svg
                   key={star}
                   className={`h-3 w-3 ${
-                    star <= (review.rating || 5)
+                    star <= review.rating
                       ? 'fill-current'
                       : 'fill-[#e9ebe5] text-[#e9ebe5]'
                   }`}
@@ -164,6 +165,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
               {review.rating.toFixed(1)}
             </span>
           </div>
+          ) : null}
           {reviewMedia.length > 0 ? (
             <ReviewMediaGallery
               media={reviewMedia}
@@ -189,9 +191,11 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                 dir={prefersArabicCopy ? 'rtl' : 'ltr'}
                 className={`min-w-0 ${prefersArabicCopy ? 'text-right' : 'text-left'}`}
               >
-                <div className="mb-2 flex flex-wrap items-center justify-start gap-2">
-                  <StarRating rating={review.rating || 5} />
-                </div>
+                {review.rating > 0 ? (
+                  <div className="mb-2 flex flex-wrap items-center justify-start gap-2">
+                    <StarRating rating={review.rating} />
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-start gap-2 text-[#2d211e]">
                   <span className="text-base font-black">{review.author}</span>
                   <span className="text-[#8f7b73]">—</span>
@@ -284,7 +288,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
               <span className="inline-flex items-center rounded-full border border-[#f4d067] bg-[#fff9de] px-2.5 py-1 text-[10px] font-black tracking-[0.18em] text-[#8b623e]">
                 {prefersArabicCopy ? 'تجربة فعلية' : 'Real usage'}
               </span>
-              <StarRating rating={review.rating || 5} />
+              {review.rating > 0 ? <StarRating rating={review.rating} /> : null}
             </div>
           ) : null}
           {review.title ? (

@@ -196,8 +196,8 @@ export const HyperStudio: React.FC = () => (
           <p className="mt-4 max-w-md text-[14px] leading-7 text-[#6B5B4F]">
             We design and produce locally, keeping control over materials, comfort, and the details that matter.
           </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[['Locally', 'Produced in New York'], ['4.8', 'Review Score'], ['50+', 'Products']].map(([value, label]) => (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {[['Locally', 'Produced in New York'], ['50+', 'Products']].map(([value, label]) => (
               <div key={label} className="border-t border-[#D8CCBC] pt-3">
                 <p className="font-heading text-[24px] font-semibold text-[#171717]">{value}</p>
                 <p className="mt-1 text-[11px] leading-4 text-[#6B5B4F]">{label}</p>

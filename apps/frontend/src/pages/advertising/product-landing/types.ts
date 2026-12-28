@@ -381,7 +381,6 @@ export const buildDefaultSectionsForProduct = (
  title: "إثبات اجتماعي وطلبات حية",
  enabled: true,
  content: {
- satisfactionRate: "4.9 / 5 (أكثر من 1,420 تقييم)",
  recentOrders: [
  { buyer: "أميرة م.", city: "مدينة نصر، القاهرة", timeAgo: "منذ 4 دقائق", item: prodName },
  { buyer: "محمود ع.", city: "سموحة، الإسكندرية", timeAgo: "منذ 11 دقيقة", item: `${prodName} (باقة قطعتين)` },
@@ -434,9 +433,9 @@ export const buildDefaultSectionsForProduct = (
  enabled: true,
  content: {
  reviews: [
- { name: "أحمد إبراهيم", text: "المنتج ممتاز جداً والتوصيل كان سريع في يومين والمعاينة تمت قبل الدفع.", rating: 5 },
- { name: "سارة محمود", text: "الجودة فاقت توقعاتي وخدمة العملاء متعاونين جداً. أنصح به بشدة!", rating: 5 },
- { name: "محمود حسن", text: "تجربة شراء محترمة ومطابق تماماً للصور والمواصفات المعروضة.", rating: 5 },
+ { name: "أحمد إبراهيم", text: "المنتج ممتاز جداً والتوصيل كان سريع في يومين والمعاينة تمت قبل الدفع." },
+ { name: "سارة محمود", text: "الجودة فاقت توقعاتي وخدمة العملاء متعاونين جداً. أنصح به بشدة!" },
+ { name: "محمود حسن", text: "تجربة شراء محترمة ومطابق تماماً للصور والمواصفات المعروضة." },
  ],
  },
  },
@@ -600,8 +599,8 @@ export const LANDING_TEMPLATES: LandingTemplateDemo[] = [
  enabled: true,
  content: {
  reviews: [
- { name: "طارق سليم", text: "الاستلام في يومين والخامة تحفة بجد والمعاينة تمت قبل الدفع شكراً ليكم.", rating: 5 },
- { name: "مها النجار", text: "الكوتشي خفيف جداً ومريح في المشي ومطابق للصور 100%.", rating: 5 },
+ { name: "طارق سليم", text: "الاستلام في يومين والخامة تحفة بجد والمعاينة تمت قبل الدفع شكراً ليكم." },
+ { name: "مها النجار", text: "الكوتشي خفيف جداً ومريح في المشي ومطابق للصور 100%." },
  ],
  },
  },
@@ -900,7 +899,6 @@ export const importLandingPageFromJson = (
  reviews: item.social_reviews?.map((sr: any) => ({
  name: sr.author_name || "عميل",
  text: sr.review || "",
- rating: 5,
  avatar: sr.author_image,
  })),
  },

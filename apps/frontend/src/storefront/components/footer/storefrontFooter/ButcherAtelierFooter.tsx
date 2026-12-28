@@ -121,14 +121,6 @@ export const ButcherAtelierFooter: React.FC<{ controller: StorefrontFooterContro
                     <p key={`${row.label}-${row.value}`}>{row.value}</p>
                   ),
                 )}
-                <div className="flex items-center gap-2 pt-3">
-                  <span className="inline-flex h-5 items-center gap-0.5 bg-[#00b67a] px-1.5 text-[11px] font-black leading-none text-white">
-                    ★★★★★
-                  </span>
-                  <span className="text-xs">
-                    {theme.direction === 'rtl' ? 'ممتاز · 710 تقييم على Trustpilot' : 'Excellent · 710 reviews on Trustpilot'}
-                  </span>
-                </div>
               </div>
             ) : footerContactRows.length ? (
               <div className="flex flex-wrap gap-2">

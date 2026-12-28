@@ -45,12 +45,16 @@ const ProductRatingElement: React.FC<ProductRatingElementProps> = ({
   const ratingValue =
     typeof rawRating === 'number' && !Number.isNaN(rawRating)
       ? Math.max(0, Math.min(5, rawRating))
-      : 5;
+      : 0;
   const typoStyle = buildElementTypographyStyle(mergedSettings, String(ratingValue));
   const elementRef = useElementTypographyRef(typoStyle.letterSpacing);
 
   // If the context is NOT a product -> do NOT render anything (do not display 0)
   if (!product) {
+    return null;
+  }
+
+  if (!(ratingValue > 0)) {
     return null;
   }
 

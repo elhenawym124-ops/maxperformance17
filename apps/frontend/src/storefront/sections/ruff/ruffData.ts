@@ -299,28 +299,20 @@ export const RUFF_PRODUCT_BY_SLUG = Object.fromEntries(
 );
 
 export interface RuffHeroSlide {
-  rating: string;
-  reviews: string;
   lines: [string, string];
   image: string;
 }
 
 export const RUFF_HERO_SLIDES: RuffHeroSlide[] = [
   {
-    rating: '4.9',
-    reviews: '6,4K Reviews',
     lines: ['Gear for the Park,', 'Trail and City'],
     image: ruffAsset('hero-1.jpg'),
   },
   {
-    rating: '4.8',
-    reviews: '8.1K Reviews',
     lines: ['Everything They Need,', 'Day to Day'],
     image: ruffAsset('hero-2.jpg'),
   },
   {
-    rating: '4.7',
-    reviews: '4,2K Reviews',
     lines: ['Made for Meals,', 'Walks, and Naps'],
     image: ruffAsset('hero-3.jpg'),
   },

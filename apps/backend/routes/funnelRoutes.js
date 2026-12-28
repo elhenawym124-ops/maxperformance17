@@ -262,11 +262,9 @@ function buildFunnelConfigFromProduct(product, company, overrides = {}) {
     currency,
     basePrice,
     comparePrice,
-    rating: {
-      value: 4.8,
-      count: 1247,
-      label: "عميل سعيد بالمنتج",
-    },
+    // The demo rating and reviews belong to the demo product, not to this one.
+    rating: undefined,
+    reviews: [],
     fomoMessages: [
       `أحمد من القاهرة اشترى ${product.name} للتو`,
       `سارة من الإسكندرية طلبت ${product.name} للتو`,

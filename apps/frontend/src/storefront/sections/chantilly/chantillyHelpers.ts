@@ -87,9 +87,11 @@ export const chProductSizes = (product: Product): string[] => {
   return sizes.length ? sizes : ["XS", "S", "M", "L", "XL"];
 };
 
-export const chProductRating = (product: Product) => Number((product as any).chRating ?? 4.5);
+export const chProductRating = (product: Product) =>
+  Number((product as any).chRating ?? (product as any).rating) || 0;
 
-export const chProductReviews = (product: Product) => Number((product as any).chReviewCount ?? 4);
+export const chProductReviews = (product: Product) =>
+  Number((product as any).chReviewCount ?? (product as any).reviewCount ?? (product as any).reviewsCount) || 0;
 
 export const chProductBadge = (product: Product): "new" | "sale" | "soldout" | "preorder" | null => {
   const extra = product as any;

@@ -18,6 +18,7 @@ import {
 } from './themeDefaults';
 import { applyStorefrontContentOverrides } from '../utils/contentOverrides';
 import { applyStorefrontPageOverrides } from '../utils/pageOverrides';
+import { withoutSampleRatings } from './sampleReviews';
 import type {
   PageStyleDensity,
   PageStyleScope,
@@ -914,9 +915,9 @@ export const resolveStorefrontThemeFromPreset = (
     resolvedTheme,
     extractContentOverrides(input),
   );
-  const resolvedWithPages = applyStorefrontPageOverrides(
-    resolvedWithContent,
-    extractPageOverrides(input),
+  const resolvedWithPages = withoutSampleRatings(
+    applyStorefrontPageOverrides(resolvedWithContent, extractPageOverrides(input)),
+    baseTheme,
   );
 
   const normalizedTheme = options.normalizeTheme

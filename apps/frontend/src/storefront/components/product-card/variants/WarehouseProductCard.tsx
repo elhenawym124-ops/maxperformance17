@@ -22,6 +22,8 @@ export const WarehouseProductCard: React.FC<{ ctrl: ProductCardController }> = (
     product,
     isRtl,
     prefersArabicCopy,
+    ratingValue,
+    reviewCount,
   } = ctrl;
 
   const isArabic = prefersArabicCopy || isRtl;
@@ -34,7 +36,6 @@ export const WarehouseProductCard: React.FC<{ ctrl: ProductCardController }> = (
     (isArabic ? 'أتيلييه كوتور' : 'ATELIER COUTURE');
   const stockCount = ((product.id?.charCodeAt(0) || 7) % 15) + 3;
   const isLowStock = stockCount <= 6;
-  const reviewCount = ((product.id?.charCodeAt(1) || 9) % 24) + 3;
 
   return (
     <CardShell
@@ -111,16 +112,25 @@ export const WarehouseProductCard: React.FC<{ ctrl: ProductCardController }> = (
           </div>
 
           {/* Star Ratings Row (Warehouse 5-Star Format) */}
-          <div className="flex items-center gap-1.5 mb-2.5">
-            <div className="flex items-center text-[#ffc220]">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-3 h-3 fill-current" />
-              ))}
+          {ratingValue || reviewCount ? (
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <div className="flex items-center text-[#ffc220]">
+                {[...Array(5)].map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`w-3 h-3 ${
+                      ratingValue && i < Math.round(ratingValue) ? 'fill-current' : 'opacity-30'
+                    }`}
+                  />
+                ))}
+              </div>
+              {reviewCount ? (
+                <span className="text-[11px] text-[#677279] font-medium">
+                  {isArabic ? `(${reviewCount} تقييم)` : `(${reviewCount} reviews)`}
+                </span>
+              ) : null}
             </div>
-            <span className="text-[11px] text-[#677279] font-medium">
-              {isArabic ? `(${reviewCount} تقييم)` : `(${reviewCount} reviews)`}
-            </span>
-          </div>
+          ) : null}
 
           {/* Inventory Urgency Status */}
           <div className="space-y-1 mb-3">

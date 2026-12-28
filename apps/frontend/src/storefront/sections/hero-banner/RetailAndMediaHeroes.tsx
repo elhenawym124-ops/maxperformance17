@@ -100,6 +100,9 @@ export const LegacyImageSliderHero: React.FC<HeroVariantProps> = (props) => {
     <section
       className={`w-full bg-white ${props.compact ? 'py-4 md:py-5' : 'py-0'}`}
     >
+      {!props.compact && !hasOverlayContent && props.title ? (
+        <h1 className="sr-only">{props.title}</h1>
+      ) : null}
       <div className={props.compact ? 'container px-4 md:px-6' : 'w-full'}>
         <div className={`relative overflow-hidden bg-[#f4f4f4] ${shellHeight}`}>
           {preparedSlides.map((slide, index) => (

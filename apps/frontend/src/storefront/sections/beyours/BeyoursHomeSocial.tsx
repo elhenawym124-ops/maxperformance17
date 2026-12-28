@@ -195,7 +195,6 @@ export const BeyoursTestimonials: React.FC<{ locale: ByLocale }> = ({ locale }) 
                 <img src={item.avatar} alt="" loading="lazy" />
                 <div>
                   <strong>{isAr ? item.nameAr : item.name}</strong>
-                  <span>{isAr ? "عميل موثّق" : "Verified buyer"}</span>
                 </div>
               </div>
             </article>

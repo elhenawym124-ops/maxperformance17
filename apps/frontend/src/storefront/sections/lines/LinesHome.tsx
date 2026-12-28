@@ -566,32 +566,8 @@ const CustomerSay: React.FC<{
 
               <div className="gz-rv__card-body">
                 <div className="gz-rv__card-meta">
-                  <div className="gz-rv__stars" aria-label="5 out of 5 stars">
-                    {[0, 1, 2, 3, 4].map((star) => (
-                      <svg
-                        key={star}
-                        className="gz-rv__star gz-rv__star--on"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                      </svg>
-                    ))}
-                  </div>
                   <div className="gz-rv__reviewer">
                     <span className="gz-rv__name">{review.name}</span>
-                    <span className="gz-rv__verified">
-                      <svg className="gz-rv__check" viewBox="0 0 10 8" fill="none" aria-hidden="true">
-                        <path
-                          d="M1 4l3 3 5-6"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                      <em>Verified Buyer</em>
-                    </span>
                   </div>
                 </div>
 

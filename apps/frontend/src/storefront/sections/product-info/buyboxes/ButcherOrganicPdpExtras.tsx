@@ -442,7 +442,7 @@ export const OrganicCategorizedFaqSection: React.FC<{
 
 /**
  * Gallery Proof Mosaic rendered directly underneath the primary PDP photo
- * matching The Organic Butchery UK (Trustpilot quote tile, Burgundy Awards tile,
+ * matching The Organic Butchery UK (Burgundy Awards tile
  * and "Butchered to order" box lifestyle tile).
  */
 export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
@@ -450,47 +450,8 @@ export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        {/* Tile 1: Warm Cream Trustpilot Quote Tile */}
-        <div className="flex flex-col items-center justify-between border border-[#e6e0d2] bg-[#f4efe6] p-4 text-center sm:p-5">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-center gap-1 text-xs font-bold text-[#1c1c1c]">
-              <span className="text-[#00b67a]">★</span>
-              <span>Trustpilot</span>
-            </div>
-            <div className="flex items-center justify-center gap-[2px]" aria-label="Rated Excellent">
-              {[0, 1, 2, 3, 4].map((idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex h-4 w-4 items-center justify-center bg-[#00b67a] text-[10px] leading-none text-white"
-                >
-                  ★
-                </span>
-              ))}
-            </div>
-            <p className="text-[10px] font-semibold text-[#524e48]">
-              {prefersArabicCopy ? 'تقييم ممتاز' : 'Rated Excellent'}
-            </p>
-          </div>
-
-          <p className="my-3 font-heading text-sm font-medium leading-snug text-[#1c1c1c] sm:text-[15px]">
-            {prefersArabicCopy
-              ? '«طعم رائع وطراوة لا مثيل لها... لا نشتري لحوماً من أي مكان آخر الآن.»'
-              : '“Juicy, tender, delicious, cooks beautifully. One I’d buy on repeat.”'}
-          </p>
-
-          <div className="space-y-1.5">
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#6e6a64]">
-              {prefersArabicCopy ? 'سميرة ع. · عميلة موثقة' : 'PATRICIA · VERIFIED CUSTOMER'}
-            </p>
-            <p className="font-heading text-[10px] font-black tracking-[0.14em] text-[#1c1c1c]">
-              THE ORGANIC BUTCHERY
-            </p>
-          </div>
-        </div>
-
-        {/* Tile 2: Deep Burgundy Awards Collage Tile */}
-        <div className="flex flex-col items-center justify-between bg-[#4a1424] p-4 text-center text-white sm:p-5">
+      {/* Burgundy Awards Collage Tile */}
+      <div className="flex flex-col items-center justify-between bg-[#4a1424] p-4 text-center text-white sm:p-5">
           <p className="font-heading text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3ead8]">
             THE ORGANIC BUTCHERY
           </p>
@@ -524,7 +485,6 @@ export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
             {prefersArabicCopy ? 'شهادة التوثيق العضوي المعتمدة' : 'Soil Association certified organic'}
           </p>
         </div>
-      </div>
 
       {/* Tile 3: Full-Width Delivery Box Photo + Dark Espresso Bar */}
       <div className="overflow-hidden border border-[#e5e1d8] bg-[#26211b] text-white">
@@ -574,14 +534,13 @@ export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
 };
 
 /**
- * Centered Product Description + Good To Know accordions + Dark "Perfection" Trustpilot Carousel.
+ * Centered Product Description + Good To Know accordions.
  */
 export const OrganicPdpStoryMiddle: React.FC<{
   product: Product;
   prefersArabicCopy: boolean;
 }> = ({ product, prefersArabicCopy }) => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
-  const [slideIdx, setSlideIdx] = useState(0);
 
   const toggleItem = (id: string) => {
     setOpenItems((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -610,37 +569,6 @@ export const OrganicPdpStoryMiddle: React.FC<{
         : 'Sourced directly from trusted partner organic farms raising heritage breeds on natural pasture grasses and herbs, dry-aged with care for tenderness and flavour.',
     },
   ];
-
-  const trustpilotQuotes = [
-    {
-      quote: prefersArabicCopy
-        ? 'اللحمة لذيذة جداً وطازجة؛ التوصيل في ميعاده تماماً وخدمة العملاء متعاونة دائماً في أي وقت.'
-        : 'Their meat is so tasty; they deliver when they say they will and their customer service is always available to help',
-      author: prefersArabicCopy ? 'سها م.' : 'Sue',
-    },
-    {
-      quote: prefersArabicCopy
-        ? 'لحم طازج مغلف بإحكام ونظافة مبهرة. طعم بلدي أصلي ممتاز وتغليف مبرد احترافي.'
-        : 'Lovely fresh well packed meat. Really good flavour. Great customer service.',
-      author: prefersArabicCopy ? 'د. نيفين ع.' : 'Merline B.',
-    },
-    {
-      quote: prefersArabicCopy
-        ? 'نحب كل القطعيات وخصوصاً اللحم المفروم والستيك والريش، كل الطلبات تصل ممتازة دائماً.'
-        : 'We love the meat especially the steak mince & chicken legs, but all of it is gorgeous',
-      author: prefersArabicCopy ? 'مريم ب.' : 'Marie B.',
-    },
-    {
-      quote: prefersArabicCopy
-        ? 'تقطيع احترافي بالمللي ووزن صادق بالجرام بدون نقطة دم واحدة. يستحق التجربة فعلاً.'
-        : 'Butchered accurately to order, arrives ice-cold and vacuum packed every time.',
-      author: prefersArabicCopy ? 'أحمد ش.' : 'Oliver T.',
-    },
-  ];
-
-  const visibleQuotes = [0, 1, 2].map(
-    (offset) => trustpilotQuotes[(slideIdx + offset) % trustpilotQuotes.length]!,
-  );
 
   return (
     <div className="w-full">
@@ -703,61 +631,6 @@ export const OrganicPdpStoryMiddle: React.FC<{
         </div>
       </div>
 
-      {/* Section 2: Dark Espresso Trustpilot "Perfection" Carousel */}
-      <div className="w-full bg-[#191511] py-14 text-white md:py-16">
-        <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-          <div className="mb-8 text-start">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#b5a25b]">
-              {prefersArabicCopy ? 'تقييم ممتاز على TRUSTPILOT' : 'RATED EXCELLENT ON TRUSTPILOT'}
-            </p>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-white md:text-[42px]">
-              {prefersArabicCopy ? '«جودة استثنائية»' : '“Perfection”'}
-            </h2>
-          </div>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() =>
-                setSlideIdx((prev) => (prev - 1 + trustpilotQuotes.length) % trustpilotQuotes.length)
-              }
-              aria-label="التقييم السابق"
-              className="hidden xl:flex absolute -start-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#231e19] text-white/80 transition-colors hover:border-[#b5a25b] hover:text-white"
-            >
-              <ChevronRight size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlideIdx((prev) => (prev + 1) % trustpilotQuotes.length)}
-              aria-label="التقييم التالي"
-              className="hidden xl:flex absolute -end-5 top-1/2 z-10 h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#231e19] text-white/80 transition-colors hover:border-[#b5a25b] hover:text-white"
-            >
-              <ChevronLeft size={16} />
-            </button>
-
-            <div className="grid gap-8 md:grid-cols-3">
-              {visibleQuotes.map((q, idx) => (
-                <div
-                  key={`${q.author}-${idx}`}
-                  className="border-t border-white/15 pt-5 text-start"
-                >
-                  <div className="mb-3 flex items-center gap-1 text-[#b5a25b]">
-                    {[0, 1, 2, 3, 4].map((s) => (
-                      <span key={s} className="text-xs leading-none">
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                  <p className="font-heading text-base font-medium leading-relaxed text-[#f7f2e8] md:text-lg">
-                    {q.quote}
-                  </p>
-                  <p className="mt-3 text-xs font-semibold text-[#b8afa4]">{q.author}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

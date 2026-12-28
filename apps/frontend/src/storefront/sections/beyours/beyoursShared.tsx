@@ -142,22 +142,25 @@ export const ByPrice: React.FC<{
 };
 
 export const ByStars: React.FC<{ rating?: number; count?: number; locale: ByLocale; className?: string }> = ({
-  rating = 5,
+  rating,
   count,
   locale,
   className,
-}) => (
-  <span className={`by-stars ${className || ""}`} aria-label={`${rating}/5`}>
-    {[0, 1, 2, 3, 4].map((index) => (
-      <ByIcon key={index} name="star" size={15} filled className={index < Math.round(rating) ? "is-on" : "is-off"} />
-    ))}
-    {typeof count === "number" ? (
-      <span className="by-stars__count">
-        {count.toLocaleString(locale === "en" ? "en-US" : "ar-EG")} {locale === "en" ? "reviews" : "تقييم"}
-      </span>
-    ) : null}
-  </span>
-);
+}) => {
+  if (!(Number(rating) > 0)) return null;
+  return (
+    <span className={`by-stars ${className || ""}`} aria-label={`${rating}/5`}>
+      {[0, 1, 2, 3, 4].map((index) => (
+        <ByIcon key={index} name="star" size={15} filled className={index < Math.round(Number(rating)) ? "is-on" : "is-off"} />
+      ))}
+      {typeof count === "number" ? (
+        <span className="by-stars__count">
+          {count.toLocaleString(locale === "en" ? "en-US" : "ar-EG")} {locale === "en" ? "reviews" : "تقييم"}
+        </span>
+      ) : null}
+    </span>
+  );
+};
 
 export const ByBrush: React.FC<{ className?: string; flip?: boolean }> = ({ className, flip }) => (
   <svg

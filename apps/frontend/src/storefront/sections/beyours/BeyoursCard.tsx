@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { Product } from "../../hooks/useProducts";
 import { useCartStore } from "../../store/useCartStore";
 import { getPrimaryProductImage } from "../../utils/productImages";
+import { resolvePreviewSource, resolvePreviewThemeId } from "../../preview/previewContext";
 import type { ByLocale, ByProduct } from "./beyoursData";
 import { ByIcon, ByPrice, ByStars, useByHref } from "./beyoursShared";
 
@@ -27,6 +28,9 @@ export const BeyoursCard: React.FC<BeyoursCardProps> = ({
 }) => {
   const href = useByHref();
   const addItem = useCartStore((state) => state.addItem);
+  const isPreview =
+    Boolean(resolvePreviewThemeId(window.location.search)) &&
+    resolvePreviewSource(window.location.search) === "marketplace";
   const [quick, setQuick] = useState(false);
   const isAr = locale === "ar";
   const name = isAr ? String((product as Product & { nameAr?: string }).nameAr || product.name) : product.name;
@@ -114,7 +118,7 @@ export const BeyoursCard: React.FC<BeyoursCardProps> = ({
             <div className="by-quick__info">
               {data ? <span className="by-eyebrow">{isAr ? data.vendorAr : data.vendor}</span> : null}
               <h3>{name}</h3>
-              {data ? <ByStars rating={data.rating} count={data.reviewCount} locale={locale} /> : null}
+              {data && isPreview ? <ByStars rating={data.rating} count={data.reviewCount} locale={locale} /> : null}
               <ByPrice amount={price} compare={comparePrice} currency={currency} locale={locale} />
               <p>{data ? (isAr ? data.shortDescriptionAr : data.shortDescription) : (product.description || "")}</p>
               <button type="button" className="by-btn by-btn--dark" onClick={add}>

@@ -172,30 +172,43 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
         Array.isArray(settings?.['reviews']) ? settings['reviews'] : []
       ) as unknown[];
 
-      return rawMockReviews.map((review, index) =>
-        normalizeProductReviewRecord(
-          review && typeof review === 'object'
-            ? (review as Record<string, unknown>)
-            : { comment: String(review || '') },
-          index,
-        ),
-      );
+      return rawMockReviews
+        .map((review, index) =>
+          normalizeProductReviewRecord(
+            review && typeof review === 'object'
+              ? (review as Record<string, unknown>)
+              : { comment: String(review || '') },
+            index,
+          ),
+        )
+        .filter(
+          (review) =>
+            review.rating > 0 || review.comment || review.title || review.media?.length,
+        );
     },
     [settings],
   );
 
+  // A home page whose example reviews have nothing left to show has no section to show.
+  const hasOnlyBlankSamples =
+    !productId &&
+    Array.isArray(settings?.['reviews']) &&
+    settings['reviews'].length > 0 &&
+    mockReviews.length === 0;
+
   const hasRealReviews = realReviews.length > 0;
   const reviews = hasRealReviews ? realReviews : mockReviews;
-  const totalCount = hasRealReviews ? realTotalCount : mockReviews.length;
+  const ratedMockReviews = mockReviews.filter((review) => review.rating > 0);
+  const totalCount = hasRealReviews ? realTotalCount : ratedMockReviews.length;
   const computedMockRating =
-    mockReviews.length > 0
-      ? mockReviews.reduce((total, review) => total + (review.rating || 5), 0) /
-        mockReviews.length
+    ratedMockReviews.length > 0
+      ? ratedMockReviews.reduce((total, review) => total + review.rating, 0) /
+        ratedMockReviews.length
       : 0;
   const averageRating = hasRealReviews ? realAverageRating : computedMockRating;
   const ratingDistribution = hasRealReviews
     ? realRatingDistribution
-    : getRatingDistribution(mockReviews);
+    : getRatingDistribution(ratedMockReviews);
   const reviewLimit = parsePositiveNumberSetting(
     settings?.reviewLimit,
     isElessiStoryGrid ? 4 : 6,
@@ -259,10 +272,14 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
     ? (product['trustedBadgeItems'] as string[]).filter((item) => typeof item === 'string' && item.trim()).slice(0, 3)
     : [];
 
-  const showingReviewsText = prefersArabicCopy
+  const showingReviewsText = totalCount === 0
+    ? ''
+    : prefersArabicCopy
     ? `عرض ${visibleReviews.length} من أصل ${totalCount} مراجعة`
     : `Showing ${visibleReviews.length} of ${totalCount} reviews`;
-  const mobileShowingReviewsText = prefersArabicCopy
+  const mobileShowingReviewsText = totalCount === 0
+    ? ''
+    : prefersArabicCopy
     ? `عرض مختصر من أصل ${totalCount} مراجعة`
     : `Compact view from ${totalCount} reviews`;
   const ratingBreakdownTitle = prefersArabicCopy ? 'تفصيل التقييمات' : 'Rating Breakdown';
@@ -288,7 +305,9 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
       : `${count} people found this helpful`;
   const showingRangeStart = totalCount > 0 ? 1 : 0;
   const showingRangeEnd = Math.min(visibleReviews.length, totalCount);
-  const showingRangeText = prefersArabicCopy
+  const showingRangeText = totalCount === 0
+    ? ''
+    : prefersArabicCopy
     ? `عرض ${showingRangeStart} - ${showingRangeEnd} من ${totalCount} مراجعات`
     : `Showing ${showingRangeStart} - ${showingRangeEnd} of ${totalCount} reviews`;
 
@@ -304,6 +323,7 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
 
   return {
     productId,
+    hasOnlyBlankSamples,
     sectionRef,
     sectionVariant,
     isElessiStoryGrid,

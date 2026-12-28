@@ -567,11 +567,7 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
 
   if (variant === 'farmison-usp') {
     const ratingSummary =
-      typeof settings?.['ratingSummary'] === 'string' && settings['ratingSummary'].trim()
-        ? settings['ratingSummary'].trim()
-        : theme.direction === 'rtl'
-          ? '٤.٨ بناءً على ٣,٤٢٠ تقييم موثق'
-          : '4.8 based on 3,420 reviews';
+      typeof settings?.['ratingSummary'] === 'string' ? settings['ratingSummary'].trim() : '';
 
     const renderFarmisonStamp = (iconKey: string | undefined, idx: number) => {
       const normalized = String(iconKey || '').toLowerCase();
@@ -625,16 +621,18 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
     return (
       <section dir={theme.direction} className="w-full border-b border-[#F1EFE9] bg-[#FFFFFF] py-10 text-[#1C2B45] md:py-12">
         <div className="mx-auto max-w-[1360px] px-6 md:px-10">
-          <div className="mb-9 flex flex-wrap items-center justify-center gap-2.5 text-center text-sm md:text-base">
-            <span className="inline-flex items-center gap-1 text-[#945D5E]" aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((star) => (
-                <svg key={star} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                </svg>
-              ))}
-            </span>
-            <span className="text-[#1C2B45]">{ratingSummary}</span>
-          </div>
+          {ratingSummary ? (
+            <div className="mb-9 flex flex-wrap items-center justify-center gap-2.5 text-center text-sm md:text-base">
+              <span className="inline-flex items-center gap-1 text-[#945D5E]" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((star) => (
+                  <svg key={star} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                ))}
+              </span>
+              <span className="text-[#1C2B45]">{ratingSummary}</span>
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-8 text-center md:grid-cols-3 md:gap-10">
             {farmisonItems.map((item, idx) => (
@@ -829,12 +827,10 @@ const FeaturesBar: React.FC<FeaturesBarProps> = ({ section, settings }) => {
       const renderOrganicEmblem = (idx: number) => {
         if (idx === 0) {
           return (
-            <div className="flex shrink-0 flex-col items-center justify-center leading-none text-[#1c1c1c]">
-              <span className="font-heading text-[26px] font-bold tracking-tight">4.6</span>
-              <span className="mt-0.5 text-[8px] tracking-[0.14em] text-[#6e6a64]" aria-hidden="true">
-                ★★★★★
-              </span>
-            </div>
+            <svg className="h-11 w-11 shrink-0 text-[#1c1c1c]" viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M22 6.5 34 11v10.5c0 7.2-4.6 12.8-12 15.5-7.4-2.7-12-8.3-12-15.5V11l12-4.5Z" />
+              <path d="m16.8 22.2 3.6 3.6 6.8-7" />
+            </svg>
           );
         }
         if (idx === 1) {

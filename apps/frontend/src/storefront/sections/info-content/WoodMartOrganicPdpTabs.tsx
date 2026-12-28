@@ -10,54 +10,6 @@ interface ReviewEntry {
   comment: string;
 }
 
-const DEFAULT_AR_REVIEWS: ReviewEntry[] = [
-  {
-    id: 'wm-rev-1',
-    author: 'نور الهدى',
-    date: 'منذ يومين',
-    rating: 5,
-    comment: 'جودة ممتازة وطعم طبيعي غني جداً، التغليف محكم ووصل مبرد وطازج في نفس اليوم.',
-  },
-  {
-    id: 'wm-rev-2',
-    author: 'كريم محمود',
-    date: 'منذ 5 أيام',
-    rating: 5,
-    comment: 'منتج عضوي أصلي بدون أي إضافات صناعية، هذه ثالث مرة أطلبه من المتجر.',
-  },
-  {
-    id: 'wm-rev-3',
-    author: 'سلمى أحمد',
-    date: 'منذ أسبوع',
-    rating: 4,
-    comment: 'النكهة رائعة جداً ومناسب للتحضير الصحي اليومي، أنصح به بشدة.',
-  },
-];
-
-const DEFAULT_EN_REVIEWS: ReviewEntry[] = [
-  {
-    id: 'wm-rev-1',
-    author: 'Nour H.',
-    date: '2 days ago',
-    rating: 5,
-    comment: 'Exceptional quality and rich natural flavor. Arrived fresh and well-packed.',
-  },
-  {
-    id: 'wm-rev-2',
-    author: 'Karim M.',
-    date: '5 days ago',
-    rating: 5,
-    comment: 'Authentic organic taste with zero artificial additives. My third reorder.',
-  },
-  {
-    id: 'wm-rev-3',
-    author: 'Salma A.',
-    date: '1 week ago',
-    rating: 4,
-    comment: 'Great aroma and texture for daily healthy recipes.',
-  },
-];
-
 export interface WoodMartOrganicPdpTabsProps {
   isRtl?: boolean;
 }
@@ -68,9 +20,7 @@ export const WoodMartOrganicPdpTabs: React.FC<WoodMartOrganicPdpTabsProps> = ({
   const [activeTab, setActiveTab] = useState<'description' | 'reviews' | 'shipping'>(
     'description',
   );
-  const [reviews, setReviews] = useState<ReviewEntry[]>(
-    isRtl ? DEFAULT_AR_REVIEWS : DEFAULT_EN_REVIEWS,
-  );
+  const [reviews, setReviews] = useState<ReviewEntry[]>([]);
   const [reviewerName, setReviewerName] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
@@ -101,7 +51,9 @@ export const WoodMartOrganicPdpTabs: React.FC<WoodMartOrganicPdpTabsProps> = ({
     { id: 'description', label: isRtl ? 'الوصف' : 'DESCRIPTION' },
     {
       id: 'reviews',
-      label: isRtl ? `التقييمات (${reviews.length})` : `REVIEWS (${reviews.length})`,
+      label: reviews.length
+        ? isRtl ? `التقييمات (${reviews.length})` : `REVIEWS (${reviews.length})`
+        : isRtl ? 'التقييمات' : 'REVIEWS',
     },
     { id: 'shipping', label: isRtl ? 'الشحن والتوصيل' : 'SHIPPING & DELIVERY' },
   ];
@@ -218,8 +170,15 @@ export const WoodMartOrganicPdpTabs: React.FC<WoodMartOrganicPdpTabsProps> = ({
           <div className="grid grid-cols-1 gap-10 text-start lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-7">
               <h3 className="text-[16px] font-bold text-[#242424]">
-                {isRtl ? `آراء العملاء (${reviews.length})` : `Customer Reviews (${reviews.length})`}
+                {reviews.length
+                  ? isRtl ? `آراء العملاء (${reviews.length})` : `Customer Reviews (${reviews.length})`
+                  : isRtl ? 'آراء العملاء' : 'Customer Reviews'}
               </h3>
+              {reviews.length === 0 && (
+                <p className="text-[14px] text-muted-foreground">
+                  {isRtl ? 'لا توجد تقييمات بعد.' : 'No reviews yet.'}
+                </p>
+              )}
               {reviews.map((rev) => (
                 <div
                   key={rev.id}

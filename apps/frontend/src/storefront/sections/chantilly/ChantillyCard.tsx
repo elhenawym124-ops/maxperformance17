@@ -88,10 +88,14 @@ export const ChantillyCard: React.FC<Props> = ({ product, locale, price, href })
             {more > 0 ? <span className="ch-card__more">+ {more} {locale === "ar" ? "المزيد" : "more"}</span> : null}
           </div>
         ) : null}
-        <div className="ch-card__rating">
-          <Stars rating={rating} />
-          <span>{reviews} {locale === "ar" ? "تقييمات" : "reviews"}</span>
-        </div>
+        {rating > 0 ? (
+          <div className="ch-card__rating">
+            <Stars rating={rating} />
+            {reviews > 0 ? (
+              <span>{reviews} {locale === "ar" ? "تقييمات" : "reviews"}</span>
+            ) : null}
+          </div>
+        ) : null}
         {categories.includes("swim-tops") && categories.includes("bikinis") ? (
           <span className="ch-card__category">{locale === "ar" ? "توب سباحة" : "Swim top"}</span>
         ) : null}

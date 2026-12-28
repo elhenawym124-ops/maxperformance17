@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import Reviews from '../sections/Reviews';
@@ -9,14 +10,15 @@ vi.mock('../engine/ThemeProvider', () => ({
 const reviews = [{ name: 'ندي', quote: 'خامة ممتازة', rating: 5 }];
 
 describe('Reviews cards small line', () => {
-  it('keeps the default line when the store has not set one', () => {
+  it('makes no rating claim when the store has not set a line', () => {
     render(<Reviews section={{ variant: 'cards' }} settings={{ title: 'آراء', reviews }} />);
-    expect(screen.getByText(/Trustpilot/)).toBeInTheDocument();
+    expect(screen.getByText('آراء العملاء')).toBeInTheDocument();
+    expect(screen.queryByText(/Trustpilot/)).not.toBeInTheDocument();
   });
 
   it('is hidden by an empty string', () => {
     render(<Reviews section={{ variant: 'cards' }} settings={{ title: 'آراء', eyebrow: '', reviews }} />);
-    expect(screen.queryByText(/Trustpilot/)).not.toBeInTheDocument();
+    expect(screen.queryByText('آراء العملاء')).not.toBeInTheDocument();
     expect(screen.getByText('ندي')).toBeInTheDocument();
   });
 });

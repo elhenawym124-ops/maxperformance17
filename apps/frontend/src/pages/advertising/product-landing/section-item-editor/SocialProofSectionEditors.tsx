@@ -10,7 +10,7 @@ export const ReviewsSectionEditor: React.FC<SingleSectionEditorProps> = ({ conte
     update({
       reviews: [
         ...reviews,
-        { name: "عميل راضي", text: "المنتج تحفة ووصلني في الميعاد المحدد وجودته عالية جداً.", rating: 5 },
+        { name: "عميل راضي", text: "المنتج تحفة ووصلني في الميعاد المحدد وجودته عالية جداً." },
       ],
     });
   };
@@ -44,10 +44,11 @@ export const ReviewsSectionEditor: React.FC<SingleSectionEditorProps> = ({ conte
                 placeholder="اسم العميل"
               />
               <select
-                value={rev.rating}
+                value={rev.rating ?? 0}
                 onChange={(e) => updateReview(i, "rating", Number(e.target.value))}
                 className="eo-rating-select font-mono tabular-nums"
               >
+                <option value={0}>بدون نجوم</option>
                 <option value={5}>★★★★★ (5)</option>
                 <option value={4}>★★★★☆ (4)</option>
                 <option value={3}>★★★☆☆ (3)</option>

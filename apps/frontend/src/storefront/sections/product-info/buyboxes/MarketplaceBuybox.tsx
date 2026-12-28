@@ -74,6 +74,7 @@ export const MarketplaceBuybox: React.FC<MarketplaceBuyboxProps> = ({ ctrl }) =>
     mergedInlinePdpQuickOrder,
     inlineQuantityOffers,
     isPrimaryQuantityOffersDecision,
+    reviewsAverageRating,
   } = ctrl;
 
   const [isCompared, setIsCompared] = useState(false);
@@ -335,16 +336,40 @@ export const MarketplaceBuybox: React.FC<MarketplaceBuyboxProps> = ({ ctrl }) =>
         </div>
 
         {/* Reviews / Star Rating */}
-        <div className="flex items-center gap-2 text-xs">
-          <div className="flex items-center text-amber-400">
-            {[...Array(5)].map((_, i) => (
-              <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-            ))}
+        {reviewsAverageRating > 0 ? (
+          <div className="flex items-center gap-2 text-xs">
+            <div
+              className="flex items-center text-amber-400"
+              aria-label={
+                prefersArabicCopy
+                  ? `${reviewsAverageRating.toFixed(1)} من 5`
+                  : `${reviewsAverageRating.toFixed(1)} out of 5 stars`
+              }
+            >
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-4 w-4 ${
+                    i < Math.round(reviewsAverageRating)
+                      ? 'fill-amber-400 text-amber-400'
+                      : 'opacity-30'
+                  }`}
+                />
+              ))}
+            </div>
+            {(() => {
+              const ratingCount = Number(
+                (product as any)?.ratingCount || (product as any)?.ratingsCount,
+              );
+              return Number.isFinite(ratingCount) && ratingCount > 0 ? (
+                <span className="text-muted-foreground font-medium tabular-nums">
+                  ({ratingCount}{' '}
+                  {prefersArabicCopy ? 'تقييمات العملاء' : 'customer reviews'})
+                </span>
+              ) : null;
+            })()}
           </div>
-          <span className="text-muted-foreground font-medium tabular-nums">
-            ({(product as any)?.ratingCount || (product as any)?.ratingsCount || 2} {prefersArabicCopy ? 'تقييمات العملاء' : 'customer reviews'})
-          </span>
-        </div>
+        ) : null}
 
         {/* 4. Short Description */}
         {shortDesc ? (

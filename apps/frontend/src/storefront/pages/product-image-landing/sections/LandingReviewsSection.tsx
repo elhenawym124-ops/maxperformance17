@@ -6,6 +6,25 @@ export interface LandingReviewsSectionProps {
   reviewsSection?: any;
 }
 
+// Example reviews that new landing pages start with. Pages saved before 2026-12-28 stored
+// them with five stars that no customer gave.
+const SEEDED_REVIEW_TEXT = [
+  "المنتج ممتاز جداً والتوصيل كان سريع في يومين والمعاينة تمت قبل الدفع.",
+  "الجودة فاقت توقعاتي وخدمة العملاء متعاونين جداً. أنصح به بشدة!",
+  "تجربة شراء محترمة ومطابق تماماً للصور والمواصفات المعروضة.",
+  "الاستلام في يومين والخامة تحفة بجد والمعاينة تمت قبل الدفع شكراً ليكم.",
+  "الكوتشي خفيف جداً ومريح في المشي ومطابق للصور 100%.",
+  "المنتج تحفة ووصلني في الميعاد المحدد وجودته عالية جداً.",
+  "وصلني نفس الوصف والصور بالظبط، الجودة ممتازة وسرعة الشحن محترمة جداً.",
+  "بصراحة تجربة شراء ممتازة، والمعاينة قبل الدفع إدتني ثقة كاملة في المتجر. أنصح به!",
+  "الخامة والتقفيل عالي جداً والسعر ممتاز مقارنة بالسوق. خدمة العملاء تابعت معايا حتى الاستلام.",
+];
+
+const starCount = (review: any): number =>
+  SEEDED_REVIEW_TEXT.some((text) => String(review?.text ?? "").endsWith(text))
+    ? 0
+    : Math.min(5, Math.max(0, Math.round(Number(review?.rating) || 0)));
+
 export const LandingReviewsSection: React.FC<LandingReviewsSectionProps> = ({
   section,
   idx,
@@ -147,7 +166,7 @@ export const LandingReviewsSection: React.FC<LandingReviewsSectionProps> = ({
                 {rev.name}
               </strong>
               <span style={{ color: "#f59e0b", fontSize: "1rem" }}>
-                {"★".repeat(Number(rev.rating) || 5)}
+                {"★".repeat(starCount(rev))}
               </span>
             </div>
             <p

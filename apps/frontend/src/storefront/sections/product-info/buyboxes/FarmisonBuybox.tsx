@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag } from 'lucide-react';
 import type { ProductInfoController } from '../productInfoTypes';
 import { getVariantAttributes } from '../../../utils/variants';
 import { STOREFRONT_BUYBOX_ID } from '../productInfoHelpers';
@@ -12,32 +12,6 @@ interface FarmisonQuoteItem {
   quote: string;
   author: string;
 }
-
-const DEFAULT_AR_QUOTES: FarmisonQuoteItem[] = [
-  {
-    quote: '“أفضل لحم بلدي جربته على الإطلاق؛ طراوة ممتازة وطعم واضح في الطبخ بدون أي زفارة.”',
-    author: 'أحمد م. — القاهرة',
-  },
-  {
-    quote: '“التقطيع نظيف جدًا والتغليف المفرغ من الهواء حافظ على الطزاجة كأنها من المزرعة للتو.”',
-    author: 'سارة ع. — الجيزة',
-  },
-  {
-    quote: '“التسوية سريعة جدًا والطاجن طلع دايب والوزن مضبوط بالجرام.”',
-    author: 'طارق ن. — الإسكندرية',
-  },
-];
-
-const DEFAULT_EN_QUOTES: FarmisonQuoteItem[] = [
-  {
-    quote: '“Easily the best beef cuts we have ever cooked — tender, rich flavour and cleanly butchered.”',
-    author: 'Oliver T. — London',
-  },
-  {
-    quote: '“Arrived chilled and vacuum-packed, trimmed cleanly with generous marbling.”',
-    author: 'Claire W. — Yorkshire',
-  },
-];
 
 export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
   const {
@@ -108,7 +82,7 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
       : [];
     if (productReviews.length > 0) return productReviews;
 
-    return prefersArabicCopy ? DEFAULT_AR_QUOTES : DEFAULT_EN_QUOTES;
+    return [];
   }, [product, sectionSettings?.reviewQuotes, prefersArabicCopy]);
 
   if (!product) {
@@ -268,17 +242,6 @@ export const FarmisonBuybox: React.FC<FarmisonBuyboxProps> = ({ ctrl }) => {
               <p className="font-heading text-[15px] font-semibold leading-[1.65] text-[#1C2B45] sm:text-[16px]">
                 {activeQuote.quote}
               </p>
-              <div
-                className="mt-2.5 flex items-center justify-center gap-1"
-                aria-label="5 out of 5 stars"
-              >
-                {Array.from({ length: 5 }).map((_, starIdx) => (
-                  <Star
-                    key={starIdx}
-                    className="h-3.5 w-3.5 fill-[#648381] text-[#648381]"
-                  />
-                ))}
-              </div>
               {activeQuote.author ? (
                 <p className="mt-1.5 text-xs text-[#6B7380]">
                   {activeQuote.author}

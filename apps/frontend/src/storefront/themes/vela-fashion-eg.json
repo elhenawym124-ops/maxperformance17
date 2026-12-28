@@ -117,6 +117,7 @@
           "type": "hero-banner",
           "variant": "legacy-image-slider",
           "settings": {
+            "title": "New season fashion",
             "slides": [
               {
                 "image": "/assets/themes/vela-fashion-eg/media/1760463481498305611.webp",
@@ -352,7 +353,7 @@
                 "image": "/assets/themes/vela-fashion-eg/media/1758146594279785804.webp"
               },
               {
-                "title": "CUSTOMER REVIEWS 4.8/5",
+                "title": "CUSTOMER REVIEWS",
                 "description": "Customer satisfaction is our primary goal. We believe you will find the products that best meet your needs.",
                 "image": "/assets/themes/vela-fashion-eg/media/1758146597949640895.webp"
               }

@@ -226,7 +226,7 @@ export const OceanwpStoreProduct: React.FC = () => {
                     setTab("reviews");
                   }}
                 >
-                  {isPreview || product.rating
+                  {isPreview
                     ? `1 ${copy.product.customerReview}`
                     : locale === "ar"
                       ? "لا توجد تقييمات"

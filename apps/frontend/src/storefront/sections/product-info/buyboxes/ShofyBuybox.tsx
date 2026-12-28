@@ -50,6 +50,7 @@ export const ShofyBuybox: React.FC<ShofyBuyboxProps> = ({ ctrl }) => {
     externalOnlyProduct,
     renderExternalPurchaseCta,
     isStrictlyOutOfStock,
+    reviewsAverageRating,
   } = ctrl;
 
   if (!product) return null;
@@ -59,7 +60,9 @@ export const ShofyBuybox: React.FC<ShofyBuyboxProps> = ({ ctrl }) => {
       ? product.rating
       : typeof product.reviewSummary?.averageRating === 'number'
         ? product.reviewSummary.averageRating
-        : 4.8;
+        : reviewsAverageRating > 0
+          ? reviewsAverageRating
+          : 0;
   const reviewCount = product.reviewCount || product.reviewsCount || 0;
   const brand = (product as unknown as Record<string, unknown>)['vendor'] as string
     || (product as unknown as Record<string, unknown>)['brand'] as string
@@ -131,19 +134,21 @@ export const ShofyBuybox: React.FC<ShofyBuyboxProps> = ({ ctrl }) => {
                 ? `هناك ${viewers} شخص يشاهدون هذا المنتج الآن`
                 : `${viewers} people are viewing this product`}
             </span>
-            <span className="inline-flex items-center gap-1 text-amber-500">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <Star
-                  key={index}
-                  className={`h-3.5 w-3.5 ${index < Math.round(ratingValue) ? 'fill-current' : 'opacity-30'}`}
-                  aria-hidden="true"
-                />
-              ))}
-              <span className="ms-1 text-muted-foreground">
-                {ratingValue.toFixed(1)}
-                {reviewCount ? ` (${reviewCount})` : ''}
+            {ratingValue > 0 ? (
+              <span className="inline-flex items-center gap-1 text-amber-500">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <Star
+                    key={index}
+                    className={`h-3.5 w-3.5 ${index < Math.round(ratingValue) ? 'fill-current' : 'opacity-30'}`}
+                    aria-hidden="true"
+                  />
+                ))}
+                <span className="ms-1 text-muted-foreground">
+                  {ratingValue.toFixed(1)}
+                  {reviewCount ? ` (${reviewCount})` : ''}
+                </span>
               </span>
-            </span>
+            ) : null}
           </div>
 
           {isLowStockNoticeEnabled ? (

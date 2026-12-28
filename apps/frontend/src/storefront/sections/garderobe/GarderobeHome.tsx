@@ -352,10 +352,18 @@ const GarderobeHome: React.FC = () => {
                     <del>{priceLabel(card.comparePrice)}</del>
                   ) : null}
                 </p>
-                <span className="stars" aria-label="Rated 5 out of 5">
-                  <span className="stars__base" aria-hidden="true">★★★★★</span>
-                  <span className="stars__fill" style={{ width: "100%" }} aria-hidden="true">★★★★★</span>
-                </span>
+                {Number(card.rating) > 0 ? (
+                  <span className="stars" aria-label={`Rated ${Number(card.rating)} out of 5`}>
+                    <span className="stars__base" aria-hidden="true">★★★★★</span>
+                    <span
+                      className="stars__fill"
+                      style={{ width: `${(Math.min(5, Number(card.rating)) / 5) * 100}%` }}
+                      aria-hidden="true"
+                    >
+                      ★★★★★
+                    </span>
+                  </span>
+                ) : null}
                 <p className="sale-card__cat">{card.category}</p>
                 <button
                   className="btn btn--cart"

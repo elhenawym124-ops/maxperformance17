@@ -15,6 +15,8 @@ export type { ReviewsSectionProps };
 export const ReviewsSection: React.FC<ReviewsSectionProps> = (props) => {
   const ctrl = useReviewsSectionController(props);
 
+  if (ctrl.hasOnlyBlankSamples) return null;
+
   return (
     <section
       id={STOREFRONT_REVIEWS_SECTION_ID}

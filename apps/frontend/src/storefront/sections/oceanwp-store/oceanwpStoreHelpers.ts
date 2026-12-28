@@ -131,7 +131,7 @@ export const useOwsCatalog = () => {
         thumbs,
         categories,
         action,
-        rating: demo?.rating ?? 5,
+        rating: demo?.rating ?? (Number((product as { rating?: number }).rating) || 0),
         description:
           (locale === "ar" && demo?.descriptionAr) ||
           product.description ||
@@ -264,7 +264,7 @@ export const getOwsProductModel = (
     thumbs: demo?.thumbs?.length ? demo.thumbs : gallery,
     categories,
     action: demo?.action || (product.variants?.length ? "select" : "add"),
-    rating: demo?.rating ?? 5,
+    rating: demo?.rating ?? (Number((product as { rating?: number }).rating) || 0),
     description:
       (locale === "ar" && demo?.descriptionAr) ||
       product.description ||

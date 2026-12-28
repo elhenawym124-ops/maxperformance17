@@ -410,13 +410,14 @@
       "updatedAt": "2026-12-08"
     },
     "marketplace-avenue": {
-      "cls": 0,
+      "cls": 0.001,
       "brokenImages": 0,
+      "proxyBrokenImages": 22,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-11"
+      "tapsUnder24": 15,
+      "minFontSize": 8.5,
+      "firstProductScreen": 0.35,
+      "updatedAt": "2026-12-28"
     },
     "max-care-go": {
       "cls": 0.042,
@@ -1565,14 +1566,14 @@
       "updatedAt": "2026-11-30"
     },
     "tpl-066-lahma-fresh": {
-      "cls": 0,
+      "cls": 0.152,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 6,
+      "minFontSize": 11,
+      "firstProductScreen": 1.4,
+      "updatedAt": "2026-12-28"
     },
     "tpl-067-dahab-meat": {
       "cls": 0,
@@ -2284,5 +2285,5 @@
       "updatedAt": "2026-12-14"
     }
   },
-  "updatedAt": "2026-12-14"
+  "updatedAt": "2026-12-28"
 }

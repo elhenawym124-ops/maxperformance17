@@ -67,7 +67,7 @@
     "railLabel": "CERTIFIED ORGANIC",
     "railItems": [
       "عضوي معتمد 100%",
-      "تقييم ممتاز 4.6/5",
+      "تقطيع طازج بالطلب",
       "توصيل مبرد مجاني"
     ],
     "transparentOnHome": false,
@@ -458,7 +458,6 @@
           "type": "hero-banner",
           "variant": "butcher-atelier",
           "settings": {
-            "eyebrow": "تقييم ممتاز · 4.6/5 على Trustpilot",
             "title": "خصم ٣٠٪ على عروض الجمعة الخضراء",
             "subtitle": "",
             "primaryButtonText": "تسوق عروض الموسم",
@@ -466,7 +465,6 @@
             "backgroundImage": "/assets/themes/tpl-065-qassab-noir/hero-original.jpg",
             "i18n": {
               "en": {
-                "eyebrow": "Rated Excellent · 4.6/5 on Trustpilot",
                 "title": "20% Season Sale Now On.",
                 "subtitle": "100% certified organic grass-fed meat · Cut fresh to order · Chilled delivery to your door.",
                 "primaryButtonText": "SHOP SEASON SALE",
@@ -484,8 +482,8 @@
             "items": [
               {
                 "icon": "ShieldCheck",
-                "title": "4.6 تقييم ممتاز",
-                "description": "4.6 من 5 على منصات التقييم المعتمدة"
+                "title": "اختر يوم التوصيل",
+                "description": "تُحدد الموعد عند الدفع"
               },
               {
                 "icon": "Scale",
@@ -508,8 +506,8 @@
                 "title": "",
                 "items": [
                   {
-                    "title": "4.6 Rated Excellent",
-                    "description": "4.6 out of 5 across verified customer reviews"
+                    "title": "Choose your delivery date",
+                    "description": "Delivery picked at checkout"
                   },
                   {
                     "title": "Certified organic",
@@ -555,14 +553,13 @@
           "variant": "fast-nav-grid",
           "settings": {
             "eyebrow": "تشكيلاتنا العضوية",
-            "title": "تسوق المجموعات الحائزة على أعلى التقييمات",
+            "title": "تسوق حسب القسم",
             "subtitle": "تشكيلة مختارة من اللحوم العضوية والطيور الحرة والبوكسات العائلية المجهزة",
             "ctaText": "استكشف كل التشكيلات",
             "collections": [
               {
                 "id": "christmas-feast",
                 "name": "بوكسات العزومات والمناسبات",
-                "description": "180+ تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80",
                 "link": "/shop?category=butchery-specials",
                 "badge": "عروض الجمعة الخضراء"
@@ -570,7 +567,6 @@
               {
                 "id": "poultry-chicken",
                 "name": "دواجن بلدية حرة",
-                "description": "299 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=800&q=80",
                 "link": "/shop?category=veal",
                 "badge": "عروض الجمعة الخضراء"
@@ -578,7 +574,6 @@
               {
                 "id": "organic-beef",
                 "name": "لحوم بقري عضوي",
-                "description": "382 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
                 "link": "/shop?category=beef",
                 "badge": "عروض الجمعة الخضراء"
@@ -586,7 +581,6 @@
               {
                 "id": "organic-lamb",
                 "name": "ضأن وبرقي ومشويات",
-                "description": "145 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
                 "link": "/shop?category=lamb",
                 "badge": "عروض الجمعة الخضراء"
@@ -594,7 +588,6 @@
               {
                 "id": "christmas-turkeys",
                 "name": "ديك رومي الكريسماس",
-                "description": "4.5 تقييم موثق",
                 "image": "https://images.unsplash.com/photo-1574672280600-4accfa5b6f98?w=800&q=80",
                 "link": "/shop?category=poultry",
                 "badge": "عروض الجمعة الخضراء"
@@ -609,27 +602,22 @@
                 "collections": [
                   {
                     "name": "Seasonal Feast Boxes",
-                    "description": "180+ reviews",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Free-Range Poultry",
-                    "description": "299 reviews",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Organic Beef",
-                    "description": "382 reviews",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Organic Lamb & Grill",
-                    "description": "145 reviews",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Christmas Turkeys",
-                    "description": "4.5 score",
                     "badge": "SEASON SALE"
                   }
                 ]
@@ -708,7 +696,6 @@
                 "comparePrice": "795 ج.م",
                 "saveBadge": "وفر 150 ج.م",
                 "servingNote": "يكفي 3-4 أفراد طوال الأسبوع",
-                "reviewsCount": "18 تقييم ▾",
                 "ctaText": "أضف للسلة",
                 "link": "/shop?category=beef",
                 "tone": "primary",
@@ -724,7 +711,6 @@
                 "comparePrice": "1,780 ج.م",
                 "saveBadge": "وفر 290 ج.م",
                 "servingNote": "عرض موسمي لفترة محدودة",
-                "reviewsCount": "42 تقييم ▾",
                 "ctaText": "أضف للسلة",
                 "link": "/collections",
                 "tone": "accent",
@@ -739,7 +725,6 @@
                 "comparePrice": "4,350 ج.م",
                 "saveBadge": "وفر 500 ج.م",
                 "servingNote": "يكفي حوالي 25-30 وجبة عائلية",
-                "reviewsCount": "31 تقييم ▾",
                 "ctaText": "أضف للسلة",
                 "link": "/shop?category=lamb",
                 "tone": "muted",
@@ -760,7 +745,6 @@
                     "comparePrice": "795 EGP",
                     "saveBadge": "Save 150 EGP",
                     "servingNote": "Feeds 3-4 for a week",
-                    "reviewsCount": "18 reviews ▾",
                     "ctaText": "ADD TO CART"
                   },
                   {
@@ -773,7 +757,6 @@
                     "comparePrice": "1,780 EGP",
                     "saveBadge": "Save 290 EGP",
                     "servingNote": "Limited time offer",
-                    "reviewsCount": "42 reviews ▾",
                     "ctaText": "ADD TO CART"
                   },
                   {
@@ -785,7 +768,6 @@
                     "comparePrice": "4,350 EGP",
                     "saveBadge": "Save 500 EGP",
                     "servingNote": "Approx. 25–30 family meals",
-                    "reviewsCount": "31 reviews ▾",
                     "ctaText": "ADD TO CART"
                   }
                 ]
@@ -1025,32 +1007,6 @@
             "reviewsLabel": "تقييمات",
             "reviewLimit": 4,
             "showMediaFeed": false,
-            "reviews": [
-              {
-                "id": "rev-org-1",
-                "customerName": "كريم العزب",
-                "rating": 5,
-                "comment": "القطعية ممتازة جداً وطازجة لأقصى درجة، التغليف الفاكيوم محكم والتوصيل وصل مبرداً في الموعد المحدد.",
-                "createdAt": "2026-11-14",
-                "verifiedPurchase": true
-              },
-              {
-                "id": "rev-org-2",
-                "customerName": "هدى المنشاوي",
-                "rating": 5,
-                "comment": "طعم اللحم البلدي الأصلي الذي نفتقده منذ سنوات. التقطيع دقيق بالوزن وطهيها سهل وطري جداً.",
-                "createdAt": "2026-11-08",
-                "verifiedPurchase": true
-              },
-              {
-                "id": "rev-org-3",
-                "customerName": "م. طارق سعد",
-                "rating": 5,
-                "comment": "ثالث طلب لي ولعائلتي من الجزار العضوي — الجودة ثابتة والوزن بالجرام مثل الفاتورة تماماً.",
-                "createdAt": "2026-10-29",
-                "verifiedPurchase": true
-              }
-            ],
             "i18n": {
               "en": {
                 "title": "Verified Customer Reviews",
@@ -1058,21 +1014,7 @@
                 "writeReviewText": "Write a Review",
                 "emptyText": "Be the first to review this cut.",
                 "verifiedLabel": "Verified Buyer",
-                "reviewsLabel": "reviews",
-                "reviews": [
-                  {
-                    "customerName": "Kareem El-Azab",
-                    "comment": "Exceptional organic quality — vacuum sealed spotless and delivered ice-cold right on schedule."
-                  },
-                  {
-                    "customerName": "Hoda El-Menshawy",
-                    "comment": "Tastes like traditional pasture-fed meat from years ago. Accurate weight and melts tenderly when cooked."
-                  },
-                  {
-                    "customerName": "Eng. Tarek Saad",
-                    "comment": "My third family order — consistent butcher craftsmanship and exact gram-for-gram weighing every time."
-                  }
-                ]
+                "reviewsLabel": "reviews"
               }
             }
           }

@@ -18,12 +18,6 @@ import {
 } from "./kadenceData";
 import "./kadence.css";
 
-const Star = () => (
-  <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-    <path d="m10 1.6 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L10 1.6Z" />
-  </svg>
-);
-
 export const KadenceHome: React.FC = () => {
   const location = useLocation();
   const { settings } = useStorefrontSettings();
@@ -195,11 +189,6 @@ export const KadenceHome: React.FC = () => {
           <div className="kd-testimonials__grid">
             {KD_REVIEWS.map((review) => (
               <figure key={review.name} className="kd-testimonial">
-                <div className="kd-stars" aria-label={isAr ? "5 من 5" : "5 out of 5"}>
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <Star key={index} />
-                  ))}
-                </div>
                 <blockquote>{kdPick(review.quote, locale)}</blockquote>
                 <figcaption>{review.name}</figcaption>
               </figure>

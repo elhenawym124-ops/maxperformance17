@@ -73,8 +73,8 @@ const ChantillyProduct: React.FC = () => {
 
   const colors = product ? chProductColors(product) : [];
   const sizes = product ? chProductSizes(product) : [];
-  const rating = product ? chProductRating(product) : 4.5;
-  const reviewCount = product ? chProductReviews(product) : 4;
+  const rating = product ? chProductRating(product) : 0;
+  const reviewCount = product ? chProductReviews(product) : 0;
   const gallery = product?.images?.length ? product.images : [];
   const compare = Number(product?.comparePrice) > Number(product?.price) ? Number(product?.comparePrice) : undefined;
   const soldOut = Boolean((product as any)?.chSoldOut);
@@ -156,10 +156,14 @@ const ChantillyProduct: React.FC = () => {
               <span>{price(product.price)}</span>
               {preOrder ? <em>{chPick(CH_PRODUCT_COPY.preOrder, locale)}</em> : null}
             </p>
-            <div className="ch-product__reviews">
-              <Stars rating={rating} />
-              <span>{reviewCount} {chPick(CH_PRODUCT_COPY.reviews, locale)}</span>
-            </div>
+            {rating > 0 ? (
+              <div className="ch-product__reviews">
+                <Stars rating={rating} />
+                {reviewCount > 0 ? (
+                  <span>{reviewCount} {chPick(CH_PRODUCT_COPY.reviews, locale)}</span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           <div className="ch-product__divider" />
 
@@ -246,17 +250,19 @@ const ChantillyProduct: React.FC = () => {
                   : "Ships within 2–4 business days. Exchanges accepted within 14 days on unworn pieces."}
               </p>
             </details>
-            <details>
-              <summary>{chPick(CH_PRODUCT_COPY.reviewsTab, locale)}</summary>
-              <div className="ch-pdp-review">
-                <Stars rating={rating} />
-                <p>
-                  {locale === "ar"
-                    ? "«مقاس مثالي وخامة رائعة، طلبتها لصديقتي وأحببتها.» — سارة، القاهرة"
-                    : "“Perfect fit and lovely quality — ordered one for my friend too.” — Sara, Cairo"}
-                </p>
-              </div>
-            </details>
+            {demo ? (
+              <details>
+                <summary>{chPick(CH_PRODUCT_COPY.reviewsTab, locale)}</summary>
+                <div className="ch-pdp-review">
+                  <Stars rating={rating} />
+                  <p>
+                    {locale === "ar"
+                      ? "«مقاس مثالي وخامة رائعة، طلبتها لصديقتي وأحببتها.» — سارة، القاهرة"
+                      : "“Perfect fit and lovely quality — ordered one for my friend too.” — Sara, Cairo"}
+                  </p>
+                </div>
+              </details>
+            ) : null}
           </div>
         </div>
       </div>
@@ -310,4 +316,3 @@ const ChantillyProduct: React.FC = () => {
 };
 
 export default ChantillyProduct;
-

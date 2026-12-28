@@ -5,6 +5,22 @@ import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { useProducts, type Product } from '../hooks/useProducts';
 import { useCartStore } from '../store/useCartStore';
 
+type WarehouseTabItem = {
+  id: string;
+  vendor: string;
+  title: string;
+  rawPrice: number;
+  price: string;
+  comparePrice?: string | null;
+  saveBadge?: string;
+  rating?: number;
+  reviewCount?: number;
+  stockText: string;
+  stockPercentage: number;
+  image: string;
+  slug?: string;
+};
+
 export interface WarehouseProductTabsProps {
   section?: {
     id?: string;
@@ -29,7 +45,7 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
   const { products: storeProducts } = useProducts({ limit: 16 });
 
   // Fallback demo modest fashion items if store products are empty
-  const fallbackItems = useMemo(
+  const fallbackItems = useMemo<WarehouseTabItem[]>(
     () => [
       {
         id: "tab-item-01",
@@ -39,8 +55,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "1,850 ج.م",
         comparePrice: "2,400 ج.م",
         saveBadge: "وفر 23%",
-        rating: 5,
-        reviewCount: 38,
         stockText: "متوفر، 42 قطعة",
         stockPercentage: 70,
         image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600&auto=format&fit=crop&q=80",
@@ -54,8 +68,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "1,450 ج.م",
         comparePrice: "1,900 ج.م",
         saveBadge: "وفر 24%",
-        rating: 5,
-        reviewCount: 94,
         stockText: "متوفر، 76 قطعة",
         stockPercentage: 85,
         image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&auto=format&fit=crop&q=80",
@@ -69,8 +81,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "2,150 ج.م",
         comparePrice: "2,750 ج.م",
         saveBadge: "وفر 22%",
-        rating: 5,
-        reviewCount: 29,
         stockText: "متوفر، 18 قطعة",
         stockPercentage: 45,
         image: "https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=600&auto=format&fit=crop&q=80",
@@ -84,8 +94,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "1,980 ج.م",
         comparePrice: "2,450 ج.م",
         saveBadge: "وفر 19%",
-        rating: 5,
-        reviewCount: 47,
         stockText: "متوفر، 23 قطعة",
         stockPercentage: 55,
         image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600&auto=format&fit=crop&q=80",
@@ -99,8 +107,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "2,450 ج.م",
         comparePrice: "3,100 ج.م",
         saveBadge: "وفر 21%",
-        rating: 5,
-        reviewCount: 16,
         stockText: "متبقي 6 قطع فقط",
         stockPercentage: 30,
         image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600&auto=format&fit=crop&q=80",
@@ -114,8 +120,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "450 ج.م",
         comparePrice: "600 ج.م",
         saveBadge: "وفر 25%",
-        rating: 5,
-        reviewCount: 112,
         stockText: "متوفر، 95 قطعة",
         stockPercentage: 90,
         image: "https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=600&auto=format&fit=crop&q=80",
@@ -129,8 +133,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "1,680 ج.م",
         comparePrice: null,
         saveBadge: undefined,
-        rating: 5,
-        reviewCount: 42,
         stockText: "متوفر، 34 قطعة",
         stockPercentage: 65,
         image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&auto=format&fit=crop&q=80",
@@ -144,8 +146,6 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
         price: "2,100 ج.م",
         comparePrice: "2,650 ج.م",
         saveBadge: "وفر 20%",
-        rating: 5,
-        reviewCount: 28,
         stockText: "متوفر، 15 قطعة",
         stockPercentage: 40,
         image: "https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600&auto=format&fit=crop&q=80",
@@ -172,8 +172,8 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
           price: `${p.price?.toLocaleString()} ج.م`,
           comparePrice: hasDiscount ? `${p.comparePrice?.toLocaleString()} ج.م` : undefined,
           saveBadge: hasDiscount ? `وفر ${discountPercent}%` : undefined,
-          rating: p.rating || 5,
-          reviewCount: p.reviewsCount || (idx * 7 + 12),
+          rating: p.rating,
+          reviewCount: p.reviewsCount,
           stockText: p.inventory ? `متوفر، ${p.inventory} قطعة` : "متوفر وجاهز للشحن",
           stockPercentage: Math.min(100, Math.max(20, (p.inventory || 50) * 2)),
           image: p.images?.[0] || fallbackItems[idx % fallbackItems.length].image,
@@ -327,14 +327,27 @@ export const WarehouseProductTabs: React.FC<WarehouseProductTabsProps> = ({ sect
                 </div>
 
                 {/* Review Stars */}
-                <div className="flex items-center gap-1.5 text-[#ffc220] text-xs mb-2">
-                  <div className="flex">
-                    {[...Array(product.rating || 5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#ffc220]" />
-                    ))}
+                {product.rating || product.reviewCount ? (
+                  <div className="flex items-center gap-1.5 text-[#ffc220] text-xs mb-2">
+                    {product.rating ? (
+                      <div className="flex">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-3.5 h-3.5 ${
+                              i < Math.round(product.rating) ? 'fill-[#ffc220]' : 'opacity-30'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                    {product.reviewCount ? (
+                      <span className="text-[11px] text-neutral-500 font-medium">
+                        ({product.reviewCount})
+                      </span>
+                    ) : null}
                   </div>
-                  <span className="text-[11px] text-neutral-500 font-medium">({product.reviewCount})</span>
-                </div>
+                ) : null}
 
                 {/* Stock Indicator Dot & Bar */}
                 <div className="space-y-1 mb-3">

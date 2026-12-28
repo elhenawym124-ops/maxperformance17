@@ -5,6 +5,7 @@ export const OceanwpStoreStars: React.FC<{
   className?: string;
 }> = ({ rating, className = "stars" }) => {
   const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  if (!rounded) return null;
   return (
     <span className={`${className} ows-stars`.trim()} role="img" aria-label={`Rated ${rounded} out of 5`}>
       {Array.from({ length: 5 }, (_, index) => (

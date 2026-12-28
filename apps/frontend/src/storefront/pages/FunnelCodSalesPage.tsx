@@ -544,7 +544,7 @@ const FunnelCodSalesPage: React.FC = () => {
           <div className="fcs-brand">{company.name?.toUpperCase() ?? "STORE"}</div>
           <nav className="fcs-nav">
             <a href="#tiers">العروض</a>
-            <a href="#reviews">الآراء</a>
+            {config.reviews.length > 0 && <a href="#reviews">الآراء</a>}
             <a href="#order">اطلب</a>
           </nav>
           <div className="fcs-trust-pill">
@@ -705,6 +705,7 @@ const FunnelCodSalesPage: React.FC = () => {
       </section>
 
       {/* REVIEWS */}
+      {config.reviews.length > 0 && (
       <section className="fcs-section" id="reviews">
         <h2 className="fcs-h2">⭐ الناس بتقول إيه؟</h2>
         <div className="fcs-reviews">
@@ -725,6 +726,7 @@ const FunnelCodSalesPage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
       {/* TRUST BADGES */}
       <section className="fcs-section">

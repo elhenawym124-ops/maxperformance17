@@ -516,11 +516,6 @@ const MotionTestimonials: React.FC = () => {
                 cardRefs.current[index] = node;
               }}
             >
-              <div className="m-stars" aria-label="5 out of 5 stars">
-                {Array.from({ length: 5 }).map((_, star) => (
-                  <span key={star}>★</span>
-                ))}
-              </div>
               <p className="m-testimonials__quote">{testimonial.quote}</p>
               <div className="m-testimonials__author">{testimonial.name}</div>
               <div className="m-testimonials__place">{testimonial.place}</div>

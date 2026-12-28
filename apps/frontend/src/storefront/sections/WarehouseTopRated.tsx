@@ -4,11 +4,24 @@ import { Link } from 'react-router-dom';
 import { useCartStore } from '../store/useCartStore';
 import { useProducts, type Product } from '../hooks/useProducts';
 
+type WarehouseTopRatedItem = {
+  id: string;
+  vendor: string;
+  title: string;
+  price: number;
+  originalPrice: number | null;
+  badge?: string;
+  rating?: number;
+  reviewsCount?: number;
+  img: string;
+  slug?: string;
+};
+
 export const WarehouseTopRated: React.FC = () => {
   const { addItem, setIsOpen } = useCartStore();
   const { products: storeProducts } = useProducts({ limit: 8 });
 
-  const fallbackItems = useMemo(
+  const fallbackItems = useMemo<WarehouseTopRatedItem[]>(
     () => [
       {
         id: 'top-rated-01',
@@ -17,7 +30,6 @@ export const WarehouseTopRated: React.FC = () => {
         price: 2100,
         originalPrice: 2650,
         badge: 'وفر 550 ج.م',
-        reviews: '28 تقييم',
         img: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600&auto=format&fit=crop&q=80',
         slug: 'abaya-salona-crepe-cloche',
       },
@@ -27,8 +39,6 @@ export const WarehouseTopRated: React.FC = () => {
         title: 'فستان بليسيه راقي بلون زيتي هادئ مع بطانة داخلية كاملة',
         price: 1680,
         originalPrice: null,
-        badge: 'الأعلى تقييماً',
-        reviews: '42 تقييم',
         img: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=600&auto=format&fit=crop&q=80',
         slug: 'dress-pleated-olive-modest',
       },
@@ -39,7 +49,6 @@ export const WarehouseTopRated: React.FC = () => {
         price: 2450,
         originalPrice: 3100,
         badge: 'وفر 650 ج.م',
-        reviews: '19 تقييم',
         img: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=600&auto=format&fit=crop&q=80',
         slug: 'abaya-velvet-winter-black',
       },
@@ -50,7 +59,6 @@ export const WarehouseTopRated: React.FC = () => {
         price: 1980,
         originalPrice: null,
         badge: 'طقم كامل 3 قطع',
-        reviews: '35 تقييم',
         img: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600&auto=format&fit=crop&q=80',
         slug: 'set-bisht-abaya-dress-beige',
       },
@@ -58,7 +66,7 @@ export const WarehouseTopRated: React.FC = () => {
     []
   );
 
-  const displayItems = useMemo(() => {
+  const displayItems = useMemo<WarehouseTopRatedItem[]>(() => {
     if (storeProducts && storeProducts.length >= 4) {
       return storeProducts.slice(0, 4).map((p: Product, idx: number) => {
         const hasDiscount = p.comparePrice && p.comparePrice > p.price;
@@ -68,9 +76,11 @@ export const WarehouseTopRated: React.FC = () => {
           vendor: p.category?.name || 'ATELIER SELECTION',
           title: p.name,
           price: p.price,
-          originalPrice: hasDiscount ? p.comparePrice : null,
-          badge: hasDiscount ? `وفر ${diff.toLocaleString()} ج.م` : 'أعلى تقييم',
-          reviews: `${p.reviewsCount || idx * 11 + 18} تقييم`,
+          originalPrice: hasDiscount ? p.comparePrice ?? null : null,
+          badge: hasDiscount ? `وفر ${diff.toLocaleString()} ج.م` : undefined,
+          rating: typeof p['rating'] === 'number' && p['rating'] > 0 ? p['rating'] : undefined,
+          reviewsCount:
+            typeof p['reviewsCount'] === 'number' && p['reviewsCount'] > 0 ? p['reviewsCount'] : undefined,
           img: p.images?.[0] || fallbackItems[idx % fallbackItems.length].img,
           slug: p.slug || p.id,
         };
@@ -79,7 +89,7 @@ export const WarehouseTopRated: React.FC = () => {
     return fallbackItems;
   }, [storeProducts, fallbackItems]);
 
-  const handleAddToCart = (item: (typeof fallbackItems)[0]) => {
+  const handleAddToCart = (item: WarehouseTopRatedItem) => {
     addItem({
       productId: item.id,
       name: item.title,
@@ -100,17 +110,14 @@ export const WarehouseTopRated: React.FC = () => {
         <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#e1e3e4]">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-[#1e2d7d] tracking-tight">
-              القطع الأعلى تقييماً من عميلاتنا
+              قطع مختارة
             </h2>
-            <span className="text-xs text-neutral-500">
-              تقييمات موثقة لعميلات أتيلييه العبايات والأزياء المحتشمة
-            </span>
           </div>
           <Link
-            to="/shop?sort=rating"
+            to="/shop"
             className="text-xs font-bold text-[#1e2d7d] hover:text-[#00badb] flex items-center gap-1"
           >
-            <span>عرض كل التقييمات</span>
+            <span>عرض كل المنتجات</span>
             <span className="rtl:rotate-180">←</span>
           </Link>
         </div>
@@ -160,14 +167,27 @@ export const WarehouseTopRated: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 text-[#ffc220] text-xs mb-3">
-                  <div className="flex">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-[#ffc220]" />
-                    ))}
+                {item.rating || item.reviewsCount ? (
+                  <div className="flex items-center gap-1.5 text-[#ffc220] text-xs mb-3">
+                    {item.rating ? (
+                      <div className="flex">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-3.5 h-3.5 ${
+                              i < Math.round(item.rating!) ? 'fill-[#ffc220]' : 'opacity-30'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                    {item.reviewsCount ? (
+                      <span className="text-[11px] text-neutral-500 font-medium">
+                        ({item.reviewsCount} تقييم)
+                      </span>
+                    ) : null}
                   </div>
-                  <span className="text-[11px] text-neutral-500 font-medium">({item.reviews})</span>
-                </div>
+                ) : null}
               </div>
               <button
                 type="button"
