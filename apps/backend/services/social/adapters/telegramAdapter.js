@@ -6,6 +6,7 @@
 const axios = require('axios');
 const { getSharedPrismaClient } = require('../../sharedDatabase');
 const { toPublicUrl, isVideoUrl, normalizeMediaList, extractError } = require('../utils');
+const { decryptBotToken } = require('../../../utils/telegramTokenCrypto');
 
 const CAPTION_LIMIT = 1000;
 const TEXT_LIMIT = 4000;
@@ -57,14 +58,15 @@ async function publish({ companyId, target, post }) {
   const config = await db.telegramConfig.findFirst({
     where: { id: configId, companyId, isActive: true },
   });
-  if (!config?.botToken) {
+  const botToken = decryptBotToken(config?.botToken);
+  if (!botToken) {
     throw new Error('بوت تلجرام غير متصل أو غير مفعّل لهذه الشركة');
   }
 
   const media = normalizeMediaList(post.mediaUrls).map(toPublicUrl).filter(Boolean);
   const { method, payload } = buildMethod(post, chatId, media);
 
-  const response = await axios.post(`https://api.telegram.org/bot${config.botToken}/${method}`, payload, {
+  const response = await axios.post(`https://api.telegram.org/bot${botToken}/${method}`, payload, {
     timeout: 45000,
   });
 

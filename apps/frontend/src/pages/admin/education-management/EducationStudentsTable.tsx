@@ -69,7 +69,7 @@ export const EducationStudentsTable: React.FC<EducationStudentsTableProps> = ({
 
   return (
     <div
-      className="hidden overflow-hidden rounded-xl border border-border/70 bg-card md:block"
+      className="hidden overflow-hidden border-t border-border/70 md:block"
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="max-h-[calc(100vh-260px)] overflow-x-auto overflow-y-auto">

@@ -657,6 +657,34 @@ agency_client_link_company_tool = FunctionTool(
     format_result=_panel_formatter("ربط/تجهيز مساحة عمل لعميل الوكالة"),
 )
 
+class AgencyApprovalModesGetInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def agency_approval_modes_get(input_data: AgencyApprovalModesGetInput) -> dict[str, Any]:
+    """Read the agency's per-action approval modes (HUMAN / AUTO / AUTO_WITH_LIMITS) and action catalog."""
+    res = await _agency_get(input_data.company_id or "", "/settings")
+    if not isinstance(res, dict) or res.get("success") is False:
+        return res
+    data = res.get("data") or {}
+    settings = data.get("settings") or {}
+    return {
+        "success": True,
+        "approvalModes": settings.get("approvalModes") or {},
+        "approvalActionCatalog": data.get("approvalActionCatalog") or [],
+        "settingsPath": "/agency?tab=settings",
+    }
+
+
+agency_approval_modes_get_tool = FunctionTool(
+    name="agency_approval_modes_get",
+    description="Read the agency workspace per-action approval modes (AUTO, HUMAN, AUTO_WITH_LIMITS) and caps.",
+    func=agency_approval_modes_get,
+    input_model=AgencyApprovalModesGetInput,
+    format_result=_panel_formatter("إعدادات وضع الموافقات في الوكالة"),
+)
+
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -676,4 +704,5 @@ __all_tools__ = [
     agency_create_client_ad_draft_tool,
     agency_publish_client_ad_tool,
     agency_execute_client_ad_action_tool,
+    agency_approval_modes_get_tool,
 ]

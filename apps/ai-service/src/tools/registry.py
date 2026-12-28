@@ -192,6 +192,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     # Agency Cross-Client Ads Copilot (Read/Digest)
     "agency_portfolio_ads_digest",
     "agency_get_pending_actions",
+    "agency_approval_modes_get",
+    "telegram_channel_setup",
     # Content & Publishing Analytics (/publishing)
     "content_analytics_overview",
     "content_top_posts",
@@ -566,6 +568,8 @@ facebook_ad_record_learned_rule_tool = _registry.resolve("facebook_ad_record_lea
 facebook_ad_account_info_tool = _registry.resolve("facebook_ad_account_info")
 orders_campaign_attribution_report_tool = _registry.resolve("orders_campaign_attribution_report")
 export_report_visual_tool = _registry.resolve("export_report_visual")
+agency_approval_modes_get_tool = _registry.resolve("agency_approval_modes_get")
+telegram_channel_setup_tool = _registry.resolve("telegram_channel_setup")
 message_broadcast_tool = _registry.resolve("message_broadcast")
 agent_spawn_tool = _registry.resolve("agent_spawn")
 agent_handoff_to_tool = _registry.resolve("handoff_to_agent")

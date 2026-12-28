@@ -65,6 +65,7 @@ describe('TelegramUserbotService', () => {
         jest.clearAllMocks();
         require('../../services/sharedDatabase').getSharedPrismaClient.mockReturnValue(mockPrisma);
         telegramUserbotService.clients.clear();
+        mockPrisma.telegramConfig.findFirst.mockReset().mockResolvedValue({ id: userbotConfigId, companyId }); // the company's own account
     });
 
     describe('helpers', () => {
@@ -277,7 +278,7 @@ describe('TelegramUserbotService', () => {
         });
 
         test('signs in from memory', async () => {
-            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123' });
+            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123', companyId });
             mockPrisma.telegramConfig.findFirst
                 .mockResolvedValueOnce(null)
                 .mockResolvedValueOnce({ id: userbotConfigId, inboxEnabled: false });
@@ -290,7 +291,7 @@ describe('TelegramUserbotService', () => {
         });
 
         test('requests password when SESSION_PASSWORD_NEEDED', async () => {
-            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123' });
+            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123', companyId });
             mockApi.auth.CheckPassword = jest.fn();
             mockClient.invoke
                 .mockRejectedValueOnce({ errorMessage: 'SESSION_PASSWORD_NEEDED' })
@@ -305,7 +306,7 @@ describe('TelegramUserbotService', () => {
         });
 
         test('returns requiresPassword when 2FA enabled but no password given', async () => {
-            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123' });
+            telegramUserbotService.clients.set(userbotConfigId, { client: mockClient, phoneNumber, phoneCodeHash: 'hash123', companyId });
             mockClient.invoke.mockRejectedValueOnce({ errorMessage: 'SESSION_PASSWORD_NEEDED' });
             mockPrisma.telegramConfig.findFirst.mockResolvedValueOnce(null);
             const result = await telegramUserbotService.signIn(userbotConfigId, companyId, '12345');
@@ -333,8 +334,8 @@ describe('TelegramUserbotService', () => {
         });
 
         test('handles auth error', async () => {
-            jest.spyOn(telegramUserbotService, '_getClient').mockRejectedValue(new Error('AUTH_KEY_UNREGISTERED'));
-            jest.spyOn(telegramUserbotService, '_handleAuthError').mockResolvedValue({
+            jest.spyOn(telegramUserbotService, '_getClient').mockRejectedValueOnce(new Error('AUTH_KEY_UNREGISTERED'));
+            jest.spyOn(telegramUserbotService, '_handleAuthError').mockResolvedValueOnce({
                 success: false, error: 'AUTH_KEY_UNREGISTERED', requiresReauth: true
             });
             const result = await telegramUserbotService.sendMessage(userbotConfigId, companyId, 'user123', 'Hello!');

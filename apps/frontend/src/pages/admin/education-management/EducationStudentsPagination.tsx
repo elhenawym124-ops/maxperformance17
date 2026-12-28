@@ -48,7 +48,7 @@ export const EducationStudentsPagination: React.FC<EducationStudentsPaginationPr
 
   return (
     <div
-      className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border/70 text-xs text-muted-foreground"
+      className="flex flex-col sm:flex-row items-center justify-between gap-3 px-3 py-3 sm:px-4 border-t border-border/70 text-xs text-muted-foreground"
       dir={isEn ? "ltr" : "rtl"}
     >
       {/* Items Range & Total */}

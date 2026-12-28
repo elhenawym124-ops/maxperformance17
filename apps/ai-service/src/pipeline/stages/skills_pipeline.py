@@ -633,11 +633,67 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     if func_name == "manage_agent_skill" and arguments.get("action") == "get":
         is_write_approval = False
 
-    # Merchant-set "open" mode: the agent runs write tools unattended, except
-    # the irreversible money/cancel set. Every auto execution is audited.
+    # Agency per-action approval policy (`HUMAN` / `AUTO` / `AUTO_WITH_LIMITS`)
+    # overrides the coarse agent-level mode when explicitly configured for an
+    # agency action on a non-customer channel.
+    agency_policy_configured = False
+    agency_fallback_reason: str | None = None
+    canonical_name = canonical_tool_name(func_name)
     if (
         is_write_approval
-        and canonical_tool_name(func_name) not in OPEN_MODE_BLOCKED_TOOLS
+        and not arguments.get("approved")
+        and canonical_name not in OPEN_MODE_BLOCKED_TOOLS
+        and not _is_customer_or_preview(ctx)
+    ):
+        from src.pipeline.agency_approval_policy import (
+            AGENCY_APPROVAL_ACTIONS,
+            resolve_agency_approval_decision,
+        )
+
+        if canonical_name in AGENCY_APPROVAL_ACTIONS:
+            agency_decision = await resolve_agency_approval_decision(
+                company_id=ctx.company_id,
+                tool_name=canonical_name,
+                arguments=arguments,
+                session=getattr(ctx, "session", None),
+            )
+            agency_policy_configured = bool(agency_decision.get("configured"))
+            agency_fallback_reason = agency_decision.get("fallback_reason")
+            if agency_decision.get("auto_execute"):
+                logger.info(
+                    "agency_action_auto_approved",
+                    name=canonical_name,
+                    mode=agency_decision.get("mode"),
+                    company_id=ctx.company_id,
+                )
+                is_write_approval = False
+                if ctx.company_id:
+                    try:
+                        from src.tools.repositories.audit_repository import log_agent_audit_event
+
+                        await log_agent_audit_event(
+                            company_id=ctx.company_id,
+                            action="AGENCY_APPROVAL_AUTO_EXECUTED",
+                            description=f"Agency approval mode ({agency_decision.get('mode')}): auto-executed {canonical_name}",
+                            category="AI_AGENT",
+                            severity="MEDIUM",
+                            metadata={
+                                "tool": canonical_name,
+                                "mode": agency_decision.get("mode"),
+                                "amount": agency_decision.get("amount"),
+                                "daily_count": agency_decision.get("daily_count"),
+                            },
+                        )
+                    except Exception:
+                        pass
+
+    # Merchant-set "open" mode: the agent runs write tools unattended, except
+    # the irreversible money/cancel set or agency actions governed by an explicit
+    # per-action policy (`HUMAN` / `AUTO_WITH_LIMITS` cap exceeded).
+    if (
+        is_write_approval
+        and not agency_policy_configured
+        and canonical_name not in OPEN_MODE_BLOCKED_TOOLS
         and _agent_open_mode(ctx)
     ):
         logger.info("write_tool_auto_approved", name=func_name, company_id=ctx.company_id)
@@ -801,8 +857,10 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "action_args": arguments,
             "company_id": ctx.company_id,
             **({"summary": lead_plan_summary} if lead_plan_summary else {}),
+            **({"reason": agency_fallback_reason} if agency_fallback_reason else {}),
             "message": (
-                "ACTION_PENDING_APPROVAL: No error occurred. Inform the user in their language/dialect "
+                (f"{agency_fallback_reason} — " if agency_fallback_reason else "")
+                + "ACTION_PENDING_APPROVAL: No error occurred. Inform the user in their language/dialect "
                 "that the action is prepared and awaiting their approval, with a concise summary of what "
                 "will happen once approved. Never claim the action already executed, never apologize for "
                 "a failure, and never tell the user to contact support."

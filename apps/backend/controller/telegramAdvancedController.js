@@ -72,6 +72,11 @@ const sanitizeInput = (input, maxLength = 1000) => {
         .trim();
 };
 
+// Updates and deletes filter by company, so another company's record is simply not found (Prisma P2025).
+const sendError = (res, error) => (error.code === 'P2025'
+    ? res.status(404).json({ success: false, error: 'السجل غير موجود' })
+    : res.status(500).json({ success: false, error: error.message }));
+
 // --- 1️⃣ Auto-Reply Rules ---
 
 exports.getAutoReplyRules = async (req, res) => {
@@ -128,32 +133,34 @@ exports.updateAutoReplyRule = async (req, res) => {
     try {
         const { companyId } = req.user;
         const { ruleId } = req.params;
-        const updates = req.body;
+        // A rule stays in its company and on its account.
+        const { id, companyId: _companyId, company, userbotConfigId, userbotConfig, ...updates } = req.body;
 
         const rule = await getSharedPrismaClient().telegramAutoReplyRule.update({
-            where: { id: ruleId },
+            where: { id: ruleId, companyId },
             data: updates
         });
 
         res.json({ success: true, data: rule });
     } catch (error) {
         console.error('Error updating auto-reply rule:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
 exports.deleteAutoReplyRule = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { ruleId } = req.params;
 
         await getSharedPrismaClient().telegramAutoReplyRule.delete({
-            where: { id: ruleId }
+            where: { id: ruleId, companyId }
         });
 
         res.json({ success: true });
     } catch (error) {
         console.error('Error deleting auto-reply rule:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -237,11 +244,16 @@ exports.createBulkMessage = async (req, res) => {
 
 exports.getBulkMessageStatus = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { bulkMessageId } = req.params;
 
-        const bulkMessage = await getSharedPrismaClient().telegramBulkMessage.findUnique({
-            where: { id: bulkMessageId }
+        const bulkMessage = await getSharedPrismaClient().telegramBulkMessage.findFirst({
+            where: { id: bulkMessageId, companyId }
         });
+
+        if (!bulkMessage) {
+            return res.status(404).json({ success: false, error: 'السجل غير موجود' });
+        }
 
         const logs = await getSharedPrismaClient().telegramBulkMessageLog.findMany({
             where: { bulkMessageId },
@@ -257,17 +269,18 @@ exports.getBulkMessageStatus = async (req, res) => {
 
 exports.cancelBulkMessage = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { bulkMessageId } = req.params;
 
         await getSharedPrismaClient().telegramBulkMessage.update({
-            where: { id: bulkMessageId },
+            where: { id: bulkMessageId, companyId },
             data: { status: 'CANCELLED' }
         });
 
         res.json({ success: true });
     } catch (error) {
         console.error('Error cancelling bulk message:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -336,17 +349,18 @@ exports.createScheduledMessage = async (req, res) => {
 
 exports.cancelScheduledMessage = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { messageId } = req.params;
 
         await getSharedPrismaClient().telegramScheduledMessage.update({
-            where: { id: messageId },
+            where: { id: messageId, companyId },
             data: { status: 'CANCELLED' }
         });
 
         res.json({ success: true });
     } catch (error) {
         console.error('Error cancelling scheduled message:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -480,18 +494,19 @@ exports.getContacts = async (req, res) => {
 
 exports.updateContact = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { contactId } = req.params;
         const { tags, notes } = req.body;
 
         const contact = await getSharedPrismaClient().telegramContact.update({
-            where: { id: contactId },
+            where: { id: contactId, companyId },
             data: { tags, notes }
         });
 
         res.json({ success: true, data: contact });
     } catch (error) {
         console.error('Error updating contact:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -543,18 +558,19 @@ exports.createForwardRule = async (req, res) => {
 
 exports.toggleForwardRule = async (req, res) => {
     try {
+        const { companyId } = req.user;
         const { ruleId } = req.params;
         const { isActive } = req.body;
 
         const rule = await getSharedPrismaClient().telegramForwardRule.update({
-            where: { id: ruleId },
+            where: { id: ruleId, companyId },
             data: { isActive }
         });
 
         res.json({ success: true, data: rule });
     } catch (error) {
         console.error('Error toggling forward rule:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -730,14 +746,14 @@ exports.cancelCampaign = async (req, res) => {
         });
 
         await prisma.telegramCampaign.update({
-            where: { id: campaignId },
+            where: { id: campaignId, companyId },
             data: { status: 'CANCELLED' },
         });
 
         res.json({ success: true, message: 'تم إلغاء الحملة بنجاح' });
     } catch (error) {
         console.error('Error cancelling campaign:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };
 
@@ -754,12 +770,12 @@ exports.deleteCampaign = async (req, res) => {
         });
 
         await prisma.telegramCampaign.delete({
-            where: { id: campaignId },
+            where: { id: campaignId, companyId },
         });
 
         res.json({ success: true, message: 'تم حذف الحملة بنجاح' });
     } catch (error) {
         console.error('Error deleting campaign:', error);
-        res.status(500).json({ success: false, error: error.message });
+        sendError(res, error);
     }
 };

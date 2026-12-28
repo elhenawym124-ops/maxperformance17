@@ -127,10 +127,9 @@ export default function EducationManagementPage() {
     };
   }, []);
 
-  // Tabs with their own header (dashboard, groups, enrollments, settings) are left out.
+  // Tabs with their own header (dashboard, students, groups, enrollments, settings) are left out.
   const pageTitle: string | null =
-    activeTab === "students" ? t("education.students.title", isEn ? "Students" : "إدارة الطلاب")
-    : activeTab === "teachers" ? t("education.teachers.title", isEn ? "Teaching staff" : "إدارة الكوادر التعليمية")
+    activeTab === "teachers" ? t("education.teachers.title", isEn ? "Teaching staff" : "إدارة الكوادر التعليمية")
     : activeTab === "packages" ? t("education.packages.title", isEn ? "Session packages" : "إدارة باقات الحصص")
     : activeTab === "sessions" ? t("education.sessions.title", isEn ? "Sessions & schedule" : "إدارة الحصص والجداول")
     : activeTab === "subjects" ? t("education.subjects.title", isEn ? "Academic subjects" : "إدارة المواد الأكاديمية")

@@ -121,6 +121,17 @@ it('does not name a day the server did not give', async () => {
   expect(update).toHaveBeenCalledWith('agent', 's1', { dayOfWeek: 'SUNDAY' });
 });
 
+it('offers only the event that really happens', async () => {
+  const create = vi.fn().mockResolvedValue({ success: true });
+  Object.assign(window.electronAPI!.schedules, { create });
+  await open();
+  fireEvent.click(screen.getByRole('button', { name: 'أتمتة جديدة' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'إنشاء أتمتة أو مهمة مجدولة' }));
+  fireEvent.change(dialog.getByLabelText('أقل تغيّر (%)'), { target: { value: '10' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'حفظ وتفعيل' }));
+  await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'competitor.price_changed', threshold: 10 })));
+});
+
 it('asks before deleting, then removes the task and shows the next one', async () => {
   await open();
   fireEvent.click(screen.getByText('متابعة المنافسين'));

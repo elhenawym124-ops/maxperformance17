@@ -464,6 +464,7 @@ export const sandboxApi = {
     draftId: string | null;
     /** Every blocked write in this turn — one card each, not just the first. */
     drafts?: { id: string; tool: string; args: Record<string, unknown> }[] | null;
+    telegramSetupCard?: boolean;
   }> {
     return request(`ai-sandbox/agents/${agentId}/chat`, {
       method: "POST",

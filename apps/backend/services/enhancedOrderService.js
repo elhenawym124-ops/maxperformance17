@@ -820,7 +820,8 @@ class EnhancedOrderService {
       }
 
       // جلب المحادثة مع العميل والشركة
-      const conv = conversation || await prisma.conversation.findUnique({
+      // findConversation() returns the row without its customer, and the Facebook ID lives on the customer.
+      const conv = conversation?.customer ? conversation : await prisma.conversation.findUnique({
         where: { id: effectiveConversationId },
         include: {
           customer: true

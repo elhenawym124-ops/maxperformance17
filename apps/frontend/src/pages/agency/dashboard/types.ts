@@ -258,10 +258,46 @@ export interface AgencyOperationsSettings {
   budgetCriticalPercent: number;
 }
 
+export type AgencyApprovalMode = "HUMAN" | "AUTO" | "AUTO_WITH_LIMITS";
+
+export interface AgencyApprovalModeRule {
+  mode: AgencyApprovalMode;
+  maxAmount?: number | null;
+  maxDailyCount?: number | null;
+}
+
+export interface AgencyApprovalActionDef {
+  actionType: string;
+  labelAr: string;
+  category: "portfolio" | "operations" | "financial" | "ads";
+  financialSensitive: boolean;
+  supportsAmountLimit: boolean;
+}
+
+export const AGENCY_APPROVAL_ACTION_CATALOG: AgencyApprovalActionDef[] = [
+  { actionType: "agency_client_create", labelAr: "إضافة عميل جديد للوكالة", category: "portfolio", financialSensitive: false, supportsAmountLimit: true },
+  { actionType: "agency_client_link_company", labelAr: "ربط أو تجهيز مساحة عمل للعميل", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
+  { actionType: "agency_performance_record", labelAr: "تسجيل أداء وإنفاق العميل", category: "operations", financialSensitive: false, supportsAmountLimit: true },
+  { actionType: "agency_payment_record", labelAr: "تسجيل دفعة مالية من عميل", category: "financial", financialSensitive: true, supportsAmountLimit: true },
+  { actionType: "agency_client_ad_profile_update", labelAr: "تحديث ملف إعلانات العميل", category: "ads", financialSensitive: false, supportsAmountLimit: false },
+  { actionType: "agency_create_client_ad_draft", labelAr: "إنشاء مسودة إعلان للعميل", category: "ads", financialSensitive: false, supportsAmountLimit: true },
+  { actionType: "agency_publish_client_ad", labelAr: "نشر إعلان العميل", category: "ads", financialSensitive: true, supportsAmountLimit: false },
+  { actionType: "agency_execute_client_ad_action", labelAr: "تعديل حملة العميل (إيقاف / تفعيل / ميزانية)", category: "ads", financialSensitive: true, supportsAmountLimit: true },
+  { actionType: "agency_execute_pending_actions", labelAr: "تنفيذ توصيات ملخص الحملات", category: "ads", financialSensitive: true, supportsAmountLimit: true },
+];
+
+export const DEFAULT_AGENCY_APPROVAL_MODES: Record<string, AgencyApprovalModeRule> = Object.fromEntries(
+  AGENCY_APPROVAL_ACTION_CATALOG.map((item) => [
+    item.actionType,
+    { mode: "HUMAN" as AgencyApprovalMode, maxAmount: null, maxDailyCount: null },
+  ]),
+);
+
 export interface AgencySettings {
   profile: AgencyProfileSettings;
   billing: AgencyBillingSettings;
   operations: AgencyOperationsSettings;
+  approvalModes?: Record<string, AgencyApprovalModeRule>;
   updatedAt?: string | null;
   updatedBy?: string | null;
 }
@@ -288,6 +324,7 @@ export const DEFAULT_AGENCY_SETTINGS: AgencySettings = {
     budgetWarningPercent: 85,
     budgetCriticalPercent: 100,
   },
+  approvalModes: DEFAULT_AGENCY_APPROVAL_MODES,
   updatedAt: null,
   updatedBy: null,
 };

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, RotateCcw, Users } from "lucide-react";
+import { AlertCircle, Download, Plus, RotateCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import type {
@@ -19,6 +19,7 @@ import { EducationStudentsBulkBar } from "./EducationStudentsBulkBar";
 import { useStudentsListQuery } from "./useStudentsListQuery";
 import { useStudentsBulkActions } from "./useStudentsBulkActions";
 import { exportStudentsCsv } from "./studentsCsv";
+import { EducationPageHeader } from "./EducationPageHeader";
 
 export interface EducationStudentsTabProps {
   students: EducationStudent[];
@@ -44,7 +45,7 @@ export interface EducationStudentsTabProps {
 }
 
 const StudentsSkeleton: React.FC = () => (
-  <div className="space-y-3 rounded-xl border border-border/70 bg-card p-4">
+  <div className="space-y-3 border-t border-border/70 p-4">
     {[0, 1, 2, 3, 4].map((row) => (
       <div key={row} className="flex animate-pulse items-center gap-3">
         <div className="h-4 w-4 rounded bg-muted" />
@@ -82,7 +83,7 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
   handleToggleStudent,
   handleDeleteStudent,
 }) => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
@@ -169,6 +170,32 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
 
   return (
     <div className="space-y-3.5">
+      <EducationPageHeader
+        title={t("education.students.title", isEn ? "Students" : "إدارة الطلاب")}
+        count={totalCount}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border/70 px-3 py-1.5 text-xs font-medium text-foreground transition-transform hover:bg-muted active:scale-[0.97]"
+              title={isEn ? "Export filtered students as CSV" : "تصدير الطلاب المفلترين كـ CSV"}
+            >
+              <Download className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {isEn ? "Export CSV" : "تصدير CSV"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudentModal({})}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-transform hover:bg-primary/90 active:scale-[0.97]"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("education.students.addStudent", isEn ? "Add Student" : "إضافة طالب")}
+            </button>
+          </>
+        }
+      />
+
       {actionError && (
         <div
           role="alert"
@@ -189,6 +216,7 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
         </div>
       )}
 
+      <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
       <EducationStudentsFilters
         filters={filterState}
         onFilterChange={handleFilterChange}
@@ -201,28 +229,13 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
         enableSubjects={enableSubjects}
         totalStudents={totalCount}
         filteredCount={serverCount}
-        onOpenAddModal={() => setStudentModal({})}
-        onExport={handleExportCsv}
-      />
-
-      <EducationStudentsBulkBar
-        selectedCount={selectedIds.size}
-        groups={groups}
-        selectedGroupId={selectedGroupId}
-        onGroupChange={setSelectedGroupId}
-        loading={bulkLoading}
-        onActivate={() => bulkStatus(true)}
-        onDeactivate={() => bulkStatus(false)}
-        onAddToGroup={bulkAddToGroup}
-        onClear={clearSelection}
-        isEn={isEn}
       />
 
       {showSkeleton ? (
         <StudentsSkeleton />
       ) : showEmpty ? (
         <div
-          className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border/70 bg-card p-8 text-center"
+          className="flex flex-col items-center justify-center gap-3 border-t border-border/70 p-8 text-center"
           dir={isEn ? "ltr" : "rtl"}
         >
           <Users className="h-8 w-8 text-muted-foreground/60" />
@@ -287,6 +300,20 @@ export const EducationStudentsTab: React.FC<EducationStudentsTabProps> = ({
           />
         </>
       )}
+      </section>
+
+      <EducationStudentsBulkBar
+        selectedCount={selectedIds.size}
+        groups={groups}
+        selectedGroupId={selectedGroupId}
+        onGroupChange={setSelectedGroupId}
+        loading={bulkLoading}
+        onActivate={() => bulkStatus(true)}
+        onDeactivate={() => bulkStatus(false)}
+        onAddToGroup={bulkAddToGroup}
+        onClear={clearSelection}
+        isEn={isEn}
+      />
 
       {studentModal !== undefined && (
         <StudentModal

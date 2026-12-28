@@ -30,7 +30,7 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
 
   return (
     <div
-      className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/70 bg-card md:hidden"
+      className="divide-y divide-border/70 overflow-hidden border-t border-border/70 md:hidden"
       dir={isEn ? "ltr" : "rtl"}
     >
       {students.map((s) => {

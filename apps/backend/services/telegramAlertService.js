@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { decryptBotToken } = require('../utils/telegramTokenCrypto');
 
 function splitChatIds(value) {
     if (!value) return [];
@@ -63,7 +64,7 @@ class TelegramAlertService {
                 });
             }
 
-            const dbBotToken = botConfig?.botToken;
+            const dbBotToken = decryptBotToken(botConfig?.botToken);
             const botToken = this.botToken || dbBotToken;
             if (botToken && chatIds.length) {
                 return {
