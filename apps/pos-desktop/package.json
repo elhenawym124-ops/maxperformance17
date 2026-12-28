@@ -1,6 +1,6 @@
 {
   "name": "maxp-cashier",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MaxP Cashier — point of sale for shops",
   "main": "dist/main/main/main.js",
   "author": "MaxP",
@@ -44,7 +44,7 @@
     "directories": { "output": "release" },
     "files": ["dist/**/*", "assets/**/*"],
     "publish": { "provider": "generic", "url": "https://maxp.online/download/cashier/" },
-    "asarUnpack": ["assets/drawer.ps1"],
+    "asarUnpack": ["assets/drawer.ps1", "assets/print-check.ps1"],
     "win": { "target": ["nsis"] },
     "nsis": {
       "oneClick": true,

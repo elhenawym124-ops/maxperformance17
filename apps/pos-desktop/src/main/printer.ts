@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import { execFile } from 'child_process';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
@@ -10,6 +11,24 @@ import { device } from './store';
 
 const MICRONS_PER_CSS_PX = 25_400 / 96;
 const PRINT_TIMEOUT_MS = 20_000;
+
+export type ScriptError = { code?: number | string | null; killed?: boolean } | null;
+
+/** Only exit 3 means the printer was offline/errored; any other failure or timeout assumes it printed. */
+export function printCheckResult(error: ScriptError): 'printed' | 'not_printed' {
+  if (!error) return 'printed';
+  if (!error.killed && error.code === 3) return 'not_printed';
+  return 'printed';
+}
+
+function runScript(name: string, env: Record<string, string>): Promise<unknown> {
+  const script = path.join(app.getAppPath(), 'assets', name).replace('app.asar', 'app.asar.unpacked');
+  return promisify(execFile)(
+    path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+    { env: { ...process.env, ...env }, timeout: PRINT_TIMEOUT_MS, windowsHide: true },
+  );
+}
 
 /** For trying the program without paper: receipts become PDF files here. Ignored once installed. */
 const pdfFolder = () => (app.isPackaged ? undefined : process.env.MAXP_CASHIER_PDF_DIR);
@@ -42,6 +61,8 @@ export async function print(html: string, target: { printerName: string | null; 
     // Windows reports a missing printer as success and prints elsewhere, or nowhere.
     const known = await listPrinters(sheet);
     if (!known.includes(printerName as string)) throw new ApiError('الطابعة غير متصلة', 400, 'NO_PRINTER');
+    const jobName = `MaxP ${crypto.randomUUID().slice(0, 8)}`;
+    await sheet.webContents.executeJavaScript(`document.title = ${JSON.stringify(jobName)}`);
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new ApiError('الطابعة لا ترد', 0)), PRINT_TIMEOUT_MS);
       sheet.webContents.print(
@@ -53,6 +74,14 @@ export async function print(html: string, target: { printerName: string | null; 
         },
       );
     });
+    try {
+      await runScript('print-check.ps1', { MAXP_PRINTER: printerName as string, MAXP_JOB: jobName });
+    } catch (err) {
+      if (printCheckResult(err as ScriptError) === 'not_printed') {
+        throw new ApiError('ما اتطبعش، راجع إن الطابعة شغالة وفيها ورق', 0, 'NOT_PRINTED');
+      }
+      console.warn('[PrintCheck]', (err as Error).message);
+    }
     return null;
   } finally {
     sheet.destroy();
@@ -64,14 +93,14 @@ export async function printTicket(ticket: KitchenTicket): Promise<null> {
   const { printerName, paperWidth, stations } = device.get();
   const parts = splitTicket(ticket, stations.length ? stations : [{ name: '', printerName, paperWidth, categoryIds: [] }]);
   const failed: string[] = [];
-  for (const { station, ticket: part } of parts) {
+  await Promise.all(parts.map(async ({ station, ticket: part }) => {
     try {
       await print(ticketHtml(part, station.paperWidth, station.name), station);
     } catch (err) {
       console.warn('[Kitchen]', station.name, (err as Error).message);
       failed.push(station.name || 'المطبخ');
     }
-  }
+  }));
   if (failed.length) throw new ApiError(`التذكرة ما اتطبعتش: ${failed.join('، ')}`, 0, 'TICKET_NOT_PRINTED');
   return null;
 }
@@ -84,13 +113,8 @@ export async function openDrawer(): Promise<null> {
     return null;
   }
   if (!printerName) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
-  const script = path.join(app.getAppPath(), 'assets', 'drawer.ps1').replace('app.asar', 'app.asar.unpacked');
   try {
-    await promisify(execFile)(
-      path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
-      { env: { ...process.env, MAXP_PRINTER: printerName }, timeout: PRINT_TIMEOUT_MS, windowsHide: true },
-    );
+    await runScript('drawer.ps1', { MAXP_PRINTER: printerName });
     return null;
   } catch (err) {
     console.warn('[Drawer]', (err as Error).message);
