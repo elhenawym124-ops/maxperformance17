@@ -49,6 +49,13 @@ const excludeDuplicateProducts = (
   return secondary.filter((product) => !primaryIds.has(product.id));
 };
 
+// Old app defaults, still saved in store settings. They describe the app, not the offer, so they count as unset.
+const LEGACY_ENGLISH_DEFAULTS = new Set([
+  "Upsell",
+  "Cross Sell",
+  "These storefront suggestions are powered by the conversion app inside the cart drawer.",
+]);
+
 const resolveDirectionalCopy = ({
   value,
   englishFallback,
@@ -65,7 +72,7 @@ const resolveDirectionalCopy = ({
     if (prefersArabicCopy && (trimmedValue === englishFallback || !/[\u0600-\u06FF]/.test(trimmedValue))) {
       return arabicFallback;
     }
-    if (!prefersArabicCopy && (trimmedValue === arabicFallback || /[\u0600-\u06FF]/.test(trimmedValue))) {
+    if (!prefersArabicCopy && (LEGACY_ENGLISH_DEFAULTS.has(trimmedValue) || /[\u0600-\u06FF]/.test(trimmedValue))) {
       return englishFallback;
     }
 
@@ -383,7 +390,7 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
   const shopPath = buildStorefrontPath(location.pathname, "/shop", location.search);
   const upsellBadge = resolveDirectionalCopy({
     value: conversionCopy["cartUpsellBadge"],
-    englishFallback: "Upsell",
+    englishFallback: "Picked for you",
     arabicFallback: "ترشيحات ذكية",
     prefersArabicCopy,
   });
@@ -395,15 +402,14 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
   });
   const upsellDescription = resolveDirectionalCopy({
     value: conversionCopy["cartUpsellDescription"],
-    englishFallback:
-      "These storefront suggestions are powered by the conversion app inside the cart drawer.",
+    englishFallback: "Add a few extra picks before checkout.",
     arabicFallback:
       "اقتراحات سريعة داخل السلة تساعدك على زيادة قيمة الطلب قبل الإتمام.",
     prefersArabicCopy,
   });
   const crossSellTitle = resolveDirectionalCopy({
     value: conversionCopy["crossSellTitle"],
-    englishFallback: "Cross Sell",
+    englishFallback: "You may also like",
     arabicFallback: "منتجات مكملة",
     prefersArabicCopy,
   });
@@ -437,7 +443,7 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
     arabicFallback: "اختر الخيارات",
     prefersArabicCopy,
   });
-  const crossSellCardLabel = prefersArabicCopy ? "يكمل الطلب" : "Cross sell";
+  const crossSellCardLabel = prefersArabicCopy ? "يكمل الطلب" : "Goes well with it";
   const bundleCardLabel = prefersArabicCopy ? "الأكثر طلبًا معه" : "Bundle";
   const cartProductIds = useMemo(
     () => new Set(items.map((item) => item.productId)),
@@ -661,12 +667,12 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
     const hasColorAxis = variantAxes.has("اللون");
     const hasSizeAxis = variantAxes.has("المقاس");
     const variantSelectionHint = hasColorAxis && hasSizeAxis
-      ? "اختاري اللون والمقاس من صفحة المنتج"
+      ? (prefersArabicCopy ? "اختاري اللون والمقاس من صفحة المنتج" : "Choose color and size on the product page")
       : hasColorAxis
-        ? "اختاري اللون من صفحة المنتج"
+        ? (prefersArabicCopy ? "اختاري اللون من صفحة المنتج" : "Choose a color on the product page")
         : hasSizeAxis
-          ? "اختاري المقاس من صفحة المنتج"
-          : "اختيارات متاحة من صفحة المنتج";
+          ? (prefersArabicCopy ? "اختاري المقاس من صفحة المنتج" : "Choose a size on the product page")
+          : (prefersArabicCopy ? "اختيارات متاحة من صفحة المنتج" : "Choose options on the product page");
     const chooseOptionsCtaLabel = hasColorAxis && hasSizeAxis
       ? (prefersArabicCopy ? "اختاري اللون والمقاس" : "Choose color & size")
       : hasColorAxis
@@ -771,7 +777,9 @@ const CartUpsellHost: React.FC<CartUpsellHostProps> = ({
               <p className="mt-1 text-[11px] text-muted-foreground">
                 {hasVariants
                   ? variantSelectionHint
-                  : "إضافة مباشرة إلى السلة"}
+                  : prefersArabicCopy
+                    ? "إضافة مباشرة إلى السلة"
+                    : "Adds straight to your cart"}
               </p>
             ) : null}
           </div>

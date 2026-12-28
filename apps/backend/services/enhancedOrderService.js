@@ -820,11 +820,11 @@ class EnhancedOrderService {
       }
 
       // جلب المحادثة مع العميل والشركة
-      // findConversation() returns the row without its customer, and the Facebook ID lives on the customer.
-      const conv = conversation?.customer ? conversation : await prisma.conversation.findUnique({
+      const conv = await prisma.conversation.findUnique({
         where: { id: effectiveConversationId },
         include: {
-          customer: true
+          customer: true,
+          company: { select: { currency: true } }
         }
       });
 
@@ -834,6 +834,7 @@ class EnhancedOrderService {
       }
 
       // 2) بناء نص الرسالة التلقائية للعميل
+      const { formatAlertMoney } = require('./orderStatusAlertService');
       const items = order.orderItems || order.items || data.products || [];
       const itemsListText = (Array.isArray(items) && items.length > 0)
         ? items.map((it) => {
@@ -843,7 +844,7 @@ class EnhancedOrderService {
             const variantStr = [color, size].filter(Boolean).join(' / ');
             const qty = Number(it.quantity || 1);
             const price = Number(it.price || 0);
-            return `• ${name}${variantStr ? ` (${variantStr})` : ''} × ${qty} (${price * qty} ج.م)`;
+            return `• ${name}${variantStr ? ` (${variantStr})` : ''} × ${qty} (${formatAlertMoney(price * qty, conv.company?.currency)})`;
           }).join('\n')
         : '• طلب مشتريات';
 
@@ -857,8 +858,8 @@ class EnhancedOrderService {
         `📦 تفاصيل المنتجات:`,
         itemsListText,
         ``,
-        shippingCost > 0 ? `🚚 الشحن: ${shippingCost} ج.م` : `🚚 الشحن: مجاني`,
-        `💰 الإجمالي النهائي: ${totalAmount} ج.م`,
+        ...(shippingCost > 0 ? [`🚚 الشحن: ${formatAlertMoney(shippingCost, conv.company?.currency)}`] : []),
+        `${shippingCost > 0 ? '💰 الإجمالي النهائي' : '💰 الإجمالي'}: ${formatAlertMoney(totalAmount, conv.company?.currency)}`,
         ``,
         `سيتم تجهيز وشحن طلبك في أقرب وقت. شكراً لطلبك!`
       ].join('\n');
@@ -907,7 +908,7 @@ class EnhancedOrderService {
         where: { id: conv.id },
         data: {
           lastMessageAt: new Date(),
-          lastMessagePreview: `تم إنشاء طلب #${order.orderNumber} (${totalAmount} ج.م)`,
+          lastMessagePreview: `تم إنشاء طلب #${order.orderNumber} (${formatAlertMoney(totalAmount, conv.company?.currency)})`,
           lastMessageIsFromCustomer: false,
           ...(!conv.customerId && order.customerId ? { customerId: order.customerId } : {}),
           ...(!conv.customerPhone && order.customerPhone ? { customerPhone: order.customerPhone } : {}),

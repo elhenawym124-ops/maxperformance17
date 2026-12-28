@@ -70,6 +70,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
     renderExternalPurchaseCta,
     shouldRenderStandaloneBuyBox,
     inlineQuantityOffers,
+    offersReplaceSelectors,
     mergedInlinePdpQuickOrder,
   } = ctrl;
 
@@ -155,8 +156,10 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
 
         {/* Buy Actions & Variant Section with STOREFRONT_BUYBOX_ID */}
         <div id={STOREFRONT_BUYBOX_ID} className="space-y-4">
+          {offersReplaceSelectors ? inlineQuantityOffers : null}
+
           {/* Variant Selector */}
-          {product.productVariants && product.productVariants.length > 0 && (
+          {!offersReplaceSelectors && product.productVariants && product.productVariants.length > 0 && (
             <div className="space-y-4">
               <VariantSelector
                 variants={product.productVariants}
@@ -170,7 +173,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
           {/* Actions */}
           {externalOnlyProduct ? (
             <div className="pt-2">{renderExternalPurchaseCta('card')}</div>
-          ) : shouldRenderStandaloneBuyBox ? (
+          ) : shouldRenderStandaloneBuyBox && !offersReplaceSelectors ? (
             <div className="space-y-3 pt-2">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <QuantitySelector
@@ -222,7 +225,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
           ) : null}
         </div>
 
-        {ctrl.isAhmedGad && inlineQuantityOffers ? (
+        {ctrl.isAhmedGad && !offersReplaceSelectors && inlineQuantityOffers ? (
           <div className="pt-4 border-t border-border">
             {inlineQuantityOffers}
           </div>
@@ -263,7 +266,7 @@ export const StandardBuybox: React.FC<StandardBuyboxProps> = ({ ctrl }) => {
         ) : null}
       </div>
 
-      {isStickyAddToCartEnabled && (
+      {isStickyAddToCartEnabled && !offersReplaceSelectors && (
         <StickyMobileCTA
           activePrice={activePrice}
           currency={currency}

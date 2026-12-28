@@ -1,5 +1,6 @@
 import React from "react";
 import Button from "../../components/Button";
+import { useBilingualCopy } from "../../i18n/commerceCopy";
 
 export interface OrderSummaryCouponBoxProps {
   showCouponField: boolean;
@@ -42,9 +43,10 @@ export const OrderSummaryCouponBox: React.FC<OrderSummaryCouponBoxProps> = ({
   onChangeCouponCode,
   onApplyCoupon,
 }) => {
+  const tr = useBilingualCopy();
   if (!showCouponField) return null;
 
-  const checkingCouponText = "جارٍ التحقق...";
+  const checkingCouponText = tr("جارٍ التحقق...", "Checking...");
 
   const couponRowClassName = isWomenFashionSummary
     ? "flex flex-col gap-2 sm:flex-row"
@@ -80,7 +82,7 @@ export const OrderSummaryCouponBox: React.FC<OrderSummaryCouponBoxProps> = ({
     return (
       <div className="space-y-2">
         <p className="text-sm font-semibold text-[#111111]">
-          هل لديك كود خصم؟
+          {tr("هل لديك كود خصم؟", "Have a coupon code?")}
         </p>
         <div className={couponRowClassName} dir="ltr">
           <input
@@ -99,7 +101,7 @@ export const OrderSummaryCouponBox: React.FC<OrderSummaryCouponBoxProps> = ({
             disabled={isCouponLoading}
             className="min-h-[44px] w-full rounded-[0.5rem] bg-[#2c241b] px-6 font-bold text-white shadow-none hover:bg-[#1f1a14] disabled:bg-[#e8d8c2] disabled:text-[#7b6030] disabled:opacity-100 sm:min-w-[96px] sm:w-auto"
           >
-            {isCouponLoading ? checkingCouponText : "تطبيق"}
+            {isCouponLoading ? checkingCouponText : tr("تطبيق", "Apply")}
           </Button>
         </div>
       </div>

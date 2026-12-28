@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import { formatStorefrontCurrency } from '../../utils/currency';
 import type { PaymentMethodOption } from './types';
 
@@ -67,6 +68,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
   usePoints,
   setUsePoints,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <>
       {walletDiscountEnabled && walletDiscountPercent > 0 && showWalletDiscountBadge ? (
@@ -74,7 +76,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
           <div className="flex items-center gap-2.5 rounded-xl border border-emerald-300 bg-emerald-100/70 p-3 text-xs font-semibold text-emerald-900 dark:border-emerald-700/60 dark:bg-emerald-950/40 dark:text-emerald-200">
             <span className="text-base shrink-0">🎉</span>
             <span>
-              خصم الدفع الإلكتروني (<span className="tabular-nums">{walletDiscountPercent}%</span>) — يُفعَّل تلقائياً فور إتمام الدفع! توفير{' '}
+              {tr('خصم الدفع الإلكتروني', 'Online payment discount')} (<span className="tabular-nums">{walletDiscountPercent}%</span>) — {tr('يُفعَّل تلقائياً فور إتمام الدفع! توفير', 'applied automatically once you pay. You save')}{' '}
               <span className="tabular-nums">{formatStorefrontCurrency(walletDiscount, currency)}</span>.
             </span>
           </div>
@@ -82,8 +84,8 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
           <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-200">
             <span className="text-base shrink-0">🎁</span>
             <span className="leading-relaxed">
-              <strong>عرض خاص:</strong> اختر الدفع بالبطاقة أو المحفظة الإلكترونية واحصل على{' '}
-              <strong>خصم <span className="tabular-nums">{walletDiscountPercent}%</span></strong> عند إتمام الدفع الإلكتروني!
+              <strong>{tr('عرض خاص:', 'Special offer:')}</strong> {tr('اختر الدفع بالبطاقة أو المحفظة الإلكترونية واحصل على', 'pay by card or mobile wallet and get')}{' '}
+              <strong>{tr('خصم', 'a discount of')} <span className="tabular-nums">{walletDiscountPercent}%</span></strong>{tr(' عند إتمام الدفع الإلكتروني!', '.')}
             </span>
           </div>
         )
@@ -148,8 +150,10 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
                 showWalletDiscountBadge &&
                 (method.id === 'card' || (method.id === 'wallet' && walletEnabled)) ? (
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-                    🎁 خصم <span className="tabular-nums">{walletDiscountPercent}%</span>{' '}
-                    {method.id === 'wallet' ? 'عند الدفع بالمحفظة' : 'عند الدفع بالبطاقة'}
+                    🎁 {tr('خصم', 'Save')} <span className="tabular-nums">{walletDiscountPercent}%</span>{' '}
+                    {method.id === 'wallet'
+                      ? tr('عند الدفع بالمحفظة', 'when you pay by wallet')
+                      : tr('عند الدفع بالبطاقة', 'when you pay by card')}
                   </p>
                 ) : null}
               </div>
@@ -172,14 +176,16 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
           <div className="flex items-start gap-2 text-sm">
             <span className="text-lg">💳</span>
             <div className="text-emerald-900 dark:text-emerald-100">
-              <p className="font-bold">حوّل المبلغ على رقم المحفظة ثم ارفع إيصال التحويل</p>
+              <p className="font-bold">
+                {tr('حوّل المبلغ على رقم المحفظة ثم ارفع إيصال التحويل', 'Transfer the amount to the wallet number, then upload the receipt')}
+              </p>
               <p className="mt-1 text-emerald-800 dark:text-emerald-200">
-                رقم المحفظة:{' '}
+                {tr('رقم المحفظة:', 'Wallet number:')}{' '}
                 <span className="font-black tabular-nums" dir="ltr">
                   {walletPaymentSettings?.walletNumber}
                 </span>
                 {walletPaymentSettings?.recipientName ? (
-                  <> · المستلم: <span className="font-bold">{walletPaymentSettings.recipientName}</span></>
+                  <> · {tr('المستلم:', 'Recipient:')} <span className="font-bold">{walletPaymentSettings.recipientName}</span></>
                 ) : null}
               </p>
               {walletPaymentSettings?.instructions ? (
@@ -189,7 +195,8 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
               ) : null}
               {walletDiscountActive && showWalletDiscountBadge ? (
                 <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-                  🎁 هتاخد خصم <span className="tabular-nums">{walletDiscountPercent}%</span> على طلبك بالدفع بالمحفظة
+                  🎁 {tr('هتاخد خصم', 'You get')} <span className="tabular-nums">{walletDiscountPercent}%</span>{' '}
+                  {tr('على طلبك بالدفع بالمحفظة', 'off this order when you pay by wallet')}
                 </p>
               ) : null}
             </div>
@@ -197,7 +204,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-emerald-900 dark:text-emerald-100">
-              صورة إيصال التحويل <span className="text-red-600">*</span>
+              {tr('صورة إيصال التحويل', 'Transfer receipt')} <span className="text-red-600">*</span>
             </label>
             <input
               ref={walletFileInputRef}
@@ -210,20 +217,20 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
             {walletProofUploading ? (
               <p className="mt-1 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                 <span className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-                جارٍ رفع الإيصال...
+                {tr('جارٍ رفع الإيصال...', 'Uploading receipt...')}
               </p>
             ) : walletProofImageUrl ? (
               <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
-                تم رفع الإيصال بنجاح
+                {tr('تم رفع الإيصال بنجاح', 'Receipt uploaded')}
                 <button
                   type="button"
                   onClick={() => walletFileInputRef.current?.click()}
                   className="text-emerald-800 underline dark:text-emerald-200"
                 >
-                  استبدال
+                  {tr('استبدال', 'Replace')}
                 </button>
               </p>
             ) : null}
@@ -231,13 +238,13 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-emerald-900 dark:text-emerald-100">
-              رقم العملية / مرجع التحويل (اختياري)
+              {tr('رقم العملية / مرجع التحويل (اختياري)', 'Transfer reference number (optional)')}
             </label>
             <input
               type="text"
               value={walletTransferRef}
               onChange={(e) => setWalletTransferRef(e.target.value)}
-              placeholder="مثال: 123456789"
+              placeholder={tr('مثال: 123456789', 'e.g. 123456789')}
               className="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-emerald-700 dark:bg-gray-900 dark:text-white"
             />
           </div>
@@ -275,10 +282,13 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
             </div>
             <div className="flex-1 space-y-1">
               <p className="font-bold text-sm text-foreground">
-                الدفع الآمن بالبطاقة البنكية (Visa / Mastercard / Meeza)
+                {tr('الدفع الآمن بالبطاقة البنكية', 'Secure card payment')} (Visa / Mastercard / Meeza)
               </p>
               <p className="leading-relaxed opacity-90">
-                عند الضغط على تأكيد الطلب، سيتم تحويلك مباشرة لصفحة الدفع الآمنة والمشفرة لإدخال بيانات بطاقتك وإتمام العملية بأمان وسرعة.
+                {tr(
+                  'عند الضغط على تأكيد الطلب، سيتم تحويلك مباشرة لصفحة الدفع الآمنة والمشفرة لإدخال بيانات بطاقتك وإتمام العملية بأمان وسرعة.',
+                  'When you confirm, we take you to the secure payment page to enter your card details.',
+                )}
               </p>
             </div>
           </div>
@@ -298,12 +308,12 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
-              دفع مشفر 256-bit
+              {tr('دفع مشفر 256-bit', '256-bit encrypted payment')}
             </span>
             <span>•</span>
-            <span>معتمد من البنك المركزي المصري</span>
+            <span>{tr('معتمد من البنك المركزي المصري', 'Approved by the Central Bank of Egypt')}</span>
             <span>•</span>
-            <span>حماية كاملة للبيانات</span>
+            <span>{tr('حماية كاملة للبيانات', 'Your data is protected')}</span>
           </div>
         </div>
       ) : null}
@@ -312,9 +322,13 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
         <div className="flex items-start gap-3 rounded-xl border border-emerald-300 dark:border-emerald-700/50 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3">
           <span className="text-xl">🎁</span>
           <div className="text-sm text-emerald-800 dark:text-emerald-200">
-            <p className="font-bold">عندك خصم <span className="tabular-nums">{tierProgress.activeVoucher.percent}%</span> جاهز على طلبك</p>
+            <p className="font-bold">
+              {tr('عندك خصم', 'You have')} <span className="tabular-nums">{tierProgress.activeVoucher.percent}%</span>{' '}
+              {tr('جاهز على طلبك', 'off ready for this order')}
+            </p>
             <p className="text-emerald-700 dark:text-emerald-300">
-              بيتخصم تلقائياً ✓ · صالح حتى {new Date(tierProgress.activeVoucher.expiresAt).toLocaleDateString('ar-EG')}
+              {tr('بيتخصم تلقائياً ✓ · صالح حتى', 'Applied automatically ✓ · Valid until')}{' '}
+              {new Date(tierProgress.activeVoucher.expiresAt).toLocaleDateString(tr('ar-EG', 'en-GB'))}
             </p>
           </div>
         </div>
@@ -327,7 +341,7 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
               onChange={(e) => setUseCashback(e.target.checked)}
               className="h-4 w-4 accent-emerald-600"
             />
-            استخدم كاش باكي في الدفع
+            {tr('استخدم كاش باكي في الدفع', 'Use my cashback on this order')}
           </span>
           <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
             {formatStorefrontCurrency(Number(tierProgress.walletBalance), currency)}
@@ -344,10 +358,10 @@ export const PaymentMethodList: React.FC<PaymentMethodListProps> = ({
               onChange={(e) => setUsePoints(e.target.checked)}
               className="h-4 w-4 accent-amber-500"
             />
-            استخدم نقاطي في خصم الطلب
+            {tr('استخدم نقاطي في خصم الطلب', 'Use my points on this order')}
           </span>
           <span className="font-bold text-amber-700 dark:text-amber-300 tabular-nums">
-            {tierProgress.currentMetric} نقطة
+            {tierProgress.currentMetric} {tr('نقطة', 'points')}
           </span>
         </label>
       ) : null}

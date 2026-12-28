@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCheckoutStore } from '../../store/useCheckoutStore';
 import { useCheckout } from '../../hooks/useCheckout';
@@ -31,6 +32,7 @@ import {
 
 export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const { section, settings: sectionSettings } = props;
+  const tr = useBilingualCopy();
   const { paymentMethod, setPaymentMethod, formData, appliedCoupon } = useCheckoutStore();
   const { placeOrder, isSubmitting, orderSuccess } = useCheckout();
   const { items: cartItems, getSubtotal } = useCartStore();
@@ -108,7 +110,7 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const handleWalletProofFile = async (file?: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setValidationErrors(['صيغة الملف يجب أن تكون صورة (JPG/PNG).']);
+      setValidationErrors([tr('صيغة الملف يجب أن تكون صورة (JPG/PNG).', 'The receipt must be an image (JPG or PNG).')]);
       return;
     }
     setWalletProofUploading(true);
@@ -116,14 +118,14 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
       const res = await storefrontApi.uploadWalletProof(file);
       const url = res?.data?.imageUrl || res?.imageUrl;
       if (!url) {
-        setValidationErrors(['فشل رفع صورة الإيصال. حاول مرة أخرى.']);
+        setValidationErrors([tr('فشل رفع صورة الإيصال. حاول مرة أخرى.', 'The receipt did not upload. Please try again.')]);
         return;
       }
       setWalletProofImageUrl(String(url));
-      setValidationErrors((prev) => prev.filter((e) => !e.includes('صورة')));
+      setValidationErrors((prev) => prev.filter((e) => !/صورة|receipt/i.test(e)));
     } catch (err) {
       console.error('[WALLET-PROOF] Upload failed:', err);
-      setValidationErrors(['فشل رفع صورة الإيصال. حاول مرة أخرى.']);
+      setValidationErrors([tr('فشل رفع صورة الإيصال. حاول مرة أخرى.', 'The receipt did not upload. Please try again.')]);
     } finally {
       setWalletProofUploading(false);
     }
@@ -360,9 +362,10 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
     shippingCalculatedText,
     noShippingChargeText,
     shippingErrorText,
-    storefrontLoadingText: hasNaturePaymentTone
-      ? 'سيتم حساب الشحن بمجرد اكتمال تحميل بيانات المتجر.'
-      : 'Shipping will be calculated once storefront details finish loading.',
+    storefrontLoadingText: tr(
+      'سيتم حساب الشحن بمجرد اكتمال تحميل بيانات المتجر.',
+      'Shipping will be calculated once storefront details finish loading.',
+    ),
   });
   const shipping = hideShippingRow ? 0 : shippingCost;
   const shippingMessage = hideShippingRow ? shippingPromptText : quotedShippingMessage;
@@ -419,7 +422,7 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
     }
 
     if (loyaltyFreeShipping && Number(shipping) > 0) {
-      return 'مجاني (مستوى الولاء)';
+      return tr('مجاني (مستوى الولاء)', 'Free (loyalty level)');
     }
 
     if (!trimmedGovernorate) {
@@ -760,30 +763,40 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
     let firstInvalidFieldId: string | undefined;
 
     if (!formData.customerName?.trim()) {
-      errors.push('يرجى إدخال الاسم الكامل.');
+      errors.push(tr('يرجى إدخال الاسم الكامل.', 'Enter your full name.'));
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-customer-name';
     }
     if (!formData.phone?.trim()) {
-      errors.push('يرجى إدخال رقم الهاتف.');
+      errors.push(tr('يرجى إدخال رقم الهاتف.', 'Enter your phone number.'));
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-phone';
     } else if (!isPhoneValid) {
-      errors.push('رقم الهاتف غير صحيح. يرجى إدخال رقم هاتف صحيح (مثال: 01xxxxxxxxx أو +201xxxxxxxxx).');
+      errors.push(
+        tr(
+          'رقم الهاتف غير صحيح. يرجى إدخال رقم هاتف صحيح (مثال: 01xxxxxxxxx أو +201xxxxxxxxx).',
+          'This phone number is not valid (example: 01xxxxxxxxx or +201xxxxxxxxx).',
+        ),
+      );
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-phone';
     }
     if (!formData.address?.trim()) {
       errors.push(
         isAcademyStage
           ? 'يرجى إدخال اسم الطالب وعمره والفرع المفضل.'
-          : 'يرجى إدخال عنوان الشحن.',
+          : tr('يرجى إدخال عنوان الشحن.', 'Enter your shipping address.'),
       );
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-address';
     }
     if (!hideShippingRow && !isAcademyStage && !trimmedGovernorate) {
-      errors.push('يرجى اختيار المحافظة.');
+      errors.push(tr('يرجى اختيار المحافظة.', 'Choose your governorate.'));
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-governorate';
     }
     if (!isEmailValid) {
-      errors.push('صيغة البريد الإلكتروني غير صحيحة. اتركه فارغًا أو أدخل عنوان صحيح.');
+      errors.push(
+        tr(
+          'صيغة البريد الإلكتروني غير صحيحة. اتركه فارغًا أو أدخل عنوان صحيح.',
+          'This email address is not valid. Correct it or leave it empty.',
+        ),
+      );
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-email';
     }
     const locationSettings = resolveLocationCaptureSettingsFromStorefront(storefrontSettings);
@@ -792,7 +805,9 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
       locationSettings.displayStyle !== 'post_order' &&
       !formData.customerLocation
     ) {
-      errors.push('يرجى تحديد موقعك على الخريطة قبل تأكيد الطلب.');
+      errors.push(
+        tr('يرجى تحديد موقعك على الخريطة قبل تأكيد الطلب.', 'Pin your location on the map before you confirm.'),
+      );
       if (!firstInvalidFieldId) firstInvalidFieldId = 'checkout-customer-location';
     }
     return { errors, firstInvalidFieldId };
@@ -807,15 +822,18 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
     isPhoneValid,
     isEmailValid,
     storefrontSettings,
+    tr,
   ]);
 
   const handlePlaceOrder = async () => {
     const { errors, firstInvalidFieldId } = validateForm();
     if (paymentMethod === 'wallet') {
       if (walletProofUploading) {
-        errors.push('جارٍ رفع صورة الإيصال، انتظر قليلًا.');
+        errors.push(tr('جارٍ رفع صورة الإيصال، انتظر قليلًا.', 'Your receipt is still uploading. Please wait.'));
       } else if (!walletProofImageUrl) {
-        errors.push('يرجى رفع صورة إيصال التحويل لإتمام الدفع بالمحفظة.');
+        errors.push(
+          tr('يرجى رفع صورة إيصال التحويل لإتمام الدفع بالمحفظة.', 'Upload your transfer receipt to pay by wallet.'),
+        );
       }
     }
     if (errors.length > 0) {
@@ -924,14 +942,20 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
       label:
         (sectionSettings?.walletLabel as string) ||
         (walletPaymentSettings?.recipientName
-          ? `تحويل على ${walletPaymentSettings.recipientName}`
-          : 'الدفع بالمحفظة (تحويل + رفع إيصال)'),
+          ? tr(`تحويل على ${walletPaymentSettings.recipientName}`, `Transfer to ${walletPaymentSettings.recipientName}`)
+          : tr('الدفع بالمحفظة (تحويل + رفع إيصال)', 'Mobile wallet (transfer and upload receipt)')),
       icon: '📱',
       desc:
         (sectionSettings?.walletDesc as string) ||
         (walletPaymentSettings?.walletNumber
-          ? `حوّل المبلغ على ${walletPaymentSettings.walletNumber} ثم ارفع صورة الإيصال`
-          : 'حوّل المبلغ على رقم المحفظة ثم ارفع صورة الإيصال لإثبات الدفع'),
+          ? tr(
+              `حوّل المبلغ على ${walletPaymentSettings.walletNumber} ثم ارفع صورة الإيصال`,
+              `Transfer the amount to ${walletPaymentSettings.walletNumber}, then upload the receipt`,
+            )
+          : tr(
+              'حوّل المبلغ على رقم المحفظة ثم ارفع صورة الإيصال لإثبات الدفع',
+              'Transfer the amount to the wallet number, then upload the receipt',
+            )),
     },
   ];
 

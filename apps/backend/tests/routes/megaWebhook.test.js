@@ -57,6 +57,9 @@ const makePrisma = ({ carrier, order, companySettings = {} } = {}) => ({
     update: jest.fn(async () => ({})),
     create: jest.fn(async () => ({})),
   },
+  shipmentEvent: {
+    create: jest.fn(async ({ data }) => ({ id: 'event-1', ...data })),
+  },
 });
 
 describe('megaWebhook', () => {
@@ -668,5 +671,303 @@ describe('megaWebhook', () => {
     expect(valid.status).toBe(200);
     expect(valid.body.success).toBe(true);
     expect(valid.body.result.mapsToSystem).toBe('DELIVERED');
+  });
+
+  describe('exchange orders (old piece return)', () => {
+    const exchangeOrder = (overrides = {}) =>
+      makeOrder({
+        requestType: 'exchange',
+        metadata: JSON.stringify({ originalOrderId: 'orig-1', originalOrderNumber: 'ORD-ORIG' }),
+        ...overrides,
+      });
+
+    test('status 22 on an exchange order keeps order/payment statuses and the shipment status', async () => {
+      const fs = require('fs');
+      const os = require('os');
+      const path = require('path');
+      const proofDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mega-wh-ex-'));
+      const png =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+      try {
+        const prisma = makePrisma({
+          order: exchangeOrder({
+            status: 'SHIPPED',
+            paymentStatus: 'PENDING',
+            shipments: [
+              {
+                id: 'shipment-ex',
+                carrierType: 'MEGA',
+                status: 'OUT_FOR_DELIVERY',
+                metadata: '{}',
+                trackingNumber: 'WY1',
+                courierId: null,
+              },
+            ],
+          }),
+        });
+
+        const result = await processMegaWebhook(
+          { waybill: 'WY1', status_id: '22', status_ar: 'مرتجع استبدال', images: [png] },
+          { prisma, companyId: 'comp-1', proofDir },
+        );
+
+        expect(result.success).toBe(true);
+        expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+        expect(prisma.orderStatusHistory.create).not.toHaveBeenCalled();
+
+        const shipmentUpdate = prisma.shipment.update.mock.calls[0][0].data;
+        expect(shipmentUpdate.status).toBe('OUT_FOR_DELIVERY');
+        expect(shipmentUpdate.collectedAt).toBeUndefined();
+        const shipmentMeta = JSON.parse(shipmentUpdate.metadata);
+        expect(shipmentMeta).toMatchObject({ megaStatusId: '22', megaMapsToSystem: null, megaImagesCount: 1 });
+        expect(shipmentMeta.megaImages).toHaveLength(1);
+
+        const eventData = prisma.shipmentEvent.create.mock.calls[0][0].data;
+        expect(eventData).toMatchObject({
+          shipmentId: 'shipment-ex',
+          toStatus: 'OUT_FOR_DELIVERY',
+          notes: 'استلام القطعة القديمة (استبدال)',
+        });
+
+        const orderUpdate = prisma.order.update.mock.calls.at(-1)[0].data;
+        expect(orderUpdate.status).toBeUndefined();
+        expect(orderUpdate.paymentStatus).toBeUndefined();
+        expect(orderUpdate.deliveredAt).toBeUndefined();
+        const orderMeta = JSON.parse(orderUpdate.metadata);
+        expect(orderMeta).toMatchObject({ megaStatusId: '22', megaImagesCount: 1 });
+        expect(orderMeta.megaImages).toHaveLength(1);
+      } finally {
+        fs.rmSync(proofDir, { recursive: true, force: true });
+      }
+    });
+
+    test('status 22 is also recognized by its Arabic/English text when no status id is sent', async () => {
+      const prisma = makePrisma({
+        order: exchangeOrder({
+          status: 'SHIPPED',
+          shipments: [
+            { id: 'shipment-ex', carrierType: 'MEGA', status: 'SHIPPED', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      const result = await processMegaWebhook(
+        { waybill: 'WY1', status_ar: 'مرتجع استبدال' },
+        { prisma, companyId: 'comp-1' },
+      );
+
+      expect(result.success).toBe(true);
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+      expect(prisma.shipment.update.mock.calls[0][0].data.status).toBe('SHIPPED');
+      expect(prisma.shipmentEvent.create.mock.calls[0][0].data).toMatchObject({
+        toStatus: 'SHIPPED',
+        notes: 'استلام القطعة القديمة (استبدال)',
+      });
+    });
+
+    test.each(['24', '14', '8', '25'])('return/refusal status %s before delivery still becomes RETURNED on an exchange', async (statusId) => {
+      const prisma = makePrisma({
+        order: exchangeOrder({
+          status: 'OUT_FOR_DELIVERY',
+          paymentStatus: 'PENDING',
+          shipments: [
+            { id: 'shipment-ex', carrierType: 'MEGA', status: 'OUT_FOR_DELIVERY', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook(
+        { waybill: 'WY1', status_id: statusId },
+        { prisma, companyId: 'comp-1' },
+      );
+
+      expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+        'ORD-1',
+        'comp-1',
+        'RETURNED',
+        expect.any(String),
+        'SYSTEM',
+        'Mega',
+        null,
+        true,
+        expect.any(Object),
+      );
+      expect(prisma.shipment.update.mock.calls[0][0].data.status).toBe('RETURNED');
+      const eventData = prisma.shipmentEvent.create.mock.calls[0][0].data;
+      expect(eventData.toStatus).toBe('RETURNED');
+      expect(eventData.notes).not.toBe('استلام القطعة القديمة (استبدال)');
+    });
+
+    test('RETURNED after the order was DELIVERED keeps the delivered status and ignores payment changes', async () => {
+      const prisma = makePrisma({
+        companySettings: {
+          carrierStatusMappings: {
+            MEGA: {
+              mapping: { RETURNED: { orderStatus: 'RETURNED', paymentStatus: 'REFUNDED' } },
+            },
+          },
+        },
+        order: exchangeOrder({
+          status: 'DELIVERED',
+          paymentStatus: 'COMPLETED',
+          deliveredAt: new Date('2026-12-24T08:00:00.000Z'),
+          shipments: [
+            { id: 'shipment-ex', carrierType: 'MEGA', status: 'DELIVERED', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook({ waybill: 'WY1', status_id: '24' }, { prisma, companyId: 'comp-1' });
+
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+      const shipmentUpdate = prisma.shipment.update.mock.calls[0][0].data;
+      expect(shipmentUpdate.status).toBe('DELIVERED');
+      expect(prisma.shipmentEvent.create.mock.calls[0][0].data).toMatchObject({
+        toStatus: 'DELIVERED',
+        notes: 'استلام القطعة القديمة (استبدال)',
+      });
+      const orderUpdate = prisma.order.update.mock.calls.at(-1)[0].data;
+      expect(orderUpdate.paymentStatus).toBeUndefined();
+      expect(orderUpdate.status).toBeUndefined();
+    });
+
+    test('PARTIALLY_RETURNED when the shipment is already DELIVERED is treated as old piece pickup', async () => {
+      const prisma = makePrisma({
+        order: exchangeOrder({
+          status: 'SHIPPED',
+          paymentStatus: 'PENDING',
+          shipments: [
+            { id: 'shipment-ex', carrierType: 'MEGA', status: 'DELIVERED', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook(
+        { waybill: 'WY1', status_id: '21', status_ar: 'مرتجع جزئي' },
+        { prisma, companyId: 'comp-1' },
+      );
+
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+      expect(prisma.shipment.update.mock.calls[0][0].data.status).toBe('DELIVERED');
+      expect(prisma.shipmentEvent.create.mock.calls[0][0].data).toMatchObject({
+        toStatus: 'DELIVERED',
+        notes: 'استلام القطعة القديمة (استبدال)',
+      });
+      expect(prisma.order.update.mock.calls.at(-1)[0].data.paymentStatus).toBeUndefined();
+    });
+
+    test('creates a new shipment row with CREATED and still records the old-piece event', async () => {
+      const prisma = makePrisma({
+        order: exchangeOrder({
+          status: 'SHIPPED',
+          trackingNumber: 'WY-NEW',
+          shipments: [],
+        }),
+      });
+
+      await processMegaWebhook(
+        { waybill: 'WY-NEW', status_id: '22' },
+        { prisma, companyId: 'comp-1' },
+      );
+
+      expect(prisma.shipment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'CREATED', trackingNumber: 'WY-NEW' }),
+        }),
+      );
+      const eventData = prisma.shipmentEvent.create.mock.calls[0][0].data;
+      expect(eventData).toMatchObject({
+        shipmentId: 'shipment-new',
+        toStatus: 'CREATED',
+        notes: 'استلام القطعة القديمة (استبدال)',
+      });
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+    });
+
+    test('an explicit raw override for that status key still applies through the existing path', async () => {
+      const prisma = makePrisma({
+        companySettings: {
+          carrierStatusMappings: {
+            MEGA: {
+              mapping: { RETURNED: { orderStatus: null, paymentStatus: null } },
+              rawMapping: {
+                22: { orderStatus: 'CANCELLED', paymentStatus: 'REFUNDED' },
+              },
+            },
+          },
+        },
+        order: exchangeOrder({
+          status: 'SHIPPED',
+          paymentStatus: 'PENDING',
+          shipments: [
+            { id: 'shipment-ex', carrierType: 'MEGA', status: 'OUT_FOR_DELIVERY', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook(
+        { waybill: 'WY1', status_id: '22', status_ar: 'مرتجع استبدال' },
+        { prisma, companyId: 'comp-1' },
+      );
+
+      expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+        'ORD-1',
+        'comp-1',
+        'CANCELLED',
+        expect.any(String),
+        'SYSTEM',
+        'Mega',
+        null,
+        true,
+        expect.any(Object),
+      );
+      expect(prisma.order.update.mock.calls.at(-1)[0].data.paymentStatus).toBe('REFUNDED');
+      expect(prisma.shipment.update.mock.calls[0][0].data.status).toBe('OUT_FOR_DELIVERY');
+      expect(prisma.shipmentEvent.create.mock.calls[0][0].data).toMatchObject({
+        toStatus: 'OUT_FOR_DELIVERY',
+        notes: 'استلام القطعة القديمة (استبدال)',
+      });
+    });
+
+    test('non-exchange orders keep their existing behavior for status 22 and delivered returns', async () => {
+      const plain22 = makePrisma({
+        order: makeOrder({
+          status: 'SHIPPED',
+          shipments: [
+            { id: 'shipment-1', carrierType: 'MEGA', status: 'SHIPPED', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook(
+        { waybill: 'WY1', status_id: '22', status_ar: 'مرتجع استبدال' },
+        { prisma: plain22, companyId: 'comp-1' },
+      );
+
+      expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+        'ORD-1', 'comp-1', 'RETURNED', expect.any(String), 'SYSTEM', 'Mega', null, true, expect.any(Object),
+      );
+      expect(plain22.shipment.update.mock.calls[0][0].data.status).toBe('RETURNED');
+      expect(plain22.shipmentEvent.create.mock.calls[0][0].data.toStatus).toBe('RETURNED');
+      expect(plain22.shipmentEvent.create.mock.calls[0][0].data.notes).not.toBe('استلام القطعة القديمة (استبدال)');
+
+      jest.clearAllMocks();
+      orderService.updateOrderStatus.mockResolvedValue({});
+      const deliveredReturn = makePrisma({
+        order: makeOrder({
+          status: 'DELIVERED',
+          shipments: [
+            { id: 'shipment-1', carrierType: 'MEGA', status: 'DELIVERED', metadata: '{}', trackingNumber: 'WY1', courierId: null },
+          ],
+        }),
+      });
+
+      await processMegaWebhook({ waybill: 'WY1', status_id: '24' }, { prisma: deliveredReturn, companyId: 'comp-1' });
+
+      expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+      expect(deliveredReturn.shipment.update.mock.calls[0][0].data.status).toBe('RETURNED');
+      expect(deliveredReturn.shipmentEvent.create.mock.calls[0][0].data.toStatus).toBe('RETURNED');
+      expect(deliveredReturn.shipmentEvent.create.mock.calls[0][0].data.notes).not.toBe('استلام القطعة القديمة (استبدال)');
+    });
   });
 });

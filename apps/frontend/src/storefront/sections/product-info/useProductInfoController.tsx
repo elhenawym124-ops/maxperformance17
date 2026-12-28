@@ -23,6 +23,7 @@ import {
   isStorefrontMarketplaceAppEnabled,
 } from '../../utils/marketplaceApps';
 import { usePdpSelectionStore } from '../../store/usePdpSelectionStore';
+import { useQuantityOfferSelectionStore } from '../../store/useQuantityOfferSelectionStore';
 import { getActiveQuantityOffers } from '../../../utils/quantityOffers';
 import { isProductPageCheckoutEnabledForProduct } from '../../../utils/productPageCheckout';
 import PdpQuickOrderPanel from '../PdpQuickOrderPanel';
@@ -579,6 +580,21 @@ export const useProductInfoController = ({
 
   const sellsWithoutStock = canOrderWithoutStock(product, selectedVariant);
   const isStrictlyOutOfStock = activeStock <= 0 && !sellsWithoutStock;
+
+  // The offers panel asks for the colour and size of every piece, so a second selector beside it
+  // can disagree with it. When a store lets the offers replace it, the page follows the first piece.
+  const offersReplaceSelectors =
+    Boolean(inlineQuantityOffers) && embeddedQuantityOffersSettings?.['replaceSelectors'] === true;
+  const firstOfferPiece = useQuantityOfferSelectionStore((state) =>
+    offersReplaceSelectors && state.selection?.productId === product?.id
+      ? state.selection?.selections[0]
+      : undefined,
+  );
+  useEffect(() => {
+    if (firstOfferPiece && Object.keys(firstOfferPiece).length > 0) {
+      setSelectedAttributes(firstOfferPiece);
+    }
+  }, [firstOfferPiece]);
   const stockStatusLabel = isStrictlyOutOfStock
     ? prefersArabicCopy
       ? 'نفدت الكمية'
@@ -1276,6 +1292,7 @@ export const useProductInfoController = ({
     mergedInlinePdpQuickOrder: inlinePdpQuickOrder,
     inlineQuantityOffers,
     isPrimaryQuantityOffersDecision,
+    offersReplaceSelectors,
     externalProductConfig,
     externalOnlyProduct,
     showExternalAffiliateCta,

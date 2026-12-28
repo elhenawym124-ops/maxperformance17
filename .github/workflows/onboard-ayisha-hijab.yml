@@ -3,6 +3,7 @@ name: Onboard Ayisha Hijab Store
 # Creates (or fills) the client's tenant from apps/backend/scripts/data/ayisha_hijab_store.json.
 # Runs on the server, which already holds the production .env. Safe to re-run.
 # The english-* modes add the English text next to the Arabic (scripts/data/ayisha_hijab_en.json).
+# The look-* modes bring the design closer to her current site (scripts/ayisha_storefront_look.js).
 # This repo is public, so the owner email comes from a secret, never from an input.
 
 permissions:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'check (read-only) | apply | remove-shop-filters | english-check (read-only) | english-apply'
+        description: 'check (read-only) | apply | remove-shop-filters | english-check (read-only) | english-apply | look-check (read-only) | look-apply'
         required: true
         default: 'check'
         type: choice
@@ -22,6 +23,8 @@ on:
           - remove-shop-filters
           - english-check
           - english-apply
+          - look-check
+          - look-apply
       company_id:
         description: 'Fill this existing company instead of creating one'
         required: false
@@ -46,9 +49,9 @@ jobs:
           chmod 600 "$HOME/.ssh/maxp_deploy_key"
           SSH_OPTS=(-i "$HOME/.ssh/maxp_deploy_key" -o StrictHostKeyChecking=accept-new)
           ssh "${SSH_OPTS[@]}" -p "$SERVER_SSH_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p /var/www/backend2/scripts/data"
-          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/onboard_ayisha_hijab_store.js apps/backend/scripts/ayisha_english_content.js \
+          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/onboard_ayisha_hijab_store.js apps/backend/scripts/ayisha_english_content.js apps/backend/scripts/ayisha_storefront_look.js \
             "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/"
-          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/data/ayisha_hijab_store.json apps/backend/scripts/data/ayisha_hijab_en.json \
+          scp "${SSH_OPTS[@]}" -P "$SERVER_SSH_PORT" apps/backend/scripts/data/ayisha_hijab_store.json apps/backend/scripts/data/ayisha_hijab_en.json apps/backend/scripts/data/ayisha_look.css \
             "$SERVER_USER@$SERVER_HOST:/var/www/backend2/scripts/data/"
 
       - name: Run on server
@@ -77,6 +80,10 @@ jobs:
               node scripts/ayisha_english_content.js --apply
             elif [ "$MODE" = "english-check" ]; then
               node scripts/ayisha_english_content.js
+            elif [ "$MODE" = "look-apply" ]; then
+              node scripts/ayisha_storefront_look.js --apply
+            elif [ "$MODE" = "look-check" ]; then
+              node scripts/ayisha_storefront_look.js
             else
               node scripts/onboard_ayisha_hijab_store.js --check
             fi

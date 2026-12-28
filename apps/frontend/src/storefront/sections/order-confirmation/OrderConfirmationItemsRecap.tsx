@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import { formatStorefrontCurrency } from '../../utils/currency';
 import { getVariantAttributeLabel, getVariantOptionLabel } from '../../utils/variants';
 import type { OrderQuantityOfferItem } from '../../utils/orderQuantityOffers';
@@ -52,19 +53,23 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
   getDisplayItemName,
   getDisplayItemAttributes,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <div className={recapPanelClassName}>
       <div className="space-y-2">
         <p className={`text-xs font-black uppercase tracking-[0.22em] ${accentOverlineClassName}`}>
-          {isSoftAftercare ? 'القطع المختارة' : 'ملخص الطلب'}
+          {tr(isSoftAftercare ? 'القطع المختارة' : 'ملخص الطلب', 'Order summary')}
         </p>
         <h2 className="font-heading text-2xl font-black tracking-tight text-foreground">
-          {isSoftAftercare ? 'تفاصيل الطلب والاختيارات' : 'ملخص المنتجات والعروض'}
+          {tr(isSoftAftercare ? 'تفاصيل الطلب والاختيارات' : 'ملخص المنتجات والعروض', 'Your items and offers')}
         </h2>
         <p className="text-sm leading-7 text-muted-foreground">
-          {isSoftAftercare
-            ? 'نراجع هنا القطع التي ثبتت في الطلب حتى تبقى الصورة كاملة وواضحة قبل التوصيل.'
-            : 'كل عرض كميات يظهر هنا كباقة واحدة، مع القطع التي تم اختيارها داخل العرض.'}
+          {tr(
+            isSoftAftercare
+              ? 'نراجع هنا القطع التي ثبتت في الطلب حتى تبقى الصورة كاملة وواضحة قبل التوصيل.'
+              : 'كل عرض كميات يظهر هنا كباقة واحدة، مع القطع التي تم اختيارها داخل العرض.',
+            'These are the items in your order.',
+          )}
         </p>
       </div>
 
@@ -74,18 +79,18 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={offerPrimaryChipClassName}>عرض كميات</span>
+                  <span className={offerPrimaryChipClassName}>{tr('عرض كميات', 'Quantity offer')}</span>
                   <span className={offerSecondaryChipClassName}>
-                    <span className="tabular-nums">{group.selectedPieces}</span> قطعة
+                    <span className="tabular-nums">{group.selectedPieces}</span> {tr('قطعة', 'pieces')}
                   </span>
                   {group.freeShipping ? (
-                    <span className={offerFreeShippingChipClassName}>شحن مجاني</span>
+                    <span className={offerFreeShippingChipClassName}>{tr('شحن مجاني', 'Free shipping')}</span>
                   ) : null}
                 </div>
                 <h3 className="text-base font-black text-foreground">{group.offerLabel}</h3>
               </div>
               <div className="text-end">
-                <p className="text-xs text-muted-foreground">إجمالي العرض</p>
+                <p className="text-xs text-muted-foreground">{tr('إجمالي العرض', 'Offer total')}</p>
                 <p className="text-lg font-black text-foreground tabular-nums">
                   {formatStorefrontCurrency(group.total, currency)}
                 </p>
@@ -101,7 +106,7 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-foreground">
-                        القطعة <span className="tabular-nums">{item.quantityOffer?.slotIndex || index + 1}</span>
+                        {tr('القطعة', 'Piece')} <span className="tabular-nums">{item.quantityOffer?.slotIndex || index + 1}</span>
                       </p>
                       <p className="text-xs text-muted-foreground">{getDisplayItemName(item)}</p>
                     </div>
@@ -134,10 +139,10 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
           <div className={singleSummaryCardClassName}>
             <div className="space-y-1">
               <p className={`text-xs font-black uppercase tracking-[0.22em] ${accentOverlineClassName}`}>
-                {isSoftAftercare ? 'كل قطعة على حدة' : 'المنتجات الفردية'}
+                {tr(isSoftAftercare ? 'كل قطعة على حدة' : 'المنتجات الفردية', 'Single items')}
               </p>
               <h3 className="text-base font-black text-foreground">
-                {isSoftAftercare ? 'القطع التي ثبتت في الطلب' : 'القطع التي تم طلبها منفصلة'}
+                {tr(isSoftAftercare ? 'القطع التي ثبتت في الطلب' : 'القطع التي تم طلبها منفصلة', 'Ordered separately')}
               </h3>
             </div>
 
@@ -148,7 +153,7 @@ export const OrderConfirmationItemsRecap: React.FC<OrderConfirmationItemsRecapPr
                     <div>
                       <p className="text-sm font-bold text-foreground">{getDisplayItemName(item)}</p>
                       <p className="text-xs text-muted-foreground">
-                        الكمية: <span className="tabular-nums">{item.quantity}</span>
+                        {tr('الكمية', 'Quantity')}: <span className="tabular-nums">{item.quantity}</span>
                       </p>
                     </div>
                     <p className="text-sm font-semibold text-foreground tabular-nums">

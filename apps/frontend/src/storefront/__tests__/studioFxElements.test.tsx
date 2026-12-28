@@ -83,6 +83,8 @@ describe('Studio FX Elements (Ticket FX-1)', () => {
     expect(rootRtl?.getAttribute('data-rtl')).toBe('true');
 
     const trackRtl = rtlContainer.querySelector('[data-testid="marquee-track"]') as HTMLElement;
+    // The track overflows to the left in RTL, so it shifts right to keep the strip filled.
+    expect(rtlContainer.querySelector('style')?.textContent).toContain('from { transform: translateX(50%); }');
     expect(trackRtl).toBeTruthy();
     // In RTL, left scroll inverts to reverse
     expect(trackRtl.style.animationDirection).toBe('reverse');

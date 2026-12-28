@@ -14,6 +14,7 @@ import { storefrontApi } from "../../../utils/storefrontApi";
 import { trackStorefrontAppUsage } from "../../utils/appUsageTracking";
 import { useCheckoutShippingQuote } from "../../hooks/useCheckoutShippingQuote";
 import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
+import { useBilingualCopy } from "../../i18n/commerceCopy";
 import {
   getStorefrontMarketplaceAppSettings,
   isStorefrontMarketplaceAppEnabled,
@@ -44,6 +45,7 @@ export function useOrderSummaryController({
   section,
   settings: sectionSettings,
 }: OrderSummaryProps) {
+  const tr = useBilingualCopy();
   const couponFieldId = React.useId();
   const [couponCode, setCouponCode] = useState("");
   const [isCouponLoading, setIsCouponLoading] = useState(false);
@@ -316,13 +318,13 @@ export function useOrderSummaryController({
   const secureCheckoutText =
     sectionSettings?.secureCheckoutText ||
     (isBiteRush ? "إرسال آمن للطلب" : trustedItems[0]) ||
-    "بياناتك محمية";
+    tr("بياناتك محمية", "Your details are protected");
   const returnsText =
     sectionSettings?.returnsText ||
     (isBiteRush
       ? "دعم سريع لو احتجت تعديل"
       : trustedItems[trustedItems.length - 1]) ||
-    "دعم سريع بعد الطلب";
+    tr("دعم سريع بعد الطلب", "Fast support after you order");
   const freeShippingTitle =
     sectionSettings?.freeShippingTitle ||
     resolveDirectionalFreeShippingCopy({
@@ -345,8 +347,10 @@ export function useOrderSummaryController({
       ltrFallback: "You unlocked free shipping",
       knownEnglishDefaults: DEFAULT_FREE_SHIPPING_REACHED_VARIANTS,
     });
-  const quantityOfferFreeShippingText =
-    "تم تفعيل الشحن المجاني بواسطة عرض الكميات";
+  const quantityOfferFreeShippingText = tr(
+    "تم تفعيل الشحن المجاني بواسطة عرض الكميات",
+    "Your quantity offer includes free shipping",
+  );
   const headerBadge =
     sectionSettings?.headerBadge !== undefined
       ? String(sectionSettings.headerBadge)
@@ -453,13 +457,22 @@ export function useOrderSummaryController({
     freeShippingActive: checkoutFreeShippingActive,
   } = useCheckoutShippingQuote({
     shippingPromptText: shippingHelpText,
-    shippingCalculatedText: "تم حساب الشحن إلى {{governorate}} بنجاح.",
-    noShippingChargeText: "لا توجد تكلفة شحن مضافة لهذه المحافظة حاليًا.",
-    shippingErrorText: "تعذر حساب الشحن الآن وسيتم تأكيده مع الطلب.",
-    storefrontLoadingText:
-      hasNatureSummaryTone || isKhemetLuxe
-        ? "سيتم حساب الشحن بمجرد اكتمال تحميل بيانات المتجر."
-        : "Shipping will be calculated once storefront details finish loading.",
+    shippingCalculatedText: tr(
+      "تم حساب الشحن إلى {{governorate}} بنجاح.",
+      "Shipping to {{governorate}} is included in the total.",
+    ),
+    noShippingChargeText: tr(
+      "لا توجد تكلفة شحن مضافة لهذه المحافظة حاليًا.",
+      "No shipping charge for this governorate right now.",
+    ),
+    shippingErrorText: tr(
+      "تعذر حساب الشحن الآن وسيتم تأكيده مع الطلب.",
+      "We could not calculate shipping now. We will confirm it with your order.",
+    ),
+    storefrontLoadingText: tr(
+      "سيتم حساب الشحن بمجرد اكتمال تحميل بيانات المتجر.",
+      "Shipping will be calculated once storefront details finish loading.",
+    ),
   });
 
   const effectiveShipping =
@@ -552,7 +565,7 @@ export function useOrderSummaryController({
 
   const resolvedShippingValueText = (() => {
     if (quantityOfferFreeShippingActive) {
-      return "مجاني عبر عرض الكميات";
+      return tr("مجاني عبر عرض الكميات", "Free with your quantity offer");
     }
 
     if (!trimmedGovernorate) {
@@ -560,13 +573,13 @@ export function useOrderSummaryController({
     }
 
     if (isShippingLoading) {
-      return "جارٍ الحساب...";
+      return tr("جارٍ الحساب...", "Calculating...");
     }
 
     if (checkoutFreeShippingActive) {
       return freeShippingDiscount > 0
         ? `-${formatStorefrontCurrency(freeShippingDiscount, currency)}`
-        : "مجاني";
+        : tr("مجاني", "Free");
     }
 
     return formatStorefrontCurrency(shippingCost, currency);
@@ -665,7 +678,7 @@ export function useOrderSummaryController({
               orderAmount: subtotal,
             });
             setPendingCouponCode(null);
-            toast.success("تم تطبيق كوبون الخصم تلقائياً ✓");
+            toast.success(tr("تم تطبيق كوبون الخصم تلقائياً ✓", "Your coupon was applied"));
           }
         } catch {
           // ignore error on auto-apply
@@ -780,8 +793,11 @@ export function useOrderSummaryController({
         discountAmount > 0
           ? isBiteRush
             ? `الكود اشتغل. وفّرت ${formatStorefrontCurrency(discountAmount, currency)} من الطلب.`
-            : `تم تطبيق الكوبون بنجاح. وفّرت ${formatStorefrontCurrency(discountAmount, currency)}.`
-          : "الكوبون صالح.",
+            : tr(
+                `تم تطبيق الكوبون بنجاح. وفّرت ${formatStorefrontCurrency(discountAmount, currency)}.`,
+                `Coupon applied. You saved ${formatStorefrontCurrency(discountAmount, currency)}.`,
+              )
+          : tr("الكوبون صالح.", "This coupon is valid."),
       );
     } catch (error: unknown) {
       clearAppliedCoupon();
@@ -794,7 +810,11 @@ export function useOrderSummaryController({
         },
       });
 
-      toast.error(getCouponValidationMessage(error));
+      const message = getCouponValidationMessage(error);
+      // The server answers in Arabic, so an English page says it in its own words.
+      toast.error(
+        tr(message, /[\u0600-\u06FF]/.test(message) ? "This coupon can't be used on this order." : message),
+      );
     } finally {
       setIsCouponLoading(false);
     }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import Button from '../../components/Button';
 import { formatStorefrontCurrency } from '../../utils/currency';
 
@@ -33,6 +34,7 @@ export const PaymentSubmitAction: React.FC<PaymentSubmitActionProps> = ({
   currency,
   securityText,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <>
       {validationErrors.length > 0 && (
@@ -75,7 +77,7 @@ export const PaymentSubmitAction: React.FC<PaymentSubmitActionProps> = ({
           <div className="flex items-center gap-2">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
             {paymentMethod === 'card'
-              ? 'جارٍ تحويلك لبوابة الدفع الآمنة...'
+              ? tr('جارٍ تحويلك لبوابة الدفع الآمنة...', 'Taking you to the secure payment page...')
               : processingText}
           </div>
         ) : paymentMethod === 'cod' ? (

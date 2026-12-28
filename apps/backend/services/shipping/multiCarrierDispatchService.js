@@ -44,6 +44,7 @@ const STATUS_LABELS_AR = {
   FAILED: 'فشلت',
   LOST: 'مفقودة',
   REFUNDED: 'مستردة',
+  EXCHANGED: 'تم الاستبدال',
 };
 
 const statusLabelAr = (status) => STATUS_LABELS_AR[String(status || '').toUpperCase()] || status || 'غير معروفة';
@@ -421,6 +422,17 @@ async function bulkDispatchOrders({ companyId, orderRefs = [], shippingCompanyId
       const targetProviderKey = shippingProviderService.normalizeProviderKey(target.providerKey, target);
       const targetMode = shippingProviderService.normalizeIntegrationMode(target.integrationMode, targetProviderKey);
       const isManualTarget = targetMode === 'MANUAL' || targetProviderKey === 'MANUAL';
+
+      if (orderStatus === 'EXCHANGED' && targetProviderKey === 'MEGA') {
+        await releaseAutoDecision('ORDER_EXCHANGED');
+        summary.skipped += 1;
+        summary.results.skipped.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          reason: `حالة الطلب «${statusLabelAr(orderStatus)}» غير مؤهلة للشحن`,
+        });
+        continue;
+      }
 
       let activeShipments = (order.shipments || []).filter(isActiveShipment);
       let retryingRejected = false;

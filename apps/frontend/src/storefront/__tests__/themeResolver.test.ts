@@ -22,6 +22,16 @@ describe('storefront theme resolver', () => {
     expect(resolved.pages.checkout.sections.map(getSectionType)).toContain('cart-items');
   });
 
+  it('carries the custom CSS saved with the store design', () => {
+    const css = '.storefront-shell > footer { text-align: center; }';
+
+    expect(resolveStorefrontTheme({ designTokens: { customCss: css } }).customCss).toBe(css);
+    expect(
+      resolveStorefrontTheme({ settings: { designTokens: { customCss: css } } }).customCss,
+    ).toBe(css);
+    expect(resolveStorefrontTheme({ designTokens: { customCss: ' ' } }).customCss).toBeUndefined();
+  });
+
   it('loads a named preset from company storefront settings', () => {
     const resolved = resolveStorefrontTheme({
       settings: {

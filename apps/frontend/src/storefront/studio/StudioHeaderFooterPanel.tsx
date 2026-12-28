@@ -22,6 +22,7 @@ export interface StorefrontGlobalHeaderConfig {
     bg?: string;
     fg?: string;
     enabled: boolean;
+    i18n?: Record<string, { text?: string }>;
   };
   menu: Array<{ id: string; label: string; href: string }>;
 }

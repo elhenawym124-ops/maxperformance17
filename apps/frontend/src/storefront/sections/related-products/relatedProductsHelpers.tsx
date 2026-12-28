@@ -75,11 +75,8 @@ export const resolveDirectionalCopy = ({
 }) => {
   if (typeof value === 'string' && value.trim()) {
     const trimmedValue = value.trim();
-    if (
-      prefersArabicCopy &&
-      (trimmedValue === englishFallback || legacyEnglishValues.includes(trimmedValue))
-    ) {
-      return arabicFallback;
+    if (trimmedValue === englishFallback || legacyEnglishValues.includes(trimmedValue)) {
+      return prefersArabicCopy ? arabicFallback : englishFallback;
     }
 
     return trimmedValue;

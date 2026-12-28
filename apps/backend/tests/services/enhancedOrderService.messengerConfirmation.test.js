@@ -30,6 +30,13 @@ const row = {
 const order = (id) => ({ id, orderNumber: id, conversationId: "conv-1", total: 100, shipping: 0, orderItems: [] });
 const data = { companyId: "company-1", createdBy: "user-1" };
 const lastUpdate = () => mockPrisma.message.update.mock.calls.at(-1)[0].data;
+const sentText = () => mockSend.mock.calls[0][1];
+const preview = () => mockPrisma.conversation.update.mock.calls.at(-1)[0].data.lastMessagePreview;
+const conversationOf = (currency) => ({
+  ...row,
+  customer: { facebookId: "psid-1" },
+  company: { currency },
+});
 
 describe("order confirmation on Messenger", () => {
   let service;
@@ -74,5 +81,53 @@ describe("order confirmation on Messenger", () => {
 
     expect(mockSend).not.toHaveBeenCalled();
     expect(mockPrisma.message.create).not.toHaveBeenCalled();
+  });
+
+  test("uses the store currency for items, shipping, total and preview", async () => {
+    mockPrisma.conversation.findUnique.mockResolvedValue(conversationOf("SAR"));
+    const sarOrder = {
+      ...order("order-4"),
+      currency: "EGP",
+      total: 1250,
+      shipping: 50,
+      orderItems: [{ productName: "حذاء", quantity: 2, price: 600 }],
+    };
+
+    await service.sendConversationOrderConfirmation(sarOrder, row, data);
+
+    const text = sentText();
+    expect(mockPrisma.conversation.findUnique).toHaveBeenCalledWith({
+      where: { id: "conv-1" },
+      include: { customer: true, company: { select: { currency: true } } },
+    });
+    expect(text).toContain("1,200 ر.س");
+    expect(text).toContain("🚚 الشحن: 50 ر.س");
+    expect(text).toContain("💰 الإجمالي النهائي: 1,250 ر.س");
+    expect(preview()).toContain("1,250 ر.س");
+    expect(text).not.toContain("ج.م");
+    expect(preview()).not.toContain("ج.م");
+  });
+
+  test("omits the shipping line and never calls a free order final", async () => {
+    mockPrisma.conversation.findUnique.mockResolvedValue(conversationOf("EGP"));
+
+    await service.sendConversationOrderConfirmation(order("order-5"), row, data);
+
+    const text = sentText();
+    expect(text).not.toContain("الشحن");
+    expect(text).not.toContain("مجاني");
+    expect(text).toContain("💰 الإجمالي: 100 ج.م");
+    expect(text).not.toContain("الإجمالي النهائي");
+  });
+
+  test("falls back to EGP when the store has no currency", async () => {
+    mockPrisma.conversation.findUnique.mockResolvedValue(conversationOf(null));
+    const orderWithShipping = { ...order("order-6"), total: 150, shipping: 50 };
+
+    await service.sendConversationOrderConfirmation(orderWithShipping, row, data);
+
+    const text = sentText();
+    expect(text).toContain("🚚 الشحن: 50 ج.م");
+    expect(text).toContain("💰 الإجمالي النهائي: 150 ج.م");
   });
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBilingualCopy } from '../../i18n/commerceCopy';
 import OrderStepTimeline from '../../components/OrderStepTimeline';
 import type { PcHubStatusExperience, TimelineStep } from './types';
 
@@ -33,6 +34,7 @@ export const OrderConfirmationSummaryCard: React.FC<OrderConfirmationSummaryCard
   pcHubStatusExperience,
   timelineLabels,
 }) => {
+  const tr = useBilingualCopy();
   return (
     <div className={summaryPanelClassName}>
       <div className="mb-8 flex flex-col items-center justify-between gap-4 border-b border-border/40 pb-8 md:flex-row">
@@ -60,10 +62,13 @@ export const OrderConfirmationSummaryCard: React.FC<OrderConfirmationSummaryCard
           </div>
           <div className="space-y-0.5">
             <h3 className="font-black text-sm sm:text-base text-emerald-900 dark:text-emerald-200">
-              🎉 رائع! تمت إضافة العرض الخاص بنجاح إلى شحنتك
+              {tr('🎉 رائع! تمت إضافة العرض الخاص بنجاح إلى شحنتك', 'The special offer was added to your order')}
             </h3>
             <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
-              تم تحديث بيانات طلبك وسيتم تجهيز وشحن العرض الإضافي داخل نفس الطرد.
+              {tr(
+                'تم تحديث بيانات طلبك وسيتم تجهيز وشحن العرض الإضافي داخل نفس الطرد.',
+                'We updated your order. The extra item ships in the same package.',
+              )}
             </p>
           </div>
         </div>

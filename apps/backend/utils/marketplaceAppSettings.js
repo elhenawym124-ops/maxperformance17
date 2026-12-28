@@ -83,10 +83,9 @@ const DEFAULT_MARKETPLACE_APP_SETTINGS = {
         'Show reassurance badges that align with your payment and fulfillment flow.',
       trustedBadgeItems:
         'Secure checkout, Visa & Mastercard, Cash on delivery, Easy returns',
-      cartUpsellBadge: 'Upsell',
+      cartUpsellBadge: 'Picked for you',
       cartUpsellTitle: 'Continue building your order',
-      cartUpsellDescription:
-        'These storefront suggestions are powered by the conversion app inside the cart drawer.',
+      cartUpsellDescription: 'Add a few extra picks before checkout.',
       crossSellTitle: 'Cross Sell',
       crossSellDescription: 'Add complementary picks',
       boughtTogetherTitle: 'Bought Together',

@@ -17,7 +17,7 @@ const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
-const { mapMegaStatus, FINAL_SYSTEM_STATUSES } = require('../services/mega/megaStatusMap');
+const { mapMegaStatus, FINAL_SYSTEM_STATUSES, normalizeMegaStatusText } = require('../services/mega/megaStatusMap');
 const { decryptMegaSettings, parseSettings } = require('../services/mega/megaCredentials');
 const { saveMegaProofImages, mergeProofImages } = require('../services/mega/megaProofImages');
 const {
@@ -27,9 +27,21 @@ const {
   canApplyMappedPaymentStatus,
 } = require('../services/shipping/carrierStatusMappingService');
 const { resolveOrderStatusForStorage } = require('../utils/orderStatusEnum');
+const { isExchangeOrder } = require('../utils/exchangeOrder');
 
 const PROVIDER_KEY = 'MEGA';
 const DELIVERED_STATUSES = new Set(['DELIVERED', 'PARTIALLY_DELIVERED']);
+const EXCHANGE_RETURN_STATUS_ID = '22';
+const EXCHANGE_RETURN_LABELS = new Set([
+  normalizeMegaStatusText('مرتجع استبدال'),
+  normalizeMegaStatusText('Exchange return'),
+]);
+const isExchangeReturnStatus = (parsed) => {
+  if (parsed.statusId) return String(parsed.statusId).trim() === EXCHANGE_RETURN_STATUS_ID;
+  return [parsed.statusAr, parsed.statusEn].some((label) =>
+    EXCHANGE_RETURN_LABELS.has(normalizeMegaStatusText(label)),
+  );
+};
 // Order states a late/out-of-order carrier event must not revive.
 const LOCKED_ORDER_STATUSES = new Set([...FINAL_SYSTEM_STATUSES, 'TRASH', 'DUPLICATE_ORDER']);
 // Monotonic shipping stages: prevent late warehouse/call scans (PROCESSING) from
@@ -320,7 +332,20 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     providerKey: PROVIDER_KEY,
     shippingCompanyId: accountId || null,
   }).catch(() => null);
-  const customRule = resolveCustomCarrierRule(mappingState, carrierStatus, mapping.rawKey);
+  // On an exchange, status 22 or any return after the delivery is the OLD piece going back, not
+  // a refusal: the order keeps its status unless the merchant mapped that exact status.
+  const isOldPieceReturn =
+    isExchangeOrder(order) &&
+    (isExchangeReturnStatus(parsed) ||
+      (['RETURNED', 'PARTIALLY_RETURNED'].includes(carrierStatus) &&
+        [order.status, shipment?.status].some((status) => String(status || '').toUpperCase() === 'DELIVERED')));
+  const hasRawOverride =
+    Boolean(mappingState?.customized) &&
+    Object.prototype.hasOwnProperty.call(mappingState.rawMapping || {}, mapping.rawKey);
+  const customRule =
+    isOldPieceReturn && !hasRawOverride
+      ? { orderStatus: null, paymentStatus: null }
+      : resolveCustomCarrierRule(mappingState, carrierStatus, mapping.rawKey);
   const targetStatus = customRule ? customRule.orderStatus ?? null : carrierStatus;
   const hasTargetStatus = Boolean(targetStatus);
   const mappedPaymentStatus = customRule
@@ -389,7 +414,8 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
     (FINAL_SYSTEM_STATUSES.has(currentShipmentStatus) && !FINAL_SYSTEM_STATUSES.has(carrierStatus)) ||
     isStageDowngrade(currentShipmentStatus, carrierStatus)
   );
-  const effectiveShipmentStatus = shipmentDowngrade ? shipment.status : carrierStatus;
+  const shipmentStage = isOldPieceReturn ? shipment?.status || 'CREATED' : carrierStatus;
+  const effectiveShipmentStatus = shipmentDowngrade ? shipment.status : shipmentStage;
   let shipmentId = shipment?.id || null;
   if (shipment) {
     await safeQuery(() =>
@@ -417,7 +443,7 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
           shippingCompanyId: accountId,
           courierId: order.courierId || null,
           carrierType: PROVIDER_KEY,
-          status: carrierStatus,
+          status: shipmentStage,
           trackingNumber: trackingNumber || null,
           externalShipmentId: parsed.trackingNumber || null,
           destinationGovernorate: order.governorate || null,
@@ -441,8 +467,10 @@ const processMegaWebhook = async (payload = {}, options = {}) => {
         companyId: order.companyId,
         shipmentId,
         fromStatus: shipment?.status || null,
-        toStatus: carrierStatus,
-        notes: `تحديث حالة ميجا (${parsed.rawStatus || parsed.statusId || targetStatus})`,
+        toStatus: shipmentStage,
+        notes: isOldPieceReturn
+          ? 'استلام القطعة القديمة (استبدال)'
+          : `تحديث حالة ميجا (${parsed.rawStatus || parsed.statusId || targetStatus})`,
         actorType: 'SYSTEM',
         metadata: { providerKey: PROVIDER_KEY, source: 'webhook', statusId: parsed.statusId || null },
       });

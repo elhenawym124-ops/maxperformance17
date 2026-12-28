@@ -322,7 +322,7 @@ export const getStorefrontMarketplaceAppSettings = (
           exitIntentCouponCode: "SAVE10NOW",
           fakeVisitorMessage: "{{count}} people are viewing this right now",
           soldCounterMessage: "Sold {{count}} times in the last 24 hours",
-          cartUpsellBadge: "Upsell",
+          cartUpsellBadge: "Picked for you",
           cartUpsellTitle: "Continue building your order",
           cartUpsellDescription: "Add a few extra picks before checkout.",
           crossSellTitle: "Cross Sell",

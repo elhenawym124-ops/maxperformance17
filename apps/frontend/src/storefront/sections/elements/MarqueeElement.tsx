@@ -130,6 +130,9 @@ const MarqueeElement: React.FC<MarqueeElementProps> = ({
     ? 'reverse'
     : 'normal';
 
+  // An RTL track overflows to the left, so it has to shift right to keep the strip filled.
+  const [scrollFrom, scrollTo] = isRtl ? ['50%', '0'] : ['0', '-50%'];
+
   const scopeClass = `sf-marquee-${uniqueId}`;
 
   return (
@@ -168,8 +171,8 @@ const MarqueeElement: React.FC<MarqueeElementProps> = ({
           animation-play-state: paused;
         }
         @keyframes sfMarqueeScroll_${uniqueId} {
-          from { transform: translateX(0); }
-          to { transform: translateX(-50%); }
+          from { transform: translateX(${scrollFrom}); }
+          to { transform: translateX(${scrollTo}); }
         }
         @media (prefers-reduced-motion: reduce) {
           .${scopeClass} .storefront-marquee-track,

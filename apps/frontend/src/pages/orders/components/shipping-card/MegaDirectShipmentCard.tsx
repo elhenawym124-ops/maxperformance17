@@ -10,6 +10,7 @@ interface MegaShipmentPreview {
   keyword: string | null;
   source: "order" | "address" | "default" | null;
   deliveryCost: { delivery: number | null; replace: number | null } | null;
+  isExchange?: boolean;
   codAmount: number;
   error: string | null;
 }
@@ -61,7 +62,7 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
       : preview?.keyword
         ? `كلمة مفتاحية: ${preview.keyword}`
         : null;
-    const deliveryCost = preview?.deliveryCost?.delivery ?? null;
+    const deliveryCost = preview?.deliveryCost?.[preview.isExchange ? "replace" : "delivery"] ?? null;
     const pending = previewLoading && !preview && !requestError;
 
     return (
@@ -77,6 +78,11 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
             <TruckIcon className="size-4" />
           </span>
           إرسال إلى ميجا (Mega)
+          {preview?.isExchange && (
+            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">
+              استبدال
+            </span>
+          )}
         </div>
 
         <dl className="divide-y divide-border/60 text-xs" data-testid="mega-preview">

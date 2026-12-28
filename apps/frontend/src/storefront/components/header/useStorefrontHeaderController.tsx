@@ -9,6 +9,7 @@ import {
 } from "../../utils/paths";
 import { formatStorefrontCurrency } from "../../utils/currency";
 import { formatMoney } from "../../utils/localeFormat";
+import { getStorefrontLocale } from "../../i18n/storefrontLocale";
 import {
   getStorefrontMarketplaceAppSettings,
   isStorefrontMarketplaceAppEnabled,
@@ -281,6 +282,7 @@ export const useStorefrontHeaderController = (
     const ann = effectiveGlobalHeader?.announcement;
     if (ann && typeof ann.enabled === "boolean") {
       if (!ann.enabled || !ann.text?.trim()) return null;
+      const text = ann.i18n?.[getStorefrontLocale(location.search)]?.text || ann.text;
       return (
         <div
           data-testid="storefront-announcement-bar"
@@ -291,13 +293,13 @@ export const useStorefrontHeaderController = (
           }}
         >
           <div className="container mx-auto flex items-center justify-center">
-            <span>{ann.text}</span>
+            <span>{text}</span>
           </div>
         </div>
       );
     }
     return null;
-  }, [effectiveGlobalHeader?.announcement]);
+  }, [effectiveGlobalHeader?.announcement, location.search]);
 
   const currentCategory = new URLSearchParams(location.search).get("category");
   const parseThemePath = (value: string) => {
