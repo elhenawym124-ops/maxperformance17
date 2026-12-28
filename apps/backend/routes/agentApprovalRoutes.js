@@ -478,6 +478,8 @@ const APPROVAL_ACTION_LABELS = {
   conversion_tool_set_threshold: 'ضبط عتبة أداة تحويل',
   product_configure_conversion: 'إعداد أداة تحويل لمنتج',
   product_create: 'إنشاء منتج جديد',
+  product_update: 'تعديل منتج في الكتالوج',
+  product_update_price: 'تعديل سعر منتج',
   competitor_save: 'حفظ بيانات منافس',
   competitor_generate_report: 'تقرير المنافسين',
   competitor_schedule_tracking: 'جدولة متابعة المنافسين الدورية',
@@ -498,6 +500,7 @@ const APPROVAL_ACTION_LABELS = {
   facebook_ad_update_budget: 'تعديل ميزانية حملة',
   facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
   facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
+  storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',
 };
 
 function normalizeOwnerPhone(raw) {
@@ -516,6 +519,11 @@ function summarizeApprovalArgs(actionType, args = {}) {
     return String(args.summary || '').trim().slice(0, 300);
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';
+  if (actionType === 'product_update') return args.name || args.product_id || '';
+  if (actionType === 'storefront_pixel_configure') {
+    const pid = args.pixel_id || args.pixelId || '';
+    return pid ? `Pixel ${pid}` : '';
+  }
   if (actionType === 'competitor_save') {
     const products = Array.isArray(args.products) ? args.products.length : 0;
     const ads = Array.isArray(args.ads) ? args.ads.length : 0;

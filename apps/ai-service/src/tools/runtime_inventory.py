@@ -83,6 +83,8 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "education_demo_lead_assign",
         "facebook_ad_account_connect",
         "facebook_ad_bulk_action",
+        "storefront_pixel_configure",
+        "product_update",
         "workspace_app_manage",
         "email_send",
         "browser_list_nodes",
@@ -289,6 +291,13 @@ def merge_role_shipping_tools(
     # ensure newly shipped multi-platform, BM discovery, bulk control, and profit
     # analytics tools reach live sessions automatically.
     for media_buyer_shipped_tool in (
+        "product_create",
+        "product_update",
+        "product_update_price",
+        "inventory_adjust",
+        "category_list",
+        "storefront_pixel_inspect",
+        "storefront_pixel_configure",
         "facebook_ad_accounts_discover",
         "facebook_ad_account_connect",
         "facebook_ad_sync",

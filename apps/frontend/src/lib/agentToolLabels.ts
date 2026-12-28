@@ -24,6 +24,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   // Products, stock & pricing
   product_configure_conversion: "ضبط عروض المنتج",
   product_create: "إضافة منتج",
+  product_update: "تعديل منتج في الكتالوج",
   product_low_stock: "منتجات قاربت على النفاد",
   product_read_conversion: "قراءة عروض المنتج",
   product_update_price: "تعديل سعر منتج",
@@ -116,6 +117,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   content_publishing_readiness: "جاهزية قنوات النشر",
   content_top_posts: "أعلى وأضعف المنشورات",
   facebook_ad_account_info: "حسابات الإعلانات",
+  storefront_pixel_inspect: "فحص بيكسل ميتا على المتجر",
+  storefront_pixel_configure: "تركيب وتفعيل بيكسل ميتا",
   facebook_ad_analyze_product: "تحليل منتج للإعلان",
   facebook_ad_create_draft: "مسودة إعلان",
   facebook_ad_create_full_draft: "مسودات إعلان كاملة",

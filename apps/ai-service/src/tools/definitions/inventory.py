@@ -20,8 +20,12 @@ class InventoryCheckInput(BaseModel):
 
 
 class InventoryAdjustInput(BaseModel):
-    product_id: str = Field(description="Product ID to adjust")
-    quantity_delta: int = Field(description="Quantity change (positive to add, negative to remove)")
+    product_id: str = Field(description="Product CUID, SKU, or product name to adjust")
+    quantity_delta: int | None = Field(default=None, description="Relative quantity change (positive to add, negative to remove)")
+    set_stock: int | None = Field(default=None, description="Exact stock quantity to set (instead of delta)")
+    min_stock: int | None = Field(default=None, description="Ensure stock is at least this minimum quantity (e.g. 100 for every size)")
+    variant_name_or_sku: str | None = Field(default=None, description="Optional specific variant name or SKU (e.g. 'أسود / 38' or '40')")
+    apply_to_all_variants: bool = Field(default=False, description="Apply adjustment to all active variants of the product and sync total stock")
     reason: str | None = Field(default=None, description="Reason for adjustment")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -146,7 +150,6 @@ async def inventory_check(input_data: InventoryCheckInput) -> dict[str, Any]:
 async def inventory_adjust(input_data: InventoryAdjustInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
     product_id = input_data.product_id
-    delta = input_data.quantity_delta
 
     if not company_id or not product_id:
         return {"success": False, "error": "Missing company_id or product_id"}
@@ -154,13 +157,69 @@ async def inventory_adjust(input_data: InventoryAdjustInput) -> dict[str, Any]:
     from src.tools.repositories.inventory_repository import InventoryRepository
 
     import src.db.session as _db_mod
+    if _db_mod.async_session is None:
+        await _db_mod.init_db()
     sf = _db_mod.async_session
     async with sf() as sess:
-        await InventoryRepository(sess).update_stock(product_id, company_id, delta)
+        repo = InventoryRepository(sess)
+        if (
+            input_data.set_stock is None
+            and input_data.min_stock is None
+            and not input_data.variant_name_or_sku
+            and not input_data.apply_to_all_variants
+            and input_data.quantity_delta is not None
+            and hasattr(repo, "update_stock")
+        ):
+            # Preserve legacy mock compatibility when tests stub only `update_stock`
+            res = await repo.adjust_stock(
+                product_id,
+                company_id,
+                quantity_delta=input_data.quantity_delta,
+            ) if hasattr(repo, "adjust_stock") else None
+            if res is None:
+                await repo.update_stock(product_id, company_id, input_data.quantity_delta)
+                res = {"success": True, "productId": product_id, "quantityDelta": input_data.quantity_delta}
+        else:
+            res = await repo.adjust_stock(
+                product_id,
+                company_id,
+                quantity_delta=input_data.quantity_delta,
+                set_stock=input_data.set_stock,
+                min_stock=input_data.min_stock,
+                variant_name_or_sku=input_data.variant_name_or_sku,
+                apply_to_all_variants=input_data.apply_to_all_variants,
+            )
+
+    if isinstance(res, dict) and not res.get("success", True):
+        return res
+
+    if company_id:
+        try:
+            from src.tools.repositories.audit_repository import log_agent_audit_event
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="INVENTORY_ADJUSTED",
+                description=f"تم تعديل مخزون المنتج «{res.get('productName') or product_id}» (المخزون الجديد: {res.get('newStock', '')})",
+                category="INVENTORY",
+                severity="MEDIUM",
+                metadata={
+                    "tool": "inventory_adjust",
+                    "productId": res.get("productId") or product_id,
+                    "quantityDelta": input_data.quantity_delta,
+                    "setStock": input_data.set_stock,
+                    "minStock": input_data.min_stock,
+                    "variant": input_data.variant_name_or_sku,
+                    "updatedVariantsCount": len(res.get("updatedVariants") or []),
+                    "reason": input_data.reason,
+                },
+            )
+        except Exception:
+            pass
 
     return _executed_result("INVENTORY_ADJUSTED", {
-        "productId": product_id,
-        "quantityDelta": delta,
+        **(res if isinstance(res, dict) else {}),
+        "productId": (res.get("productId") if isinstance(res, dict) else None) or product_id,
+        "quantityDelta": input_data.quantity_delta,
         "reason": input_data.reason,
     })
 

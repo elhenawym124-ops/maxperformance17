@@ -93,12 +93,20 @@ def build_user_content(message: str, attachments: list[dict[str, Any]] | None) -
     image_parts = [_part for item in (attachments or []) if (_part := image_attachment_to_openai_part(item))]
     if not image_parts:
         return message
-    # Annotate text with image URLs so LLMs can pass them to product_search(image_url=...)
+    # Annotate text with image URLs so LLMs can pass them to product_search(image_url=...) or product_create(images=[...])
     text_content = message
+    seen_urls: set[str] = set()
+    for item in (attachments or []):
+        if isinstance(item, dict):
+            persisted = str(item.get("persisted_url") or item.get("url") or "").strip()
+            if persisted and persisted.startswith(("http://", "https://", "/uploads/")) and persisted not in seen_urls:
+                seen_urls.add(persisted)
+                text_content = text_content + "\n[image_url: " + persisted + "]"
     for part in image_parts:
         if part.get("type") == "image_url":
             url = (part.get("image_url") or {}).get("url", "")
-            if url and url.startswith(("http://", "https://")):
+            if url and url.startswith(("http://", "https://")) and url not in seen_urls:
+                seen_urls.add(url)
                 text_content = text_content + "\n[image_url: " + url + "]"
     return [{"type": "text", "text": text_content}, *image_parts]
 

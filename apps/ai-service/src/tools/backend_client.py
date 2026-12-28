@@ -1914,6 +1914,103 @@ class BackendClient:
             json_body=payload,
         )
 
+    async def get_storefront_pixels(self, company_id: str) -> dict[str, Any]:
+        """List configured Facebook Pixel profiles for the store."""
+        return await self._request(
+            "GET",
+            "/api/v1/storefront-settings/pixels",
+            params={"companyId": company_id},
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def get_storefront_pixel_diagnostics(self, company_id: str) -> dict[str, Any]:
+        """Fetch pixel & CAPI diagnostics for the store."""
+        return await self._request(
+            "GET",
+            "/api/v1/storefront-settings/pixel-diagnostics",
+            params={"companyId": company_id},
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def add_storefront_pixel(self, company_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Create a storefront pixel configuration."""
+        return await self._request(
+            "POST",
+            "/api/v1/storefront-settings/pixels",
+            params={"companyId": company_id},
+            json_body=payload,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def update_storefront_pixel(
+        self, company_id: str, pixel_record_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Update an existing storefront pixel configuration."""
+        return await self._request(
+            "PUT",
+            f"/api/v1/storefront-settings/pixels/{pixel_record_id}",
+            params={"companyId": company_id},
+            json_body=payload,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def test_storefront_pixel(
+        self, company_id: str, pixel_record_id: str | None = None
+    ) -> dict[str, Any]:
+        """Verify pixel ownership & connectivity against Meta Graph API."""
+        path = (
+            f"/api/v1/storefront-settings/pixels/{pixel_record_id}/test"
+            if pixel_record_id
+            else "/api/v1/storefront-settings/test-facebook-pixel"
+        )
+        return await self._request(
+            "POST",
+            path,
+            params={"companyId": company_id},
+            json_body={},
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def get_facebook_ad_pixels(
+        self, company_id: str, ad_account_id: str | None = None
+    ) -> dict[str, Any]:
+        """Fetch Meta Pixels belonging to the connected or specified Facebook Ad Account."""
+        params: dict[str, Any] = {}
+        if ad_account_id:
+            params["adAccountId"] = ad_account_id
+        return await self._request(
+            "GET",
+            "/api/v1/facebook-ads/pixels",
+            params=params or None,
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def upload_product_image(
+        self,
+        company_id: str,
+        *,
+        data_url: str | None = None,
+        base64_data: str | None = None,
+        mime_type: str | None = None,
+        image_url: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist a product image (from chat attachment dataUrl/base64 or safe public URL) to /uploads/products."""
+        body: dict[str, Any] = {"companyId": company_id}
+        if data_url:
+            body["dataUrl"] = data_url
+        if base64_data:
+            body["base64Data"] = base64_data
+        if mime_type:
+            body["mimeType"] = mime_type
+        if image_url:
+            body["imageUrl"] = image_url
+        return await self._request(
+            "POST",
+            "/api/v1/internal/products/upload-image",
+            json_body=body,
+            headers={"X-Company-Id": company_id},
+        )
+
     async def list_company_apps(self, company_id: str) -> list[dict[str, Any]]:
         """List installed marketplace apps (TRIAL/ACTIVE) with their settings JSON."""
         result = await self._request(

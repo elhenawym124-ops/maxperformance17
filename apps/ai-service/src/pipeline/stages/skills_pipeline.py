@@ -2172,6 +2172,30 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
         messages.append({"role": msg["role"], "content": msg["content"]})
 
     from src.context.multimodal import build_user_content
+    if ctx.attachments and ctx.company_id and not _is_customer_or_preview(ctx):
+        try:
+            from src.tools.backend_client import get_backend_client
+            _bc = get_backend_client()
+            for _att in ctx.attachments:
+                if not isinstance(_att, dict) or _att.get("persisted_url") or _att.get("url"):
+                    continue
+                _kind = str(_att.get("type") or _att.get("kind") or "").lower()
+                _mime = str(_att.get("mime_type") or _att.get("mimeType") or "").lower()
+                if _kind not in {"image", "photo", "picture"} and not _mime.startswith("image/"):
+                    continue
+                _du = str(_att.get("data_url") or _att.get("dataUrl") or "").strip()
+                _b64 = str(_att.get("base64_data") or _att.get("base64Data") or "").strip()
+                if _du.startswith("data:image/") or _b64:
+                    _up = await _bc.upload_product_image(
+                        ctx.company_id,
+                        data_url=_du if _du.startswith("data:image/") else None,
+                        base64_data=_b64 if not _du.startswith("data:image/") else None,
+                        mime_type=_mime or None,
+                    )
+                    if isinstance(_up, dict) and _up.get("url"):
+                        _att["persisted_url"] = str(_up["url"])
+        except Exception as _up_err:
+            logger.debug("chat_attachment_persist_skipped", error=str(_up_err))
     user_content = build_user_content(ctx.message, ctx.attachments)
     from datetime import datetime as _dt_now
     _now = _dt_now.now()
@@ -2652,6 +2676,30 @@ async def _build_followup_messages(
 
     # Current user message — matches primary _llm_call byte-for-byte for DeepSeek KV Cache
     from src.context.multimodal import build_user_content
+    if ctx.attachments and ctx.company_id and not _is_customer_or_preview(ctx):
+        try:
+            from src.tools.backend_client import get_backend_client
+            _bc = get_backend_client()
+            for _att in ctx.attachments:
+                if not isinstance(_att, dict) or _att.get("persisted_url") or _att.get("url"):
+                    continue
+                _kind = str(_att.get("type") or _att.get("kind") or "").lower()
+                _mime = str(_att.get("mime_type") or _att.get("mimeType") or "").lower()
+                if _kind not in {"image", "photo", "picture"} and not _mime.startswith("image/"):
+                    continue
+                _du = str(_att.get("data_url") or _att.get("dataUrl") or "").strip()
+                _b64 = str(_att.get("base64_data") or _att.get("base64Data") or "").strip()
+                if _du.startswith("data:image/") or _b64:
+                    _up = await _bc.upload_product_image(
+                        ctx.company_id,
+                        data_url=_du if _du.startswith("data:image/") else None,
+                        base64_data=_b64 if not _du.startswith("data:image/") else None,
+                        mime_type=_mime or None,
+                    )
+                    if isinstance(_up, dict) and _up.get("url"):
+                        _att["persisted_url"] = str(_up["url"])
+        except Exception as _up_err:
+            logger.debug("chat_attachment_persist_skipped", error=str(_up_err))
     user_content = build_user_content(ctx.message, ctx.attachments)
     pinned_time_ctx = getattr(ctx, "_turn_time_ctx", None)
     if isinstance(pinned_time_ctx, str) and pinned_time_ctx:

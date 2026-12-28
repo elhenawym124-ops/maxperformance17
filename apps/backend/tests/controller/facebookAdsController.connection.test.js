@@ -559,4 +559,45 @@ describe("facebookAdsController Isolated Ads Connection", () => {
       expect(mockRecordAudit).not.toHaveBeenCalled();
     });
   });
+
+  describe("collectAdsConnectionHealth", () => {
+    test("surfaces OPTIONAL_PERMISSIONS_DECLINED when catalog_management is declined", async () => {
+      mockPrisma.company.findUnique.mockResolvedValue({
+        facebookAdsAccessToken: "ads-token",
+        facebookUserAccessToken: null,
+      });
+      mockPrisma.facebookAdAccount.findMany.mockResolvedValue([
+        { id: "acc-1", accountId: "112", name: "Swan Ads", isActive: true, settings: "{}" },
+      ]);
+      mockGetAdAccounts.mockResolvedValue({
+        success: true,
+        data: [{ id: "act_112", account_id: "112", account_status: 1 }],
+      });
+
+      const originalImpl = require("../../services/facebookAdsService").getMockImplementation();
+      require("../../services/facebookAdsService").mockImplementationOnce((token, adAccountId) => ({
+        getAdAccounts: mockGetAdAccounts,
+        getAdAccount: mockGetAdAccount,
+        getTokenPermissions: jest.fn(async () => ({
+          success: true,
+          granted: ["ads_management", "ads_read", "business_management", "pages_manage_ads", "read_insights"],
+          declined: ["catalog_management", "leads_retrieval"],
+          missingRequired: [],
+        })),
+        getBusinesses: jest.fn(async () => ({ success: true, data: [] })),
+      }));
+
+      const health = await facebookAdsController.collectAdsConnectionHealth("company-1");
+      expect(health.connected).toBe(true);
+      expect(health.permissions.ok).toBe(true);
+      expect(health.permissions.declined).toContain("catalog_management");
+      const optAlert = health.alerts.find((a) => a.code === "OPTIONAL_PERMISSIONS_DECLINED");
+      expect(optAlert).toBeDefined();
+      expect(optAlert.reauthPath).toBe("/advertising/facebook-ads/connection");
+      expect(optAlert.declinedPermissions).toEqual(["catalog_management", "leads_retrieval"]);
+      if (originalImpl) {
+        require("../../services/facebookAdsService").mockImplementation(originalImpl);
+      }
+    });
+  });
 });
