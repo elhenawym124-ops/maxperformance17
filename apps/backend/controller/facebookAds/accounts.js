@@ -1296,6 +1296,20 @@ async function collectAdsConnectionHealth(companyId) {
     });
   }
 
+  const optionalCatalogOrLeads = ["catalog_management", "leads_retrieval"];
+  const declinedSet = new Set(permsRes?.declined || []);
+  const declinedOptional = optionalCatalogOrLeads.filter((scope) => declinedSet.has(scope));
+  if (declinedOptional.length) {
+    alerts.push({
+      code: "OPTIONAL_PERMISSIONS_DECLINED",
+      severity: "low",
+      declinedPermissions: declinedOptional,
+      reauthPath: "/advertising/facebook-ads/connection",
+      message: `صلاحيات اختيارية غير ممنوحة على توكن Meta: ${declinedOptional.join("، ")}. هذه الصلاحيات تخص مزامنة كتالوج Meta أو نماذج الليدز (ولا تمنع إضافة/تعديل منتجات متجر MaxP). لمنحها، يقوم التاجر بإعادة الربط من /advertising/facebook-ads/connection (المسار يطلب الإذن تلقائياً عبر auth_type=rerequest) والموافقة عليها في شاشة Meta.`,
+      recommendedAction: "merchant_reauthorize_from_ads_connection",
+    });
+  }
+
   if (activeSyncProblem) {
     alerts.push({
       code: "SYNC_PROBLEM",

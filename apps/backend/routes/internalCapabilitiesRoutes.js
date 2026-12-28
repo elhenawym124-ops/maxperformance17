@@ -504,6 +504,132 @@ router.post('/reports/export-visual', requireServiceToken, async (req, res) => {
   }
 });
 
+/**
+ * Persist a product image (from chat dataUrl/base64 or safe public URL) into /uploads/products
+ * so AI tools can attach merchant-uploaded chat images directly to catalog products.
+ */
+router.post('/products/upload-image', requireServiceToken, async (req, res) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const axios = require('axios');
+    const { v4: uuidv4 } = require('uuid');
+    const companyId = String(req.body?.companyId || req.get('x-company-id') || '').trim();
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId مطلوب' });
+
+    const dataUrl = String(req.body?.dataUrl || '').trim();
+    const base64Data = String(req.body?.base64Data || '').trim();
+    const imageUrl = String(req.body?.imageUrl || '').trim();
+    const requestedMime = String(req.body?.mimeType || '').trim().toLowerCase();
+
+    const ALLOWED_EXT = {
+      'image/jpeg': '.jpg',
+      'image/jpg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'image/gif': '.gif',
+    };
+
+    let mime = '';
+    let buffer = null;
+
+    if (dataUrl.startsWith('data:image/')) {
+      const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl);
+      if (!m) return res.status(400).json({ success: false, error: 'صيغة dataUrl غير صالحة' });
+      mime = m[1].toLowerCase();
+      buffer = Buffer.from(m[2], 'base64');
+    } else if (base64Data) {
+      mime = ALLOWED_EXT[requestedMime] ? requestedMime : 'image/jpeg';
+      buffer = Buffer.from(base64Data, 'base64');
+    } else if (imageUrl) {
+      const dns = require('dns').promises;
+      const net = require('net');
+      const isPrivateIp = (ip) => {
+        if (!ip || !net.isIP(ip)) return true;
+        if (ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:')) return true;
+        const clean = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+        const parts = clean.split('.').map(Number);
+        if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return false;
+        const [a, b] = parts;
+        return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+      };
+      let parsed;
+      try {
+        parsed = new URL(imageUrl);
+      } catch {
+        return res.status(400).json({ success: false, error: 'رابط الصورة غير صالح' });
+      }
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        return res.status(400).json({ success: false, error: 'يُسمح بروابط http/https فقط' });
+      }
+      const host = (parsed.hostname || '').toLowerCase();
+      if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+        return res.status(400).json({ success: false, error: 'رابط غير مسموح' });
+      }
+      const resolved = await dns.lookup(host, { all: true }).catch(() => []);
+      if (!resolved.length || resolved.some((r) => isPrivateIp(r.address))) {
+        return res.status(400).json({ success: false, error: 'رابط غير مسموح' });
+      }
+      const resp = await axios.get(imageUrl, {
+        responseType: 'arraybuffer',
+        timeout: 10000,
+        maxContentLength: 8 * 1024 * 1024,
+        maxRedirects: 0,
+      });
+      mime = String(resp.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
+      buffer = Buffer.from(resp.data);
+    } else {
+      return res.status(400).json({ success: false, error: 'dataUrl أو base64Data أو imageUrl مطلوب' });
+    }
+
+    const ext = ALLOWED_EXT[mime];
+    if (!ext || !buffer || buffer.length === 0) {
+      return res.status(400).json({ success: false, error: 'نوع الصورة غير مدعوم (المسموح: jpg, png, webp, gif)' });
+    }
+    if (buffer.length > 8 * 1024 * 1024) {
+      return res.status(413).json({ success: false, error: 'حجم الصورة يتجاوز الحد الأقصى (8 ميجابايت)' });
+    }
+
+    const productsDir = path.join(__dirname, '../uploads/products');
+    fs.mkdirSync(productsDir, { recursive: true });
+    let filename = `product-agent-${uuidv4()}${ext}`;
+    let filePath = path.join(productsDir, filename);
+
+    if (mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/png') {
+      try {
+        const sharp = require('sharp');
+        const webpName = `product-agent-${uuidv4()}.webp`;
+        const webpPath = path.join(productsDir, webpName);
+        await sharp(buffer)
+          .rotate()
+          .resize(1600, null, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 84, effort: 4 })
+          .toFile(webpPath);
+        filename = webpName;
+        filePath = webpPath;
+      } catch (_) {
+        fs.writeFileSync(filePath, buffer);
+      }
+    } else {
+      fs.writeFileSync(filePath, buffer);
+    }
+
+    const relativeUrl = `/uploads/products/${filename}`;
+    const hostHeader = req.get('host');
+    const fullUrl = hostHeader ? `${req.protocol}://${hostHeader}${relativeUrl}` : relativeUrl;
+    return res.json({
+      success: true,
+      url: relativeUrl,
+      fullUrl,
+      filename,
+      size: fs.existsSync(filePath) ? fs.statSync(filePath).size : buffer.length,
+    });
+  } catch (error) {
+    console.error('[internal][products-upload-image] failed:', error.message);
+    return res.status(500).json({ success: false, error: error.message || 'تعذر حفظ صورة المنتج' });
+  }
+});
+
 module.exports = router;
 module.exports.buildCapabilityManifest = buildCapabilityManifest;
 module.exports.mountPathOf = mountPathOf;

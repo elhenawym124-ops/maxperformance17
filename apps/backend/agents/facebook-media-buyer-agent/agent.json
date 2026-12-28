@@ -31,7 +31,14 @@
   },
   "allowedTools": [
     "product_search",
+    "product_create",
+    "product_update",
+    "product_update_price",
+    "category_list",
     "inventory_check",
+    "inventory_adjust",
+    "storefront_pixel_inspect",
+    "storefront_pixel_configure",
     "facebook_ad_account_info",
     "facebook_ad_accounts_discover",
     "facebook_ad_account_connect",
@@ -124,8 +131,6 @@
     "message_broadcast",
     "whatsapp_send",
     "facebook_reply",
-    "product_update_price",
-    "inventory_adjust",
     "shipping_update",
     "agency_payment_record",
     "hr_payroll_run"

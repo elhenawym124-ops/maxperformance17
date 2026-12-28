@@ -638,13 +638,307 @@ class ProductRepository(BaseRepository):
             "sku": sku,
             "price": price,
             "comparePrice": compare_price,
+            "cost": cost,
             "stock": final_stock,
+            "images": images_list,
+            "mainImage": main_image,
             "categoryId": category_id,
             "categoryName": resolved_category_name,
             "variantsCount": len(created_variants),
             "variants": created_variants,
             "isActive": is_active,
             "workflowStatus": wf_status,
+        }
+
+    async def update_product_with_variants(
+        self,
+        product_id: str,
+        company_id: str,
+        updates: dict[str, Any],
+    ) -> dict[str, Any]:
+        import json
+        import uuid
+
+        existing = await self.resolve_product_by_identifier(company_id, product_id)
+        if not existing:
+            return {"success": False, "error": f"لم يتم العثور على المنتج '{product_id}'"}
+
+        pid = existing["id"]
+        full_row = await self._session.execute(text("""
+            SELECT id, name, description, sku, price, "comparePrice", cost, stock,
+                   "categoryId", images, "mainImage", tags, metadata, "isActive"
+            FROM products
+            WHERE id = :pid AND "companyId" = :cid
+            LIMIT 1
+        """), {"pid": pid, "cid": company_id})
+        row = full_row.first()
+        if not row:
+            return {"success": False, "error": f"لم يتم العثور على المنتج '{product_id}'"}
+        cur = dict(row._mapping)
+
+        def _parse_json_list(val: Any) -> list[str]:
+            if isinstance(val, list):
+                return [str(x).strip() for x in val if str(x).strip()]
+            if isinstance(val, str) and val.strip():
+                try:
+                    parsed = json.loads(val)
+                    if isinstance(parsed, list):
+                        return [str(x).strip() for x in parsed if str(x).strip()]
+                except Exception:
+                    pass
+            return []
+
+        name = str(updates.get("name") or cur["name"]).strip()
+        description = updates["description"] if updates.get("description") is not None else cur.get("description")
+        price = float(updates["price"]) if updates.get("price") is not None else float(cur.get("price") or 0.0)
+        compare_price = (
+            float(updates["compare_price"])
+            if updates.get("compare_price") is not None
+            else (float(cur["comparePrice"]) if cur.get("comparePrice") is not None else None)
+        )
+        cost = (
+            float(updates["cost"])
+            if updates.get("cost") is not None
+            else (float(cur["cost"]) if cur.get("cost") is not None else None)
+        )
+        sku = str(updates.get("sku") or cur.get("sku") or "").strip() or cur.get("sku")
+
+        category_id = updates.get("category_id") if updates.get("category_id") is not None else cur.get("categoryId")
+        if updates.get("category_name") and not updates.get("category_id"):
+            cat_row = await self._session.execute(text("""
+                SELECT id FROM categories
+                WHERE "companyId" = :cid AND (name ILIKE :cname OR slug ILIKE :cname)
+                LIMIT 1
+            """), {"cid": company_id, "cname": f"%{str(updates['category_name']).strip()}%"})
+            c_first = cat_row.first()
+            if c_first:
+                category_id = c_first.id
+
+        current_images = _parse_json_list(cur.get("images"))
+        if not current_images and cur.get("mainImage"):
+            current_images = [str(cur["mainImage"]).strip()]
+
+        if updates.get("images") is not None:
+            images_list = [str(u).strip() for u in (updates["images"] or []) if str(u).strip()]
+        else:
+            images_list = list(current_images)
+            for new_img in (updates.get("add_images") or []):
+                s = str(new_img or "").strip()
+                if s and s not in images_list:
+                    images_list.append(s)
+
+        main_image = images_list[0] if images_list else cur.get("mainImage")
+        images_json = json.dumps(images_list, ensure_ascii=False) if images_list else cur.get("images")
+
+        if updates.get("tags") is not None:
+            tags_list = [str(t).strip() for t in (updates["tags"] or []) if str(t).strip()]
+            tags_json = json.dumps(tags_list, ensure_ascii=False)
+        else:
+            tags_json = cur.get("tags")
+
+        status_req = str(updates.get("status") or "").strip().upper()
+        if status_req == "DRAFT":
+            is_active = False
+        elif status_req == "PUBLISHED":
+            is_active = True
+        elif updates.get("is_active") is not None:
+            is_active = bool(updates["is_active"])
+        else:
+            is_active = bool(cur.get("isActive", True))
+
+        meta = self._parse_metadata(cur.get("metadata"))
+        wf = meta.get("workflow") if isinstance(meta.get("workflow"), dict) else {}
+        wf["status"] = "PUBLISHED" if is_active else "DRAFT"
+        if is_active and not wf.get("publishedAt"):
+            wf["publishedAt"] = datetime.utcnow().isoformat()
+        wf["updatedAt"] = datetime.utcnow().isoformat()
+        meta["workflow"] = wf
+        meta_json = json.dumps(meta, ensure_ascii=False)
+
+        # Upsert/add variants if provided
+        upserted_variants: list[dict[str, Any]] = []
+        raw_variants = updates.get("variants")
+        if isinstance(raw_variants, list) and raw_variants:
+            existing_vars_res = await self._session.execute(text("""
+                SELECT id, name, type, sku, price, "comparePrice", cost, stock, images, "sortOrder"
+                FROM product_variants
+                WHERE "productId" = :pid
+                ORDER BY "sortOrder" ASC
+            """), {"pid": pid})
+            existing_vars = [dict(r._mapping) for r in existing_vars_res]
+            by_id = {str(v["id"]): v for v in existing_vars}
+            by_sku = {str(v["sku"]).lower(): v for v in existing_vars if v.get("sku")}
+            by_name = {str(v["name"]).strip().lower(): v for v in existing_vars if v.get("name")}
+            next_sort = len(existing_vars)
+
+            for idx, var in enumerate(raw_variants):
+                v_id = str(var.get("id") or "").strip()
+                v_name = str(var.get("name") or "").strip()
+                v_type = str(var.get("type") or "combined").strip()
+                v_sku = str(var.get("sku") or "").strip()
+                matched = (
+                    (v_id and by_id.get(v_id))
+                    or (v_sku and by_sku.get(v_sku.lower()))
+                    or (v_name and by_name.get(v_name.lower()))
+                )
+                if matched:
+                    new_v_name = v_name or matched["name"]
+                    new_v_price = float(var["price"]) if var.get("price") is not None else (float(matched["price"]) if matched.get("price") is not None else price)
+                    new_v_compare = float(var["compare_price"]) if var.get("compare_price") is not None else (float(matched["comparePrice"]) if matched.get("comparePrice") is not None else compare_price)
+                    new_v_cost = float(var["cost"]) if var.get("cost") is not None else (float(matched["cost"]) if matched.get("cost") is not None else cost)
+                    new_v_stock = int(var["stock"]) if var.get("stock") is not None else int(matched.get("stock") or 0)
+                    if var.get("min_stock") is not None:
+                        new_v_stock = max(new_v_stock, int(var["min_stock"]))
+                    new_v_images = json.dumps(var["images"], ensure_ascii=False) if var.get("images") is not None else matched.get("images")
+                    await self._session.execute(text("""
+                        UPDATE product_variants
+                        SET name = :name, price = :price, "comparePrice" = :compare_price,
+                            cost = :cost, stock = :stock, images = :images, "isActive" = TRUE, "updatedAt" = NOW()
+                        WHERE id = :vid AND "productId" = :pid
+                    """), {
+                        "name": new_v_name,
+                        "price": new_v_price,
+                        "compare_price": new_v_compare,
+                        "cost": new_v_cost,
+                        "stock": new_v_stock,
+                        "images": new_v_images,
+                        "vid": matched["id"],
+                        "pid": pid,
+                    })
+                    upserted_variants.append({
+                        "id": matched["id"],
+                        "name": new_v_name,
+                        "sku": matched.get("sku"),
+                        "price": new_v_price,
+                        "stock": new_v_stock,
+                        "action": "updated",
+                    })
+                else:
+                    new_vid = str(uuid.uuid4())
+                    gen_sku = v_sku or f"{sku or pid[:8]}-V{next_sort + idx + 1}"
+                    new_v_price = float(var["price"]) if var.get("price") is not None else price
+                    new_v_compare = float(var["compare_price"]) if var.get("compare_price") is not None else compare_price
+                    new_v_cost = float(var["cost"]) if var.get("cost") is not None else cost
+                    new_v_stock = int(var.get("stock") or 0)
+                    if var.get("min_stock") is not None:
+                        new_v_stock = max(new_v_stock, int(var["min_stock"]))
+                    new_v_images = json.dumps(var["images"], ensure_ascii=False) if var.get("images") else None
+                    await self._session.execute(text("""
+                        INSERT INTO product_variants (
+                            id, "productId", name, type, sku, price, "comparePrice", cost,
+                            stock, "trackInventory", "isActive", "sortOrder", images, "createdAt", "updatedAt"
+                        ) VALUES (
+                            :id, :pid, :name, :type, :sku, :price, :compare_price, :cost,
+                            :stock, true, true, :sort_order, :images, NOW(), NOW()
+                        )
+                    """), {
+                        "id": new_vid,
+                        "pid": pid,
+                        "name": v_name or f"Variant {next_sort + idx + 1}",
+                        "type": v_type,
+                        "sku": gen_sku,
+                        "price": new_v_price,
+                        "compare_price": new_v_compare,
+                        "cost": new_v_cost,
+                        "stock": new_v_stock,
+                        "sort_order": next_sort + idx,
+                        "images": new_v_images,
+                    })
+                    upserted_variants.append({
+                        "id": new_vid,
+                        "name": v_name or f"Variant {next_sort + idx + 1}",
+                        "sku": gen_sku,
+                        "price": new_v_price,
+                        "stock": new_v_stock,
+                        "action": "created",
+                    })
+
+        if updates.get("stock") is not None:
+            final_stock = max(0, int(updates["stock"]))
+        elif upserted_variants:
+            sum_row = await self._session.execute(text("""
+                SELECT COALESCE(SUM(stock), 0)::int AS total_stock
+                FROM product_variants
+                WHERE "productId" = :pid AND "isActive" = TRUE
+            """), {"pid": pid})
+            s_first = sum_row.first()
+            final_stock = int(s_first.total_stock) if s_first else int(cur.get("stock") or 0)
+        else:
+            final_stock = int(cur.get("stock") or 0)
+
+        await self._session.execute(text("""
+            UPDATE products
+            SET name = :name,
+                description = :description,
+                sku = :sku,
+                price = :price,
+                "comparePrice" = :compare_price,
+                cost = :cost,
+                stock = :stock,
+                "categoryId" = :category_id,
+                images = :images,
+                "mainImage" = :main_image,
+                tags = :tags,
+                metadata = :metadata,
+                "isActive" = :is_active,
+                "updatedAt" = NOW()
+            WHERE id = :pid AND "companyId" = :cid
+        """), {
+            "name": name,
+            "description": description,
+            "sku": sku,
+            "price": price,
+            "compare_price": compare_price,
+            "cost": cost,
+            "stock": final_stock,
+            "category_id": category_id,
+            "images": images_json,
+            "main_image": main_image,
+            "tags": tags_json,
+            "metadata": meta_json,
+            "is_active": is_active,
+            "pid": pid,
+            "cid": company_id,
+        })
+        await self._session.commit()
+
+        try:
+            await self._session.execute(text("""
+                UPDATE ai.product_embeddings
+                SET product_name = :name,
+                    price = :price,
+                    image_url = COALESCE(:main_image, image_url),
+                    status = :emb_status,
+                    workflow_status = :wf_status,
+                    updated_at = NOW()
+                WHERE product_id = :pid AND company_id = :cid
+            """), {
+                "name": name,
+                "price": price,
+                "main_image": main_image,
+                "emb_status": "IN_STOCK" if final_stock > 0 else "OUT_OF_STOCK",
+                "wf_status": "PUBLISHED" if is_active else "DRAFT",
+                "pid": pid,
+                "cid": company_id,
+            })
+            await self._session.commit()
+        except Exception:
+            pass
+
+        return {
+            "success": True,
+            "productId": pid,
+            "name": name,
+            "sku": sku,
+            "price": price,
+            "comparePrice": compare_price,
+            "cost": cost,
+            "stock": final_stock,
+            "images": images_list,
+            "mainImage": main_image,
+            "variantsUpdated": upserted_variants,
+            "isActive": is_active,
+            "workflowStatus": "PUBLISHED" if is_active else "DRAFT",
         }
 
 

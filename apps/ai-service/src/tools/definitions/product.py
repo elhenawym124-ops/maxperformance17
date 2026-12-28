@@ -127,7 +127,53 @@ class ProductVariantInput(BaseModel):
     compare_price: float | None = Field(default=None, description="Variant compare-at price")
     cost: float | None = Field(default=None, description="Cost price")
     stock: int = Field(default=0, description="Stock for this specific variant")
+    min_stock: int | None = Field(default=None, description="Optional minimum stock floor for this variant")
     images: list[str] | None = Field(default=None, description="Image URLs for this variant")
+
+
+class ProductUpdateInput(BaseModel):
+    product_id: str = Field(description="Product CUID, SKU, or exact/partial name to update")
+    name: str | None = Field(default=None, description="Updated product name")
+    price: float | None = Field(default=None, description="Updated selling price")
+    compare_price: float | None = Field(default=None, description="Updated compare-at price")
+    cost: float | None = Field(default=None, description="Updated unit cost")
+    sku: str | None = Field(default=None, description="Updated SKU")
+    stock: int | None = Field(default=None, description="Updated total stock quantity")
+    description: str | None = Field(default=None, description="Updated product description")
+    category_id: str | None = Field(default=None, description="Optional category ID")
+    category_name: str | None = Field(default=None, description="Optional category name")
+    images: list[str] | None = Field(default=None, description="Replace full list of product image URLs (supports /uploads/... or https://... or data:image/...)")
+    add_images: list[str] | None = Field(default=None, description="Append new product image URLs without removing existing images")
+    tags: list[str] | None = Field(default=None, description="Updated tags")
+    variants: list[ProductVariantInput] | None = Field(default=None, description="Optional variants to add or update (matched by SKU or name)")
+    is_active: bool | None = Field(default=None, description="Whether product is active/published")
+    status: str | None = Field(default=None, description="Workflow status: 'PUBLISHED' or 'DRAFT'")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def _normalize_product_images(company_id: str, images: list[str] | None) -> list[str] | None:
+    if images is None:
+        return None
+    normalized: list[str] = []
+    client = None
+    for raw in images:
+        val = str(raw or "").strip()
+        if not val:
+            continue
+        if val.startswith("data:image/"):
+            try:
+                if client is None:
+                    from src.tools.backend_client import get_backend_client
+                    client = get_backend_client()
+                up = await client.upload_product_image(company_id, data_url=val)
+                if isinstance(up, dict) and up.get("url"):
+                    normalized.append(str(up["url"]))
+                    continue
+            except Exception as exc:
+                logging.warning("upload_product_image_failed: %s", str(exc))
+                continue
+        normalized.append(val)
+    return normalized
 
 
 class ProductCreateInput(BaseModel):
@@ -238,6 +284,14 @@ async def product_create(input_data: ProductCreateInput) -> dict[str, Any]:
     if not company_id:
         return {"success": False, "error": "Missing company_id"}
 
+    normalized_images = await _normalize_product_images(company_id, input_data.images)
+    variants_payload: list[dict[str, Any]] = []
+    for v in (input_data.variants or []):
+        vd = v.model_dump()
+        if vd.get("images"):
+            vd["images"] = await _normalize_product_images(company_id, vd["images"])
+        variants_payload.append(vd)
+
     payload = {
         "name": input_data.name,
         "price": input_data.price,
@@ -248,9 +302,9 @@ async def product_create(input_data: ProductCreateInput) -> dict[str, Any]:
         "description": input_data.description,
         "category_id": input_data.category_id,
         "category_name": input_data.category_name,
-        "images": input_data.images,
+        "images": normalized_images,
         "tags": input_data.tags,
-        "variants": [v.model_dump() for v in input_data.variants] if input_data.variants else [],
+        "variants": variants_payload,
         "is_active": False if (input_data.status or "").upper() == "DRAFT" else input_data.is_active,
         "status": (input_data.status or "PUBLISHED").upper(),
     }
@@ -266,7 +320,88 @@ async def product_create(input_data: ProductCreateInput) -> dict[str, Any]:
         repo = ProductRepository(sess)
         result = await repo.create_product_with_variants(company_id, payload)
 
+    if result.get("success"):
+        try:
+            from src.tools.repositories.audit_repository import log_agent_audit_event
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="PRODUCT_CREATED",
+                description=f"تم إنشاء المنتج «{result.get('name')}» (SKU: {result.get('sku')}، السعر: {result.get('price')} ج.م، المخزون: {result.get('stock')})",
+                category="CATALOG",
+                severity="MEDIUM",
+                metadata={
+                    "tool": "product_create",
+                    "productId": result.get("productId"),
+                    "sku": result.get("sku"),
+                    "price": result.get("price"),
+                    "cost": result.get("cost"),
+                    "stock": result.get("stock"),
+                    "variantsCount": result.get("variantsCount"),
+                    "imagesCount": len(result.get("images") or []),
+                },
+            )
+        except Exception:
+            pass
+
     return _executed_result("PRODUCT_CREATED", result)
+
+
+async def product_update(input_data: ProductUpdateInput) -> dict[str, Any]:
+    company_id = input_data.company_id or ""
+    if not company_id or not input_data.product_id:
+        return {"success": False, "error": "Missing company_id or product_id"}
+
+    updates: dict[str, Any] = {}
+    for field in ("name", "price", "compare_price", "cost", "sku", "stock", "description", "category_id", "category_name", "tags", "is_active", "status"):
+        val = getattr(input_data, field)
+        if val is not None:
+            updates[field] = val
+    if input_data.images is not None:
+        updates["images"] = await _normalize_product_images(company_id, input_data.images)
+    if input_data.add_images is not None:
+        updates["add_images"] = await _normalize_product_images(company_id, input_data.add_images)
+    if input_data.variants is not None:
+        v_list = []
+        for v in input_data.variants:
+            vd = v.model_dump()
+            if vd.get("images"):
+                vd["images"] = await _normalize_product_images(company_id, vd["images"])
+            v_list.append(vd)
+        updates["variants"] = v_list
+
+    from src.tools.repositories.product_repository import ProductRepository
+    import src.db.session as _db_mod
+
+    if _db_mod.async_session is None:
+        await _db_mod.init_db()
+
+    async with _db_mod.async_session() as sess:
+        repo = ProductRepository(sess)
+        result = await repo.update_product_with_variants(input_data.product_id, company_id, updates)
+
+    if result.get("success"):
+        try:
+            from src.tools.repositories.audit_repository import log_agent_audit_event
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="PRODUCT_UPDATED",
+                description=f"تم تحديث المنتج «{result.get('name')}» (السعر: {result.get('price')} ج.م، المخزون: {result.get('stock')})",
+                category="CATALOG",
+                severity="MEDIUM",
+                metadata={
+                    "tool": "product_update",
+                    "productId": result.get("productId"),
+                    "price": result.get("price"),
+                    "cost": result.get("cost"),
+                    "stock": result.get("stock"),
+                    "imagesCount": len(result.get("images") or []),
+                    "variantsUpdated": len(result.get("variantsUpdated") or []),
+                },
+            )
+        except Exception:
+            pass
+
+    return _executed_result("PRODUCT_UPDATED", result)
 
 
 
@@ -318,7 +453,26 @@ async def product_update_price(input_data: ProductUpdatePriceInput) -> dict[str,
     import src.db.session as _db_mod
     async with _db_mod.async_session() as sess:
         repo = ProductRepository(sess)
-        return await repo.update_product_price(product_id, company_id, input_data.new_price)
+        res = await repo.update_product_price(product_id, company_id, input_data.new_price)
+    if isinstance(res, dict) and res.get("success"):
+        try:
+            from src.tools.repositories.audit_repository import log_agent_audit_event
+            await log_agent_audit_event(
+                company_id=company_id,
+                action="PRODUCT_PRICE_UPDATED",
+                description=f"تم تحديث سعر المنتج «{res.get('name')}» إلى {res.get('newPrice')} ج.م",
+                category="CATALOG",
+                severity="MEDIUM",
+                metadata={
+                    "tool": "product_update_price",
+                    "productId": product_id,
+                    "newPrice": res.get("newPrice"),
+                    "reason": input_data.reason,
+                },
+            )
+        except Exception:
+            pass
+    return res
 
 
 async def product_performance(input_data: ProductPerformanceInput) -> dict[str, Any]:
@@ -439,10 +593,31 @@ def _format_product_create(result: dict[str, Any]) -> str:
 
 product_create_tool = FunctionTool(
     name="product_create",
-    description="Create a new product in the catalog with optional variants (colors, sizes, stocks).",
+    description="Create a new product in the catalog with images, cost, price, and optional variants (colors, sizes, stocks). REQUIRES MERCHANT APPROVAL.",
     func=product_create,
     input_model=ProductCreateInput,
     format_result=_format_product_create,
+)
+
+
+def _format_product_update(result: dict[str, Any]) -> str:
+    res = result.get("result", result)
+    if not res.get("success"):
+        return f"تعذر تحديث المنتج: {res.get('error', 'خطأ غير معروف')}"
+    msg = f"تم تحديث المنتج «{res.get('name')}» بنجاح (السعر: {res.get('price')} ج.م، المخزون: {res.get('stock')}، الصور: {len(res.get('images') or [])})."
+    v_upd = res.get("variantsUpdated") or []
+    if v_upd:
+        msg += f" تم تحديث/إضافة {len(v_upd)} متغير (مقاسات/ألوان)."
+    return msg
+
+
+product_update_tool = FunctionTool(
+    name="product_update",
+    description="Update an existing catalog product (name, price, compare_price, cost, description, images/add_images, status, or add/update variants with sizes, colors, stocks). REQUIRES MERCHANT APPROVAL.",
+    func=product_update,
+    input_model=ProductUpdateInput,
+    format_result=_format_product_update,
+    approval_mode="always_require",
 )
 
 product_low_stock_tool = FunctionTool(
@@ -666,6 +841,7 @@ product_configure_conversion_tool = FunctionTool(
 __all_tools__ = [
     product_search_tool,
     product_create_tool,
+    product_update_tool,
     product_low_stock_tool,
     product_top_selling_tool,
     product_update_price_tool,

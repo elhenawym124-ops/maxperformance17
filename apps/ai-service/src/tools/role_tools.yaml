@@ -356,6 +356,7 @@ roles:
     - product_configure_conversion
     - product_low_stock
     - product_create
+    - product_update
     - category_list
     - inventory_check
     - inventory_adjust
@@ -364,6 +365,7 @@ roles:
 
   PRODUCT_CREATOR:
     - product_create
+    - product_update
     - product_search
     - product_read_conversion
     - product_configure_conversion
@@ -415,7 +417,14 @@ roles:
 
   MEDIA_BUYER:
     - product_search
+    - product_create
+    - product_update
+    - product_update_price
+    - category_list
     - inventory_check
+    - inventory_adjust
+    - storefront_pixel_inspect
+    - storefront_pixel_configure
     - facebook_ad_account_info
     - facebook_ad_accounts_discover
     - facebook_ad_account_connect
@@ -707,6 +716,7 @@ roles:
     - product_read_conversion
     - product_configure_conversion
     - product_create
+    - product_update
     - product_update_price
     - product_low_stock
     - product_top_selling

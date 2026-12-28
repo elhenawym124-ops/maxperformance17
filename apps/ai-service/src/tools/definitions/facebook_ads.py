@@ -3190,6 +3190,258 @@ facebook_ad_bulk_action_tool = FunctionTool(
     approval_mode="always_require",
 )
 
+class StorefrontPixelInspectInput(BaseModel):
+    ad_account_id: str | None = Field(default=None, description="Optional Meta Ad Account ID (e.g. act_1655883795917522) to list its pixels")
+    verify_with_meta: bool = Field(default=True, description="Run live Meta Graph API ownership/status test on the active storefront pixel")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class StorefrontPixelConfigureInput(BaseModel):
+    pixel_id: str = Field(description="14-18 digit Meta Pixel ID to install and enable on the MaxP storefront")
+    pixel_name: str | None = Field(default=None, description="Display name for this pixel (e.g. 'Swan Main Pixel')")
+    enable_pixel: bool = Field(default=True, description="Enable Meta Pixel script injection on the storefront")
+    set_primary: bool = Field(default=True, description="Set this pixel as the storefront's primary pixel")
+    track_page_view: bool = Field(default=True, description="Track PageView events")
+    track_view_content: bool = Field(default=True, description="Track ViewContent events")
+    track_add_to_cart: bool = Field(default=True, description="Track AddToCart events")
+    track_initiate_checkout: bool = Field(default=True, description="Track InitiateCheckout events")
+    track_purchase: bool = Field(default=True, description="Track Purchase events")
+    enable_capi: bool | None = Field(default=None, description="Optionally toggle Conversions API (CAPI)")
+    verify_after_save: bool = Field(default=True, description="Verify pixel with Meta Graph API after saving")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def storefront_pixel_inspect(input_data: StorefrontPixelInspectInput) -> dict[str, Any]:
+    """Inspect Meta Pixels installed on the MaxP storefront, compare against Ad Account pixels,
+    verify Meta Graph status, and inspect recent 7-day storefront conversion events (PageView/AddToCart/Purchase).
+    """
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    pixels_res: dict[str, Any] = {}
+    diag_res: dict[str, Any] = {}
+    ad_pixels_res: dict[str, Any] = {}
+    meta_test_res: dict[str, Any] | None = None
+
+    try:
+        pixels_res = await backend.get_storefront_pixels(company_id)
+    except Exception as exc:
+        logger.warning("storefront_pixel_inspect_pixels_failed", error=str(exc))
+
+    try:
+        diag_res = await backend.get_storefront_pixel_diagnostics(company_id)
+    except Exception as exc:
+        logger.warning("storefront_pixel_inspect_diag_failed", error=str(exc))
+
+    try:
+        ad_pixels_res = await backend.get_facebook_ad_pixels(company_id, ad_account_id=input_data.ad_account_id)
+    except Exception as exc:
+        logger.warning("storefront_pixel_inspect_ad_pixels_failed", error=str(exc))
+
+    configured_pixels = ((pixels_res.get("data") or {}).get("pixels") or []) if isinstance(pixels_res, dict) else []
+    diag_data = (diag_res.get("data") or {}) if isinstance(diag_res, dict) else {}
+    pixel_diag = diag_data.get("pixel") or {}
+    capi_diag = diag_data.get("capi") or {}
+    events_diag = diag_data.get("events") or {}
+    ad_account_pixels = (ad_pixels_res.get("data") or []) if isinstance(ad_pixels_res, dict) else []
+
+    if input_data.verify_with_meta and pixel_diag.get("pixelId"):
+        try:
+            primary_cfg = next((p for p in configured_pixels if p.get("isPrimary")), None) or (
+                configured_pixels[0] if configured_pixels else None
+            )
+            meta_test_res = await backend.test_storefront_pixel(
+                company_id,
+                pixel_record_id=primary_cfg.get("id") if isinstance(primary_cfg, dict) else None,
+            )
+        except Exception as exc:
+            meta_test_res = {"success": False, "error": str(exc)}
+
+    storefront_url = None
+    recent_events: list[dict[str, Any]] = []
+    sf = _db_mod.async_session
+    if sf:
+        try:
+            async with sf() as session:
+                comp_row = (
+                    await session.execute(
+                        text('SELECT slug, "customDomain" FROM public.companies WHERE id = :cid LIMIT 1'),
+                        {"cid": company_id},
+                    )
+                ).first()
+                if comp_row:
+                    if comp_row.customDomain:
+                        storefront_url = f"https://{comp_row.customDomain}"
+                    elif comp_row.slug:
+                        storefront_url = f"https://{comp_row.slug}.maxp.online"
+
+                ev_rows = (
+                    await session.execute(
+                        text("""
+                            SELECT "eventType", COUNT(*)::int AS cnt, MAX("createdAt") AS last_at
+                            FROM public.conversion_events
+                            WHERE "companyId" = :cid AND "createdAt" >= NOW() - INTERVAL '7 days'
+                            GROUP BY "eventType"
+                            ORDER BY cnt DESC
+                        """),
+                        {"cid": company_id},
+                    )
+                ).fetchall()
+                recent_events = [
+                    {
+                        "event_type": str(r.eventType),
+                        "count_7d": int(r.cnt or 0),
+                        "last_seen_at": r.last_at.isoformat() if r.last_at else None,
+                    }
+                    for r in ev_rows
+                ]
+        except Exception as exc:
+            logger.warning("storefront_pixel_inspect_db_failed", error=str(exc))
+
+    installed_id = pixel_diag.get("pixelId")
+    ad_pixel_ids = [str(p.get("id")) for p in ad_account_pixels if isinstance(p, dict) and p.get("id")]
+    matches_ad_account = bool(installed_id and str(installed_id) in ad_pixel_ids) if ad_pixel_ids else None
+
+    return {
+        "success": True,
+        "storefront_url": storefront_url,
+        "storefront_pixel_id": installed_id,
+        "pixel_enabled": bool(pixel_diag.get("configured")),
+        "pixel_verified": bool(pixel_diag.get("verified")) or bool((meta_test_res or {}).get("success")),
+        "pixel_status": "active" if (meta_test_res or {}).get("success") else pixel_diag.get("status"),
+        "capi_configured": bool(capi_diag.get("configured")),
+        "capi_status": capi_diag.get("status"),
+        "tracked_pixel_events": events_diag.get("pixelEvents") or [],
+        "tracked_capi_events": events_diag.get("capiEvents") or [],
+        "configured_pixels": configured_pixels,
+        "ad_account_pixels": ad_account_pixels,
+        "matches_active_ad_account_pixel": matches_ad_account,
+        "meta_verification": meta_test_res,
+        "recent_conversion_events_7d": recent_events,
+    }
+
+
+async def storefront_pixel_configure(input_data: StorefrontPixelConfigureInput) -> dict[str, Any]:
+    """Install or update a Meta Pixel on the MaxP storefront, enable event tracking, and verify with Meta."""
+    company_id = input_data.company_id or ""
+    pixel_id = str(input_data.pixel_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+    if not re.match(r"^\d{14,18}$", pixel_id):
+        return {"success": False, "error": "Pixel ID يجب أن يتكون من 14 إلى 18 رقماً"}
+
+    from src.tools.backend_client import get_backend_client
+
+    backend = get_backend_client()
+    existing_pixels_res = await backend.get_storefront_pixels(company_id)
+    existing_pixels = ((existing_pixels_res.get("data") or {}).get("pixels") or []) if isinstance(existing_pixels_res, dict) else []
+    existing_match = next(
+        (p for p in existing_pixels if isinstance(p, dict) and str(p.get("pixelId") or "") == pixel_id),
+        None,
+    )
+
+    pixel_payload = {
+        "pixelId": pixel_id,
+        "pixelName": (input_data.pixel_name or (existing_match or {}).get("pixelName") or f"Meta Pixel {pixel_id}").strip(),
+        "isActive": input_data.enable_pixel,
+        "isPrimary": input_data.set_primary,
+        "trackPageView": input_data.track_page_view,
+        "trackViewContent": input_data.track_view_content,
+        "trackAddToCart": input_data.track_add_to_cart,
+        "trackInitiateCheckout": input_data.track_initiate_checkout,
+        "trackPurchase": input_data.track_purchase,
+    }
+
+    if existing_match and existing_match.get("id"):
+        saved_res = await backend.update_storefront_pixel(company_id, str(existing_match["id"]), pixel_payload)
+        pixel_record_id = str(existing_match["id"])
+        operation = "updated"
+    else:
+        saved_res = await backend.add_storefront_pixel(company_id, pixel_payload)
+        pixel_record_id = str(((saved_res.get("data") or {}).get("id")) or "")
+        operation = "created"
+
+    settings_payload: dict[str, Any] = {
+        "facebookPixelEnabled": input_data.enable_pixel,
+        "pixelTrackPageView": input_data.track_page_view,
+        "pixelTrackViewContent": input_data.track_view_content,
+        "pixelTrackAddToCart": input_data.track_add_to_cart,
+        "pixelTrackInitiateCheckout": input_data.track_initiate_checkout,
+        "pixelTrackPurchase": input_data.track_purchase,
+    }
+    if input_data.set_primary:
+        settings_payload["facebookPixelId"] = pixel_id
+    if input_data.enable_capi is not None:
+        settings_payload["facebookConvApiEnabled"] = input_data.enable_capi
+
+    await backend.update_storefront_settings(company_id, settings_payload)
+
+    verify_res = None
+    if input_data.verify_after_save:
+        try:
+            verify_res = await backend.test_storefront_pixel(company_id, pixel_record_id or None)
+        except Exception as exc:
+            verify_res = {"success": False, "error": str(exc)}
+
+    try:
+        from src.tools.repositories.audit_repository import log_agent_audit_event
+        await log_agent_audit_event(
+            company_id=company_id,
+            action="STOREFRONT_PIXEL_CONFIGURED",
+            description=f"تم {'تحديث' if operation == 'updated' else 'تركيب'} بيكسل ميتا ({pixel_id}) على المتجر وتفعيل التتبع",
+            category="TRACKING",
+            severity="MEDIUM",
+            metadata={
+                "tool": "storefront_pixel_configure",
+                "pixelId": pixel_id,
+                "pixelRecordId": pixel_record_id,
+                "operation": operation,
+                "enablePixel": input_data.enable_pixel,
+                "setPrimary": input_data.set_primary,
+                "verified": bool((verify_res or {}).get("success")),
+            },
+        )
+    except Exception:
+        pass
+
+    return {
+        "success": True,
+        "operation": operation,
+        "pixel_id": pixel_id,
+        "pixel_record_id": pixel_record_id,
+        "pixel_enabled": input_data.enable_pixel,
+        "is_primary": input_data.set_primary,
+        "saved": saved_res,
+        "meta_verification": verify_res,
+    }
+
+
+storefront_pixel_inspect_tool = FunctionTool(
+    name="storefront_pixel_inspect",
+    description=(
+        "Inspect the store's installed Meta Pixels, CAPI diagnostics, active Ad Account pixels, "
+        "live Meta Graph verification, and recent 7-day storefront events (PageView/AddToCart/Purchase). READ-ONLY."
+    ),
+    func=storefront_pixel_inspect,
+    input_model=StorefrontPixelInspectInput,
+)
+
+storefront_pixel_configure_tool = FunctionTool(
+    name="storefront_pixel_configure",
+    description=(
+        "Install, update, and enable a Meta Pixel ID on the MaxP storefront (PageView, ViewContent, "
+        "AddToCart, InitiateCheckout, Purchase) and verify ownership with Meta Graph API. REQUIRES MERCHANT APPROVAL."
+    ),
+    func=storefront_pixel_configure,
+    input_model=StorefrontPixelConfigureInput,
+    approval_mode="always_require",
+)
+
+
 store_profit_analytics_tool = FunctionTool(
     name="store_profit_analytics",
     description=(
@@ -3213,6 +3465,8 @@ __all_tools__ = [
     facebook_ad_sync_tool,
     facebook_ad_connection_health_tool,
     facebook_ad_bulk_action_tool,
+    storefront_pixel_inspect_tool,
+    storefront_pixel_configure_tool,
     store_profit_analytics_tool,
     orders_campaign_attribution_report_tool,
     facebook_ad_update_status_tool,

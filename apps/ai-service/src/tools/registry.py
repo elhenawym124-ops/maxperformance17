@@ -165,6 +165,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     # facebook_ad_record_learned_rule is a WRITE tool (playbook mutation) —
     # see WRITE_TOOL_NAMES; not a read/analytics tool.
     "facebook_ad_account_info",
+    "storefront_pixel_inspect",
     "orders_campaign_attribution_report",
     # Smart Seller analytics
     "lead_score",
@@ -270,6 +271,7 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
 
 WRITE_TOOL_NAMES: set[str] = {
     "product_create",
+    "product_update",
     "product_update_price",
     "product_configure_conversion",
     "order_create_draft",
@@ -338,6 +340,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_update_budget",
     "facebook_ad_account_connect",
     "facebook_ad_bulk_action",
+    "storefront_pixel_configure",
     "facebook_ad_record_learned_rule",
     # Workspace marketplace app activation/deactivation
     "workspace_app_manage",
@@ -533,6 +536,7 @@ if _unclassified:
 
 product_search_tool = _registry.resolve("product_search")
 product_create_tool = _registry.resolve("product_create")
+product_update_tool = _registry.resolve("product_update")
 product_low_stock_tool = _registry.resolve("product_low_stock")
 product_top_selling_tool = _registry.resolve("product_top_selling")
 product_update_price_tool = _registry.resolve("product_update_price")
@@ -577,6 +581,8 @@ facebook_ad_analyze_product_tool = _registry.resolve("facebook_ad_analyze_produc
 facebook_ad_get_decision_tool = _registry.resolve("facebook_ad_get_decision")
 facebook_ad_record_learned_rule_tool = _registry.resolve("facebook_ad_record_learned_rule")
 facebook_ad_account_info_tool = _registry.resolve("facebook_ad_account_info")
+storefront_pixel_inspect_tool = _registry.resolve("storefront_pixel_inspect")
+storefront_pixel_configure_tool = _registry.resolve("storefront_pixel_configure")
 orders_campaign_attribution_report_tool = _registry.resolve("orders_campaign_attribution_report")
 export_report_visual_tool = _registry.resolve("export_report_visual")
 agency_approval_modes_get_tool = _registry.resolve("agency_approval_modes_get")
