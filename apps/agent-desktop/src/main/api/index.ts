@@ -40,6 +40,7 @@ import type {
   LoginResult,
   RecentChat,
   ReportItem,
+  ScheduleChanges,
   ScheduleItem,
   ScheduleSource,
   SkillCatalogItem,
@@ -838,6 +839,18 @@ export const api = {
   runSchedule(source: ScheduleSource, id: string): Promise<unknown> {
     if (source === 'broadcast') return Promise.reject(new Error('لا يمكن تشغيل الرسائل الجماعية من هنا'));
     return client.request('POST', `${schedulePath(source, id)}/run`);
+  },
+
+  /** A broadcast is managed from its own page, not from the list of schedules. */
+  updateSchedule(source: ScheduleSource, id: string, changes: ScheduleChanges): Promise<unknown> {
+    if (source === 'broadcast') return Promise.reject(new Error('الرسائل الجماعية تُدار من صفحتها'));
+    return client.request('PATCH', schedulePath(source, id), { body: changes });
+  },
+
+  /** A broadcast is managed from its own page, not from the list of schedules. */
+  deleteSchedule(source: ScheduleSource, id: string): Promise<unknown> {
+    if (source === 'broadcast') return Promise.reject(new Error('الرسائل الجماعية تُدار من صفحتها'));
+    return client.request('DELETE', schedulePath(source, id));
   },
 
   async listReports(): Promise<ReportItem[]> {

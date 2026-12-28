@@ -39,6 +39,7 @@ import type {
   CreateScheduleInput,
   LoginPayload,
   LocalMcpServerConfig,
+  ScheduleChanges,
   ScheduleSource,
   ScreenRegion,
   TeamStreamEvent,
@@ -459,6 +460,14 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   });
   handle(IPC.SCHEDULES_RUN, async (source: ScheduleSource, id: string) => {
     await api.runSchedule(source, String(id));
+    return { success: true };
+  });
+  handle(IPC.SCHEDULES_UPDATE, async (source: ScheduleSource, id: string, changes: ScheduleChanges) => {
+    await api.updateSchedule(source, String(id), changes ?? {});
+    return { success: true };
+  });
+  handle(IPC.SCHEDULES_DELETE, async (source: ScheduleSource, id: string) => {
+    await api.deleteSchedule(source, String(id));
     return { success: true };
   });
   handle(IPC.REPORTS_LIST, async () => ({ success: true, reports: await api.listReports() }));

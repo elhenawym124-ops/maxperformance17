@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { ScheduleItem } from '@shared/contract';
+import type { ElectronAPI, Result } from '@shared/bridge';
+import type { ScheduleChanges, ScheduleItem } from '@shared/contract';
 import { bridge } from '@/lib/desktopTransport';
 
 const RECHECK_MS = 10_000;
@@ -41,18 +42,22 @@ export function useSchedules() {
     return () => clearInterval(timer);
   }, [load, waiting]);
 
-  const setEnabled = useCallback(
-    async (item: ScheduleItem, enabled: boolean) => {
+  /** Sends one change, then reads the list again: the server decides the next run, and a task may be gone. */
+  const change = useCallback(
+    async (item: ScheduleItem, send: (schedules: ElectronAPI['schedules']) => Promise<Result<Record<string, never>>>) => {
       const key = scheduleKey(item);
       setSaving((prev) => [...prev, key]);
-      const result = await bridge().schedules.setEnabled(item.source, item.id, enabled);
+      const result = await send(bridge().schedules);
       if (!result.success) toast.error(result.error);
-      // The server decides the next run, so the row is read again rather than guessed.
       await load();
       setSaving((prev) => prev.filter((other) => other !== key));
+      return result.success;
     },
     [load],
   );
+  const setEnabled = (item: ScheduleItem, enabled: boolean) => change(item, (api) => api.setEnabled(item.source, item.id, enabled));
+  const update = (item: ScheduleItem, changes: ScheduleChanges) => change(item, (api) => api.update(item.source, item.id, changes));
+  const remove = (item: ScheduleItem) => change(item, (api) => api.remove(item.source, item.id));
 
   const run = useCallback(async (item: ScheduleItem) => {
     const key = scheduleKey(item);
@@ -63,5 +68,5 @@ export function useSchedules() {
     setStarted(({ [key]: _failed, ...rest }) => rest);
   }, []);
 
-  return { schedules, problem, load, saving, startedKeys: Object.keys(started), setEnabled, run };
+  return { schedules, problem, load, saving, startedKeys: Object.keys(started), setEnabled, run, update, remove };
 }

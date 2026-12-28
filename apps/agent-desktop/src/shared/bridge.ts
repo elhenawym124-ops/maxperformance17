@@ -41,6 +41,7 @@ import type {
   RealtimeEventPayload,
   RecentChat,
   ReportItem,
+  ScheduleChanges,
   ScheduleItem,
   ScheduleSource,
   ScreenDisplayInfo,
@@ -173,6 +174,8 @@ export interface ElectronAPI {
     setEnabled(source: ScheduleSource, id: string, enabled: boolean): Promise<Result<Record<string, never>>>;
     /** Starts it and returns; the result shows in the list later. */
     run(source: ScheduleSource, id: string): Promise<Result<Record<string, never>>>;
+    update(source: ScheduleSource, id: string, changes: ScheduleChanges): Promise<Result<Record<string, never>>>;
+    remove(source: ScheduleSource, id: string): Promise<Result<Record<string, never>>>;
   };
   reports: {
     list(): Promise<Result<{ reports: ReportItem[] }>>;

@@ -106,6 +106,8 @@ const electronAPI: ElectronAPI = {
     create: (input) => invoke(IPC.SCHEDULES_CREATE, input),
     setEnabled: (source, id, enabled) => invoke(IPC.SCHEDULES_SET, source, id, enabled),
     run: (source, id) => invoke(IPC.SCHEDULES_RUN, source, id),
+    update: (source, id, changes) => invoke(IPC.SCHEDULES_UPDATE, source, id, changes),
+    remove: (source, id) => invoke(IPC.SCHEDULES_DELETE, source, id),
   },
   reports: {
     list: () => invoke(IPC.REPORTS_LIST),

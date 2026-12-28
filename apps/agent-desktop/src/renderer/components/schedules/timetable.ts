@@ -27,6 +27,9 @@ export const taskLabel = (type: string): string =>
   TASK_LABELS[type.toUpperCase()] ?? ROLE_LABELS[type.toUpperCase()] ?? (/[\u0600-\u06FF]/.test(type) ? type : 'مهمة مجدولة');
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const DAY_IDS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'] as const;
+export const DAY_OPTIONS = DAY_IDS.map((id, index) => ({ id, label: DAYS[index] }));
+const dayLabel = (id: string) => DAY_OPTIONS.find((option) => option.id === id.toUpperCase())?.label;
 const EVERY = {
   DAILY: ['كل يوم', 'كل يومين', 'أيام', 'يومًا'],
   WEEKLY: ['كل أسبوع', 'كل أسبوعين', 'أسابيع', 'أسبوعًا'],
@@ -66,7 +69,7 @@ export function timetableAr(item: ScheduleItem): string {
   const time = item.targetTime ? ` ${at(item.targetTime)}` : '';
   switch (item.scheduleType) {
     case 'EVENT':
-      return item.threshold !== undefined ? `عند الحدث (الحد: ${item.threshold})` : 'تلقائيًا عند وقوع الحدث';
+      return item.threshold != null ? `عند الحدث (الحد: ${item.threshold})` : 'تلقائيًا عند وقوع الحدث';
     case 'ONCE':
       return 'مرة واحدة';
     case 'CRON':
@@ -74,6 +77,10 @@ export function timetableAr(item: ScheduleItem): string {
     case 'INTERVAL': {
       const minutes = item.intervalMinutes || 30;
       return minutes % 60 ? every('MINUTES', minutes) : every('HOURS', minutes / 60);
+    }
+    case 'WEEKLY': {
+      const day = !(item.every && item.every > 1) && item.dayOfWeek ? dayLabel(item.dayOfWeek) : undefined;
+      return day ? `كل ${day}${time}` : every(item.scheduleType, item.every) + time;
     }
     default:
       return every(item.scheduleType, item.every) + time;
