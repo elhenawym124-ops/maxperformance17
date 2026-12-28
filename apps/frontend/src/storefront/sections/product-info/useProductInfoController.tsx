@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
@@ -62,6 +62,7 @@ import {
 import { canOrderWithoutStock } from './stockAvailability';
 
 const CASHBACK_PREVIEW_CACHE = new Map<string, { cashback: number; currency: string }>();
+const EMPTY_ATTRIBUTES: Record<string, string> = {};
 
 export const useProductInfoController = ({
   section,
@@ -159,7 +160,21 @@ export const useProductInfoController = ({
     isElessiBikeBuybox ||
     isElessiDigitalBuybox;
 
-  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
+  const pick = usePdpSelectionStore((state) => state.pick);
+  const setPick = usePdpSelectionStore((state) => state.setPick);
+  const selectedAttributes =
+    pick && pick.productId === product?.id ? pick.attributes : EMPTY_ATTRIBUTES;
+  const setSelectedAttributes = useCallback<React.Dispatch<React.SetStateAction<Record<string, string>>>>(
+    (update) => {
+      if (!product?.id) return;
+      const currentPick = usePdpSelectionStore.getState().pick;
+      const previous =
+        currentPick && currentPick.productId === product.id ? currentPick.attributes : EMPTY_ATTRIBUTES;
+      const nextAttributes = typeof update === 'function' ? update(previous) : update;
+      setPick(product.id, nextAttributes);
+    },
+    [product?.id, setPick],
+  );
   const hasTrackedViewContentRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -581,20 +596,9 @@ export const useProductInfoController = ({
   const sellsWithoutStock = canOrderWithoutStock(product, selectedVariant);
   const isStrictlyOutOfStock = activeStock <= 0 && !sellsWithoutStock;
 
-  // The offers panel asks for the colour and size of every piece, so a second selector beside it
-  // can disagree with it. When a store lets the offers replace it, the page follows the first piece.
+  // When a store lets the offers replace the variant selectors, the offers panel takes over the selector.
   const offersReplaceSelectors =
     Boolean(inlineQuantityOffers) && embeddedQuantityOffersSettings?.['replaceSelectors'] === true;
-  const firstOfferPiece = useQuantityOfferSelectionStore((state) =>
-    offersReplaceSelectors && state.selection?.productId === product?.id
-      ? state.selection?.selections[0]
-      : undefined,
-  );
-  useEffect(() => {
-    if (firstOfferPiece && Object.keys(firstOfferPiece).length > 0) {
-      setSelectedAttributes(firstOfferPiece);
-    }
-  }, [firstOfferPiece]);
   const stockStatusLabel = isStrictlyOutOfStock
     ? prefersArabicCopy
       ? 'نفدت الكمية'
@@ -664,6 +668,10 @@ export const useProductInfoController = ({
     };
   }, [product?.id, activePrice, quantity, storefrontSettings?.company?.id, currency]);
 
+  const activeOffer = useQuantityOfferSelectionStore((s) =>
+    s.selection?.productId === product?.id ? s.selection : null,
+  );
+
   // Sync PDP selection to store
   useEffect(() => {
     if (!product) {
@@ -684,7 +692,8 @@ export const useProductInfoController = ({
       productName: product.name,
       variantId: selectedVariant?.id ?? null,
       imageUrl: product.images?.[0] || '',
-      unitPrice: activePrice,
+      // The panel also writes this, so the sticky bar's price must not change when only the colour changes.
+      unitPrice: activeOffer && activeOffer.offerQuantity > 1 ? activeOffer.offerTotal : activePrice,
       basePrice: activePrice,
       attributes: selectedAttributes,
       volumeDiscounts: activeVolumeDiscounts,
@@ -695,6 +704,7 @@ export const useProductInfoController = ({
       isOutOfStock: isStrictlyOutOfStock,
     });
   }, [
+    activeOffer,
     activePrice,
     activeStock,
     id,

@@ -102,8 +102,10 @@ const QuantityOffersSection: React.FC<QuantityOffersSectionProps> = ({
   const effectiveId = id || (theme.id ? `preview:${theme.id}` : undefined);
   const { product } = useProduct(effectiveId);
   const { settings: storefrontSettings } = useStorefrontSettings();
-  const selectedAttributes = usePdpSelectionStore(
-    (state) => state.selection?.attributes,
+  const selectedAttributes = usePdpSelectionStore((state) =>
+    state.selection && state.selection.productId === product?.id
+      ? state.selection.attributes
+      : undefined,
   );
   const seedAttributesKey = JSON.stringify(selectedAttributes || {});
   const seedAttributes = React.useMemo(
