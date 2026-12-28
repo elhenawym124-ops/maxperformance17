@@ -16,14 +16,8 @@ import { EditScheduleDialog } from './EditScheduleDialog';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
 
-const EVENT_OPTIONS = [
-  { id: 'shipment.delayed', label: 'تأخر شحنة عن موعدها (ساعة)', defaultThreshold: 72, sample: 'افحص الشحنات المتأخرة وافتح تذكرة شحن مع الشركة وجهّز رسالة طمأنة للعميل' },
-  { id: 'inventory.low_stock', label: 'انخفاض مخزون منتج/مقاس (قطعة)', defaultThreshold: 3, sample: 'نبّهني بالأصناف القاربة على النفاد واقترح إيقاف إعلانها أو إعادة الطلب' },
-  { id: 'ads.roas_drop', label: 'هبوط عائد الإعلانات ROAS عن حد', defaultThreshold: 2, sample: 'حلّل الحملة الإعلانية التي هبط أداؤها وجهّز توصية بتعديل الميزانية أو الإيقاف' },
-  { id: 'competitor.price_changed', label: 'تغيّر سعر أو صفحة منافس (%)', defaultThreshold: 5, sample: 'قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا أو عرضًا بديلًا' },
-  { id: 'return.high_value', label: 'مرتجع بقيمة مرتفعة (ج.م)', defaultThreshold: 1000, sample: 'راجع سبب المرتجع وتواصل مع شركة الشحن وسجّل التقرير' },
-  { id: 'order.unconfirmed_timeout', label: 'طلب غير مؤكد منذ مدة (ساعة)', defaultThreshold: 24, sample: 'جهّز رسالة متابعة لطيفة لتأكيد الطلب قبل الإلغاء' },
-];
+/** The only event the server sends. */
+const PRICE_CHANGED = { id: 'competitor.price_changed', threshold: '5', sample: 'قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا أو عرضًا بديلًا' };
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -41,10 +35,9 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
   const [builderOpen, setBuilderOpen] = useState(false);
   const [mode, setMode] = useState<'DAILY' | 'EVENT'>('EVENT');
   const [agentId, setAgentId] = useState(agents[0]?.id ?? '');
-  const [eventType, setEventType] = useState(EVENT_OPTIONS[0].id);
-  const [threshold, setThreshold] = useState(String(EVENT_OPTIONS[0].defaultThreshold));
+  const [threshold, setThreshold] = useState(PRICE_CHANGED.threshold);
   const [targetTime, setTargetTime] = useState('09:00');
-  const [instruction, setInstruction] = useState(EVENT_OPTIONS[0].sample);
+  const [instruction, setInstruction] = useState(PRICE_CHANGED.sample);
   const [creating, setCreating] = useState(false);
   const closeEditor = useCallback(() => setEditingKey(null), []);
 
@@ -58,7 +51,7 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
       const res = await bridge().schedules.create({
         scheduleType: mode,
         agentId: agentId || null,
-        eventType: mode === 'EVENT' ? eventType : undefined,
+        eventType: mode === 'EVENT' ? PRICE_CHANGED.id : undefined,
         threshold: mode === 'EVENT' && threshold.trim() ? Number(threshold) : undefined,
         targetTime: mode === 'DAILY' ? targetTime : undefined,
         instruction: instruction.trim(),
@@ -247,7 +240,7 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
               onClick={() => setMode('EVENT')}
               className={cn('rounded-md px-3 py-1 text-[13px] cursor-pointer', mode === 'EVENT' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground')}
             >
-              عند وقوع حدث (Event Trigger)
+              عند تغيّر سعر منافس
             </button>
             <button
               type="button"
@@ -261,37 +254,18 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
           </div>
 
           {mode === 'EVENT' ? (
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-foreground">الحدث المُشغِّل</label>
-                <select
-                  value={eventType}
-                  onChange={(e) => {
-                    const next = EVENT_OPTIONS.find((opt) => opt.id === e.target.value);
-                    setEventType(e.target.value);
-                    if (next) {
-                      setThreshold(String(next.defaultThreshold));
-                      setInstruction(next.sample);
-                    }
-                  }}
-                  className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-sm text-foreground"
-                >
-                  {EVENT_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-foreground">الحد / القيمة</label>
-                <input
-                  type="number"
-                  value={threshold}
-                  onChange={(e) => setThreshold(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
-                />
-              </div>
+            <div>
+              <label htmlFor="new-schedule-threshold" className="mb-1 block text-[12px] font-medium text-foreground">
+                أقل تغيّر (%)
+              </label>
+              <input
+                id="new-schedule-threshold"
+                type="number"
+                min={0}
+                value={threshold}
+                onChange={(e) => setThreshold(e.target.value)}
+                className="h-9 w-40 rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+              />
             </div>
           ) : (
             <div>
