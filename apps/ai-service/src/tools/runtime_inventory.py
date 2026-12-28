@@ -97,15 +97,18 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
 )
 
 
-# Reachable only while the owner/manager writes from their own WhatsApp number
-# (the backend verifies the phone before it picks this channel). An allowlist on
-# purpose: "not a customer channel" also covers phone calls and internal runs.
+# Reachable only while the owner/manager writes from their own verified WhatsApp
+# number or linked Telegram account (the backend verifies ownership before picking
+# these channels). An allowlist on purpose: "not a customer channel" also covers
+# phone calls and internal runs.
 OWNER_WHATSAPP_CHANNEL = "whatsapp_admin"
+OWNER_TELEGRAM_CHANNEL = "telegram_admin"
+OWNER_DIRECT_CHANNELS: frozenset[str] = frozenset({OWNER_WHATSAPP_CHANNEL, OWNER_TELEGRAM_CHANNEL})
 OWNER_WHATSAPP_TOOLS: frozenset[str] = frozenset({"save_owner_knowledge"})
 
 
 # Read what the asking person may see in their other companies, so they are offered only where that person is
-# signed in (the dashboard and the apps) or linked their phone. An allowlist, as above.
+# signed in (the dashboard and the apps) or linked their phone/Telegram. An allowlist, as above.
 SIGNED_IN_CHANNELS: frozenset[str] = frozenset({"dashboard", "merchant"})
 SIGNED_IN_USER_TOOLS: frozenset[str] = frozenset({"my_companies_read"})
 # Also need to know who is asking, but belong to one agent's job: a linked owner's other agents never get them.
@@ -115,8 +118,8 @@ ASKER_ONLY_TOOLS: frozenset[str] = frozenset({"education_demo_lead_workload", "e
 def signed_in_user(ctx: Any) -> str | None:
     """The person whose own companies the agent may read, or None.
 
-    In the dashboard and the apps the customer id is the signed-in user's id. On WhatsApp it is a customer row, so
-    only the id the backend sent for a linked phone counts.
+    In the dashboard and the apps the customer id is the signed-in user's id. On WhatsApp / Telegram it is a
+    customer row, so only the id the backend sent for a linked owner counts.
     """
     channel = getattr(ctx, "channel", None)
     if is_owner_whatsapp(channel):
@@ -128,7 +131,10 @@ def signed_in_user(ctx: Any) -> str | None:
 
 
 def is_owner_whatsapp(channel: Any) -> bool:
-    return str(channel or "").strip().lower() == OWNER_WHATSAPP_CHANNEL
+    return str(channel or "").strip().lower() in OWNER_DIRECT_CHANNELS
+
+
+is_owner_direct_channel = is_owner_whatsapp
 
 
 def is_manager_training_session(
@@ -314,10 +320,33 @@ def merge_role_shipping_tools(
         "competitor_check_page_changes",
         "competitor_auto_discover",
         "competitor_ad_library_search",
+        "competitor_tiktok_ad_library_search",
+        "competitor_google_ads_transparency",
     ):
         if competitor_shipped_tool in role_granted and competitor_shipped_tool not in canonical_set:
             _add(tools, competitor_shipped_tool)
             canonical_set.add(competitor_shipped_tool)
+
+    # Persisted AGENCY_MANAGER agents keep their spawn-time allowed_tools snapshot;
+    # ensure newly shipped client creation, linking, ad digest, write, and web tools reach them.
+    for agency_shipped_tool in (
+        "agency_client_create",
+        "agency_client_link_company",
+        "agency_performance_record",
+        "agency_payment_record",
+        "agency_invoice_share_link",
+        "agency_client_ad_profile_get",
+        "agency_portfolio_ads_digest",
+        "agency_client_ad_drafts_list",
+        "handoff_to_agent",
+        "delegate_task",
+        "export_report_visual",
+        "web_search",
+        "web_fetch",
+    ):
+        if agency_shipped_tool in role_granted and agency_shipped_tool not in canonical_set:
+            _add(tools, agency_shipped_tool)
+            canonical_set.add(agency_shipped_tool)
 
     # Persisted EXECUTIVE_ASSISTANT agents keep their spawn-time allowed_tools snapshot too.
     if "email_send" in role_granted and "email_send" not in canonical_set:

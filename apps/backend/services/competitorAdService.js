@@ -16,6 +16,305 @@ const EU_UK_COUNTRIES = new Set([
   'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'UK',
 ]);
 
+const CLIPPER_DOWNLOAD_URL = 'https://maxp.online/downloads/maxp-competitor-clipper.zip';
+const COMPETITOR_SETTINGS_PATH = '/competitors/settings';
+
+function normalizeDomainInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+    const u = new URL(withProto);
+    return u.hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return s.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0].toLowerCase().trim();
+  }
+}
+
+function normalizeBrandVariants(name, domain = '') {
+  const variants = [];
+  const push = (v) => {
+    const clean = String(v || '').trim();
+    if (clean && !variants.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+      variants.push(clean);
+    }
+  };
+  const rawName = String(name || '').trim();
+  if (rawName) {
+    push(rawName);
+    const arFolded = rawName
+      .replace(/[\u064b-\u065f\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim();
+    push(arFolded);
+    // Split bilingual names like "سوان (Swan)" into separate search variants
+    const parenMatch = rawName.match(/^([^()]+)\(([^()]+)\)$/);
+    if (parenMatch) {
+      push(parenMatch[1]);
+      push(parenMatch[2]);
+    }
+  }
+  const cleanDomain = normalizeDomainInput(domain);
+  if (cleanDomain) {
+    push(cleanDomain);
+    const stem = cleanDomain.split('.')[0].replace(/[-_]+/g, ' ').trim();
+    if (stem && stem.length >= 2) push(stem);
+  }
+  return variants.slice(0, 6);
+}
+
+function buildTikTokAdLibraryWebUrl({ searchTerms, region = 'EG' }) {
+  const params = new URLSearchParams({ region: String(region || 'EG').toUpperCase() });
+  if (searchTerms) params.set('adv_name', String(searchTerms).trim());
+  return `https://library.tiktok.com/ads?${params.toString()}`;
+}
+
+function buildTikTokCreativeCenterUrl({ searchTerms, region = 'EG' }) {
+  const params = new URLSearchParams({ region: String(region || 'EG').toUpperCase() });
+  if (searchTerms) params.set('keyword', String(searchTerms).trim());
+  return `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?${params.toString()}`;
+}
+
+function buildGoogleAdsTransparencyUrl({ searchTerms, domain, advertiserId, region = 'EG' }) {
+  const reg = String(region || 'EG').toUpperCase();
+  if (advertiserId) {
+    return `https://adstransparency.google.com/advertiser/${encodeURIComponent(String(advertiserId).trim())}?region=${encodeURIComponent(reg)}`;
+  }
+  const params = new URLSearchParams({ region: reg });
+  const cleanDom = normalizeDomainInput(domain);
+  if (cleanDom) params.set('domain', cleanDom);
+  else if (searchTerms) params.set('text', String(searchTerms).trim());
+  return `https://adstransparency.google.com/?${params.toString()}`;
+}
+
+function normalizeTikTokAdItem(raw, provider, fallbackWebUrl) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || raw.ad_id || raw.creative_id || raw.material_id || '').trim();
+  if (!id) return null;
+  const videoUrl = raw.video?.url || raw.video_url || (Array.isArray(raw.videos) ? raw.videos[0]?.url : null) || null;
+  const creativeUrl = raw.cover_image || raw.image || raw.thumbnail || raw.video?.cover || (Array.isArray(raw.images) ? raw.images[0] : null) || null;
+  const advertiserName = raw.advertiser || raw.advertiser_name || raw.brand_name || null;
+  const headline = raw.title || raw.ad_title || advertiserName || null;
+  const copy = raw.description || raw.caption || raw.text || raw.ad_text || '';
+  const startRaw = raw.first_shown_date || raw.first_shown || raw.start_date || raw.created_at || null;
+  const endRaw = raw.last_shown_date || raw.last_shown || raw.end_date || null;
+  const isActive = raw.is_active !== false && raw.status !== 'inactive';
+  return {
+    id,
+    platform: 'tiktok',
+    advertiser_id: raw.advertiser_id || null,
+    advertiser_name: advertiserName,
+    headline: headline ? String(headline).slice(0, 300) : null,
+    copy: String(copy || '').slice(0, 2000),
+    format: String(raw.format || (videoUrl ? 'video' : 'image')).toLowerCase(),
+    creative_url: creativeUrl,
+    video_url: videoUrl,
+    destination_url: raw.landing_page || raw.target_url || raw.url || fallbackWebUrl,
+    ad_snapshot_url: raw.url || raw.ad_url || fallbackWebUrl,
+    first_shown: startRaw,
+    last_shown: endRaw,
+    impressions: raw.impressions || raw.reach || null,
+    is_active: isActive,
+    _provider: provider,
+  };
+}
+
+function normalizeGoogleAdItem(raw, provider, region) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || raw.creative_id || raw.ad_id || '').trim();
+  if (!id) return null;
+  const advId = raw.advertiser?.id || raw.advertiser_id || null;
+  const advName = raw.advertiser?.name || raw.advertiser_name || null;
+  const fmt = String(raw.format || raw.ad_format || 'TEXT').toUpperCase();
+  const detailsUrl = raw.details_link || raw.link
+    || (advId
+      ? `https://adstransparency.google.com/advertiser/${encodeURIComponent(advId)}/creative/${encodeURIComponent(id)}?region=${encodeURIComponent(region || 'EG')}`
+      : null);
+  const headline = raw.headline || raw.title || (advName ? `${advName} (${fmt})` : null);
+  const copy = raw.description || raw.text || raw.snippet || '';
+  return {
+    id,
+    platform: 'google',
+    google_surface: String(raw.platform || raw.surface || 'SEARCH').toUpperCase(),
+    format: fmt.toLowerCase(),
+    advertiser_id: advId,
+    advertiser_name: advName,
+    headline: headline ? String(headline).slice(0, 300) : null,
+    copy: String(copy || '').slice(0, 2000),
+    creative_url: raw.image_link || raw.thumbnail || raw.preview_url || null,
+    destination_url: raw.target_domain ? `https://${raw.target_domain}` : (detailsUrl || null),
+    ad_snapshot_url: detailsUrl,
+    first_shown: raw.first_shown_datetime || raw.first_shown || null,
+    last_shown: raw.last_shown_datetime || raw.last_shown || null,
+    total_days_shown: raw.total_days_shown != null ? Number(raw.total_days_shown) : null,
+    is_active: raw.is_active !== false,
+    _provider: provider,
+  };
+}
+
+async function fetchTikTokAdsViaManagedProvider(companyId, { searchTerms, advertiserId, country = 'EG', format = null, limit = 25, webUrl }) {
+  const reg = String(country || 'EG').toUpperCase();
+  const targetKey = advertiserId ? `adv:${advertiserId}` : `q:${String(searchTerms || '').toLowerCase().trim()}`;
+  const cacheKey = `competitor:tiktok_adlib:${reg}:${targetKey}:${String(format || 'all').toLowerCase()}`;
+
+  const cached = await redisCacheService.get(cacheKey).catch(() => null);
+  if (cached && Array.isArray(cached.ads)) {
+    return { success: true, ads: cached.ads, source: cached.source, cached: true };
+  }
+
+  // 1. SearchApi (BYOK -> Platform)
+  const byokSearchApi = await resolveCompanySecretKey(companyId, 'searchApiKey');
+  const platformSearchApi = String(process.env.SEARCHAPI_API_KEY || '').trim() || null;
+  const searchApiKey = byokSearchApi || platformSearchApi;
+  if (searchApiKey) {
+    const usingPlatform = Boolean(!byokSearchApi && platformSearchApi);
+    if (usingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'searchapi_tiktok_ads');
+      if (!qCheck.allowed) return { success: false, quotaExceeded: qCheck };
+    }
+    try {
+      const params = {
+        engine: 'tiktok_ads_library',
+        api_key: searchApiKey,
+        country: reg,
+      };
+      if (advertiserId) params.advertiser_id = advertiserId;
+      else if (searchTerms) params.q = searchTerms;
+      if (format && ['video', 'image'].includes(String(format).toLowerCase())) {
+        params.format = String(format).toLowerCase();
+      }
+      const resp = await axios.get('https://www.searchapi.io/api/v1/search', { params, timeout: 20000 });
+      const rawAds = Array.isArray(resp.data?.ads) ? resp.data.ads : [];
+      const ads = rawAds
+        .slice(0, limit)
+        .map((a) => normalizeTikTokAdItem(a, 'searchapi_tiktok_ads_library', webUrl))
+        .filter(Boolean);
+      const source = `SearchApi TikTok Ads Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+      return { success: true, ads, source, cached: false };
+    } catch {
+      // fall through to Apify
+    }
+  }
+
+  // 2. Apify TikTok Ads Library Scraper (BYOK -> Platform)
+  const byokApify = await resolveCompanySecretKey(companyId, 'apifyToken');
+  const platformApify = String(process.env.APIFY_API_TOKEN || '').trim() || null;
+  const apifyToken = byokApify || platformApify;
+  if (apifyToken && webUrl) {
+    const usingPlatform = Boolean(!byokApify && platformApify);
+    if (usingPlatform) {
+      const qCheck = await consumePlatformQuota(companyId, 'apify_tiktok_ads');
+      if (!qCheck.allowed) return { success: false, quotaExceeded: qCheck };
+    }
+    try {
+      const resp = await axios.post(
+        `https://api.apify.com/v2/acts/clockworks~tiktok-ads-library-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(apifyToken)}&timeout=25`,
+        { startUrls: [{ url: webUrl }], maxItems: Math.min(limit, 30) },
+        { timeout: 28000 }
+      );
+      const rows = Array.isArray(resp.data) ? resp.data : [];
+      const ads = rows
+        .slice(0, limit)
+        .map((a) => normalizeTikTokAdItem(a, 'apify_tiktok_ads_library', webUrl))
+        .filter(Boolean);
+      const source = `Apify TikTok Ads Library (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      await redisCacheService.set(cacheKey, { ads, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+      return { success: true, ads, source, cached: false };
+    } catch {
+      // fall through
+    }
+  }
+
+  return { success: false };
+}
+
+async function fetchGoogleAdsViaManagedProvider(companyId, { searchTerms, domain, advertiserId, region = 'EG', platform = null, adFormat = null, limit = 25 }) {
+  const reg = String(region || 'EG').toUpperCase();
+  const cleanDomain = normalizeDomainInput(domain);
+  const targetKey = advertiserId ? `adv:${advertiserId}` : (cleanDomain ? `dom:${cleanDomain}` : `q:${String(searchTerms || '').toLowerCase().trim()}`);
+  const cacheKey = `competitor:google_ads:${reg}:${targetKey}:${String(platform || 'all').toLowerCase()}:${String(adFormat || 'all').toLowerCase()}`;
+
+  const cached = await redisCacheService.get(cacheKey).catch(() => null);
+  if (cached && Array.isArray(cached.ads)) {
+    return {
+      success: true,
+      ads: cached.ads,
+      resolvedAdvertiserId: cached.resolvedAdvertiserId || advertiserId || null,
+      advertisers: cached.advertisers || [],
+      source: cached.source,
+      cached: true,
+    };
+  }
+
+  const byokSearchApi = await resolveCompanySecretKey(companyId, 'searchApiKey');
+  const platformSearchApi = String(process.env.SEARCHAPI_API_KEY || '').trim() || null;
+  const searchApiKey = byokSearchApi || platformSearchApi;
+  if (!searchApiKey) {
+    return { success: false };
+  }
+
+  const usingPlatform = Boolean(!byokSearchApi && platformSearchApi);
+  if (usingPlatform) {
+    const qCheck = await consumePlatformQuota(companyId, 'searchapi_google_ads');
+    if (!qCheck.allowed) return { success: false, quotaExceeded: qCheck };
+  }
+
+  let resolvedAdvertiserId = String(advertiserId || '').trim() || null;
+  let advertisers = [];
+
+  try {
+    // If caller supplied brand text (no domain & no advertiserId), resolve advertiser_id via advertiser search first
+    if (!resolvedAdvertiserId && !cleanDomain && searchTerms) {
+      const advResp = await axios.get('https://www.searchapi.io/api/v1/search', {
+        params: {
+          engine: 'google_ads_transparency_center_advertiser_search',
+          api_key: searchApiKey,
+          q: searchTerms,
+          region: reg,
+        },
+        timeout: 15000,
+      });
+      advertisers = Array.isArray(advResp.data?.advertisers) ? advResp.data.advertisers.slice(0, 5) : [];
+      if (advertisers[0]?.id) {
+        resolvedAdvertiserId = String(advertisers[0].id);
+      }
+    }
+
+    if (!resolvedAdvertiserId && !cleanDomain) {
+      const source = `SearchApi Google Ads Transparency (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+      return { success: true, ads: [], advertisers, resolvedAdvertiserId: null, source, cached: false };
+    }
+
+    const params = {
+      engine: 'google_ads_transparency_center',
+      api_key: searchApiKey,
+      region: reg,
+    };
+    if (resolvedAdvertiserId) params.advertiser_id = resolvedAdvertiserId;
+    else params.domain = cleanDomain;
+    if (platform) params.platform = String(platform).toLowerCase();
+    if (adFormat) params.ad_format = String(adFormat).toLowerCase();
+
+    const resp = await axios.get('https://www.searchapi.io/api/v1/search', { params, timeout: 20000 });
+    const rawAds = Array.isArray(resp.data?.ad_creatives)
+      ? resp.data.ad_creatives
+      : (Array.isArray(resp.data?.ads) ? resp.data.ads : []);
+    const ads = rawAds
+      .slice(0, limit)
+      .map((a) => normalizeGoogleAdItem(a, 'searchapi_google_ads_transparency', reg))
+      .filter(Boolean);
+    const source = `SearchApi Google Ads Transparency (${usingPlatform ? 'platform_key' : 'company_byok'})`;
+    await redisCacheService.set(cacheKey, { ads, advertisers, resolvedAdvertiserId, source }, CACHE_TTL.AD_LIBRARY).catch(() => {});
+    return { success: true, ads, advertisers, resolvedAdvertiserId, source, cached: false };
+  } catch {
+    return { success: false };
+  }
+}
+
 function normalizeManagedAdItem(raw, provider) {
   const id = String(raw.ad_archive_id || raw.adArchiveID || raw.id || raw.ad_id || '').trim();
   if (!id) return null;
@@ -830,6 +1129,545 @@ class CompetitorAdService {
       adLibraryWebUrl,
     };
   }
+
+  /**
+   * Shared helper: persist synced ads for TikTok or Google into CompetitorAd + Timeline + Alert notification.
+   */
+  async _persistSyncedPlatformAds({ companyId, competitor, platform, platformLabelAr, liveAds, providerSource, webUrl }) {
+    const prisma = getPrisma();
+    const verifiedAt = new Date();
+    const verifiedAtIso = verifiedAt.toISOString();
+
+    const existingByAdId = new Map();
+    for (const saved of competitor.ads || []) {
+      if (saved.adId) existingByAdId.set(String(saved.adId), saved);
+    }
+
+    const seenIds = new Set();
+    const newAds = [];
+    const stoppedAds = [];
+    let activeCount = 0;
+    let inactiveCount = 0;
+
+    for (const live of liveAds) {
+      const externalId = live.id ? String(live.id) : null;
+      if (!externalId || seenIds.has(externalId)) continue;
+      seenIds.add(externalId);
+
+      const isActive = live.is_active !== false;
+      const nextStatus = isActive ? 'active' : 'inactive';
+      if (isActive) activeCount += 1;
+      else inactiveCount += 1;
+
+      const startedAtDate = live.first_shown ? new Date(live.first_shown) : verifiedAt;
+      const validStart = Number.isNaN(startedAtDate.getTime()) ? verifiedAt : startedAtDate;
+      const metaPayload = {
+        source: live._provider || providerSource,
+        lastVerifiedAt: verifiedAtIso,
+        isActive,
+        format: live.format || null,
+        googleSurface: live.google_surface || null,
+        advertiserId: live.advertiser_id || null,
+        advertiserName: live.advertiser_name || null,
+        snapshotUrl: live.ad_snapshot_url || webUrl || null,
+        videoUrl: live.video_url || null,
+        totalDaysShown: live.total_days_shown ?? null,
+        impressions: live.impressions ?? null,
+      };
+
+      const existing = existingByAdId.get(externalId);
+      if (!existing) {
+        await prisma.competitorAd.create({
+          data: {
+            platform,
+            adId: externalId,
+            headline: live.headline || null,
+            copy: live.copy || '',
+            creativeUrl: live.creative_url || null,
+            destinationUrl: live.destination_url || live.ad_snapshot_url || null,
+            status: nextStatus,
+            firstSeen: validStart,
+            lastSeen: verifiedAt,
+            metadata: metaPayload,
+            competitorId: competitor.id,
+          },
+        });
+        if (isActive) {
+          newAds.push({
+            adId: externalId,
+            headline: live.headline || String(live.copy || '').slice(0, 80),
+            format: live.format || null,
+            status: nextStatus,
+            snapshotUrl: live.ad_snapshot_url || webUrl || null,
+          });
+        }
+      } else {
+        const prevMeta = existing.metadata && typeof existing.metadata === 'object' ? existing.metadata : {};
+        await prisma.competitorAd.update({
+          where: { id: existing.id },
+          data: {
+            status: nextStatus,
+            lastSeen: verifiedAt,
+            ...(live.headline && !existing.headline ? { headline: live.headline } : {}),
+            ...(live.copy && !existing.copy ? { copy: live.copy } : {}),
+            ...(live.creative_url && !existing.creativeUrl ? { creativeUrl: live.creative_url } : {}),
+            metadata: { ...prevMeta, ...metaPayload },
+          },
+        });
+        if (existing.status === 'active' && nextStatus === 'inactive') {
+          stoppedAds.push({
+            adId: externalId,
+            headline: existing.headline || live.headline || String(live.copy || '').slice(0, 80),
+            stoppedAt: live.last_shown || verifiedAtIso,
+          });
+        }
+      }
+    }
+
+    const prevCompMeta = competitor.metadata && typeof competitor.metadata === 'object' ? competitor.metadata : {};
+    const metaKeyPrefix = platform === 'tiktok' ? 'tiktokAds' : 'googleAds';
+    await prisma.competitor.update({
+      where: { id: competitor.id },
+      data: {
+        metadata: {
+          ...prevCompMeta,
+          [`${metaKeyPrefix}LastVerifiedAt`]: verifiedAtIso,
+          [`${metaKeyPrefix}ActiveCount`]: activeCount,
+          [`${metaKeyPrefix}InactiveCount`]: inactiveCount,
+        },
+      },
+    });
+
+    if (newAds.length > 0 || stoppedAds.length > 0) {
+      const parts = [];
+      if (newAds.length > 0) parts.push(`${newAds.length} إعلان جديد`);
+      if (stoppedAds.length > 0) parts.push(`${stoppedAds.length} إعلان توقّف`);
+      const alertTitle = `تحديث إعلانات ${platformLabelAr} (${competitor.name}): ${parts.join(' و')}`;
+      const alertMessage = `تم فحص إعلانات ${platformLabelAr} للمنافس ${competitor.name}: ${activeCount} نشط، ${inactiveCount} متوقف (${parts.join('، ')}).`;
+
+      try {
+        const changelogService = require('./competitorChangelogService');
+        await changelogService.recordChange(companyId, competitor.id, {
+          type: 'AD_CHANGE',
+          title: alertTitle,
+          description: alertMessage,
+          diff: {
+            platform,
+            verifiedAt: verifiedAtIso,
+            newAdsCount: newAds.length,
+            stoppedAdsCount: stoppedAds.length,
+            newAds: newAds.slice(0, 10),
+            stoppedAds: stoppedAds.slice(0, 10),
+          },
+          severity: 'medium',
+        });
+      } catch (err) {
+        console.warn(`[CompetitorAdService] ${platform} changelog record failed:`, err.message);
+      }
+
+      try {
+        if (prisma.notification && typeof prisma.notification.create === 'function') {
+          await prisma.notification.create({
+            data: {
+              companyId,
+              userId: null,
+              type: 'COMPETITOR_AD_ALERT',
+              title: alertTitle,
+              message: alertMessage,
+              data: {
+                platform,
+                competitorId: competitor.id,
+                competitorName: competitor.name,
+                newAdsCount: newAds.length,
+                stoppedAdsCount: stoppedAds.length,
+                verifiedAt: verifiedAtIso,
+              },
+              isRead: false,
+            },
+          });
+        }
+      } catch (err) {
+        console.warn(`[CompetitorAdService] ${platform} notification create failed:`, err.message);
+      }
+    }
+
+    return { verifiedAt: verifiedAtIso, activeCount, inactiveCount, newAds, stoppedAds };
+  }
+
+  /**
+   * Search TikTok Ad Library / Creative Center for Egypt (or any country) using BYOK/Platform SearchApi or Apify,
+   * with honest direct web URLs + saved Swipe File fallback when no provider key is configured.
+   */
+  async searchLiveTikTokAdLibrary(companyId, query = {}) {
+    const searchTerms = String(query.searchTerms || query.search_terms || query.q || '').trim();
+    const advertiserId = String(query.advertiserId || query.advertiser_id || '').trim() || null;
+    const country = String(query.country || query.region || 'EG').trim().toUpperCase() || 'EG';
+    const format = query.format ? String(query.format).trim().toLowerCase() : null;
+    const limit = Math.min(Math.max(Math.trunc(Number(query.limit) || 25), 1), 50);
+
+    if (!searchTerms && !advertiserId) {
+      return { success: false, statusCode: 400, error: 'searchTerms or advertiserId is required', data: [] };
+    }
+
+    const tiktokAdLibraryWebUrl = buildTikTokAdLibraryWebUrl({ searchTerms, region: country });
+    const tiktokCreativeCenterUrl = buildTikTokCreativeCenterUrl({ searchTerms, region: country });
+    const verifiedAt = new Date().toISOString();
+
+    if (companyId) {
+      const managed = await fetchTikTokAdsViaManagedProvider(companyId, {
+        searchTerms,
+        advertiserId,
+        country,
+        format,
+        limit,
+        webUrl: tiktokAdLibraryWebUrl,
+      });
+      if (managed.success) {
+        return {
+          success: true,
+          statusCode: 200,
+          status: 'SYNCED',
+          platform: 'tiktok',
+          country,
+          source: managed.source,
+          cached: Boolean(managed.cached),
+          count: managed.ads.length,
+          data: managed.ads,
+          tiktokAdLibraryWebUrl,
+          tiktokCreativeCenterUrl,
+          verifiedAt,
+        };
+      }
+      if (managed.quotaExceeded) {
+        return {
+          success: false,
+          statusCode: 429,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          platform: 'tiktok',
+          country,
+          error: `تم استهلاك الحصة اليومية لمنصة MaxP (${managed.quotaExceeded.used}/${managed.quotaExceeded.limit}). أضف مفتاح SearchApi أو Apify الخاص بك (BYOK) في ${COMPETITOR_SETTINGS_PATH} أو استخدم إضافة كروم MaxP مجاناً.`,
+          tiktokAdLibraryWebUrl,
+          tiktokCreativeCenterUrl,
+          clipperDownloadUrl: CLIPPER_DOWNLOAD_URL,
+          data: [],
+        };
+      }
+    }
+
+    let savedAds = [];
+    if (companyId && searchTerms && getPrisma()?.competitorAd?.findMany) {
+      try {
+        savedAds = await getPrisma().competitorAd.findMany({
+          where: {
+            platform: 'tiktok',
+            competitor: {
+              companyId,
+              name: { contains: searchTerms, mode: 'insensitive' },
+            },
+          },
+          orderBy: { lastSeen: 'desc' },
+          take: Math.min(limit, 15),
+          select: { id: true, adId: true, headline: true, copy: true, creativeUrl: true, destinationUrl: true, status: true, firstSeen: true, lastSeen: true },
+        });
+      } catch {
+        savedAds = [];
+      }
+    }
+
+    return {
+      success: true,
+      statusCode: 200,
+      status: 'TIKTOK_AD_LIBRARY_PROVIDER_REQUIRED',
+      platform: 'tiktok',
+      country,
+      source: 'tiktok_ad_library_web_fallback',
+      data: [],
+      count: 0,
+      savedAds,
+      savedAdsCount: savedAds.length,
+      tiktokAdLibraryWebUrl,
+      tiktokCreativeCenterUrl,
+      clipperDownloadUrl: CLIPPER_DOWNLOAD_URL,
+      settingsUrl: COMPETITOR_SETTINGS_PATH,
+      verifiedAt,
+      message: `تغطية TikTok Ad Library و Creative Center لـ "${searchTerms || advertiserId}" (${country}) جاهزة. لجلب الإعلانات تلقائياً أضف مفتاح SearchApi أو Apify الخاص بك في إعدادات رادار المنافسين (${COMPETITOR_SETTINGS_PATH})، أو افتح الروابط المباشرة والتقط الإعلانات مجاناً بضغطة زر عبر إضافة كروم MaxP لحفظها في Swipe File.`,
+    };
+  }
+
+  /**
+   * Sync TikTok Ad Library ads for a tracked competitor into CompetitorAd + Timeline + Alert notification.
+   */
+  async syncCompetitorTikTokAds(companyId, competitorId, options = {}) {
+    const prisma = getPrisma();
+    const competitor = await prisma.competitor.findFirst({
+      where: { id: competitorId, companyId },
+      include: {
+        ads: { where: { platform: 'tiktok' }, orderBy: { lastSeen: 'desc' }, take: 200 },
+      },
+    });
+    if (!competitor) {
+      return { success: false, statusCode: 404, status: 'COMPETITOR_NOT_FOUND', error: 'المنافس غير موجود' };
+    }
+
+    const searchTerms = String(options.searchTerms || '').trim() || competitor.name;
+    const country = String(options.country || options.region || 'EG').trim().toUpperCase() || 'EG';
+    const result = await this.searchLiveTikTokAdLibrary(companyId, {
+      searchTerms,
+      advertiserId: options.advertiserId || null,
+      country,
+      format: options.format || null,
+      limit: options.limit || 30,
+    });
+
+    if (!result.success || result.status === 'TIKTOK_AD_LIBRARY_PROVIDER_REQUIRED') {
+      const saved = (competitor.ads || []).slice(0, 15).map((a) => ({
+        id: a.id,
+        adId: a.adId,
+        headline: a.headline,
+        copy: a.copy,
+        status: a.status,
+        lastSeen: a.lastSeen,
+      }));
+      return {
+        ...result,
+        synced: false,
+        competitorId: competitor.id,
+        competitorName: competitor.name,
+        savedAds: saved,
+        savedAdsCount: saved.length,
+      };
+    }
+
+    const persisted = await this._persistSyncedPlatformAds({
+      companyId,
+      competitor,
+      platform: 'tiktok',
+      platformLabelAr: 'تيك توك',
+      liveAds: result.data || [],
+      providerSource: result.source,
+      webUrl: result.tiktokAdLibraryWebUrl,
+    });
+
+    return {
+      success: true,
+      statusCode: 200,
+      status: 'SYNCED',
+      synced: true,
+      platform: 'tiktok',
+      country,
+      source: result.source,
+      verifiedAt: persisted.verifiedAt,
+      totalFetched: (result.data || []).length,
+      activeCount: persisted.activeCount,
+      inactiveCount: persisted.inactiveCount,
+      newAdsCount: persisted.newAds.length,
+      stoppedAdsCount: persisted.stoppedAds.length,
+      newAds: persisted.newAds.slice(0, 15),
+      stoppedAds: persisted.stoppedAds.slice(0, 15),
+      tiktokAdLibraryWebUrl: result.tiktokAdLibraryWebUrl,
+      tiktokCreativeCenterUrl: result.tiktokCreativeCenterUrl,
+      message: `تمت مزامنة إعلانات تيك توك للمنافس ${competitor.name}: ${persisted.activeCount} نشط، ${persisted.inactiveCount} متوقف، ${persisted.newAds.length} جديد، ${persisted.stoppedAds.length} توقف.`,
+    };
+  }
+
+  /**
+   * Search Google Ads Transparency Center (Search, Shopping, YouTube, Display) for Egypt (or any region).
+   */
+  async searchLiveGoogleAdsTransparency(companyId, query = {}) {
+    const searchTerms = String(query.searchTerms || query.search_terms || query.q || '').trim();
+    const domain = normalizeDomainInput(query.domain || query.url || '');
+    const advertiserId = String(query.advertiserId || query.advertiser_id || '').trim() || null;
+    const region = String(query.region || query.country || 'EG').trim().toUpperCase() || 'EG';
+    const platform = query.platform ? String(query.platform).trim().toLowerCase() : null;
+    const adFormat = query.adFormat || query.ad_format ? String(query.adFormat || query.ad_format).trim().toLowerCase() : null;
+    const limit = Math.min(Math.max(Math.trunc(Number(query.limit) || 25), 1), 50);
+
+    if (!searchTerms && !domain && !advertiserId) {
+      return { success: false, statusCode: 400, error: 'searchTerms, domain, or advertiserId is required', data: [] };
+    }
+
+    const brandVariants = normalizeBrandVariants(searchTerms, domain);
+    const googleAdsTransparencyUrl = buildGoogleAdsTransparencyUrl({ searchTerms, domain, advertiserId, region });
+    const verifiedAt = new Date().toISOString();
+
+    if (companyId) {
+      const managed = await fetchGoogleAdsViaManagedProvider(companyId, {
+        searchTerms: searchTerms || brandVariants[0] || '',
+        domain,
+        advertiserId,
+        region,
+        platform,
+        adFormat,
+        limit,
+      });
+      if (managed.success) {
+        const resolvedUrl = buildGoogleAdsTransparencyUrl({
+          searchTerms,
+          domain,
+          advertiserId: managed.resolvedAdvertiserId || advertiserId,
+          region,
+        });
+        return {
+          success: true,
+          statusCode: 200,
+          status: 'SYNCED',
+          platform: 'google',
+          region,
+          source: managed.source,
+          cached: Boolean(managed.cached),
+          count: managed.ads.length,
+          data: managed.ads,
+          advertisers: managed.advertisers || [],
+          resolvedAdvertiserId: managed.resolvedAdvertiserId || advertiserId || null,
+          brandVariants,
+          googleAdsTransparencyUrl: resolvedUrl,
+          verifiedAt,
+        };
+      }
+      if (managed.quotaExceeded) {
+        return {
+          success: false,
+          statusCode: 429,
+          status: 'PLATFORM_QUOTA_EXCEEDED',
+          platform: 'google',
+          region,
+          error: `تم استهلاك الحصة اليومية لمنصة MaxP (${managed.quotaExceeded.used}/${managed.quotaExceeded.limit}). أضف مفتاح SearchApi الخاص بك (BYOK) في ${COMPETITOR_SETTINGS_PATH} أو استخدم إضافة كروم MaxP مجاناً.`,
+          brandVariants,
+          googleAdsTransparencyUrl,
+          clipperDownloadUrl: CLIPPER_DOWNLOAD_URL,
+          data: [],
+        };
+      }
+    }
+
+    let savedAds = [];
+    if (companyId && (searchTerms || domain) && getPrisma()?.competitorAd?.findMany) {
+      try {
+        const needle = searchTerms || domain;
+        savedAds = await getPrisma().competitorAd.findMany({
+          where: {
+            platform: 'google',
+            competitor: {
+              companyId,
+              OR: [
+                { name: { contains: needle, mode: 'insensitive' } },
+                ...(domain ? [{ url: { contains: domain, mode: 'insensitive' } }] : []),
+              ],
+            },
+          },
+          orderBy: { lastSeen: 'desc' },
+          take: Math.min(limit, 15),
+          select: { id: true, adId: true, headline: true, copy: true, creativeUrl: true, destinationUrl: true, status: true, firstSeen: true, lastSeen: true },
+        });
+      } catch {
+        savedAds = [];
+      }
+    }
+
+    return {
+      success: true,
+      statusCode: 200,
+      status: 'GOOGLE_ADS_TRANSPARENCY_PROVIDER_REQUIRED',
+      platform: 'google',
+      region,
+      source: 'google_ads_transparency_web_fallback',
+      data: [],
+      count: 0,
+      savedAds,
+      savedAdsCount: savedAds.length,
+      brandVariants,
+      googleAdsTransparencyUrl,
+      clipperDownloadUrl: CLIPPER_DOWNLOAD_URL,
+      settingsUrl: COMPETITOR_SETTINGS_PATH,
+      verifiedAt,
+      message: `رادار Google Ads Transparency Center (بحث، Shopping، يوتيوب، Display) جاهز لـ "${domain || searchTerms || advertiserId}" (${region}). لجلب الإعلانات تلقائياً أضف مفتاح SearchApi الخاص بك (BYOK) في إعدادات رادار المنافسين (${COMPETITOR_SETTINGS_PATH})، أو افتح الرابط المباشر والتقط الإعلانات مجاناً بضغطة زر عبر إضافة كروم MaxP.`,
+    };
+  }
+
+  /**
+   * Sync Google Ads Transparency Center creatives for a tracked competitor into CompetitorAd + Timeline + Alert notification.
+   */
+  async syncCompetitorGoogleAds(companyId, competitorId, options = {}) {
+    const prisma = getPrisma();
+    const competitor = await prisma.competitor.findFirst({
+      where: { id: competitorId, companyId },
+      include: {
+        ads: { where: { platform: 'google' }, orderBy: { lastSeen: 'desc' }, take: 200 },
+      },
+    });
+    if (!competitor) {
+      return { success: false, statusCode: 404, status: 'COMPETITOR_NOT_FOUND', error: 'المنافس غير موجود' };
+    }
+
+    const searchTerms = String(options.searchTerms || '').trim() || competitor.name;
+    const domain = normalizeDomainInput(options.domain || competitor.url || '');
+    const region = String(options.region || options.country || 'EG').trim().toUpperCase() || 'EG';
+    const result = await this.searchLiveGoogleAdsTransparency(companyId, {
+      searchTerms,
+      domain,
+      advertiserId: options.advertiserId || null,
+      region,
+      platform: options.platform || null,
+      adFormat: options.adFormat || null,
+      limit: options.limit || 30,
+    });
+
+    if (!result.success || result.status === 'GOOGLE_ADS_TRANSPARENCY_PROVIDER_REQUIRED') {
+      const saved = (competitor.ads || []).slice(0, 15).map((a) => ({
+        id: a.id,
+        adId: a.adId,
+        headline: a.headline,
+        copy: a.copy,
+        status: a.status,
+        lastSeen: a.lastSeen,
+      }));
+      return {
+        ...result,
+        synced: false,
+        competitorId: competitor.id,
+        competitorName: competitor.name,
+        savedAds: saved,
+        savedAdsCount: saved.length,
+      };
+    }
+
+    const persisted = await this._persistSyncedPlatformAds({
+      companyId,
+      competitor,
+      platform: 'google',
+      platformLabelAr: 'جوجل ويوتيوب',
+      liveAds: result.data || [],
+      providerSource: result.source,
+      webUrl: result.googleAdsTransparencyUrl,
+    });
+
+    return {
+      success: true,
+      statusCode: 200,
+      status: 'SYNCED',
+      synced: true,
+      platform: 'google',
+      region,
+      source: result.source,
+      verifiedAt: persisted.verifiedAt,
+      totalFetched: (result.data || []).length,
+      activeCount: persisted.activeCount,
+      inactiveCount: persisted.inactiveCount,
+      newAdsCount: persisted.newAds.length,
+      stoppedAdsCount: persisted.stoppedAds.length,
+      newAds: persisted.newAds.slice(0, 15),
+      stoppedAds: persisted.stoppedAds.slice(0, 15),
+      resolvedAdvertiserId: result.resolvedAdvertiserId || null,
+      brandVariants: result.brandVariants || [],
+      googleAdsTransparencyUrl: result.googleAdsTransparencyUrl,
+      message: `تمت مزامنة إعلانات Google Ads Transparency للمنافس ${competitor.name}: ${persisted.activeCount} نشط، ${persisted.inactiveCount} متوقف، ${persisted.newAds.length} جديد، ${persisted.stoppedAds.length} توقف.`,
+    };
+  }
 }
 
-module.exports = new CompetitorAdService();
+const competitorAdServiceInstance = new CompetitorAdService();
+competitorAdServiceInstance.normalizeBrandVariants = normalizeBrandVariants;
+competitorAdServiceInstance.buildTikTokAdLibraryWebUrl = buildTikTokAdLibraryWebUrl;
+competitorAdServiceInstance.buildGoogleAdsTransparencyUrl = buildGoogleAdsTransparencyUrl;
+
+module.exports = competitorAdServiceInstance;

@@ -13,6 +13,7 @@ from agent_framework import Content, WorkflowCheckpoint
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
+from src.pipeline.agent_scope import asking_user, asking_user_scope
 from src.pipeline.context import PipelineContext
 from src.pipeline.sdk_workflow import execute_pipeline_workflow
 from src.tools.names import canonical_tool_name
@@ -195,6 +196,9 @@ async def create_approval_draft(
 
     expires_at = datetime.now(UTC) + timedelta(hours=APPROVAL_TTL_HOURS)
     metadata: dict[str, Any] = {"fingerprint": fingerprint}
+    asker = asking_user()
+    if asker and asker[0]:
+        metadata["asking_user_id"] = asker[0]
     if sdk_approval_id:
         metadata["sdk_approval_id"] = sdk_approval_id
     if agent_id:
@@ -403,12 +407,17 @@ async def execute_approved_action(
     # execution and injects `approved` from the trusted grant — an approval
     # never bypasses the licensing gate, and company_id comes from the
     # verified approval row, not stored args.
-    gateway_result = await gateway.execute(
-        approval.action_type,
-        approval.company_id,
-        input_data=dict(approval.action_args or {}),
-        approval_granted=True,
-    )
+    meta = getattr(approval, "approval_metadata", None) or {}
+    actor_user_id = str(getattr(approval, "decided_by", None) or "").strip()
+    if actor_user_id.lower() in {"", "merchant", "system", "admin", "anonymous"}:
+        actor_user_id = str(meta.get("asking_user_id") or "").strip()
+    with asking_user_scope(actor_user_id or None, approval.company_id):
+        gateway_result = await gateway.execute(
+            approval.action_type,
+            approval.company_id,
+            input_data=dict(approval.action_args or {}),
+            approval_granted=True,
+        )
     gateway_status = gateway_result.get("status")
 
     if gateway_status == ToolResultStatus.SUCCESS:

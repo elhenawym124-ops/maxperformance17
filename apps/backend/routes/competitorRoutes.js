@@ -16,6 +16,7 @@ router.put('/settings', controller.updateSettings);
 router.post('/social-sync/instagram', controller.syncInstagram);
 router.post('/social-sync/youtube', controller.syncYouTube);
 router.post('/google-maps/check', controller.checkGoogleMaps);
+router.post('/marketplace/price', controller.fetchMarketplacePrice);
 router.post('/swipe-ingest', controller.ingestSwipeAd);
 router.get('/swipe-file', controller.listSwipeFile);
 router.get('/summary', controller.summary);

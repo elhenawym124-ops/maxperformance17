@@ -6,6 +6,7 @@
     const host = window.location.hostname.toLowerCase();
     const isMeta = host.includes('facebook.com');
     const isTikTok = host.includes('tiktok.com');
+    const isGoogleAds = host.includes('adstransparency.google.com');
 
     if (isMeta) {
       const firstImg = Array.from(document.querySelectorAll('img'))
@@ -34,14 +35,38 @@
       const firstImg = Array.from(document.querySelectorAll('img')).find((img) => img.naturalWidth >= 180);
       const firstVideo = document.querySelector('video');
       const sel = (window.getSelection()?.toString() || '').trim();
+      const params = new URLSearchParams(window.location.search);
+      const advName = params.get('adv_name') || params.get('keyword') || '';
+      const idMatch = url.match(/(?:ad_id=|detail\/|id=)(\d{6,})/i);
       return {
         mode: 'swipe_ad',
         platform: 'tiktok',
-        competitorName: document.title.slice(0, 80),
+        competitorName: advName || document.title.slice(0, 80),
+        adId: idMatch ? idMatch[1] : '',
         headline: sel.split('\n')[0]?.slice(0, 140) || document.title.slice(0, 140),
         copy: sel.slice(0, 1500),
         creativeUrl: firstImg ? firstImg.src : '',
         videoUrl: firstVideo ? (firstVideo.src || firstVideo.currentSrc || '') : '',
+        destinationUrl: url,
+        snapshotUrl: url,
+      };
+    }
+
+    if (isGoogleAds) {
+      const firstImg = Array.from(document.querySelectorAll('img')).find((img) => img.naturalWidth >= 140);
+      const sel = (window.getSelection()?.toString() || '').trim();
+      const params = new URLSearchParams(window.location.search);
+      const qName = params.get('domain') || params.get('text') || '';
+      const creativeMatch = url.match(/\/creative\/([A-Za-z0-9_-]{6,})/i);
+      return {
+        mode: 'swipe_ad',
+        platform: 'google',
+        competitorName: qName || document.title.replace(/Google Ads Transparency Center/i, '').trim().slice(0, 80),
+        adId: creativeMatch ? creativeMatch[1] : '',
+        headline: sel.split('\n')[0]?.slice(0, 140) || qName || document.title.slice(0, 140),
+        copy: sel.slice(0, 1500),
+        creativeUrl: firstImg ? firstImg.src : '',
+        videoUrl: '',
         destinationUrl: url,
         snapshotUrl: url,
       };

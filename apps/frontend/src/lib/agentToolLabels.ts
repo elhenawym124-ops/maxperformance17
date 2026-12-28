@@ -122,6 +122,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   check_video_status: "حالة إنشاء الفيديو",
   competitor_ad_creative_analyze: "تحليل إعلانات وHooks المنافس",
   competitor_ad_library_search: "البحث الحي في مكتبة إعلانات Meta",
+  competitor_tiktok_ad_library_search: "رادار مكتبة إعلانات تيك توك",
+  competitor_google_ads_transparency: "رادار إعلانات جوجل الشفافة",
   competitor_auto_discover: "اكتشاف منافسين جدد",
   competitor_battlecard: "بطاقة المعركة التنافسية",
   competitor_check_page_changes: "رصد تغييرات صفحات المنافسين",
@@ -142,12 +144,17 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
 
   // Agency
   agency_activity_list: "نشاط الوكالة",
+  agency_client_ad_drafts_list: "مسودات إعلانات عميل الوكالة",
+  agency_client_ad_profile_get: "ملف إعلانات عميل الوكالة",
+  agency_client_create: "إضافة عميل جديد للوكالة",
+  agency_client_link_company: "ربط/تجهيز مساحة عمل لعميل الوكالة",
   agency_client_report: "تقرير عميل الوكالة",
   agency_clients_list: "عملاء الوكالة",
   agency_invoice_share_link: "رابط فاتورة",
   agency_invoices_list: "فواتير الوكالة",
   agency_payment_record: "تسجيل دفعة",
   agency_performance_record: "تسجيل أداء عميل",
+  agency_portfolio_ads_digest: "ملخص حملات عملاء الوكالة",
 
   // Team & HR
   employee_monitor_summary: "ملخص متابعة موظف",

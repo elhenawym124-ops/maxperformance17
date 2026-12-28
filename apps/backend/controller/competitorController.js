@@ -1679,3 +1679,19 @@ exports.checkGoogleMaps = async (req, res) => {
     res.status(500).json({ success: false, error: error.message || 'فشل فحص خرائط جوجل للمنافس' });
   }
 };
+
+exports.fetchMarketplacePrice = async (req, res) => {
+  try {
+    const { companyId } = req.user;
+    const intel = require('../services/competitorIntelConnectors');
+    const result = await intel.fetchMarketplacePrice(companyId, {
+      url: req.body?.url || req.query?.url || '',
+      query: req.body?.query || req.query?.query || '',
+      limit: req.body?.limit || req.query?.limit || 10,
+    });
+    res.status(result.statusCode || (result.success ? 200 : 400)).json(result);
+  } catch (error) {
+    console.error('Error fetching marketplace price:', error);
+    res.status(500).json({ success: false, error: error.message || 'فشل قراءة سعر السوق الإلكتروني' });
+  }
+};
