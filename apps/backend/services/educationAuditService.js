@@ -90,6 +90,16 @@ const ACTION_DEFINITIONS = {
   DELETE_DEMO_REQUEST: { label: 'حذف طلب ديمو داي من قائمة الانتظار', severity: 'LOW', entity: 'DEMO_DAY' },
   UPDATE_REGISTRATION_FOLLOWUP: { label: 'تحديث حالة متابعة تسجيل', severity: 'LOW', entity: 'ENROLLMENT' },
 
+  // Demo Day Lead Distribution & Confirmation
+  UPDATE_DEMO_LEAD_DISTRIBUTION: { label: 'تحديث إعدادات توزيع ليدز الديمو داي', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  ASSIGN_DEMO_LEAD: { label: 'إسناد ليد ديمو داي لمندوب', severity: 'LOW', entity: 'DEMO_DAY' },
+  BULK_ASSIGN_DEMO_LEADS: { label: 'تعيين جماعي لليدز الديمو داي', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  REBALANCE_DEMO_LEADS: { label: 'إعادة موازنة ليدز الديمو داي', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  LOG_DEMO_LEAD_CALL: { label: 'تسجيل محاولة اتصال بليد ديمو داي', severity: 'LOW', entity: 'DEMO_DAY' },
+  CONFIRM_DEMO_LEAD: { label: 'تأكيد ليد ديمو داي هاتفياً', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  CANCEL_DEMO_LEAD: { label: 'إلغاء ليد ديمو داي', severity: 'MEDIUM', entity: 'DEMO_DAY' },
+  SLA_REASSIGN_DEMO_LEAD: { label: 'إعادة توزيع تلقائي لليد متجاوز SLA', severity: 'HIGH', entity: 'DEMO_DAY' },
+
   // AI & Automation
   AI_ACTION: { label: 'إجراء آلي من المساعد الذكي', severity: 'LOW', entity: 'AI_AGENT' },
 };

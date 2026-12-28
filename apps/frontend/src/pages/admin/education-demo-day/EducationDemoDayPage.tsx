@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,8 @@ import {
   FileSpreadsheet,
   ClipboardList,
   Calendar,
+  PhoneCall,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   DemoDayEvent,
@@ -29,7 +31,6 @@ import {
   RegistrationKind,
   UnifiedRegistrationsResponse,
   DemoLeadDistributionResponse,
-  DemoLeadDistributionSettings,
 } from "./types";
 import {
   fetchDemoDays,
@@ -56,8 +57,6 @@ import {
   assignDemoDayRequests,
   deleteDemoDayRequest,
   fetchDemoLeadDistributionSettings,
-  updateDemoLeadDistributionSettings,
-  runDemoLeadDistribution,
   assignRegistrationAssignee,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
@@ -69,6 +68,10 @@ import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
 import { RegistrationsTrackingView } from "./RegistrationsTrackingView";
 import { demoDayTiming, phaseBadge, resolveDemoDayPhase, sortByPhase, useNow } from "./lifecycle";
+import { useDistributionAccess } from "./distribution-settings/useDistributionAccess";
+
+const ConfirmationView = lazy(() => import("./confirmation/ConfirmationView"));
+const DistributionSettingsView = lazy(() => import("./distribution-settings/DistributionSettingsView"));
 
 // WhatsApp events of the demo-day flow — used by the delivery panel on this page.
 const WA_EVENT_LABELS: Record<string, { ar: string; en: string }> = {
@@ -92,7 +95,7 @@ const WA_STATUS_LABELS: Record<string, { ar: string; en: string; tone: string }>
 export default function EducationDemoDayPage({
   initialTab,
 }: {
-  initialTab?: "EVENTS" | "REGISTRATIONS";
+  initialTab?: "EVENTS" | "REGISTRATIONS" | "CONFIRMATION";
 } = {}) {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
@@ -112,11 +115,17 @@ export default function EducationDemoDayPage({
   const [loadingRegistrations, setLoadingRegistrations] = useState<boolean>(false);
   const [distributionData, setDistributionData] = useState<DemoLeadDistributionResponse | null>(null);
   const [pendingAssignRequestIds, setPendingAssignRequestIds] = useState<string[]>([]);
+  const [distributionDirty, setDistributionDirty] = useState<boolean>(false);
+  const distributionAccess = useDistributionAccess();
 
   // Filters & Tabs
   const urlTabParam = String(searchParams.get("tab") || "").toLowerCase();
-  const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES" | "REGISTRATIONS">(
-    initialTab === "REGISTRATIONS" || urlTabParam === "registrations" ? "REGISTRATIONS" : "EVENTS"
+  const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES" | "REGISTRATIONS" | "CONFIRMATION" | "DISTRIBUTION_SETTINGS">(
+    initialTab === "REGISTRATIONS" || urlTabParam === "registrations"
+      ? "REGISTRATIONS"
+      : initialTab === "CONFIRMATION" || urlTabParam === "confirmation"
+        ? "CONFIRMATION"
+        : "EVENTS"
   );
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -354,12 +363,8 @@ export default function EducationDemoDayPage({
   const loadRegistrations = useCallback(async () => {
     setLoadingRegistrations(true);
     try {
-      const [reg, dist] = await Promise.all([
-        fetchUnifiedRegistrations(),
-        fetchDemoLeadDistributionSettings().catch(() => null),
-      ]);
+      const reg = await fetchUnifiedRegistrations();
       setRegistrationsData(reg);
-      if (dist) setDistributionData(dist);
     } catch {
       /* keep page usable if registrations endpoint fails transiently */
     } finally {
@@ -373,10 +378,33 @@ export default function EducationDemoDayPage({
   }, [loadData, loadRegistrations]);
 
   useEffect(() => {
+    if (viewTab !== "REGISTRATIONS" || distributionData) return;
+    let alive = true;
+    fetchDemoLeadDistributionSettings()
+      .then((dist) => {
+        if (alive) setDistributionData(dist);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [viewTab, distributionData]);
+
+  useEffect(() => {
     if (urlTabParam === "registrations") {
       setViewTab("REGISTRATIONS");
+    } else if (urlTabParam === "confirmation") {
+      setViewTab("CONFIRMATION");
+    } else if (urlTabParam === "distribution-settings" && distributionAccess.allowed) {
+      setViewTab("DISTRIBUTION_SETTINGS");
+    } else {
+      setViewTab((prev) =>
+        prev === "CONFIRMATION" || prev === "REGISTRATIONS" || prev === "DISTRIBUTION_SETTINGS"
+          ? "EVENTS"
+          : prev
+      );
     }
-  }, [urlTabParam]);
+  }, [urlTabParam, distributionAccess.allowed]);
 
   // Load selected event details
   const loadEventDetail = useCallback(async (id: string) => {
@@ -564,30 +592,19 @@ export default function EducationDemoDayPage({
     }
   };
 
-  const handleSaveDistributionSettings = async (patch: Partial<DemoLeadDistributionSettings>) => {
-    try {
-      await updateDemoLeadDistributionSettings(patch);
-      toast.success(isEn ? "Auto-distribution settings saved" : "تم حفظ إعدادات التوزيع التلقائي بنجاح");
-      await loadRegistrations();
-    } catch (err: any) {
-      toast.error(err.message || (isEn ? "Failed to save settings" : "فشل حفظ إعدادات التوزيع"));
-      throw err;
-    }
-  };
+  const confirmLeaveDistribution = useCallback(() => {
+    if (viewTab !== "DISTRIBUTION_SETTINGS" || !distributionDirty) return true;
+    return window.confirm(
+      isEn ? "You have unsaved changes. Leave anyway?" : "فيه تغييرات غير محفوظة. تسيب الصفحة؟"
+    );
+  }, [viewTab, distributionDirty, isEn]);
 
-  const handleRunDistribution = async () => {
-    try {
-      const res = await runDemoLeadDistribution();
-      toast.success(
-        res.message ||
-          (isEn ? `Distributed ${res.distributedCount} lead(s)` : `تم توزيع ${res.distributedCount} ليد بنجاح`)
-      );
-      await Promise.all([loadRegistrations(), loadData()]);
-    } catch (err: any) {
-      toast.error(err.message || (isEn ? "Failed to distribute leads" : "فشل توزيع الليدز"));
-      throw err;
-    }
-  };
+  const openDistributionSettings = useCallback(() => {
+    setViewTab("DISTRIBUTION_SETTINGS");
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "distribution-settings");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleAssignAssignee = async (kind: RegistrationKind, id: string, assignedToId: string | null) => {
     try {
@@ -711,22 +728,31 @@ export default function EducationDemoDayPage({
               ? isEn
                 ? "Registrations Tracking"
                 : "لوحة متابعة التسجيلات"
-              : isEn
-              ? "Demo Day schedule"
-              : "جدول الديمو داي"}
+              : viewTab === "CONFIRMATION"
+                ? isEn
+                  ? "Distribution & Confirmation"
+                  : "التوزيع والتأكيد"
+                : viewTab === "DISTRIBUTION_SETTINGS"
+                  ? isEn
+                    ? "Distribution settings"
+                    : "إعدادات التوزيع"
+                  : isEn
+                    ? "Demo Day schedule"
+                    : "جدول الديمو داي"}
           </h1>
 
           {/* Top-level view switcher between Demo Day Schedule and Unified Registrations Board */}
           <div
             role="tablist"
             aria-label={isEn ? "Demo Day and Registrations views" : "التنقل بين جدول الديمو داي ومتابعة التسجيلات"}
-            className="inline-flex items-center rounded-xl border border-border bg-card p-0.5"
+            className="inline-flex max-w-full items-center overflow-x-auto whitespace-nowrap scrollbar-none rounded-xl border border-border bg-card p-0.5"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={viewTab !== "REGISTRATIONS"}
+              aria-selected={viewTab === "EVENTS"}
               onClick={() => {
+                if (!confirmLeaveDistribution()) return;
                 setViewTab("EVENTS");
                 if (searchParams.get("tab")) {
                   const next = new URLSearchParams(searchParams);
@@ -734,8 +760,8 @@ export default function EducationDemoDayPage({
                   setSearchParams(next, { replace: true });
                 }
               }}
-              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
-                viewTab !== "REGISTRATIONS"
+              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                viewTab === "EVENTS"
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
@@ -748,12 +774,13 @@ export default function EducationDemoDayPage({
               role="tab"
               aria-selected={viewTab === "REGISTRATIONS"}
               onClick={() => {
+                if (!confirmLeaveDistribution()) return;
                 setViewTab("REGISTRATIONS");
                 const next = new URLSearchParams(searchParams);
                 next.set("tab", "registrations");
                 setSearchParams(next, { replace: true });
               }}
-              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
                 viewTab === "REGISTRATIONS"
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -771,9 +798,46 @@ export default function EducationDemoDayPage({
                 </span>
               ) : null}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewTab === "CONFIRMATION"}
+              onClick={() => {
+                if (!confirmLeaveDistribution()) return;
+                setViewTab("CONFIRMATION");
+                const next = new URLSearchParams(searchParams);
+                next.set("tab", "confirmation");
+                setSearchParams(next, { replace: true });
+              }}
+              className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                viewTab === "CONFIRMATION"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>{isEn ? "Distribution & Confirmation" : "التوزيع والتأكيد"}</span>
+            </button>
+            {distributionAccess.allowed ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewTab === "DISTRIBUTION_SETTINGS"}
+                onClick={openDistributionSettings}
+                className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                  viewTab === "DISTRIBUTION_SETTINGS"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>{isEn ? "Distribution settings" : "إعدادات التوزيع"}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
+        {viewTab !== "CONFIRMATION" && viewTab !== "DISTRIBUTION_SETTINGS" && (
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
           <button
             type="button"
@@ -840,6 +904,7 @@ export default function EducationDemoDayPage({
             <span>{isEn ? "New session" : "جدولة جلسة"}</span>
           </button>
         </div>
+        )}
       </div>
 
       {viewTab === "REGISTRATIONS" ? (
@@ -849,12 +914,11 @@ export default function EducationDemoDayPage({
           demoDays={allDemoDays}
           branches={branches}
           distributionData={distributionData}
+          onOpenDistributionSettings={distributionAccess.allowed ? openDistributionSettings : undefined}
           onUpdateFollowUp={handleUpdateUnifiedFollowUp}
           onAssignRequests={handleAssignWaitlistRequests}
           onDeleteRequest={handleDeleteWaitlistRequest}
           onCreateRequest={handleCreateWaitlistRequest}
-          onSaveDistributionSettings={handleSaveDistributionSettings}
-          onRunDistribution={handleRunDistribution}
           onAssignAssignee={handleAssignAssignee}
           onQuickCreateDemoDay={(reqIds) => {
             setPendingAssignRequestIds(reqIds);
@@ -967,6 +1031,16 @@ export default function EducationDemoDayPage({
             isEn={isEn}
           />
         </section>
+      ) : viewTab === "CONFIRMATION" ? (
+        <Suspense fallback={<div className="h-48 w-full animate-pulse rounded-xl border border-border/70 bg-card" />}>
+          <ConfirmationView isEn={isEn} />
+        </Suspense>
+      ) : viewTab === "DISTRIBUTION_SETTINGS" ? (
+        distributionAccess.allowed ? (
+          <Suspense fallback={<div className="h-48 w-full animate-pulse rounded-xl border border-border/70 bg-card" />}>
+            <DistributionSettingsView isEn={isEn} branches={branches} onDirtyChange={setDistributionDirty} />
+          </Suspense>
+        ) : null
       ) : (
         <div className="space-y-4">
           {/* Active Event Banner — doubles as the page heading for the customers view */}
