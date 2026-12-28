@@ -19,6 +19,8 @@ interface WorkTypesTableProps {
   loading: boolean;
   searchInput: string;
   onSearchChange: (value: string) => void;
+  dateFrom: string;
+  dateTo: string;
   removingId: string | null;
   onEdit: (workType: DentalWorkType) => void;
   onStagesModal: (workType: DentalWorkType) => void;
@@ -31,6 +33,8 @@ export function WorkTypesTable({
   loading,
   searchInput,
   onSearchChange,
+  dateFrom,
+  dateTo,
   removingId,
   onEdit,
   onStagesModal,
@@ -39,6 +43,11 @@ export function WorkTypesTable({
 }: WorkTypesTableProps) {
   const { t } = useTranslation();
   const inputCls = `${MODAL_INPUT_CLS} text-sm`;
+  // Opening a type shows its cases for the same period
+  const casesPeriod =
+    dateFrom || dateTo
+      ? `&dateRange=CUSTOM${dateFrom && `&dateFrom=${dateFrom}`}${dateTo && `&dateTo=${dateTo}`}`
+      : "";
 
   return (
     <div className="bg-card rounded-xl border dark:border-border">
@@ -118,7 +127,7 @@ export function WorkTypesTable({
                   >
                     <td className="py-3 px-4 font-semibold text-foreground">
                       <Link
-                        to={`/dental-lab/cases?workTypeId=${w.id}`}
+                        to={`/dental-lab/cases?workTypeId=${w.id}${casesPeriod}`}
                         className="hover:text-primary dark:hover:text-primary hover:underline cursor-pointer"
                         title="عرض كل حالات هذا النوع فقط"
                       >

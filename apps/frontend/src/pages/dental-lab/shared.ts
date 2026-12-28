@@ -953,7 +953,7 @@ export const reopenMonthlySettlement = async (id: string, body: { reason: string
 export const triggerBillingCycleScan = async (force: boolean = true): Promise<unknown> =>
   unwrapEnvelope<unknown>(await apiClient.post("/dental-lab/notifications/scan-billing-cycle", { force }));
 
-export const fetchWorkTypes = async (): Promise<DentalWorkType[]> => unwrapListEnvelope<DentalWorkType>(await apiClient.get("/dental-lab/work-types"));
+export const fetchWorkTypes = async (params?: { from?: string; to?: string }): Promise<DentalWorkType[]> => unwrapListEnvelope<DentalWorkType>(await apiClient.get("/dental-lab/work-types", { params }));
 export const createWorkType = async (body: Partial<DentalWorkType>): Promise<DentalWorkType> => unwrapEnvelope<DentalWorkType>(await apiClient.post("/dental-lab/work-types", body));
 export const updateWorkType = async (id: string, body: Partial<DentalWorkType>): Promise<DentalWorkType> => unwrapEnvelope<DentalWorkType>(await apiClient.put(`/dental-lab/work-types/${id}`, body));
 export const deleteWorkType = async (id: string): Promise<void> => { await apiClient.delete(`/dental-lab/work-types/${id}`); };
