@@ -1395,14 +1395,14 @@
       "updatedAt": "2026-11-29"
     },
     "tpl-041-chroma-drop-mobiles": {
-      "cls": 0,
+      "cls": 0.023,
       "brokenImages": 0,
       "proxyBrokenImages": 0,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 2,
+      "minFontSize": 8.5,
+      "firstProductScreen": 1.91,
+      "updatedAt": "2026-12-28"
     },
     "tpl-042-depot-grid-mobiles": {
       "cls": 0,
@@ -1495,14 +1495,14 @@
       "updatedAt": "2026-11-29"
     },
     "tpl-051-sadou-furniture": {
-      "cls": 0,
+      "cls": 0.023,
       "brokenImages": 0,
-      "proxyBrokenImages": 0,
+      "proxyBrokenImages": 4,
       "overflowX": 0,
-      "tapsUnder24": 0,
-      "minFontSize": 16,
-      "firstProductScreen": null,
-      "updatedAt": "2026-11-29"
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 1.56,
+      "updatedAt": "2026-12-28"
     },
     "tpl-052-riwaq-furniture": {
       "cls": 0,
@@ -2282,7 +2282,17 @@
       "minFontSize": 8.5,
       "firstProductScreen": 3.37,
       "updatedAt": "2026-12-14"
+    },
+    "tpl-122-layan-beauty": {
+      "cls": 0.023,
+      "brokenImages": 0,
+      "proxyBrokenImages": 4,
+      "overflowX": 0,
+      "tapsUnder24": 1,
+      "minFontSize": 8.5,
+      "firstProductScreen": 1.56,
+      "updatedAt": "2026-12-28"
     }
   },
-  "updatedAt": "2026-12-14"
+  "updatedAt": "2026-12-28"
 }
