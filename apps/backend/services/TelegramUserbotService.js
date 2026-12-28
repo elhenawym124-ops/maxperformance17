@@ -268,6 +268,9 @@ class TelegramUserbotService {
      * Handles memory caching, validation, and restoring from session.
      */
     async _getClient(userbotConfigId, companyId) {
+        // A connected client is shared by id, so check whose it is before handing it out.
+        const config = await this._getUserbotConfig(userbotConfigId, companyId);
+
         // 1. Check Memory
         let clientData = this.clients.get(userbotConfigId);
         let client = null;
@@ -296,7 +299,7 @@ class TelegramUserbotService {
             isClientValid = false;
         }
 
-        if (isClientValid && client.connected) {
+        if (config && isClientValid && client.connected) {
             // Optional: Check connection status if possible, but usually existence implies we tried to connect
             return client;
         }
@@ -309,7 +312,6 @@ class TelegramUserbotService {
         // 3. Restore from Session if memory failed
         console.log(`🔄 [_getClient] Restoring client for ${userbotConfigId}...`);
 
-        const config = await this._getUserbotConfig(userbotConfigId, companyId);
         if (!config || !config.apiId || !config.apiHash) {
             console.error(`❌ [_getClient] Missing config or API credentials for ${userbotConfigId}`);
             throw new Error("Userbot configuration not found or missing API credentials");
@@ -516,7 +518,7 @@ class TelegramUserbotService {
     // --- Auth Step 2: Sign In ---
     async signIn(userbotConfigId, companyId, code, password) {
         let temp = this.clients.get(userbotConfigId);
-        if (!temp || (typeof temp !== 'object') || !temp.client) {
+        if (!temp || (typeof temp !== 'object') || !temp.client || temp.companyId !== companyId) {
             temp = await this._restoreTempSession(userbotConfigId, companyId);
             if (!temp) {
                 return { success: false, error: "Session expired or not found. Try sending code again." };
@@ -797,6 +799,10 @@ class TelegramUserbotService {
     }
 
     async logout(userbotConfigId, companyId) {
+        if (!await this._getUserbotConfig(userbotConfigId, companyId)) {
+            return { success: false, error: 'Userbot not found' };
+        }
+
         const clientData = this.clients.get(userbotConfigId);
         let client = null;
 
@@ -832,7 +838,7 @@ class TelegramUserbotService {
         try {
             const client = await this._getClient(userbotConfigId, companyId);
             const rules = await this.prisma.telegramAutoReplyRule.findMany({
-                where: { userbotConfigId, isActive: true },
+                where: { userbotConfigId, companyId, isActive: true },
                 orderBy: { priority: 'desc' }
             });
 
