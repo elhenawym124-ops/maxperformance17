@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
+import { useAuth } from "../../hooks/useAuthSimple";
 import {
   ViewColumnsIcon,
   PlusIcon,
@@ -190,6 +191,9 @@ const KanbanBoard: React.FC = () => {
     void fetchProjects();
     void fetchRunningTimer();
   }, [fetchProjects, fetchRunningTimer]);
+
+  const { user } = useAuth();
+  const isManager = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"].includes(user?.role || "");
 
   const taskGate = useTaskGateModals({ onReloadTasks: fetchKanbanTasks });
 
@@ -557,7 +561,8 @@ const KanbanBoard: React.FC = () => {
                         )}
                         {/* Timer Button */}
                         {column.id !== "COMPLETED" &&
-                          column.id !== "CANCELLED" && (
+                          column.id !== "CANCELLED" &&
+                          (isManager || task.assignee?.id === user?.id || runningTimer?.taskId === task.id) && (
                             <button
                               onClick={(e) => {
                                 e.preventDefault();

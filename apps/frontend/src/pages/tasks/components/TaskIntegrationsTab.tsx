@@ -83,6 +83,7 @@ export const TaskIntegrationsTab: React.FC<TaskIntegrationsTabProps> = ({
     deliveryFilterByWebhook,
     setDeliveryFilterByWebhook,
     deliveryPaginationByWebhook,
+    loadWebhookDeliveries,
     credentialForm,
     setCredentialForm,
     webhookForm,
@@ -313,6 +314,7 @@ export const TaskIntegrationsTab: React.FC<TaskIntegrationsTabProps> = ({
             }))
           }
           onRetryDelivery={(whId, del) => void retryWebhookDelivery(whId, del)}
+          onLoadMoreDeliveries={(whId, page) => void loadWebhookDeliveries(whId, true, page)}
           onCopySecret={copySecret}
         />
       </div>

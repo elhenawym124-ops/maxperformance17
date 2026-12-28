@@ -60,6 +60,7 @@ interface TaskWebhooksSectionProps {
   onToggleDeliveries: (webhookId: string) => void;
   onDeliveryFilterChange: (webhookId: string, filter: DeliveryFilter) => void;
   onRetryDelivery: (webhookId: string, delivery: WebhookDelivery) => void;
+  onLoadMoreDeliveries: (webhookId: string, page: number) => void;
   onCopySecret: (value: string, message: string) => void;
 }
 
@@ -103,6 +104,7 @@ export const TaskWebhooksSection: React.FC<TaskWebhooksSectionProps> = ({
   onToggleDeliveries,
   onDeliveryFilterChange,
   onRetryDelivery,
+  onLoadMoreDeliveries,
   onCopySecret,
 }) => {
   return (
@@ -349,6 +351,10 @@ export const TaskWebhooksSection: React.FC<TaskWebhooksSectionProps> = ({
                       }
                       onRetryDelivery={(delivery) =>
                         onRetryDelivery(webhook.id, delivery)
+                      }
+                      total={deliveryPagination?.total ?? deliveries.length}
+                      onLoadMore={() =>
+                        onLoadMoreDeliveries(webhook.id, (deliveryPagination?.page ?? 1) + 1)
                       }
                       onCopySecret={onCopySecret}
                     />

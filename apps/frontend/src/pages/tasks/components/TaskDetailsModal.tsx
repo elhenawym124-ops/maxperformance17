@@ -28,6 +28,8 @@ export interface TaskDetailsModalProps {
   formatDate: (date: string) => string;
   updateTaskStatus: (id: string, status: string) => Promise<unknown>;
   deleteTask: (id: string) => Promise<void>;
+  /** Managers and the person who made the task; the server refuses everyone else. */
+  canDelete: boolean;
   setSelectedTask: (task: Task | null) => void;
   setEditingTask: (task: Task | null) => void;
   setShowEditTaskModal: (show: boolean) => void;
@@ -48,6 +50,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   formatDate,
   updateTaskStatus,
   deleteTask,
+  canDelete,
   setSelectedTask,
   setEditingTask,
   setShowEditTaskModal,
@@ -121,14 +124,18 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
       }
       footer={
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Button
-            type="button"
-            variant="destructive"
-            className="rounded-xl sm:order-1"
-            onClick={() => void deleteTask(task.id)}
-          >
-            حذف المهمة
-          </Button>
+          {canDelete ? (
+            <Button
+              type="button"
+              variant="destructive"
+              className="rounded-xl sm:order-1"
+              onClick={() => void deleteTask(task.id)}
+            >
+              حذف المهمة
+            </Button>
+          ) : (
+            <span />
+          )}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button

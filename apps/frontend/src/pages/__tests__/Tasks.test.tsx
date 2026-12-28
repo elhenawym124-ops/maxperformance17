@@ -236,6 +236,33 @@ describe("Tasks Page (Modular)", () => {
     expect(screen.getByText("25%")).toBeDefined();
   });
 
+  it("counts today's open tasks even when they are not on the loaded page", async () => {
+    const list = globalThis.fetch as unknown as (url: string) => Promise<unknown>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        String(url).includes("tasks?dueDateTo=")
+          ? Promise.resolve({
+              ok: true,
+              json: async () => ({
+                success: true,
+                data: [{ ...mockTasks[1], id: "task-far", title: "مهمة في صفحة تانية", status: "PENDING", dueDate: new Date().toISOString() }],
+              }),
+            })
+          : list(url)
+      )
+    );
+    listedTasks = [{ ...mockTasks[1], id: "task-undated", dueDate: null as unknown as string }];
+    render(
+      <MemoryRouter initialEntries={["/tasks"]}>
+        <TasksPage />
+      </MemoryRouter>
+    );
+
+    const toggle = await screen.findByTitle("تبديل عرض شريط مهام اليوم");
+    await waitFor(() => expect(toggle.textContent).toContain("1"));
+  });
+
   it("opens the create form from an empty workspace", async () => {
     listedTasks = [];
     localStorage.clear();

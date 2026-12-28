@@ -18,6 +18,7 @@ import {
 export type { TaskTableProps };
 
 export const TaskTable: React.FC<TaskTableProps> = ({
+  comfortable = false,
   canApprove = true,
   approverUserId,
   userRole = "",
@@ -211,7 +212,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/50">
+              <tbody className={`divide-y divide-border/50 ${comfortable ? "[&>tr>td]:py-5" : ""}`}>
                 {paginatedTasks.map((task) => (
                   <TaskTableRow
                     key={task.id}

@@ -114,9 +114,9 @@ describe("TaskTable employee status actions", () => {
     expect(submitBtn).toBeDefined();
     fireEvent.click(submitBtn);
 
-    // Delivery gate modal is now open with the 4-question template
+    // The form opens ready to send: only the change type is required, and it has a default.
     expect(screen.getAllByText(/بوابة تسليم المهمة/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/إيه الناقص للتسليم/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/إيه الناقص للتسليم/i)).toBeNull();
   });
 
   it("supports uppercase API task statuses in status action buttons", () => {
@@ -153,7 +153,10 @@ describe("TaskTable employee status actions", () => {
     expect(screen.getAllByText("in_review").length).toBeGreaterThan(0);
   });
 
-  it("opens approval gate modal for an in_review task when canApprove is true", () => {
+  it("approves an in_review task in one click when canApprove is true", async () => {
+    const request = jest.fn(async () => ({ ok: true, json: async () => ({ success: true }) }));
+    const realFetch = global.fetch;
+    global.fetch = request as unknown as typeof fetch;
     renderTaskTable(buildTask("in_review"), {
       canApprove: true,
     });
@@ -162,9 +165,13 @@ describe("TaskTable employee status actions", () => {
     expect(approveButton).toBeDefined();
     fireEvent.click(approveButton);
 
-    // Approval gate modal is now open
-    expect(screen.getAllByText(/بوابة الاعتماد/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/معايير القبول/i).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        expect.stringContaining("tasks/task-1/approve"),
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
+    global.fetch = realFetch;
   });
 
   it("opens revision request modal for an in_review task when canApprove is true", () => {

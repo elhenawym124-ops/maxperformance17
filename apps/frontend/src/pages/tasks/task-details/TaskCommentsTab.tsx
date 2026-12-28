@@ -149,6 +149,20 @@ export const TaskCommentsTab: React.FC<TaskCommentsTabProps> = ({
                       {renderWithMentions(comment.content)}
                     </div>
                   )}
+
+                  {comment.replies.map((reply) => (
+                    <div key={reply.id} className="border-s-2 border-border/70 ps-3">
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          {getPersonName(reply.user)}
+                        </span>{" "}
+                        {formatDateTime(reply.createdAt)}
+                      </p>
+                      <div className="text-sm leading-7 text-foreground whitespace-pre-wrap">
+                        {renderWithMentions(reply.content)}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

@@ -68,6 +68,8 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     formatDate,
     updateTaskStatus,
     deleteTask,
+    user,
+    isManagerOrAdmin,
     setSelectedTask,
     setEditingTask,
     setShowEditTaskModal,
@@ -174,6 +176,7 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           formatDate={formatDate}
           updateTaskStatus={updateTaskStatus}
           deleteTask={deleteTask}
+          canDelete={isManagerOrAdmin || Boolean(user?.id && selectedTask?.createdBy === user.id)}
           setSelectedTask={setSelectedTask}
           setEditingTask={setEditingTask}
           setShowEditTaskModal={setShowEditTaskModal}

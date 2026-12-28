@@ -36,6 +36,7 @@ export interface TaskComment {
   isEdited?: boolean;
   userId?: string;
   user?: TaskPerson | null;
+  replies: TaskComment[];
 }
 
 export interface TaskAttachment {
@@ -183,6 +184,7 @@ export const toTaskComment = (value: unknown): TaskComment => {
     isEdited: Boolean(record.isEdited),
     userId: getString(record.userId) || undefined,
     user: toTaskPerson(record.user || record.users || record.author),
+    replies: getArray(record.replies).map(toTaskComment),
   };
 };
 

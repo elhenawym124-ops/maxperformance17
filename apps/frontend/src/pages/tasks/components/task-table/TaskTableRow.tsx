@@ -283,17 +283,19 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
             <DocumentDuplicateIcon className="size-4" />
             <span className="sr-only">تكرار</span>
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-full text-destructive hover:text-destructive"
-            onClick={() => onDeleteTask(task.id)}
-            title="حذف المهمة"
-          >
-            <TrashIcon className="size-4" />
-            <span className="sr-only">حذف</span>
-          </Button>
+          {canApprove && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 rounded-full text-destructive hover:text-destructive"
+              onClick={() => onDeleteTask(task.id)}
+              title="حذف المهمة"
+            >
+              <TrashIcon className="size-4" />
+              <span className="sr-only">حذف</span>
+            </Button>
+          )}
         </div>
       </td>
     </tr>

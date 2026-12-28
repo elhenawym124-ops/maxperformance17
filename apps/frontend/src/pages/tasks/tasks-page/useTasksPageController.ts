@@ -82,6 +82,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
   const activeUserName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
 
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [todayTasks, setTodayTasks] = useState<Task[]>([]);
+  const latestTodayRequestRef = useRef(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [goals, setGoals] = useState<GoalOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -588,6 +590,11 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     });
   };
 
+  const taskScopePath =
+    taskFilter === "my-tasks" || taskFilter === "assigned-by-me"
+      ? `tasks/${taskFilter}`
+      : "tasks";
+
   // The path of the current list; the export asks for the same list without pages.
   const buildTaskListPath = (page: number, limit: number) => {
     if (workspaceProjectId) {
@@ -597,13 +604,6 @@ export function useTasksPageController(embeddedInModal?: boolean) {
         sortBy,
         sortOrder,
       })}`;
-    }
-
-    let url = "tasks";
-    if (taskFilter === "my-tasks") {
-      url = "tasks/my-tasks";
-    } else if (taskFilter === "assigned-by-me") {
-      url = "tasks/assigned-by-me";
     }
 
     const queryParams = buildFilterParams();
@@ -618,7 +618,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     queryParams.append("limit", limit.toString());
     queryParams.append("sortBy", sortBy);
     queryParams.append("sortOrder", sortOrder);
-    return `${url}?${queryParams.toString()}`;
+    return `${taskScopePath}?${queryParams.toString()}`;
   };
 
   const buildFilterParams = () => {
@@ -739,8 +739,29 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     }
   };
 
+  // Open tasks due today or earlier, whatever page of the list they are on.
+  const fetchTodayTasks = async () => {
+    const requestId = ++latestTodayRequestRef.current;
+    try {
+      const token = getAccessToken();
+      if (!token) return;
+      const response = await fetch(
+        buildApiUrl(
+          `${taskScopePath}?dueDateTo=${toLocalDay()}&excludeCompleted=true&limit=100&sortBy=dueDate&sortOrder=asc`
+        ),
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await response.json();
+      if (data.success && requestId === latestTodayRequestRef.current) {
+        setTodayTasks(ensureArray<Task>(data.data).map(normalizeTask));
+      }
+    } catch (error) {
+      // The strip still shows what the loaded page holds.
+    }
+  };
+
   const reloadAll = async () => {
-    await Promise.all([fetchTasks(), fetchTaskStats()]);
+    await Promise.all([fetchTasks(), fetchTaskStats(), fetchTodayTasks()]);
   };
 
   // A changed task also changes its project's counters.
@@ -886,7 +907,8 @@ export function useTasksPageController(embeddedInModal?: boolean) {
       }
 
       // The task needs its delivery details first: open the form that collects them.
-      const task = safeTasks.find((t) => t.id === taskId) || selectedTask;
+      const task =
+        [...safeTasks, ...todayTasks].find((t) => t.id === taskId) || selectedTask;
       if (data.missingFields?.length && task?.id === taskId) {
         setShowTaskModal(false);
         taskGate.setDeliveryGateTask(task);
@@ -1617,6 +1639,7 @@ export function useTasksPageController(embeddedInModal?: boolean) {
     operatorHeadline,
     operatorDescription,
     workspaceSettings,
+    todayTasks,
     bulkActionsRef,
     // Actions
     scrollToBulkActions,

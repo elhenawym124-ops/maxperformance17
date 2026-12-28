@@ -205,6 +205,34 @@ describe("TaskTableRow", () => {
     expect(screen.getByText(mockTask.title)).toBeInTheDocument();
     expect(screen.getByText(mockTask.goalTitle!)).toBeInTheDocument();
   });
+
+  it.each([true, false])("offers delete only to who may delete (canApprove %s)", (canApprove) => {
+    render(
+      <MemoryRouter>
+        <TaskTableMobileCard
+          task={mockTask}
+          isSelected={false}
+          onSelect={vi.fn()}
+          isOverdue={() => false}
+          getStatusColor={() => ""}
+          getStatusText={() => ""}
+          getPriorityColor={() => ""}
+          getPriorityText={() => ""}
+          formatDate={(d) => d}
+          updateTaskStatus={vi.fn()}
+          canApprove={canApprove}
+          onOpenTask={vi.fn()}
+          onEditTask={vi.fn()}
+          onDuplicateTask={vi.fn()}
+          onDeleteTask={vi.fn()}
+          onOpenDeliveryGate={vi.fn()}
+          onOpenApprovalGate={vi.fn()}
+          onDirectApprove={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    expect(Boolean(screen.queryByTitle("حذف المهمة"))).toBe(canApprove);
+  });
 });
 
 describe("TaskTableSkeleton", () => {

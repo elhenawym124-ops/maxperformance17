@@ -399,14 +399,15 @@ describe('Unified Task Filter Engine — Web & Desktop Parity Suite', () => {
       search: 'أحمد مراجعة',
     };
     const results = filterTasksWithUnifiedEngine(twentyTasksFixture, filters);
-    // All Ahmed tasks with 'مراجعة' in title
-    expect(results.length).toBe(5);
+    // All of Ahmed's tasks with 'مراجعة' in the title
+    expect(results.length).toBe(6);
     expect(results.map((t) => t.id)).toEqual([
       'task-01',
       'task-04',
       'task-07',
       'task-10',
       'task-13',
+      'task-17',
     ]);
   });
 

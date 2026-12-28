@@ -135,6 +135,7 @@ const TaskDetailsPage: React.FC = () => {
           runningTimer={runningTimer}
           currentUserId={currentUserId}
           isApprover={canApprove}
+          canTrackTime={isApprover || task.assignedUser?.id === currentUserId}
           onStartTimer={startTimer}
           onStopTimer={stopTimer}
           onToggleWatcher={toggleWatcher}
@@ -153,6 +154,7 @@ const TaskDetailsPage: React.FC = () => {
               setShowFullDescription={setShowFullDescription}
               onUpdateTask={updateTask}
               onDeleteTask={deleteTask}
+              canDelete={canApprove}
             />
 
             {/* Horizontal Tabs Switcher */}

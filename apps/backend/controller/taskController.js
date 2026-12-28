@@ -4883,10 +4883,11 @@ const taskController = {
                     select: { firstName: true, lastName: true, avatar: true },
                   },
                 },
+                orderBy: { createdAt: "asc" },
               },
             },
             orderBy: { createdAt: "desc" },
-            take: 50,
+            take: 200,
           },
           taskAttachments: {
             include: { user: { select: { firstName: true, lastName: true } } },

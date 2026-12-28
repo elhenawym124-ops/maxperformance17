@@ -34,7 +34,9 @@ interface TaskDetailsHeaderProps {
   task: TaskDetails;
   runningTimer: TaskRunningTimer | null;
   currentUserId: string;
+  /** Managers and the person who made the task. */
   isApprover: boolean;
+  canTrackTime: boolean;
   onStartTimer: () => void;
   onStopTimer: () => void;
   onToggleWatcher: () => void;
@@ -47,6 +49,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
   runningTimer,
   currentUserId,
   isApprover,
+  canTrackTime,
   onStartTimer,
   onStopTimer,
   onToggleWatcher,
@@ -187,7 +190,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap xl:max-w-[24rem] xl:justify-end">
-            {!isTaskClosed ? (
+            {!isTaskClosed && (canTrackTime || timerOnThisTask) ? (
               <Button
                 type="button"
                 className={cn(
@@ -263,19 +266,21 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
               تعديل
             </Button>
 
-            <Button
-              type="button"
-              variant="destructive"
-              className="hidden h-10 rounded-xl md:inline-flex"
-              onClick={() => {
-                if (window.confirm("هل أنت متأكد من حذف هذه المهمة؟")) {
-                  onDeleteTask();
-                }
-              }}
-            >
-              <TrashIcon className="size-4" />
-              حذف
-            </Button>
+            {isApprover ? (
+              <Button
+                type="button"
+                variant="destructive"
+                className="hidden h-10 rounded-xl md:inline-flex"
+                onClick={() => {
+                  if (window.confirm("هل أنت متأكد من حذف هذه المهمة؟")) {
+                    onDeleteTask();
+                  }
+                }}
+              >
+                <TrashIcon className="size-4" />
+                حذف
+              </Button>
+            ) : null}
           </div>
         </div>
 

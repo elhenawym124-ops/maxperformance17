@@ -101,16 +101,23 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
     setIsTodayStripOpen,
     isGoalsStripOpen,
     setIsGoalsStripOpen,
+    todayTasks,
   } = controller;
+
+  // The loaded page alone misses tasks that are due today but further down the list.
+  const stripTasks = React.useMemo(() => {
+    const loaded = new Set(safeTasks.map((t) => t.id));
+    return [...safeTasks, ...todayTasks.filter((t) => !loaded.has(t.id))];
+  }, [safeTasks, todayTasks]);
 
   const todayDueCount = React.useMemo(() => {
     const today = toLocalDay();
-    return safeTasks.filter((t) => {
+    return stripTasks.filter((t) => {
       if (!t.dueDate) return false;
       const isOpen = t.status !== "completed" && t.status !== "cancelled";
       return toLocalDay(t.dueDate) <= today && isOpen;
     }).length;
-  }, [safeTasks]);
+  }, [stripTasks]);
 
   const showTodayTasks = () => {
     const today = toLocalDay();
@@ -209,7 +216,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
 
       {isTodayStripOpen && (
         <TodayTasksFocusStrip
-          tasks={safeTasks}
+          tasks={stripTasks}
           onTaskStatusChange={updateTaskStatus}
           onOpenTaskDetails={(t) => {
             setSelectedTask(t);
@@ -308,6 +315,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
       ) : viewMode === "grouped" ? (
         <>
         <TaskProjectGroupView
+          comfortable={workspaceSettings.density === "comfortable"}
           projects={projects}
           tasks={quickFilteredTasks}
           allTasks={safeTasks}
@@ -362,6 +370,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
       ) : (
         <div className="space-y-2">
           <TaskTable
+            comfortable={workspaceSettings.density === "comfortable"}
             canApprove={isManagerOrAdmin}
             approverUserId={user?.id}
             userRole={user?.role}

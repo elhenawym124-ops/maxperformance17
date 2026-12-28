@@ -371,7 +371,8 @@ const taskIntegrationController = {
         userId = null,
         defaultActingUserId = null,
         scopes,
-        expiresAt
+        expiresAt,
+        isActive
       } = req.body;
 
       if (!name || !String(name).trim()) {
@@ -413,6 +414,7 @@ const taskIntegrationController = {
           keyHash,
           scopes: serializeJson(normalizedScopes, '[]'),
           expiresAt: parsedExpiresAt,
+          isActive: isActive !== false,
           createdByUserId: requestUserId
         }
       });
@@ -887,7 +889,8 @@ const taskIntegrationController = {
         providerConfig,
         subscribedEvents,
         customHeaders,
-        signingSecret
+        signingSecret,
+        isActive
       } = req.body;
 
       if (!name || !String(name).trim()) {
@@ -925,6 +928,7 @@ const taskIntegrationController = {
           subscribedEvents: serializeJson(finalEvents, '[]'),
           customHeaders: Object.keys(finalHeaders).length > 0 ? serializeJson(finalHeaders, '{}') : null,
           signingSecret: finalSigningSecret,
+          isActive: isActive !== false,
           createdByUserId: requestUserId
         }
       });

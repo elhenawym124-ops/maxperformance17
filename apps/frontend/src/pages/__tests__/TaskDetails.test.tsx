@@ -256,6 +256,41 @@ describe("TaskDetails Page", () => {
     await waitFor(() => expect(screen.queryByText(/بوابة تسليم المهمة/)).toBeNull());
   });
 
+  it("shows the replies under their comment", async () => {
+    const load = global.fetch;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/tasks/task-101/details")
+        ? Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                success: true,
+                data: {
+                  ...mockTaskData,
+                  comments: [
+                    {
+                      ...mockTaskData.comments[0],
+                      replies: [{ id: "r1", content: "رد من الموظف", createdAt: "2026-10-25T10:00:00Z", user: { firstName: "سارة", lastName: "علي" } }],
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        : load(input, init),
+    ) as typeof fetch;
+    render(
+      <MemoryRouter initialEntries={["/tasks/task-101"]}>
+        <Routes>
+          <Route path="/tasks/:id" element={<TaskDetailsPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /^التعليقات/ }));
+    expect(await screen.findByText("رد من الموظف")).toBeDefined();
+    expect(screen.getByText("سارة علي")).toBeDefined();
+  });
+
   it("renders overview panel with progress and dates", async () => {
     render(
       <MemoryRouter initialEntries={["/tasks/task-101"]}>

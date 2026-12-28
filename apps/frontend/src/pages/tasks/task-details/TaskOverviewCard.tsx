@@ -21,6 +21,7 @@ interface TaskOverviewCardProps {
   setShowFullDescription: React.Dispatch<React.SetStateAction<boolean>>;
   onUpdateTask: (updates: Record<string, unknown>) => void | Promise<void>;
   onDeleteTask: () => void;
+  canDelete: boolean;
 }
 
 export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
@@ -30,6 +31,7 @@ export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
   setShowFullDescription,
   onUpdateTask,
   onDeleteTask,
+  canDelete,
 }) => {
   const isOverdue = isTaskOverdue(task.dueDate, task.status);
 
@@ -186,7 +188,7 @@ export const TaskOverviewCard: React.FC<TaskOverviewCardProps> = ({
         />
       </div>
 
-      <div className="flex justify-end md:hidden">
+      <div className={canDelete ? "flex justify-end md:hidden" : "hidden"}>
         <Button
           type="button"
           variant="outline"

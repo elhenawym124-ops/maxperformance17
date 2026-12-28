@@ -636,18 +636,24 @@ export const useTaskIntegrationsData = (
     }
   };
 
-  const loadWebhookDeliveries = async (webhookId: string, force = false) => {
+  const loadWebhookDeliveries = async (webhookId: string, force = false, page = 1) => {
     if (!force && deliveriesByWebhook[webhookId]) return;
 
     try {
       setLoadingDeliveriesFor(webhookId);
       const response = await requestWithAuth<WebhookDelivery[]>(
-        `tasks/integrations/webhooks/${webhookId}/deliveries`,
+        `tasks/integrations/webhooks/${webhookId}/deliveries?page=${page}`,
       );
 
       setDeliveriesByWebhook((current) => ({
         ...current,
-        [webhookId]: response.data || [],
+        [webhookId]: [
+          // A delivery sent while reading moves the pages by one, so the same row can come twice.
+          ...(page > 1 ? current[webhookId] || [] : []).filter(
+            (old) => !(response.data || []).some((item) => item.id === old.id),
+          ),
+          ...(response.data || []),
+        ],
       }));
 
       if (response.pagination) {

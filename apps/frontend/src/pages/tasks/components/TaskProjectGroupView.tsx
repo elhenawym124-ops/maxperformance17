@@ -47,6 +47,7 @@ interface TaskProjectGroupViewProps {
   onToggleViewMode: (mode: TaskViewMode) => void;
   isApprover?: boolean;
   hideToolbar?: boolean;
+  comfortable?: boolean;
 }
 
 const statusBadges: Record<string, { label: string; className: string }> = {
@@ -94,7 +95,9 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
   onToggleViewMode,
   isApprover,
   hideToolbar = false,
+  comfortable = false,
 }) => {
+  const rowPadding = comfortable ? "p-4 sm:py-5" : "p-2.5 sm:px-4 sm:py-2.5";
   const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
 
   const toggleCollapse = (id: string) => {
@@ -342,7 +345,7 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                       return (
                         <div
                           key={task.id}
-                          className={`group flex items-center justify-between gap-3 p-2.5 sm:px-4 sm:py-2.5 transition-colors ${
+                          className={`group flex items-center justify-between gap-3 ${rowPadding} transition-colors ${
                             isDone ? "bg-muted/10 opacity-75" : "hover:bg-muted/20"
                           }`}
                         >
@@ -463,7 +466,7 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                 return (
                   <div
                     key={task.id}
-                    className={`flex items-center justify-between gap-3 p-2.5 sm:px-4 sm:py-2.5 transition-colors ${
+                    className={`flex items-center justify-between gap-3 ${rowPadding} transition-colors ${
                       isDone ? "bg-muted/10 opacity-75" : "hover:bg-muted/20"
                     }`}
                   >

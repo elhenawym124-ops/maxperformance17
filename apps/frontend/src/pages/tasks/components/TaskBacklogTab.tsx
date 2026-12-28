@@ -54,6 +54,8 @@ const getAccessToken = (): string | null => tokenManager.getAccessToken();
 
 export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated }) => {
   const [items, setItems] = useState<BacklogItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>("PENDING");
   const [search, setSearch] = useState("");
@@ -69,19 +71,25 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
   const [submitting, setSubmitting] = useState(false);
   const [convertingId, setConvertingId] = useState<string | null>(null);
 
-  const fetchBacklog = useCallback(async () => {
+  const fetchBacklog = useCallback(async (page = 1) => {
     try {
       const token = getAccessToken();
       const params = new URLSearchParams();
       if (filterStatus) params.set("status", filterStatus);
       if (search) params.set("search", search);
+      params.set("page", String(page));
 
       const res = await fetch(buildApiUrl(`tasks/backlog?${params.toString()}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
       if (data.success && data.data) {
-        setItems(data.data);
+        setItems((current) =>
+          page === 1
+            ? data.data
+            : [...current, ...data.data.filter((item: BacklogItem) => !current.some((old) => old.id === item.id))],
+        );
+        setTotal(data.total ?? data.data.length);
       } else {
         toast.error(data.error || "تعذر تحميل الأفكار");
       }
@@ -494,6 +502,20 @@ export const TaskBacklogTab: React.FC<TaskBacklogTabProps> = ({ onTaskCreated })
                 </div>
               );
             })}
+            {items.length < total && (
+              <button
+                type="button"
+                className="w-full p-3 text-xs font-semibold text-primary hover:bg-muted/20 disabled:opacity-60"
+                disabled={loadingMore}
+                onClick={async () => {
+                  setLoadingMore(true);
+                  await fetchBacklog(Math.floor(items.length / 50) + 1);
+                  setLoadingMore(false);
+                }}
+              >
+                {loadingMore ? "جارِ التحميل..." : `عرض المزيد (${items.length} من ${total})`}
+              </button>
+            )}
           </div>
         )}
       </div>
