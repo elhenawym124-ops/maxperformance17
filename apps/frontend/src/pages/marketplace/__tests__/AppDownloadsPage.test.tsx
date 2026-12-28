@@ -72,6 +72,10 @@ describe("AppDownloadsPage", () => {
     const winSetupLink = container.querySelector('a[href="https://maxp.online/download/MaxP-Workspace-Setup.exe"]');
     expect(winSetupLink).not.toBeNull();
 
+    const cashierLink = container.querySelector('a[href="https://maxp.online/download/cashier/MaxP-Cashier-Setup.exe"]');
+    expect(cashierLink).not.toBeNull();
+    expect(screen.getByText(/كاشير MaxP.*نسخة تجريبية/)).toBeDefined();
+
     const winPortableLink = container.querySelector('a[href="https://maxp.online/downloads/MaxP-Monitor-Portable.zip"]');
     expect(winPortableLink).not.toBeNull();
 
