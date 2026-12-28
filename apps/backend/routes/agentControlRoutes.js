@@ -1326,6 +1326,11 @@ router.get('/whatsapp-link', forOwner(assistantLink.status));
 router.post('/whatsapp-link', forOwner(assistantLink.start));
 router.delete('/whatsapp-link', forOwner(async (who) => { await assistantLink.unlink(who); return {}; }));
 
+const assistantTelegramLink = require('../services/assistantTelegramLinkService');
+router.get('/telegram-link', forOwner(assistantTelegramLink.status));
+router.post('/telegram-link', forOwner(assistantTelegramLink.start));
+router.delete('/telegram-link', forOwner(async (who) => { await assistantTelegramLink.unlink(who); return {}; }));
+
 // ── v3.1.0: Isolated Inbound Email + Remote MCP Health Ping ──────────────────
 const agentInboundEmailService = require('../services/agentInboundEmailService');
 

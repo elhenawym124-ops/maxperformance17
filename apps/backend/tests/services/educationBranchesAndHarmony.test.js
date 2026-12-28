@@ -21,7 +21,7 @@ test('Education Branches, Classrooms, and Harmony Test Suite', async (t) => {
         return 1;
       }
       if (sql.includes('INSERT INTO "branches"')) {
-        const [id, companyId, name, address, city, phone, email, workingHours, googleMapsUrl, managerName, managerPhone, classrooms, isActive] = params;
+        const [id, companyId, name, address, city, phone, email, workingHours, googleMapsUrl, managerName, managerPhone, latitude, longitude, classrooms, isActive] = params;
         branchesDb.push({
           id, companyId, name, address, city, phone, email, workingHours,
           googleMapsUrl, managerName, managerPhone, classrooms, isActive: isActive !== false

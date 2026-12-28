@@ -111,6 +111,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "competitor_check_page_changes",
     "competitor_auto_discover",
     "competitor_ad_library_search",
+    "competitor_tiktok_ad_library_search",
+    "competitor_google_ads_transparency",
     "competitor_instagram_inspect",
     "competitor_youtube_analyze",
     "competitor_scan_tech",
@@ -267,7 +269,9 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_create_draft",
     "order_cancel",
     "order_refund",
-    # Agency money/performance & multi-client ad writes: owner-approved, never silent.
+    # Agency money/performance, client onboarding & multi-client ad writes: owner-approved, never silent.
+    "agency_client_create",
+    "agency_client_link_company",
     "agency_performance_record",
     "agency_payment_record",
     "agency_client_ad_profile_update",
@@ -347,6 +351,8 @@ WRITE_TOOL_NAMES: set[str] = {
     # WhatsApp notices to every registered parent, so it waits for approval.
     "education_demo_day_create",
     "education_demo_day_update",
+    # Distributing / moving leads changes team workload and ownership: supervisor-approved.
+    "education_demo_lead_assign",
     # Booking vertical writes (align with hotel_* which were already gated);
     # booking_status can cancel an appointment, so it gates too
     "booking_status",

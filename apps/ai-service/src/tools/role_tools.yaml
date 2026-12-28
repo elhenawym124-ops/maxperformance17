@@ -533,6 +533,8 @@ roles:
     - competitor_check_page_changes
     - competitor_auto_discover
     - competitor_ad_library_search
+    - competitor_tiktok_ad_library_search
+    - competitor_google_ads_transparency
     - competitor_instagram_inspect
     - competitor_youtube_analyze
     - competitor_scan_tech
@@ -633,6 +635,8 @@ roles:
     - education_demo_day_list
     - education_demo_day_create
     - education_demo_day_update
+    - education_demo_lead_workload
+    - education_demo_lead_assign
     - education_funnel_stats
     - education_notification_rules_read
     - education_notification_logs
@@ -963,6 +967,11 @@ roles:
     - agency_invoices_list
     - agency_collections
     - agency_activity_list
+    - agency_client_create
+    - agency_client_link_company
+    - agency_client_ad_profile_get
+    - agency_portfolio_ads_digest
+    - agency_client_ad_drafts_list
     - knowledge_search
     - escalate_to_human
     - handoff_to_agent
@@ -970,6 +979,8 @@ roles:
     - agency_performance_record
     - agency_payment_record
     - agency_invoice_share_link
+    - web_search
+    - web_fetch
     - export_report_visual
 
   GROWTH_DIRECTOR:

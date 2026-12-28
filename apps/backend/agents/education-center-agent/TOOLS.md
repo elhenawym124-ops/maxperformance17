@@ -117,6 +117,20 @@
 اختياري (الحقول المتغيرة بس): `title`, `scheduled_at`, `duration_minutes`, `capacity`, `location_type`, `meeting_link`, `branch_id`, `room`, `status` (`SCHEDULED`/`IN_PROGRESS`/`COMPLETED`/`CANCELLED`), `description`, `notes`.
 **قاعدة:** التعديل بيوقف على موافقة الإدارة وبعدها بيتبعت إشعار تلقائي للمسجلين لو الموعد أو المكان اتغير — قول ده في سطر واحد.
 
+## education_demo_lead_workload
+توزيع ليدز الديمو داي على الموظفين + الليدز اللي لسه مش مع حد (للمشرف فقط — ممنوع مع ولي الأمر).
+**لا تحتاج أي parameters.**
+ترجّع: `unassignedCount` + `unassignedLeads[]` (كل ليد: `leadId`, `studentName`, `branchName`, `eventTitle`, `eventAt`, `createdAt` — من غير أرقام تليفونات) + `employees[]` (`id`, `name`, `online`, `openCount`, `dailyAssignedCount`, `todayConfirmedCount`, `slaBreachedCount`) + `autoDistributionEnabled` + `teamChosen`.
+**قاعدة:** استخدمها قبل أي توزيع أو نقل — الأسماء والأرقام منها بس. لو `teamChosen: false` يبقى المشرف لسه ما اختارش فريق التوزيع من صفحة «إعدادات التوزيع».
+
+## education_demo_lead_assign
+توزيع أو نقل ليدز الديمو داي (للمشرف فقط — بيوقف على الموافقة).
+ثلاث حالات:
+- `from_employee`: نقل **كل** ليدز موظف المفتوحة (مثلاً غايب). `to_employees` اختياري — من غيره بتروح لفريق التوزيع
+- `to_employees`: الليدز اللي مش مع حد تتوزع بالتساوي على الموظفين دول. اختياري معاها: `count` (١–١٠٠، الأقدم الأول) أو `lead_ids` (من `unassignedLeads[].leadId`)
+- من غير معاملات: كل الليدز اللي مش مع حد تتوزع حسب إعدادات التوزيع
+**قاعدة:** ممنوع تقول إن التوزيع اتعمل قبل `success: true`. لو رجعت `matches` يبقى الاسم مش واضح: اسأل المشرف يقصد مين، وابعت الـ`id`.
+
 ## handoff_to_agent
 تسليم المحادثة فوراً للإدارة أو الدعم البشري في حالات: الشكاوى، طلب التحدث مع إنسان، النزاعات المالية، أو التفاوض خارج الأسعار المعلنة.
 المعاملات:

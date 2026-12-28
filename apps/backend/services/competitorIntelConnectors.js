@@ -1449,10 +1449,61 @@ async function analyzeCompetitorAds(companyId, competitorId) {
   };
 }
 
+function _normalizeArabicDigits(str) {
+  return String(str || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/٬/g, ',');
+}
+
+function extractMarketplaceProductFromCapture({ url = '', title = '', text = '', productPrice = null, productName = null, currency = null } = {}) {
+  const cleanUrl = String(url || '').trim();
+  const asinMatch = cleanUrl.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?#]|$)/i);
+  const noonSkuMatch = cleanUrl.match(/\/(N[A-Z0-9]{8,20})\/p(?:\/|\?|$)/i);
+  const sku = asinMatch ? asinMatch[1].toUpperCase() : (noonSkuMatch ? noonSkuMatch[1].toUpperCase() : null);
+
+  let price = Number(productPrice);
+  let resolvedCurrency = currency ? String(currency).toUpperCase() : 'EGP';
+  if (!Number.isFinite(price) || price <= 0) {
+    const norm = _normalizeArabicDigits(text);
+    const afterRe = /(?<!\d)(\d{1,3}(?:,\d{3})+|\d{2,6})(?:\.(\d{1,2}))?\s*(ج\.م\.?|جنيهات|جنيه|EGP\b|L\.?E\.?|SAR\b|ريال|AED\b|درهم)/i;
+    const beforeRe = /(\bEGP\b|\bL\.?E\.?\b|\bSAR\b|\bAED\b)\s*(\d{1,3}(?:,\d{3})+|\d{2,6})(?:\.(\d{1,2}))?(?!\d)/i;
+    const mAfter = afterRe.exec(norm);
+    const mBefore = beforeRe.exec(norm);
+    const pick = mAfter && (!mBefore || mAfter.index <= mBefore.index) ? { num: mAfter[1], dec: mAfter[2], cur: mAfter[3] }
+      : (mBefore ? { num: mBefore[2], dec: mBefore[3], cur: mBefore[1] } : null);
+    if (pick) {
+      const parsed = Number(pick.num.replace(/,/g, '') + (pick.dec ? `.${pick.dec}` : ''));
+      if (Number.isFinite(parsed) && parsed >= 10 && parsed <= 500000) {
+        price = Math.round(parsed * 100) / 100;
+        const cLow = String(pick.cur || '').toLowerCase();
+        if (cLow.includes('sar') || cLow.includes('ريال')) resolvedCurrency = 'SAR';
+        else if (cLow.includes('aed') || cLow.includes('درهم')) resolvedCurrency = 'AED';
+        else resolvedCurrency = 'EGP';
+      }
+    }
+  }
+  if (!Number.isFinite(price) || price <= 0) return null;
+
+  const rawTitle = String(productName || title || '').trim();
+  const cleanTitle = rawTitle
+    .replace(/\s*[:|\-–—]\s*(?:Amazon\.eg|Amazon Egypt|أمازون مصر|noon Egypt|نون مصر|Buy Online.*|تسوق أونلاين.*)$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180);
+  if (!cleanTitle || cleanTitle.length < 3) return null;
+
+  return {
+    name: cleanTitle,
+    price,
+    currency: resolvedCurrency,
+    sku,
+    url: cleanUrl || null,
+  };
+}
+
 /**
  * Ingest rendered page text captured directly from the merchant's browser (Egyptian IP) to bypass Geo-IP restrictions.
+ * Also extracts and upserts product pricing into CompetitorProduct + CompetitorPriceHistory when present.
  */
-async function ingestCapturedPage(companyId, competitorId, { url = null, title = '', text = '', source = 'browser_extension' } = {}) {
+async function ingestCapturedPage(companyId, competitorId, { url = null, title = '', text = '', productPrice = null, productName = null, currency = null, source = 'browser_extension' } = {}) {
   const prisma = getPrisma();
   const competitor = await prisma.competitor.findFirst({
     where: { id: competitorId, companyId },
@@ -1515,6 +1566,100 @@ async function ingestCapturedPage(companyId, competitorId, { url = null, title =
     data: { metadata: meta },
   });
 
+  // Persist structured product price into CompetitorProduct + CompetitorPriceHistory when detected
+  let capturedProduct = null;
+  const extracted = extractMarketplaceProductFromCapture({
+    url: nextSnap.url,
+    title,
+    text: cleanText,
+    productPrice,
+    productName,
+    currency,
+  });
+  if (extracted && prisma.competitorProduct?.findFirst) {
+    try {
+      const matchOr = [];
+      if (extracted.sku) matchOr.push({ sku: extracted.sku });
+      if (extracted.url) matchOr.push({ url: extracted.url });
+      matchOr.push({ name: extracted.name });
+
+      const existingProd = await prisma.competitorProduct.findFirst({
+        where: { competitorId: competitor.id, OR: matchOr },
+      });
+      if (existingProd) {
+        const prevPrice = existingProd.price != null ? Number(existingProd.price) : null;
+        const priceChanged = prevPrice !== extracted.price;
+        const updated = await prisma.competitorProduct.update({
+          where: { id: existingProd.id },
+          data: {
+            name: extracted.name,
+            price: extracted.price,
+            currency: extracted.currency,
+            ...(extracted.sku ? { sku: extracted.sku } : {}),
+            ...(extracted.url ? { url: extracted.url } : {}),
+            isAvailable: true,
+            lastSeen: new Date(),
+          },
+        });
+        if (priceChanged && prisma.competitorPriceHistory?.create) {
+          await prisma.competitorPriceHistory.create({
+            data: {
+              productId: updated.id,
+              price: extracted.price,
+              currency: extracted.currency,
+              notes: `Captured via ${source}`,
+            },
+          });
+        }
+        capturedProduct = {
+          id: updated.id,
+          name: extracted.name,
+          price: extracted.price,
+          previousPrice: prevPrice,
+          currency: extracted.currency,
+          sku: extracted.sku,
+          priceChanged,
+          created: false,
+        };
+      } else if (prisma.competitorProduct?.create) {
+        const created = await prisma.competitorProduct.create({
+          data: {
+            competitorId: competitor.id,
+            name: extracted.name,
+            price: extracted.price,
+            currency: extracted.currency,
+            sku: extracted.sku,
+            url: extracted.url,
+            isAvailable: true,
+            metadata: { capturedVia: source },
+          },
+        });
+        if (prisma.competitorPriceHistory?.create) {
+          await prisma.competitorPriceHistory.create({
+            data: {
+              productId: created.id,
+              price: extracted.price,
+              currency: extracted.currency,
+              notes: `Initial capture via ${source}`,
+            },
+          });
+        }
+        capturedProduct = {
+          id: created.id,
+          name: extracted.name,
+          price: extracted.price,
+          previousPrice: null,
+          currency: extracted.currency,
+          sku: extracted.sku,
+          priceChanged: false,
+          created: true,
+        };
+      }
+    } catch (prodErr) {
+      console.warn('[CompetitorIntel] captured product upsert skipped:', prodErr.message);
+    }
+  }
+
   return {
     success: true,
     competitorId: competitor.id,
@@ -1523,7 +1668,156 @@ async function ingestCapturedPage(companyId, competitorId, { url = null, title =
     changed,
     linesCaptured: lines.length,
     capturedAt: nowIso,
+    ...(capturedProduct ? { capturedProduct } : {}),
   };
+}
+
+/**
+ * Marketplace price lookup for Amazon.eg (via official SearchApi BYOK/Platform) and honest anti-bot disclosure for Noon Egypt.
+ * Strictly NEVER attempts anti-bot/CAPTCHA bypass.
+ */
+async function fetchMarketplacePrice(companyId, { url = '', query = '', limit = 10 } = {}) {
+  const cleanUrl = String(url || '').trim();
+  const cleanQuery = String(query || '').trim();
+  const lowUrl = cleanUrl.toLowerCase();
+  const clipperUrl = 'https://maxp.online/downloads/maxp-competitor-clipper.zip';
+  const settingsUrl = '/competitors/settings';
+
+  const isNoon = /(?:^|\/\/|\.)noon\.com\b/i.test(lowUrl);
+  const isAmazon = /(?:^|\/\/|\.)amazon\.(?:eg|sa|ae|com)\b/i.test(lowUrl);
+  const amazonDomain = lowUrl.includes('amazon.sa') ? 'amazon.sa' : (lowUrl.includes('amazon.ae') ? 'amazon.ae' : 'amazon.eg');
+
+  if (isNoon) {
+    return {
+      success: false,
+      statusCode: 200,
+      status: 'MARKETPLACE_ANTI_BOT_BLOCKED',
+      marketplace: 'noon_eg',
+      url: cleanUrl,
+      clipperDownloadUrl: clipperUrl,
+      message: 'منصة نون مصر (Noon) لا توفر API عام لقراءة الأسعار وتفرض حماية anti-bot/CAPTCHA تمنع القراءة الآلية المباشرة. لقراءة ومقارنة أسعار منتجات نون احفظ صفحة المنتج مباشرة من متصفحك بضغطة زر عبر إضافة MaxP Competitor Clipper وسيدخل السعر تلقائياً في مقارنة الأسعار وتتبع التغييرات.',
+      products: [],
+    };
+  }
+
+  if (!isAmazon && !cleanQuery) {
+    return {
+      success: false,
+      statusCode: 400,
+      status: 'INVALID_MARKETPLACE_URL',
+      error: 'يرجى تمرير رابط منتج Amazon.eg أو كلمة بحث.',
+      products: [],
+    };
+  }
+
+  const asinMatch = cleanUrl.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?#]|$)/i);
+  const asin = asinMatch ? asinMatch[1].toUpperCase() : null;
+  const cacheKey = `competitor:mkt:${amazonDomain}:${asin ? `asin:${asin}` : `q:${cleanQuery.toLowerCase()}`}`;
+
+  const cached = await redisCacheService.get(cacheKey).catch(() => null);
+  if (cached && Array.isArray(cached.products)) {
+    return { ...cached, cached: true };
+  }
+
+  const byokSearchApi = await resolveCompanySecretKey(companyId, 'searchApiKey');
+  const platformSearchApi = String(process.env.SEARCHAPI_API_KEY || '').trim() || null;
+  const searchApiKey = byokSearchApi || platformSearchApi;
+
+  if (!searchApiKey) {
+    return {
+      success: false,
+      statusCode: 200,
+      status: 'MARKETPLACE_ANTI_BOT_BLOCKED',
+      marketplace: 'amazon_eg',
+      requiresProviderKey: 'searchApiKey',
+      asin,
+      url: cleanUrl || `https://www.${amazonDomain}/s?k=${encodeURIComponent(cleanQuery)}`,
+      settingsUrl,
+      clipperDownloadUrl: clipperUrl,
+      message: `منصة أمازون مصر (${amazonDomain}) تحجب القراءة الآلية المباشرة بـ anti-bot/CAPTCHA. لقراءة أسعار Amazon.eg تلقائياً أضف مفتاح SearchApi الخاص بك (BYOK) في إعدادات رادار المنافسين (${settingsUrl})، أو التقط صفحة المنتج من متصفحك مجاناً عبر إضافة MaxP Competitor Clipper لحفظ السعر مباشرة في قائمة منتجات المنافسين.`,
+      products: [],
+    };
+  }
+
+  const usingPlatform = Boolean(!byokSearchApi && platformSearchApi);
+  if (usingPlatform) {
+    const qCheck = await consumePlatformQuota(companyId, 'searchapi_amazon_eg');
+    if (!qCheck.allowed) {
+      return {
+        success: false,
+        statusCode: 429,
+        status: 'PLATFORM_QUOTA_EXCEEDED',
+        marketplace: 'amazon_eg',
+        error: `تم استهلاك الحصة اليومية لمنصة MaxP (${qCheck.used}/${qCheck.limit}). أضف مفتاح SearchApi الخاص بك في ${settingsUrl}.`,
+        products: [],
+      };
+    }
+  }
+
+  try {
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 30);
+    const params = asin
+      ? { engine: 'amazon_product', api_key: searchApiKey, asin, amazon_domain: amazonDomain }
+      : { engine: 'amazon_search', api_key: searchApiKey, q: cleanQuery, amazon_domain: amazonDomain };
+    const resp = await axios.get('https://www.searchapi.io/api/v1/search', { params, timeout: 20000 });
+    const products = [];
+
+    if (asin && resp.data?.product) {
+      const p = resp.data.product;
+      const buyboxPrice = p.buybox?.price?.value ?? p.price?.value ?? p.price;
+      const parsedPrice = Number(buyboxPrice);
+      if (Number.isFinite(parsedPrice) && parsedPrice > 0) {
+        products.push({
+          name: String(p.title || asin).slice(0, 200),
+          price: Math.round(parsedPrice * 100) / 100,
+          currency: p.buybox?.price?.currency || p.price?.currency || (amazonDomain === 'amazon.sa' ? 'SAR' : (amazonDomain === 'amazon.ae' ? 'AED' : 'EGP')),
+          url: p.link || cleanUrl || `https://www.${amazonDomain}/dp/${asin}`,
+          sku: asin,
+          isAvailable: p.buybox?.availability !== 'Currently unavailable',
+          rating: p.rating ?? null,
+          reviewsCount: p.reviews_total ?? p.ratings_total ?? null,
+        });
+      }
+    } else {
+      const rows = Array.isArray(resp.data?.organic_results) ? resp.data.organic_results : [];
+      for (const row of rows.slice(0, safeLimit)) {
+        const parsedPrice = Number(row.extracted_price ?? row.price?.value ?? row.price);
+        if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) continue;
+        products.push({
+          name: String(row.title || '').slice(0, 200),
+          price: Math.round(parsedPrice * 100) / 100,
+          currency: row.currency || (amazonDomain === 'amazon.sa' ? 'SAR' : (amazonDomain === 'amazon.ae' ? 'AED' : 'EGP')),
+          url: row.link || (row.asin ? `https://www.${amazonDomain}/dp/${row.asin}` : null),
+          sku: row.asin || null,
+          isAvailable: true,
+          rating: row.rating ?? null,
+          reviewsCount: row.reviews ?? null,
+        });
+      }
+    }
+
+    const payload = {
+      success: true,
+      statusCode: 200,
+      status: 'SYNCED',
+      marketplace: amazonDomain.replace('.', '_'),
+      source: `SearchApi Amazon (${usingPlatform ? 'platform_key' : 'company_byok'})`,
+      products,
+      found: products.length,
+      checkedAt: new Date().toISOString(),
+    };
+    await redisCacheService.set(cacheKey, payload, CACHE_TTL.YOUTUBE).catch(() => {});
+    return payload;
+  } catch (err) {
+    return {
+      success: false,
+      statusCode: 502,
+      status: 'MARKETPLACE_PROVIDER_ERROR',
+      marketplace: amazonDomain.replace('.', '_'),
+      error: err.response?.data?.error || err.message || 'فشل الاستعلام من SearchApi',
+      products: [],
+    };
+  }
 }
 
 /**
@@ -1767,6 +2061,8 @@ module.exports = {
   ingestSwipeAd,
   listSwipeFile,
   analyzeCompetitorAds,
+  extractMarketplaceProductFromCapture,
   ingestCapturedPage,
+  fetchMarketplacePrice,
   checkGoogleMapsCompetitor,
 };

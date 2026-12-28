@@ -48,12 +48,16 @@ const AD_TOOLS = new Set([
   'facebook_ad_update_budget',
 ]);
 
+// Demo Day lead distribution is decided by the supervisor who holds the Demo Day permission.
+const EDUCATION_DEMO_LEAD_TOOLS = new Set(['education_demo_lead_assign']);
+
 const isApprover = (user) => APPROVER_ROLES.has(String(user?.role || '').toUpperCase());
 
 /** `tool` is the one stored with the request, never the one the caller names. */
 function mayApprove(user, tool) {
   if (isApprover(user)) return true;
   if (AD_TOOLS.has(tool)) return hasPermission(user?.userPermissions, 'marketing.campaigns');
+  if (EDUCATION_DEMO_LEAD_TOOLS.has(tool)) return hasPermission(user?.userPermissions, 'education.demoday.manage');
   return Boolean(tool) && !SENSITIVE_APPROVAL_TOOLS.has(tool);
 }
 
@@ -284,9 +288,11 @@ router.post('/:id/approve', async (req, res) => {
       return res.status(403).json({
         success: false,
         error: 'APPROVAL_FORBIDDEN',
-        message: AD_TOOLS.has(requestedTool)
-          ? 'اعتماد إجراءات الإعلانات متاح للمدير أو لمن لديه صلاحية إدارة الحملات.'
-          : 'هذا الإجراء الحسّاس (أوردر/سعر/تعديل مهارات أو هوية الوكيل) متاح للمالك أو المدير فقط.',
+        message: EDUCATION_DEMO_LEAD_TOOLS.has(requestedTool)
+          ? 'اعتماد توزيع ليدز الديمو داي متاح للمدير أو لمن لديه صلاحية إدارة الديمو داي.'
+          : (AD_TOOLS.has(requestedTool)
+            ? 'اعتماد إجراءات الإعلانات متاح للمدير أو لمن لديه صلاحية إدارة الحملات.'
+            : 'هذا الإجراء الحسّاس (أوردر/سعر/تعديل مهارات أو هوية الوكيل) متاح للمالك أو المدير فقط.'),
       });
     }
 

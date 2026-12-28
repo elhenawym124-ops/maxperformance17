@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const socketService = require('./socketService');
+const demoTelephony = require('./educationDemoLeads/telephony');
 
 // نفس القائمة المسموحة في agentWorkspaceController — نتائج موثقة فقط تُقبل من العميل
 const ALLOWED_CALL_RESULTS = ['unreached', 'reached', 'busy', 'wrong_number', 'callback'];
@@ -199,7 +200,7 @@ class TelephonyService {
    * بدء مكالمة صادرة من الكمبيوتر (Outbound Click-to-Call)
    * مع حماية Rate Limit، عزل الشركات، ومنع الـ Toll Fraud
    */
-  async initiateCall({ companyId, userId, orderId, targetPhone }) {
+  async initiateCall({ companyId, userId, orderId, targetPhone, isSupervisor = false }) {
     if (!companyId || !userId || !orderId) {
       throw new Error('البيانات المطلوبة للاتصال غير مكتملة');
     }
@@ -216,6 +217,20 @@ class TelephonyService {
     });
     if (recentAttempt) {
       throw telephonyError('يرجى الانتظار 20 ثانية بين محاولات الاتصال', 429);
+    }
+
+    // Demo Day lead calls take a separate path before any order lookup.
+    const demoOrder = demoTelephony.parseDemoOrderId(orderId);
+    if (demoOrder) {
+      return demoTelephony.initiateDemoCall({
+        prisma,
+        companyId,
+        userId,
+        orderId,
+        parsed: demoOrder,
+        isSupervisor: Boolean(isSupervisor),
+        normalizePhone: normalizeEgyptianPhone,
+      });
     }
 
     // 2. البحث عن الطلب (سواء كان طلباً مسجلاً، طلب زائر GuestOrder، أو سلة متروكة GuestCart)
@@ -391,9 +406,11 @@ class TelephonyService {
       throw telephonyError('قيمة نتيجة مكالمة غير صالحة', 400);
     }
 
+    const demoCall = demoTelephony.parseDemoCallNote(callLog.notes);
     const duration = Math.max(0, parseInt(durationSeconds, 10) || 0);
     const finalStatus =
       callStatus || (duration > 0 ? 'COMPLETED' : 'NO_ANSWER');
+    const computedResult = result || (durationVerified === false ? null : duration > 0 ? 'reached' : 'unreached');
 
     const updatedLog = await prisma.callAttemptLog.update({
       where: { sessionId },
@@ -402,15 +419,32 @@ class TelephonyService {
         callStatus: finalStatus,
         callerPhone: callerPhone || callLog.callerPhone,
         // مدة غير مؤكدة (تشمل الرنين) لا تثبت أن العميل رد، فتُترك النتيجة للموظف
-        result: result || (durationVerified === false ? null : duration > 0 ? 'reached' : 'unreached'),
-        notes: notes || callLog.notes,
+        result: computedResult,
+        notes: demoCall ? callLog.notes : (notes || callLog.notes),
         endedAt: new Date()
       }
     });
 
     // تحديث بيانات محاولات الاتصال بالطلب (عادي، زائر، أو سلة)
-    let effectiveOrderId = callLog.orderId || callLog.guestOrderId;
-    if (callLog.orderId && prisma.order?.update) {
+    let effectiveOrderId = demoCall ? demoCall.marker : (callLog.orderId || callLog.guestOrderId);
+    if (demoCall) {
+      try {
+        await demoTelephony.recordCompletedDemoCall({
+          prisma,
+          callLog,
+          updatedLog,
+          parsed: demoCall,
+          sessionId,
+          durationSeconds: duration,
+          result: computedResult,
+          notes: notes || null,
+          userId
+        });
+      } catch (demoLogError) {
+        console.warn('[Telephony] demo lead call log sync failed:', demoLogError.message);
+      }
+    }
+    if (!demoCall && callLog.orderId && prisma.order?.update) {
       await prisma.order.update({
         where: { id: callLog.orderId },
         data: {
@@ -418,7 +452,7 @@ class TelephonyService {
           lastCallAttemptAt: new Date()
         }
       });
-    } else if (callLog.guestOrderId && prisma.guestOrder?.update) {
+    } else if (!demoCall && callLog.guestOrderId && prisma.guestOrder?.update) {
       await prisma.guestOrder.update({
         where: { id: callLog.guestOrderId },
         data: {
@@ -534,13 +568,27 @@ class TelephonyService {
         where: {
           companyId,
           callStatus: 'INITIATED',
-          startedAt: { gte: cutoff }
+          startedAt: { gte: cutoff },
+          // Demo Day calls ring only on the caller's own phone
+          OR: [{ notes: null }, { NOT: { notes: { startsWith: 'DEMO_' } } }]
         },
         orderBy: { startedAt: 'desc' }
       });
     }
 
     if (!activeCall) return null;
+
+    const demoCall = demoTelephony.parseDemoCallNote(activeCall.notes);
+    if (demoCall) {
+      return {
+        sessionId: activeCall.sessionId,
+        orderId: demoCall.marker,
+        orderNumber: demoCall.marker,
+        customerName: await demoTelephony.getDemoLeadName(prisma, companyId, demoCall),
+        customerPhone: activeCall.customerPhone,
+        startedAt: activeCall.startedAt
+      };
+    }
 
     let orderNumber = activeCall.orderId || '';
     let customerName = 'عميل';

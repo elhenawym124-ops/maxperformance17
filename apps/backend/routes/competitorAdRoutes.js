@@ -127,4 +127,50 @@ router.post('/sync/:competitorId', async (req, res) => {
   }
 });
 
+// ── TikTok Ad Library & Creative Center (Egypt & Global) ───────────────
+router.get('/tiktok-library/search', async (req, res) => {
+  try {
+    const result = await competitorAdService.searchLiveTikTokAdLibrary(req.user.companyId, req.query || {});
+    res.status(result.statusCode || (result.success ? 200 : 400)).json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/tiktok-library/sync/:competitorId', async (req, res) => {
+  try {
+    const result = await competitorAdService.syncCompetitorTikTokAds(
+      req.user.companyId,
+      req.params.competitorId,
+      req.body || {},
+    );
+    res.status(result.statusCode || (result.success ? 200 : 400)).json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ── Google Ads Transparency Center (Search, Shopping, YouTube, Display) ─
+router.get('/google-transparency/search', async (req, res) => {
+  try {
+    const result = await competitorAdService.searchLiveGoogleAdsTransparency(req.user.companyId, req.query || {});
+    res.status(result.statusCode || (result.success ? 200 : 400)).json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/google-transparency/sync/:competitorId', async (req, res) => {
+  try {
+    const result = await competitorAdService.syncCompetitorGoogleAds(
+      req.user.companyId,
+      req.params.competitorId,
+      req.body || {},
+    );
+    res.status(result.statusCode || (result.success ? 200 : 400)).json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 module.exports = router;
