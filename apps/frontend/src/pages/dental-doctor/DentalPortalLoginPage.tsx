@@ -3,13 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Lock, Phone, Stethoscope } from "lucide-react";
 
-import { getApiUrl } from "@/config/environment";
+import { useExistingPortalSession } from "@/hooks/useExistingPortalSession";
 import {
   resolveBrandingLogoUrl,
   useCompanyBranding,
 } from "@/hooks/useCompanyBranding";
 import {
-  portalSessionManager,
   type PortalCompanyOption,
 } from "@/utils/portalSessionManager";
 import PortalCompanyPicker from "@/components/auth/PortalCompanyPicker";
@@ -37,9 +36,7 @@ const DentalPortalLoginPage: React.FC = () => {
     setLogoError(false);
   }, [branding.logo]);
 
-  useEffect(() => {
-    void portalSessionManager.syncPortalSessionWithHost("dental", getApiUrl());
-  }, []);
+  useExistingPortalSession("dental", "/dental-portal/dashboard");
 
   const handleChange =
     (setter: React.Dispatch<React.SetStateAction<string>>) =>
