@@ -210,7 +210,7 @@ describe("DentalInvoicesTab Modular Component", () => {
     fireEvent.click(invRow);
 
     expect(await screen.findByText("فاتورة #INV-1001")).toBeInTheDocument();
-    expect(screen.getByText("تفاصيل العمل الفني بالحالة:")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "العيادة" })).toBeInTheDocument();
     expect(screen.getByText("فاتورة PDF")).toBeInTheDocument();
   });
 

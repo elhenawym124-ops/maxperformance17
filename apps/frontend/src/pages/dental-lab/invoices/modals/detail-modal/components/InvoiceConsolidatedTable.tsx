@@ -1,84 +1,67 @@
-import { FileSpreadsheet } from "lucide-react";
-import { fmtMoney } from "../../../../shared";
+import { fmtDate, fmtMoney, type DentalInvoice } from "../../../../shared";
 import type { ConsolidatedItem } from "../types";
 
 interface InvoiceConsolidatedTableProps {
+  invoice: DentalInvoice;
   items: ConsolidatedItem[];
-  casesCount: number;
-  totalUnits: number;
-  total: number;
 }
 
-export function InvoiceConsolidatedTable({
-  items,
-  casesCount,
-  totalUnits,
-  total,
-}: InvoiceConsolidatedTableProps) {
-  if (items.length === 0) return null;
+const COLUMNS = ["التاريخ", "العيادة", "الدكتور", "المريض", "العدد", "النوع", "السعر", "الإجمالي"];
+
+const discountPercent = ({ total = 0, discount = 0 }: ConsolidatedItem) =>
+  discount > 0 ? Math.round((discount / (total + discount)) * 100) : 0;
+
+export function InvoiceConsolidatedTable({ invoice, items }: InvoiceConsolidatedTableProps) {
+  const customer = invoice.doctor;
 
   return (
-    <div className="rounded-xl border dark:border-border overflow-hidden bg-card/40">
-      <div className="bg-primary/10 dark:bg-primary/15 p-2.5 px-3 border-b dark:border-border flex items-center justify-between">
-        <span className="font-bold text-primary dark:text-primary flex items-center gap-1.5 text-xs">
-          <FileSpreadsheet className="w-4 h-4 text-primary" />
-          تفاصيل حالات الفاتورة المجمعة ({casesCount} حالة - {totalUnits} وحدة)
-        </span>
-        <span className="text-[11px] text-primary dark:text-primary font-medium tabular-nums">
-          متوسط الحالة: {fmtMoney(total / (casesCount || 1))} ج.م
-        </span>
-      </div>
-      <div className="max-h-64 overflow-y-auto">
-        <table className="w-full text-right text-xs tabular-nums">
-          <thead className="bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground sticky top-0 font-semibold border-b dark:border-border">
-            <tr>
-              <th className="py-2 px-2.5 text-center w-8">م</th>
-              <th className="py-2 px-2.5 whitespace-nowrap">رقم الحالة</th>
-              <th className="py-2 px-2.5 whitespace-nowrap">اسم المريض</th>
-              <th className="py-2 px-2.5 whitespace-nowrap">الطبيب المعالج</th>
-              <th className="py-2 px-2.5 whitespace-nowrap">نوع التركيبة / الشغل</th>
-              <th className="py-2 px-2.5 text-center whitespace-nowrap">العدد</th>
-              <th className="py-2 px-2.5 whitespace-nowrap">سعر الوحدة</th>
-              <th className="py-2 px-2.5 text-left whitespace-nowrap">الإجمالي</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y dark:divide-border">
-            {items.map((item, idx) => (
-              <tr
-                key={item.caseId || idx}
-                className="hover:bg-primary/10 dark:hover:bg-primary/10 transition-colors"
-              >
-                <td className="py-2 px-2.5 text-center text-muted-foreground font-mono text-[11px]">{idx + 1}</td>
-                <td className="py-2 px-2.5 font-bold text-primary dark:text-primary font-mono whitespace-nowrap">
-                  {item.caseNumber || "…"}
-                </td>
-                <td className="py-2 px-2.5 font-semibold text-foreground whitespace-nowrap">
-                  {item.patientName || "…"}
-                </td>
-                <td className="py-2 px-2.5 text-foreground whitespace-nowrap">
-                  {item.doctorName ? (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 dark:bg-primary/15 text-primary dark:text-primary">
-                      د. {item.doctorName}
+    <div className="overflow-x-auto border border-border">
+      <table className="w-full text-center text-xs tabular-nums whitespace-nowrap">
+        <thead className="bg-primary/15 font-bold text-foreground">
+          <tr>
+            {COLUMNS.map((title) => (
+              <th key={title} className="px-2.5 py-2">
+                {title}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border text-foreground">
+          {items.map((item, idx) => {
+            const percent = discountPercent(item);
+            // A customer with no clinic name is itself the clinic when another doctor treated the case
+            const clinic =
+              customer?.clinicName ||
+              (item.doctorName && item.doctorName !== customer?.name ? customer?.name : "");
+            return (
+              <tr key={item.caseId || idx}>
+                <td className="px-2.5 py-2 font-semibold">{fmtDate(item.receivedDate)}</td>
+                <td className="px-2.5 py-2">{clinic || "-"}</td>
+                <td className="px-2.5 py-2">{item.doctorName || invoice.doctorName || "-"}</td>
+                <td className="px-2.5 py-2 font-semibold">{item.patientName || "-"}</td>
+                <td className="px-2.5 py-2">{fmtMoney(item.unitsCount || 1)}</td>
+                <td className="px-2.5 py-2">{item.workTypeName || "-"}</td>
+                <td className="px-2.5 py-2">{fmtMoney(item.unitPrice || 0)}</td>
+                <td className="px-2.5 py-2 font-semibold">
+                  {fmtMoney(item.total || 0)}
+                  {percent > 0 && (
+                    <span className="block text-[11px] font-normal text-muted-foreground">
+                      خصم {fmtMoney(percent)}٪
                     </span>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className="py-2 px-2.5 text-foreground">{item.workTypeName || "…"}</td>
-                <td className="py-2 px-2.5 text-center font-bold text-foreground dark:text-muted-foreground font-mono">
-                  {item.unitsCount || 1}
-                </td>
-                <td className="py-2 px-2.5 text-muted-foreground font-mono whitespace-nowrap">
-                  {fmtMoney(item.unitPrice || 0)}
-                </td>
-                <td className="py-2 px-2.5 text-left font-bold text-foreground font-mono whitespace-nowrap">
-                  {fmtMoney(item.total || 0)} ج.م
-                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+        <tfoot className="font-bold text-foreground">
+          <tr className="border-t border-border">
+            <td colSpan={COLUMNS.length - 2} />
+            <td className="bg-primary/15 px-2.5 py-2">الإجمالي</td>
+            <td className="bg-primary/15 px-2.5 py-2">{fmtMoney(invoice.total)}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 }

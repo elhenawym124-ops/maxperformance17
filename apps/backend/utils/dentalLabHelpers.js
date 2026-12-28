@@ -156,7 +156,34 @@ function parsePagination(query = {}) {
   return { pageNum, limitNum, skip: (pageNum - 1) * limitNum };
 }
 
+function parseInvoiceItems(notes) {
+  if (typeof notes !== 'string' || !notes.trim().startsWith('{')) return [];
+  try {
+    const { items } = JSON.parse(notes);
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Items stored on a consolidated invoice carry no date: adds caseDates ({ caseId: receivedDate }) to those invoices. */
+async function attachInvoiceCaseDates(prisma, companyId, invoices) {
+  const idsByInvoice = invoices.map((inv) => parseInvoiceItems(inv.notes).map((it) => it.caseId).filter(Boolean));
+  const ids = [...new Set(idsByInvoice.flat())];
+  if (!ids.length) return invoices;
+  const cases = await prisma.dentalLabCase.findMany({
+    where: { companyId, id: { in: ids } },
+    select: { id: true, receivedDate: true },
+  });
+  const dates = new Map(cases.map((c) => [c.id, c.receivedDate]));
+  return invoices.map((inv, i) => (idsByInvoice[i].length
+    ? { ...inv, caseDates: Object.fromEntries(idsByInvoice[i].filter((id) => dates.has(id)).map((id) => [id, dates.get(id)])) }
+    : inv));
+}
+
 module.exports = {
+  parseInvoiceItems,
+  attachInvoiceCaseDates,
   CASE_STATUS_CHAIN,
   DEFAULT_STAGE_NAMES,
   STATUS_STAGE_NAMES,

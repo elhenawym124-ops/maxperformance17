@@ -31,7 +31,7 @@ export function DentalInvoiceDetailModal({
       className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
-      <div className={`${MODAL_CONTENT_CLS} max-w-3xl my-6`} onClick={(e) => e.stopPropagation()}>
+      <div className={`${MODAL_CONTENT_CLS} sm:max-w-3xl my-6`} onClick={(e) => e.stopPropagation()}>
         <InvoiceDetailModalHeader invoice={invoice} onClose={onClose} />
 
         <div className="space-y-4 max-h-[72vh] overflow-y-auto px-0.5 text-xs">
@@ -42,14 +42,7 @@ export function DentalInvoiceDetailModal({
             totalUnits={totalUnits}
           />
 
-          {consolidatedData && items.length > 0 && (
-            <InvoiceConsolidatedTable
-              items={items}
-              casesCount={casesCount}
-              totalUnits={totalUnits}
-              total={invoice.total}
-            />
-          )}
+          {items.length > 0 && <InvoiceConsolidatedTable invoice={invoice} items={items} />}
 
           {!consolidatedData && invoice.case && (
             <InvoiceSingleCaseCard invoiceCase={invoice.case} />

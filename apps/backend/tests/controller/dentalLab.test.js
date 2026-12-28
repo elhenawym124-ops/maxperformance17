@@ -1034,6 +1034,27 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
         })
       );
     });
+
+    test('adds each case received date to consolidated invoices, within the company', async () => {
+      const prisma = createPrisma();
+      const receivedDate = new Date('2026-11-02T00:00:00Z');
+      prisma.dentalInvoice.findMany.mockResolvedValue([
+        { id: 'inv-1', notes: JSON.stringify({ isConsolidated: true, items: [{ caseId: 'c-1' }, { caseId: 'gone' }] }) },
+        { id: 'inv-2', notes: 'ملاحظة عادية' },
+      ]);
+      prisma.dentalInvoice.count.mockResolvedValue(2);
+      prisma.dentalLabCase.findMany.mockResolvedValue([{ id: 'c-1', receivedDate }]);
+      getSharedPrismaClient.mockReturnValue(prisma);
+
+      const res = createResponse();
+      await controller.listInvoices(req({ query: {} }), res);
+
+      expect(prisma.dentalLabCase.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { companyId: 'company-1', id: { in: ['c-1', 'gone'] } } })
+      );
+      expect(res.payload.data.items[0].caseDates).toEqual({ 'c-1': receivedDate });
+      expect(res.payload.data.items[1]).toEqual({ id: 'inv-2', notes: 'ملاحظة عادية' });
+    });
   });
 
   describe('getDashboard', () => {
