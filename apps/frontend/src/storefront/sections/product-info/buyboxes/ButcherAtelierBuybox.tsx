@@ -12,7 +12,6 @@ import {
   Minus,
   Check,
   Gift,
-  Star,
 } from 'lucide-react';
 import type { ProductInfoController } from '../productInfoTypes';
 import ProductDescription from '../components/ProductDescription';
@@ -40,7 +39,6 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
     safeDescription,
     descriptionPreviewText,
     theme,
-    reviewsAverageRating,
   } = ctrl;
 
   const bgToken = theme?.tokens?.colors?.background || '';
@@ -224,13 +222,6 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
 
   const currencyLabel = prefersArabicCopy ? 'ج.م' : 'EGP';
 
-  const scrollToReviews = () => {
-    const el = document.getElementById('storefront-reviews-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
   if (isLight) {
     const lightAccordions = [
       {
@@ -278,38 +269,6 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
               <h1 className="font-heading text-3xl font-bold leading-tight text-[#1a1714] md:text-[42px]">
                 {product.name}
               </h1>
-
-              {/* Boxed Gold Rating Row */}
-              {reviewsAverageRating > 0 ? (
-                <button
-                  type="button"
-                  onClick={scrollToReviews}
-                  className="flex flex-wrap items-center gap-2 text-xs text-[#524e48] transition-colors hover:text-[#1a1714]"
-                >
-                  <span
-                    className="inline-flex items-center gap-[2px]"
-                    aria-label={
-                      prefersArabicCopy
-                        ? `${reviewsAverageRating.toFixed(1)} من 5`
-                        : `${reviewsAverageRating.toFixed(1)} out of 5 stars`
-                    }
-                  >
-                    {[0, 1, 2, 3, 4].map((idx) => (
-                      <span
-                        key={idx}
-                        className={`inline-flex h-[17px] w-[17px] items-center justify-center rounded-[1px] bg-[#b5a25b] text-[11px] leading-none text-white ${
-                          idx < Math.round(reviewsAverageRating) ? '' : 'opacity-35'
-                        }`}
-                      >
-                        ★
-                      </span>
-                    ))}
-                  </span>
-                  <span className="font-semibold text-[#1a1714]">
-                    {`${reviewsAverageRating.toFixed(1)} / 5 ▾`}
-                  </span>
-                </button>
-              ) : null}
 
               {/* Olive Seasonal Banner Card with White Button */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#464e32] px-5 py-3.5 text-white">
@@ -842,7 +801,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
           </div>
         </div>
 
-        {/* Section 1 (Product Description + Good To Know) & Section 2 (Dark "Perfection" Carousel) */}
+        {/* Section 1 (Product Description + Good To Know) */}
         <OrganicPdpStoryMiddle product={product} prefersArabicCopy={prefersArabicCopy} />
       </section>
     );
@@ -919,9 +878,9 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
               </div>
             </div>
 
-            {/* Editorial Proof Tile matching The Organic Butchery */}
+            {/* Editorial Proof Grid matching The Organic Butchery */}
             {isLight && (
-              <div>
+              <div className="grid grid-cols-1 gap-4">
                 <div className="flex flex-col justify-between rounded-[2px] border border-[#3a462f]/20 bg-[#3a462f] p-4 text-white">
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#d8ccb8]">
                     {prefersArabicCopy ? 'ضمان الجودة العضوية' : 'ORGANIC STANDARD'}
@@ -1030,7 +989,7 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
 
           {/* Buybox & Custom Cutting Console Column (7 cols) */}
           <div className="space-y-5 lg:col-span-7">
-            {/* Title, Rating & Price */}
+            {/* Title & Price */}
             <div className="space-y-2.5">
               <span
                 className={`inline-block border-b pb-1 text-[11px] font-bold uppercase tracking-[0.2em] ${
@@ -1047,32 +1006,6 @@ export const ButcherAtelierBuybox: React.FC<ButcherAtelierBuyboxProps> = ({ ctrl
               >
                 {product.name}
               </h1>
-
-              {/* 5-Star Rating Line matching The Organic Butchery */}
-              {reviewsAverageRating > 0 ? (
-                <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                  <div
-                    className="flex items-center gap-0.5 text-[#d4a853]"
-                    aria-label={
-                      prefersArabicCopy
-                        ? `${reviewsAverageRating.toFixed(1)} من 5`
-                        : `${reviewsAverageRating.toFixed(1)} out of 5 stars`
-                    }
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Star
-                        key={n}
-                        size={14}
-                        fill={n <= Math.round(reviewsAverageRating) ? 'currentColor' : 'none'}
-                        className={n <= Math.round(reviewsAverageRating) ? '' : 'opacity-35'}
-                      />
-                    ))}
-                  </div>
-                  <span className={`font-bold ${isLight ? 'text-[#1c1c1c]' : 'text-[#fff7e8]'}`}>
-                    {`${reviewsAverageRating.toFixed(1)} / 5`}
-                  </span>
-                </div>
-              ) : null}
 
               <div className="flex flex-wrap items-baseline gap-3 pt-1">
                 <div className="flex items-baseline gap-2">

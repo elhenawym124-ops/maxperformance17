@@ -104,10 +104,11 @@ export const OfferBento: React.FC<OfferBentoProps> = (props) => {
                         ) : null}
                       </div>
 
+                      {/* Reviews count, only when the merchant wrote it */}
                       {card.reviewsCount ? (
-                        <span className="text-[11px] font-medium text-[#524e48]">
+                        <p className="text-[11px] font-medium text-[#524e48]">
                           {card.reviewsCount}
-                        </span>
+                        </p>
                       ) : null}
 
                       {/* Box Description */}

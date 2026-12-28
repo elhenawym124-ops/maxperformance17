@@ -123,7 +123,7 @@ export const StandardGridVariant: React.FC<{
   if (isOrganicButchery) {
     return (
       <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
-        {collectionCards.map((collection) => (
+        {collectionCards.map((collection, index) => (
           <Link
             key={collection.id}
             to={collection.href}
@@ -148,12 +148,14 @@ export const StandardGridVariant: React.FC<{
                 {collection.name}
               </h3>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/95">
-                {collection.description ? (
-                  <span className="text-xs font-semibold text-white/95">
-                    {collection.description}
-                  </span>
-                ) : null}
-                <span className="ms-auto text-base font-bold text-white transition-transform group-hover:-translate-x-1">
+                <div className="flex items-center gap-2">
+                  {collection.description ? (
+                    <span className="text-xs font-semibold text-white/95">
+                      {collection.description}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="text-base font-bold text-white transition-transform group-hover:-translate-x-1">
                   {theme?.direction === 'rtl' ? '←' : '→'}
                 </span>
               </div>

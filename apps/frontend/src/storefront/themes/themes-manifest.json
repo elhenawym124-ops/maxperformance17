@@ -4558,8 +4558,8 @@
   },
   {
     "id": "tpl-041-chroma-drop-mobiles",
-    "name": "SPARK — Quiet Luxury",
-    "description": "قالب SPARK — نسخة كاملة من قالب Spark المرجعي: هيدر أسود عائم، هيرو فيديو كامل الشاشة، أقسام تحريرية بصور عريضة، شبكة منتجات، صفحة منتج بجاليري ومقاسات، سلة وشيك أوت — Newsreader/Assistant، أسود وأبيض، CAD، وعربي/إنجليزي مع RTL.",
+    "name": "SPARK — أناقة هادئة",
+    "description": "قالب أزياء بالأبيض والأسود: هيدر أسود، صور كبيرة بعرض الشاشة، عناوين بخط عربي كلاسيكي، شبكة منتجات بصور طولية، لوك بوك، وأسئلة شائعة. كل الصفحات بتشتغل على منتجات متجرك وسلته وطلباته.",
     "category": "fashion",
     "categoryMeta": {
       "primary": {
@@ -4577,14 +4577,14 @@
       "0 0% 96%",
       "0 0% 7%"
     ],
-    "previewImage": "/assets/themes/tpl-124-spark-quiet-luxury/preview.png",
+    "previewImage": "/assets/themes/tpl-041-chroma-drop-mobiles/preview.png",
     "pageStats": {
-      "homeSections": 1,
+      "homeSections": 8,
       "shopSections": 1,
-      "checkoutSections": 1,
+      "checkoutSections": 3,
       "pdpSections": 1,
-      "cartSections": 1,
-      "totalSections": 5
+      "cartSections": 2,
+      "totalSections": 15
     }
   },
   {
@@ -4869,32 +4869,32 @@
   {
     "id": "tpl-051-sadou-furniture",
     "name": "ليان — Layan Beauty",
-    "description": "قالب أثاث وديكور دافئ بمنطق المجلس: هيرو تحريري كريمي، موزايك غرف، فئات أعمدة معرض، قصة حرفة، وآراء تحريرية. كريمي وبنّي وإسبريسو — مناسب لمتجر أثاث بيجمع التراث والحداثة.",
-    "category": "home",
+    "description": "قالب تجميل دافئ: هيرو مقوّس، تصنيفات دائرية، منتجات بحواف ناعمة، بانر عريض، ومكوّنات. كل الصفحات بتشتغل على منتجات متجرك وسلته وطلباته.",
+    "category": "beauty",
     "categoryMeta": {
       "primary": {
-        "id": "home",
-        "label": "المنزل"
+        "id": "beauty",
+        "label": "تجميل وعناية"
       },
       "secondary": {
-        "id": "furniture-decor",
-        "label": "أثاث وديكور"
+        "id": "makeup",
+        "label": "مكياج وعطور"
       }
     },
     "direction": "rtl",
     "previewColors": [
-      "0 37% 62%",
+      "342 30% 16%",
       "18 42% 94%",
       "0 37% 62%"
     ],
     "previewImage": "/assets/themes/tpl-051-sadou-furniture/preview.png",
     "pageStats": {
-      "homeSections": 1,
+      "homeSections": 7,
       "shopSections": 1,
-      "checkoutSections": 2,
+      "checkoutSections": 3,
       "pdpSections": 1,
-      "cartSections": 1,
-      "totalSections": 6
+      "cartSections": 2,
+      "totalSections": 14
     }
   },
   {
@@ -7194,7 +7194,7 @@
   {
     "id": "tpl-122-layan-beauty",
     "name": "ليان — Layan Beauty",
-    "description": "قالب ليان للتجميل: نسخة كاملة من ديمو Layan — هيدر ذكي، هيرو مقوّس، تصنيفات، الأكثر مبيعاً، عروض فلاش، باقات، روتين من خطوات، آراء عملاء، إنستجرام، وأسئلة شائعة، مع صفحات منتج وسلة بكل تفاصيلها.",
+    "description": "قالب تجميل دافئ: هيرو مقوّس، تصنيفات دائرية، منتجات بحواف ناعمة، بانر عريض، ومكوّنات. كل الصفحات بتشتغل على منتجات متجرك وسلته وطلباته.",
     "category": "beauty",
     "categoryMeta": {
       "primary": {
@@ -7208,18 +7208,18 @@
     },
     "direction": "rtl",
     "previewColors": [
-      "0 37% 62%",
+      "342 30% 16%",
       "18 42% 94%",
       "0 37% 62%"
     ],
     "previewImage": "/assets/themes/tpl-122-layan-beauty/preview.png",
     "pageStats": {
-      "homeSections": 1,
+      "homeSections": 7,
       "shopSections": 1,
-      "checkoutSections": 2,
+      "checkoutSections": 3,
       "pdpSections": 1,
-      "cartSections": 1,
-      "totalSections": 6
+      "cartSections": 2,
+      "totalSections": 14
     }
   },
   {

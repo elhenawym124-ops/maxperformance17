@@ -6,7 +6,7 @@ import type { StorefrontLocale } from "./types";
 type SectionSettings = Record<string, unknown>;
 
 /**
- * English texts for the cart and checkout sections. Their built-in defaults are Arabic, so an
+ * English texts for the shop bar, cart and checkout sections. Their built-in defaults are Arabic, so an
  * English page shows these wherever the store has no text of its own.
  */
 const ENGLISH_SECTION_DEFAULTS: Record<string, SectionSettings> = {
@@ -90,6 +90,13 @@ const ENGLISH_SECTION_DEFAULTS: Record<string, SectionSettings> = {
     codDesc: "Pay in cash when your order arrives",
     cardLabel: "Credit / debit card",
     cardDesc: "Visa, Mastercard or any saved card",
+  },
+  "shop-command-bar": {
+    subtitle: "Search, filter by category and sort without leaving the page.",
+    searchPlaceholder: "Search products",
+    allCategoriesLabel: "All products",
+    resultsLabel: "products",
+    clearButtonText: "Clear filters",
   },
 };
 

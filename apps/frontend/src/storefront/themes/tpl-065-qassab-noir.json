@@ -67,7 +67,6 @@
     "railLabel": "CERTIFIED ORGANIC",
     "railItems": [
       "عضوي معتمد 100%",
-      "تقطيع طازج بالطلب",
       "توصيل مبرد مجاني"
     ],
     "transparentOnHome": false,
@@ -481,11 +480,6 @@
             "title": "",
             "items": [
               {
-                "icon": "ShieldCheck",
-                "title": "اختر يوم التوصيل",
-                "description": "تُحدد الموعد عند الدفع"
-              },
-              {
                 "icon": "Scale",
                 "title": "عضوي معتمد 100%",
                 "description": "توثيق جودة عضوي معتمد لكل قطعية"
@@ -505,10 +499,6 @@
               "en": {
                 "title": "",
                 "items": [
-                  {
-                    "title": "Choose your delivery date",
-                    "description": "Delivery picked at checkout"
-                  },
                   {
                     "title": "Certified organic",
                     "description": "Soil Association certified pasture-fed quality"
@@ -553,13 +543,14 @@
           "variant": "fast-nav-grid",
           "settings": {
             "eyebrow": "تشكيلاتنا العضوية",
-            "title": "تسوق حسب القسم",
+            "title": "تسوق تشكيلاتنا",
             "subtitle": "تشكيلة مختارة من اللحوم العضوية والطيور الحرة والبوكسات العائلية المجهزة",
             "ctaText": "استكشف كل التشكيلات",
             "collections": [
               {
                 "id": "christmas-feast",
                 "name": "بوكسات العزومات والمناسبات",
+                "description": "تشكيلات جاهزة للعزومات",
                 "image": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80",
                 "link": "/shop?category=butchery-specials",
                 "badge": "عروض الجمعة الخضراء"
@@ -567,6 +558,7 @@
               {
                 "id": "poultry-chicken",
                 "name": "دواجن بلدية حرة",
+                "description": "فراخ ودواجن بلدية",
                 "image": "https://images.unsplash.com/photo-1587593810167-a84920ea0781?w=800&q=80",
                 "link": "/shop?category=veal",
                 "badge": "عروض الجمعة الخضراء"
@@ -574,6 +566,7 @@
               {
                 "id": "organic-beef",
                 "name": "لحوم بقري عضوي",
+                "description": "قطعيات ومفروم",
                 "image": "https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=800&q=80",
                 "link": "/shop?category=beef",
                 "badge": "عروض الجمعة الخضراء"
@@ -581,6 +574,7 @@
               {
                 "id": "organic-lamb",
                 "name": "ضأن وبرقي ومشويات",
+                "description": "قطعيات وريش للشواء",
                 "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
                 "link": "/shop?category=lamb",
                 "badge": "عروض الجمعة الخضراء"
@@ -588,6 +582,7 @@
               {
                 "id": "christmas-turkeys",
                 "name": "ديك رومي الكريسماس",
+                "description": "ديك رومي كامل للمناسبات",
                 "image": "https://images.unsplash.com/photo-1574672280600-4accfa5b6f98?w=800&q=80",
                 "link": "/shop?category=poultry",
                 "badge": "عروض الجمعة الخضراء"
@@ -596,28 +591,33 @@
             "i18n": {
               "en": {
                 "eyebrow": "OUR RANGE",
-                "title": "Shop Award-winning Collections",
+                "title": "Shop Our Collections",
                 "subtitle": "Hand-selected organic meats, free-range poultry, and seasonal butcher boxes.",
                 "ctaText": "Explore All Collections",
                 "collections": [
                   {
                     "name": "Seasonal Feast Boxes",
+                    "description": "Ready for sharing",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Free-Range Poultry",
+                    "description": "Chicken and poultry",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Organic Beef",
+                    "description": "Cuts and mince",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Organic Lamb & Grill",
+                    "description": "Cuts and chops for the grill",
                     "badge": "SEASON SALE"
                   },
                   {
                     "name": "Christmas Turkeys",
+                    "description": "Whole turkeys for the table",
                     "badge": "SEASON SALE"
                   }
                 ]

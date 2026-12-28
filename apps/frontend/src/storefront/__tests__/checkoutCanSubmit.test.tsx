@@ -31,9 +31,6 @@ const SUBMITTING_SECTIONS = [
   'chantilly-checkout',
 ];
 
-// A static HTML snapshot with its own demo cart: nothing in it reaches the store.
-const STATIC_DEMO_THEMES = ['tpl-041-chroma-drop-mobiles'];
-
 const typesOf = (sections: Section[] | undefined) =>
   (sections || []).map((section) => (typeof section === 'string' ? section : section.type));
 
@@ -53,7 +50,7 @@ describe('every theme can submit an order from /checkout', () => {
 
   it.each(
     themes
-      .filter((theme) => theme.pages.checkout && !STATIC_DEMO_THEMES.includes(theme.id))
+      .filter((theme) => theme.pages.checkout)
       .map((theme) => [theme.id, theme] as const),
   )('%s has exactly one section that submits', (_id, theme) => {
     const submitting = checkoutTypes(theme).filter((type) => SUBMITTING_SECTIONS.includes(type));
@@ -83,6 +80,28 @@ describe('every theme can submit an order from /checkout', () => {
     expect(types).toContain('checkout-form');
     expect(types.filter((type) => type === 'payment')).toHaveLength(1);
   });
+
+  it.each(['spark-app', 'layan-app'])(
+    'opens the theme pages for a store that saved the removed %s demo',
+    (type) => {
+      const theme = themeById('modern-minimal');
+      const { pages } = resolveStorefrontThemeFromPreset(
+        {
+          themeId: theme.id,
+          designTokens: {
+            pageOverrides: {
+              home: { sections: [{ type }, 'hero-banner'] },
+              checkout: { sections: [{ type, settings: { page: 'checkout' } }] },
+            },
+          },
+        },
+        structuredClone(theme),
+        { normalizeTheme: normalizeStorefrontThemeCommercePages },
+      );
+      expect(typesOf(pages.home.sections)).toEqual(['hero-banner']);
+      expect(typesOf(pages.checkout.sections)).toEqual(checkoutTypes(theme));
+    },
+  );
 
   it('does not add a second payment section when it is nested in a container', () => {
     const types = checkoutTypes(themeById('modern-minimal'), {
@@ -169,7 +188,14 @@ describe('checkout confirm button', () => {
   });
 
   // menswear-maison ships no payment section; cairo-stride ships one plus an order summary.
-  it.each(['menswear-maison', 'cairo-stride'])('%s shows one, and it sends the order', async (id) => {
+  // The last three used to be static snapshots whose checkout never reached the store.
+  it.each([
+    'menswear-maison',
+    'cairo-stride',
+    'tpl-041-chroma-drop-mobiles',
+    'tpl-051-sadou-furniture',
+    'tpl-122-layan-beauty',
+  ])('%s shows one, and it sends the order', async (id) => {
     themeId = id;
     render(
       <QueryClientProvider

@@ -358,4 +358,58 @@ describe('CHECKOUT-1: Cart & Checkout Elements for Custom Pages', () => {
     expect(ComponentRegistry['checkout-button']).toBeDefined();
     expect(ComponentRegistry['coupon']).toBeDefined();
   });
+
+  const quantityOfferItems = [
+    {
+      id: 'plain-line',
+      productId: 'prod-offer',
+      name: 'منتج عرض الكمية',
+      price: 185,
+      basePrice: 185,
+      quantity: 1,
+      volumeDiscounts: [
+        { id: 't', minQuantity: 2, maxQuantity: null, discountType: 'fixed' as const, discountValue: 15, isActive: true },
+      ],
+    },
+    {
+      id: 'offer-line',
+      productId: 'prod-offer',
+      name: 'منتج عرض الكمية',
+      price: 170,
+      basePrice: 185,
+      quantity: 2,
+      volumeDiscounts: [
+        { id: 't', minQuantity: 2, maxQuantity: null, discountType: 'fixed' as const, discountValue: 15, isActive: true },
+      ],
+      quantityOffer: {
+        groupId: 'g1',
+        offerId: 'o1',
+        offerLabel: 'x',
+        offerQuantity: 2,
+        freeShipping: false,
+      },
+    },
+  ];
+
+  it('Case 11: CartTotalsElement - uses quantity-offer pricing for subtotal and matches store getSubtotal', () => {
+    useCartStore.setState({ items: quantityOfferItems });
+
+    renderWithProviders(<CartTotalsElement shippingCost={50} currency="EGP" />);
+
+    const subtotalEl = screen.getByTestId('cart-subtotal-value');
+    expect(subtotalEl.textContent).toContain('525');
+    expect(screen.getByTestId('cart-total-value').getAttribute('data-value')).toBe('575');
+    expect(useCartStore.getState().getSubtotal()).toBe(525);
+  });
+
+  it('Case 12: CartItemsElement - rows show offer line total 340 and plain row 185', () => {
+    useCartStore.setState({ items: quantityOfferItems });
+
+    const { container } = renderWithProviders(<CartItemsElement />);
+
+    const offerRow = container.querySelector('[data-item-id="offer-line"]');
+    const plainRow = container.querySelector('[data-item-id="plain-line"]');
+    expect(offerRow?.textContent).toContain('340');
+    expect(plainRow?.textContent).toContain('185');
+  });
 });

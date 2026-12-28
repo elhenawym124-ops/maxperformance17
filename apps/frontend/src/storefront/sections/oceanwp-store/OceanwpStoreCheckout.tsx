@@ -5,6 +5,7 @@ import { CheckoutForm } from "../CheckoutForm";
 import { PaymentSection } from "../PaymentSection";
 import { useOrderSummaryController } from "../order-summary/useOrderSummaryController";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { OceanwpStorePageHeader } from "./OceanwpStorePageHeader";
 import { OWS_COPY, type OwsLocale } from "./oceanwpStoreData";
 import { formatOwsPrice, useOwsCatalog } from "./oceanwpStoreHelpers";
@@ -131,7 +132,7 @@ export const OceanwpStoreCheckout: React.FC = () => {
                           <span className="ows-checkout-item__name">
                             {item.name} <strong>× {item.quantity}</strong>
                           </span>
-                          <span>{priceLabel(Number(item.price) * item.quantity)}</span>
+                          <span>{priceLabel(getCartItemPricing(item, summary.items).lineSubtotal)}</span>
                         </div>
                       ))}
                     </div>

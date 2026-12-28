@@ -4,6 +4,7 @@ import { useCartStore } from '../../store/useCartStore';
 import { useProducts } from '../../hooks/useProducts';
 import { useStorefrontLocale } from '../../i18n/useStorefrontLocale';
 import { buildStorefrontPath } from '../../utils/paths';
+import { getCartItemPricing } from '../../utils/cartQuantityOffers';
 import { ExpansePrice, pickProductsBySlug } from './ExpanseShared';
 import { EXPANSE_SPRING_SLUGS } from './expanseContent';
 import './expanse.css';
@@ -14,12 +15,8 @@ const ExpanseCart: React.FC = () => {
   const items = useCartStore((state) => state.items);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
+  const subtotal = useCartStore((state) => state.getSubtotal());
   const { products } = useProducts({ limit: 24 });
-
-  const subtotal = useMemo(
-    () => items.reduce((total, item) => total + Number(item.price) * item.quantity, 0),
-    [items],
-  );
 
   const recommendations = useMemo(
     () =>
@@ -89,7 +86,7 @@ const ExpanseCart: React.FC = () => {
                     </button>
                   </div>
                   <div className="ex-cart-price">
-                    <ExpansePrice value={Number(item.price) * item.quantity} locale={locale} />
+                    <ExpansePrice value={getCartItemPricing(item, items).lineSubtotal} locale={locale} />
                   </div>
                 </div>
               ))}

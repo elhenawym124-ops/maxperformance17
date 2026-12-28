@@ -1,4 +1,5 @@
 import { formatStorefrontCurrency } from '../../utils/currency';
+import { getCartItemPricing } from '../../utils/cartQuantityOffers';
 import type { CartItem } from '../../store/useCartStore';
 
 export interface CartCalculationOptions {
@@ -34,11 +35,10 @@ export function calculateCartTotals({
 }: CartCalculationOptions): CartTotalsCalculationResult {
   const safeItems = Array.isArray(items) ? items : [];
 
-  const subtotal = safeItems.reduce((acc, item) => {
-    const unitPrice = Number(item.basePrice ?? item.price) || 0;
-    const qty = Number(item.quantity) || 1;
-    return acc + unitPrice * qty;
-  }, 0);
+  const subtotal = safeItems.reduce(
+    (acc, item) => acc + (Number(getCartItemPricing(item, safeItems).lineSubtotal) || 0),
+    0,
+  );
 
   const roundedSubtotal = Number(subtotal.toFixed(2));
   const shipping = Math.max(0, Number(shippingCost) || 0);

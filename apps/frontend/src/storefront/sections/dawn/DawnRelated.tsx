@@ -1,6 +1,6 @@
 import React from "react";
 import { useProducts } from "../../hooks/useProducts";
-import { DawnProductCard } from "./DawnProductCard";
+import { DawnProductCard, useDawnText } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnRelatedProps = {
@@ -9,16 +9,17 @@ type DawnRelatedProps = {
 };
 
 export const DawnRelated: React.FC<DawnRelatedProps> = ({ settings }) => {
+  const { dir, t } = useDawnText();
   const { products } = useProducts({ limit: 8 });
   const title =
     typeof settings?.["title"] === "string" && String(settings["title"]).trim()
       ? String(settings["title"])
-      : "ممكن يعجبك";
+      : t("ممكن يعجبك", "You may also like");
 
   if (!products.length) return null;
 
   return (
-    <section className="dawn-section" aria-label={title}>
+    <section className="dawn-home dawn-section" dir={dir} aria-label={title}>
       <div className="dawn-wrap">
         <h2 className="dawn-h2" style={{ marginBottom: 24 }}>
           {title}

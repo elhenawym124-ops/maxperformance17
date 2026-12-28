@@ -6,6 +6,7 @@ import { useStorefrontLocale } from "../../i18n";
 import { persistStorefrontLocale } from "../../i18n/storefrontLocale";
 import { useCartStore } from "../../store/useCartStore";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { Icon, OwsIconSprite } from "./OceanwpStoreIcon";
 import { formatOwsPrice } from "./oceanwpStoreHelpers";
 import { OWS_COPY, OWS_SOCIAL_ORDER, type OwsLocale } from "./oceanwpStoreData";
@@ -184,15 +185,12 @@ export const OceanwpStoreHeader: React.FC<{ controller: StorefrontHeaderControll
   const headerRef = useRef<HTMLElement>(null);
   const [pinned, setPinned] = useState(false);
   const [miniCartOpen, setMiniCartOpen] = useState(false);
-  const { items: cartItems, removeItem } = useCartStore();
+  const { items: cartItems, removeItem, getSubtotal } = useCartStore();
   const cartCurrency =
     (settings as any)?.storefront?.settings?.currency ||
     (settings as any)?.company?.currency ||
     "EGP";
-  const cartSubtotal = cartItems.reduce(
-    (sum, item) => sum + Number(item.price) * item.quantity,
-    0,
-  );
+  const cartSubtotal = getSubtotal();
 
   const isPreview = useMemo(
     () => new URLSearchParams(location.search).get("previewTheme") === theme.id,
@@ -434,7 +432,7 @@ export const OceanwpStoreHeader: React.FC<{ controller: StorefrontHeaderControll
                               {item.name}
                             </Link>
                             <span className="mini-cart__qty">
-                              {item.quantity} × {formatOwsPrice(item.price, cartCurrency, isPreview)}
+                              {item.quantity} × {formatOwsPrice(getCartItemPricing(item, cartItems).effectiveUnitPrice, cartCurrency, isPreview)}
                             </span>
                           </div>
                           <button

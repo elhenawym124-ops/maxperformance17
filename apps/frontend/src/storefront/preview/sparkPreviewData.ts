@@ -1,0 +1,117 @@
+import type { ArchetypeCatalog } from './archetypeDatasets';
+
+const ASSET_BASE = '/assets/themes/tpl-041-chroma-drop-mobiles';
+
+const createProduct = (
+  id: string,
+  name: string,
+  description: string,
+  price: number,
+  comparePrice: number | undefined,
+  categoryId: string,
+  tags: string[],
+) => ({
+  id,
+  slug: id,
+  name,
+  description,
+  price,
+  comparePrice,
+  images: [`${ASSET_BASE}/products/${id}-1.jpg`, `${ASSET_BASE}/products/${id}-2.jpg`],
+  categoryId,
+  tags,
+  productVariants: ['S', 'M', 'L'].map((size) => ({
+    id: `${id}-${size.toLowerCase()}`,
+    name: size,
+    price,
+    comparePrice,
+    attributeValues: { المقاس: size },
+  })),
+});
+
+export const SPARK_CATALOG: ArchetypeCatalog = {
+  categories: [
+    {
+      id: 'dresses',
+      name: 'فساتين',
+      slug: 'dresses',
+      image: `${ASSET_BASE}/products/paris-black-1.jpg`,
+    },
+    { id: 'tops', name: 'توبات', slug: 'tops', image: `${ASSET_BASE}/products/alba-1.jpg` },
+    { id: 'sets', name: 'أطقم', slug: 'sets', image: `${ASSET_BASE}/products/yon-1.jpg` },
+  ],
+  products: [
+    createProduct(
+      'min-oak',
+      'طقم تريكو موكا',
+      'توب بدون أكمام وبنطلون واسع من تريكو ناعم، بيتلبسوا مع بعض أو كل قطعة لوحدها.',
+      2450,
+      2900,
+      'sets',
+      ['طقم', 'تريكو', 'موكا'],
+    ),
+    createProduct(
+      'paris-black',
+      'فستان أسود بظهر مفتوح',
+      'فستان طويل بفتحة جانبية ورباط رفيع على الضهر.',
+      2190,
+      undefined,
+      'dresses',
+      ['فستان', 'أسود', 'سهرة'],
+    ),
+    createProduct(
+      'yon',
+      'بدلة كتان عاجي',
+      'جاكيت واسع وبنطلون بقصّة مستقيمة من كتان خفيف.',
+      3650,
+      undefined,
+      'sets',
+      ['بدلة', 'كتان', 'عاجي'],
+    ),
+    createProduct(
+      'alba',
+      'توب أسود بكتف ناعم',
+      'توب قصير بفتحة رقبة عريضة، بيتنسّق مع بنطلون عالي الوسط.',
+      890,
+      1100,
+      'tops',
+      ['توب', 'أسود', 'يومي'],
+    ),
+    createProduct(
+      'vas-dress-oak',
+      'فستان تريكو طويل',
+      'فستان ضيّق بدون أكمام بلون موكا وفتحة خلفية للحركة.',
+      1980,
+      undefined,
+      'dresses',
+      ['فستان', 'تريكو', 'موكا'],
+    ),
+    createProduct(
+      'dore',
+      'توب تريكو بأكمام طويلة',
+      'تريكو رفيع بأكمام طويلة، خفيف تحت الجاكيت.',
+      950,
+      undefined,
+      'tops',
+      ['توب', 'تريكو', 'موكا'],
+    ),
+    createProduct(
+      'leal',
+      'فستان أسود برباط رقبة',
+      'فستان متوسط الطول برقبة هالتر وخصر محدد.',
+      1750,
+      2100,
+      'dresses',
+      ['فستان', 'أسود', 'صيفي'],
+    ),
+    createProduct(
+      'lora',
+      'فستان أسود بدرابيه',
+      'فستان بفتحة V ودرابيه على الوسط.',
+      1890,
+      undefined,
+      'dresses',
+      ['فستان', 'أسود', 'مناسبات'],
+    ),
+  ],
+};

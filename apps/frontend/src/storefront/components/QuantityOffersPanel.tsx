@@ -282,6 +282,14 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
   const resetQuantityOfferSelection = useQuantityOfferSelectionStore(
     (state) => state.resetSelection,
   );
+  const pick = usePdpSelectionStore((state) =>
+    state.pick &&
+    state.pick.productId === String(product.id) &&
+    Object.keys(state.pick.attributes).length > 0
+      ? state.pick.attributes
+      : undefined,
+  );
+  const setPick = usePdpSelectionStore((state) => state.setPick);
   const offers = React.useMemo(() => {
     const explicitOffers = getActiveQuantityOffers(product?.metadata);
     const hasMultiUnitExplicitOffers = explicitOffers.some((offer) => offer.quantity > 1);
@@ -427,8 +435,15 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
       : "text-sm leading-6 text-muted-foreground";
   const offersWrapperClassName =
     isSelectionRail ? "space-y-2" : isCompactLike ? "space-y-2.5" : "space-y-3";
-  const activeSelections =
-    (activeOffer && offerSelections[activeOffer.id]) || EMPTY_SELECTIONS;
+  const withPick = React.useCallback(
+    (pieces: Record<string, string>[]) =>
+      pick && pieces.length > 0 ? [pick, ...pieces.slice(1)] : pieces,
+    [pick],
+  );
+  const activeSelections = React.useMemo(
+    () => withPick((activeOffer && offerSelections[activeOffer.id]) || EMPTY_SELECTIONS),
+    [activeOffer, offerSelections, withPick],
+  );
   const isActiveOfferSelectionReady = activeOffer
     ? !hasVariants ||
       (activeSelections.length === activeOffer.quantity &&
@@ -443,12 +458,12 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
         Array.isArray(existingSelections) &&
         existingSelections.length === offer.quantity
       ) {
-        return existingSelections;
+        return withPick(existingSelections);
       }
 
-      return buildOfferSelections(offer.quantity, variants, stableSeedAttributes);
+      return withPick(buildOfferSelections(offer.quantity, variants, stableSeedAttributes));
     },
-    [offerSelections, stableSeedAttributes, variants],
+    [offerSelections, stableSeedAttributes, variants, withPick],
   );
 
   const getReferenceUnitPricesForOffer = React.useCallback(
@@ -587,6 +602,10 @@ const QuantityOffersPanel: React.FC<QuantityOffersPanelProps> = ({
     slotIndex: number,
     nextAttributes: Record<string, string>,
   ) => {
+    if (slotIndex === 0) {
+      setPick(String(product.id), nextAttributes);
+      return;
+    }
     setOfferSelections((current) => {
       const currentSelections = current[offerId] || [];
       const nextSelections = currentSelections.map((selection, index) =>

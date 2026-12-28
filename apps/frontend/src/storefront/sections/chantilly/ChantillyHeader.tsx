@@ -5,6 +5,7 @@ import { StorefrontHomeLink } from "../../components/header/storefrontHeaderHelp
 import { persistStorefrontLocale } from "../../i18n/storefrontLocale";
 import { useCartStore } from "../../store/useCartStore";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { resolvePreviewSource, resolvePreviewThemeId } from "../../preview/previewContext";
 import { CHANTILLY_PREVIEW_PRODUCTS } from "../../preview/chantillyPreviewData";
 import { CH_MEDIA, CH_NAV, CH_MEGA_MENU, CH_THEME_ID, chPick } from "./chantillyData";
@@ -87,7 +88,7 @@ export const ChantillyHeader: React.FC<{ controller: StorefrontHeaderController 
   } = controller;
 
   const { locale, currency, price } = useChantillyCatalog();
-  const { items, isOpen: cartOpen, setIsOpen: setCartOpen, updateQuantity, removeItem } = useCartStore();
+  const { items, isOpen: cartOpen, setIsOpen: setCartOpen, updateQuantity, removeItem, getSubtotal } = useCartStore();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState<string | null>(null);
@@ -154,7 +155,7 @@ export const ChantillyHeader: React.FC<{ controller: StorefrontHeaderController 
     ).slice(0, 5);
   }, [isPreview, query]);
 
-  const cartSubtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const cartSubtotal = getSubtotal();
   const freeShippingTarget = isPreview ? 100 : 1000;
   const freeShippingRemaining = Math.max(0, freeShippingTarget - cartSubtotal);
 
@@ -368,7 +369,7 @@ export const ChantillyHeader: React.FC<{ controller: StorefrontHeaderController 
                     <span>{item.quantity}</span>
                     <button type="button" onClick={() => updateQuantity(item.id, item.quantity + 1)} aria-label="+">+</button>
                   </div>
-                  <b>{price(Number(item.price) * item.quantity)}</b>
+                  <b>{price(getCartItemPricing(item, items).lineSubtotal)}</b>
                 </div>
                 <button type="button" className="ch-cart-line__remove" onClick={() => removeItem(item.id)}>
                   {locale === "ar" ? "إزالة" : "Remove"}

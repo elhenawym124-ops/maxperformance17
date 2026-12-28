@@ -442,16 +442,17 @@ export const OrganicCategorizedFaqSection: React.FC<{
 
 /**
  * Gallery Proof Mosaic rendered directly underneath the primary PDP photo
- * matching The Organic Butchery UK (Burgundy Awards tile
- * and "Butchered to order" box lifestyle tile).
+ * matching The Organic Butchery UK (Burgundy Awards tile and
+ * "Butchered to order" box lifestyle tile).
  */
 export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
   prefersArabicCopy,
 }) => {
   return (
     <div className="space-y-4">
-      {/* Burgundy Awards Collage Tile */}
-      <div className="flex flex-col items-center justify-between bg-[#4a1424] p-4 text-center text-white sm:p-5">
+      <div className="grid grid-cols-1 gap-4">
+        {/* Deep Burgundy Awards Collage Tile */}
+        <div className="flex flex-col items-center justify-between bg-[#4a1424] p-4 text-center text-white sm:p-5">
           <p className="font-heading text-[10px] font-bold uppercase tracking-[0.18em] text-[#f3ead8]">
             THE ORGANIC BUTCHERY
           </p>
@@ -485,6 +486,7 @@ export const OrganicProofMosaic: React.FC<{ prefersArabicCopy: boolean }> = ({
             {prefersArabicCopy ? 'شهادة التوثيق العضوي المعتمدة' : 'Soil Association certified organic'}
           </p>
         </div>
+      </div>
 
       {/* Tile 3: Full-Width Delivery Box Photo + Dark Espresso Bar */}
       <div className="overflow-hidden border border-[#e5e1d8] bg-[#26211b] text-white">

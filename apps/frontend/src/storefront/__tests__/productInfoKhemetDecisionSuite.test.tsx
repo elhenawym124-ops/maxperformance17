@@ -8,7 +8,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProductInfo from '../sections/ProductInfo';
 import { useCartStore } from '../store/useCartStore';
 import { usePdpSelectionStore } from '../store/usePdpSelectionStore';
-import { useQuantityOfferSelectionStore } from '../store/useQuantityOfferSelectionStore';
 
 const mockUseProduct = vi.hoisted(() => vi.fn());
 const mockUseStorefrontSettings = vi.hoisted(() => vi.fn());
@@ -437,18 +436,7 @@ describe('KHEMET inline quick-order buybox', () => {
     const product = mockUseProduct.mock.results.at(-1)!.value.product;
     const picked = { Color: 'بترولي' };
     act(() => {
-      useQuantityOfferSelectionStore.getState().syncSelection({
-        productId: product.id,
-        offerId: 'one',
-        offerLabel: 'قطعة واحدة',
-        offerQuantity: 1,
-        offerTotal: 800,
-        unitPrice: 800,
-        savings: 0,
-        freeShipping: false,
-        selections: [picked],
-        isReady: true,
-      });
+      usePdpSelectionStore.getState().setPick(product.id, picked);
     });
     await waitFor(() =>
       expect(usePdpSelectionStore.getState().selection?.attributes).toEqual(picked),

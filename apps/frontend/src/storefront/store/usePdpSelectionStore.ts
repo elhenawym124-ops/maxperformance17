@@ -21,6 +21,9 @@ export interface PdpProductSelection {
 interface PdpSelectionStore {
   selection: PdpProductSelection | null;
   quantity: number;
+  // The colour and size the customer picked; the page selector and the first piece of an offer share it.
+  pick: { productId: string; attributes: Record<string, string> } | null;
+  setPick: (productId: string, attributes: Record<string, string>) => void;
   setQuantity: (quantity: number) => void;
   syncSelection: (selection: PdpProductSelection | null) => void;
   resetSelection: () => void;
@@ -88,6 +91,11 @@ export const arePdpSelectionsEqual = (
 export const usePdpSelectionStore = create<PdpSelectionStore>((set) => ({
   selection: null,
   quantity: 1,
+  pick: null,
+
+  setPick: (productId, attributes) => {
+    set({ pick: { productId, attributes } });
+  },
 
   setQuantity: (quantity) => {
     const normalized = clampQuantity(quantity);
@@ -131,12 +139,13 @@ export const usePdpSelectionStore = create<PdpSelectionStore>((set) => ({
 
   resetSelection: () => {
     set((state) => {
-      if (!state.selection && state.quantity === 1) {
+      if (!state.selection && state.quantity === 1 && !state.pick) {
         return state;
       }
       return {
         selection: null,
         quantity: 1,
+        pick: null,
       };
     });
   },

@@ -183,7 +183,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                   <span className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-[0.06em]">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border bg-background text-accent">
                       {isOrganicButchery ? (
-                        index === 0 ? <IconLock /> : index === 1 ? <IconCheck /> : <IconTruck />
+                        index === 0 ? <IconLock /> : <IconTruck />
                       ) : (
                         <IconCheck />
                       )}

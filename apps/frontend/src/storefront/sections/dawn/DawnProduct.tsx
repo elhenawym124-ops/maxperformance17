@@ -8,7 +8,7 @@ import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildStorefrontPath } from "../../utils/paths";
 import { getVariantAttributes } from "../../utils/variants";
 import { sanitizeStorefrontHtml } from "../../utils/html";
-import { DawnProductCard, readDawnArray, readDawnSetting } from "./DawnProductCard";
+import { DawnProductCard, readDawnArray, readDawnSetting, useDawnText } from "./DawnProductCard";
 import "./dawn.css";
 
 type DawnProductProps = {
@@ -79,13 +79,18 @@ const Accordion: React.FC<{ title: string; children: React.ReactNode }> = ({ tit
 );
 
 export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
+  const { dir, t } = useDawnText();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
   const { settings: storefrontSettings } = useStorefrontSettings();
   const addItem = useCartStore((state) => state.addItem);
 
-  const brandName = readDawnSetting(settings, "brandName", "MONO");
+  const brandName = readDawnSetting(
+    settings,
+    "brandName",
+    storefrontSettings?.storefront?.settings?.storeName || storefrontSettings?.company?.name || "MONO",
+  );
   const storyTitle = readDawnSetting(settings, "storyTitle", "نوع جديد من الشنط.");
   const storyText = readDawnSetting(
     settings,
@@ -97,7 +102,7 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
     "storyImage",
     "/assets/themes/tpl-121-classic/collage-bags.jpg",
   );
-  const relatedTitle = readDawnSetting(settings, "relatedTitle", "منتجات قد تعجبك");
+  const relatedTitle = readDawnSetting(settings, "relatedTitle", t("منتجات قد تعجبك", "You may also like"));
   const accordions = readDawnArray<DawnPdpAccordion>(settings, "accordions")
     .map((item) => ({
       title: String(item?.title || "").trim(),
@@ -190,7 +195,9 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
       (product as Record<string, unknown> | null)?.["stock"] ??
       99,
   );
-  const outOfStock = Number.isFinite(stock) && stock <= 0;
+  // A combination no variant covers cannot be ordered.
+  const outOfStock =
+    (variants.length > 0 && !selectedVariant) || (Number.isFinite(stock) && stock <= 0);
   const descriptionHtml = sanitizeStorefrontHtml(String(product?.description || ""));
 
   const handleAdd = (goToCheckout = false) => {
@@ -213,22 +220,22 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
 
   if (isLoading) {
     return (
-      <div className="dawn-pdp" dir="rtl">
-        <div className="dawn-wrap dawn-pdp__loading">جاري تحميل المنتج...</div>
+      <div className="dawn-pdp" dir={dir}>
+        <div className="dawn-wrap dawn-pdp__loading">{t("جاري تحميل المنتج...", "Loading product...")}</div>
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="dawn-pdp" dir="rtl">
-        <div className="dawn-wrap dawn-pdp__loading">المنتج غير موجود.</div>
+      <div className="dawn-pdp" dir={dir}>
+        <div className="dawn-wrap dawn-pdp__loading">{t("المنتج غير موجود.", "Product not found.")}</div>
       </div>
     );
   }
 
   return (
-    <div className="dawn-pdp" dir="rtl">
+    <div className="dawn-pdp" dir={dir}>
       <div className="dawn-wrap">
         <div className="dawn-pdp__top">
           <div className="dawn-pdp__media">
@@ -252,12 +259,12 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
             <div className="dawn-pdp__price">
               {onSale ? <s>{formatStorefrontCurrency(comparePrice, currency)}</s> : null}
               <span>{formatStorefrontCurrency(price, currency)}</span>
-              {onSale ? <em className="dawn-pdp__sale-pill">خصم</em> : null}
+              {onSale ? <em className="dawn-pdp__sale-pill">{t("خصم", "Sale")}</em> : null}
             </div>
 
             {optionGroups.map((group) => (
               <div key={group.key} className="dawn-pdp__option">
-                <span className="dawn-pdp__option-label">{group.key === "Color" ? "اللون" : group.key === "Size" ? "المقاس" : group.key}</span>
+                <span className="dawn-pdp__option-label">{group.key === "Color" ? t("اللون", "Color") : group.key === "Size" ? t("المقاس", "Size") : group.key}</span>
                 <div className="dawn-pdp__option-values">
                   {group.values.map((value) => (
                     <button
@@ -276,13 +283,13 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
             ))}
 
             <div className="dawn-pdp__quantity">
-              <span className="dawn-pdp__option-label">الكمية</span>
+              <span className="dawn-pdp__option-label">{t("الكمية", "Quantity")}</span>
               <div className="dawn-pdp__stepper">
-                <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="تقليل">
+                <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label={t("تقليل", "Decrease")}>
                   −
                 </button>
                 <span>{quantity}</span>
-                <button type="button" onClick={() => setQuantity((value) => Math.min(99, value + 1))} aria-label="زيادة">
+                <button type="button" onClick={() => setQuantity((value) => Math.min(99, value + 1))} aria-label={t("زيادة", "Increase")}>
                   +
                 </button>
               </div>
@@ -295,7 +302,7 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
                 onClick={() => handleAdd(false)}
                 disabled={outOfStock}
               >
-                {outOfStock ? "نفدت الكمية" : "أضف للسلة"}
+                {outOfStock ? t("نفدت الكمية", "Sold out") : t("أضف للسلة", "Add to cart")}
               </button>
               <button
                 type="button"
@@ -303,7 +310,7 @@ export const DawnProduct: React.FC<DawnProductProps> = ({ settings }) => {
                 onClick={() => handleAdd(true)}
                 disabled={outOfStock}
               >
-                اشتري الآن
+                {t("اشتري الآن", "Buy now")}
               </button>
             </div>
 

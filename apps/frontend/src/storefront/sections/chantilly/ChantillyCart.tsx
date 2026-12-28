@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { CH_CART_COPY, chPick } from "./chantillyData";
 import { ChantillyCard } from "./ChantillyCard";
 import { useChantillyCatalog, formatChantillyAttributes } from "./chantillyHelpers";
@@ -9,9 +10,9 @@ import "./chantilly.css";
 
 export const ChantillyCart: React.FC = () => {
   const location = useLocation();
-  const { items, updateQuantity, removeItem } = useCartStore();
+  const { items, updateQuantity, removeItem, getSubtotal } = useCartStore();
   const { locale, products, price, href } = useChantillyCatalog();
-  const subtotal = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+  const subtotal = getSubtotal();
   const recommendations = useMemo(() => {
     const inCart = new Set(items.map((item) => item.productId));
     return products.filter((product) => !inCart.has(String(product.id))).slice(0, 6);
@@ -56,7 +57,7 @@ export const ChantillyCart: React.FC = () => {
                       <p className="ch-cart-row__stock">{locale === "ar" ? "5 متوفر" : "5 in stock"}</p>
                     </div>
                   </div>
-                  <span className="ch-cart-row__price">{price(item.price)}</span>
+                  <span className="ch-cart-row__price">{price(getCartItemPricing(item, items).effectiveUnitPrice)}</span>
                   <div className="ch-cart-row__qty">
                     <div className="ch-qty">
                       <button type="button" onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))} aria-label="-">−</button>
@@ -65,7 +66,7 @@ export const ChantillyCart: React.FC = () => {
                     </div>
                     <button type="button" className="ch-link" onClick={() => removeItem(item.id)}>{chPick(CH_CART_COPY.remove, locale)}</button>
                   </div>
-                  <span className="ch-cart-row__total">{price(Number(item.price) * item.quantity)}</span>
+                  <span className="ch-cart-row__total">{price(getCartItemPricing(item, items).lineSubtotal)}</span>
                 </div>
               ))}
             </div>

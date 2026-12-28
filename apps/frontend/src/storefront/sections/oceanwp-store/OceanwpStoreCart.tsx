@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { useOrderSummaryController } from "../order-summary/useOrderSummaryController";
 import { buildStorefrontPath } from "../../utils/paths";
+import { getCartItemPricing } from "../../utils/cartQuantityOffers";
 import { Icon } from "./OceanwpStoreIcon";
 import { OceanwpStoreCard } from "./OceanwpStoreCard";
 import { OceanwpStorePageHeader } from "./OceanwpStorePageHeader";
@@ -13,7 +14,7 @@ import "./oceanwp-store.extra.css";
 
 export const OceanwpStoreCart: React.FC = () => {
   const location = useLocation();
-  const { items, updateQuantity, removeItem } = useCartStore();
+  const { items, updateQuantity, removeItem, getSubtotal } = useCartStore();
   const { isPreview, locale, currency, products } = useOwsCatalog();
   const copy = OWS_COPY[locale as OwsLocale];
   const summary = useOrderSummaryController({
@@ -43,9 +44,7 @@ export const OceanwpStoreCart: React.FC = () => {
 
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal =
-    items.length > 0
-      ? items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
-      : Number(summary.subtotal) || 0;
+    items.length > 0 ? getSubtotal() : Number(summary.subtotal) || 0;
   const shipping = Number(summary.effectiveShipping) || 0;
   const total = items.length > 0 ? subtotal + shipping : Number(summary.estimatedTotal) || 0;
   const priceLabel = (value: number) => formatOwsPrice(value, currency, isPreview);
@@ -127,7 +126,7 @@ export const OceanwpStoreCart: React.FC = () => {
                               </div>
                             </div>
                           </td>
-                          <td className="ows-cart-price">{priceLabel(Number(item.price))}</td>
+                          <td className="ows-cart-price">{priceLabel(getCartItemPricing(item, items).effectiveUnitPrice)}</td>
                           <td>
                             <div className="qty qty--cart">
                               <button type="button" onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))} aria-label="Decrease quantity">
@@ -145,7 +144,7 @@ export const OceanwpStoreCart: React.FC = () => {
                               </button>
                             </div>
                           </td>
-                          <td className="ows-cart-subtotal">{priceLabel(Number(item.price) * item.quantity)}</td>
+                          <td className="ows-cart-subtotal">{priceLabel(getCartItemPricing(item, items).lineSubtotal)}</td>
                         </tr>
                       ))}
                     </tbody>

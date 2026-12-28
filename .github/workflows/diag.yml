@@ -11,6 +11,14 @@ on:
         required: false
         default: false
         type: boolean
+      script:
+        description: 'Read-only script from scripts/ci to run'
+        required: false
+        default: 'run_production_audit.js'
+        type: choice
+        options:
+          - run_production_audit.js
+          - audit_quantity_offer_stores.js
 
 env:
   NODE_VERSION: '20'
@@ -36,7 +44,10 @@ jobs:
 
       - name: Run Remote Audit via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          AUDIT_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/scripts/ci/${{ inputs.script }}
         with:
+          envs: AUDIT_URL
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
@@ -47,7 +58,7 @@ jobs:
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             cd /var/www/backend2
-            curl -s https://raw.githubusercontent.com/elhenawym124-ops/maxperformance17/main/scripts/ci/run_production_audit.js -o /var/www/backend2/audit_script.js
+            curl -fsS "$AUDIT_URL" -o /var/www/backend2/audit_script.js
             set +e
             NODE_PATH=/var/www/backend2/node_modules node /var/www/backend2/audit_script.js
             rc=$?

@@ -59,6 +59,7 @@
       }
     ]
   },
+  "customCss": ".storefront-shell[data-storefront-theme=\"mystic-desert\"] [data-section-type=\"featured-collections\"] > section{background:transparent}",
   "pages": {
     "home": {
       "sections": [
@@ -68,7 +69,6 @@
           "settings": {
             "title": "سحر الصحراء في كل إطلالة",
             "subtitle": "اكتشف تشكيلتنا من الأزياء التراثية والقطع الدافئة المستوحاة من ألوان الرمال والهوية الشرقية.",
-            "backgroundImage": "/products/mystic/hero.png",
             "buttonText": "تسوق الآن"
           }
         },
@@ -85,13 +85,16 @@
         },
         {
           "type": "featured-collections",
+          "variant": "catalog-pills",
           "settings": {
             "title": "الأقسام المميزة",
+            "hideBadge": true,
+            "hideSubtitle": true,
             "collections": [
-              { "title": "عبايات انسيابية", "subtitle": "هدوء يومي", "image": "/products/mystic/sports.png" },
-              { "title": "قفاطين مناسبات", "subtitle": "حضور دافئ", "image": "/products/mystic/running.png" },
-              { "title": "أوشحة مطرزة", "subtitle": "تفاصيل تكمل الإطلالة", "image": "/products/mystic/classic.png" },
-              { "title": "إطلالات يومية", "subtitle": "بساطة بروح صحراوية", "image": "/products/mystic/casual.png" }
+              { "title": "عبايات انسيابية" },
+              { "title": "قفاطين مناسبات" },
+              { "title": "أوشحة مطرزة" },
+              { "title": "إطلالات يومية" }
             ]
           }
         },
@@ -129,15 +132,14 @@
       "sections": [
         {
           "type": "hero-banner",
-          "variant": "full-bleed",
+          "variant": "centered",
           "settings": {
             "title": "رحلة تسوق مستوحاة من اتساع الصحراء",
             "subtitle": "واجهة أوسع للقطع التراثية واليومية مع رسائل ثقة واضحة وفلاتر تظهر كلوحة مستقلة قبل بدء الاستكشاف.",
             "ctaText": "ابدأ التصفح",
             "ctaLink": "/shop",
             "secondaryCtaText": "وصل حديثًا",
-            "secondaryCtaLink": "/shop?sortBy=createdAt&sortOrder=desc",
-            "backgroundImage": "/products/mystic/hero.png"
+            "secondaryCtaLink": "/shop?sortBy=createdAt&sortOrder=desc"
           }
         },
         {

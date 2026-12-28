@@ -90,6 +90,13 @@
   margin-top: 0 !important;
 }
 
+/* SPARK and Layan: cart and checkout keep a side margin under the page-wide reset above.
+   Here and not in the theme's customCss, which checkout does not load. */
+.storefront-shell:is([data-storefront-theme="tpl-041-chroma-drop-mobiles"], [data-storefront-theme="tpl-051-sadou-furniture"], [data-storefront-theme="tpl-122-layan-beauty"]) .storefront-page-composer.container > .grid {
+  padding-inline: 1rem;
+  padding-block-start: 1.5rem;
+}
+
 /* The Organic Butchery (tpl-065-qassab-noir): contiguous full-bleed sections */
 .storefront-shell[data-storefront-theme="tpl-065-qassab-noir"] .storefront-page-composer {
   padding-top: 0 !important;

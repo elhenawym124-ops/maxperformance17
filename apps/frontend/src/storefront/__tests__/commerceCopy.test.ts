@@ -26,6 +26,14 @@ describe("withEnglishSectionDefaults", () => {
     expect(withEnglishSectionDefaults("payment", undefined, "en", english)).toMatchObject({ codLabel: "Cash on delivery" });
   });
 
+  it("replaces the shop bar's built-in Arabic line when the store left it blank", () => {
+    const result = withEnglishSectionDefaults("shop-command-bar", { title: "All products", subtitle: "" }, "en", english);
+    expect(result).toMatchObject({
+      title: "All products",
+      subtitle: "Search, filter by category and sort without leaving the page.",
+    });
+  });
+
   it("changes nothing in Arabic, on a page without English, in other sections and in academies", () => {
     const settings = { subtitle: "" };
     expect(withEnglishSectionDefaults("payment", settings, "ar", english)).toBe(settings);
