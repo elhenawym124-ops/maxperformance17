@@ -1,5 +1,9 @@
 import { describe, test, expect } from "vitest";
-import { shouldBootstrapStorefront, isDeveloperPortalHost } from "../requestTarget";
+import {
+  shouldBootstrapStorefront,
+  isDeveloperPortalHost,
+  isPlatformOnlyPath,
+} from "../requestTarget";
 
 describe("shouldBootstrapStorefront", () => {
   test("keeps storefront routing for subdomain shop pages", () => {
@@ -164,5 +168,26 @@ describe("shouldBootstrapStorefront", () => {
     expect(isDeveloperPortalHost("developer.localhost")).toBe(true);
     expect(isDeveloperPortalHost("swan.maxp.online")).toBe(false);
     expect(isDeveloperPortalHost("maxp.online")).toBe(false);
+  });
+});
+
+describe("isPlatformOnlyPath", () => {
+  test.each([
+    "/account",
+    "/account/profile",
+    "/auth/customer-register",
+    "/checkout/messaging",
+  ])("returns true for platform path %s", (pathname) => {
+    expect(isPlatformOnlyPath(pathname)).toBe(true);
+  });
+
+  test.each([
+    "/",
+    "/shop",
+    "/product/x",
+    "/checkout",
+    "/accounting-guide",
+  ])("returns false for storefront path %s", (pathname) => {
+    expect(isPlatformOnlyPath(pathname)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import LoadingSpinner from "../../components/LoadingSpinner";
 import { tokenManager } from "../../utils/tokenManager";
 import { useCompanyBranding } from "../../hooks/useCompanyBranding";
 import { AuthNotice, AuthSurface } from "../../components/auth/AuthSurface";
+import { shouldBootstrapStorefront } from "../../bootstrap/requestTarget";
 
 const TikTokLoginButton = React.lazy(
   () => import("../../storefront/components/TikTokLoginButton"),
@@ -160,7 +161,7 @@ const CustomerRegister: React.FC<CustomerRegisterProps> = ({ portal, redirectTo 
         <div className="business-auth-footer-stack">
           <div className="business-auth-link-row">
             <span>لديك حساب شركة للوحة التحكم؟</span>
-            <Link to="/auth/login">تسجيل الدخول للمنصة</Link>
+            <Link to={shouldBootstrapStorefront(window.location.hostname, "/auth/login") ? "https://maxp.online/auth/login" : "/auth/login"}>تسجيل الدخول للمنصة</Link>
           </div>
           <p className="business-auth-legal">
             تسجيل دخول العملاء يعتمد على أرقام الهواتف الموثقة داخل النظام.

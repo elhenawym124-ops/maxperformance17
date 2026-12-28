@@ -99,6 +99,33 @@ const isStorefrontHost = (hostname: string): boolean => {
   return parts.length >= 3 && !RESERVED_PLATFORM_SUBDOMAINS.has(firstSegment);
 };
 
+export const isPlatformOnlyPath = (pathnameInput: string): boolean => {
+  const pathname = normalizePathname(pathnameInput);
+
+  // Portals, customer registration, affiliate registration, and agency proposals
+  // MUST execute inside the platform shell even when hosted on tenant subdomains
+  // (*.maxp.online) or custom domains.
+  if (
+    pathname === "/account" ||
+    pathname.startsWith("/account/") ||
+    pathname.startsWith("/auth/customer-register") ||
+    isPortalOrRegistrationPath(pathname)
+  ) {
+    return true;
+  }
+
+  // Dedicated platform checkout route in App.tsx — must stay on the platform
+  // shell even on tenant subdomains or with storefront preview params.
+  if (
+    pathname === "/checkout/messaging" ||
+    pathname.startsWith("/checkout/messaging/")
+  ) {
+    return true;
+  }
+
+  return false;
+};
+
 export const shouldBootstrapStorefront = (
   hostnameInput: string,
   pathnameInput: string,
@@ -111,24 +138,7 @@ export const shouldBootstrapStorefront = (
     searchInput.includes("previewTheme=") ||
     searchInput.includes("storefrontSubdomain=");
 
-  // Portals, customer registration, affiliate registration, and agency proposals
-  // MUST execute inside the platform shell even when hosted on tenant subdomains
-  // (*.maxp.online) or custom domains.
-  if (
-    pathname === "/account" ||
-    pathname.startsWith("/account/") ||
-    pathname.startsWith("/auth/customer-register") ||
-    isPortalOrRegistrationPath(pathname)
-  ) {
-    return false;
-  }
-
-  // Dedicated platform checkout route in App.tsx — must stay on the platform
-  // shell even on tenant subdomains or with storefront preview params.
-  if (
-    pathname === "/checkout/messaging" ||
-    pathname.startsWith("/checkout/messaging/")
-  ) {
+  if (isPlatformOnlyPath(pathname)) {
     return false;
   }
 

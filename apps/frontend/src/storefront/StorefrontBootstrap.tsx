@@ -1,6 +1,7 @@
 import React from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, useLocation } from "react-router-dom";
+import { isPlatformOnlyPath } from "../bootstrap/requestTarget";
 
 import { queryClient } from "../config/queryClient";
 import StorefrontSkeleton from "./components/StorefrontSkeleton";
@@ -459,6 +460,25 @@ const DeferredStorefrontToaster: React.FC = () => {
   );
 };
 
+const StorefrontOrPlatform: React.FC = () => {
+  const { pathname, search } = useLocation();
+  const isPlatformOnly = isPlatformOnlyPath(pathname);
+
+  // The platform routes only exist in the platform app, so a full page load is
+  // needed to let main.tsx pick that app instead of a client-side storefront 404.
+  React.useEffect(() => {
+    if (isPlatformOnly) {
+      window.location.replace(pathname + search);
+    }
+  }, [isPlatformOnly, pathname, search]);
+
+  if (isPlatformOnly) {
+    return <StorefrontSkeleton />;
+  }
+
+  return <StorefrontShell />;
+};
+
 const StorefrontBootstrap: React.FC = () => {
   // Defer IP governorate pre-detection until idle so boot doesn't compete with critical requests.
   useIpGovernorateDetection({ deferUntilIdle: true });
@@ -488,7 +508,7 @@ const StorefrontBootstrap: React.FC = () => {
         }}
       >
         <React.Suspense fallback={<StorefrontSkeleton />}>
-          <StorefrontShell />
+          <StorefrontOrPlatform />
         </React.Suspense>
         <StorefrontAppToaster />
       </BrowserRouter>
