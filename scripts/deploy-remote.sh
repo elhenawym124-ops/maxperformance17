@@ -393,12 +393,16 @@ if [ -f "$DEPLOY_STAGING/ai-service.tar.gz" ]; then
 
   echo "🔄 Starting/restarting maxp-ai-service in PM2..."
   if [ -n "$PM2_BIN" ]; then
-    if "$PM2_BIN" list | grep -q "maxp-ai-service"; then
+    AI_CMD="$UV_BIN run uvicorn src.main:app --host 127.0.0.1 --port 8000"
+    # `restart` keeps the command a process was created with: recreate it when that changed.
+    if "$PM2_BIN" describe maxp-ai-service 2>/dev/null | grep -qF -- "$AI_CMD"; then
       "$PM2_BIN" restart maxp-ai-service --update-env
     else
-      "$PM2_BIN" start "$UV_BIN run uvicorn src.main:app --host 0.0.0.0 --port 8000" \
+      "$PM2_BIN" delete maxp-ai-service 2>/dev/null || true
+      "$PM2_BIN" start "$AI_CMD" \
         --name maxp-ai-service --interpreter none \
-        --cwd /var/www/ai-service
+        --cwd /var/www/ai-service \
+        || "$PM2_BIN" resurrect # the saved process list still has the previous one
     fi
     sleep 2
     if "$PM2_BIN" list | grep "maxp-ai-service" | grep -q "online"; then
