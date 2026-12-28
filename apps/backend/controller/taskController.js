@@ -4621,7 +4621,8 @@ const taskController = {
       }
 
       const [task, recipient] = await Promise.all([
-        findCompanyTask(companyId, notification.taskId),
+        // The daily summary is about several tasks, so it belongs to none.
+        notification.taskId ? findCompanyTask(companyId, notification.taskId) : null,
         getSharedPrismaClient().user.findUnique({
           where: { id: userId },
           select: { phone: true, firstName: true, lastName: true },
@@ -4649,6 +4650,7 @@ const taskController = {
             task || { id: notification.taskId, title: taskTitle },
           ),
         },
+        ...(!notification.taskId && { contentOverride: notification.message }),
       });
 
       if (!result?.success) {

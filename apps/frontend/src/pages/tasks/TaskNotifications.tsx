@@ -273,7 +273,7 @@ const TaskNotifications: React.FC = () => {
                     </div>
                   </div>
 
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">
                     {notification.message}
                   </p>
 

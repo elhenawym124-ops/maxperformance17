@@ -355,7 +355,7 @@ const taskNotificationService = {
         }
     },
 
-    askTaskExecution: async ({ companyId, taskId, actorUserId, reason = 'manual' }) => {
+    askTaskExecution: async ({ companyId, taskId, actorUserId, reason = 'manual', notifyStakeholders = true }) => {
         const prisma = getSharedPrismaClient();
         const task = await prisma.task.findFirst({
             where: {
@@ -403,7 +403,7 @@ const taskNotificationService = {
             activityDescription: `تم إرسال سؤال متابعة التنفيذ إلى ${buildUserName(task.assignee)}`
         });
 
-        await taskNotificationService.notifyTaskStakeholders({
+        if (notifyStakeholders) await taskNotificationService.notifyTaskStakeholders({
             companyId,
             task,
             actorUserId: actorUserId || task.assignedTo,
