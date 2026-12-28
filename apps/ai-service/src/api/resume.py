@@ -344,21 +344,3 @@ async def resume(
             thread_id=resolved_thread_id,
             action_type=action_type,
         )
-
-
-@router.post("/approvals/expire")
-async def expire_approvals(
-    request: Request,
-    session: AsyncSession = Depends(get_session),  # noqa: B008
-    company_id_param: str | None = None,
-) -> dict[str, int]:
-    """Mark stale pending approvals as expired.
-
-    Strictly scoped to the authenticated tenant header (`X-Company-Id`).
-    """
-    company_id = get_company_id(request)
-    if company_id_param and company_id_param != company_id:
-        raise HTTPException(status_code=403, detail="cross_tenant_expire_forbidden")
-    svc = ApprovalService(session)
-    count = await svc.expire_stale_approvals(company_id=company_id)
-    return {"expired_count": count}

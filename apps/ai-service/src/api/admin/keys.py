@@ -1072,39 +1072,3 @@ async def test_key_raw(
             latency_ms=latency_ms,
         )
         return KeyTestResponse(success=False, latency_ms=latency_ms, model=client.model, error=error_msg, reply=None)
-
-
-class KeyHealthRequest(BaseModel):
-    keys: list[dict]
-
-
-@router.post("/health", response_model=list[KeyTestResponse])
-async def health_check_keys(
-    body: KeyHealthRequest,
-    admin: dict | None = Depends(verify_admin_jwt),
-) -> list[KeyTestResponse]:
-    """Batch health check for multiple raw API keys."""
-
-    async def _test_one(entry: dict) -> KeyTestResponse:
-        provider_type = str(entry.get("provider", "")).strip()
-        api_key = str(entry.get("api_key", "")).strip()
-        model = str(entry.get("model", "")).strip() or None
-        if not provider_type or not api_key:
-            return KeyTestResponse(success=False, latency_ms=0, model="", error="provider and api_key are required")
-        try:
-            client = _build_test_client(provider_type, api_key, model)
-        except ValueError as exc:
-            return KeyTestResponse(success=False, latency_ms=0, model="", error=str(exc))
-
-        started = _time.perf_counter()
-        try:
-            response = await client.generate([{"role": "user", "content": "Hi"}], max_tokens=5)
-            latency_ms = round((_time.perf_counter() - started) * 1000, 2)
-            used_model = response.model or client.model
-            return KeyTestResponse(success=True, latency_ms=latency_ms, model=used_model)
-        except Exception as exc:
-            latency_ms = round((_time.perf_counter() - started) * 1000, 2)
-            error_msg = str(exc)[:500]
-            return KeyTestResponse(success=False, latency_ms=latency_ms, model=client.model, error=error_msg)
-
-    return list(await asyncio.gather(*[_test_one(entry) for entry in body.keys]))

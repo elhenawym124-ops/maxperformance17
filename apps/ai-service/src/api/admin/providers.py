@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,11 +59,6 @@ class ServiceProviderRead(BaseModel):
     configured_in_db: bool
 
 
-class ProviderSettingsUpdate(BaseModel):
-    enabled: bool | None = None
-    default_model: str | None = None
-
-
 class ProviderHealthRead(BaseModel):
     provider: str
     ok: bool
@@ -74,44 +69,6 @@ class ProviderHealthRead(BaseModel):
     error: str | None = None
     key_source: str | None = None
     checked_at: str
-
-
-class ProviderSmokeRequest(BaseModel):
-    model: str | None = None
-    prompt: str = Field(default="Reply with exactly: OPENCODE_OK", min_length=1, max_length=2000)
-    max_tokens: int | None = Field(default=None, ge=1, le=8192)
-    temperature: float | None = Field(default=None, ge=0, le=2)
-    timeout_seconds: float | None = Field(default=None, ge=1, le=120)
-    allow_fallback: bool = False
-    company_id: str | None = None
-
-
-class ProviderSmokeResponse(BaseModel):
-    ok: bool
-    provider: str
-    model: str
-    reply: str | None = None
-    latency_ms: int = 0
-    input_tokens: int = 0
-    output_tokens: int = 0
-    total_tokens: int = 0
-    cost_usd: float | None = None
-    cost_source: str | None = None
-    key_source: str | None = None
-    fallback_used: bool = False
-    fallback_provider: str | None = None
-    fallback_reason: str | None = None
-    fallback_attempted: bool = False
-    fallback_error_code: str | None = None
-    fallback_user_message: str | None = None
-    primary_error_code: str | None = None
-    primary_user_message: str | None = None
-    request_id: str = ""
-    usage_id: str | None = None
-    error_code: str | None = None
-    user_message: str | None = None
-    http_status: int | None = None
-    retry_after_s: float | None = None
 
 
 class UsageEventRead(BaseModel):
@@ -217,73 +174,6 @@ async def list_service_providers(
     return [_provider_view(spec, rows.get(spec.id)) for spec in list_provider_specs()]
 
 
-@router.patch("/providers/{provider_id}", response_model=ServiceProviderRead)
-async def update_service_provider(
-    provider_id: str,
-    payload: ProviderSettingsUpdate,
-    session: SessionDep,
-    admin: AdminDep,
-) -> ServiceProviderRead:
-    spec = _require_spec(provider_id)
-    if payload.default_model is not None and not spec.has_model(payload.default_model):
-        allowed = ", ".join(model.id for model in spec.models)
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported model '{payload.default_model}'. Allowed: {allowed}",
-        )
-
-    row = await _get_provider_row(session, spec.id)
-    if row is None:
-        row = Provider(
-            name=spec.id,
-            display_name=spec.name,
-            adapter_type="openai_compat",
-            base_url=spec.base_url,
-            default_model=spec.default_model,
-            is_active=spec.enabled,
-            config={
-                "authType": spec.auth_type,
-                "keySource": "env_or_vault",
-                "fallback": {
-                    "provider": spec.fallback_provider,
-                    "model": spec.fallback_model,
-                },
-            },
-        )
-        session.add(row)
-
-    if payload.enabled is not None:
-        row.is_active = payload.enabled
-    if payload.default_model is not None:
-        row.default_model = payload.default_model
-
-    try:
-        await session.commit()
-        await session.refresh(row)
-    except Exception as exc:
-        try:
-            await session.rollback()
-        except Exception:
-            pass
-        logger.warning(
-            "provider_settings_update_failed",
-            provider=spec.id,
-            error=sanitize_error_text(exc),
-        )
-        raise HTTPException(
-            status_code=503,
-            detail="تعذّر حفظ إعدادات المزوّد الآن. تحقّق من قاعدة البيانات.",
-        ) from exc
-
-    logger.info(
-        "provider_settings_updated",
-        provider=spec.id,
-        enabled=row.is_active,
-        default_model=row.default_model,
-    )
-    return _provider_view(spec, row)
-
-
 @router.get("/providers/health", response_model=list[ProviderHealthRead])
 async def service_providers_health(
     session: SessionDep,
@@ -326,57 +216,6 @@ async def service_providers_health(
             )
         )
     return results
-
-
-@router.post("/providers/opencode/smoke", response_model=ProviderSmokeResponse)
-async def opencode_smoke(
-    payload: ProviderSmokeRequest,
-    session: SessionDep,
-    admin: AdminDep,
-) -> ProviderSmokeResponse:
-    spec = _require_spec("OPENCODE")
-    try:
-        model = spec.model(payload.model)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    row = await _get_provider_row(session, spec.id)
-    if row is not None and not row.is_active:
-        return ProviderSmokeResponse(
-            ok=False,
-            provider=spec.id,
-            model=model.id,
-            error_code="provider_disabled",
-            user_message="مزوّد OpenCode معطّل من الإدارة. فعّله أولًا.",
-            request_id="",
-        )
-
-    try:
-        result = await OpenCodeService(spec=spec).smoke(
-            prompt=payload.prompt,
-            model_id=model.id,
-            max_tokens=payload.max_tokens,
-            temperature=payload.temperature,
-            timeout_seconds=payload.timeout_seconds,
-            allow_fallback=payload.allow_fallback,
-            session=session,
-            company_id=payload.company_id,
-        )
-    except Exception as exc:
-        logger.warning(
-            "opencode_smoke_unhandled_error",
-            provider=spec.id,
-            error=sanitize_error_text(exc),
-        )
-        return ProviderSmokeResponse(
-            ok=False,
-            provider=spec.id,
-            model=model.id,
-            error_code="internal_error",
-            user_message="حدث خطأ غير متوقع أثناء اختبار المزوّد.",
-        )
-
-    return ProviderSmokeResponse(**result)
 
 
 @router.get("/providers/{provider_id}/usage", response_model=list[UsageEventRead])

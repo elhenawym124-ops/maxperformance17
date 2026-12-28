@@ -64,56 +64,6 @@ class TestMigrationSprint2:
         assert hasattr(context_metrics, "compute_context_metrics")
 
 
-class TestMigrationSprint3:
-    """Sprint 3: Budget Ledger"""
-
-    def test_budget_ledger_exists_in_python(self):
-        """providerBudgetLedgerService.js should be migrated"""
-        ledger_path = Path("src/billing/ledger.py")
-        assert ledger_path.exists(), "Python budget ledger should exist"
-        assert ledger_path.stat().st_size > 1000, "Ledger should have substantial content"
-
-    def test_budget_api_exists(self):
-        """Budget API should be exposed"""
-        api_path = Path("src/api/billing.py")
-        assert api_path.exists(), "Budget API should exist"
-        assert api_path.stat().st_size > 500, "Billing API should have substantial content"
-
-    def test_budget_ledger_methods(self):
-        """Budget ledger should have all required methods"""
-        from src.billing.ledger import BudgetLedgerService
-        service = BudgetLedgerService()
-        required_methods = [
-            'can_route',
-            'get_budget_snapshot',
-            'increment_usage',
-            'record_attempt',
-            'record_usage',
-            'record_penalty',
-            'get_company_limits',
-            'parse_provider_limits',
-            'reset_for_tests',
-        ]
-        for method in required_methods:
-            assert hasattr(service, method), f"BudgetLedgerService should have {method} method"
-
-    def test_billing_api_endpoints(self):
-        """Billing API should have all required endpoints"""
-        from src.api.billing import router
-        route_paths = {route.path for route in router.routes}
-        required_endpoints = [
-            '/can-route',
-            '/snapshot',
-            '/increment',
-            '/attempt',
-            '/usage',
-            '/penalty',
-            '/company/{company_id}/limits',
-        ]
-        for endpoint in required_endpoints:
-            assert any(endpoint in path for path in route_paths), f"Missing billing endpoint: {endpoint}"
-
-
 class TestMigrationSprint4:
     """Sprint 4: Model Management"""
 

@@ -292,7 +292,7 @@ class LLMClient:
             if self._key_id:
                 await self._record_key_success(response, int((time.monotonic() - _t0) * 1000))
 
-            # Record live Prometheus LLM metrics & tenant budget ledger usage
+            # Record live Prometheus LLM metrics
             try:
                 from src.observability.metrics import LLM_CALLS_TOTAL, LLM_TOKEN_USAGE
                 LLM_CALLS_TOTAL.labels(provider=self.provider, model=self.model, status="success").inc()
@@ -306,18 +306,6 @@ class LLMClient:
                 if _otel_span is not None:
                     _otel_span.set_attribute("gen_ai.usage.input_tokens", _in_t)
                     _otel_span.set_attribute("gen_ai.usage.output_tokens", _out_t)
-                if self._company_id and (_in_t + _out_t) > 0:
-                    from src.billing.ledger import budget_ledger
-                    await budget_ledger._increment_company_usage(
-                        self._company_id,
-                        {
-                            "requests": 1,
-                            "tokens": _in_t + _out_t,
-                            "output_tokens": _out_t,
-                            "cached_tokens": int(_u.get("prompt_cache_hit_tokens") or 0),
-                        },
-                        {"provider": self.provider, "model": self.model},
-                    )
             except Exception:
                 pass
 

@@ -13,7 +13,6 @@ jest.mock('../../services/sharedDatabase', () => ({
 }));
 
 jest.mock('../../services/aiServiceAdminClient', () => ({
-  getAutoReply: jest.fn(),
   updateAutoReply: jest.fn(),
   getChannelReply: jest.fn(),
   getAgentPause: jest.fn(),
@@ -49,7 +48,6 @@ describe('agentManagerRoutes auto-reply & readiness', () => {
       autoReplyEnabled: false,
       source: 'default',
     });
-    expect(aiServiceAdminClient.getAutoReply).not.toHaveBeenCalled();
   });
 
   test('GET /readiness reports channel conflicts including messenger/facebook aliases', async () => {

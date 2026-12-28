@@ -349,65 +349,6 @@ async def test_reject_not_found_or_already_resolved(svc, mock_session):
     assert result["status"] == "rejected"
 
 
-# ── expire_stale_approvals ────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_expire_stale_approvals_marks_expired(mock_session):
-    svc = ApprovalService(mock_session, approval_ttl_hours=0)  # Immediate expiry for testing
-
-    expired_approval = MagicMock()
-    expired_approval.draft_id = "draft_expired"
-    expired_approval.action_type = "discount_create"
-    expired_approval.company_id = "comp1"
-    expired_approval.expires_at = datetime.now(UTC) - timedelta(hours=1)  # Already expired
-
-    with patch.object(svc._repo, "list_by_company", new_callable=AsyncMock) as mock_list:
-        mock_list.return_value = [expired_approval]
-        with patch.object(svc._repo, "transition_status", new_callable=AsyncMock) as mock_transition:
-            with patch.object(svc, "_notify", new_callable=AsyncMock):
-                count = await svc.expire_stale_approvals(company_id="comp1")
-
-    assert count == 1
-    mock_transition.assert_awaited_once_with(
-        draft_id="draft_expired",
-        current_status="pending",
-        next_status="expired",
-    )
-
-
-@pytest.mark.asyncio
-async def test_expire_stale_approvals_no_expired(mock_session):
-    svc = ApprovalService(mock_session)
-
-    with patch.object(svc._repo, "list_by_company", new_callable=AsyncMock) as mock_list:
-        mock_list.return_value = []
-        with patch.object(svc, "_notify", new_callable=AsyncMock):
-            count = await svc.expire_stale_approvals(company_id="comp1")
-
-    assert count == 0
-
-
-@pytest.mark.asyncio
-async def test_expire_stale_approvals_skips_valid(mock_session):
-    svc = ApprovalService(mock_session)
-
-    valid_approval = MagicMock()
-    valid_approval.draft_id = "draft_valid"
-    valid_approval.action_type = "discount_create"
-    valid_approval.company_id = "comp1"
-    valid_approval.expires_at = datetime.now(UTC) + timedelta(hours=12)  # Not expired yet
-
-    with patch.object(svc._repo, "list_by_company", new_callable=AsyncMock) as mock_list:
-        mock_list.return_value = [valid_approval]
-        with patch.object(svc._repo, "transition_status", new_callable=AsyncMock) as mock_transition:
-            with patch.object(svc, "_notify", new_callable=AsyncMock):
-                count = await svc.expire_stale_approvals(company_id="comp1")
-
-    assert count == 0
-    mock_transition.assert_not_awaited()
-
-
 # ── notification handler error handling ────────────────────────────────
 
 

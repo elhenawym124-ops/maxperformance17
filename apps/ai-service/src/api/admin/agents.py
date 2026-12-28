@@ -584,7 +584,6 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     )
 
 
-@router.get("/templates", response_model=list[AgentTemplateList])
 @router.get("/agent-templates", response_model=list[AgentTemplateList])
 async def list_agent_templates(
     session: SessionDep,

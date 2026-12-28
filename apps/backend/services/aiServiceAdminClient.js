@@ -397,30 +397,6 @@ async function updateAgentStatus(agentId, status, companyId = null) {
   return request('PATCH', `/admin/agents/${encodeURIComponent(agentId)}/status${qs}`, { status });
 }
 
-/**
- * Test a provider API key via Python ai-service.
- * @param {Object} params
- * @param {string} params.provider
- * @param {string} params.apiKey
- * @param {string} [params.model]
- * @param {Array} [params.messages] - Optional pre-constructed messages for chat test
- * @param {string} [params.prompt] - Optional single prompt for completion test
- * @param {number} [params.timeoutMs]
- * @returns {Promise<{ok: boolean, reply: string, latency_ms: number, model: string, provider: string}>}
- */
-async function testProviderKey({ provider, apiKey, model, messages, prompt, timeoutMs }) {
-  const body = { provider, api_key: apiKey };
-  if (model) body.model = model;
-  if (messages) body.messages = messages;
-  if (prompt) body.prompt = prompt;
-  if (timeoutMs) body.timeout_ms = timeoutMs;
-  const result = await request('POST', '/admin/test', body);
-  if (!result) {
-    return { success: false, error: 'AI service returned an error (check connectivity or auth token)', latency_ms: 0, model: '', reply: null };
-  }
-  return result;
-}
-
 async function getManagerContext(companyId) {
   return request('GET', `/admin/manager/context?company_id=${encodeURIComponent(companyId)}`);
 }
@@ -559,10 +535,6 @@ async function getGuardrails(companyId) {
 
 async function updateGuardrails(companyId, data) {
   return request('PUT', `/admin/settings/guardrails?company_id=${encodeURIComponent(companyId)}`, data);
-}
-
-async function getAutoReply(companyId) {
-  return request('GET', `/admin/settings/auto-reply?company_id=${encodeURIComponent(companyId)}`);
 }
 
 async function updateAutoReply(companyId, enabled) {
@@ -732,7 +704,6 @@ module.exports = {
   createKey,
   deleteKey,
   setKeyStatus,
-  testProviderKey,
   spawnAgent,
   getAgent,
   getAgentRuntimeTools,
@@ -756,7 +727,6 @@ module.exports = {
   playgroundChat,
   getGuardrails,
   updateGuardrails,
-  getAutoReply,
   updateAutoReply,
   getChannelReply,
   updateChannelReply,

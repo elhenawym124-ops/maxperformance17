@@ -11,14 +11,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.agents.loader import seed_templates
-from src.api.a2a import router as a2a_router
 from src.api.admin import router as admin_router
 from src.api.agent_command import router as agent_command_router
 from src.api.agent_review import router as agent_review_router
 from src.api.approvals import router as approvals_router
-from src.api.billing import router as billing_router
 from src.api.knowledge_questions import router as knowledge_questions_router
-from src.api.channels.whatsapp import router as whatsapp_router
 from src.api.chat import router as chat_router
 from src.api.health import router as health_router
 from src.api.mcp import router as mcp_router
@@ -203,16 +200,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(health_router)
-    app.include_router(billing_router)
     app.include_router(chat_router)
     app.include_router(resume_router)
     app.include_router(mcp_router)
     app.include_router(approvals_router)
     app.include_router(knowledge_questions_router)
-    app.include_router(whatsapp_router)
     app.include_router(agent_review_router)
     app.include_router(agent_command_router)
-    app.include_router(a2a_router)
     app.include_router(admin_router, prefix="/admin")
 
     setup_error_handlers(app)

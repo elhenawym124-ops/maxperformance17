@@ -528,55 +528,6 @@ class ApprovalService:
 
     # ── Timeout ────────────────────────────────────────────────────────
 
-    async def expire_stale_approvals(self, company_id: str | None = None) -> int:
-        """Mark pending approvals past their expires_at as expired.
-
-        Returns the count of newly expired approvals.
-        """
-        now = datetime.now(UTC)
-        expired_count = 0
-
-        # List all pending approvals for company (or all companies)
-        companies = [company_id] if company_id else []
-        target_companies = companies or await self._get_all_active_companies()
-
-        for cid in target_companies:
-            approvals = await self._repo.list_by_company(cid, status="pending")
-            for approval in approvals:
-                exp = approval.expires_at
-                if exp is not None and exp.tzinfo is None:
-                    exp = exp.replace(tzinfo=UTC)
-                if exp and exp <= now:
-                    await self._repo.transition_status(
-                        draft_id=approval.draft_id,
-                        current_status="pending",
-                        next_status="expired",
-                    )
-                    expired_count += 1
-
-                    await self._notify("approval.expired", {
-                        "draft_id": approval.draft_id,
-                        "action_type": approval.action_type,
-                        "company_id": approval.company_id,
-                    })
-
-        if expired_count:
-            logger.info("expired stale approvals", count=expired_count)
-        return expired_count
-
-    async def _get_all_active_companies(self) -> list[str]:
-        """Get distinct company IDs that have pending approvals."""
-        from sqlalchemy import select, distinct
-        from src.db.models.approval import Approval
-
-        stmt = (
-            select(Approval.company_id)
-            .where(Approval.status == "pending")
-            .distinct()
-        )
-        result = await self._session.execute(stmt)
-        return [row[0] for row in result.all()]
-
     # ── Notifications ──────────────────────────────────────────────────
 
     async def _notify(self, event_type: str, payload: dict[str, Any]) -> None:

@@ -17,7 +17,7 @@ logger = structlog.get_logger(__name__)
 
 
 class TenantMiddleware(BaseHTTPMiddleware):
-    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/", "/whatsapp", "/whatsapp/"}
+    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/"}
     TENANT_EXEMPT_PREFIXES: ClassVar[tuple[str, ...]] = ("/admin",)
 
     async def dispatch(self, request: Request, call_next):
@@ -50,7 +50,7 @@ class TenantMiddleware(BaseHTTPMiddleware):
 
 
 class ServiceAuthMiddleware(BaseHTTPMiddleware):
-    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/", "/whatsapp", "/whatsapp/"}
+    PUBLIC_PATHS: ClassVar[set[str]] = {"/health", "/ready", "/metrics", "/docs", "/openapi.json", "/"}
 
     async def dispatch(self, request: Request, call_next):
         if request.url.path in self.PUBLIC_PATHS:

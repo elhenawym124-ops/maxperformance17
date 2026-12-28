@@ -4,7 +4,6 @@ const express = require('express');
 const mockAiServiceAdminClient = {
   getAgentPause: jest.fn(),
   updateAgentPause: jest.fn(),
-  getAutoReply: jest.fn(),
   updateAutoReply: jest.fn(),
   getChannelReply: jest.fn(),
   updateChannelReply: jest.fn(),

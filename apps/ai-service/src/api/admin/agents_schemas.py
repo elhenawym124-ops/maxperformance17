@@ -210,44 +210,6 @@ class SandboxEvaluateResponse(BaseModel):
     comment: str = ""
 
 
-class TaskRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: str
-    company_id: str
-    agent_id: str
-    title: str
-    description: str | None = None
-    status: str
-    priority: str = "medium"
-    checked_out_by: str | None = None
-    checked_out_at: datetime | None = None
-    completed_at: datetime | None = None
-    created_by: str | None = None
-    parent_task_id: str | None = None
-    trace_id: str | None = None
-    task_metadata: dict[str, Any] | None = None
-    created_at: datetime
-    updated_at: datetime
-
-
-class TaskCreate(BaseModel):
-    company_id: str = Field(..., min_length=1)
-    agent_id: str | None = None
-    title: str = Field(..., min_length=1)
-    description: str | None = None
-    priority: str = "medium"
-    created_by: str | None = None
-    parent_task_id: str | None = None
-    trace_id: str | None = None
-    metadata: dict[str, Any] | None = None
-
-
-class TaskActionRequest(BaseModel):
-    agent_id: str = Field(..., min_length=1)
-    result: dict[str, Any] | None = None
-    error: str | None = None
-
-
 class DepartmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-import hmac
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -144,36 +142,6 @@ async def test_dynamic_search_tools_discovery():
     assert res["success"] is True
     assert res["count"] == 1
     assert res["tools"][0]["name"] == "shipping_rates"
-
-
-def test_whatsapp_webhook_hmac_and_audio_enqueue(monkeypatch):
-    monkeypatch.setenv("META_APP_SECRET", "topsecret")
-    monkeypatch.setenv("META_WA_WEBHOOK_VERIFY_TOKEN", "verify_tok_123")
-    get_settings.cache_clear()
-
-    app = create_app()
-    client = TestClient(app)
-
-    # Verify token check
-    ok_verify = client.get("/whatsapp/", params={"hub.mode": "subscribe", "hub.verify_token": "verify_tok_123", "hub.challenge": "999"})
-    assert ok_verify.status_code == 200
-    assert ok_verify.json() == 999
-
-    # Reject bad HMAC signature
-    bad_sig = client.post("/whatsapp/", content=b'{"entry":[]}', headers={"X-Hub-Signature-256": "sha256=deadbeef"})
-    assert bad_sig.status_code == 401
-
-    # Accept valid signed voice note payload and enqueue with audio attachment
-    body = b'{"entry":[{"changes":[{"value":{"metadata":{"phone_number_id":"pn_1"},"messages":[{"from":"201001234567","type":"audio","audio":{"id":"media_9","mime_type":"audio/ogg","voice":true}}]}}]}]}'
-    sig = "sha256=" + hmac.new(b"topsecret", body, hashlib.sha256).hexdigest()
-
-    with patch("src.api.channels.whatsapp.enqueue_agent_task", AsyncMock()) as mock_enq:
-        resp = client.post("/whatsapp/", content=body, headers={"X-Hub-Signature-256": sig, "Content-Type": "application/json"})
-        assert resp.status_code == 200
-        mock_enq.assert_awaited_once()
-        payload = mock_enq.await_args.kwargs["payload"]
-        assert payload["message_type"] == "audio"
-        assert payload["attachments"][0]["media_id"] == "media_9"
 
 
 def test_chat_stream_emits_ag_ui_sse_events():

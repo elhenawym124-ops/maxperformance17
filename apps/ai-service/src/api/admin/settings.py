@@ -163,18 +163,6 @@ async def update_guardrails(
 # ── Auto-Reply ──────────────────────────────────────────────────────────
 
 
-@router.get("/settings/auto-reply")
-async def get_auto_reply(
-    company_id: str = Query(...),
-    session: SessionDep = None,
-) -> dict[str, Any]:
-    result = await session.execute(
-        select(AiSetting).where(AiSetting.company_id == company_id)
-    )
-    row = result.scalar_one_or_none()
-    return {"autoReplyEnabled": bool(row.autoReplyEnabled) if row else False}
-
-
 @router.put("/settings/auto-reply")
 async def update_auto_reply(
     company_id: str = Query(...),
