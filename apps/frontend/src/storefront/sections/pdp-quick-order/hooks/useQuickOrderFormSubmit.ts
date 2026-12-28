@@ -121,8 +121,6 @@ export const useQuickOrderFormSubmit = ({
       const builtOfferItems = buildQuantityOfferCartItems({
         product,
         quantityOfferSelection: activeQuantityOffer,
-        // The server grants the offer's free shipping only when the line carries the offer.
-        treatSingleAsStandard: !activeQuantityOffer.freeShipping,
       });
 
       if (!builtOfferItems?.items?.length) {

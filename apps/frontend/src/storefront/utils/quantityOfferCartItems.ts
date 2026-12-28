@@ -75,14 +75,12 @@ interface BuildQuantityOfferCartItemsArgs {
   product: Product;
   quantityOfferSelection: PdpQuantityOfferSelection;
   bundleId?: string;
-  treatSingleAsStandard?: boolean;
 }
 
 export const buildQuantityOfferCartItems = ({
   product,
   quantityOfferSelection,
   bundleId,
-  treatSingleAsStandard = true,
 }: BuildQuantityOfferCartItemsArgs): BuiltQuantityOfferCartItemsResult | null => {
   const effectiveBundleId =
     bundleId || `${product.id}-${quantityOfferSelection.offerId}-${Date.now()}`;
@@ -94,11 +92,12 @@ export const buildQuantityOfferCartItems = ({
   const attributesLabel = {
     "عرض الكمية": quantityOfferSelection.offerLabel,
   };
+  // The server grants the offer's free shipping only when the line carries the offer.
+  const isSingleStandard =
+    quantityOfferSelection.offerQuantity === 1 && !quantityOfferSelection.freeShipping;
 
   if (!hasVariants) {
     const basePrice = resolveQuantityOfferReferenceUnitPrice(product);
-    const isSingleStandard =
-      treatSingleAsStandard && quantityOfferSelection.offerQuantity === 1;
     const item: CartItem = {
       id: `${effectiveBundleId}-single`,
       productId: product.id,
@@ -160,8 +159,6 @@ export const buildQuantityOfferCartItems = ({
     }
 
     const basePrice = resolveQuantityOfferReferenceUnitPrice(selectedVariant, product);
-    const isSingleStandard =
-      treatSingleAsStandard && quantityOfferSelection.offerQuantity === 1;
 
     const productColor =
       selectedAttributes.Color ||

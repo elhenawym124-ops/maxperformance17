@@ -667,7 +667,6 @@ export const usePdpQuickOrderController = ({
       const builtOfferItems = buildQuantityOfferCartItems({
         product,
         quantityOfferSelection: pricingData.activeQuantityOffer,
-        treatSingleAsStandard: !pricingData.activeQuantityOffer.freeShipping,
       });
 
       if (builtOfferItems?.items?.length) {

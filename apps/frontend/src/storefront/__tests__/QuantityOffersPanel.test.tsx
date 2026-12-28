@@ -148,6 +148,55 @@ describe("QuantityOffersPanel", () => {
     );
   });
 
+  it.each([true, false])(
+    "adds a one-piece offer to the cart with its offer data only when shipping is free (%s)",
+    async (enableFreeShipping) => {
+      const user = userEvent.setup();
+      const onePieceOffer = {
+        id: "offer-1",
+        quantity: 1,
+        unitPrice: 325,
+        buyText: "اشتري قطعة",
+        enableFreeShipping,
+        isDefault: true,
+        isActive: true,
+      };
+
+      const addToCart = async (productVariants: any[]) => {
+        const { unmount } = render(
+          <QuantityOffersPanel
+            currency="EGP"
+            product={{
+              id: "product-1",
+              name: "Atlas Shoe",
+              description: "",
+              price: 400,
+              images: ["/atlas.jpg"],
+              slug: "atlas-shoe",
+              metadata: { quantityOffers: [onePieceOffer] },
+              productVariants,
+            }}
+          />,
+        );
+        const buttons = screen.getAllByRole("button", { name: /أضف العرض/i });
+        await user.click(buttons[buttons.length - 1]!);
+        unmount();
+        return mockAddItem.mock.lastCall?.[0];
+      };
+
+      const expectedOffer = enableFreeShipping
+        ? expect.objectContaining({ offerId: "offer-1", offerQuantity: 1, freeShipping: true })
+        : null;
+
+      expect(await addToCart([])).toMatchObject({ price: 325, quantityOffer: expectedOffer });
+      expect(
+        await addToCart([
+          { id: "variant-1", name: "Black", price: 400, attributes: { color: "Black" } },
+        ]),
+      ).toMatchObject({ variantId: "variant-1", price: 325, quantityOffer: expectedOffer });
+    },
+  );
+
   it("uses the selected variant reference price to keep offer savings aligned with the cart", async () => {
     const user = userEvent.setup();
 
