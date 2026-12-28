@@ -2019,6 +2019,15 @@ try {
   console.error("❌ [LEAD-SLA-CRON] Failed to start lead SLA escalation scheduler:", error);
 }
 
+// Demo Day lead SLA alerts/reassignments + callback reminders — every 5 minutes
+try {
+  const { startEducationDemoLeadSlaScheduler } = require("./cron/educationDemoLeadSlaCron");
+  startEducationDemoLeadSlaScheduler();
+  console.log("✅ [DEMO-LEAD-SLA-CRON] Demo Day lead SLA scheduler started (runs every 5 min)");
+} catch (error) {
+  console.error("❌ [DEMO-LEAD-SLA-CRON] Failed to start Demo Day lead SLA scheduler:", error);
+}
+
 // Start WhatsApp Journey scheduler — follow-up messages
 try {
   const { startWhatsAppJourneyScheduler } = require("./cron/whatsappJourneyCron");
