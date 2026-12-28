@@ -651,6 +651,9 @@ model EducationDemoDay {
   room            String?
   capacity        Int      @default(20)
   status          String   @default("SCHEDULED")
+  /// DEMO (free) | WEBINAR | CAMP (paid, price in EGP)
+  eventType       String   @default("DEMO")
+  price           Float?
   notes           String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
