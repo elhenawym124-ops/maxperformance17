@@ -45,6 +45,12 @@ const PEOPLE = [
       await page.locator('#directPrimaryBtn:visible, #directFallbackBtn:visible').first().click();
       await page.waitForURL((url) => url.host === 'localhost:4793', { timeout: 40000 });
     };
+    // Seconds until the page shows something more than a spinner
+    const filled = async () => {
+      const from = Date.now();
+      await page.waitForFunction(() => document.body.innerText.replace(/\s+/g, ' ').length > 40, null, { timeout: 45000 });
+      return Math.round((Date.now() - from) / 1000);
+    };
     const signIn = async () => {
       for (const [field, value] of form) {
         await page.locator(field).first().waitFor({ timeout: 40000 });
@@ -68,14 +74,13 @@ const PEOPLE = [
       const seen = [];
       for (const url of pages) {
         await page.goto(`${new URL(page.url()).origin}${url}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
-        await sleep(4000);
+        const slow = await filled();
+        await sleep(2500);
         shot(`${app}${url.replaceAll('/', '-')}`);
         const here = new URL(page.url()).pathname;
-        const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         expect(here === url, `${url} went to ${here}`);
-        expect(text.length > 40, `${url} is empty`);
-        seen.push(`${url.split('/').pop()}${wide > 1 ? ` (${wide}px too wide)` : ''}`);
+        seen.push(`${url.split('/').pop()}${wide > 1 ? ` (${wide}px too wide)` : ''}${slow > 8 ? ` (${slow}s to open)` : ''}`);
       }
       return seen.join(', ');
     });
@@ -83,7 +88,9 @@ const PEOPLE = [
     await step(`${app}: still signed in after closing the app`, async () => {
       await start();
       await direct();
-      await sleep(6000);
+      await page.waitForURL((url) => !url.pathname.includes('login'), { timeout: 25000 }).catch(() => {});
+      await filled();
+      await sleep(2500);
       shot(`${app}-reopened`);
       const here = new URL(page.url()).pathname;
       expect(!here.includes('login'), `asked to sign in again at ${here}`);
@@ -105,9 +112,12 @@ const PEOPLE = [
       await step(`${app}: opens the saved company by itself`, async () => {
         await start();
         await page.waitForURL((url) => url.host === `${code}.localhost:4793`, { timeout: 40000 });
-        await sleep(5000);
+        await page.waitForURL((url) => !url.pathname.includes('login'), { timeout: 25000 }).catch(() => {});
+        await filled();
         shot(`${app}-saved-company`);
-        return new URL(page.url()).pathname;
+        const here = new URL(page.url()).pathname;
+        expect(!here.includes('login'), `asked to sign in again at ${here}`);
+        return here;
       });
     }
 
