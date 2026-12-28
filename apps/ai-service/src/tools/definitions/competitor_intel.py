@@ -83,6 +83,63 @@ class CompetitorGoogleMapsCheckInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class CompetitorTikTokAdLibrarySearchInput(BaseModel):
+    competitor_id: str | None = Field(
+        default=None,
+        description="Optional tracked competitor ID (when sync=True, saves new/stopped TikTok ads into Swipe File, Timeline, and Alerts)",
+    )
+    search_terms: str | None = Field(
+        default=None,
+        description="Competitor brand or advertiser name to search on TikTok Ad Library & Creative Center",
+    )
+    advertiser_id: str | None = Field(
+        default=None,
+        description="Optional TikTok advertiser ID",
+    )
+    country: str = Field(default="EG", description="2-letter country/region code (default 'EG' for Egypt)")
+    format: str | None = Field(default=None, description="Optional ad format filter: video | image")
+    sync: bool = Field(
+        default=False,
+        description="When True with competitor_id, sync TikTok ads into CompetitorAd Swipe File + Timeline + Alerts",
+    )
+    limit: int = Field(default=25, ge=1, le=50, description="Max ads to return (1-50)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompetitorGoogleAdsTransparencyInput(BaseModel):
+    competitor_id: str | None = Field(
+        default=None,
+        description="Optional tracked competitor ID (auto-uses its domain & name; when sync=True saves into Swipe File, Timeline, and Alerts)",
+    )
+    search_terms: str | None = Field(
+        default=None,
+        description="Competitor brand name in Arabic or English (automatically normalized)",
+    )
+    domain: str | None = Field(
+        default=None,
+        description="Competitor website domain (e.g. 'brand.com' — highest accuracy on Google Ads Transparency Center)",
+    )
+    advertiser_id: str | None = Field(
+        default=None,
+        description="Optional Google Ads Transparency advertiser ID (e.g. AR...)",
+    )
+    region: str = Field(default="EG", description="2-letter region code (default 'EG' for Egypt)")
+    platform: str | None = Field(
+        default=None,
+        description="Optional Google surface filter: search | youtube | shopping | play | maps",
+    )
+    ad_format: str | None = Field(
+        default=None,
+        description="Optional creative format filter: text | image | video",
+    )
+    sync: bool = Field(
+        default=False,
+        description="When True with competitor_id, sync Google ads into CompetitorAd Swipe File + Timeline + Alerts",
+    )
+    limit: int = Field(default=25, ge=1, le=50, description="Max ads to return (1-50)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def competitor_instagram_inspect(input_data: CompetitorInstagramInspectInput) -> dict[str, Any]:
     """Inspect a competitor's public Instagram Business/Creator profile and recent posts via official Business Discovery API."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
@@ -314,6 +371,160 @@ async def competitor_google_maps_check(input_data: CompetitorGoogleMapsCheckInpu
     return res
 
 
+async def competitor_tiktok_ad_library_search(input_data: CompetitorTikTokAdLibrarySearchInput) -> dict[str, Any]:
+    """Search or sync competitor ads on TikTok Ad Library & Creative Center (Egypt & global)."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    competitor_id = (input_data.competitor_id or "").strip() or None
+    search_terms = (input_data.search_terms or "").strip() or None
+    advertiser_id = (input_data.advertiser_id or "").strip() or None
+    country = (input_data.country or "EG").strip().upper() or "EG"
+
+    if not competitor_id and not search_terms and not advertiser_id:
+        return {"success": False, "error": "competitor_id, search_terms, or advertiser_id is required"}
+
+    try:
+        if competitor_id and input_data.sync:
+            body: dict[str, Any] = {
+                "companyId": company_id,
+                "country": country,
+                "limit": input_data.limit,
+            }
+            if search_terms:
+                body["searchTerms"] = search_terms
+            if advertiser_id:
+                body["advertiserId"] = advertiser_id
+            if input_data.format:
+                body["format"] = input_data.format.strip().lower()
+            res = await get_backend_client().request_capability(
+                "POST", f"/api/v1/competitors/ads/tiktok-library/sync/{competitor_id}", json_body=body
+            )
+        else:
+            params: dict[str, Any] = {
+                "companyId": company_id,
+                "country": country,
+                "limit": input_data.limit,
+            }
+            if search_terms:
+                params["searchTerms"] = search_terms
+            if advertiser_id:
+                params["advertiserId"] = advertiser_id
+            if input_data.format:
+                params["format"] = input_data.format.strip().lower()
+            if not search_terms and not advertiser_id and competitor_id:
+                res = await get_backend_client().request_capability(
+                    "POST", f"/api/v1/competitors/ads/tiktok-library/sync/{competitor_id}", json_body={
+                        "companyId": company_id,
+                        "country": country,
+                        "limit": input_data.limit,
+                    }
+                )
+            else:
+                res = await get_backend_client().request_capability(
+                    "GET", "/api/v1/competitors/ads/tiktok-library/search", params=params
+                )
+    except BackendAPIError as exc:
+        return {
+            "success": False,
+            "error": exc.message or "TIKTOK_AD_LIBRARY_FAILED",
+            "message": f"تعذر الاستعلام عن إعلانات تيك توك للمنافس: {exc.message}",
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": str(exc)[:180],
+            "message": f"تعذر الاتصال برادار تيك توك حالياً: {str(exc)[:180]}",
+        }
+
+    if isinstance(res.get("data"), list):
+        res["data"] = fit_rows(res["data"])
+    if isinstance(res.get("savedAds"), list):
+        res["savedAds"] = fit_rows(res["savedAds"], 4000)
+    res["untrusted"] = True
+    return res
+
+
+async def competitor_google_ads_transparency(input_data: CompetitorGoogleAdsTransparencyInput) -> dict[str, Any]:
+    """Search or sync competitor ads on Google Ads Transparency Center (Search, Shopping, YouTube, Display)."""
+    from src.tools.backend_client import BackendAPIError, get_backend_client
+
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    competitor_id = (input_data.competitor_id or "").strip() or None
+    search_terms = (input_data.search_terms or "").strip() or None
+    domain = (input_data.domain or "").strip() or None
+    advertiser_id = (input_data.advertiser_id or "").strip() or None
+    region = (input_data.region or "EG").strip().upper() or "EG"
+
+    if not competitor_id and not search_terms and not domain and not advertiser_id:
+        return {"success": False, "error": "competitor_id, search_terms, domain, or advertiser_id is required"}
+
+    try:
+        if competitor_id and (input_data.sync or (not search_terms and not domain and not advertiser_id)):
+            body: dict[str, Any] = {
+                "companyId": company_id,
+                "region": region,
+                "limit": input_data.limit,
+            }
+            if search_terms:
+                body["searchTerms"] = search_terms
+            if domain:
+                body["domain"] = domain
+            if advertiser_id:
+                body["advertiserId"] = advertiser_id
+            if input_data.platform:
+                body["platform"] = input_data.platform.strip().lower()
+            if input_data.ad_format:
+                body["adFormat"] = input_data.ad_format.strip().lower()
+            res = await get_backend_client().request_capability(
+                "POST", f"/api/v1/competitors/ads/google-transparency/sync/{competitor_id}", json_body=body
+            )
+        else:
+            params: dict[str, Any] = {
+                "companyId": company_id,
+                "region": region,
+                "limit": input_data.limit,
+            }
+            if search_terms:
+                params["searchTerms"] = search_terms
+            if domain:
+                params["domain"] = domain
+            if advertiser_id:
+                params["advertiserId"] = advertiser_id
+            if input_data.platform:
+                params["platform"] = input_data.platform.strip().lower()
+            if input_data.ad_format:
+                params["adFormat"] = input_data.ad_format.strip().lower()
+            res = await get_backend_client().request_capability(
+                "GET", "/api/v1/competitors/ads/google-transparency/search", params=params
+            )
+    except BackendAPIError as exc:
+        return {
+            "success": False,
+            "error": exc.message or "GOOGLE_ADS_TRANSPARENCY_FAILED",
+            "message": f"تعذر الاستعلام عن إعلانات Google Ads Transparency للمنافس: {exc.message}",
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "error": str(exc)[:180],
+            "message": f"تعذر الاتصال برادار إعلانات جوجل حالياً: {str(exc)[:180]}",
+        }
+
+    if isinstance(res.get("data"), list):
+        res["data"] = fit_rows(res["data"])
+    if isinstance(res.get("savedAds"), list):
+        res["savedAds"] = fit_rows(res["savedAds"], 4000)
+    res["untrusted"] = True
+    return res
+
+
 competitor_instagram_inspect_tool = FunctionTool(
     name="competitor_instagram_inspect",
     description=(
@@ -384,6 +595,28 @@ competitor_google_maps_check_tool = FunctionTool(
     input_model=CompetitorGoogleMapsCheckInput,
 )
 
+competitor_tiktok_ad_library_search_tool = FunctionTool(
+    name="competitor_tiktok_ad_library_search",
+    description=(
+        "Search or sync a competitor's ads on TikTok Ad Library & TikTok Creative Center for Egypt (country='EG') or other "
+        "countries via SearchApi/Apify (BYOK or platform key), or return direct TikTok Ad Library / Creative Center links "
+        "plus saved TikTok Swipe File ads and Chrome Clipper instructions when no paid provider key is configured."
+    ),
+    func=competitor_tiktok_ad_library_search,
+    input_model=CompetitorTikTokAdLibrarySearchInput,
+)
+
+competitor_google_ads_transparency_tool = FunctionTool(
+    name="competitor_google_ads_transparency",
+    description=(
+        "Search or sync a competitor's active ads on Google Ads Transparency Center (Search, Shopping, YouTube, Display) "
+        "for Egypt (region='EG') with Arabic/English brand & domain normalization. Uses SearchApi (BYOK or platform key), "
+        "or returns direct Google Ads Transparency links plus saved Google ads and Chrome Clipper guidance."
+    ),
+    func=competitor_google_ads_transparency,
+    input_model=CompetitorGoogleAdsTransparencyInput,
+)
+
 __all_tools__ = [
     competitor_instagram_inspect_tool,
     competitor_youtube_analyze_tool,
@@ -392,4 +625,6 @@ __all_tools__ = [
     competitor_timeline_tool,
     competitor_ad_creative_analyze_tool,
     competitor_google_maps_check_tool,
+    competitor_tiktok_ad_library_search_tool,
+    competitor_google_ads_transparency_tool,
 ]

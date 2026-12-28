@@ -8,6 +8,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.repo.approval_repo import APPROVAL_TTL_HOURS, ApprovalRepository
+from src.pipeline.agent_scope import asking_user, asking_user_scope
 from src.tools.controls import TOOL_BLOCKED_ERROR
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_tool
@@ -187,6 +188,9 @@ class ApprovalService:
         unique_draft_id = f"{company_id}:{thread_id}:{canonical_tool_name(action_type)}:{args_digest}:{_uuid.uuid4().hex[:6]}"
 
         meta: dict[str, Any] = {}
+        asker = asking_user()
+        if asker and asker[0]:
+            meta["asking_user_id"] = asker[0]
         if sdk_approval_id:
             meta["sdk_approval_id"] = sdk_approval_id
         if customer_id:
@@ -377,12 +381,17 @@ class ApprovalService:
         from src.tools.gateway import ToolResultStatus, gateway
 
         try:
-            gateway_result = await gateway.execute(
-                approval.action_type,
-                approval.company_id,
-                input_data=dict(approval.action_args or {}),
-                approval_granted=True,
-            )
+            meta = getattr(approval, "approval_metadata", None) or {}
+            actor_user_id = str(getattr(approval, "decided_by", None) or "").strip()
+            if actor_user_id.lower() in {"", "merchant", "system", "admin", "anonymous"}:
+                actor_user_id = str(meta.get("asking_user_id") or "").strip()
+            with asking_user_scope(actor_user_id or None, approval.company_id):
+                gateway_result = await gateway.execute(
+                    approval.action_type,
+                    approval.company_id,
+                    input_data=dict(approval.action_args or {}),
+                    approval_granted=True,
+                )
             gateway_status = gateway_result.get("status")
 
             if gateway_status != ToolResultStatus.SUCCESS:

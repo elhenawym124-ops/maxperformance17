@@ -127,6 +127,11 @@ export interface AgencyClient {
   lastSyncedAt?: string;
   lastSyncSource?: string;
   status: "active" | "lead" | "paused" | "completed";
+  acquisitionSource?: string;
+  linkedCompanyId?: string | null;
+  ownerId?: string;
+  ownerName?: string;
+  targets?: { roas?: number; cpa?: number };
   notes?: string;
   extraServices?: ExtraServiceItem[];
   services?: ClientSubscribedService[];

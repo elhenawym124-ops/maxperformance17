@@ -11,6 +11,8 @@
 - `competitor.check.page.changes` — رصد تغييرات صفحات وأسعار وعروض المنافسين المسجلين مقارنةً بآخر نسخة محفوظة (Snapshot Diff)
 - `competitor.auto.discover` — اكتشاف منافسين محليين جدد (الويب وخرائط جوجل وصفحات البراندات) غير مسجلين بعد مع منع التكرار العربي/الإنجليزي
 - `competitor.ad.library.search` — البحث الحي في مكتبة إعلانات Meta الرسمية (أو رابط المكتبة المباشر للإعلانات التجارية في مصر)
+- `competitor.tiktok.ad.library.search` — البحث والمزامنة في مكتبة إعلانات TikTok و Creative Center لمصر (عبر SearchApi/Apify أو الروابط المباشرة + Swipe File + إضافة Clipper)
+- `competitor.google.ads.transparency` — البحث والمزامنة في Google Ads Transparency Center لمصر (بحث، Shopping، يوتيوب، Display) مع توحيد الأسماء عربي/إنجليزي والدومين
 - `competitor.instagram.inspect` — فحص حساب إنستجرام Business/Creator العام للمنافس عبر Business Discovery API الرسمي (المتابعون، معدل التفاعل، وآخر البوستات والريلز)
 - `competitor.youtube.analyze` — تحليل قناة يوتيوب المنافس عبر YouTube Data API v3 الرسمي (المشتركون، آخر الفيديوهات، واستخراج شكاوى وأسئلة الجمهور من التعليقات)
 - `competitor.scan.tech` — كشف تقنيات موقع المنافس (Meta Pixel، TikTok Pixel، Google Analytics/GTM، Shopify/WooCommerce، Paymob، Fawry، InstaPay، واتساب)

@@ -20,7 +20,7 @@
     "tone": "warm_professional",
     "formality": "polite"
   },
-  "channels": ["dashboard"],
+  "channels": ["dashboard", "telegram_admin", "whatsapp_admin"],
   "allowedTools": [
     "agency.overview",
     "my.companies.read",
@@ -32,6 +32,14 @@
     "agency.performance.record",
     "agency.payment.record",
     "agency.invoice.share.link",
+    "agency.client.create",
+    "agency.client.link.company",
+    "agency.client.ad.profile.get",
+    "agency.portfolio.ads.digest",
+    "agency.client.ad.drafts.list",
+    "web.search",
+    "web.fetch",
+    "export_report_visual",
     "knowledge.search",
     "escalate.to.human",
     "handoff.to.agent",

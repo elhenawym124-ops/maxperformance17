@@ -855,6 +855,7 @@ const createClient = async (req, res) => {
             ownerName,
             team,
             targets,
+            acquisitionSource,
             notes,
         } = req.body;
 
@@ -908,6 +909,7 @@ const createClient = async (req, res) => {
                 roas: Math.max(0, Number(targets?.roas) || 0),
                 cpa: Math.max(0, Number(targets?.cpa) || 0),
             },
+            acquisitionSource: cleanAgencyText(acquisitionSource, 100),
             notes: (notes || '').trim(),
             extraServices: [],
             services: [],
@@ -992,6 +994,10 @@ const updateClient = async (req, res) => {
                               cpa: Math.max(0, Number(updates.targets.cpa) || 0),
                           }
                         : existing.targets,
+                acquisitionSource:
+                    updates.acquisitionSource !== undefined
+                        ? cleanAgencyText(updates.acquisitionSource, 100)
+                        : (existing.acquisitionSource || ''),
                 updatedAt: new Date().toISOString(),
             };
 
@@ -2239,6 +2245,8 @@ async function buildClientReportPayload(companyId, clientId, month) {
             name: client.name,
             contactPerson: client.contactPerson || '',
             pricingModel: client.pricingModel || 'RETAINER',
+            acquisitionSource: client.acquisitionSource || '',
+            linkedCompanyId: client.linkedCompanyId || null,
         },
         current,
         history,

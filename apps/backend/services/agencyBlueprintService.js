@@ -442,6 +442,70 @@ async function createBlueprint({
   return blueprint;
 }
 
+function foldCompanyName(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+}
+
+async function assertUserHasCompanyRole(prisma, userId, companyId, errorMessage) {
+  if (!userId || !companyId) {
+    const err = new Error(errorMessage || 'ليس لديك صلاحية إدارية على هذه الشركة');
+    err.statusCode = 403;
+    throw err;
+  }
+  const membership = await prisma.userCompany.findFirst({
+    where: {
+      userId,
+      companyId,
+      isActive: true,
+    },
+    select: { role: true },
+  });
+  if (!membership || !ALLOWED_AGENCY_ROLES.has(String(membership.role || '').toUpperCase())) {
+    const err = new Error(errorMessage || 'ليس لديك صلاحية إدارية على مساحة عمل هذا العميل');
+    err.statusCode = 403;
+    throw err;
+  }
+  return true;
+}
+
+async function resolveCompanyIdByNameForUser(prisma, userId, companyName) {
+  const wanted = foldCompanyName(companyName);
+  if (!wanted) return null;
+  const memberships = await prisma.userCompany.findMany({
+    where: {
+      userId,
+      isActive: true,
+      role: { in: ['OWNER', 'COMPANY_ADMIN', 'MANAGER'] },
+      company: { isActive: true },
+    },
+    select: {
+      companyId: true,
+      company: { select: { id: true, name: true } },
+    },
+    take: 50,
+  });
+  const eligible = (memberships || []).filter((m) => m.company && m.company.id);
+  const exact = eligible.filter((m) => foldCompanyName(m.company.name) === wanted || m.company.id === String(companyName).trim());
+  const matches = exact.length > 0 ? exact : eligible.filter((m) => foldCompanyName(m.company.name).includes(wanted));
+  if (matches.length === 1) {
+    return matches[0].company.id;
+  }
+  const names = eligible.map((m) => m.company.name).join('، ');
+  const err = new Error(
+    matches.length === 0
+      ? `لم نجد شركة نشطة باسم "${companyName}" تملك صلاحية إدارتها.${names ? ` الشركات المتاحة لك: ${names}` : ''}`
+      : `الاسم "${companyName}" يطابق أكثر من شركة (${matches.map((m) => m.company.name).join('، ')}). حدّد الاسم بدقة أو مرّر معرف الشركة.`
+  );
+  err.statusCode = 400;
+  throw err;
+}
+
 /**
  * 3. Provision or link a real MaxP Company workspace for an Agency Client
  */
@@ -450,7 +514,9 @@ async function provisionClientWorkspace({
   clientId,
   userId,
   userRole,
+  askingUserId = null,
   linkExistingCompanyId = null,
+  linkExistingCompanyName = null,
   currency = 'EGP',
   prisma = getSharedPrismaClient(),
 }) {
@@ -467,17 +533,77 @@ async function provisionClientWorkspace({
   }
 
   const client = agencyData.clients[idx];
-  let linkedCompanyId = linkExistingCompanyId || client.linkedCompanyId || null;
+  const roleUpper = String(userRole || '').toUpperCase();
+  const isAiService = roleUpper === 'AI_SERVICE';
+  const effectiveUserId = isAiService
+    ? (String(askingUserId || '').trim() || null)
+    : (String(userId || '').trim() || null);
+
+  if (isAiService && effectiveUserId) {
+    await assertUserHasCompanyRole(
+      prisma,
+      effectiveUserId,
+      agencyCompanyId,
+      'ليس لديك صلاحية إدارية على مساحة عمل الوكالة لتنفيذ الربط'
+    );
+  }
+
+  let linkedCompanyId = String(linkExistingCompanyId || '').trim() || null;
+  const requestedName = String(linkExistingCompanyName || '').trim();
+  if (!linkedCompanyId && requestedName) {
+    if (!effectiveUserId) {
+      const err = new Error('يلزم وجود مستخدم مسجّل بصلاحية مالك/مدير لربط شركة قائمة على المنصة');
+      err.statusCode = 403;
+      throw err;
+    }
+    linkedCompanyId = await resolveCompanyIdByNameForUser(prisma, effectiveUserId, requestedName);
+  }
+  if (!linkedCompanyId) {
+    linkedCompanyId = client.linkedCompanyId || null;
+  }
 
   if (linkedCompanyId) {
-    await assertCompanyAccess({
-      userId,
-      userRole,
-      agencyCompanyId,
-      targetCompanyId: linkedCompanyId,
-      prisma,
-    });
+    if (isAiService) {
+      if (!effectiveUserId) {
+        const err = new Error('يلزم وجود مستخدم مسجّل بصلاحية مالك/مدير لربط شركة قائمة على المنصة');
+        err.statusCode = 403;
+        throw err;
+      }
+      await assertUserHasCompanyRole(
+        prisma,
+        effectiveUserId,
+        linkedCompanyId,
+        'ليس لديك صلاحية إدارية (OWNER/ADMIN/MANAGER) على الشركة المطلوب ربطها'
+      );
+    } else {
+      await assertCompanyAccess({
+        userId,
+        userRole,
+        agencyCompanyId,
+        targetCompanyId: linkedCompanyId,
+        prisma,
+      });
+    }
   } else {
+    let ownerUserId = effectiveUserId;
+    if (!ownerUserId && isAiService && prisma.userCompany?.findFirst) {
+      const agencyOwner = await prisma.userCompany.findFirst({
+        where: {
+          companyId: agencyCompanyId,
+          isActive: true,
+          role: { in: ['OWNER', 'COMPANY_ADMIN'] },
+        },
+        orderBy: { createdAt: 'asc' },
+        select: { userId: true },
+      });
+      ownerUserId = agencyOwner?.userId || null;
+    }
+    if (!ownerUserId) {
+      const err = new Error('تعذر تحديد مالك الوكالة لتجهيز مساحة العمل الجديدة للعميل');
+      err.statusCode = 400;
+      throw err;
+    }
+
     const slugBase = String(client.name || 'client')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -499,17 +625,17 @@ async function provisionClientWorkspace({
 
     linkedCompanyId = createdCompany.id;
 
-    // Link current media buyer / agency user as OWNER on the new client workspace
+    // Link agency owner/admin as OWNER on the new client workspace
     await prisma.userCompany.upsert({
       where: {
         userId_companyId: {
-          userId,
+          userId: ownerUserId,
           companyId: linkedCompanyId,
         },
       },
       update: { isActive: true, role: 'OWNER' },
       create: {
-        userId,
+        userId: ownerUserId,
         companyId: linkedCompanyId,
         role: 'OWNER',
         isActive: true,

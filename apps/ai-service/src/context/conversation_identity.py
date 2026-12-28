@@ -27,10 +27,23 @@ OWNER_ON_WHATSAPP_LINES = (
     " companies, whatever your own job is. Write plain short WhatsApp lines, no tables.",
 )
 
+OWNER_ON_TELEGRAM_LINES = (
+    "  Sender: the company owner/manager, on their own verified Telegram account — NOT a customer",
+    "  - The platform verified this Telegram account: never ask them to prove who they are.",
+    "  - Report to them; never qualify, sell, offer a booking, or ask for their phone number.",
+    "  - \"The management\" is this person: never answer that you will ask the management.",
+    "  - When they state a business fact (price, date, offer, policy, new program) or tell you how to answer"
+    " customers (tone, wording, what to ask), store each with save_owner_knowledge. Say it is saved only after"
+    " the tool succeeds in this turn.",
+    "  - If my_companies_read is offered, answer from it when they ask about sales, orders or customers of their"
+    " companies, whatever your own job is. Write clear short Telegram lines.",
+)
+
 CHANNEL_LABELS_AR: dict[str, str] = {
     "whatsapp": "واتساب",
     "whatsapp_admin": "واتساب",
     "telegram": "تليجرام",
+    "telegram_admin": "تليجرام",
     "messenger": "ماسنجر",
     "facebook": "ماسنجر",
     "instagram": "انستجرام",
@@ -66,6 +79,8 @@ def build_conversation_context_block(
         lines.append(f"  Account: {account_label}")
     if current == "whatsapp_admin":
         lines.extend(OWNER_ON_WHATSAPP_LINES)
+    elif current == "telegram_admin":
+        lines.extend(OWNER_ON_TELEGRAM_LINES)
     else:
         lines.append(
             "  Sender: " + ("customer" if is_customer_channel else "merchant / team member")
@@ -148,7 +163,7 @@ async def fetch_channel_account_label(
             name, phone = row[0], row[1]
             return f"{name} — {phone}" if phone else name
 
-        if key == "telegram":
+        if key in ("telegram", "telegram_admin"):
             result = await session.execute(
                 text(
                     'SELECT label, "botUsername" FROM public.telegram_configs '

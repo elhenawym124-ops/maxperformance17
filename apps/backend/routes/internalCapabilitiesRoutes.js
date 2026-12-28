@@ -355,6 +355,61 @@ router.get('/education/demo-day/requests', requireServiceToken, async (req, res)
   }
 });
 
+function respondLeadToolError(res, error) {
+  const status = Number(error?.status || error?.statusCode || 500);
+  if (status >= 500) {
+    console.error('[internal][demo-lead-agent-tool] failed:', error?.message);
+    return res.status(500).json({
+      success: false,
+      error: 'تعذر تنفيذ العملية حالياً',
+      code: 'INTERNAL_ERROR',
+      errorCode: 'INTERNAL_ERROR',
+    });
+  }
+  const code = error?.code || null;
+  return res.status(status).json({
+    success: false,
+    error: error?.message || 'تعذر تنفيذ العملية',
+    code,
+    errorCode: code,
+    ...(Array.isArray(error?.matches) ? { matches: error.matches } : {}),
+  });
+}
+
+router.get('/education/demo-day/lead-workload', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.query?.companyId || req.get('x-company-id') || '').trim();
+    const actingUserId = String(req.query?.actingUserId || '').trim();
+    if (!companyId) return respondLeadToolError(res, { status: 400, code: 'COMPANY_REQUIRED', message: 'companyId مطلوب' });
+    const { getAgentWorkload } = require('../services/educationDemoLeads/agentTools');
+    const data = await getAgentWorkload({ companyId, userId: actingUserId });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return respondLeadToolError(res, error);
+  }
+});
+
+router.post('/education/demo-day/lead-assign', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.body?.companyId || req.get('x-company-id') || '').trim();
+    const actingUserId = String(req.body?.actingUserId || '').trim();
+    if (!companyId) return respondLeadToolError(res, { status: 400, code: 'COMPANY_REQUIRED', message: 'companyId مطلوب' });
+    const { assignFromAgent } = require('../services/educationDemoLeads/agentTools');
+    const data = await assignFromAgent({
+      companyId,
+      userId: actingUserId,
+      fromEmployee: req.body?.fromEmployee,
+      toEmployees: req.body?.toEmployees,
+      leadIds: req.body?.leadIds,
+      count: req.body?.count,
+      dryRun: Boolean(req.body?.dryRun),
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return respondLeadToolError(res, error);
+  }
+});
+
 /**
  * Customer omnichannel chat history for internal/dashboard AI agents (service token only).
  * Aggregates WhatsApp Baileys messages (whatsapp_messages), omnichannel conversations

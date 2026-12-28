@@ -18,6 +18,7 @@ from typing import Any
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
+from src.pipeline.agent_scope import asking_user
 from src.tools.backend_client import get_backend_client
 
 _AGENCY_BASE = "/api/v1/agency"
@@ -194,17 +195,25 @@ class AgencyInvoiceShareLinkInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-async def _agency_post(company_id: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+async def _agency_post(
+    company_id: str,
+    path: str,
+    body: dict[str, Any],
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """POST to an agency endpoint as the AI_SERVICE identity scoped to one tenant."""
     if not company_id:
         return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
     client = get_backend_client()
+    headers = {"x-company-id": company_id}
+    if extra_headers:
+        headers.update({k: v for k, v in extra_headers.items() if v})
     try:
         return await client._request(
             "POST",
             f"{_AGENCY_BASE}{path}",
             json_body=body,
-            headers={"x-company-id": company_id},
+            headers=headers,
         )
     except Exception as exc:
         return {"success": False, "error": str(exc), "endpoint": path}
@@ -540,6 +549,114 @@ agency_execute_client_ad_action_tool = FunctionTool(
     format_result=_panel_formatter("تعديل حملة العميل"),
 )
 
+class AgencyClientCreateInput(BaseModel):
+    name: str = Field(description="Client or brand name (required)")
+    contact_person: str | None = Field(default=None, description="Contact person name")
+    email: str | None = Field(default=None, description="Client email address")
+    phone: str | None = Field(default=None, description="Client phone or WhatsApp number")
+    acquisition_source: str | None = Field(
+        default=None,
+        description="How the client was acquired (e.g. إحالة، فيسبوك، واتساب، موقع، إعلانات)",
+    )
+    pricing_model: str = Field(
+        default="RETAINER",
+        description="RETAINER | PERCENT_SPEND | PERCENT_SALES | FIXED_ORDER | FIXED_ITEM | HYBRID",
+    )
+    base_retainer: float = Field(default=0, ge=0, description="Monthly retainer fee in EGP")
+    pricing_rate: float = Field(default=0, ge=0, description="Commission percentage for PERCENT_SPEND / PERCENT_SALES / HYBRID")
+    monthly_budget: float = Field(default=0, ge=0, description="Client monthly ad budget in EGP")
+    is_off_platform: bool = Field(default=False, description="True if the client does not have a MaxP store workspace yet")
+    ad_account_id: str | None = Field(default=None, description="Optional Meta Ad Account ID (e.g. act_123456789)")
+    status: str = Field(default="ACTIVE", description="ACTIVE | LEAD | PAUSED | COMPLETED")
+    notes: str | None = Field(default=None, description="Contract or onboarding notes")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientLinkCompanyInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list or agency_client_create)")
+    link_existing_company_id: str | None = Field(
+        default=None,
+        description="Existing MaxP company ID the owner manages (omit together with link_existing_company_name to create a new company workspace)",
+    )
+    link_existing_company_name: str | None = Field(
+        default=None,
+        description="Existing MaxP company name the owner manages (e.g. 'Swan') — resolved against the owner's own companies",
+    )
+    currency: str = Field(default="EGP", description="Currency code if creating a new client workspace (default EGP)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def agency_client_create(input_data: AgencyClientCreateInput) -> dict[str, Any]:
+    name = (input_data.name or "").strip()
+    if not name:
+        return {"success": False, "error": "CLIENT_NAME_REQUIRED"}
+    body: dict[str, Any] = {
+        "name": name,
+        "pricingModel": (input_data.pricing_model or "RETAINER").upper(),
+        "baseRetainer": input_data.base_retainer,
+        "monthlyRetainer": input_data.base_retainer,
+        "pricingRate": input_data.pricing_rate,
+        "monthlyBudget": input_data.monthly_budget,
+        "isOffPlatform": bool(input_data.is_off_platform),
+        "status": (input_data.status or "ACTIVE").upper(),
+    }
+    for key, value in (
+        ("contactPerson", input_data.contact_person),
+        ("email", input_data.email),
+        ("phone", input_data.phone),
+        ("acquisitionSource", input_data.acquisition_source),
+        ("adAccountId", input_data.ad_account_id),
+        ("notes", input_data.notes),
+    ):
+        if value:
+            body[key] = str(value).strip()
+    return await _agency_post(input_data.company_id or "", "/clients", body)
+
+
+async def agency_client_link_company(input_data: AgencyClientLinkCompanyInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {"currency": (input_data.currency or "EGP").upper()}
+    if input_data.link_existing_company_id:
+        body["linkExistingCompanyId"] = input_data.link_existing_company_id.strip()
+    if input_data.link_existing_company_name:
+        body["linkExistingCompanyName"] = input_data.link_existing_company_name.strip()
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    return await _agency_post(
+        input_data.company_id or "",
+        f"/clients/{cid}/provision-workspace",
+        body,
+        extra_headers=extra_headers,
+    )
+
+
+agency_client_create_tool = FunctionTool(
+    name="agency_client_create",
+    description=(
+        "Add a new client to the agency portfolio with pricing model, budget, contact info, and optional acquisition source. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_client_create,
+    input_model=AgencyClientCreateInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("إضافة عميل جديد للوكالة"),
+)
+
+agency_client_link_company_tool = FunctionTool(
+    name="agency_client_link_company",
+    description=(
+        "Link an agency client to an existing MaxP company workspace the owner manages (by ID or name), "
+        "or provision a brand-new MaxP company workspace for that client if neither ID nor name is provided. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_client_link_company,
+    input_model=AgencyClientLinkCompanyInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("ربط/تجهيز مساحة عمل لعميل الوكالة"),
+)
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -550,9 +667,13 @@ __all_tools__ = [
     agency_performance_record_tool,
     agency_payment_record_tool,
     agency_invoice_share_link_tool,
+    agency_client_create_tool,
+    agency_client_link_company_tool,
     agency_client_ad_profile_get_tool,
     agency_client_ad_profile_update_tool,
+    agency_portfolio_ads_digest_tool,
     agency_client_ad_drafts_list_tool,
     agency_create_client_ad_draft_tool,
     agency_publish_client_ad_tool,
+    agency_execute_client_ad_action_tool,
 ]

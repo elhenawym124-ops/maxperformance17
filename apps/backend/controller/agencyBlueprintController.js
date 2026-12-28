@@ -103,12 +103,17 @@ const pushBlueprintUpdate = async (req, res) => {
 
 const provisionClientWorkspace = async (req, res) => {
   try {
+    const roleUpper = String(req.user?.role || '').toUpperCase();
+    const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+    const askingUserId = roleUpper === 'AI_SERVICE' ? headerAsker : (req.user?.id || null);
     const result = await agencyBlueprintService.provisionClientWorkspace({
       agencyCompanyId: req.user.companyId,
       clientId: req.params.clientId,
       userId: req.user.id,
       userRole: req.user.role,
+      askingUserId,
       linkExistingCompanyId: req.body?.linkExistingCompanyId || null,
+      linkExistingCompanyName: req.body?.linkExistingCompanyName || null,
       currency: req.body?.currency,
     });
     res.json({ success: true, message: 'تم تجهيز مساحة عمل العميل وربطها بنجاح', data: result });

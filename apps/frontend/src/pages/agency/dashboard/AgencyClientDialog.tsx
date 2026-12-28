@@ -52,6 +52,7 @@ interface AgencyClientDialogProps {
     ownerName: string;
     targetRoas: number;
     targetCpa: number;
+    acquisitionSource?: string;
     notes: string;
     blueprintId?: string;
     autoRunAudit?: boolean;
@@ -527,6 +528,19 @@ export const AgencyClientDialog: React.FC<AgencyClientDialogProps> = ({
                     onChange={(e) => onFormChange({ ...clientForm, targetCpa: Number(e.target.value) || 0 })}
                   />
                 </div>
+              </div>
+
+              <div>
+                <Label htmlFor="client-acquisition-source" className="text-[12px] font-bold">
+                  مصدر العميل
+                </Label>
+                <Input
+                  id="client-acquisition-source"
+                  className="mt-1 h-10 rounded-lg text-base sm:h-9 sm:text-[13px]"
+                  placeholder="مثال: إحالة، فيسبوك، واتساب، موقع، إعلانات..."
+                  value={clientForm.acquisitionSource || ""}
+                  onChange={(e) => onFormChange({ ...clientForm, acquisitionSource: e.target.value })}
+                />
               </div>
 
               <div>

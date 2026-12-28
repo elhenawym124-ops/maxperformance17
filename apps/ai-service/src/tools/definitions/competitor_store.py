@@ -755,6 +755,14 @@ def _normalize_competitor_url(raw_url: str | None) -> str | None:
     return cleaned
 
 
+_PROTECTED_MARKETPLACE_RE = re.compile(r"(?:^|\.)(?:amazon\.(?:eg|sa|ae|com)|noon\.com)$", re.IGNORECASE)
+
+
+def _is_protected_marketplace(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return bool(host and _PROTECTED_MARKETPLACE_RE.search(host))
+
+
 async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
     if not company_id:
@@ -773,6 +781,77 @@ async def competitor_read_store(input_data: CompetitorReadStoreInput) -> dict[st
     url = _normalize_competitor_url(url)
     if not url:
         return {"success": False, "error": "url is required: this competitor has no valid saved website URL"}
+
+    # Protected major marketplaces (Amazon.eg / Noon): never attempt anti-bot bypass.
+    # Route Amazon.eg to configured SearchApi (BYOK/Platform) or return explicit MARKETPLACE_ANTI_BOT_BLOCKED + Clipper guidance.
+    if _is_protected_marketplace(url):
+        from src.tools.backend_client import get_backend_client
+
+        try:
+            mkt = await get_backend_client().request_capability(
+                "POST",
+                "/api/v1/competitors/marketplace/price",
+                json_body={
+                    "companyId": company_id,
+                    "url": url,
+                    "query": input_data.query or "",
+                    "limit": input_data.limit,
+                },
+            )
+        except Exception as exc:
+            return {
+                "success": False,
+                "error": "MARKETPLACE_ANTI_BOT_BLOCKED",
+                "message": (
+                    "هذا السوق الإلكتروني (Amazon.eg / Noon) يفرض حماية anti-bot/CAPTCHA تمنع القراءة الآلية المباشرة. "
+                    "أضف مفتاح SearchApi (لـ Amazon.eg) في /competitors/settings أو استخدم إضافة MaxP Competitor Clipper."
+                ),
+                "detail": str(exc)[:160],
+                "url": url,
+                "clipperDownloadUrl": "https://maxp.online/downloads/maxp-competitor-clipper.zip",
+                "settingsUrl": "/competitors/settings",
+            }
+        if not mkt.get("success") or not mkt.get("products"):
+            return {
+                "success": False,
+                "error": mkt.get("status") or "MARKETPLACE_ANTI_BOT_BLOCKED",
+                "marketplace": mkt.get("marketplace"),
+                "message": mkt.get("message") or mkt.get("error") or "تعذر قراءة هذا السوق آلياً بسبب حماية anti-bot.",
+                "url": mkt.get("url") or url,
+                "clipperDownloadUrl": mkt.get("clipperDownloadUrl") or "https://maxp.online/downloads/maxp-competitor-clipper.zip",
+                "settingsUrl": mkt.get("settingsUrl") or "/competitors/settings",
+            }
+        mkt_products = list(mkt["products"])
+        mkt_result: dict[str, Any] = {
+            "success": True,
+            "url": url,
+            "source": mkt.get("source") or "marketplace_api",
+            "marketplace": mkt.get("marketplace"),
+            "structuredCatalog": True,
+            "untrusted": True,
+        }
+        if saved:
+            seen: set[str] = set()
+            shared_urls = _shared_urls(saved, mkt_products, home=competitor["url"])
+            for product in mkt_products:
+                match = next((s for s in saved if _same_product(s, product, shared_urls)), None)
+                if match is None:
+                    product["status"] = "new"
+                    continue
+                seen.add(match["id"])
+                product["savedPrice"] = float(match["price"]) if match["price"] is not None else None
+                same = product["savedPrice"] == product["price"] and product["currency"] in (None, match["currency"])
+                product["status"] = "same" if same else "changed"
+            order = ["changed", "same", "new"]
+            mkt_products.sort(key=lambda p: order.index(p["status"]))
+            mkt_result["statusCounts"] = {s: sum(p["status"] == s for p in mkt_products) for s in order}
+        shown_mkt = fit_rows(mkt_products[: input_data.limit])
+        return {
+            **mkt_result,
+            "found": len(mkt_products),
+            "hasMore": len(mkt_products) > len(shown_mkt),
+            "products": shown_mkt,
+        }
 
     # Finding every saved product needs the whole catalog, not just its first page.
     store = _Store(url, company_id, input_data.query, enough=10_000 if saved else input_data.limit)

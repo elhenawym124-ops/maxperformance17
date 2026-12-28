@@ -1228,6 +1228,26 @@ class BackendClient:
         )
         return result.get("data", [])
 
+    async def get_education_demo_lead_workload(
+        self, company_id: str, user_id: str
+    ) -> dict[str, Any]:
+        """Demo Day lead workload for a signed-in supervisor."""
+        return await self._request(
+            "GET",
+            "/api/v1/internal/education/demo-day/lead-workload",
+            params={"companyId": company_id, "actingUserId": user_id},
+        )
+
+    async def assign_education_demo_leads(
+        self, company_id: str, user_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Distribute, assign or move Demo Day leads on behalf of a supervisor."""
+        return await self._request(
+            "POST",
+            "/api/v1/internal/education/demo-day/lead-assign",
+            json_body={**data, "companyId": company_id, "actingUserId": user_id},
+        )
+
     async def get_education_students(self, company_id: str, customer_id: str | None = None) -> list[dict[str, Any]]:
         params: dict[str, Any] = {"companyId": company_id}
         if customer_id:

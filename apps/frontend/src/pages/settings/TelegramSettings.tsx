@@ -1,4 +1,6 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { Send } from "lucide-react";
 import {
   useTelegramSettingsController,
   TelegramSettingsHeader,
@@ -67,6 +69,27 @@ const TelegramSettings: React.FC = () => {
         userbotsCount={userbots.length}
         derivedTheme={derivedTheme}
       />
+
+      <div
+        dir="rtl"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
+      >
+        <div className="flex items-center gap-2.5">
+          <Send className="size-4 shrink-0 text-primary" />
+          <div>
+            <p className="font-bold text-foreground">ربط تليجرام المالك بالمساعد الذكي ومدير الوكالة</p>
+            <p className="text-xs text-muted-foreground">
+              بعد إضافة بوت الشركة أدناه، اربط حسابك الشخصي لتتحدث مباشرة مع مدير الوكالة على تليجرام بخصوصية كاملة.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/connect/telegram"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground hover:opacity-95"
+        >
+          ربط حساب المالك
+        </Link>
+      </div>
 
       <div className="mt-6">
         {activeTab === "bots" && (

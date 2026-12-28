@@ -115,6 +115,7 @@ async def _run_post_approval_continuation(
                 "agent_studio",
                 "agent-studio",
                 "whatsapp_admin",
+                "telegram_admin",
             ),
             channel=channel,
             agent_id=agent_id,

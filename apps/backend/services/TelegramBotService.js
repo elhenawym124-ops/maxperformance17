@@ -4,6 +4,7 @@ const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
 const socketService = require('./socketService');
 const aiSdkClient = require('./aiSdkClient');
 const { getEffectiveAiAutoReplySetting } = require('./aiSettingsResolver');
+const assistantTelegramLink = require('./assistantTelegramLinkService');
 
 function buildWebhookSecret(configId, token) {
     return crypto
@@ -165,6 +166,32 @@ class TelegramBotService {
     }
 
     async handleStart(ctx, companyId) {
+        try {
+            const payloadText = ctx.startPayload
+                ? `/start ${ctx.startPayload}`
+                : (ctx.message?.text || '');
+            if (assistantTelegramLink.isLinkPayload(payloadText)) {
+                const linked = await assistantTelegramLink.confirm({
+                    companyId,
+                    configId: ctx.telegramConfigId,
+                    telegramId: ctx.from?.id ? String(ctx.from.id) : '',
+                    username: ctx.from?.username || null,
+                    text: payloadText,
+                });
+                if (linked) {
+                    await ctx.reply(
+                        '✅ تم ربط حساب تليجرام الخاص بك بمساعد الشركة بنجاح!\nيمكنك الآن التحدث مباشرة مع مدير الوكالة / المساعد الذكي هنا، وكل الردود خاصة بك وحدك.'
+                    );
+                } else {
+                    await ctx.reply(
+                        '⚠️ رابط الربط غير صالح أو انتهت صلاحيته (15 دقيقة). افتح صفحة ربط تليجرام في لوحة MaxP واضغط «ربط تليجرام» من جديد.'
+                    );
+                }
+                return;
+            }
+        } catch (err) {
+            console.error('❌ [Telegram] Error handling /start link payload:', err.message);
+        }
         await ctx.reply('مرحباً بك! 👋\nنحن هنا لمساعدتك.');
     }
 
@@ -172,6 +199,23 @@ class TelegramBotService {
         try {
             const { id, first_name, last_name, username } = ctx.from;
             const text = ctx.message.text;
+
+            // Owner assistant link command (manual paste fallback for `/connect/telegram`)
+            if (assistantTelegramLink.isLinkPayload(text)) {
+                const linked = await assistantTelegramLink.confirm({
+                    companyId,
+                    configId: ctx.telegramConfigId,
+                    telegramId: id ? String(id) : '',
+                    username: username || null,
+                    text,
+                });
+                await ctx.reply(
+                    linked
+                        ? '✅ تم ربط حساب تليجرام الخاص بك بمساعد الشركة بنجاح! يمكنك التحدث معي مباشرة الآن.'
+                        : '⚠️ كود الربط غير صحيح أو منتهي الصلاحية. ولّد كوداً جديداً من صفحة /connect/telegram في MaxP.'
+                );
+                return;
+            }
 
             // AI handover: a team member answering a pending knowledge question.
             try {
@@ -439,9 +483,21 @@ class TelegramBotService {
                 companyId: companyId
             });
 
-            // ── Bot / Smart Replies for Telegram Bot ──────────────
+            const askingUserId = await assistantTelegramLink
+                .linkedOwner({
+                    companyId,
+                    configId: metadata.telegramConfigId || null,
+                    telegramId,
+                    prisma,
+                })
+                .catch((err) => {
+                    console.warn('⚠️ [TG-OWNER-LINK] lookup failed:', err.message);
+                    return null;
+                });
+
+            // ── Bot / Smart Replies for Telegram Bot (customers only — skip for linked owner) ──
             let botHandledTg = false;
-            if (content && type === 'TEXT') {
+            if (!askingUserId && content && type === 'TEXT') {
                 const configId = metadata.telegramConfigId;
                 try {
                     const { evaluateInboundBotReply } = require('./botRuleEngine');
@@ -536,13 +592,16 @@ class TelegramBotService {
                 const configId = metadata.telegramConfigId;
                 setImmediate(async () => {
                     try {
-                        const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
-                        if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
                         const { isWithinWorkingHours, resolveChannelPolicy, evaluateHumanPause } = require('./aiReplyPolicy');
-                        const channelPolicy = resolveChannelPolicy(aiSetting, 'TELEGRAM');
-                        try {
-                            if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
-                        } catch(e) { /* continue if parsing fails */ }
+                        let channelPolicy = { replyDelaySeconds: 0 };
+                        if (!askingUserId) {
+                            const aiSetting = await getEffectiveAiAutoReplySetting(companyId, prisma);
+                            if (!aiSetting?.autoReplyEnabled) { console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for company'); return; }
+                            channelPolicy = resolveChannelPolicy(aiSetting, 'TELEGRAM');
+                            try {
+                                if (!isWithinWorkingHours(channelPolicy)) { console.log('🤖 [TG-AI-AUTOREPLY] Outside working hours'); return; }
+                            } catch(e) { /* continue if parsing fails */ }
+                        }
 
                         const { accumulateChannel } = require('./facebookDebounceService');
                         const scopedTelegramMessageId = metadata?.telegramMessageId != null
@@ -556,40 +615,44 @@ class TelegramBotService {
                             companyId,
                             configId: configId || null,
                             telegramId,
+                            askingUserId: askingUserId || null,
                         }, async (entries) => {
                             if (entries.length === 0) return;
                             const first = entries[0];
+                            const isOwnerDirect = Boolean(first.askingUserId);
 
-                            const latestConv = await prisma.conversation.findUnique({
-                                where: { id: first.conversationId },
-                                select: { aiEnabled: true, metadata: true },
-                            });
-                            if (latestConv?.metadata) {
-                                try {
-                                    const convMeta = typeof latestConv.metadata === 'string'
-                                        ? JSON.parse(latestConv.metadata)
-                                        : latestConv.metadata;
-                                    if (convMeta?.aiPausedUntil) {
-                                        const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
-                                        if (pause.blocked) {
-                                            console.log(`🤖 [TG-AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
-                                            return;
+                            if (!isOwnerDirect) {
+                                const latestConv = await prisma.conversation.findUnique({
+                                    where: { id: first.conversationId },
+                                    select: { aiEnabled: true, metadata: true },
+                                });
+                                if (latestConv?.metadata) {
+                                    try {
+                                        const convMeta = typeof latestConv.metadata === 'string'
+                                            ? JSON.parse(latestConv.metadata)
+                                            : latestConv.metadata;
+                                        if (convMeta?.aiPausedUntil) {
+                                            const pause = evaluateHumanPause({ meta: convMeta, policy: channelPolicy });
+                                            if (pause.blocked) {
+                                                console.log(`🤖 [TG-AI-AUTOREPLY] AI agent is paused until ${pause.pausedUntil} due to human handover on conversation ${first.conversationId}`);
+                                                return;
+                                            }
+                                            if (pause.clearPause) {
+                                                delete convMeta.aiPausedUntil;
+                                                delete convMeta.aiPauseSource;
+                                                await prisma.conversation.update({
+                                                    where: { id: first.conversationId },
+                                                    data: { aiEnabled: true, metadata: JSON.stringify(convMeta) },
+                                                });
+                                                latestConv.aiEnabled = true;
+                                            }
                                         }
-                                        if (pause.clearPause) {
-                                            delete convMeta.aiPausedUntil;
-                                            delete convMeta.aiPauseSource;
-                                            await prisma.conversation.update({
-                                                where: { id: first.conversationId },
-                                                data: { aiEnabled: true, metadata: JSON.stringify(convMeta) },
-                                            });
-                                            latestConv.aiEnabled = true;
-                                        }
-                                    }
-                                } catch (e) {}
-                            }
-                            if (latestConv && latestConv.aiEnabled === false) {
-                                console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
-                                return;
+                                    } catch (e) {}
+                                }
+                                if (latestConv && latestConv.aiEnabled === false) {
+                                    console.log('🤖 [TG-AI-AUTOREPLY] AI auto-reply disabled for conversation');
+                                    return;
+                                }
                             }
 
                             const { filterUnclaimedAutoReplyEntries } = require('./inboundDeduplicationGuard');
@@ -603,19 +666,25 @@ class TelegramBotService {
                             if (entriesToProcess.length === 0) return;
 
                             const combinedMessage = entriesToProcess.map(e => e.message).join('\n---\n');
-                            console.log(`🤖 [TG-AI-AUTOREPLY] Processing ${entriesToProcess.length} debounced message(s) as one request`);
+                            console.log(`🤖 [TG-AI-AUTOREPLY] Processing ${entriesToProcess.length} debounced message(s) as one request${isOwnerDirect ? ' (TELEGRAM_ADMIN owner)' : ''}`);
+
+                            const ownerAgentId = isOwnerDirect
+                                ? await assistantTelegramLink.resolveOwnerAgentId(first.companyId, prisma)
+                                : null;
 
                             const result = await aiSdkClient.sendChatMessage({
                                 companyId: first.companyId,
                                 customerId: first.customerId,
                                 message: combinedMessage,
-                                threadId: first.conversationId,
-                                channel: 'TELEGRAM',
+                                threadId: isOwnerDirect ? `private_${first.conversationId}` : first.conversationId,
+                                channel: isOwnerDirect ? 'TELEGRAM_ADMIN' : 'TELEGRAM',
                                 channelAccountId: first.configId || null,
+                                agentId: ownerAgentId,
+                                askingUserId: first.askingUserId || null,
                             });
 
                             // Silent Escalation: AI failed → flag for human takeover, send nothing to customer
-                            if (result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
+                            if (!isOwnerDirect && result && (result.status === 'escalated' || (result.escalation && !result.reply))) {
                                 const { flagThreadForHumanTakeover } = require('./silentEscalationService');
                                 await flagThreadForHumanTakeover({
                                     companyId: first.companyId,
@@ -633,18 +702,19 @@ class TelegramBotService {
                                 const bot = this.bots.get(first.configId);
                                 if (bot) {
                                     await bot.telegram.sendMessage(first.telegramId, replyText);
-                                    // Save AI reply to public.messages for conversation continuity
+                                    // Save AI reply to public.messages for conversation continuity (mask private owner replies)
                                     try {
                                         const { getSharedPrismaClient } = require('./sharedDatabase');
                                         await getSharedPrismaClient().message.create({
                                             data: {
                                                 conversationId: first.conversationId,
-                                                content: replyText,
+                                                content: isOwnerDirect ? assistantTelegramLink.PRIVATE_REPLY_TEXT : replyText,
                                                 type: 'TEXT',
                                                 isFromCustomer: false,
                                                 metadata: JSON.stringify({
                                                     platform: 'telegram',
-                                                    source: 'ai_reply',
+                                                    source: isOwnerDirect ? 'ai_owner_reply' : 'ai_reply',
+                                                    privateOwnerReply: isOwnerDirect,
                                                     debouncedBatchCount: entriesToProcess.length,
                                                 }),
                                             },
@@ -655,7 +725,7 @@ class TelegramBotService {
                                     console.log(`✅ [TG-AI-AUTOREPLY] AI reply sent to Telegram user ${first.telegramId}`);
                                 }
                             }
-                        }, channelPolicy.replyDelaySeconds);
+                        }, askingUserId ? 0 : channelPolicy.replyDelaySeconds);
                     } catch (e) {
                         console.error('❌ [TG-AI-AUTOREPLY] Error generating or sending AI reply:', e.message);
                     }

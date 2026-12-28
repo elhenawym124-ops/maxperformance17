@@ -53,6 +53,10 @@ export function describeApproval(tool: string, args: Record<string, unknown>): s
     }
     return `${mode === "replace" ? "استبدال" : "إضافة إلى"} ${file}`;
   }
+  if (tool === "education_demo_lead_assign") {
+    // Written by the server with the employees' names; the arguments hold only their ids.
+    return String(args["plan_summary"] || "").trim() || getAgentToolLabel(tool);
+  }
   if (tool === "record_learned_rule") {
     return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;
   }

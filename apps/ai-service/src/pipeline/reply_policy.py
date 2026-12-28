@@ -59,6 +59,8 @@ MERCHANT_CHANNELS = frozenset(
         "inventory_studio",
         "sandbox",
         "agent_chat",
+        "whatsapp_admin",
+        "telegram_admin",
     }
 )
 

@@ -738,6 +738,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "education_subject_create",
             "education_package_create",
             "education_package_update",
+            "education_demo_lead_assign",
         ):
             try:
                 tool.input_model(**arguments)
@@ -748,6 +749,36 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     "error": str(invalid)[:500],
                     "result": {"success": False, "error": str(invalid)[:500]},
                 }
+
+        lead_plan_summary = None
+        if canonical_tool_name(func_name) == "education_demo_lead_assign":
+            from src.tools.education_tools import apply_demo_lead_plan, plan_demo_lead_assign
+
+            if not _asker:
+                refusal = {
+                    "success": False,
+                    "error": "SIGN_IN_REQUIRED",
+                    "message": "توزيع الليدز متاح للمشرف من حسابه بس.",
+                }
+                return {"tool": func_name, "status": "failed", "error": refusal["error"], "result": refusal}
+            plan = await plan_demo_lead_assign(
+                ctx.company_id,
+                _asker,
+                from_employee=arguments.get("from_employee") or "",
+                to_employees=arguments.get("to_employees") or [],
+                lead_ids=arguments.get("lead_ids") or [],
+                count=arguments.get("count"),
+            )
+            if not plan.get("success"):
+                return {
+                    "tool": func_name,
+                    "status": "failed",
+                    "error": str(plan.get("error") or "تعذر تجهيز توزيع الليدز"),
+                    "result": plan,
+                }
+            # On WhatsApp the injected user_id is a customer row; the approved run needs the person.
+            arguments = {**apply_demo_lead_plan(arguments, plan), "user_id": _asker}
+            lead_plan_summary = plan.get("summary")
 
         # Log pending approval in audit trail
         if ctx.company_id:
@@ -769,6 +800,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "action_type": func_name,
             "action_args": arguments,
             "company_id": ctx.company_id,
+            **({"summary": lead_plan_summary} if lead_plan_summary else {}),
             "message": (
                 "ACTION_PENDING_APPROVAL: No error occurred. Inform the user in their language/dialect "
                 "that the action is prepared and awaiting their approval, with a concise summary of what "
@@ -1304,14 +1336,21 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
 
     # Every agent the owner writes to on WhatsApp can store what they say,
     # whatever its role; no other conversation is even offered the tool.
-    from src.tools.runtime_inventory import OWNER_WHATSAPP_TOOLS, SIGNED_IN_USER_TOOLS, is_owner_whatsapp, signed_in_user
+    from src.tools.runtime_inventory import (
+        ASKER_ONLY_TOOLS,
+        OWNER_WHATSAPP_TOOLS,
+        SIGNED_IN_USER_TOOLS,
+        is_owner_whatsapp,
+        signed_in_user,
+    )
 
     if not _is_customer_or_preview(ctx) and signed_in_user(ctx):
         if allowed_names and is_owner_whatsapp(ctx.channel):
             allowed_names |= SIGNED_IN_USER_TOOLS
     else:
-        allowed_names -= SIGNED_IN_USER_TOOLS
-        all_available = [s for s in all_available if s.name.lower() not in SIGNED_IN_USER_TOOLS]
+        _needs_asker = SIGNED_IN_USER_TOOLS | ASKER_ONLY_TOOLS
+        allowed_names -= _needs_asker
+        all_available = [s for s in all_available if s.name.lower() not in _needs_asker]
 
     if is_owner_whatsapp(getattr(ctx, "channel", None)) and not _is_customer_or_preview(ctx):
         if allowed_names:
