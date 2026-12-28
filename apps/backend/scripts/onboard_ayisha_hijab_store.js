@@ -9,6 +9,7 @@
  *   node scripts/onboard_ayisha_hijab_store.js --email=<owner email>    create / resume
  *   node scripts/onboard_ayisha_hijab_store.js --company-id=<id>        fill a tenant that already signed up
  *   ... --refresh-storefront                                           rewrite theme + branding on a re-run
+ *   node scripts/onboard_ayisha_hijab_store.js --remove-shop-filters    only drop the filters block from her shop page
  *
  * Re-running only adds what is missing. The owner gets a random password nobody
  * knows; they set their own through /auth/forgot-password.
@@ -25,6 +26,7 @@ const billingService = require('../services/billingService');
 const { initializeDefaultApps } = require('../utils/initializeCompanyDefaults');
 const { generateUniqueCompanyPublicCode } = require('../utils/companyPublicCode');
 const { storefrontThemeCatalogService } = require('../services/storefrontThemeCatalogService');
+const { recordRevision } = require('../services/storefrontSettingsRevisionService');
 const DATA = require('./data/ayisha_hijab_store.json');
 
 const prisma = new PrismaClient({
@@ -38,6 +40,7 @@ const arg = (name) => {
 };
 const CHECK = process.argv.includes('--check');
 const REFRESH = process.argv.includes('--refresh-storefront');
+const REMOVE_SHOP_FILTERS = process.argv.includes('--remove-shop-filters');
 const EMAIL = arg('email').toLowerCase();
 const COMPANY_ID = arg('company-id');
 
@@ -418,7 +421,6 @@ function buildDesignTokens(categoryIds) {
         compositionPolicy: { pageGoal: 'discovery', preserveManualOrder: true },
         sections: [
           { type: 'shop-command-bar', variant: 'minimal-toolbar', settings: { title: 'كل المنتجات', subtitle: '', searchPlaceholder: 'ابحثي عن عباية أو إدناء أو إسدال', allCategoriesLabel: 'الكل', resultsLabel: 'منتج', clearButtonText: 'مسح الفلاتر', stickyLabel: C.name, chipLimit: 6 } },
-          { type: 'filters-sidebar', settings: { title: 'فلترة' } },
           { type: 'product-grid', variant: 'minimal-card', settings: { title: 'كل المنتجات', limit: 24, clearButtonText: 'عرض الكل' } },
         ],
       },
@@ -523,7 +525,33 @@ async function ensureStorefront(company, categoryIds) {
   count('storefront');
 }
 
+// The command bar on the same page already has search, sort and categories, and the
+// block's price ranges stop at 100 EGP while her cheapest product is 500.
+async function removeShopFilters() {
+  const { id: companyId } = await prisma.company.findUniqueOrThrow({ where: { slug: C.slug }, select: { id: true } });
+  await tenantContext.run(companyId, async () => {
+    const { designTokens, updatedAt } = await prisma.storefrontSettings.findUniqueOrThrow({
+      where: { companyId }, select: { designTokens: true, updatedAt: true },
+    });
+    const { shop } = designTokens.pages;
+    const sections = shop.sections.filter((s) => (s.type || s) !== 'filters-sidebar');
+    if (sections.length === shop.sections.length) return console.log('No filters block on the shop page.');
+
+    const next = { ...designTokens, pages: { ...designTokens.pages, shop: { ...shop, sections } } };
+    const revision = (tokens, note) => recordRevision({
+      companyId, client: prisma, note, snapshot: { themeId: tokens.themeId, designTokens: tokens },
+    });
+    await revision(designTokens, 'قبل إزالة فلاتر صفحة المتجر');
+    // updatedAt: never overwrite an edit saved from the dashboard in between.
+    const { count: saved } = await prisma.storefrontSettings.updateMany({ where: { companyId, updatedAt }, data: { designTokens: next } });
+    if (saved !== 1) throw new Error('The storefront settings changed meanwhile, run again');
+    await revision(next, 'إزالة فلاتر صفحة المتجر');
+    console.log('Shop page sections now:', sections.map((s) => s.type || s));
+  });
+}
+
 async function main() {
+  if (REMOVE_SHOP_FILTERS) return removeShopFilters();
   const company = await tenantContext.run(null, ensureCompany);
   if (!company) return;
   await tenantContext.run(company.id, async () => {

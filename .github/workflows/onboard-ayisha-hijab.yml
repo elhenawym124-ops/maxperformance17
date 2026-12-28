@@ -11,13 +11,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'check (read-only) | apply'
+        description: 'check (read-only) | apply | remove-shop-filters'
         required: true
         default: 'check'
         type: choice
         options:
           - check
           - apply
+          - remove-shop-filters
       company_id:
         description: 'Fill this existing company instead of creating one'
         required: false
@@ -67,6 +68,8 @@ jobs:
             cd /var/www/backend2
             if [ "$MODE" = "apply" ]; then
               node scripts/onboard_ayisha_hijab_store.js --email="$OWNER_EMAIL" --company-id="$TARGET_COMPANY"
+            elif [ "$MODE" = "remove-shop-filters" ]; then
+              node scripts/onboard_ayisha_hijab_store.js --remove-shop-filters
             else
               node scripts/onboard_ayisha_hijab_store.js --check
             fi
