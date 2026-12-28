@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { AuthSurface, AuthNotice } from "../../components/auth/AuthSurface";
 import PortalCompanyPicker from "../../components/auth/PortalCompanyPicker";
@@ -6,6 +6,7 @@ import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import { Lock, Phone, Eye, EyeOff } from "lucide-react";
 import { getApiUrl } from "../../config/environment";
 import { useCompanyBranding } from "../../hooks/useCompanyBranding";
+import { portalLoginError, useExistingPortalSession } from "../../hooks/useExistingPortalSession";
 import {
   portalSessionManager,
   type PortalCompanyOption,
@@ -21,9 +22,7 @@ const PatientLoginPage: React.FC = () => {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    void portalSessionManager.syncPortalSessionWithHost("patient", getApiUrl());
-  }, []);
+  useExistingPortalSession("patient", "/patient/dashboard");
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -88,11 +87,7 @@ const PatientLoginPage: React.FC = () => {
 
       navigate("/patient/dashboard", { replace: true });
     } catch (err: unknown) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "فشل في تسجيل الدخول",
-      );
+      setError(portalLoginError(err));
     } finally {
       setIsLoading(false);
     }

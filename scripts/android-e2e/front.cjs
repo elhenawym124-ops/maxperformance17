@@ -27,19 +27,21 @@ const download = (url) => {
   return pending.get(url);
 };
 
-// The start page of the portal apps is https://localhost in the real apps and https://shell.localhost in the test builds.
-const SHELL = 'https://shell.localhost';
+// The server only answers pages it knows. The start page of the real portal apps is https://localhost (shell.localhost in the
+// test builds), and a company's own address is https://<company>.maxp.online.
+const realOrigin = (origin = '') =>
+  origin === 'https://shell.localhost' ? 'https://localhost' : origin.replace(/^http:\/\/([\w-]+)\.localhost:4793$/, 'https://$1.maxp.online');
 
 const upstream = (req) => http.request({ host: '127.0.0.1', port: 4794, path: req.url, method: req.method, headers: req.headers });
 
 const server = http.createServer(async (req, res) => {
   if (/^\/(api|socket\.io|uploads)(\/|\?|$)/.test(req.url)) {
-    const fromShell = req.headers.origin === SHELL;
-    if (fromShell) req.headers.origin = 'https://localhost';
+    const { origin } = req.headers;
+    if (origin) req.headers.origin = realOrigin(origin);
     const forward = upstream(req);
     forward.on('response', (answer) => {
       if (!/socket\.io|heartbeat|active-call|diagnostic/.test(req.url)) console.log(answer.statusCode, req.method, req.url.slice(0, 120));
-      if (fromShell && answer.headers['access-control-allow-origin'] === 'https://localhost') answer.headers['access-control-allow-origin'] = SHELL;
+      if (origin && answer.headers['access-control-allow-origin'] === realOrigin(origin)) answer.headers['access-control-allow-origin'] = origin;
       res.writeHead(answer.statusCode, answer.headers);
       answer.pipe(res);
     });

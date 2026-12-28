@@ -123,7 +123,7 @@ const ParentWalletPage: React.FC = () => {
         if (json.success && json.data?.paid) {
           setMessage({
             type: "success",
-            text: `تم شحن ${Number(json.data.amount || 0).toLocaleString("ar-EG")} ج.م في محفظتك بنجاح`,
+            text: `تم شحن ${Number(json.data.amount || 0).toLocaleString("ar-EG-u-nu-latn")} ج.م في محفظتك بنجاح`,
           });
         } else if (json.success) {
           setMessage({ type: "error", text: "لم يتم تأكيد الدفع بعد. لو تم الخصم، حدّث الصفحة بعد دقيقة." });
@@ -232,9 +232,6 @@ const ParentWalletPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              PARENT WALLET
-            </span>
             <span className="text-xs text-muted-foreground font-mono">
               رصيد متاح لشراء الباقات
             </span>
@@ -359,7 +356,7 @@ const ParentWalletPage: React.FC = () => {
             <Wallet className="w-4 h-4 text-primary" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
-            {currentBalance.toLocaleString("ar-EG")} ج.م
+            {currentBalance.toLocaleString("ar-EG-u-nu-latn")} ج.م
           </div>
           <div className="text-[11px] text-muted-foreground mt-1">متاح فوري للاشتراك بالباقات</div>
         </div>
@@ -370,7 +367,7 @@ const ParentWalletPage: React.FC = () => {
             <ArrowDownLeft className="w-4 h-4 text-success" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-success mt-2">
-            {totalEarned.toLocaleString("ar-EG")} ج.م
+            {totalEarned.toLocaleString("ar-EG-u-nu-latn")} ج.م
           </div>
           <div className="text-[11px] text-muted-foreground mt-1">عمليات الإيداع التراكمية</div>
         </div>
@@ -381,7 +378,7 @@ const ParentWalletPage: React.FC = () => {
             <ArrowUpRight className="w-4 h-4 text-warning" />
           </div>
           <div className="text-2xl font-bold font-mono tabular-nums text-foreground mt-2">
-            {totalSpent.toLocaleString("ar-EG")} ج.م
+            {totalSpent.toLocaleString("ar-EG-u-nu-latn")} ج.م
           </div>
           <div className="text-[11px] text-muted-foreground mt-1">قيمة الحصص والاشتراكات</div>
         </div>
@@ -460,7 +457,7 @@ const ParentWalletPage: React.FC = () => {
                       }`}
                     >
                       {cfg.isPositive ? "+" : "-"}
-                      {t.amount.toLocaleString("ar-EG")} ج.م
+                      {t.amount.toLocaleString("ar-EG-u-nu-latn")} ج.م
                     </div>
                     <div className="text-[10px] text-muted-foreground">{dateStr}</div>
                   </div>
@@ -505,7 +502,7 @@ const ParentWalletPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm font-bold font-mono tabular-nums">
-                    {payment.amount.toLocaleString("ar-EG")} ج.م
+                    {payment.amount.toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>
                   <button
                     type="button"

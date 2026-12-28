@@ -31,7 +31,17 @@ const lastCall = () => db.callAttemptLog.findFirst({ where: { userId: 't-employe
   await place(31.25, 30.06);
   const problems = new Set();
   let page;
-  const connect = async (label) => {
+  // A page that has just opened may be replaced while it is being taken over.
+  const connect = async (label, tries = 3) => {
+    try {
+      await attach(label);
+    } catch (error) {
+      if (tries === 1) throw error;
+      await sleep(5000);
+      await connect(label, tries - 1);
+    }
+  };
+  const attach = async (label) => {
     shell(`am start -n ${APP}/.MainActivity`);
     await sleep(8000);
     await answerSystem(30, label);

@@ -29,7 +29,7 @@ const METHOD_LABELS: Record<string, string> = {
   OTHER: "أخرى",
 };
 
-const money = (value: number) => (Number(value) || 0).toLocaleString("ar-EG");
+const money = (value: number) => (Number(value) || 0).toLocaleString("ar-EG-u-nu-latn");
 
 const ParentReceiptModal: React.FC<{ paymentId: string; onClose: () => void }> = ({ paymentId, onClose }) => {
   const [data, setData] = useState<ReceiptPayload | null>(null);
@@ -152,7 +152,7 @@ const ParentReceiptModal: React.FC<{ paymentId: string; onClose: () => void }> =
               <div>
                 <span className="block text-black/60">التاريخ</span>
                 <span className="font-mono">
-                  <span dir="ltr">{new Date(data.payment.paidAt).toLocaleString("ar-EG")}</span>
+                  <span dir="ltr">{new Date(data.payment.paidAt).toLocaleString("ar-EG-u-nu-latn")}</span>
                 </span>
               </div>
               <div>

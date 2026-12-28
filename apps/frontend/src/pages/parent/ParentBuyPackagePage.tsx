@@ -202,11 +202,8 @@ const ParentBuyPackagePage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              PACKAGE CHECKOUT
-            </span>
             <span className="text-xs text-muted-foreground font-mono">
-              رصيد المحفظة: {userBalance.toLocaleString("ar-EG")} ج.م
+              رصيد المحفظة: {userBalance.toLocaleString("ar-EG-u-nu-latn")} ج.م
             </span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">شراء باقة تعليمية</h1>
@@ -375,10 +372,10 @@ const ParentBuyPackagePage: React.FC = () => {
 
                     <div className="pt-2 border-t border-border/40 space-y-1">
                       <div className="text-base font-bold font-mono tabular-nums text-foreground">
-                        {priceAfterDiscount(pkg.price).toLocaleString("ar-EG")} ج.م
+                        {priceAfterDiscount(pkg.price).toLocaleString("ar-EG-u-nu-latn")} ج.م
                         {siblingDiscountRate > 0 && (
                           <span className="mr-1.5 text-[11px] font-normal text-muted-foreground line-through">
-                            {pkg.price.toLocaleString("ar-EG")}
+                            {pkg.price.toLocaleString("ar-EG-u-nu-latn")}
                           </span>
                         )}
                       </div>
@@ -431,14 +428,14 @@ const ParentBuyPackagePage: React.FC = () => {
                 <div className="flex justify-between py-1.5 border-b border-border/40 text-success">
                   <span>خصم الأخوات 10%:</span>
                   <span className="font-mono tabular-nums font-semibold">
-                    − {(selectedPkg.price - payable).toLocaleString("ar-EG")} ج.م
+                    − {(selectedPkg.price - payable).toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>
                 </div>
               )}
               <div className="flex justify-between py-2 text-sm font-bold">
                 <span className="text-foreground">المبلغ الإجمالي:</span>
                 <span className="font-mono tabular-nums text-primary">
-                  {selectedPkg ? `${totalPayable.toLocaleString("ar-EG")} ج.م` : "…"}
+                  {selectedPkg ? `${totalPayable.toLocaleString("ar-EG-u-nu-latn")} ج.م` : "…"}
                 </span>
               </div>
             </div>
@@ -470,7 +467,7 @@ const ParentBuyPackagePage: React.FC = () => {
               {coupon && (
                 <div className="flex items-center justify-between text-[11px] text-success">
                   <span>تم تطبيق {coupon.code}</span>
-                  <span className="font-mono tabular-nums">− {coupon.discountAmount.toLocaleString("ar-EG")} ج.م</span>
+                  <span className="font-mono tabular-nums">− {coupon.discountAmount.toLocaleString("ar-EG-u-nu-latn")} ج.م</span>
                 </div>
               )}
               {couponError && <p className="text-[11px] text-destructive">{couponError}</p>}

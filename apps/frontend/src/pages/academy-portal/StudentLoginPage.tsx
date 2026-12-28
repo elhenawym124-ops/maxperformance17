@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { GraduationCap, ArrowLeft, Loader2, KeyRound, RefreshCw, CheckCircle2 } from "lucide-react";
 import { getApiUrl } from "../../config/environment";
+import { useExistingPortalSession } from "../../hooks/useExistingPortalSession";
 import { resolveBrandingLogoUrl, useCompanyBranding } from "../../hooks/useCompanyBranding";
 import { portalSessionManager, type PortalCompanyOption } from "../../utils/portalSessionManager";
 import PortalCompanyPicker from "../../components/auth/PortalCompanyPicker";
@@ -28,9 +29,7 @@ const StudentLoginPage: React.FC = () => {
     setLogoError(false);
   }, [branding.logo]);
 
-  useEffect(() => {
-    void portalSessionManager.syncPortalSessionWithHost("student", getApiUrl());
-  }, []);
+  useExistingPortalSession("student", "/portal/my-courses");
 
   useEffect(() => {
     const phoneParam = searchParams.get("phone");

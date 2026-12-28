@@ -207,14 +207,20 @@ function removeActiveKeys(role: PortalSessionRole): void {
   }
 }
 
+/** A token past its time counts as signed out: with it, every page of the portal opens and then fails. */
+const usable = (token: string | null): string | null => {
+  const expires = decodeJwtPayload(token)?.["exp"];
+  return typeof expires === "number" && expires * 1000 <= Date.now() ? null : token;
+};
+
 export function getActivePortalToken(role: PortalSessionRole): string | null {
   if (!canUseBrowserStorage()) return null;
   const spec = PORTAL_ROLE_STORAGE_MAP[role];
   try {
     const fromLocal = window.localStorage.getItem(spec.tokenKey);
-    if (fromLocal) return fromLocal;
+    if (fromLocal) return usable(fromLocal);
     if (spec.syncSessionStorage && typeof window.sessionStorage !== "undefined") {
-      return window.sessionStorage.getItem(spec.tokenKey);
+      return usable(window.sessionStorage.getItem(spec.tokenKey));
     }
     return null;
   } catch {

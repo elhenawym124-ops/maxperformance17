@@ -48,6 +48,14 @@ describe("portalSessionManager", () => {
     expect(decodeJwtPayload("invalid-token")).toBeNull();
   });
 
+  test("a token past its time counts as signed out", () => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("parentToken", makeJwt({ companyId: "c", exp: now + 60 }));
+    expect(getActivePortalToken("parent")).not.toBeNull();
+    localStorage.setItem("parentToken", makeJwt({ companyId: "c", exp: now - 1 }));
+    expect(getActivePortalToken("parent")).toBeNull();
+  });
+
   test("saves multi-company sessions to vault while syncing legacy localStorage keys", () => {
     const tokenA = makeJwt({ parentId: "p_1", companyId: "cmp_a" });
     const tokenB = makeJwt({ parentId: "p_1", companyId: "cmp_b" });

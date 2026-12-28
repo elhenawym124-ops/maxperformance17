@@ -354,6 +354,7 @@ async def test_report_gives_exact_totals_days_and_saved_numbers():
     senders = [
         {"conv_id": "c1", "channel": "facebook", "name": "عميل أ", "saved_phone": "+201012345678", "day": today, "phone": "01012345678"},
         {"conv_id": "c2", "channel": "facebook", "name": "عميل ب", "saved_phone": "", "day": today, "phone": "011 4933 6241"},
+        {"conv_id": "c3", "channel": "facebook", "name": "عميل ج", "saved_phone": "", "day": today, "phone": "01055556666", "known_phone": True},
     ]
     session, db_mod = _fake_db(_FakeResult(totals), _FakeResult(senders))
     with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
@@ -365,11 +366,12 @@ async def test_report_gives_exact_totals_days_and_saved_numbers():
     assert res["total_conversations"] == 496
     assert len(res["daily"]) == 14  # days with no conversation at all stay visible
     assert res["daily"][-1] == {
-        "day": today.isoformat(), "conversations": 60, "by_channel": {"facebook": 54, "whatsapp": 6}, "sent_phone": 2,
+        "day": today.isoformat(), "conversations": 60, "by_channel": {"facebook": 54, "whatsapp": 6}, "sent_phone": 3,
     }
     assert res["daily"][0]["conversations"] == 0
-    assert res["phones"]["customers_who_sent_a_number"] == 2
+    assert res["phones"]["customers_who_sent_a_number"] == 3
     assert res["phones"]["saved_on_customer"] == 1
+    assert res["phones"]["saved_on_another_record"] == 1
     assert "01012345678" not in str(res) and "6241" in str(res)
     for call in session.execute.call_args_list:
         sql, params = call.args
@@ -380,6 +382,7 @@ async def test_report_gives_exact_totals_days_and_saved_numbers():
     formatted = _format_inspect_channel_conversations(res)
     assert "إجمالي المحادثات: 496" in formatted
     assert "غير محفوظ" in formatted
+    assert "محفوظ في ملف آخر" in formatted
 
 
 @pytest.mark.asyncio

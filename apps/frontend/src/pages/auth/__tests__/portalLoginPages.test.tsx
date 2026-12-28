@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import ClientLoginPage from "../ClientLoginPage";
+import ParentLoginPage from "../ParentLoginPage";
 import WholesaleLoginPage from "../WholesaleLoginPage";
 
 const login = vi.fn();
@@ -49,6 +50,25 @@ describe("portal sign-in pages", () => {
     fill("password", "secret");
     fireEvent.submit(document.querySelector("form")!);
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/client-portal/shipping"), { timeout: 2500 });
+  });
+
+  // The parent app opens on this page every time
+  it("takes a parent who is still signed in straight to the portal", async () => {
+    const token = (exp: number) => `a.${btoa(JSON.stringify({ companyId: "c1", exp }))}.c`;
+    localStorage.setItem("parentToken", token(Date.now() / 1000 + 600));
+    open(<ParentLoginPage />, "/parent/login");
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/parent/dashboard"));
+
+    cleanup();
+    localStorage.setItem("parentToken", token(Date.now() / 1000 - 600));
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    open(<ParentLoginPage />, "/parent/login");
+    fireEvent.change(document.querySelector("input[name=email]")!, { target: { value: "p@example.test" } });
+    fireEvent.change(document.querySelector("input[name=password]")!, { target: { value: "secret" } });
+    fireEvent.submit(document.querySelector("form")!);
+    expect(await screen.findByText(/تأكد من الإنترنت/)).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toBe("/parent/login");
+    vi.unstubAllGlobals();
   });
 
   it("takes a distributor to the wholesale orders", async () => {

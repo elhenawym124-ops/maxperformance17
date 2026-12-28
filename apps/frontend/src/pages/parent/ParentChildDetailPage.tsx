@@ -185,10 +185,6 @@ const ParentChildDetailPage: React.FC = () => {
               <ArrowRight className="w-3.5 h-3.5" />
               <span>العودة لقائمة الأبناء</span>
             </Link>
-            <span className="text-muted-foreground">•</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              STUDENT PROFILE
-            </span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">الملف الأكاديمي للطالب</h1>
           <p className="text-xs text-muted-foreground">
@@ -450,7 +446,7 @@ const ParentChildDetailPage: React.FC = () => {
 
                   <div className="text-left font-mono">
                     <div className="text-sm font-bold text-foreground">
-                      {price > 0 ? `${price.toLocaleString("ar-EG")} ج.م` : "…"}
+                      {price > 0 ? `${price.toLocaleString("ar-EG-u-nu-latn")} ج.م` : "…"}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       {isGroup ? "رسوم المجموعة" : "سعر الباقة"}
