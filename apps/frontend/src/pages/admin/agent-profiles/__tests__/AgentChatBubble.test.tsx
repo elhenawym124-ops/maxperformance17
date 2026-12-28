@@ -205,4 +205,16 @@ describe("AgentChatMessageBody blocks", () => {
     expect(extractQuickActions(text)).toEqual([]);
     expect(extractQuickActions("collections_followup — ترتيب المتأخرات\nأبدأ؟")).toHaveLength(1);
   });
+
+  test("a link opens however the agent wrote it", () => {
+    const hrefs = (text: string) => {
+      const { container } = render(<AgentChatMessageBody text={text} />);
+      return Array.from(container.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    };
+    expect(hrefs("**https://maxp.online/orders**")).toEqual(["https://maxp.online/orders"]);
+    expect(hrefs("افتح `https://maxp.online/orders`")).toEqual(["https://maxp.online/orders"]);
+    expect(hrefs("- المتجر: swfy.maxp.online/shop، تمام")).toEqual(["https://swfy.maxp.online/shop"]);
+    expect(hrefs("**[الطلبات](https://maxp.online/orders)**")).toEqual(["https://maxp.online/orders"]);
+    expect(hrefs("راسلنا على help@maxp.online أو `npm run dev` أو 1.5 جنيه")).toEqual([]);
+  });
 });

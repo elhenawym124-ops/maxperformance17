@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { FileSpreadsheet } from "lucide-react";
+import { BARE_LINK, bareLinkHref } from "../../lib/agentLinks";
 
 function downloadTableCsv(headers: string[], rows: string[][]) {
   const esc = (cell: string) => (/[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
@@ -117,7 +118,10 @@ function isTableSeparator(line: string): boolean {
 function renderInline(text: string, isUser?: boolean): React.ReactNode {
   if (!text) return null;
   const parts: React.ReactNode[] = [];
-  const regex = /(!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const regex = new RegExp(
+    String.raw`(!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\*[^*]+\*|${BARE_LINK})`,
+    "g",
+  );
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -126,7 +130,21 @@ function renderInline(text: string, isUser?: boolean): React.ReactNode {
       parts.push(text.substring(lastIndex, match.index));
     }
     const token = match[0];
-    if (token.startsWith("![") && token.endsWith(")")) {
+    const bareLink = token.replace(/^`|`$/g, "");
+    const bareHref = bareLinkHref(bareLink);
+    if (bareHref) {
+      parts.push(
+        <a
+          key={match.index}
+          href={bareHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`break-all font-medium underline underline-offset-2 ${isUser ? "text-inherit" : "text-primary hover:text-primary/80"}`}
+        >
+          <bdi dir="ltr">{bareLink}</bdi>
+        </a>
+      );
+    } else if (token.startsWith("![") && token.endsWith(")")) {
       const imgMatch = token.match(/^!\[(.*?)\]\((.*?)\)$/);
       if (imgMatch) {
         parts.push(
@@ -189,7 +207,7 @@ function renderInline(text: string, isUser?: boolean): React.ReactNode {
         );
       }
     } else if (token.startsWith("**") && token.endsWith("**")) {
-      parts.push(<strong key={match.index} className="font-bold">{token.slice(2, -2)}</strong>);
+      parts.push(<strong key={match.index} className="font-bold">{renderInline(token.slice(2, -2), isUser)}</strong>);
     } else if (token.startsWith("*") && token.endsWith("*")) {
       parts.push(<em key={match.index} className="italic">{token.slice(1, -1)}</em>);
     }

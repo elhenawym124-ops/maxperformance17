@@ -1,12 +1,16 @@
 import React, { useState } from "react";
 import { Check, Copy, FileSpreadsheet } from "lucide-react";
+import { BARE_LINK, bareLinkHref } from "../../../lib/agentLinks";
 
 /**
  * Minimal renderer for agent replies: Arabic prose with the occasional `**bold**`,
  * `` `code` ``, bullet or numbered list, or pipe table. Enough to keep raw markdown
  * marks off a merchant screen without pulling a markdown parser into the admin bundle.
  */
-const INLINE = /(!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+\*\*|`[^`\n]+`|https?:\/\/[^\s<>"`|*«»]*[^\s<>"`|*«».,،؛:;!?؟()[\]])/g;
+const INLINE = new RegExp(
+  String.raw`(!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60|${BARE_LINK})`,
+  "g",
+);
 
 const SAFE_URL = /^(?:\/(?!\/)|https?:\/\/|data:image\/)/i;
 
@@ -120,8 +124,22 @@ function Inline({ text }: { text: string }) {
           if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
             return (
               <strong key={index} className="font-semibold">
-                <Bidi text={part.slice(2, -2)} />
+                <Inline text={part.slice(2, -2)} />
               </strong>
+            );
+          }
+          const href = bareLinkHref(part.replace(/^`|`$/g, ""));
+          if (href) {
+            return (
+              <a
+                key={index}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+              >
+                <bdi dir="ltr">{part.replace(/^`|`$/g, "")}</bdi>
+              </a>
             );
           }
           if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
@@ -133,19 +151,6 @@ function Inline({ text }: { text: string }) {
               >
                 {part.slice(1, -1)}
               </code>
-            );
-          }
-          if (/^https?:\/\//.test(part)) {
-            return (
-              <a
-                key={index}
-                href={part}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="break-all font-medium text-primary underline underline-offset-2 hover:text-primary/80"
-              >
-                <bdi dir="ltr">{part}</bdi>
-              </a>
             );
           }
           return <Bidi key={index} text={part} />;
