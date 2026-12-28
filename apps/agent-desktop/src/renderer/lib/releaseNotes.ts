@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.12',
+    title: 'مفاتيح الخوادم المحلية في أمان',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'أمان',
+        title: 'تعريفات الخوادم المحلية محفوظة مشفّرة',
+        description: 'أوامر الخوادم المحلية ومفاتيحها تُحفظ الآن مشفّرة على جهازك مثل بيانات الدخول، والمحفوظ من قبل يُشفَّر تلقائيًا عند أول تشغيل.',
+      },
+    ],
+  },
+  {
     version: '3.6.11',
     title: 'ما يعمل تلقائيًا أمامك',
     date: 'ديسمبر 2026',
