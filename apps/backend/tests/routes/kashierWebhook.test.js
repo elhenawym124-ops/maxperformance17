@@ -333,6 +333,38 @@ describe('Kashier Webhook Route', () => {
     expect(mockPrisma.companyWallet.upsert).not.toHaveBeenCalled();
   });
 
+  describe('amount check against what was still owed', () => {
+    const pay = async (order, capturedAmount) => {
+      const row = {
+        id: 'order-due', orderNumber: 'ORD-DUE', companyId: 'comp-1', subtotal: 600, shipping: 0, tax: 0, discount: 0, total: 600,
+        currency: 'EGP', status: 'CONFIRMED', paymentStatus: 'PARTIALLY_PAID', paymentMethod: 'CASH', ...order,
+        metadata: JSON.stringify({ kashierSessionId: 'sess-due', ...order.metadata }),
+      };
+      mockPrisma.order.findFirst.mockResolvedValue(row);
+      mockPrisma.order.update.mockImplementation(async ({ data }) => ({ ...row, ...data }));
+      KashierService.getSessionStatus.mockResolvedValue({ success: true, status: 'CAPTURED', capturedAmount });
+      return request(app).post('/api/v1/payment/kashier/webhook').send({ merchantOrderId: 'ORD-DUE', sessionId: 'sess-due', status: 'SUCCESS' });
+    };
+    const deposit = { codDepositPaid: true, codDepositAmount: 100 };
+
+    test('the rest of an order with a paid deposit marks it paid', async () => {
+      const res = await pay(deposit, 500);
+      expect(res.status).toBe(200);
+      expect(mockPrisma.order.update.mock.calls[0][0].data).toMatchObject({ paymentStatus: 'COMPLETED', total: 600 });
+    });
+
+    test('less than the rest is still refused, and so is a deposit that was never paid', async () => {
+      expect((await pay(deposit, 400)).status).toBe(409);
+      expect((await pay({ codDepositPaid: false, codDepositAmount: 100 }, 500)).status).toBe(409);
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    test('a discounted payment that lands after the discount was cancelled is still recorded', async () => {
+      const metadata = { walletDiscount: { status: 'CANCELLED', discountAmount: 60, payableOnlineAmount: 540 } };
+      expect((await pay({ paymentStatus: 'FAILED', metadata }, 540)).status).toBe(200);
+    });
+  });
+
   describe('RISK-1 failure webhook server-side session verification', () => {
     const buildPendingOnlineOrder = (overrides = {}) => ({
       id: 'order-fail-1',

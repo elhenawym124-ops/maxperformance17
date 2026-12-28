@@ -478,6 +478,7 @@ async def test_order_payment_link_registered_and_delegates_to_backend(monkeypatc
                     "amount": 550,
                     "currency": "EGP",
                     "paymentUrl": "https://payments.kashier.io/s1",
+                    "expiresAt": "2026-12-28T12:30:00.000Z",
                     "reused": False,
                     "kashierAvailable": True,
                     "walletTransfer": {
@@ -501,6 +502,7 @@ async def test_order_payment_link_registered_and_delegates_to_backend(monkeypatc
     assert "ORD-101" in rendered
     assert "https://payments.kashier.io/s1" in rendered
     assert "01001234567" in rendered
+    assert "الرابط صالح حتى 14:30 يوم 2026-12-28" in rendered
 
 
 

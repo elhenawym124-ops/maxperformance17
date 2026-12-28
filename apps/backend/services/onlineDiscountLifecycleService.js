@@ -24,6 +24,19 @@ function round2(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+/**
+ * What is left to pay online: the total, or the discounted total, minus a deposit already paid.
+ * Payment links ask for this amount. Confirmations pass keepCancelledDiscount, so a payment
+ * started before the discount was cancelled is still recorded.
+ */
+function onlineAmountDue(order, meta, { keepCancelledDiscount = false } = {}) {
+  const wallet = meta?.walletDiscount;
+  const discounted = Number(wallet?.payableOnlineAmount);
+  const useDiscounted = discounted > 0 && (keepCancelledDiscount || wallet.status !== 'CANCELLED');
+  const deposit = order?.codDepositPaid ? Math.max(0, Number(order.codDepositAmount) || 0) : 0;
+  return round2(Math.max(0, (useDiscounted ? discounted : Number(order?.total) || 0) - deposit));
+}
+
 function buildBaseDiscountReason(meta, baseDiscount) {
   if (baseDiscount <= 0) return 'بدون خصم';
   return (
@@ -519,6 +532,7 @@ module.exports = {
   confirmOnlineOrderPayment,
   revokePendingOnlineDiscount,
   computeBaseDiscountFromOrder,
+  onlineAmountDue,
   TERMINAL_ORDER_STATUSES,
   CONFIRMABLE_ORDER_STATUSES,
 };

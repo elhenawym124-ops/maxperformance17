@@ -1,5 +1,6 @@
 const KashierService = require('./kashierService');
 const { getSharedPrismaClient } = require('./sharedDatabase');
+const { onlineAmountDue } = require('./onlineDiscountLifecycleService');
 
 const TERMINAL_UNPAYABLE_STATUSES = new Set(['CANCELLED', 'REFUNDED', 'RETURNED']);
 const ALREADY_PAID_STATUSES = new Set(['COMPLETED', 'PAID', 'REFUNDED']);
@@ -60,27 +61,28 @@ const extractWalletTransferInfo = (storefrontSettings) => {
   };
 };
 
-const computePayableAmount = (order, meta, isGuest) => {
-  const onlinePayable = Number(meta?.walletDiscount?.payableOnlineAmount);
-  if (Number.isFinite(onlinePayable) && onlinePayable > 0) {
-    return Math.round(onlinePayable * 100) / 100;
-  }
-
-  const baseTotal = isGuest
+const computePayableAmount = (order, meta, isGuest) => onlineAmountDue({
+  ...order,
+  total: isGuest
     ? (Number(order.finalTotal || 0) || (Number(order.total || 0) + Number(order.shippingCost || 0)))
-    : Number(order.total || 0);
-  const paidDeposit = order.codDepositPaid ? Math.max(0, Number(order.codDepositAmount || 0)) : 0;
-  return Math.round(Math.max(0, baseTotal - paidDeposit) * 100) / 100;
+    : order.total,
+}, meta);
+
+const linkExpiresAt = (order, meta) => {
+  const stored = meta.kashierLinkExpiresAt || order.onlineDiscountExpiresAt || meta.walletDiscount?.expiresAt;
+  if (stored) return stored;
+  // A checkout without an online discount stores no expiry; its link was opened with the order.
+  const ttlMinutes = Math.max(1, Number(process.env.KASHIER_SESSION_EXPIRY_MINUTES || 60));
+  return order.createdAt ? new Date(new Date(order.createdAt).getTime() + ttlMinutes * 60 * 1000) : null;
 };
 
-const hasReusableKashierSession = (order, meta, forceRefresh) => {
+/** An open link is sent again only when it is still valid and asks for what is owed now. */
+const hasReusableKashierSession = (order, meta, payableAmount, forceRefresh) => {
   if (forceRefresh || !meta.kashierSessionUrl || !meta.kashierSessionId || meta.kashierSessionExpired) {
     return false;
   }
-  const expiresRaw = order.onlineDiscountExpiresAt || meta.kashierLinkExpiresAt || meta.walletDiscount?.expiresAt || null;
-  if (!expiresRaw) return true;
-  const expiresMs = new Date(expiresRaw).getTime();
-  return Number.isNaN(expiresMs) || expiresMs > Date.now();
+  const linkAmount = Number(meta.kashierLinkAmount ?? meta.walletDiscount?.payableOnlineAmount ?? order.total);
+  return linkAmount === payableAmount && new Date(linkExpiresAt(order, meta)).getTime() > Date.now();
 };
 
 async function generateOrderPaymentLink({
@@ -127,12 +129,13 @@ async function generateOrderPaymentLink({
     return { ok: false, statusCode: 409, code: 'ORDER_NOT_PAYABLE', error: 'لا يمكن إنشاء رابط دفع لطلب ملغي أو مسترجع' };
   }
 
+  const meta = parseJsonObject(order.metadata);
   const paymentStatus = String(order.paymentStatus || '').toUpperCase();
-  if (ALREADY_PAID_STATUSES.has(paymentStatus)) {
+  // Guest orders have no payment status; the webhook stamps the metadata instead.
+  if (ALREADY_PAID_STATUSES.has(paymentStatus) || (isGuest && meta.kashierConfirmedAt)) {
     return { ok: false, statusCode: 409, code: 'ORDER_ALREADY_PAID', error: 'هذا الطلب مدفوع بالفعل' };
   }
 
-  const meta = parseJsonObject(order.metadata);
   const payableAmount = computePayableAmount(order, meta, isGuest);
   if (!(payableAmount > 0)) {
     return { ok: false, statusCode: 409, code: 'ZERO_PAYABLE_AMOUNT', error: 'المبلغ المستحق للتحصيل يساوي صفر' };
@@ -145,7 +148,7 @@ async function generateOrderPaymentLink({
   const walletTransfer = extractWalletTransferInfo(storefrontSettings);
   const currency = order.currency || 'EGP';
 
-  if (hasReusableKashierSession(order, meta, forceRefresh)) {
+  if (hasReusableKashierSession(order, meta, payableAmount, forceRefresh)) {
     return {
       ok: true,
       data: {
@@ -156,7 +159,7 @@ async function generateOrderPaymentLink({
         paymentStatus: order.paymentStatus || 'PENDING',
         paymentUrl: meta.kashierSessionUrl,
         sessionId: meta.kashierSessionId,
-        expiresAt: order.onlineDiscountExpiresAt || meta.kashierLinkExpiresAt || null,
+        expiresAt: linkExpiresAt(order, meta),
         reused: true,
         kashierAvailable: true,
         kashierReason: null,
@@ -234,6 +237,7 @@ async function generateOrderPaymentLink({
     kashierSessionUrl: session.sessionUrl,
     kashierMode: session.mode || 'live',
     kashierLinkExpiresAt: session.expiresAt || null,
+    kashierLinkAmount: payableAmount,
     kashierSessionExpired: false,
   });
 

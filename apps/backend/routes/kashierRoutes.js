@@ -17,6 +17,7 @@ const {
 const {
   confirmOnlineOrderPayment,
   revokePendingOnlineDiscount,
+  onlineAmountDue,
 } = require('../services/onlineDiscountLifecycleService');
 const { parseProductMetadata } = require('../utils/productMetadataUtils');
 const {
@@ -875,9 +876,7 @@ router.post('/kashier/webhook', async (req, res) => {
             error: `Payment status mismatch with gateway (${liveStatusUpper})`,
           });
         }
-        const expectedOnlinePayable = Number(
-          existingMeta?.walletDiscount?.payableOnlineAmount ?? order.total ?? 0
-        );
+        const expectedOnlinePayable = onlineAmountDue(order, existingMeta, { keepCancelledDiscount: true });
         const capturedAmt = Number(liveCheck.capturedAmount || 0);
         if (capturedAmt > 0 && expectedOnlinePayable > 0 && capturedAmt + 0.01 < expectedOnlinePayable) {
           console.warn(`[KASHIER-WEBHOOK] Captured amount mismatch for ${order.orderNumber}: captured=${capturedAmt}, expected=${expectedOnlinePayable}`);
@@ -1166,7 +1165,7 @@ router.post('/kashier/verify-session', extractSubdomainMiddleware, requireCompan
     const isFailed = ['FAILED', 'FAILURE', 'DECLINED', 'REJECTED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(rawStatus);
 
     if (isPaid) {
-      const expectedPayable = Number(meta?.walletDiscount?.payableOnlineAmount ?? order.total ?? 0);
+      const expectedPayable = onlineAmountDue(order, meta, { keepCancelledDiscount: true });
       const capturedAmt = Number(liveStatus.capturedAmount || 0);
       if (capturedAmt > 0 && expectedPayable > 0 && capturedAmt + 0.01 < expectedPayable) {
         return res.status(409).json({

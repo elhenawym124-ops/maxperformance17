@@ -9,6 +9,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.datetime_labels import DEFAULT_COMPANY_TIMEZONE, now_in, parse_datetime
 
 logger = structlog.get_logger(__name__)
 
@@ -345,6 +346,10 @@ def _format_order_payment_link(result: dict[str, Any]) -> str:
     if result.get("paymentUrl"):
         reused_note = " (رابط حالي صالح)" if result.get("reused") else " (رابط جديد)"
         lines.append(f"- 💳 **رابط الدفع الإلكتروني (Kashier — بطاقات/محافظ)**{reused_note}: {result['paymentUrl']}")
+        expires_at = parse_datetime(result.get("expiresAt"))
+        if expires_at:
+            local = now_in(DEFAULT_COMPANY_TIMEZONE, now_utc=expires_at)
+            lines.append(f"  - ⏳ الرابط صالح حتى {local:%H:%M} يوم {local:%Y-%m-%d} (بتوقيت القاهرة)")
     else:
         reason = result.get("kashierReason") or "no_credentials"
         lines.append(f"- ⚠️ بوابة Kashier غير مفعّلة لهذا الطلب حالياً ({reason}).")

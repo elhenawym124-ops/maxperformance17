@@ -189,6 +189,72 @@ describe('orderPaymentLinkService', () => {
     expect(cancelRes.code).toBe('ORDER_NOT_PAYABLE');
   });
 
+  describe('asks for what is owed now', () => {
+    const HOUR = 3600_000;
+    const link = async (order, guestOrder = null) => {
+      const prisma = buildPrisma({
+        order: order && {
+          id: 'o', orderNumber: 'ORD-9', companyId: 'comp_1', status: 'PENDING', paymentStatus: 'PENDING', currency: 'EGP',
+          company: { id: 'comp_1', slug: 'swan', customDomain: null }, ...order, metadata: JSON.stringify(order.metadata || {}),
+        },
+        guestOrder,
+      });
+      const kashierService = {
+        resolveCompanyGateway: jest.fn().mockResolvedValue({ mode: 'own' }),
+        createPaymentSession: jest.fn().mockResolvedValue({
+          success: true, sessionId: 'new', sessionUrl: 'https://payments.kashier.io/new', expiresAt: new Date(Date.now() + HOUR).toISOString(),
+        }),
+      };
+      const res = await generateOrderPaymentLink({ prisma, kashierService, companyId: 'comp_1', orderIdentifier: 'ORD-9' });
+      return { res, prisma, asked: kashierService.createPaymentSession.mock.calls[0]?.[0].amount };
+    };
+    const cancelled = { status: 'CANCELLED', discountAmount: 100, payableOnlineAmount: 900 };
+
+    test('the full total once the online discount was cancelled, and that new link is sent again', async () => {
+      const order = {
+        total: 1000, paymentStatus: 'FAILED', onlineDiscountExpiresAt: new Date(Date.now() - HOUR),
+        metadata: { kashierSessionId: 'old', kashierSessionUrl: null, kashierSessionExpired: true, walletDiscount: cancelled },
+      };
+      const first = await link(order);
+      expect(first.asked).toBe(1000);
+
+      const saved = JSON.parse(first.prisma.order.update.mock.calls[0][0].data.metadata);
+      const second = await link({ ...order, metadata: saved });
+      expect(second.res.data).toMatchObject({ reused: true, amount: 1000, paymentUrl: 'https://payments.kashier.io/new' });
+    });
+
+    test('the discounted total while the discount is still open, minus a paid deposit', async () => {
+      const metadata = { walletDiscount: { ...cancelled, status: 'PENDING' } };
+      expect((await link({ total: 1000, metadata })).asked).toBe(900);
+      expect((await link({ total: 1000, codDepositPaid: true, codDepositAmount: 300, metadata })).asked).toBe(600);
+    });
+
+    test('a checkout link without a stored expiry is reused for an hour only', async () => {
+      const metadata = { kashierSessionId: 'old', kashierSessionUrl: 'https://payments.kashier.io/old' };
+      const open = await link({ total: 700, createdAt: new Date(Date.now() - HOUR / 2), metadata });
+      expect(open.res.data).toMatchObject({ reused: true, paymentUrl: 'https://payments.kashier.io/old' });
+
+      const ended = await link({ total: 700, createdAt: new Date(Date.now() - 2 * HOUR), metadata });
+      expect(ended.res.data).toMatchObject({ reused: false, paymentUrl: 'https://payments.kashier.io/new' });
+    });
+
+    test('a new link when the amount changed after the first one', async () => {
+      const metadata = {
+        kashierSessionId: 'old', kashierSessionUrl: 'https://payments.kashier.io/old',
+        kashierLinkExpiresAt: new Date(Date.now() + HOUR).toISOString(), kashierLinkAmount: 600,
+      };
+      expect((await link({ total: 600, metadata })).res.data.reused).toBe(true);
+      expect((await link({ total: 600, codDepositPaid: true, codDepositAmount: 100, metadata })).asked).toBe(500);
+    });
+
+    test('no link for a guest order Kashier already confirmed', async () => {
+      const guest = { id: 'g', orderNumber: 'ORD-9', companyId: 'comp_1', status: 'CONFIRMED', finalTotal: 300, metadata: JSON.stringify({ kashierConfirmedAt: '2026-12-28T00:00:00Z' }) };
+      const { res, asked } = await link(null, guest);
+      expect(res.code).toBe('ORDER_ALREADY_PAID');
+      expect(asked).toBeUndefined();
+    });
+  });
+
   test('helper functions compute payable amount and wallet settings safely', () => {
     expect(extractWalletTransferInfo(null)).toEqual({ available: false });
     expect(computePayableAmount({ total: 400, codDepositPaid: true, codDepositAmount: 100 }, {}, false)).toBe(300);
