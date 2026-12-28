@@ -76,6 +76,18 @@ describe('orderService autoCreateReturnRequest userId FK guard', () => {
     expect(data.userId).toBeUndefined();
   });
 
+  test('the return keeps the carrier and the shipment code of its order', async () => {
+    await orderService.autoCreateReturnRequest(
+      { ...baseOrder, shippingCompanyId: 'sc_turbo', turboTrackingNumber: '39440526' },
+      'SYSTEM',
+      'RETURNED'
+    );
+    expect(mockPrisma.returnRequest.create.mock.calls[0][0].data).toMatchObject({
+      shippingCompanyId: 'sc_turbo',
+      trackingNumber: '39440526',
+    });
+  });
+
   test('a real user CUID is preserved in the activity log', async () => {
     await orderService.autoCreateReturnRequest(baseOrder, 'cmlrealuser0001abc123456', 'RETURNED');
 

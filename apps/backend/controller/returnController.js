@@ -888,14 +888,14 @@ exports.getReturnRequest = async (req, res) => {
                     select: { firstName: true, lastName: true, email: true, phone: true, customerRating: true, successScore: true }
                 },
                 order: {
-                    select: { orderNumber: true, total: true, currency: true, turboTrackingNumber: true, shipping: true, codDepositAmount: true, codDepositPaid: true, codDepositRefunded: true }
+                    select: { orderNumber: true, total: true, currency: true, turboTrackingNumber: true, shipping: true, status: true, shippingCompanyId: true, providerKey: true, trackingNumber: true, codDepositAmount: true, codDepositPaid: true, codDepositRefunded: true }
                 },
                 returnReason: {
                     include: { returnReasonCategory: true }
                 },
                 returnType: true,
                 shippingCompany: {
-                    select: { id: true, name: true, slug: true }
+                    select: PUBLIC_SHIPPING_COMPANY_SELECT
                 },
                 assignedUser: {
                     select: { firstName: true, lastName: true }

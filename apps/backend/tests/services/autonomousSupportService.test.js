@@ -572,6 +572,40 @@ async function runTests() {
     const prompt = buildReturnMicroPrompt({ orderNumber: 'ORD-77', trackingNumber: 'BST-998', providerKey: 'BOSTA' });
     assert.match(prompt, /شركة الشحن: BOSTA/);
     assert.doesNotMatch(prompt, /تيربو/);
+
+    // The return type is who paid the shipping; it is never derived from who is at fault
+    assert.match(prompt, /suggestedReturnType\.id/);
+    assert.match(prompt, /responsible_party "CUSTOMER" ونوع المرتجع SENDER_PAYS/);
+    assert.doesNotMatch(prompt, /مرري[^\n]*shipping_return_cost/);
+  }
+
+  // 6b. The review queue: failed and cut-off returns come back, finished ones wait for the
+  //     cooldown, and ones waiting for the owner never hide the older ones
+  {
+    const hoursAgo = (h) => new Date(Date.now() - h * 60 * 60 * 1000);
+    const waiting = Array.from({ length: 12 }, (_, i) => [`ret_wait_${i}`, { status: 'COMPLETED', updatedAt: hoursAgo(1) }]);
+    const cases = [
+      ...waiting,
+      ['ret_running', { status: 'RUNNING', lockedAt: new Date(), updatedAt: new Date() }],
+      ['ret_gave_up', { status: 'FAILED', updatedAt: hoursAgo(1), metadata: JSON.stringify({ attempts: 3 }) }],
+      ['ret_cut_off', { status: 'RUNNING', lockedAt: hoursAgo(1), updatedAt: hoursAgo(1) }],
+      ['ret_failed_once', { status: 'FAILED', updatedAt: hoursAgo(1), metadata: JSON.stringify({ attempts: 1 }) }],
+      ['ret_gave_up_yesterday', { status: 'FAILED', updatedAt: hoursAgo(13), metadata: JSON.stringify({ attempts: 3 }) }],
+      ['ret_old_new', null],
+    ];
+    const ledger = new Map(cases.map(([id, row]) => [`autosupport:v2:ret:comp_q:${id}`, row]));
+    const work = await autonomousSupportService.collectPendingWork(
+      'comp_q',
+      { enabled: true, autoReturns: true },
+      {
+        prisma: {
+          returnRequest: { findMany: async ({ take }) => cases.slice(0, take).map(([id]) => ({ id, order: { orderNumber: id } })) },
+          aiRuntimeLedger: { findUnique: async ({ where }) => ledger.get(where.idempotencyKey) },
+        },
+        ticketThreadService,
+      }
+    );
+    assert.deepEqual(work.returns.map((r) => r.id), ['ret_cut_off', 'ret_failed_once', 'ret_gave_up_yesterday']);
   }
 
   // 7. collectPendingWork skips unsupported carrier tickets (e.g. BOSTA/MEGA/MANUAL)

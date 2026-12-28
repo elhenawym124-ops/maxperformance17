@@ -3533,6 +3533,8 @@ class OrderService {
           orderId: order.id,
           customerId: order.customerId,
           companyId: order.companyId,
+          shippingCompanyId: order.shippingCompanyId || null,
+          trackingNumber: order.turboTrackingNumber || order.trackingNumber || null,
           reasonId: null,
           status: 'PENDING',
           adminNotes: notes ? `تم إنشاء هذا الطلب تلقائياً عند تغيير حالة الطلب الأصلي إلى: ${status} - سبب المرتجع: ${notes}` : `تم إنشاء هذا الطلب تلقائياً عند تغيير حالة الطلب الأصلي إلى: ${status}`,

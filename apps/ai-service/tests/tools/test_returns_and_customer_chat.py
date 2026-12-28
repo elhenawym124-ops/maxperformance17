@@ -105,7 +105,7 @@ def test_return_request_update_sends_all_fields():
                     is_reviewed=True,
                     responsible_party="SHIPPING",
                     reason_id="rsn_1",
-                    return_type_id="rtype_sender",
+                    return_type_id="rt_turbo_sender",
                     shipping_company_id="sc_turbo",
                     shipping_return_cost=70.0,
                     settlement_amount=0.0,
@@ -120,7 +120,7 @@ def test_return_request_update_sends_all_fields():
     body = put_call.kwargs["json_body"]
     assert body["responsibleParty"] == "SHIPPING"
     assert body["reasonId"] == "rsn_1"
-    assert body["returnTypeId"] == "rtype_sender"
+    assert body["returnTypeId"] == "rt_turbo_sender"
     assert body["shippingReturnCost"] == 70.0
     assert body["isReviewed"] is True
 
@@ -239,7 +239,7 @@ def test_return_request_update_rejects_unknown_return_type_without_saving():
         res = asyncio.run(
             return_request_update(
                 ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ORD-1", return_type_id="rt_made_up",
-                                         is_reviewed=True)
+                                         reason_id="rsn_1", is_reviewed=True)
             )
         )
     assert res["result"]["success"] is False
@@ -492,3 +492,131 @@ def test_agent_scope_attribution_and_signing():
     second_put = mock_client.request_capability.call_args_list[3].kwargs["json_body"]
     assert second_put["adminNotes"] == ""
 
+
+# ── The return type is who paid the shipping, not who is at fault ──────────────
+
+_TWO_CARRIERS = {"data": [
+    {"id": "sc_mega", "name": "Mega", "slug": "mega", "providerKey": "MEGA"},
+    {"id": "sc_turbo", "name": "Turbo", "slug": "turbo", "providerKey": "TURBO"},
+]}
+_TWO_CARRIER_TYPES = {"data": [
+    {"id": "rt_mega_sender", "name": "علي الراسل", "code": "SENDER_PAYS", "costModel": "FIXED", "fixedAmount": 40, "shippingCompanyId": "sc_mega"},
+    {"id": "rt_mega_customer", "name": "علي العميل", "code": "RECIPIENT_PAYS", "costModel": "NONE", "shippingCompanyId": "sc_mega"},
+    *_RETURN_TYPES["data"][1:],
+]}
+
+
+def _swan_client(request_row, *, received=None, chat="", listed=None):
+    def _route(method, path, **_):
+        if method == "PUT":
+            return {"id": request_row["id"]}
+        return {
+            "/api/v1/returns/requests": {"data": listed or [request_row]},
+            f"/api/v1/returns/requests/{request_row['id']}": request_row,
+            "/api/v1/returns/reasons": _REASONS,
+            "/api/v1/returns/return-shipping-companies": _TWO_CARRIERS,
+            "/api/v1/returns/return-types": _TWO_CARRIER_TYPES,
+        }[path]
+
+    timeline = [{"isFromCustomer": True, "content": chat}] if chat else []
+    return SimpleNamespace(
+        request_capability=AsyncMock(side_effect=_route),
+        track_shipment_by_code=AsyncMock(return_value={"success": True, "data": {
+            "code": "39440526", "receivedAmount": received, "returnReason": "رفض الاستلام"}}),
+        get_customer_chat_history=AsyncMock(return_value={"success": True, "counts": {}, "timeline": timeline}),
+        get_shipment_conversation_messages=AsyncMock(return_value={"success": True, "messages": []}),
+    )
+
+
+# Opened by a status change: no carrier saved on the return itself.
+_NO_CARRIER_ROW = {
+    "id": "ret_9",
+    "shippingCompanyId": None,
+    "order": {"orderNumber": "ORD-9", "turboTrackingNumber": "39440526", "total": "500", "shipping": 70},
+}
+
+
+def _run(client, coro_fn):
+    with patch("src.tools.backend_client.get_backend_client", return_value=client):
+        return asyncio.run(coro_fn())
+
+
+def _audit(row, **kwargs):
+    client = _swan_client(row, **kwargs)
+    res = _run(client, lambda: return_courier_audit(
+        ReturnCourierAuditInput(company_id="comp_1", return_id_or_order=row["order"]["orderNumber"])))
+    return client, res
+
+
+def _put_body(client):
+    return next((c.kwargs["json_body"] for c in client.request_capability.call_args_list if c.args[0] == "PUT"), None)
+
+
+def test_audit_suggests_return_type_from_what_the_courier_collected():
+    from src.tools.definitions.returns import _format_return_courier_audit
+
+    _, refused = _audit(_NO_CARRIER_ROW, received=0)
+    assert refused["suggestedReturnType"]["code"] == "SENDER_PAYS"
+    assert refused["suggestedReturnType"]["id"] == "rt_turbo_sender"
+    assert "return_type_id = rt_turbo_sender" in _format_return_courier_audit(refused)
+
+    _, paid = _audit(_NO_CARRIER_ROW, received=70)
+    assert paid["suggestedReturnType"]["id"] == "rt_turbo_customer"
+    assert {f["code"]: f["severity"] for f in paid["flags"]}["TURBO_RECEIVED_AMOUNT_POSITIVE"] == "INFO"
+
+    _, unknown = _audit(_NO_CARRIER_ROW, received=None)
+    assert unknown["suggestedReturnType"] is None
+
+
+def test_audit_reads_a_partial_return_from_the_original_shipment():
+    row = {"id": "ret_p", "order": {"orderNumber": "R-ORD-9", "turboTrackingNumber": "R39440526", "total": "0"}}
+    client, res = _audit(row, received=300)
+    assert client.track_shipment_by_code.call_args.args == ("comp_1", "ORD-9")
+    assert res["suggestedReturnType"]["id"] == "rt_turbo_customer"
+
+
+def test_audit_leaves_a_paid_or_not_dispute_to_the_owner():
+    def codes(chat):
+        return {f["code"] for f in _audit(_NO_CARRIER_ROW, received=0, chat=chat)[1]["flags"]}
+
+    assert "CUSTOMER_CLAIMS_PAID_VS_ZERO_COLLECTED" in codes("المندوب خد مني الشحن ومشي")
+    assert "CUSTOMER_CLAIMS_PAID_VS_ZERO_COLLECTED" in codes("انا دفعت مصاريف الشحن")
+    for not_paid in ("مدفعتش حاجة للمندوب", "ما دفعت شي", "عايزة اخد مقاس اكبر"):
+        assert "CUSTOMER_CLAIMS_PAID_VS_ZERO_COLLECTED" not in codes(not_paid)
+
+
+def _update(row, listed=None, **fields):
+    client = _swan_client(row, listed=listed)
+    res = _run(client, lambda: return_request_update(
+        ReturnRequestUpdateInput(company_id="comp_1", return_id_or_order="ORD-9", **fields)))
+    return res["result"], _put_body(client)
+
+
+def test_update_uses_the_orders_carrier_when_the_return_has_none():
+    res, body = _update(_NO_CARRIER_ROW, return_type_id="علي الراسل", reason_id="rsn_1", is_reviewed=True)
+    assert res["success"] is True
+    assert body["shippingCompanyId"] == "sc_turbo"
+    assert body["returnTypeId"] == "rt_turbo_sender"
+    assert body["shippingReturnCost"] == 75.0
+
+
+def test_update_swaps_another_carriers_type_and_refreshes_the_old_cost():
+    row = {**_NO_CARRIER_ROW, "shippingCompanyId": "sc_turbo", "returnTypeId": "rt_turbo_customer", "shippingReturnCost": "0"}
+    res, body = _update(row, return_type_id="rt_mega_sender")
+    assert res["success"] is True
+    assert body["returnTypeId"] == "rt_turbo_sender"
+    assert body["shippingReturnCost"] == 75.0
+    assert "shippingCompanyId" not in body
+
+
+def test_update_requires_a_return_type_before_marking_reviewed():
+    res, body = _update(_NO_CARRIER_ROW, reason_id="rsn_1", is_reviewed=True)
+    assert res["error"] == "RETURN_TYPE_REQUIRED"
+    assert body is None
+
+
+def test_update_never_saves_on_a_return_that_only_looks_similar():
+    similar = [{"id": f"ret_{n}", "order": {"orderNumber": f"ORD-9{n}"}} for n in (1, 2)]
+    res, body = _update(_NO_CARRIER_ROW, listed=similar, admin_notes="ملاحظة")
+    assert res["error"] == "RETURN_NOT_FOUND"
+    assert body is None

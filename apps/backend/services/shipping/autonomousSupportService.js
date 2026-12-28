@@ -43,6 +43,7 @@ const FINANCIAL_PROHIBITION_RE =
   /(مبلغ|تعويض|فلوس|استرداد|خصم|refund|compensation|money|penalty)/i;
 const COOLDOWN_HOURS = 12;
 const MAX_RETURNS_PER_CYCLE = 3;
+const RETURNS_SCAN_LIMIT = 50; // returns waiting for the owner must not hide the older ones
 const MAX_SHIP_CONVS_PER_CYCLE = 10;
 const MAX_TICKETS_PER_CYCLE = 10;
 const REPLY_CONCURRENCY = 3;
@@ -62,6 +63,13 @@ function isStaleRun(row) {
 /** A FAILED reply is retried on later cycles until MAX_REPLY_ATTEMPTS. */
 function isRetryableReply(row) {
   return (row?.status === 'FAILED' || isStaleRun(row)) && ledgerAttempts(row) < MAX_REPLY_ATTEMPTS;
+}
+
+/** A return is reviewed again when its last run failed or was cut off, or once its cooldown is over. */
+function isReturnDue(row, sinceCooldown) {
+  if (!row || isRetryableReply(row)) return true;
+  if (row.status === 'RUNNING' && !isStaleRun(row)) return false;
+  return new Date(row.updatedAt).getTime() < sinceCooldown.getTime();
 }
 
 /**
@@ -197,7 +205,7 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
         isReviewed: false,
       },
       orderBy: { createdAt: 'desc' },
-      take: 10,
+      take: RETURNS_SCAN_LIMIT,
       include: {
         order: { select: { orderNumber: true, trackingNumber: true, turboTrackingNumber: true, providerKey: true } },
       },
@@ -206,19 +214,10 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
     for (const reqRow of candidates) {
       if (returns.length >= MAX_RETURNS_PER_CYCLE) break;
       const key = `autosupport:v2:ret:${companyId}:${reqRow.id}`;
-      const existing = prisma.aiRuntimeLedger?.findFirst
-        ? await prisma.aiRuntimeLedger.findFirst({
-            where: {
-              idempotencyKey: key,
-              OR: [
-                { status: 'RUNNING' },
-                { status: 'COMPLETED', updatedAt: { gte: sinceCooldown } },
-              ],
-            },
-            select: { id: true },
-          }).catch(() => null)
+      const existing = prisma.aiRuntimeLedger?.findUnique
+        ? await prisma.aiRuntimeLedger.findUnique({ where: { idempotencyKey: key }, select: { status: true, lockedAt: true, updatedAt: true, metadata: true } }).catch(() => null)
         : null;
-      if (existing) continue;
+      if (!isReturnDue(existing, sinceCooldown)) continue;
 
       returns.push({
         id: reqRow.id,
@@ -407,16 +406,22 @@ function buildReturnMicroPrompt(ret) {
     `مهمة تلقائية لمرتجع واحد فقط على /returns: ${ret.orderNumber}${ret.trackingNumber ? ` (شحنة ${ret.trackingNumber})` : ''}${carrierLabel}.`,
     'الخطوات المطلوبة فوراً بالترتيب:',
     '1) استدعي return_request_get و return_options_list و return_courier_audit و customer_chat_history لهذا الطلب.',
-    '2) حدّدي القرار بدقة بناءً على شات العميل (واتساب/ماسنجر) وبيانات شركة الشحن:',
-    '   - إذا تبيّن تقصير أو تلاعب أو عدم تواصل من المندوب/شركة الشحن رغم تأكيد العميل: اجعلي responsible_party = "SHIPPING" واختاري من returnTypes النوع المالي بكود SENDER_PAYS.',
-    '   - إذا رفض العميل فعلاً أو ألغى أو تعذّر الوصول إليه بأسباب العميل: اجعلي responsible_party = "CUSTOMER" واختاري من returnTypes النوع المالي بكود RECIPIENT_PAYS.',
-    '   - return_type_id = قيمة id من returnTypes المالية فقط (code SENDER_PAYS أو RECIPIENT_PAYS) في نتيجة return_options_list، ويُفضّل النوع الخاص بنفس شركة الشحن. ممنوع EXCHANGE/استبدال نهائياً لأن الاستبدال يُسجّل تلقائياً من طلب الاستبدال.',
+    '2) حدّدي قرارين منفصلين من شات العميل (واتساب/ماسنجر) وبيانات شركة الشحن:',
+    '   أ) responsible_party = مين السبب في المرتجع:',
+    '     • SHIPPING: تقصير أو تلاعب أو عدم تواصل من المندوب/شركة الشحن رغم تأكيد العميل.',
+    '     • STORE: منتج غلط أو ناقص أو فيه عيب أو مختلف عن المطلوب.',
+    '     • CUSTOMER: العميل رفض أو ألغى أو تعذّر الوصول إليه.',
+    '   ب) return_type_id = مين دفع الشحن، مش مين الغلطان. ممنوع تستنتجيه من responsible_party:',
+    '     • خدي suggestedReturnType.id من نتيجة return_courier_audit زي ما هو.',
+    '     • لو مفيش suggestedReturnType: العميل قال في الشات إنه دفع الشحن للمندوب = النوع بكود RECIPIENT_PAYS، غير كده = SENDER_PAYS.',
+    '     • مثال: عميل رفض الاستلام ومدفعش حاجة = responsible_party "CUSTOMER" ونوع المرتجع SENDER_PAYS.',
+    '     • ممنوع EXCHANGE/استبدال نهائياً لأن الاستبدال يُسجّل تلقائياً من طلب الاستبدال.',
     '   - reason_id إجباري دائماً (اختاري أنسب سبب من return_options_list.reasons الفعلية للمتجر، وفضّلي السبب اللي تصنيفه defaultRole مطابق لـ responsible_party ولا تتركيه فارغاً أبداً):',
     '     • لو المرتجع بسبب تقصير/تأخير/خطأ من الشحن: اختاري السبب المطابق للشحن من القائمة (وممنوع اختيار «استبدال» لمشاكل الشحن!).',
     '     • لو مرتجع جزئي: اختاري سبب المرتجع الجزئي إن وُجد في قائمة المتجر.',
     '     • لو العميل ألغى أو رفض أو لا يرد / مغلق: اختاري السبب المطابق من قائمة reasons الخاصة بالمتجر.',
     '     • لا تختاري «استبدال» إلا إذا طلب العميل صراحةً استبدال مقاس/منتج في شات العميل.',
-    '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و shipping_company_id و shipping_return_cost (من fixedAmount أو تكلفة شحن الطلب) و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false).',
+    '3) يجب تنفيذ return_request_update الآن حفظاً للنتيجة: مرري responsible_party و reason_id و return_type_id و admin_notes (ملخص الدليل) و is_reviewed: true (إلا لو يوجد نزاع مالي يحتاج المالك فقط، وقتها اكتبي التنبيه في admin_notes مع is_reviewed: false). شركة الشحن وتكلفة الشحن الراجع بيتسجلوا تلقائياً من المرتجع ونوعه: متبعتيهمش.',
   ].join('\n');
 }
 

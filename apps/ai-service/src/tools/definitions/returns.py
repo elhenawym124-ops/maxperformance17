@@ -77,7 +77,7 @@ class ReturnRequestUpdateInput(BaseModel):
     )
     return_type_id: str | None = Field(
         default=None,
-        description="Financial ReturnType id from return_options_list.returnTypes (code SENDER_PAYS = علي الراسل, RECIPIENT_PAYS = علي العميل); a type name is also accepted. EXCHANGE/استبدال is system-managed and not selectable here",
+        description="Who paid the shipping, NOT who is at fault: RECIPIENT_PAYS (علي العميل) when the customer paid the courier, SENDER_PAYS (علي الراسل) when the courier collected nothing. Use suggestedReturnType.id from return_courier_audit, else an id or name from return_options_list.returnTypes. EXCHANGE/استبدال is system-managed and not selectable here",
     )
     shipping_company_id: str | None = Field(
         default=None,
@@ -85,7 +85,7 @@ class ReturnRequestUpdateInput(BaseModel):
     )
     shipping_return_cost: float | None = Field(
         default=None,
-        description="Return shipping cost ('تكلفة الشحن الراجع')",
+        description="Return shipping cost ('تكلفة الشحن الراجع'). Leave empty: it is filled from the return type's own cost",
     )
     settlement_amount: float | None = Field(
         default=None,
@@ -207,6 +207,16 @@ def _match_return_type_obj(
     raw = str(value or "").strip()
     exact_id = next((t for t in types if t.get("id") == raw), None)
     if exact_id:
+        if (
+            shipping_company_id
+            and exact_id.get("shippingCompanyId") not in (None, shipping_company_id)
+            and exact_id.get("code") in _RETURN_TYPE_CODE_LABELS
+        ):
+            # Same decision, but with this carrier's own type and cost.
+            return next(
+                (t for t in types if t.get("code") == exact_id["code"] and t.get("shippingCompanyId") == shipping_company_id),
+                exact_id,
+            )
         return exact_id
     wanted = _norm_ar(raw)
     code = next((c for c, label in _RETURN_TYPE_CODE_LABELS.items() if wanted in (_norm_ar(label), c.lower())), None)
@@ -304,6 +314,7 @@ async def _fetch_shipping_companies(client: Any, company_id: str) -> list[dict[s
             "id": c.get("id"),
             "name": c.get("name"),
             "slug": c.get("slug"),
+            "providerKey": c.get("providerKey"),
         }
         for c in (rows if isinstance(rows, list) else [])
         if isinstance(c, dict) and c.get("id")
@@ -329,6 +340,28 @@ def _match_shipping_company(companies: list[dict[str, Any]], value: str) -> str 
     return matched["id"] if matched else None
 
 
+def _return_carrier_id(req_obj: dict[str, Any], companies: list[dict[str, Any]]) -> str | None:
+    """The return's carrier, else its order's: returns opened by a status change are saved without one."""
+    order = req_obj.get("order") or {}
+    stored = req_obj.get("shippingCompanyId") or order.get("shippingCompanyId")
+    if stored:
+        return stored
+    key = "TURBO" if order.get("turboTrackingNumber") else str(order.get("providerKey") or "").strip().upper()
+    if key:
+        return next(
+            (c["id"] for c in companies if key in (str(c.get("providerKey") or "").upper(), str(c.get("slug") or "").upper())),
+            None,
+        )
+    return companies[0]["id"] if len(companies) == 1 else None
+
+
+def _payer_code(received_amount: Any) -> str | None:
+    """Return type code from what the courier collected. None when the carrier did not report it."""
+    if received_amount is None:
+        return None
+    return "RECIPIENT_PAYS" if float(received_amount) > 0 else "SENDER_PAYS"
+
+
 def _suggest_shipping_return_cost(type_obj: dict[str, Any] | None, req_obj: dict[str, Any]) -> float | None:
     if not isinstance(type_obj, dict):
         return None
@@ -350,7 +383,9 @@ def _suggest_shipping_return_cost(type_obj: dict[str, Any] | None, req_obj: dict
     return None
 
 
-async def _resolve_return_request(client: Any, company_id: str, identifier: str) -> dict[str, Any] | None:
+async def _resolve_return_request(
+    client: Any, company_id: str, identifier: str, *, for_write: bool = False
+) -> dict[str, Any] | None:
     clean = str(identifier or "").strip().lstrip("#").strip()
     if not clean:
         return None
@@ -382,8 +417,10 @@ async def _resolve_return_request(client: Any, company_id: str, identifier: str)
                 or str((r.get("order") or {}).get("turboTrackingNumber") or "") == clean
                 or str(r.get("trackingNumber") or "") == clean
             ),
-            rows[0],
+            None if for_write and len(rows) > 1 else rows[0],
         )
+        if exact is None:
+            return None
         rid = exact.get("id")
         if rid:
             try:
@@ -524,7 +561,7 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
 
     client = get_backend_client()
     try:
-        req_obj = await _resolve_return_request(client, company_id, input_data.return_id_or_order)
+        req_obj = await _resolve_return_request(client, company_id, input_data.return_id_or_order, for_write=True)
         if not req_obj:
             return _executed_result("RETURN_REQUEST_UPDATE", {
                 "success": False,
@@ -562,6 +599,14 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
             effective_shipping_company_id = resolved_sc
         elif input_data.shipping_company_id is not None:
             payload["shippingCompanyId"] = input_data.shipping_company_id
+        elif not effective_shipping_company_id and (input_data.return_type_id or input_data.is_reviewed):
+            try:
+                companies = await _fetch_shipping_companies(client, company_id)
+            except Exception:
+                companies = []
+            effective_shipping_company_id = _return_carrier_id(req_obj, companies)
+            if effective_shipping_company_id:
+                payload["shippingCompanyId"] = effective_shipping_company_id
 
         if input_data.reason_id:
             try:
@@ -620,12 +665,26 @@ async def return_request_update(input_data: ReturnRequestUpdateInput) -> dict[st
                     "returnTypes": types,
                 })
             payload["returnTypeId"] = resolved
+        elif input_data.is_reviewed and (input_data.return_type_id is not None or not req_obj.get("returnTypeId")):
+            try:
+                types = await _fetch_return_types(client, company_id)
+            except Exception:
+                types = []
+            if types:
+                return _executed_result("RETURN_REQUEST_UPDATE", {
+                    "success": False,
+                    "error": "RETURN_TYPE_REQUIRED",
+                    "message": "حددي return_type_id قبل is_reviewed=true: العميل دفع الشحن للمندوب = علي العميل، المندوب محصّلش حاجة = علي الراسل.",
+                    "returnTypes": types,
+                })
         elif input_data.return_type_id is not None:
             payload["returnTypeId"] = input_data.return_type_id
 
         if input_data.shipping_return_cost is not None:
             payload["shippingReturnCost"] = input_data.shipping_return_cost
-        elif matched_type_obj and req_obj.get("shippingReturnCost") is None:
+        elif matched_type_obj and (
+            req_obj.get("shippingReturnCost") is None or matched_type_obj["id"] != req_obj.get("returnTypeId")
+        ):
             suggested_cost = _suggest_shipping_return_cost(matched_type_obj, req_obj)
             if suggested_cost is not None:
                 payload["shippingReturnCost"] = suggested_cost
@@ -675,7 +734,7 @@ async def return_contact_record(input_data: ReturnContactRecordInput) -> dict[st
 
     client = get_backend_client()
     try:
-        req_obj = await _resolve_return_request(client, company_id, input_data.return_id_or_order)
+        req_obj = await _resolve_return_request(client, company_id, input_data.return_id_or_order, for_write=True)
         if not req_obj:
             return _executed_result("RETURN_CONTACT_RECORD", {
                 "success": False,
@@ -705,7 +764,8 @@ async def return_contact_record(input_data: ReturnContactRecordInput) -> dict[st
 
 
 _PAID_BY_CUSTOMER_RE = re.compile(
-    r"(دفعت|دفعنا|اخد|أخد|خد\s+مصاريف|اخد\s+الشحن|حاسب|اتدفع|سددت|سدد|paid|collected)",
+    r"(?<!م)(?<!ما )(?:دفعت|دفعنا|حاسبت|سددت|اتدفع)(?!ش)"
+    r"|خد(?:وا)?\s+(?:مني\s+)?(?:ال)?(?:مصاريف|شحن|فلوس)|\bpaid\b",
     re.IGNORECASE,
 )
 _NO_VISIT_OR_CALL_RE = re.compile(
@@ -745,14 +805,17 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
         order_obj.get("providerKey")
         or order_obj.get("shippingCarrier")
         or ((return_req or {}).get("shippingCompany") or {}).get("providerKey")
+        or ((return_req or {}).get("shippingCompany") or {}).get("slug")
         or ""
     ).strip().upper()
     uses_turbo_api = bool(turbo_tracking) or carrier_key in ("", "TURBO")
     phone = customer_obj.get("phone") or None
+    # A partial return (R-ORD-…) is its own shipment; the customer paid on the original one.
+    is_partial = str(order_number or "").upper().startswith("R-")
 
     track_coro = (
-        client.track_shipment_by_code(company_id, tracking_code or order_number or target)
-        if uses_turbo_api and (tracking_code or order_number or target)
+        client.track_shipment_by_code(company_id, order_number[2:] if is_partial else tracking_code or order_number or target)
+        if uses_turbo_api
         else asyncio.sleep(0, result=None)
     )
     chat_coro = client.get_customer_chat_history(
@@ -793,14 +856,50 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
     ]
     customer_text = "\n".join(customer_msgs)
 
+    type_code = _payer_code(received_amount)
+    suggested_type: dict[str, Any] | None = None
+    if type_code:
+        basis = (
+            f"المندوب حصّل {received_amount} من العميل"
+            if type_code == "RECIPIENT_PAYS"
+            else "المندوب محصّلش حاجة من العميل"
+        )
+        suggested_type = {"code": type_code, "label": _RETURN_TYPE_CODE_LABELS[type_code], "basis": basis}
+        if return_req:
+            types, companies = await asyncio.gather(
+                _fetch_return_types(client, company_id),
+                _fetch_shipping_companies(client, company_id),
+                return_exceptions=True,
+            )
+            matched = _match_return_type_obj(
+                types if isinstance(types, list) else [],
+                type_code,
+                _return_carrier_id(return_req, companies if isinstance(companies, list) else []),
+            )
+            if matched:
+                suggested_type.update({"id": matched["id"], "name": matched["name"]})
+
+    claims_paid = bool(_PAID_BY_CUSTOMER_RE.search(customer_text))
     flags: list[dict[str, str]] = []
-    if received_amount is not None and float(received_amount) > 0:
+    if type_code == "RECIPIENT_PAYS":
+        order_total = float(order_obj.get("total") or 0)
+        paid_in_full = order_total > 0 and float(received_amount) >= order_total
         flags.append({
             "code": "TURBO_RECEIVED_AMOUNT_POSITIVE",
-            "severity": "HIGH",
-            "detail": f"تيربو مسجل مبلغ محصل (receivedAmount = {received_amount}) رغم وجود مرتجع/عدم تسليم كامل.",
+            "severity": "HIGH" if paid_in_full else "INFO",
+            "detail": (
+                f"المندوب حصّل قيمة الطلب كاملة ({received_amount}) والشحنة مسجلة مرتجع."
+                if paid_in_full
+                else f"العميل دفع {received_amount} للمندوب (مصاريف الشحن أو جزء من الطلب)."
+            ),
         })
-    if _PAID_BY_CUSTOMER_RE.search(customer_text) and "رفض" in courier_reason:
+    if type_code == "SENDER_PAYS" and claims_paid:
+        flags.append({
+            "code": "CUSTOMER_CLAIMS_PAID_VS_ZERO_COLLECTED",
+            "severity": "HIGH",
+            "detail": "العميل بيقول إنه دفع والمندوب مسجل تحصيل صفر. نزاع مالي للمالك: is_reviewed=false.",
+        })
+    if claims_paid and "رفض" in courier_reason:
         flags.append({
             "code": "CUSTOMER_CLAIMS_PAID_VS_COURIER_REFUSAL",
             "severity": "HIGH",
@@ -850,6 +949,7 @@ async def return_courier_audit(input_data: ReturnCourierAuditInput) -> dict[str,
             "deliveryAttempts": track_data.get("deliveryAttempts") or [],
             "orderStatusHistory": track_data.get("orderStatusHistory") or [],
         },
+        "suggestedReturnType": suggested_type,
         "carrierConversationMessages": (conv_data.get("messages") or [])[-10:],
         "customerChat": {
             "counts": chat_data.get("counts") or {},
@@ -888,10 +988,18 @@ def _format_return_courier_audit(result: dict[str, Any]) -> str:
     tr = result.get("tracking") or {}
     chat_counts = (result.get("customerChat") or {}).get("counts") or {}
     flags = result.get("flags") or []
+    rtype = result.get("suggestedReturnType") or {}
+    rtype_line = (
+        f"{rtype.get('name') or rtype.get('label')} — {rtype.get('basis')}"
+        + (f" (return_type_id = {rtype['id']})" if rtype.get("id") else "")
+        if rtype
+        else "شركة الشحن مسجلتش التحصيل: لو العميل دفع الشحن في الشات = علي العميل، غير كده = علي الراسل"
+    )
     lines = [
         f"نتيجة الفحص الشامل للمرتجع/الشحنة ({tr.get('trackingCode') or 'غير محدد'}):",
         f"• الكابتن: {tr.get('captainName') or 'غير محدد'} ({tr.get('captainPhone') or '-'}) | الحالة: {tr.get('status') or '-'}",
         f"• المبلغ المحصل المسجل في تيربو (receivedAmount): {tr.get('receivedAmount') if tr.get('receivedAmount') is not None else 'غير متوفر'}",
+        f"• نوع المرتجع: {rtype_line}",
         f"• سبب المرتجع/التأخير: {tr.get('returnReason') or tr.get('delayReason') or '-'}",
         f"• محادثات العميل: واتساب ({chat_counts.get('whatsapp', 0)}) | ماسنجر ({chat_counts.get('messenger', 0)}) | إشعارات واتساب ({chat_counts.get('notifications', 0)})",
     ]
@@ -940,7 +1048,7 @@ return_contact_record_tool = FunctionTool(
 
 return_courier_audit_tool = FunctionTool(
     name="return_courier_audit",
-    description="Cross-check a return request or order across ReturnRequest, live Turbo tracking (receivedAmount, captain, attempts), carrier conversations, and customer WhatsApp/Messenger chat history to detect courier discrepancies.",
+    description="Cross-check a return request or order across ReturnRequest, live Turbo tracking (receivedAmount, captain, attempts), carrier conversations, and customer WhatsApp/Messenger chat history to detect courier discrepancies. Returns suggestedReturnType: the return type to save.",
     func=return_courier_audit,
     input_model=ReturnCourierAuditInput,
     format_result=_format_return_courier_audit,
