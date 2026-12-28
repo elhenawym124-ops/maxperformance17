@@ -331,6 +331,7 @@ model ProductVariant {
   name           String
   type           String      @default("color")
   sku            String?
+  barcode        String?
   price          Decimal?    @db.Decimal(10, 2)
   comparePrice   Decimal?    @db.Decimal(10, 2)
   cost           Decimal?    @db.Decimal(10, 2)

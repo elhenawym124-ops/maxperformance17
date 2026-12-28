@@ -18,6 +18,8 @@ import { CartItem, OpenTab } from "./types";
 import { PosProductImage } from "./PosProductImage";
 
 interface PosCartPanelProps {
+  /** Kitchen ticket and tables, for restaurants only. */
+  showCafeTools: boolean;
   cart: CartItem[];
   activeTabName: string | null;
   activeTabId: string | null;
@@ -45,6 +47,7 @@ interface PosCartPanelProps {
 }
 
 export const PosCartPanel: React.FC<PosCartPanelProps> = ({
+  showCafeTools,
   cart,
   activeTabName,
   activeTabId,
@@ -90,7 +93,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
             onClick={onOpenParkModal}
             disabled={!cart.length}
             className="p-1.5 border border-border/80 rounded-lg text-warning-foreground hover:bg-warning/10 transition-colors disabled:opacity-30 active:scale-[0.98]"
-            title="تعليق الطلب على طاولة"
+            title={showCafeTools ? "تعليق الطلب على طاولة" : "تعليق الفاتورة"}
           >
             <Bookmark className="size-4" />
           </button>
@@ -109,13 +112,13 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
         <div className="bg-warning/10 border-b border-warning/20 px-3 py-1.5 flex items-center justify-between text-xs text-warning-foreground">
           <div className="flex items-center gap-1.5 font-medium">
             <Coffee className="w-3.5 h-3.5 text-warning" />
-            <span>طاولة مفتوحة: {activeTabName}</span>
+            <span>{showCafeTools ? "طاولة مفتوحة" : "فاتورة معلقة"}: {activeTabName}</span>
           </div>
           <button
             onClick={onUnlinkTab}
             className="text-[11px] underline hover:text-warning"
           >
-            تحويل لسفري
+            {showCafeTools ? "تحويل لسفري" : "فاتورة جديدة"}
           </button>
         </div>
       )}
@@ -132,7 +135,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
       {openTabs.length > 0 && (
         <div className="bg-warning/5 border-b border-border/70 px-3 py-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hide text-xs">
           <span className="font-semibold text-warning-foreground whitespace-nowrap text-[11px]">
-            طاولات:
+            {showCafeTools ? "طاولات:" : "معلقة:"}
           </span>
           {openTabs.map((tab) => (
             <div
@@ -339,23 +342,25 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
             <FileText className="h-4 w-4" />
             <span className="text-[10px] mt-0.5">{t("pos.k_12")}</span>
           </button>
-          <button
-            onClick={onFireKitchenTicket}
-            disabled={!cart.length || kotFiring}
-            className="p-2.5 bg-warning/10 hover:bg-warning/20 text-warning-foreground border border-warning/30 rounded-lg flex flex-col items-center justify-center transition-colors disabled:opacity-40"
-            title="إرسال تذكرة التحضير للبار والمطبخ فوراً"
-          >
-            {kotFiring ? (
-              <Loader2 className="h-4 w-4 animate-spin text-warning" />
-            ) : (
-              <Flame className="h-4 w-4 text-warning" />
-            )}
-            <span className="text-[10px] font-bold mt-0.5">للبـار</span>
-          </button>
+          {showCafeTools && (
+            <button
+              onClick={onFireKitchenTicket}
+              disabled={!cart.length || kotFiring}
+              className="p-2.5 bg-warning/10 hover:bg-warning/20 text-warning-foreground border border-warning/30 rounded-lg flex flex-col items-center justify-center transition-colors disabled:opacity-40"
+              title="إرسال تذكرة التحضير للبار والمطبخ فوراً"
+            >
+              {kotFiring ? (
+                <Loader2 className="h-4 w-4 animate-spin text-warning" />
+              ) : (
+                <Flame className="h-4 w-4 text-warning" />
+              )}
+              <span className="text-[10px] font-bold mt-0.5">للبـار</span>
+            </button>
+          )}
           <button
             onClick={onOpenPayment}
             disabled={!cart.length}
-            className="col-span-2 p-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center justify-center gap-1.5 disabled:opacity-50 font-bold transition-all shadow-md active:scale-95 text-sm"
+            className={(showCafeTools ? "col-span-2" : "col-span-3") + " p-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center justify-center gap-1.5 disabled:opacity-50 font-bold transition-all shadow-md active:scale-95 text-sm"}
           >
             <CreditCard className="h-4 w-4" />
             {t("pos.k_47")}

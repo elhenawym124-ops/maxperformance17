@@ -32,7 +32,9 @@ export function usePosShortcuts({
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === "Enter" && barcodeBuffer.current) {
         const sku = barcodeBuffer.current;
-        const p = products.find((x) => x.sku === sku || x.id === sku);
+        const p = products.find(
+          (x) => x.barcode === sku || x.sku === sku || x.id === sku,
+        );
         if (p) {
           if (p.trackInventory !== false && p.stock <= 0) {
             alert(t("posPage.notAvailable"));

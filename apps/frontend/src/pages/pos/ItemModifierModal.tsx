@@ -14,6 +14,8 @@ export interface ModifierGroupItem {
   name: string;
   selectionType: string; // 'SINGLE' or 'MULTIPLE'
   isRequired: boolean;
+  productIds?: string[];
+  categoryIds?: string[];
   options: ModifierOptionItem[];
 }
 

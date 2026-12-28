@@ -103,6 +103,7 @@ describe("PosTopControlBar", () => {
         searchRef={searchRef}
         isFullscreen={false}
         setIsFullscreen={setIsFullscreen}
+        showCafeTools
         t={mockT}
       />
     );
@@ -191,6 +192,7 @@ describe("PosCartPanel", () => {
 
     render(
       <PosCartPanel
+        showCafeTools
         cart={mockCart}
         activeTabName={null}
         activeTabId={null}

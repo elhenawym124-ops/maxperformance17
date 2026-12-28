@@ -150,6 +150,9 @@ exports.approveAndReconcileAudit = async (req, res) => {
 // 3. PRODUCT MODIFIER GROUPS CONTROLLERS
 // ==========================================
 
+/** Undefined when the caller did not say, so an update leaves the choice as it was. */
+const idList = (ids) => (Array.isArray(ids) ? [...new Set(ids.map(String))] : undefined);
+
 exports.listModifierGroups = async (req, res) => {
   try {
     const companyId = req.user.companyId;
@@ -178,7 +181,7 @@ exports.createModifierGroup = async (req, res) => {
   try {
     const companyId = req.user.companyId;
     const prisma = getSharedPrismaClient();
-    const { name, nameEn, selectionType, isRequired, minSelection, maxSelection, sortOrder, options = [] } = req.body;
+    const { name, nameEn, selectionType, isRequired, minSelection, maxSelection, sortOrder, options = [], productIds, categoryIds } = req.body;
 
     const group = await prisma.productModifierGroup.create({
       data: {
@@ -190,6 +193,8 @@ exports.createModifierGroup = async (req, res) => {
         minSelection: minSelection || 0,
         maxSelection: maxSelection || 1,
         sortOrder: sortOrder || 0,
+        productIds: idList(productIds) || [],
+        categoryIds: idList(categoryIds) || [],
         options: {
           create: options.map((opt, idx) => ({
             name: opt.name,
@@ -219,7 +224,7 @@ exports.updateModifierGroup = async (req, res) => {
     const companyId = req.user.companyId;
     const { id } = req.params;
     const prisma = getSharedPrismaClient();
-    const { name, nameEn, selectionType, isRequired, minSelection, maxSelection, sortOrder, options = [] } = req.body;
+    const { name, nameEn, selectionType, isRequired, minSelection, maxSelection, sortOrder, options = [], productIds, categoryIds } = req.body;
 
     const existing = await prisma.productModifierGroup.findFirst({
       where: { id, companyId }
@@ -244,6 +249,8 @@ exports.updateModifierGroup = async (req, res) => {
           minSelection,
           maxSelection,
           sortOrder,
+          productIds: idList(productIds),
+          categoryIds: idList(categoryIds),
           options: {
             create: options.map((opt, idx) => ({
               name: opt.name,

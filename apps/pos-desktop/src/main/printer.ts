@@ -1,0 +1,99 @@
+import { app, BrowserWindow } from 'electron';
+import { execFile } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { promisify } from 'util';
+import type { KitchenTicket } from '../shared/contract';
+import { splitTicket, ticketHtml } from '../shared/receipt';
+import { ApiError } from './http';
+import { device } from './store';
+
+const MICRONS_PER_CSS_PX = 25_400 / 96;
+const PRINT_TIMEOUT_MS = 20_000;
+
+/** For trying the program without paper: receipts become PDF files here. Ignored once installed. */
+const pdfFolder = () => (app.isPackaged ? undefined : process.env.MAXP_CASHIER_PDF_DIR);
+
+export async function listPrinters(windowRef: BrowserWindow): Promise<string[]> {
+  return (await windowRef.webContents.getPrintersAsync()).map((printer) => printer.name);
+}
+
+/** Straight to the chosen printer, with no dialog, on a page as long as the receipt. */
+export async function print(html: string, target: { printerName: string | null; paperWidth: 80 | 58 } = device.get()): Promise<null> {
+  const { printerName, paperWidth } = target;
+  const folder = pdfFolder();
+  if (!printerName && !folder) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
+
+  const sheet = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
+  try {
+    await sheet.loadURL(`data:text/html;charset=utf-8;base64,${Buffer.from(html, 'utf8').toString('base64')}`);
+    const heightPx: number = await sheet.webContents.executeJavaScript('document.body.offsetHeight');
+    const pageSize = { width: paperWidth * 1000, height: Math.ceil(heightPx * MICRONS_PER_CSS_PX) + 2000 };
+
+    if (folder) {
+      const inches = (microns: number) => microns / 25_400;
+      const pdf = await sheet.webContents.printToPDF({
+        pageSize: { width: inches(pageSize.width), height: inches(pageSize.height) },
+        margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      });
+      fs.writeFileSync(path.join(folder, `print-${Date.now()}.pdf`), pdf);
+      return null;
+    }
+    // Windows reports a missing printer as success and prints elsewhere, or nowhere.
+    const known = await listPrinters(sheet);
+    if (!known.includes(printerName as string)) throw new ApiError('الطابعة غير متصلة', 400, 'NO_PRINTER');
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new ApiError('الطابعة لا ترد', 0)), PRINT_TIMEOUT_MS);
+      sheet.webContents.print(
+        { silent: true, deviceName: printerName as string, margins: { marginType: 'none' }, pageSize, printBackground: false },
+        (success, reason) => {
+          clearTimeout(timer);
+          if (success) resolve();
+          else reject(new ApiError(`تعذرت الطباعة (${reason})`, 0));
+        },
+      );
+    });
+    return null;
+  } finally {
+    sheet.destroy();
+  }
+}
+
+/** One station being out of paper must not keep the others from printing theirs. */
+export async function printTicket(ticket: KitchenTicket): Promise<null> {
+  const { printerName, paperWidth, stations } = device.get();
+  const parts = splitTicket(ticket, stations.length ? stations : [{ name: '', printerName, paperWidth, categoryIds: [] }]);
+  const failed: string[] = [];
+  for (const { station, ticket: part } of parts) {
+    try {
+      await print(ticketHtml(part, station.paperWidth, station.name), station);
+    } catch (err) {
+      console.warn('[Kitchen]', station.name, (err as Error).message);
+      failed.push(station.name || 'المطبخ');
+    }
+  }
+  if (failed.length) throw new ApiError(`التذكرة ما اتطبعتش: ${failed.join('، ')}`, 0, 'TICKET_NOT_PRINTED');
+  return null;
+}
+
+/** The drawer hangs off the receipt printer and opens on a pulse the driver does not send. */
+export async function openDrawer(): Promise<null> {
+  const { printerName } = device.get();
+  if (pdfFolder()) {
+    fs.appendFileSync(path.join(pdfFolder() as string, 'drawer.log'), `${Date.now()}\n`);
+    return null;
+  }
+  if (!printerName) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
+  const script = path.join(app.getAppPath(), 'assets', 'drawer.ps1').replace('app.asar', 'app.asar.unpacked');
+  try {
+    await promisify(execFile)(
+      path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+      { env: { ...process.env, MAXP_PRINTER: printerName }, timeout: PRINT_TIMEOUT_MS, windowsHide: true },
+    );
+    return null;
+  } catch (err) {
+    console.warn('[Drawer]', (err as Error).message);
+    throw new ApiError('الدرج ما فتحش، راجع الطابعة', 0);
+  }
+}

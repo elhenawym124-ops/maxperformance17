@@ -235,6 +235,13 @@ model Company {
   stockAuditSessions              StockAuditSession[]
   productModifierGroups           ProductModifierGroup[]
   cafeTableTabs                   CafeTableTab[]
+  posSettings                     PosSettings?
+  posRegisters                    PosRegister[]
+  posShifts                       PosShift[]
+  posSales                        PosSale[]
+  posReturns                      PosReturn[]
+  posVoids                        PosVoid[]
+  posSyncOps                      PosSyncOp[]
   operationalWasteLogs            OperationalWasteLog[]
   purchaseInvoices                PurchaseInvoice[]
   purchaseOrders                  PurchaseOrder[]

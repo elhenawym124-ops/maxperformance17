@@ -44,6 +44,7 @@ const PosPage: React.FC = () => {
     splitCard,
     setSplitCard,
     searchRef,
+    isCafe,
     modifierGroups,
     selectedProductForModifier,
     setSelectedProductForModifier,
@@ -80,6 +81,7 @@ const PosPage: React.FC = () => {
           searchRef={searchRef}
           isFullscreen={isFullscreen}
           setIsFullscreen={setIsFullscreen}
+          showCafeTools={isCafe}
           t={t}
         />
 
@@ -99,6 +101,7 @@ const PosPage: React.FC = () => {
 
       {/* Cart & Order Summary Panel */}
       <PosCartPanel
+        showCafeTools={isCafe}
         cart={cart}
         activeTabName={tabs.activeTabName}
         activeTabId={tabs.activeTabId}
@@ -113,9 +116,9 @@ const PosPage: React.FC = () => {
         total={total}
         onOpenParkModal={() => tabs.setShowParkModal(true)}
         onClearCart={clearCart}
-        onUnlinkTab={tabs.unlinkCurrentTab}
-        onRestoreTab={tabs.restoreTab}
-        onDeleteTab={tabs.deleteTab}
+        onUnlinkTab={tabs.handleUnlinkTab}
+        onRestoreTab={tabs.handleRestoreTab}
+        onDeleteTab={tabs.handleDeleteTab}
         onUpdateQty={updateQty}
         onRemoveItem={removeItem}
         onSetDiscount={(type, pct) => {
@@ -155,7 +158,7 @@ const PosPage: React.FC = () => {
         show={showReceipt}
         lastOrder={lastOrder}
         onPrintReceipt={handlePrintReceipt}
-        onPrintKitchenTicket={handlePrintKitchenTicket}
+        onPrintKitchenTicket={isCafe ? handlePrintKitchenTicket : undefined}
         onClose={() => setShowReceipt(false)}
         t={t}
       />
@@ -166,7 +169,7 @@ const PosPage: React.FC = () => {
         onClose={() => tabs.setShowParkModal(false)}
         parkTableName={tabs.parkTableName}
         setParkTableName={tabs.setParkTableName}
-        onParkCart={tabs.parkCurrentCart}
+        onParkCart={tabs.handleParkCart}
       />
 
       {/* End-of-Shift Report Modal */}

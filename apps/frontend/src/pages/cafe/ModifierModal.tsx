@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Plus, Trash2, Check, Sparkles } from 'lucide-react';
+import { ModifierTargets, TargetProduct } from './ModifierTargets';
 
 export interface ModifierOption {
   id?: string;
@@ -10,6 +11,11 @@ export interface ModifierOption {
 }
 
 interface ModifierModalProps {
+  editing: boolean;
+  products: TargetProduct[];
+  categoryIds: string[];
+  productIds: string[];
+  onTargetsChange: (next: { categoryIds: string[]; productIds: string[] }) => void;
   isOpen: boolean;
   onClose: () => void;
   name: string;
@@ -27,6 +33,11 @@ interface ModifierModalProps {
 }
 
 export const ModifierModal: React.FC<ModifierModalProps> = ({
+  editing,
+  products,
+  categoryIds,
+  productIds,
+  onTargetsChange,
   isOpen,
   onClose,
   name,
@@ -53,7 +64,7 @@ export const ModifierModal: React.FC<ModifierModalProps> = ({
               <Sparkles className="w-4 h-4" />
             </span>
             <h3 className="text-sm font-bold tracking-tight text-foreground">
-              إنشاء مجموعة إضافات للمشروبات
+              {editing ? 'تعديل مجموعة الإضافات' : 'إنشاء مجموعة إضافات'}
             </h3>
           </div>
           <button
@@ -110,6 +121,13 @@ export const ModifierModal: React.FC<ModifierModalProps> = ({
               </label>
             </div>
           </div>
+
+          <ModifierTargets
+            products={products}
+            categoryIds={categoryIds}
+            productIds={productIds}
+            onChange={onTargetsChange}
+          />
 
           <div className="space-y-2 pt-2 border-t border-border/60">
             <div className="flex justify-between items-center">

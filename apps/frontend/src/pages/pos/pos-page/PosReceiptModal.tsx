@@ -6,7 +6,7 @@ interface PosReceiptModalProps {
   show: boolean;
   lastOrder: LastOrder | null;
   onPrintReceipt: () => void;
-  onPrintKitchenTicket: () => void;
+  onPrintKitchenTicket?: () => void;
   onClose: () => void;
   t: (key: string) => string;
 }
@@ -53,13 +53,15 @@ export const PosReceiptModal: React.FC<PosReceiptModalProps> = ({
             <Printer className="h-4 w-4" />
             {t("pos.k_54")}
           </button>
-          <button
-            onClick={onPrintKitchenTicket}
-            className="flex-1 border border-warning/50 hover:bg-warning/10 text-warning-foreground py-3 rounded-xl font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 text-xs sm:text-sm"
-          >
-            <Coffee className="h-4 w-4" />
-            تذكرة البار
-          </button>
+          {onPrintKitchenTicket && (
+            <button
+              onClick={onPrintKitchenTicket}
+              className="flex-1 border border-warning/50 hover:bg-warning/10 text-warning-foreground py-3 rounded-xl font-medium flex items-center justify-center gap-1.5 transition-all active:scale-95 text-xs sm:text-sm"
+            >
+              <Coffee className="h-4 w-4" />
+              تذكرة البار
+            </button>
+          )}
           <button
             onClick={onClose}
             className="flex-1 bg-muted text-foreground py-3 rounded-xl font-medium hover:bg-muted/70 transition-colors text-xs sm:text-sm"

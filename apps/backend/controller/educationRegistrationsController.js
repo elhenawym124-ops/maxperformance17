@@ -7,6 +7,7 @@ const {
   resolveClassroomName,
 } = require('../services/educationDemoDayService');
 const { logEducationEvent } = require('../services/educationAuditService');
+const { resolveActor } = require('../services/educationDemoLeads/access');
 const demoLeadDistributionService = require('../services/educationDemoLeadDistributionService');
 const {
   normalizeSourceChannel,
@@ -477,7 +478,7 @@ const getUnifiedRegistrations = async (req, res) => {
           r."conversationId",
           r."assignedToId",
           r."assignedToName",
-          r."assignedAt",
+          COALESCE(r."leadAssignedAt", r."assignedAt") AS "assignedAt",
           r."createdAt"
         FROM "education_demo_requests" r
         LEFT JOIN "branches" b ON b.id = r."branchId" AND b."companyId" = r."companyId"
@@ -507,7 +508,7 @@ const getUnifiedRegistrations = async (req, res) => {
           a."conversationId",
           a."assignedToId",
           a."assignedToName",
-          a."assignedAt",
+          COALESCE(a."leadAssignedAt", a."assignedAt") AS "assignedAt",
           a."createdAt",
           d.title AS "demoDayTitle",
           d."scheduledAt" AS "scheduledAt",
@@ -803,18 +804,23 @@ const updateRegistrationFollowUpStatus = async (req, res) => {
     await ensureTablesExist(prisma);
 
     let updatedCount = 0;
+    const confirmedBy = req.user?.id || null;
     if (kind === 'DEMO_REQUEST') {
       updatedCount = await prisma.$executeRawUnsafe(
         `UPDATE "education_demo_requests"
          SET "followUpStatus" = $1,
              "notes" = CASE WHEN $2::boolean THEN $3 ELSE "notes" END,
+             "confirmedAt" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("confirmedAt", NOW()) ELSE "confirmedAt" END,
+             "firstContactAt" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("firstContactAt", NOW()) ELSE "firstContactAt" END,
+             "confirmedBy" = CASE WHEN $1 = 'PHONE_CONFIRMED' THEN COALESCE("confirmedBy", $6) ELSE "confirmedBy" END,
              "updatedAt" = NOW()
          WHERE "id" = $4 AND "companyId" = $5`,
         nextStatus,
         notesProvided,
         cleanNotes ?? null,
         id,
-        companyId
+        companyId,
+        confirmedBy
       );
     } else if (kind === 'DEMO_BOOKING') {
       const attendanceStatus = FOLLOW_UP_TO_ATTENDANCE[nextStatus] || 'REGISTERED';
@@ -822,13 +828,17 @@ const updateRegistrationFollowUpStatus = async (req, res) => {
         `UPDATE "education_demo_attendees"
          SET "attendanceStatus" = $1,
              "notes" = CASE WHEN $2::boolean THEN $3 ELSE "notes" END,
+             "confirmedAt" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("confirmedAt", NOW()) ELSE "confirmedAt" END,
+             "firstContactAt" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("firstContactAt", NOW()) ELSE "firstContactAt" END,
+             "confirmedBy" = CASE WHEN $1 = 'CONFIRMED' THEN COALESCE("confirmedBy", $6) ELSE "confirmedBy" END,
              "updatedAt" = NOW()
          WHERE "id" = $4 AND "companyId" = $5`,
         attendanceStatus,
         notesProvided,
         cleanNotes ?? null,
         id,
-        companyId
+        companyId,
+        confirmedBy
       );
     } else if (kind === 'ENROLLMENT') {
       updatedCount = await prisma.$executeRawUnsafe(
@@ -924,11 +934,15 @@ const assignDemoDayRequests = async (req, res) => {
     let currentSeats = Number(countRow?.total || 0);
     const capacity = Number(demoDay.capacity || 0);
 
+    const { isSupervisor } = await resolveActor(req.user, companyId);
     const pendingRequests = await prisma.$queryRawUnsafe(
       `SELECT * FROM "education_demo_requests"
-       WHERE "companyId" = $1 AND "id" = ANY($2::text[]) AND "assignedAttendeeId" IS NULL`,
+       WHERE "companyId" = $1 AND "id" = ANY($2::text[]) AND "assignedAttendeeId" IS NULL
+         AND ($3::boolean OR "assignedToId" = $4)`,
       companyId,
-      requestIds
+      requestIds,
+      isSupervisor,
+      req.user?.id || ''
     );
     if (!pendingRequests.length) {
       return res.status(404).json({ success: false, error: 'لا توجد طلبات انتظار صالحة للتحويل' });
@@ -983,6 +997,9 @@ const assignDemoDayRequests = async (req, res) => {
           "branchId", "notes", "conversationId",
           "registeredByType", "registeredByName", "sourceChannel",
           "assignedToId", "assignedToName", "assignedAt",
+          "leadAssignedAt", "assignmentStrategy", "firstContactAt", "lastCallAttemptAt",
+          "callAttempts", "lastCallResult", "nextCallbackAt", "slaEscalatedAt",
+          "slaReassignedCount", "confirmedAt", "confirmedBy", "callbackRemindedAt",
           "createdAt", "updatedAt"
         ) VALUES (
           $1, $2, $3, $4, $5, $6,
@@ -990,6 +1007,9 @@ const assignDemoDayRequests = async (req, res) => {
           $11, $12, $13,
           $14, $15, $16,
           $17, $18, CASE WHEN $17::text IS NOT NULL THEN COALESCE($19, NOW()) ELSE NULL END,
+          $20, $21, $22, $23,
+          $24, $25, $26, $27,
+          $28, $29, $30, $31,
           NOW(), NOW()
         )`,
         attendeeId,
@@ -1010,20 +1030,36 @@ const assignDemoDayRequests = async (req, res) => {
         item.sourceChannel || 'OTHER',
         item.assignedToId || null,
         item.assignedToName || null,
-        item.assignedAt || null
+        item.assignedAt || null,
+        item.leadAssignedAt || null,
+        item.assignmentStrategy || null,
+        item.firstContactAt || null,
+        item.lastCallAttemptAt || null,
+        Number(item.callAttempts || 0),
+        item.lastCallResult || null,
+        item.nextCallbackAt || null,
+        item.slaEscalatedAt || null,
+        Number(item.slaReassignedCount || 0),
+        item.confirmedAt || null,
+        item.confirmedBy || null,
+        item.callbackRemindedAt || null
       );
 
       if (!item.assignedToId) {
-        await demoLeadDistributionService.autoAssignDemoLead({
-          companyId,
-          kind: 'DEMO_BOOKING',
-          recordId: attendeeId,
-          customerId: item.customerId || null,
-          branchId: resolvedBranchId,
-          studentName: item.studentName,
-          phone: item.phone,
-          prismaClient: prisma,
-        }).catch(() => {});
+        try {
+          await demoLeadDistributionService.autoAssignDemoLead({
+            companyId,
+            kind: 'DEMO_BOOKING',
+            recordId: attendeeId,
+            customerId: item.customerId || null,
+            branchId: resolvedBranchId,
+            studentName: item.studentName,
+            phone: item.phone,
+            prismaClient: prisma,
+          });
+        } catch (distErr) {
+          console.warn('[DemoDayAssignWaitlist] auto-assign warn:', distErr.message);
+        }
       }
 
       await prisma.$executeRawUnsafe(
@@ -1354,6 +1390,7 @@ const assignRegistrationAssignee = async (req, res) => {
 };
 
 module.exports = {
+  getCompanyId,
   FOLLOW_UP_STATUSES,
   ATTENDANCE_TO_FOLLOW_UP,
   FOLLOW_UP_TO_ATTENDANCE,
