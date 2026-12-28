@@ -1,3 +1,5 @@
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+
 jest.mock('axios', () => ({
   get: jest.fn(),
   post: jest.fn(),
@@ -265,6 +267,59 @@ describe('Workstream 2: Assistant Telegram Owner Link', () => {
       prisma: mockPrisma,
     });
     expect(afterUnlink.linked).toBe(false);
+  });
+
+  describe('links and codes written into company settings by hand', () => {
+    const crypto = require('crypto');
+    const at = { companyId: 'comp_h2m', configId: 'cfg_1', prisma: mockPrisma };
+    const soon = () => new Date(Date.now() + 600_000).toISOString();
+    const linkAs = async (userId, telegramId) => {
+      const { code } = await assistantTelegramLink.start({ userId, companyId: 'comp_h2m', prisma: mockPrisma });
+      return assistantTelegramLink.confirm({ ...at, telegramId, text: `/start link_${code}` });
+    };
+
+    beforeEach(() => {
+      mockPrisma.telegramConfig.findFirst.mockResolvedValue({ id: 'cfg_1', botToken: '123:tok', botUsername: 'h2m_agency_bot' });
+      mockPrisma.userCompany.findFirst.mockImplementation(async ({ where }) => ({ userId: where.userId }));
+    });
+
+    test('an unsigned link never makes someone the owner', async () => {
+      companySettingsStore.assistantTelegramLinks = {
+        usr_owner: { companyId: 'comp_h2m', configId: 'cfg_1', telegramId: '666', linkedAt: soon() },
+      };
+      expect(await assistantTelegramLink.linkedOwner({ ...at, telegramId: '666' })).toBeNull();
+      expect((await assistantTelegramLink.status({ ...at, userId: 'usr_owner' })).linked).toBe(false);
+    });
+
+    test('a code the writer picked cannot be confirmed', async () => {
+      companySettingsStore.assistantTelegramLinks = {
+        usr_owner: { configId: 'cfg_1', codeHash: crypto.createHash('sha256').update('ABCDEF2345').digest('hex'), codeExpiresAt: soon() },
+      };
+      expect(await assistantTelegramLink.confirm({ ...at, telegramId: '666', text: '/start link_ABCDEF2345' })).toBe(false);
+    });
+
+    test('a real link stops counting once its account, person, bot or company changes', async () => {
+      expect(await linkAs('usr_manager', '666')).toBe(true);
+      const real = companySettingsStore.assistantTelegramLinks.usr_manager;
+      const owner = (links, asked = {}) => {
+        companySettingsStore.assistantTelegramLinks = links;
+        return assistantTelegramLink.linkedOwner({ ...at, telegramId: '666', ...asked });
+      };
+      expect(await owner({ usr_manager: real })).toBe('usr_manager');
+      expect(await owner({ usr_owner: real })).toBeNull();
+      expect(await owner({ usr_manager: { ...real, telegramId: '777' } }, { telegramId: '777' })).toBeNull();
+      expect(await owner({ usr_manager: { ...real, configId: null } })).toBeNull();
+      expect(await owner({ usr_manager: real }, { companyId: 'comp_other' })).toBeNull();
+    });
+
+    test('a forged entry does not hide the real owner', async () => {
+      expect(await linkAs('usr_owner', '555')).toBe(true);
+      companySettingsStore.assistantTelegramLinks = {
+        usr_fake: { configId: 'cfg_1', telegramId: '555', signature: 'x' },
+        ...companySettingsStore.assistantTelegramLinks,
+      };
+      expect(await assistantTelegramLink.linkedOwner({ ...at, telegramId: '555' })).toBe('usr_owner');
+    });
   });
 });
 

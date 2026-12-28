@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const axios = require('axios');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const tenantContext = require('./tenantContext');
+const { getJwtSecret } = require('../utils/jwtSecret');
 
 const CODE_MINUTES = 15;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -20,7 +21,13 @@ const TEXT_LINK_RE = new RegExp(`^${LINK_TEXT}\\s+([A-Z0-9]{10})$`, 'i');
 /** Stored in public.messages in place of the private reply so staff in the inbox cannot read cross-company data. */
 const PRIVATE_REPLY_TEXT = '🔒 رد خاص من المساعد';
 
-const hash = (code) => crypto.createHash('sha256').update(String(code).toUpperCase()).digest('hex');
+// Managers can write company settings, so a code or a link counts only when this service signed it.
+const sign = (...parts) =>
+  crypto.createHmac('sha256', getJwtSecret()).update(`assistant-telegram-link:${JSON.stringify(parts)}`).digest('base64url');
+const hash = (companyId, userId, code) => sign('code', companyId, userId, String(code).toUpperCase());
+const signLink = (companyId, userId, { configId, telegramId }) => sign('link', companyId, userId, configId, telegramId);
+const isGenuine = (companyId, userId, entry) =>
+  Boolean(entry?.telegramId && entry.signature) && entry.signature === signLink(companyId, userId, entry);
 const newCode = () => Array.from({ length: 10 }, () => ALPHABET[crypto.randomInt(ALPHABET.length)]).join('');
 const refuse = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
@@ -138,7 +145,7 @@ async function status({ userId, companyId, prisma = getSharedPrismaClient() }) {
   ]);
   const links = getLinksMap(parseSettings(company?.settings));
   const entry = links[userId];
-  const linked = Boolean(entry?.telegramId);
+  const linked = isGenuine(companyId, userId, entry);
   return {
     linked,
     telegramId: linked ? String(entry.telegramId) : null,
@@ -173,7 +180,7 @@ async function start({ userId, companyId, prisma = getSharedPrismaClient() }) {
     links[userId] = {
       companyId,
       configId: bot.id,
-      codeHash: hash(code),
+      codeHash: hash(companyId, userId, code),
       codeExpiresAt: expiresAt,
       telegramId: null,
       username: null,
@@ -209,14 +216,13 @@ async function confirm({ companyId, configId, telegramId, username = null, text,
   const tgId = String(telegramId || '').trim();
   if (!code || !tgId || !companyId) return false;
 
-  const targetHash = hash(code);
   const now = Date.now();
   let matchedUserId = null;
 
   const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
   const initialLinks = getLinksMap(parseSettings(company?.settings));
   for (const [uid, entry] of Object.entries(initialLinks)) {
-    if (!entry || entry.codeHash !== targetHash) continue;
+    if (!entry?.codeHash || entry.codeHash !== hash(companyId, uid, code)) continue;
     if (configId && entry.configId && entry.configId !== configId) continue;
     const exp = entry.codeExpiresAt ? new Date(entry.codeExpiresAt).getTime() : 0;
     if (!Number.isFinite(exp) || exp <= now) continue;
@@ -230,7 +236,7 @@ async function confirm({ companyId, configId, telegramId, username = null, text,
 
   const outcome = await mutateCompanyLinks(prisma, companyId, (links) => {
     const current = links[verifiedOwnerId];
-    if (!current || current.codeHash !== targetHash) return { save: false, ok: false };
+    if (!current || current.codeHash !== hash(companyId, verifiedOwnerId, code)) return { save: false, ok: false };
     const exp = current.codeExpiresAt ? new Date(current.codeExpiresAt).getTime() : 0;
     if (!Number.isFinite(exp) || exp <= Date.now()) return { save: false, ok: false };
 
@@ -241,10 +247,11 @@ async function confirm({ companyId, configId, telegramId, username = null, text,
       }
     }
 
+    const link = { configId: configId || current.configId || null, telegramId: tgId };
     links[verifiedOwnerId] = {
       companyId,
-      configId: configId || current.configId || null,
-      telegramId: tgId,
+      ...link,
+      signature: signLink(companyId, verifiedOwnerId, link),
       username: username ? String(username).replace(/^@/, '') : null,
       linkedAt: new Date().toISOString(),
       codeHash: null,
@@ -268,7 +275,7 @@ async function linkedOwner({ companyId, configId, telegramId, prisma = getShared
 
   let candidateUserId = null;
   for (const [uid, entry] of Object.entries(links)) {
-    if (!entry || String(entry.telegramId || '') !== tgId) continue;
+    if (!entry || String(entry.telegramId || '') !== tgId || !isGenuine(companyId, uid, entry)) continue;
     if (configId && entry.configId && entry.configId !== configId) continue;
     candidateUserId = uid;
     break;
