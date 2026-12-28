@@ -6,12 +6,31 @@ export interface MetaErrorInfo {
   actionUrl?: string;
 }
 
+/** Meta uses one code (131042) for two different payment problems; its text tells them apart. */
+function getBillingVariant(reasonText: string): Partial<MetaErrorInfo> {
+  if (reasonText.includes('wizard_name=add_pm') || reasonText.includes('no payment method')) {
+    return {
+      title: 'لا توجد وسيلة دفع على حساب واتساب',
+      description:
+        'أضف بطاقة على حساب واتساب للأعمال نفسه في Meta. بطاقة الحساب الإعلاني لا تكفي.',
+      actionText: 'إضافة بطاقة في Meta',
+    };
+  }
+  if (reasonText.includes('wizard_name=pay_now') || reasonText.includes('unsettled')) {
+    return {
+      title: 'مستحقات غير مدفوعة على حساب واتساب',
+      description: 'ادفع مستحقات حساب واتساب للأعمال في Meta ليعود الإرسال.',
+      actionText: 'دفع المستحقات في Meta',
+    };
+  }
+  return {};
+}
+
 export const META_ERROR_CODES: Record<string, MetaErrorInfo> = {
   '131042': {
     code: '131042',
-    title: 'حساب واتساب عليه مدفوعات معلّقة - لازم تسوية الدفع في Meta',
-    description:
-      'حساب الدفع في Meta Business بحاجة إلى تسوية الفواتير المعلقة أو تحديث وسيلة الدفع لتتمكن من استئناف إرسال الرسائل.',
+    title: 'مشكلة في الدفع على حساب واتساب',
+    description: 'راجع وسيلة الدفع والمستحقات على حساب واتساب للأعمال في Meta.',
     actionText: 'فتح في Meta',
     actionUrl: 'https://business.facebook.com/billing_hub/',
   },
@@ -65,11 +84,10 @@ export const META_ERROR_CODES: Record<string, MetaErrorInfo> = {
   },
   '131053': {
     code: '131053',
-    title: 'تم تجاوز حد المراسلة اليومي للحساب (Tier Limit)',
-    description:
-      'وصل الحساب إلى الحد الأقصى لعدد المحادثات المسموح بها يومياً طبقاً لتصنيف الحساب في Meta.',
-    actionText: 'حدود المراسلة في Meta',
-    actionUrl: 'https://developers.facebook.com/docs/whatsapp/messaging-limits',
+    title: 'تعذّر رفع الصورة أو الملف إلى Meta',
+    description: 'نوع الملف أو حجمه غير مقبول في واتساب.',
+    actionText: 'أنواع الملفات المقبولة',
+    actionUrl: 'https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media#supported-media-types',
   },
   'NO_SESSION': {
     code: 'NO_SESSION',
@@ -138,7 +156,10 @@ export function getMetaErrorInfo(
 
   // 1. Direct code lookup
   if (normalizedCode && META_ERROR_CODES[normalizedCode]) {
-    const info = META_ERROR_CODES[normalizedCode];
+    const info = {
+      ...META_ERROR_CODES[normalizedCode],
+      ...(normalizedCode === '131042' ? getBillingVariant(reasonText) : {}),
+    };
     return {
       ...info,
       actionUrl: urlInMessage || info.actionUrl,

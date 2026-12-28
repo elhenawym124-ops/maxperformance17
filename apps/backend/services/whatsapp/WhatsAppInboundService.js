@@ -942,6 +942,11 @@ async function updateMessageStatus(companyId, messageId, status, options = {}) {
   }
 
   if (status === 'FAILED') {
+    void require('./metaBillingAlert').reportMetaBillingBlock({
+      companyId,
+      sessionId: existingMessages[0]?.sessionId,
+      errors,
+    });
     const { ALERT_SOURCE, recordAlertDeliveryFailure } = require('../handoverNotifier');
     if (messagesToUpdate.some((m) => parseMessageMetadata(m.metadata).source === ALERT_SOURCE)) {
       const error = errors[0] || {};

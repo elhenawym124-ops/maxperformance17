@@ -83,6 +83,9 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
     return {
       count: billingLogs.length,
       code: info.code,
+      title: info.title,
+      description: info.description,
+      actionText: info.actionText,
       actionUrl: info.actionUrl || 'https://business.facebook.com/billing_hub/',
     };
   }, [logs]);
@@ -175,11 +178,11 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
             <AlertCircle className="size-4 shrink-0" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="font-semibold">
-                تنبيه فوترة Meta (كود <span className="font-mono tabular-nums">{billingAlert.code}</span>) - توقف إرسال{' '}
+                {billingAlert.title} (كود <span className="font-mono tabular-nums">{billingAlert.code}</span>) - توقف إرسال{' '}
                 <span className="font-mono tabular-nums">{billingAlert.count}</span> إشعار
               </div>
               <div className="text-foreground/80">
-                توجد مستحقات أو مشكلة بوسيلة الدفع في Meta Business تمنع إرسال رسائل واتساب.
+                {billingAlert.description}
               </div>
             </div>
             <a
@@ -188,7 +191,7 @@ const WhatsAppNotificationLogs: React.FC<WhatsAppNotificationLogsProps> = ({
               rel="noopener noreferrer"
               className="ms-auto inline-flex items-center gap-1.5 rounded-md border border-destructive/30 bg-background px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
             >
-              <span>تسوية الدفع في Meta</span>
+              <span>{billingAlert.actionText}</span>
               <ExternalLink className="size-3.5" />
             </a>
           </div>

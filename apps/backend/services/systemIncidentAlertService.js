@@ -977,6 +977,7 @@ class SystemIncidentAlertService {
      * @param {Object} [params.metadata] - بيانات إضافية (أسباب تقنية، أكواد الخطأ)
      * @param {number} [params.cooldownMinutes] - مدة منع التكرار بالدقائق (افتراضياً 30)
      * @param {boolean} [params.force=false] - تجاوز فترة التهدئة وإرسال فوري
+     * @param {boolean} [params.skipWhatsApp=false] - كل القنوات ما عدا الواتساب (لما الواتساب نفسه هو المتوقف)
      */
     async dispatchIncident({
         companyId,
@@ -988,7 +989,8 @@ class SystemIncidentAlertService {
         url = null,
         metadata = null,
         cooldownMinutes = this.defaultCooldownMinutes,
-        force = false
+        force = false,
+        skipWhatsApp = false
     }) {
         if (!companyId) {
             console.warn('⚠️ [SYSTEM-INCIDENT] companyId is required to dispatch incident');
@@ -1182,8 +1184,10 @@ class SystemIncidentAlertService {
 
         // 5. إرسال إلى WhatsApp (بنفس نمط تليجرام، مع dedupe key = (type + companyId) لكل 30 دقيقة وإعداد per-company)
         try {
-            const isWaEnabled = await this.isWhatsAppAlertsEnabled(companyId, prefTypeId);
-            if (!isWaEnabled) {
+            const isWaEnabled = !skipWhatsApp && await this.isWhatsAppAlertsEnabled(companyId, prefTypeId);
+            if (skipWhatsApp) {
+                dispatchResults.whatsappReason = 'skipped';
+            } else if (!isWaEnabled) {
                 dispatchResults.whatsapp = false;
                 dispatchResults.whatsappReason = 'channel_disabled';
                 console.log(`ℹ️ [SYSTEM-INCIDENT] WhatsApp channel is disabled for company ${companyId}`);

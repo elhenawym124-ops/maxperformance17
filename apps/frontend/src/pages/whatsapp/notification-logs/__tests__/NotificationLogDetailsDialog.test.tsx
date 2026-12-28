@@ -11,9 +11,18 @@ describe('metaErrorCodes', () => {
   it('translates code 131042 correctly to Arabic with Meta billing guidance', () => {
     const info = getMetaErrorInfo('131042');
     expect(info.code).toBe('131042');
-    expect(info.title).toContain('حساب واتساب عليه مدفوعات معلّقة');
+    expect(info.title).toBe('مشكلة في الدفع على حساب واتساب');
     expect(info.actionText).toBe('فتح في Meta');
     expect(info.actionUrl).toContain('billing_hub');
+  });
+
+  it('tells a missing card apart from an unpaid bill, both sent by Meta as 131042', () => {
+    const url = 'https://business.facebook.com/billing_hub/accounts/details/?asset_id=1&wizard_name=';
+    const noCard = getMetaErrorInfo('131042', `no payment method is set up. Visit ${url}ADD_PM to resolve`);
+    expect(noCard.title).toBe('لا توجد وسيلة دفع على حساب واتساب');
+    expect(noCard.actionUrl).toBe(`${url}ADD_PM`);
+    const unpaid = getMetaErrorInfo('131042', `has unsettled payments. Visit ${url}PAY_NOW to resolve`);
+    expect(unpaid.title).toBe('مستحقات غير مدفوعة على حساب واتساب');
   });
 
   it('translates code 131047 (outside 24-hour window)', () => {
@@ -52,7 +61,7 @@ describe('metaErrorCodes', () => {
 
   it('handles unknown error code with Arabic fallback', () => {
     const info = getMetaErrorInfo('999999');
-    expect(info.title).toBe('كود غير معروف — التفاصيل التقنية تحت');
+    expect(info.title).toBe('كود غير معروف - التفاصيل التقنية تحت');
   });
 
   it('extracts Meta billing URL from failure reason', () => {
@@ -118,7 +127,7 @@ describe('NotificationLogDetailsDialog', () => {
 
     // Arabic translated error block
     expect(
-      screen.getByText('حساب واتساب عليه مدفوعات معلّقة — لازم تسوية الدفع في Meta')
+      screen.getByText('مشكلة في الدفع على حساب واتساب')
     ).toBeInTheDocument();
     expect(screen.getByText('كود 131042')).toBeInTheDocument();
 
@@ -160,7 +169,7 @@ describe('NotificationLogDetailsDialog', () => {
       />
     );
 
-    expect(screen.getByText('كود غير معروف — التفاصيل التقنية تحت')).toBeInTheDocument();
+    expect(screen.getByText('كود غير معروف - التفاصيل التقنية تحت')).toBeInTheDocument();
     expect(screen.getByText('كود 888777')).toBeInTheDocument();
   });
 

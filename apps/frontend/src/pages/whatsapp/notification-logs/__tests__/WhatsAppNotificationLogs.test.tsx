@@ -213,7 +213,7 @@ describe('WhatsAppNotificationLogs (Batch 428)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('تفاصيل الإشعار المرسل')).toBeInTheDocument();
-      expect(screen.getByText(/حساب واتساب عليه مدفوعات معلّقة/)).toBeInTheDocument();
+      expect(screen.getAllByText(/مشكلة في الدفع على حساب واتساب/).length).toBeGreaterThan(0);
       expect(screen.getByText('كود 131042')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /فتح في Meta/i })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /فتح الطلب/i })).toHaveAttribute(

@@ -107,6 +107,21 @@ describe('SystemIncidentAlertService - Comprehensive Multi-Channel Tests', () =>
         expect(mockPrisma.notification.create).not.toHaveBeenCalled();
     });
 
+    test('skipWhatsApp reaches every channel except WhatsApp', async () => {
+        const { dispatchResults } = await systemIncidentAlertService.dispatchIncident({
+            companyId: 'comp_1',
+            incidentType: systemIncidentAlertService.INCIDENT_TYPES.WHATSAPP_DISCONNECTED,
+            title: 'رسائل واتساب متوقفة',
+            message: 'لا توجد وسيلة دفع',
+            severity: systemIncidentAlertService.SEVERITIES.CRITICAL,
+            force: true,
+            skipWhatsApp: true
+        });
+
+        expect(dispatchResults).toMatchObject({ db: true, telegram: true, whatsapp: false });
+        expect(WhatsAppNotificationService.sendNotification).not.toHaveBeenCalled();
+    });
+
     test('Acceptance 1: Critical incident (WHATSAPP_DISCONNECTED) reaches Telegram AND WhatsApp immediately in the same minute', async () => {
         const result = await systemIncidentAlertService.dispatchIncident({
             companyId: 'comp_1',
