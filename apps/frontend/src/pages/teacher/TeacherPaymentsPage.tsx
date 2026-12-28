@@ -9,7 +9,6 @@ import {
   FileText,
   TrendingUp,
 } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 
 interface Payment {
@@ -99,9 +98,6 @@ export default function TeacherPaymentsPage() {
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               المرتبات والمستحقات المالية للمعلم
             </h1>
-            <Badge variant="outline" className="text-[11px] font-mono border-border/80 bg-muted/30">
-              Payroll Engine v1.4
-            </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             كشف الحساب التفصيلي لساعات التدريس، البدلات، والاستقطاعات المعتمدة

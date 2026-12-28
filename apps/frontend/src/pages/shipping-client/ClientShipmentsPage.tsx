@@ -111,22 +111,26 @@ export default function ClientShipmentsPage() {
           </select>
 
           {/* Date from */}
-          <input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className="text-xs px-2.5 py-1.5 border border-border rounded text-foreground"
-            title="من تاريخ"
-          />
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            من تاريخ
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="text-xs px-2.5 py-1.5 border border-border rounded text-foreground"
+            />
+          </label>
 
           {/* Date to */}
-          <input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className="text-xs px-2.5 py-1.5 border border-border rounded text-foreground"
-            title="إلى تاريخ"
-          />
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            إلى تاريخ
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="text-xs px-2.5 py-1.5 border border-border rounded text-foreground"
+            />
+          </label>
 
           <button
             type="submit"

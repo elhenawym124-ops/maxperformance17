@@ -207,9 +207,6 @@ const ParentEnrollmentsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              ACADEMIC ENROLLMENTS
-            </span>
             <span className="text-xs text-muted-foreground font-mono">
               إجمالي {allEnrollments.length} باقات نشطة
             </span>
@@ -442,7 +439,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                   <span className="font-mono font-semibold text-foreground">
-                                    {Number(inst.amount || 0).toLocaleString("ar-EG")} ج.م
+                                    {Number(inst.amount || 0).toLocaleString("ar-EG-u-nu-latn")} ج.م
                                   </span>
                                   {isPaid ? (
                                     <span className="text-success font-semibold">مسدد</span>
@@ -469,7 +466,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                   <div className="flex items-center gap-4 self-end md:self-center">
                     <div className="text-left font-mono">
                       <div className="text-base font-bold text-foreground">
-                        {price > 0 ? `${price.toLocaleString("ar-EG")} ج.م` : "مجاني"}
+                        {price > 0 ? `${price.toLocaleString("ar-EG-u-nu-latn")} ج.م` : "مجاني"}
                       </div>
                       <div className="text-[11px] text-muted-foreground">
                         {isGroup ? "رسوم المجموعة" : "قيمة الباقة"}

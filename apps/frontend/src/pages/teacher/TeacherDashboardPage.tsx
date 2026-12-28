@@ -13,7 +13,6 @@ import {
   GraduationCap,
   CalendarCheck,
 } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 
 interface DashboardData {
@@ -206,9 +205,6 @@ export default function TeacherDashboardPage() {
             <h1 className="text-xl font-semibold tracking-tight text-foreground">
               لوحة تحكم وبوابة المعلم
             </h1>
-            <Badge variant="outline" className="text-[11px] font-mono border-border/80 bg-muted/30">
-              Teacher Console v1.8
-            </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             متابعة الحصص التعليمية المجدولة، التزام الطلاب، وصافي المدفوعات المستحقة

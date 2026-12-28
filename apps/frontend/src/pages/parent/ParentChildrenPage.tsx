@@ -54,9 +54,6 @@ export const ParentChildrenPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-              STUDENT PROFILES
-            </span>
             <span className="text-xs text-muted-foreground font-mono">
               إجمالي {children.length} أبناء مسجلين
             </span>

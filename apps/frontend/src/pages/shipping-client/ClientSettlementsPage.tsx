@@ -118,7 +118,8 @@ export const ClientSettlementsPage: React.FC = () => {
         <div className="bg-card p-3 rounded-lg border border-border">
           <span className="text-muted-foreground block text-[11px]">رسوم الشحن والمرتجعات</span>
           <span className="text-base font-bold text-destructive tabular-nums">
-            -{formatEgp(totalGross - totalNet)}
+            {totalGross > totalNet ? "-" : ""}
+            {formatEgp(totalGross - totalNet)}
           </span>
         </div>
         <div className="bg-emerald-50 p-3 rounded-lg border border-success">
