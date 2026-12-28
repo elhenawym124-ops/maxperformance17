@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ArrowRight,
   ShoppingCart,
   Bookmark,
   Trash2,
@@ -43,6 +44,8 @@ interface PosCartPanelProps {
   onOpenShiftReport: () => void;
   onFireKitchenTicket: () => void;
   onOpenPayment: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
   t: (key: string) => string;
 }
 
@@ -71,13 +74,31 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
   onOpenShiftReport,
   onFireKitchenTicket,
   onOpenPayment,
+  mobileOpen,
+  onCloseMobile,
   t,
 }) => {
   return (
-    <div className="w-88 md:w-96 bg-card/60 backdrop-blur-xs border-r border-border/80 flex flex-col shrink-0 min-h-0">
+    <div
+      className={
+        mobileOpen
+          ? "flex absolute inset-0 z-30 w-full bg-card md:static md:inset-auto md:z-auto md:w-96 md:bg-card/60 backdrop-blur-xs md:border-s border-border/80 flex-col shrink-0 min-h-0"
+          : "hidden md:flex md:w-96 md:bg-card/60 backdrop-blur-xs md:border-s border-border/80 flex-col shrink-0 min-h-0"
+      }
+    >
       {/* Header */}
       <div className="p-3 border-b border-border/70 flex items-center justify-between">
         <div className="flex items-center gap-2">
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="رجوع للمنتجات"
+              className="md:hidden size-10 shrink-0 rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center text-foreground hover:bg-muted transition-colors active:scale-[0.98]"
+            >
+              <ArrowRight className="size-4" />
+            </button>
+          )}
           <div className="size-8 rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center">
             <ShoppingCart className="size-4 text-foreground" />
           </div>
@@ -125,7 +146,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
 
       {/* KOT Success Notice */}
       {kotSuccessNotice && (
-        <div className="bg-success/10 border-b border-success/30 px-3 py-1.5 text-xs text-success-foreground font-medium flex items-center gap-1.5">
+        <div className="bg-success/10 border-b border-success/30 px-3 py-1.5 text-xs text-success font-medium flex items-center gap-1.5">
           <Check className="w-3.5 h-3.5 text-success" />
           <span>{kotSuccessNotice}</span>
         </div>
@@ -182,7 +203,7 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
               className="bg-muted/40 rounded-xl p-3 border border-transparent"
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-muted rounded-lg overflow-hidden">
+                <div className="w-12 h-12 shrink-0 bg-muted rounded-lg overflow-hidden">
                   {item.images.length ? (
                     <PosProductImage
                       candidates={item.images}
@@ -229,16 +250,16 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => onUpdateQty(item.id, -1)}
-                    className="w-7 h-7 bg-muted text-foreground rounded-full flex items-center justify-center hover:bg-muted/70 transition-colors"
+                    className="size-9 md:size-7 bg-muted text-foreground rounded-full flex items-center justify-center hover:bg-muted/70 transition-colors"
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <span className="w-8 text-center font-medium text-foreground">
+                  <span className="w-8 text-center font-medium text-foreground tabular-nums">
                     {item.qty}
                   </span>
                   <button
                     onClick={() => onUpdateQty(item.id, 1)}
-                    className="w-7 h-7 bg-primary/10 text-primary rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
+                    className="size-9 md:size-7 bg-primary/10 text-primary rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
