@@ -176,3 +176,23 @@ async def test_prompt_names_the_customer_and_says_when_nothing_is_stored():
 
     ctx.is_customer_channel = False
     assert "No notes from earlier conversations are stored" not in await ContextAssembler().build_system_prompt(ctx)
+
+
+def test_known_facts_are_repeated_next_to_the_customer_message():
+    from src.pipeline.stages.skills_pipeline import _known_customer_facts_block
+
+    ctx = _ctx(_session([]))
+    ctx.episodic_memories = [
+        {"id": "f1", "content": "مقاسها 38", "metadata": {"source": "customer_facts"}},
+        {"id": "s1", "content": "طلبت كوتشي", "metadata": {"source": "conversation_summary"}},
+        {"id": "m1", "content": "سألت عن الشحن", "similarity": 0.9},
+    ]
+    block = _known_customer_facts_block(ctx)
+    assert "count it as given" in block and "- مقاسها 38" in block
+    assert "طلبت كوتشي" not in block and "سألت عن الشحن" not in block
+
+    ctx.is_customer_channel = False
+    assert _known_customer_facts_block(ctx) == ""
+    ctx.is_customer_channel = True
+    ctx.episodic_memories = []
+    assert _known_customer_facts_block(ctx) == ""

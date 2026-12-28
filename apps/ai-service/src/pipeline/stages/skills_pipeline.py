@@ -2065,6 +2065,29 @@ async def _generate(ctx: PipelineContext, client: Any, gen_kwargs: dict[str, Any
     return response
 
 
+def _known_customer_facts_block(ctx: PipelineContext, limit: int = 10) -> str:
+    """Stored customer facts, repeated next to the customer's latest message.
+
+    The same facts sit in the system prompt, but there the company's own script
+    usually wins and the agent asks again for a size or an age it already has.
+    """
+    if not getattr(ctx, "is_customer_channel", False):
+        return ""
+    facts = [
+        str(m.get("content") or "").strip()
+        for m in (getattr(ctx, "episodic_memories", None) or [])
+        if isinstance(m, dict) and (m.get("metadata") or {}).get("source") == "customer_facts"
+    ]
+    facts = [f for f in facts if f][:limit]
+    if not facts:
+        return ""
+    lines = "\n".join(f"- {f}" for f in facts)
+    return (
+        "[Already known about this customer from earlier chats; count it as given, "
+        "confirm it instead of asking for it again:]\n" + lines
+    )
+
+
 async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> ProviderResponse:
     """Make the primary LLM call with skills as available tools.
 
@@ -2096,6 +2119,9 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
     active_order_ctx = getattr(ctx, "active_order_block", "") or ""
     if active_order_ctx:
         time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
+    known_facts_ctx = _known_customer_facts_block(ctx)
+    if known_facts_ctx:
+        time_ctx = f"{time_ctx}\n\n{known_facts_ctx}"
     pending_platform_updates = getattr(ctx, "pending_platform_updates", None) or []
     if pending_platform_updates:
         try:
