@@ -33,7 +33,7 @@ import {
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 import { registrationDayKey, registrationWeekday } from "./dates";
-import { normalizeAttendanceStatus } from "./helpers";
+import { cleanNotes, normalizeAttendanceStatus } from "./helpers";
 
 interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
@@ -110,11 +110,6 @@ export function resolveRegisteredBy(att: DemoDayAttendee) {
     name,
     userId,
   };
-}
-
-function cleanNotes(notes?: string | null) {
-  if (!notes) return "";
-  return notes.replace(/\[ATTR:\s*{.*?}\]/g, "").trim();
 }
 
 const EMPTY_BRANCHES: Array<{ id: string; name: string }> = [];
@@ -753,7 +748,7 @@ export function DemoDayAttendeesTable({
               <table className="w-full text-xs text-right divide-y divide-border/60">
                 <thead className="bg-muted/40 text-muted-foreground text-[11px] font-semibold">
                   <tr>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
+                    <th className="py-3 px-3.5 whitespace-nowrap min-w-[220px]">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Phone & WhatsApp" : "الهاتف والواتساب"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Age / Grade" : "السن والمرحلة"}</th>
                     <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
@@ -804,7 +799,7 @@ export function DemoDayAttendeesTable({
                               </div>
                             )}
                             {cleanNotes(att.notes) && (
-                              <div className="text-[10px] text-muted-foreground/80 italic line-clamp-1">{cleanNotes(att.notes)}</div>
+                              <div className="text-[11px] leading-relaxed text-foreground whitespace-pre-line break-words">{cleanNotes(att.notes)}</div>
                             )}
                           </div>
                         </td>
@@ -975,7 +970,7 @@ export function DemoDayAttendeesTable({
                   </div>
 
                   {cleanNotes(att.notes) && (
-                    <div className="text-[10px] text-muted-foreground/80 italic">{cleanNotes(att.notes)}</div>
+                    <div className="text-xs leading-relaxed text-foreground whitespace-pre-line break-words">{cleanNotes(att.notes)}</div>
                   )}
 
                   <div className="grid grid-cols-1 gap-2">
@@ -1194,13 +1189,13 @@ export function DemoDayAttendeesTable({
                 </div>
               </div>
 
-              {selectedDetailAttendee.notes && (
+              {cleanNotes(selectedDetailAttendee.notes) && (
                 <div className="space-y-1">
                   <span className="text-[10px] text-muted-foreground font-semibold block">
-                    {isEn ? "Full Notes & System Tags:" : "الملاحظات ووسوم النظام:"}
+                    {isEn ? "Notes:" : "الملاحظات:"}
                   </span>
                   <div className="p-2.5 rounded-lg bg-muted/40 border border-border/60 text-[11px] text-foreground whitespace-pre-wrap">
-                    {selectedDetailAttendee.notes}
+                    {cleanNotes(selectedDetailAttendee.notes)}
                   </div>
                 </div>
               )}

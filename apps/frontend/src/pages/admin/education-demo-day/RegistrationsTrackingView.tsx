@@ -25,6 +25,7 @@ import type {
   UnifiedRegistrationItem,
   UnifiedRegistrationsResponse,
 } from "./types";
+import { cleanNotes, resolveEventType } from "./helpers";
 import { resolveDemoDayPhase } from "./lifecycle";
 
 interface RegistrationsTrackingViewProps {
@@ -316,11 +317,14 @@ export function RegistrationsTrackingView({
     }
   };
 
-  const kindLabel = (kind: RegistrationKind) => {
+  const kindLabel = (kind: RegistrationKind, demoDayId?: string | null) => {
     if (kind === "DEMO_REQUEST") {
       return isEn ? "Demo Waitlist" : "طلب ديمو داي (انتظار)";
     }
     if (kind === "DEMO_BOOKING") {
+      const type = resolveEventType(demoDays.find((day) => day.id === demoDayId)?.eventType);
+      if (type === "CAMP") return isEn ? "Camp Booking" : "حجز كامب";
+      if (type === "WEBINAR") return isEn ? "Webinar Booking" : "حجز ويبنار";
       return isEn ? "Demo Booking" : "حجز ديمو داي";
     }
     return isEn ? "Package / Camp" : "تسجيل باقة / معسكر";
@@ -697,9 +701,9 @@ export function RegistrationsTrackingView({
                             {item.phone}
                           </div>
                         )}
-                        {item.notes && (
-                          <div className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5">
-                            {item.notes}
+                        {cleanNotes(item.notes) && (
+                          <div className="min-w-[200px] text-[11px] leading-relaxed text-foreground whitespace-pre-line break-words mt-0.5">
+                            {cleanNotes(item.notes)}
                           </div>
                         )}
                       </td>
@@ -716,7 +720,7 @@ export function RegistrationsTrackingView({
                           ) : (
                             <Users className="w-3 h-3" />
                           )}
-                          {kindLabel(item.kind)}
+                          {kindLabel(item.kind, item.demoDayId)}
                         </span>
                         <div className="font-semibold text-foreground">
                           {item.demoDayId && onOpenDemoDay ? (

@@ -39,6 +39,7 @@ export interface QueueItem {
   demoDayAt: string | null;
   conversationId: string | null;
   customerId: string | null;
+  notes?: string | null;
   createdAt: string | null;
 }
 

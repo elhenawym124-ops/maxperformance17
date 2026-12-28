@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Checkbox } from "../../../../components/ui/checkbox";
 import type { CallCycleConfig, LeadActionHandlers, QueueItem, WorkloadEmployee } from "./types";
 import { leadKey, sourceLabel } from "./format";
@@ -72,7 +73,8 @@ export function QueueTable({
             const key = leadKey(item);
             const busy = busyKeys.has(key);
             return (
-              <tr key={key} className="border-b border-border/70 last:border-b-0 hover:bg-muted/20">
+              <Fragment key={key}>
+              <tr className={item.notes ? "" : "border-b border-border/70 last:border-b-0"}>
                 {isSupervisor ? (
                   <td className="px-3 py-2.5 align-middle">
                     <Checkbox
@@ -142,6 +144,15 @@ export function QueueTable({
                   />
                 </td>
               </tr>
+              {item.notes ? (
+                <tr className="border-b border-border/70 last:border-b-0">
+                  {isSupervisor ? <td /> : null}
+                  <td colSpan={7} className="px-3 pb-3 text-xs leading-relaxed text-foreground">
+                    <p className="max-w-[90ch] whitespace-pre-line break-words">{item.notes}</p>
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
             );
           })}
         </tbody>

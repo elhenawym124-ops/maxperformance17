@@ -9,6 +9,11 @@ export function toAsciiDigits(value: string): string {
     .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)));
 }
 
+/** Staff note without the attribution tag stored next to it. */
+export function cleanNotes(notes?: string | null): string {
+  return String(notes ?? "").replace(/\[ATTR:\s*{.*?}\]/g, "").trim();
+}
+
 export function countPhoneDigits(value: string): number {
   return toAsciiDigits(value).replace(/\D/g, "").length;
 }

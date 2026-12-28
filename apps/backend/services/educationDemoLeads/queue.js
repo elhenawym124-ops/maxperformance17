@@ -17,6 +17,11 @@ const {
   buildBaseCte,
 } = require('./queueSql');
 
+// Staff read the note as written; the attribution tag is for reports only.
+function leadNote(notes) {
+  return String(notes || '').replace(/\[ATTR:\s*{.*?}\]/g, '').trim() || null;
+}
+
 async function getConfirmationQueue({
   companyId,
   assignedTo = 'all',
@@ -170,6 +175,7 @@ async function getConfirmationQueue({
     demoDayAt: row.demoDayAt || null,
     conversationId: row.conversationId || null,
     customerId: row.customerId || null,
+    notes: leadNote(row.notes),
     createdAt: row.createdAt || null,
   }));
 

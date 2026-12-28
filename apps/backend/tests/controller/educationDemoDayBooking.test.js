@@ -48,7 +48,7 @@ function store({ event = {}, customers = [], conversations = [], attendees = [] 
     }),
     $executeRawUnsafe: jest.fn(async (sql, ...p) => {
       if (sql.includes('INSERT INTO "education_demo_attendees"')) {
-        db.attendees.push({ id: p[0], customerId: p[3], studentName: p[4], phone: p[6], age: p[9], convertedStudentId: p[11] });
+        db.attendees.push({ id: p[0], customerId: p[3], studentName: p[4], phone: p[6], age: p[9], convertedStudentId: p[11], sourceChannel: p[18] });
         return 1;
       }
       if (sql.includes('UPDATE "education_demo_attendees"')) {
@@ -59,7 +59,8 @@ function store({ event = {}, customers = [], conversations = [], attendees = [] 
       if (sql.includes('UPDATE "education_demo_days"')) db.event.status = 'COMPLETED';
       return 1;
     }),
-    conversation: { findFirst: jest.fn(async ({ where }) => conversations.find((c) => c.id === where.id) || null) },
+    conversation: { findFirst: jest.fn(async ({ where }) => conversations.find((c) => c.id === where.id)
+      || (where.customerId && conversations.filter((c) => c.customerId === where.customerId).pop()) || null) },
     customer: {
       findFirst: jest.fn(async ({ where }) => {
         if (where.id) return db.customers.find((c) => c.id === where.id) || null;
@@ -139,6 +140,18 @@ describe('registerAttendee', () => {
     await book({ studentName: 'زين', phone: '01067644495', conversationId: 'conv-1' });
     expect(db.attendees[0].customerId).toBe('chat-owner');
     expect(db.customers[0].phone).toBe('01067644495');
+  });
+
+  test('a sibling keeps the source of the chat it was booked from, not of a newer one', async () => {
+    const db = store({
+      customers: [{ id: 'chat-owner', phone: '01067644495', leadSource: 'FACEBOOK' }],
+      conversations: [
+        { id: 'conv-1', customerId: 'chat-owner', channel: 'FACEBOOK', metadata: '{}' },
+        { id: 'conv-2', customerId: 'chat-owner', channel: 'WHATSAPP', metadata: '{}' },
+      ],
+    });
+    await book({ studentName: 'زين', phone: '01067644495', conversationId: 'conv-1' });
+    expect(db.attendees[0].sourceChannel).toBe('FACEBOOK');
   });
 });
 

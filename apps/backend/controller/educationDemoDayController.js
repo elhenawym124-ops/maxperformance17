@@ -928,8 +928,12 @@ const registerAttendee = async (req, res) => {
 
     if (!adId && !postId && customer?.id) {
       try {
+        // The chat the booking came from wins: the WhatsApp confirmation of a first child
+        // opens a newer chat, and the sibling would be filed under it.
         const conv = await prisma.conversation.findFirst({
-          where: { customerId: customer.id, companyId },
+          where: resolvedConversationId
+            ? { id: resolvedConversationId, companyId }
+            : { customerId: customer.id, companyId },
           orderBy: { updatedAt: 'desc' },
           select: { metadata: true, channel: true },
         });
@@ -939,8 +943,8 @@ const registerAttendee = async (req, res) => {
           if (parsed.postId) postId = parsed.postId;
           if (parsed.adRef) campaign = parsed.adRef;
           if (parsed.adsContextData?.ad_title && !campaign) campaign = parsed.adsContextData.ad_title;
-          if (!rawSource && conv.channel) rawSource = conv.channel;
         }
+        if (!rawSource && conv?.channel) rawSource = conv.channel;
       } catch (_) {}
     }
 

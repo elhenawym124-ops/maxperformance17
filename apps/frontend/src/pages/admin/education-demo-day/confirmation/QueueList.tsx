@@ -82,6 +82,10 @@ export function QueueList({
               <AttemptsCell item={item} callCycle={callCycle} isEn={isEn} />
             </div>
 
+            {item.notes ? (
+              <p className="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-foreground">{item.notes}</p>
+            ) : null}
+
             {isSupervisor ? (
               <div className="mt-2">
                 <OwnerSelect

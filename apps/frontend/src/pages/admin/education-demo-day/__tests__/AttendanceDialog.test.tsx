@@ -98,6 +98,17 @@ describe("AttendanceDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("closes with Escape only while nothing is marked", () => {
+    const onClose = jest.fn();
+    render(<AttendanceDialog isOpen onClose={onClose} event={eventFixture} onSaved={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "عمر — حضر" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "عمر — حضر" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("marks all attended and sends only rows that changed from initial state", async () => {
     render(
       <AttendanceDialog

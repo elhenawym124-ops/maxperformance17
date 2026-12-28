@@ -1038,7 +1038,7 @@ export default function EducationDemoDayPage({
               <span className="font-medium text-foreground truncate">
                 {isEn
                   ? `${unmarkedEndedEvents.length} ended session(s) have unmarked attendees`
-                  : `${unmarkedEndedEvents.length} فعالية خلصت والحضور لسه ما اتسجلش`}
+                  : `حضور ${unmarkedEndedEvents.length} من الفعاليات اللي خلصت لسه ما اتسجلش`}
               </span>
               <button
                 type="button"

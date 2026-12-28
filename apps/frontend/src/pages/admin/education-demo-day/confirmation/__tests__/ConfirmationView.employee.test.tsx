@@ -98,6 +98,7 @@ const item = {
   demoDayAt: null,
   conversationId: null,
   customerId: null,
+  notes: "[عاجل] عايزة سعر الكامب. المطلوب: اتصال",
   createdAt: "2026-01-15T09:00:00.000Z",
 };
 
@@ -115,6 +116,15 @@ describe("ConfirmationView employee view", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (fetchConfirmationQueue as jest.Mock).mockResolvedValue(employeeResponse);
+  });
+
+  it("shows the whole call note in the table and in the phone list", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin/education/demo-day?tab=confirmation"]}>
+        <ConfirmationView isEn={false} />
+      </MemoryRouter>
+    );
+    expect(await screen.findAllByText("[عاجل] عايزة سعر الكامب. المطلوب: اتصال")).toHaveLength(2);
   });
 
   it("hides supervisor UI and never calls supervisor endpoints for an employee", async () => {

@@ -834,6 +834,7 @@ test('confirmation queue — SQL level paging/filtering, forced me for employee,
       nextAllowedNoAnswerAt: new Date(Date.now() + 1000), maxNoAnswerReached: false,
       slaBreached: true, confirmedAt: null, demoDayId: null, demoDayTitle: null, demoDayAt: null,
       conversationId: null, customerId: 'cust1', createdAt: new Date(),
+      notes: 'عايزة تفاصيل الكامب [ATTR: {"source":"FACEBOOK"}]',
     }],
   });
   setConfig(db, 'cmp1', {
@@ -859,10 +860,12 @@ test('confirmation queue — SQL level paging/filtering, forced me for employee,
   assert.strictEqual(res.items[0].noAnswerCount, 2);
   assert.strictEqual(res.items[0].maxNoAnswerReached, false);
   assert.strictEqual(res.items[0].slaBreached, true);
+  assert.strictEqual(res.items[0].notes, 'عايزة تفاصيل الكامب', 'staff see the note without the tag');
   assert.strictEqual(res.counts.NO_ANSWER, 1);
   const countQuery = db.state.rawQueries.find((q) => q.sql.includes('COUNT(*) FILTER'));
   const itemQuery = db.state.rawQueries.find((q) => q.sql.includes('LEFT JOIN LATERAL'));
   assert.ok(countQuery && itemQuery);
+  assert.ok(itemQuery.sql.includes('r.notes AS notes') && itemQuery.sql.includes('a.notes AS notes'));
   assert.ok(countQuery.params.includes('emp1'), 'employee forced to me');
   assert.ok(!countQuery.params.includes('other_employee'), 'requested other employee ignored for agent');
   assert.ok(itemQuery.params.includes('emp1'));
