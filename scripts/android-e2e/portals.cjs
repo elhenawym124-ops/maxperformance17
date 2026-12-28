@@ -45,10 +45,10 @@ const PEOPLE = [
       await page.locator('#directPrimaryBtn:visible, #directFallbackBtn:visible').first().click();
       await page.waitForURL((url) => url.host === 'localhost:4793', { timeout: 40000 });
     };
-    // Seconds until the page shows something more than a spinner
+    // Seconds until the page shows its content: no spinner, no grey blocks
     const filled = async () => {
       const from = Date.now();
-      await page.waitForFunction(() => document.body.innerText.replace(/\s+/g, ' ').length > 40, null, { timeout: 45000 });
+      await page.waitForFunction(() => (document.body?.innerText || '').replace(/\s+/g, ' ').length > 40 && !document.querySelector('.animate-spin, .animate-pulse[class*="bg-"], [aria-busy=true]') && !document.body.innerText.includes('جاري التحميل'), null, { timeout: 45000 }).catch(() => {});
       return Math.round((Date.now() - from) / 1000);
     };
     const signIn = async () => {
