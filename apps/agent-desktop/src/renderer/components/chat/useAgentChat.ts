@@ -355,6 +355,12 @@ export function useAgentChat({
 
       const view = ++viewRef.current;
       const onScreen = () => viewRef.current === view;
+      /** Restores a failed turn's files so the composer can resend them. */
+      const markFailed = () => {
+        if (!onScreen()) return;
+        setFailedText(text);
+        setAttachments((now) => (now.length ? now : currentAttachments));
+      };
       const patchReply = (patch: Partial<UnifiedChatMessage>) =>
         setMessages((prev) => prev.map((m) => (m.id === agentMsgId ? { ...m, ...patch } : m)));
 
@@ -454,12 +460,18 @@ export function useAgentChat({
               m.id === agentMsgId
                 ? {
                     ...m,
-                    role: finalReply ? "agent" : status === "awaiting_approval" ? "note" : "error",
+                    role: finalReply
+                      ? "agent"
+                      : status === "awaiting_approval" || status === "stopped"
+                        ? "note"
+                        : "error",
                     text:
                       finalReply ||
                       (status === "awaiting_approval"
                         ? "اقتراح تعديل مستني موافقتك"
-                        : readable(evt.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
+                        : status === "stopped"
+                          ? "أوقفت هذا الطلب"
+                          : readable(evt.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
                     streaming: false,
                     toolCalls: finalTools,
                   }
@@ -467,11 +479,11 @@ export function useAgentChat({
             ),
           );
           if (status === "stopped") toast.info("تم إيقاف تنفيذ الطلب");
-          if (!finalReply && status !== "awaiting_approval" && onScreen()) setFailedText(text);
+          if (!finalReply && status !== "awaiting_approval" && status !== "stopped") markFailed();
         } else if (evt.type === "run_error") {
           gotFinished = true;
           patchReply({ role: "error", text: readable(evt.error, "تعذر إرسال الرسالة للوكيل"), streaming: false });
-          if (onScreen()) setFailedText(text);
+          markFailed();
         }
       };
 
@@ -491,7 +503,7 @@ export function useAgentChat({
           streaming: false,
           toolCalls: normalizeToolCalls(result.toolCalls),
         });
-        if (!reply && !awaiting && onScreen()) setFailedText(text);
+        if (!reply && !awaiting) markFailed();
         for (const draft of result.drafts ?? []) {
           turnApprovals.push({
             id: String(draft.id),
@@ -526,7 +538,7 @@ export function useAgentChat({
         } else {
           const raw = err instanceof Error ? err.message : "";
           patchReply({ role: "error", text: readable(raw, "تعذر إرسال الرسالة للوكيل"), streaming: false });
-          if (onScreen()) setFailedText(text);
+          markFailed();
         }
       } finally {
         runningIdRef.current = null;

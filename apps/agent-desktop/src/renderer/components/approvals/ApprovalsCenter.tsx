@@ -31,6 +31,9 @@ export interface ApprovalsCenterProps {
   waiting: ApprovalCase[];
   /** Companies whose waiting requests could not be read. */
   missing: string[];
+  /** Why the pending requests could not be loaded. */
+  pendingProblem?: string | null;
+  onRefreshPending?: () => void;
   busyIds: string[];
   /** The kind of request to open on, picked on the Today screen. */
   initialLabel?: string;
@@ -55,6 +58,8 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
   agents,
   waiting,
   missing,
+  pendingProblem = null,
+  onRefreshPending,
   busyIds,
   initialLabel,
   initialSection = 'approvals',
@@ -223,9 +228,22 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
       )}
 
       {!chosen ? (
-        <p role="status" className="px-5 pt-10 text-[15px] text-muted-foreground">
-          {problem ?? (tab !== 'pending' && !past ? 'جارٍ التحميل…' : tab === 'pending' ? 'لا شيء بانتظار قرارك.' : 'لا توجد طلبات هنا.')}
-        </p>
+        tab === 'pending' && pendingProblem ? (
+          <div className="flex items-center gap-2 px-5 pt-10">
+            <p role="status" className="text-[15px] text-muted-foreground">
+              {pendingProblem}
+            </p>
+            {onRefreshPending && (
+              <Button size="sm" variant="ghost" onClick={() => onRefreshPending()}>
+                إعادة المحاولة
+              </Button>
+            )}
+          </div>
+        ) : (
+          <p role="status" className="px-5 pt-10 text-[15px] text-muted-foreground">
+            {problem ?? (tab !== 'pending' && !past ? 'جارٍ التحميل…' : tab === 'pending' ? 'لا شيء بانتظار قرارك.' : 'لا توجد طلبات هنا.')}
+          </p>
+        )
       ) : (
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
