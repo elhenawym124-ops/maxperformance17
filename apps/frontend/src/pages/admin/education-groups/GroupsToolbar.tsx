@@ -4,10 +4,6 @@ import {
   Plus,
   Search,
   RefreshCw,
-  Layers,
-  GraduationCap,
-  Sparkles,
-  Clock,
   LayoutGrid,
   List,
   Wallet,
@@ -109,139 +105,131 @@ export function GroupsToolbar({
         }
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className="bg-card border border-border/70 p-4 rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">{t("education.groups.totalGroups", isEn ? "Total Groups" : "إجمالي المجموعات")}</span>
-            <Layers className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-bold text-foreground">{stats.totalGroups}</div>
-          <div className="text-[11px] text-muted-foreground">
-            {stats.activeGroups} {t("education.groups.inProgressCount", isEn ? "in progress" : "قيد التشغيل")}
-          </div>
+      <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
+        {/* Figures: one strip with hairlines instead of separate cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 [&>*]:border-border/70 [&>*+*]:border-s max-sm:[&>*:nth-child(3)]:border-s-0 max-sm:[&>*:nth-child(n+3)]:border-t">
+          {[
+            {
+              key: "groups",
+              label: t("education.groups.totalGroups", isEn ? "Total Groups" : "إجمالي المجموعات"),
+              value: String(stats.totalGroups),
+              note: `${stats.activeGroups} ${t("education.groups.inProgressCount", isEn ? "in progress" : "قيد التشغيل")}`,
+            },
+            {
+              key: "students",
+              label: t("education.groups.enrolledStudents", isEn ? "Enrolled Students" : "الطلاب المسجلين"),
+              value: String(stats.totalStudentsEnrolled),
+            },
+            {
+              key: "occupancy",
+              label: t("education.groups.occupancyRate", isEn ? "Occupancy Rate" : "نسبة الإشغال"),
+              value: `${stats.capacityRatio}%`,
+              warn: stats.capacityRatio > 85,
+            },
+            {
+              key: "waiting",
+              label: t("education.groups.waitingLists", isEn ? "Waiting Lists" : "قوائم الانتظار"),
+              value: String(stats.totalWaitingList),
+              warn: stats.totalWaitingList > 0,
+            },
+          ].map((cell) => (
+            <div key={cell.key} className="min-w-0 px-4 py-3">
+              <span className="block truncate text-xs font-medium text-muted-foreground">{cell.label}</span>
+              <span
+                className={`mt-1 block font-mono text-xl font-bold tabular-nums sm:text-2xl ${
+                  cell.warn ? "text-amber-600 dark:text-amber-500" : "text-foreground"
+                }`}
+              >
+                {cell.value}
+              </span>
+              {cell.note ? <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{cell.note}</span> : null}
+            </div>
+          ))}
         </div>
 
-        <div className="bg-card border border-border/70 p-4 rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">{t("education.groups.enrolledStudents", isEn ? "Enrolled Students" : "الطلاب المسجلين")}</span>
-            <GraduationCap className="w-4 h-4 text-success" />
-          </div>
-          <div className="text-2xl font-bold text-foreground">{stats.totalStudentsEnrolled}</div>
-          <div className="text-[11px] text-success font-medium">
-            {t("education.groups.activeInClasses", isEn ? "Active students in groups" : "طالب منتظم بالفصول")}
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/70 p-4 rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">{t("education.groups.occupancyRate", isEn ? "Occupancy Rate" : "نسبة الإشغال")}</span>
-            <Sparkles className="w-4 h-4 text-warning" />
-          </div>
-          <div className="text-2xl font-bold text-foreground">{stats.capacityRatio}%</div>
-          <div className="w-full bg-muted rounded-full h-1.5 mt-1 overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                stats.capacityRatio > 85 ? "bg-warning" : "bg-success"
-              }`}
-              style={{ width: `${Math.min(stats.capacityRatio, 100)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/70 p-4 rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium">{t("education.groups.waitingLists", isEn ? "Waiting Lists" : "قوائم الانتظار")}</span>
-            <Clock className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-bold text-foreground">{stats.totalWaitingList}</div>
-          <div className="text-[11px] text-muted-foreground">
-            {t("education.groups.waitingForSeats", isEn ? "Awaiting open seats" : "طلاب بانتظار أماكن شاغرة")}
-          </div>
-        </div>
-      </div>
-
-      {/* Filters Bar */}
-      <div className="bg-card border border-border/70 p-3.5 rounded-xl shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-2.5 flex-wrap">
-          <div className="relative min-w-[200px] flex-1">
-            <Search className={`w-4 h-4 text-muted-foreground absolute top-1/2 -translate-y-1/2 ${isEn ? "left-3" : "right-3"}`} />
+        {/* Search, filters and view switch on the same surface */}
+        <div className="flex flex-col gap-2 border-t border-border/70 p-3 md:flex-row md:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("education.groups.searchPlaceholder", isEn ? "Search by group name or code..." : "ابحث باسم المجموعة أو الكود...")}
-              className={`w-full bg-background border border-input rounded-xl py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary ${
-                isEn ? "ps-9 pe-3" : "pe-9 ps-3"
-              }`}
+              className="w-full rounded-lg border border-input bg-background py-1.5 pe-3 ps-9 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
-          {enableSubjects && (
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {enableSubjects && (
+              <select
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+                className="shrink-0 rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">{t("education.groups.allSubjects", isEn ? "All Subjects" : "جميع المواد")}</option>
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
-              value={selectedSubject}
-              onChange={(e) => setSelectedSubject(e.target.value)}
-              className="bg-background border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              value={selectedTeacher}
+              onChange={(e) => setSelectedTeacher(e.target.value)}
+              className="shrink-0 rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             >
-              <option value="">{t("education.groups.allSubjects", isEn ? "All Subjects" : "جميع المواد")}</option>
-              {subjects.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+              <option value="">{t("education.groups.allTeachers", isEn ? "All Instructors" : "جميع المعلمين")}</option>
+              {teachers.map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.name}
                 </option>
               ))}
             </select>
-          )}
 
-          <select
-            value={selectedTeacher}
-            onChange={(e) => setSelectedTeacher(e.target.value)}
-            className="bg-background border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="">{t("education.groups.allTeachers", isEn ? "All Instructors" : "جميع المعلمين")}</option>
-            {teachers.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="shrink-0 rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="">{t("education.groups.allStatuses", isEn ? "All Statuses" : "جميع الحالات")}</option>
+              <option value="OPEN">{t("education.groups.statusOpen", isEn ? "Open for Enrollment" : "مفتوح للتسجيل")}</option>
+              <option value="FULL">{t("education.groups.statusFull", isEn ? "Full" : "مكتمل العدد")}</option>
+              <option value="IN_PROGRESS">{t("education.groups.statusInProgress", isEn ? "In Progress" : "قيد التشغيل")}</option>
+              <option value="COMPLETED">{t("education.groups.statusCompleted", isEn ? "Completed" : "منتهي")}</option>
+            </select>
 
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="bg-background border border-input rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            <option value="">{t("education.groups.allStatuses", isEn ? "All Statuses" : "جميع الحالات")}</option>
-            <option value="OPEN">{t("education.groups.statusOpen", isEn ? "Open for Enrollment" : "مفتوح للتسجيل")}</option>
-            <option value="FULL">{t("education.groups.statusFull", isEn ? "Full" : "مكتمل العدد")}</option>
-            <option value="IN_PROGRESS">{t("education.groups.statusInProgress", isEn ? "In Progress" : "قيد التشغيل")}</option>
-            <option value="COMPLETED">{t("education.groups.statusCompleted", isEn ? "Completed" : "منتهي")}</option>
-          </select>
+            <div className="flex shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                aria-pressed={viewMode === "grid"}
+                className={`rounded-md p-1.5 transition-colors ${
+                  viewMode === "grid" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                }`}
+                aria-label={t("education.groups.viewGrid", isEn ? "Grid View" : "عرض الكروت")}
+                title={t("education.groups.viewGrid", isEn ? "Grid View" : "عرض الكروت")}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                aria-pressed={viewMode === "table"}
+                className={`rounded-md p-1.5 transition-colors ${
+                  viewMode === "table" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                }`}
+                aria-label={t("education.groups.viewTable", isEn ? "Table View" : "عرض الجدول")}
+                title={t("education.groups.viewTable", isEn ? "Table View" : "عرض الجدول")}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* View Switcher */}
-        <div className="flex items-center gap-1 border border-border/80 rounded-xl p-1 bg-muted/40 self-end md:self-auto">
-          <button
-            type="button"
-            onClick={() => setViewMode("grid")}
-            className={`p-1.5 rounded-lg text-xs transition-colors ${
-              viewMode === "grid" ? "bg-background shadow-xs text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-            }`}
-            aria-label={t("education.groups.viewGrid", isEn ? "Grid View" : "عرض الكروت")} title={t("education.groups.viewGrid", isEn ? "Grid View" : "عرض الكروت")}
-          >
-            <LayoutGrid className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            className={`p-1.5 rounded-lg text-xs transition-colors ${
-              viewMode === "table" ? "bg-background shadow-xs text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
-            }`}
-            aria-label={t("education.groups.viewTable", isEn ? "Table View" : "عرض الجدول")} title={t("education.groups.viewTable", isEn ? "Table View" : "عرض الجدول")}
-          >
-            <List className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      </section>
     </>
   );
 }
