@@ -6,7 +6,7 @@ const {
   isHiddenAdAccount,
   withAdAccountVisibility,
 } = require("../../utils/facebookAdAccountVisibility");
-const { syncProblemOf } = require("../../utils/facebookAdSyncProblem");
+const { syncProblemOf, describeSyncProblem } = require("../../utils/facebookAdSyncProblem");
 const {
   resolveEffectiveSystemUserToken,
   hasAnyRequiredScope,
@@ -327,7 +327,24 @@ const saveAdAccount = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const prisma = getSharedPrismaClient();
+    const normalizedAccountId = normalizeAdAccountId(accountId);
+    // An account saved by another login must be queried with that login's token, not the company's current one.
+    const savedAccount = await prisma.facebookAdAccount.findFirst({
+      where: {
+        companyId,
+        accountId: { in: [normalizedAccountId, `act_${normalizedAccountId}`] },
+      },
+      select: {
+        connectionSource: { select: { accessToken: true, status: true } },
+      },
+    });
+    const ownSource = savedAccount?.connectionSource;
+    const accountOwnToken =
+      ownSource?.status === "connected" && ownSource.accessToken
+        ? ownSource.accessToken
+        : null;
+    const accessToken = accountOwnToken || (await getCompanyAdsAccessToken(companyId));
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -359,6 +376,18 @@ const saveAdAccount = async (req, res) => {
       currency,
       timezone,
     });
+    if (accountOwnToken) {
+      const company = await prisma.company.findUnique({
+        where: { id: companyId },
+        select: { facebookAdsAccessToken: true },
+      });
+      if (company && company.facebookAdsAccessToken !== accountOwnToken) {
+        await prisma.company.update({
+          where: { id: companyId },
+          data: { facebookAdsAccessToken: accountOwnToken },
+        });
+      }
+    }
     adAccountsMemoryCache.delete(companyId);
 
     await recordFacebookAuditEvent({
@@ -382,7 +411,7 @@ const saveAdAccount = async (req, res) => {
     // so the newly connected account never sits at 0 campaigns waiting for the cron.
     let sync = { skipped: true };
     if (req.body?.skipSync !== true && adAccount?.accountId) {
-      try {
+      const runBackfill = async () => {
         const { syncFromFacebook } = require("./sync");
         const sink = {
           statusCode: 200,
@@ -398,7 +427,7 @@ const saveAdAccount = async (req, res) => {
           sink,
         );
         if (sink.body?.success) {
-          sync = {
+          return {
             synced: true,
             campaignsCount: Array.isArray(sink.body.data) ? sink.body.data.length : 0,
             adSetsCount: sink.body.meta?.syncedAdSets || 0,
@@ -407,15 +436,25 @@ const saveAdAccount = async (req, res) => {
             insightsSuccess: Boolean(sink.body.meta?.insights?.success),
             message: sink.body.message || null,
           };
-        } else {
-          sync = {
-            synced: false,
-            error: sink.body?.error || "تعذر إكمال المزامنة الفورية — ستتم إعادة المحاولة تلقائياً",
-          };
         }
-      } catch (syncErr) {
-        console.warn("⚠️ Auto-sync after saveAdAccount failed (non-fatal):", syncErr.message);
-        sync = { synced: false, error: syncErr.message };
+        return {
+          synced: false,
+          error: sink.body?.error || "تعذر إكمال المزامنة الفورية — ستتم إعادة المحاولة تلقائياً",
+        };
+      };
+
+      if (req.body?.backgroundSync === true) {
+        runBackfill().catch((syncErr) => {
+          console.warn("⚠️ Auto-sync after saveAdAccount failed (non-fatal):", syncErr.message);
+        });
+        sync = { started: true };
+      } else {
+        try {
+          sync = await runBackfill();
+        } catch (syncErr) {
+          console.warn("⚠️ Auto-sync after saveAdAccount failed (non-fatal):", syncErr.message);
+          sync = { synced: false, error: syncErr.message };
+        }
       }
     }
 
@@ -526,7 +565,7 @@ const getAdsConnectionStatus = async (req, res) => {
       });
     }
 
-    const [sources, allAdAccounts, connectedPagesCount, companyAdsRow] = await Promise.all([
+    const [allSources, allAdAccounts, connectedPagesCount, companyAdsRow] = await Promise.all([
       getSharedPrismaClient().facebookAdsConnectionSource.findMany({
         where: { companyId },
         orderBy: [{ status: "asc" }, { connectedAt: "desc" }],
@@ -556,8 +595,25 @@ const getAdsConnectionStatus = async (req, res) => {
       }),
     ]);
 
+    const sourceRows = allSources || [];
+    const sources = sourceRows.filter((source) => source.status !== "disconnected");
+    const listedSourceIds = new Set(sources.map((source) => source.id));
+    const listedTokens = new Set(
+      sources.map((source) => source.accessToken).filter(Boolean),
+    );
+    if (companyAdsRow?.facebookAdsAccessToken) {
+      listedTokens.add(companyAdsRow.facebookAdsAccessToken);
+    }
+    const linkedAccounts = sourceRows.length > 0
+      ? (allAdAccounts || []).filter((account) => {
+          const accountSourceId = account.connectionSourceId || account.connectionSource?.id;
+          if (accountSourceId && listedSourceIds.has(accountSourceId)) return true;
+          return Boolean(account.accessToken && listedTokens.has(account.accessToken));
+        })
+      : (allAdAccounts || []);
+
     const canHide = AD_ACCOUNT_ADMIN_ROLES.includes(req.user?.role);
-    const adAccounts = allAdAccounts.filter(
+    const adAccounts = linkedAccounts.filter(
       (account) => canHide || !isHiddenAdAccount(account),
     );
 
@@ -636,8 +692,11 @@ const getAdsConnectionStatus = async (req, res) => {
       };
     });
 
+    const activeAccounts = adAccounts.filter(
+      (account) => !isHiddenAdAccount(account) && account.isActive,
+    );
     const activeAdAccount =
-      adAccounts.find((account) => account.isActive) || null;
+      activeAccounts.length === 1 ? activeAccounts[0] : null;
 
     // فحص مصادر الربط عبر Meta بالتوازي دون تأخير متسلسل ودون إرجاع أي توكن
     const remoteSources = await Promise.all(
@@ -649,6 +708,7 @@ const getAdsConnectionStatus = async (req, res) => {
             ok: false,
             accountsCount: 0,
             error: "MISSING_TOKEN",
+            reason: "LOGIN_EXPIRED",
           };
         }
 
@@ -670,6 +730,9 @@ const getAdsConnectionStatus = async (req, res) => {
                 : result.error?.error?.message ||
                   result.error?.message ||
                   "FACEBOOK_API_ERROR",
+            reason: result.success
+              ? null
+              : describeSyncProblem(result.error).reason,
           };
         } catch (checkError) {
           return {
@@ -679,6 +742,9 @@ const getAdsConnectionStatus = async (req, res) => {
             accountsCount: 0,
             error:
               checkError.response?.data?.error?.message || checkError.message,
+            reason: describeSyncProblem(
+              checkError.response?.data || checkError.message,
+            ).reason,
           };
         }
       }),
@@ -741,6 +807,7 @@ const getAdsConnectionStatus = async (req, res) => {
       activeAdAccount: activeAdAccount
         ? { accountId: activeAdAccount.accountId }
         : null,
+      canManage: canHide,
       pageConnection: {
         connectedPagesCount,
         messengerTokensProtected: true,
@@ -784,57 +851,84 @@ const disconnectAdsConnectionSource = async (req, res) => {
       });
     }
 
-    // محاولة إلغاء التوكن من طرف Meta Graph قبل حذفه
-    if (source.accessToken) {
-      try {
-        const { getMetaGraphApiBaseUrl } = require("../../config/metaApi");
-        const axios = require("axios");
-        await axios.delete(`${getMetaGraphApiBaseUrl()}/me/permissions`, {
-          params: { access_token: source.accessToken },
-          timeout: 4000,
-        });
-      } catch (revokeErr) {
-        console.warn("⚠️ [ADS-DISCONNECT] Could not revoke permissions at Meta:", revokeErr.message);
-      }
+    // A second click must not erase the ad account remembered for the next reconnect.
+    if (source.status === "disconnected") {
+      return res.json({ success: true, message: "تم فصل مصدر الإعلانات بنجاح", sourceId });
     }
 
-    // فصل الحسابات المربوطة بهذا المصدر
-    await getSharedPrismaClient().facebookAdAccount.updateMany({
-      where: { companyId, connectionSourceId: sourceId },
-      data: {
-        connectionSourceId: null,
-        isActive: false,
-      },
+    const prisma = getSharedPrismaClient();
+    const activeAccounts = await prisma.facebookAdAccount.findMany({
+      where: { companyId, connectionSourceId: sourceId, isActive: true },
+      select: { accountId: true },
     });
+    const metadata =
+      activeAccounts.length === 1
+        ? JSON.stringify({
+            activeAdAccountId: normalizeAdAccountId(activeAccounts[0].accountId),
+          })
+        : null;
 
-    await getSharedPrismaClient().facebookAdsConnectionSource.update({
-      where: { id: sourceId },
-      data: {
-        status: "disconnected",
-        accessToken: null,
-        lastError: "disconnected by owner",
-        updatedAt: new Date(),
-      },
-    });
-
-    // لو كان توكن الشركة العام يطابق هذا المصدر المفصول، نحدثه للمصدر النشط التالي
-    const remainingSource = await getSharedPrismaClient().facebookAdsConnectionSource.findFirst({
-      where: { companyId, status: "connected", id: { not: sourceId } },
-      orderBy: { updatedAt: "desc" },
-    });
-
-    const company = await getSharedPrismaClient().company.findUnique({
-      where: { id: companyId },
-      select: { facebookAdsAccessToken: true },
-    });
-
-    if (company?.facebookAdsAccessToken === source.accessToken) {
-      await getSharedPrismaClient().company.update({
-        where: { id: companyId },
+    await prisma.$transaction(async (tx) => {
+      // Disconnect only forgets our token; revoking at Meta would kill Messenger tokens too.
+      const accountWhere = source.accessToken
+        ? {
+            companyId,
+            OR: [
+              { connectionSourceId: sourceId },
+              { connectionSourceId: null, accessToken: source.accessToken },
+            ],
+          }
+        : { companyId, connectionSourceId: sourceId };
+      await tx.facebookAdAccount.updateMany({
+        where: accountWhere,
         data: {
-          facebookAdsAccessToken: remainingSource?.accessToken || null,
+          connectionSourceId: null,
+          isActive: false,
+          accessToken: null,
         },
       });
+
+      await tx.facebookAdsConnectionSource.update({
+        where: { id: sourceId },
+        data: {
+          status: "disconnected",
+          accessToken: null,
+          lastError: "disconnected by owner",
+          metadata,
+        },
+      });
+
+      const remainingSources = await tx.facebookAdsConnectionSource.findMany({
+        where: {
+          companyId,
+          status: "connected",
+          accessToken: { not: null },
+          id: { not: sourceId },
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { accessToken: true },
+      });
+      const remainingTokens = (remainingSources || [])
+        .map((item) => item.accessToken)
+        .filter(Boolean);
+      const company = await tx.company.findUnique({
+        where: { id: companyId },
+        select: { facebookAdsAccessToken: true },
+      });
+      const currentToken = company?.facebookAdsAccessToken || null;
+      if (!currentToken || !remainingTokens.includes(currentToken)) {
+        await tx.company.update({
+          where: { id: companyId },
+          data: { facebookAdsAccessToken: remainingTokens[0] || null },
+        });
+      }
+    });
+
+    adAccountsMemoryCache.delete(companyId);
+    for (const key of performanceSummaryMemoryCache.keys()) {
+      if (String(key).startsWith(`${companyId}:`)) {
+        performanceSummaryMemoryCache.delete(key);
+      }
     }
 
     await recordFacebookAuditEvent({
@@ -904,6 +998,45 @@ const setPrimaryAdsConnectionSource = async (req, res) => {
       });
     }
 
+    const activeAccounts = await prisma.facebookAdAccount.findMany({
+      where: { companyId, isActive: true },
+      select: { id: true, accountId: true, connectionSourceId: true },
+    });
+    if (activeAccounts.length === 1 && activeAccounts[0].connectionSourceId !== source.id) {
+      const active = activeAccounts[0];
+      let result;
+      try {
+        result = await new FacebookAdsService(source.accessToken).getAdAccount(
+          active.accountId,
+        );
+      } catch (checkError) {
+        result = {
+          success: false,
+          error: checkError.response?.data || checkError.message,
+        };
+      }
+      if (result?.success) {
+        await prisma.facebookAdAccount.update({
+          where: { id: active.id },
+          data: {
+            connectionSourceId: source.id,
+            accessToken: source.accessToken,
+          },
+        });
+      } else if (describeSyncProblem(result?.errorBody || result?.error).reason === "NO_PERMISSION") {
+        await prisma.facebookAdAccount.update({
+          where: { id: active.id },
+          data: { isActive: false },
+        });
+      } else {
+        return res.status(502).json({
+          success: false,
+          error: "META_UNAVAILABLE",
+          message: "Meta لا ترد الآن. حاول بعد قليل.",
+        });
+      }
+    }
+
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: { facebookAdsAccessToken: true },
@@ -930,6 +1063,7 @@ const setPrimaryAdsConnectionSource = async (req, res) => {
       where: { id: companyId },
       data: { facebookAdsAccessToken: source.accessToken },
     });
+    adAccountsMemoryCache.delete(companyId);
 
     await recordFacebookAuditEvent({
       companyId,

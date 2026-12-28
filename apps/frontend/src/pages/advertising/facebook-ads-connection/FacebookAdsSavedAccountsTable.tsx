@@ -3,6 +3,46 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import type { FacebookAdsSavedAdAccountStatus } from "../../../services/facebookAdsService";
 import type { AdsConnectionTexts } from "../facebookAdsConnection.constants";
 
+type MetaStatusTone = "success" | "destructive" | "warning" | "muted";
+
+const metaStatusInfo = (
+  code: string,
+  t: AdsConnectionTexts,
+): { text: string; tone: MetaStatusTone } => {
+  switch (code) {
+    case "1":
+      return { text: t.statusMetaActive, tone: "success" };
+    case "2":
+      return { text: t.statusMetaDisabled, tone: "destructive" };
+    case "7":
+      return { text: t.statusMetaReview, tone: "warning" };
+    case "3":
+    case "8":
+    case "9":
+      return { text: t.statusMetaPaymentDue, tone: "warning" };
+    case "100":
+    case "101":
+      return { text: t.statusMetaClosed, tone: "destructive" };
+    default:
+      return { text: t.statusMetaUnavailable, tone: "muted" };
+  }
+};
+
+const toneClass: Record<MetaStatusTone, string> = {
+  success: "bg-success/10 text-success dark:bg-success/15 dark:text-success",
+  destructive:
+    "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive",
+  warning: "bg-warning/10 text-warning dark:bg-warning/15 dark:text-warning",
+  muted: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
+};
+
+const dotClass: Record<MetaStatusTone, string> = {
+  success: "bg-success",
+  destructive: "bg-destructive",
+  warning: "bg-warning",
+  muted: "bg-muted",
+};
+
 interface Props {
   accounts: FacebookAdsSavedAdAccountStatus[];
   loading: boolean;
@@ -22,16 +62,35 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
   onToggleHidden,
   t,
 }) => {
+  const visibleAccounts = accounts.filter((account) => !account.isHidden);
+  const activeVisible = visibleAccounts.filter((account) => account.isActive);
+  const chosen = activeVisible.length === 1 ? activeVisible[0] : null;
+  const orderedAccounts = chosen
+    ? [chosen, ...accounts.filter((account) => account.id !== chosen.id)]
+    : accounts;
+  const showChooseWarning = visibleAccounts.length > 0 && !chosen;
+
   return (
-    <div className="mt-4 overflow-x-auto rounded-xl border border-border dark:border-border">
+    <>
+      {showChooseWarning ? (
+        <p className="mt-4 text-xs font-semibold text-warning dark:text-warning">
+          {t.chooseActiveWarning}
+        </p>
+      ) : null}
+      <div
+        className={[
+          showChooseWarning ? "mt-2" : "mt-4",
+          "overflow-x-auto rounded-xl border border-border dark:border-border",
+        ].join(" ")}
+      >
       <table className="w-full text-start text-xs">
         <thead className="bg-muted/90 text-muted-foreground dark:bg-muted dark:text-muted-foreground">
           <tr>
             <th className="px-4 py-2.5 text-start font-semibold">{t.tableAccount}</th>
-            <th className="px-4 py-2.5 text-start font-semibold">{t.tableSource}</th>
-            <th className="px-4 py-2.5 text-start font-semibold">{t.tableCurrency}</th>
+            <th className="hidden px-4 py-2.5 text-start font-semibold sm:table-cell">{t.tableSource}</th>
+            <th className="hidden px-4 py-2.5 text-start font-semibold sm:table-cell">{t.tableCurrency}</th>
             <th className="px-4 py-2.5 text-start font-semibold">{t.tableStatus}</th>
-            <th className="px-4 py-2.5 text-start font-semibold">{t.tableTokenType}</th>
+            <th className="hidden px-4 py-2.5 text-start font-semibold sm:table-cell">{t.tableTokenType}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border dark:divide-border">
@@ -43,11 +102,10 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
               </td>
             </tr>
           ) : accounts.length ? (
-            accounts.map((account) => {
+            orderedAccounts.map((account) => {
               const metaStatus = account.metaHealth?.accountStatus;
-              const isMetaActive = metaStatus === "1";
-              const isMetaDisabled = metaStatus === "2";
-              const isMetaReview = metaStatus === "7";
+              const statusMeta = metaStatus ? metaStatusInfo(metaStatus, t) : null;
+              const isChosen = chosen?.id === account.id;
               const isActivating = activatingAccountId === account.id;
 
               return (
@@ -63,12 +121,12 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                       {account.accountId}
                     </p>
                   </td>
-                  <td className="px-4 py-3 font-medium text-foreground dark:text-muted-foreground">
+                  <td className="hidden px-4 py-3 font-medium text-foreground sm:table-cell dark:text-muted-foreground">
                     {account.connectionSource?.facebookUserName ||
                       account.connectionSource?.facebookUserEmail ||
                       (account.connectionSourceId ? t.facebookAccount : t.legacySource)}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 sm:table-cell">
                     <span className="rounded-md bg-muted px-2 py-0.5 font-mono font-semibold tabular-nums text-foreground dark:bg-muted dark:text-muted-foreground">
                       {account.currency}
                     </span>
@@ -79,20 +137,20 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                         <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                           {t.statusHidden}
                         </span>
-                      ) : isMetaDisabled ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
-                          <span className="h-1.5 w-1.5 rounded-full bg-destructive" />
-                          {t.statusMetaDisabled}
-                        </span>
-                      ) : isMetaReview ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-semibold text-warning dark:bg-warning/15 dark:text-warning">
-                          <span className="h-1.5 w-1.5 rounded-full bg-warning" />
-                          {t.statusMetaReview}
-                        </span>
-                      ) : isMetaActive || account.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success dark:bg-success/15 dark:text-success">
-                          <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                          {isMetaActive ? t.statusMetaActive : t.statusActive}
+                      ) : statusMeta ? (
+                        <span
+                          className={[
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                            toneClass[statusMeta.tone],
+                          ].join(" ")}
+                        >
+                          <span
+                            className={[
+                              "h-1.5 w-1.5 rounded-full",
+                              dotClass[statusMeta.tone],
+                            ].join(" ")}
+                          />
+                          {statusMeta.text}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground dark:bg-muted dark:text-muted-foreground">
@@ -101,7 +159,13 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                         </span>
                       )}
 
-                      {!account.isActive && !account.isHidden && onSetActive ? (
+                      {isChosen ? (
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary dark:bg-primary/15 dark:text-primary">
+                          {t.chosenBadge}
+                        </span>
+                      ) : null}
+
+                      {!account.isHidden && !isChosen && onSetActive ? (
                         <button
                           type="button"
                           onClick={() => onSetActive(account)}
@@ -134,7 +198,7 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                       ) : null}
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-medium text-foreground dark:text-muted-foreground">
+                  <td className="hidden px-4 py-3 font-medium text-foreground sm:table-cell dark:text-muted-foreground">
                     {account.tokenSource === "facebook_account"
                       ? t.tokenFromSource
                       : account.hasIsolatedToken
@@ -153,6 +217,7 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
           )}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   );
 };

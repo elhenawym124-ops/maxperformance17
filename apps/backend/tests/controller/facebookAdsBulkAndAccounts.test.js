@@ -20,8 +20,13 @@ const mockPrisma = {
   },
   facebookAdAccount: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
     updateMany: jest.fn(),
     upsert: jest.fn(),
+  },
+  company: {
+    findUnique: jest.fn(),
+    update: jest.fn(),
   },
   $transaction: jest.fn(async (fn) => fn(mockPrisma)),
 };
@@ -107,6 +112,10 @@ describe('facebookAds bulk & business-manager endpoints', () => {
     jest.clearAllMocks();
     mockGetCompanyAdsAccessToken.mockResolvedValue('meta_token_123');
     mockVerifyBudgetUpdate.mockResolvedValue({ verified: true, blockers: [], evidence: {} });
+    mockPrisma.facebookAdAccount.findFirst.mockResolvedValue(null);
+    mockPrisma.facebookAdAccount.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.company.findUnique.mockResolvedValue({ facebookAdsAccessToken: 'meta_token_123' });
+    mockPrisma.company.update.mockResolvedValue({});
   });
 
   test('bulkUpdateStatus resolves Meta campaign IDs and records audit event', async () => {
@@ -247,6 +256,97 @@ describe('facebookAds bulk & business-manager endpoints', () => {
         action: 'FACEBOOK_ADS_ACTIVE_ACCOUNT_CHANGED',
       }),
     );
+  });
+
+  test('saveAdAccount uses the saved account login token and moves the company token', async () => {
+    mockPrisma.facebookAdAccount.findFirst.mockResolvedValue({
+      connectionSource: { status: 'connected', accessToken: 'other_login_token' },
+    });
+    mockPrisma.company.findUnique.mockResolvedValue({ facebookAdsAccessToken: 'meta_token_123' });
+    mockPrisma.facebookAdAccount.upsert.mockResolvedValue({
+      id: 'acc_row_1',
+      accountId: '1655883795917522',
+      name: 'swan-2',
+      currency: 'EGP',
+      timezone: 'Africa/Cairo',
+      isActive: true,
+    });
+
+    const req = {
+      user: { companyId: 'comp_swan', id: 'user_1' },
+      body: {
+        accountId: 'act_1655883795917522',
+        name: 'swan-2',
+        currency: 'EGP',
+        timezone: 'Africa/Cairo',
+        skipSync: true,
+      },
+    };
+    const res = makeRes();
+
+    await saveAdAccount(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(mockPrisma.facebookAdAccount.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          companyId: 'comp_swan',
+          accountId: { in: ['1655883795917522', 'act_1655883795917522'] },
+        },
+        select: { connectionSource: { select: { accessToken: true, status: true } } },
+      }),
+    );
+    expect(mockPrisma.facebookAdAccount.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ accessToken: 'other_login_token' }),
+        create: expect.objectContaining({ accessToken: 'other_login_token' }),
+      }),
+    );
+    expect(mockPrisma.company.update).toHaveBeenCalledWith({
+      where: { id: 'comp_swan' },
+      data: { facebookAdsAccessToken: 'other_login_token' },
+    });
+  });
+
+  test('saveAdAccount backgroundSync answers before the backfill ends', async () => {
+    let resolveSync;
+    mockSyncFromFacebook.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveSync = resolve; }),
+    );
+    mockGetAdAccount.mockResolvedValue({
+      success: true,
+      data: { id: 'act_1655883795917522', name: 'swan-2', currency: 'EGP', timezone_name: 'Africa/Cairo' },
+    });
+    mockPrisma.facebookAdAccount.upsert.mockResolvedValue({
+      id: 'acc_row_1',
+      accountId: '1655883795917522',
+      name: 'swan-2',
+      currency: 'EGP',
+      timezone: 'Africa/Cairo',
+      isActive: true,
+    });
+
+    const req = {
+      user: { companyId: 'comp_swan', id: 'user_1' },
+      body: { accountId: 'act_1655883795917522', name: 'swan-2', backgroundSync: true },
+    };
+    const res = makeRes();
+
+    await saveAdAccount(req, res);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.sync).toEqual({ started: true });
+    expect(mockSyncFromFacebook).toHaveBeenCalledTimes(1);
+    expect(mockSyncFromFacebook).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ adAccountId: '1655883795917522', includeStructure: true }),
+      }),
+      expect.any(Object),
+    );
+
+    resolveSync();
+    await new Promise((resolve) => setImmediate(resolve));
   });
 
   test('getAdsConnectionHealth surfaces permissions, unsaved accounts, and 0-campaign alerts', async () => {

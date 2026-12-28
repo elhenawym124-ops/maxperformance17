@@ -9,6 +9,9 @@ export const i18nTexts = {
     refresh: "تحديث",
     connected: "متصل",
     disconnected: "غير متصل",
+    connectedThroughMaxp: "متصل عبر MaxP",
+    loginExpired: "انتهى الربط",
+    reconnect: "إعادة الربط",
     loading: "جار التحميل…",
     switchLang: "English",
 
@@ -36,8 +39,11 @@ export const i18nTexts = {
     disconnect: "فصل",
     confirmDisconnectPrompt: "تأكيد فصل هذا المصدر؟",
     disconnecting: "جاري الفصل…",
+    cancel: "إلغاء",
     fromMeta: "من Meta",
     testFailed: "فشل الاختبار",
+    adsPermissionsMissing: "صلاحيات الإعلانات ناقصة",
+    metaBusy: "Meta لا ترد الآن",
     notTested: "لم يتم الاختبار",
     auditLogsButton: "سجل الأحداث",
     connectedByLabel: "ربطه:",
@@ -56,6 +62,8 @@ export const i18nTexts = {
     loadingAccounts: "جاري تحميل الحسابات…",
     noSavedAccounts: "لا توجد حسابات إعلانية محفوظة بعد.",
     statusActive: "نشط",
+    chosenBadge: "الحساب المستخدم",
+    chooseActiveWarning: "اختر الحساب الإعلاني الذي تعمل عليه الشركة.",
     statusSaved: "محفوظ",
     setActive: "تعيين كنشط",
     settingActive: "جاري التفعيل…",
@@ -68,6 +76,9 @@ export const i18nTexts = {
     statusMetaActive: "نشط في Meta",
     statusMetaDisabled: "معطل في Meta",
     statusMetaReview: "قيد المراجعة",
+    statusMetaPaymentDue: "عليه مستحقات",
+    statusMetaClosed: "مغلق في Meta",
+    statusMetaUnavailable: "غير متاح في Meta",
     tokenFromSource: "من المصدر",
     tokenIsolated: "معزول",
     tokenMissing: "ناقص",
@@ -87,6 +98,7 @@ export const i18nTexts = {
     oauthMissingParams: "بيانات الربط غير مكتملة. حاول مرة أخرى.",
     oauthExpired: "انتهت صلاحية طلب الربط. ابدأ الربط من جديد.",
     oauthFailed: "فشل استكمال ربط الإعلانات.",
+    oauthAdsPermissionMissing: "لم تُمنح صلاحيات الإعلانات. أعد الربط ووافق على كل الصلاحيات.",
     oauthGeneralError: "فشل ربط إعلانات Meta.",
     companyNotFound: "معرف الشركة غير متوفر",
     startConnectFailed: "فشل بدء ربط الإعلانات",
@@ -94,6 +106,7 @@ export const i18nTexts = {
     disconnectFailed: "فشل فصل مصدر الإعلانات.",
     adsConnectedSuccess: "تم ربط إعلانات Meta بنجاح.",
     adsConnectedCount: "تم ربط الإعلانات وتحديث {count} حساب.",
+    adsConnectedNoAccounts: "تم الربط، لكن لا توجد حسابات إعلانية على هذا الحساب.",
     loadStatusFailed: "فشل تحميل حالة ربط الإعلانات",
   },
   en: {
@@ -103,6 +116,9 @@ export const i18nTexts = {
     refresh: "Refresh",
     connected: "Connected",
     disconnected: "Disconnected",
+    connectedThroughMaxp: "Connected through MaxP",
+    loginExpired: "Login expired",
+    reconnect: "Reconnect",
     loading: "Loading…",
     switchLang: "العربية",
 
@@ -130,8 +146,11 @@ export const i18nTexts = {
     disconnect: "Disconnect",
     confirmDisconnectPrompt: "Confirm disconnect?",
     disconnecting: "Disconnecting…",
+    cancel: "Cancel",
     fromMeta: "from Meta",
     testFailed: "Test failed",
+    adsPermissionsMissing: "Ads permissions missing",
+    metaBusy: "Meta is not answering",
     notTested: "Not tested",
     auditLogsButton: "Audit Log",
     connectedByLabel: "Connected by:",
@@ -150,6 +169,8 @@ export const i18nTexts = {
     loadingAccounts: "Loading ad accounts…",
     noSavedAccounts: "No saved ad accounts found yet.",
     statusActive: "Active",
+    chosenBadge: "In use",
+    chooseActiveWarning: "Choose the ad account this company works on.",
     statusSaved: "Saved",
     setActive: "Set Active",
     settingActive: "Activating…",
@@ -162,6 +183,9 @@ export const i18nTexts = {
     statusMetaActive: "Active on Meta",
     statusMetaDisabled: "Disabled on Meta",
     statusMetaReview: "Pending Review",
+    statusMetaPaymentDue: "Payment due",
+    statusMetaClosed: "Closed on Meta",
+    statusMetaUnavailable: "Unavailable on Meta",
     tokenFromSource: "From Source",
     tokenIsolated: "Isolated",
     tokenMissing: "Missing",
@@ -181,6 +205,7 @@ export const i18nTexts = {
     oauthMissingParams: "Incomplete authorization data. Please try again.",
     oauthExpired: "Authorization request expired. Please reconnect.",
     oauthFailed: "Failed to complete ads OAuth callback.",
+    oauthAdsPermissionMissing: "Ads permissions were not granted. Reconnect and approve all of them.",
     oauthGeneralError: "Failed to connect Meta Ads.",
     companyNotFound: "Company ID is not available",
     startConnectFailed: "Failed to initialize Facebook Ads connection",
@@ -188,8 +213,25 @@ export const i18nTexts = {
     disconnectFailed: "Failed to disconnect ad source.",
     adsConnectedSuccess: "Meta Ads connected successfully.",
     adsConnectedCount: "Connected ads and synced {count} account(s).",
+    adsConnectedNoAccounts: "Connected, but this login has no ad accounts.",
     loadStatusFailed: "Failed to load Facebook Ads connection status",
   },
 };
 
 export type AdsConnectionTexts = typeof i18nTexts.ar;
+
+export const remoteReasonText = (
+  texts: AdsConnectionTexts,
+  reason?: string | null,
+): string | null => {
+  switch (reason) {
+    case "LOGIN_EXPIRED":
+      return null;
+    case "NO_PERMISSION":
+      return texts.adsPermissionsMissing;
+    case "BUSY":
+      return texts.metaBusy;
+    default:
+      return texts.testFailed;
+  }
+};

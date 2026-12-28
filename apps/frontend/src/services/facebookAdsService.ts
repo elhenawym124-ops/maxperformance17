@@ -733,11 +733,14 @@ export interface FacebookAdsRemoteSourceStatus {
   ok: boolean;
   accountsCount: number;
   error?: string | null;
+  reason?: string | null;
 }
 
 export interface FacebookAdsConnectionStatus {
   success?: boolean;
   connected: boolean;
+  canManage?: boolean;
+  systemUserConnected?: boolean;
   connectedFacebookAccountsCount: number;
   isolatedAdAccountsCount: number;
   savedAdAccounts: FacebookAdsSavedAdAccountStatus[];
@@ -2014,6 +2017,7 @@ export const saveAdAccount = async (data: {
   name: string;
   currency?: string;
   timezone?: string;
+  backgroundSync?: boolean;
 }): Promise<FacebookSavedAdAccount> => {
   try {
     const response = await apiClient.post(

@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter } from "react-router-dom";
 import FacebookAdsConnection from "../FacebookAdsConnection";
 import { facebookAdsService } from "../../../services/facebookAdsService";
+import { toast } from "sonner";
 
 vi.mock("../../../services/facebookAdsService", () => ({
   facebookAdsService: {
@@ -39,6 +40,7 @@ vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
+    warning: vi.fn(),
   },
 }));
 
@@ -153,6 +155,7 @@ describe("FacebookAdsConnection Component", () => {
         name: "حساب ملابس سوان الرئيسي",
         currency: "EGP",
         timezone: "Africa/Cairo",
+        backgroundSync: true,
       });
     });
   });
@@ -189,27 +192,8 @@ describe("FacebookAdsConnection Component", () => {
     });
   });
 
-  it("opens audit logs modal when clicking 'سجل الأحداث'", async () => {
+  it("links to audit logs scoped to ads when clicking 'سجل الأحداث'", async () => {
     vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(mockStatus as any);
-    const originalFetch = global.fetch;
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          success: true,
-          logs: [
-            {
-              id: "ads-log-1",
-              action: "FACEBOOK_ADS_ACCOUNT_CONNECTED",
-              description: "تم ربط حساب إعلانات فيسبوك",
-              severity: "MEDIUM",
-              createdAt: "2026-11-29T10:00:00.000Z",
-              user: { id: "u-2", name: "سارة أحمد", email: "sara@maxp.online" },
-              metadata: { scope: "ads" },
-            },
-          ],
-        }),
-    }) as any;
 
     render(
       <MemoryRouter>
@@ -217,14 +201,209 @@ describe("FacebookAdsConnection Component", () => {
       </MemoryRouter>,
     );
 
-    const logsButton = await screen.findByRole("button", { name: /سجل الأحداث/i });
-    fireEvent.click(logsButton);
+    const logsLink = await screen.findByRole("link", { name: /سجل الأحداث/i });
+    expect(logsLink).toHaveAttribute("href", "/settings/facebook-oauth/activity?scope=ads");
+  });
+
+  it("shows the warning and a choose button on every row when several accounts are active", async () => {
+    const allActive = {
+      ...mockStatus,
+      savedAdAccounts: [
+        {
+          ...mockStatus.savedAdAccounts[0],
+          id: "saved-1",
+          accountId: "act_101",
+          name: "حساب سوان الأول",
+          isActive: true,
+        },
+        {
+          ...mockStatus.savedAdAccounts[0],
+          id: "saved-2",
+          accountId: "act_202",
+          name: "حساب سوان الثاني",
+          isActive: true,
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(allActive as any);
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
 
     await waitFor(() => {
-      expect(screen.getByText("سجل أحداث وتغييرات ربط فيسبوك")).toBeInTheDocument();
-      expect(screen.getByText("سارة أحمد")).toBeInTheDocument();
+      expect(
+        screen.getByText("اختر الحساب الإعلاني الذي تعمل عليه الشركة."),
+      ).toBeInTheDocument();
     });
+    expect(screen.getAllByText("تعيين كنشط")).toHaveLength(2);
+    expect(screen.queryByText("الحساب المستخدم")).not.toBeInTheDocument();
+  });
 
-    global.fetch = originalFetch;
+  it("shows the chosen badge first and hides the warning when only one account is active", async () => {
+    const oneChosen = {
+      ...mockStatus,
+      savedAdAccounts: [
+        {
+          ...mockStatus.savedAdAccounts[0],
+          id: "saved-2",
+          accountId: "act_202",
+          name: "حساب ثانوي",
+          isActive: false,
+        },
+        {
+          ...mockStatus.savedAdAccounts[0],
+          id: "saved-1",
+          accountId: "act_101",
+          name: "حساب سوان الرئيسي",
+          isActive: true,
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(oneChosen as any);
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("الحساب المستخدم")).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText("اختر الحساب الإعلاني الذي تعمل عليه الشركة."),
+    ).not.toBeInTheDocument();
+    const rows = screen.getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("حساب سوان الرئيسي");
+    expect(screen.getAllByText("تعيين كنشط")).toHaveLength(1);
+  });
+
+  it("shows an expired login as a warning with Reconnect and never prints the raw error", async () => {
+    const expired = {
+      ...mockStatus,
+      connectionSources: [
+        {
+          ...mockStatus.connectionSources[0],
+          isPrimary: false,
+          status: "connected",
+          hasToken: true,
+        },
+      ],
+      remoteSources: [
+        {
+          sourceId: "src-1",
+          checked: true,
+          ok: false,
+          accountsCount: 0,
+          error: "(#190) Error validating access token: Session has expired",
+          reason: "LOGIN_EXPIRED",
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(expired as any);
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("انتهى الربط").length).toBeGreaterThan(0);
+      expect(screen.getByRole("button", { name: /إعادة الربط/i })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "فصل" })).toBeEnabled();
+    expect(screen.queryByText(/Session has expired/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\(#190\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText("تعيين كأساسي")).not.toBeInTheDocument();
+  });
+
+  it("hides connect, reconnect, disconnect and set-primary when canManage is false", async () => {
+    const noManage = {
+      ...mockStatus,
+      canManage: false,
+      connectionSources: [
+        { ...mockStatus.connectionSources[0], id: "src-1", isPrimary: false },
+        {
+          ...mockStatus.connectionSources[0],
+          id: "src-2",
+          facebookUserId: "fb-456",
+          facebookUserName: "مستخدم ثان",
+          isPrimary: false,
+        },
+      ],
+      remoteSources: [
+        { sourceId: "src-1", checked: true, ok: true, accountsCount: 1, error: null },
+        {
+          sourceId: "src-2",
+          checked: true,
+          ok: false,
+          accountsCount: 0,
+          error: "(#190) Session has expired",
+          reason: "LOGIN_EXPIRED",
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(noManage as any);
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("أحمد الميديا باير").length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText("ربط حساب فيس بوك للإعلانات")).not.toBeInTheDocument();
+    expect(screen.queryByText("إعادة الربط")).not.toBeInTheDocument();
+    expect(screen.queryByText("فصل")).not.toBeInTheDocument();
+    expect(screen.queryByText("تعيين كأساسي")).not.toBeInTheDocument();
+  });
+
+  it("warns when connected with zero synced ad accounts", async () => {
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(mockStatus as any);
+
+    render(
+      <MemoryRouter initialEntries={["/?success=ads_connected&syncedAdAccounts=0"]}>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(toast.warning).toHaveBeenCalledWith(
+        "تم الربط، لكن لا توجد حسابات إعلانية على هذا الحساب.",
+      );
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("shows payment due instead of active for Meta status 3", async () => {
+    const paymentDue = {
+      ...mockStatus,
+      savedAdAccounts: [
+        {
+          ...mockStatus.savedAdAccounts[0],
+          isActive: true,
+          metaHealth: { accountStatus: "3", disableReason: null },
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(paymentDue as any);
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("عليه مستحقات")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("نشط")).not.toBeInTheDocument();
+    expect(screen.queryByText("نشط في Meta")).not.toBeInTheDocument();
   });
 });

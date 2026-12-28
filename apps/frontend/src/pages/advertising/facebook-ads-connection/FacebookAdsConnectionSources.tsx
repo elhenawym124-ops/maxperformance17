@@ -1,10 +1,10 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Loader2, Star, Unplug, UserCheck, Users, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, PlugZap, Star, Unplug, UserCheck, Users, X } from "lucide-react";
 import type {
   FacebookAdsConnectionSourceStatus,
   FacebookAdsRemoteSourceStatus,
 } from "../../../services/facebookAdsService";
-import { safeStr, type AdsConnectionTexts } from "../facebookAdsConnection.constants";
+import { remoteReasonText, type AdsConnectionTexts } from "../facebookAdsConnection.constants";
 
 interface Props {
   sources: FacebookAdsConnectionSourceStatus[];
@@ -17,6 +17,9 @@ interface Props {
   onCancelConfirm: () => void;
   onStartDisconnect: (sourceId: string) => void;
   onSetPrimary?: (sourceId: string) => void;
+  onReconnect: () => void;
+  connecting?: boolean;
+  canManage: boolean;
   formatDateTime: (value?: string | null) => string;
   t: AdsConnectionTexts;
 }
@@ -32,6 +35,9 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
   onCancelConfirm,
   onStartDisconnect,
   onSetPrimary,
+  onReconnect,
+  connecting = false,
+  canManage,
   formatDateTime,
   t,
 }) => {
@@ -58,11 +64,16 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
               source.facebookUserName ||
               source.facebookUserEmail ||
               source.facebookUserId;
+            const isLoginExpired = remoteSource?.reason === "LOGIN_EXPIRED";
             const isConnected =
-              source.status === "connected" && source.hasToken;
+              !isLoginExpired && source.status === "connected" && source.hasToken;
             const disconnecting = disconnectingSourceId === source.id;
             const settingPrimary = settingPrimarySourceId === source.id;
             const isConfirming = confirmSourceId === source.id;
+            const remoteFailure =
+              remoteSource?.checked && !remoteSource.ok
+                ? remoteReasonText(t, remoteSource.reason)
+                : null;
 
             return (
               <div
@@ -111,15 +122,15 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                       <span className="rounded-md bg-success/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-success dark:bg-success/15 dark:text-success">
                         {remoteSource.accountsCount ?? 0} {t.fromMeta}
                       </span>
-                    ) : (
+                    ) : remoteFailure ? (
                       <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive dark:bg-destructive/15 dark:text-destructive">
-                        {safeStr(remoteSource.error) || t.testFailed}
+                        {remoteFailure}
                       </span>
-                    )
+                    ) : null
                   ) : null}
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-auto">
+                <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
                   <span
                     className={[
                       "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold tracking-wide",
@@ -133,9 +144,24 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5" />
                     )}
-                    {isConnected ? t.connected : t.disconnected}
+                    {isLoginExpired ? t.loginExpired : isConnected ? t.connected : t.disconnected}
                   </span>
-                  {isConnected && !source.isPrimary && onSetPrimary ? (
+                  {isLoginExpired && canManage ? (
+                    <button
+                      type="button"
+                      onClick={onReconnect}
+                      disabled={connecting}
+                      className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-primary bg-primary/10 px-2.5 text-xs font-semibold text-primary transition hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-40 dark:border-primary/60 dark:bg-primary/15 dark:text-primary"
+                    >
+                      {connecting ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <PlugZap className="h-3 w-3" />
+                      )}
+                      {t.reconnect}
+                    </button>
+                  ) : null}
+                  {isConnected && !source.isPrimary && onSetPrimary && canManage ? (
                     <button
                       type="button"
                       onClick={() => onSetPrimary(source.id)}
@@ -150,8 +176,11 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                       {settingPrimary ? t.settingPrimary : t.setPrimary}
                     </button>
                   ) : null}
-                  {isConfirming ? (
+                  {isConfirming && canManage ? (
                     <div className="inline-flex items-center gap-1 rounded-lg border border-destructive bg-destructive/10 p-1 dark:border-destructive dark:bg-destructive/15">
+                      <span className="px-1.5 text-[11px] font-semibold text-destructive dark:text-destructive">
+                        {t.confirmDisconnectPrompt}
+                      </span>
                       <button
                         type="button"
                         onClick={() => onConfirmDisconnect(source.id)}
@@ -163,28 +192,30 @@ export const FacebookAdsConnectionSources: React.FC<Props> = ({
                         ) : (
                           <Unplug className="h-3 w-3" />
                         )}
-                        {t.disconnect}
+                        {disconnecting ? t.disconnecting : t.disconnect}
                       </button>
                       <button
                         type="button"
                         onClick={onCancelConfirm}
+                        disabled={disconnecting}
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/20 dark:hover:bg-destructive/20"
-                        title="إلغاء"
+                        title={t.cancel}
+                        aria-label={t.cancel}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  ) : (
+                  ) : canManage ? (
                     <button
                       type="button"
                       onClick={() => onStartDisconnect(source.id)}
-                      disabled={!isConnected || disconnecting}
+                      disabled={disconnecting}
                       className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-destructive bg-white px-2.5 text-xs font-semibold text-destructive transition hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:border-destructive/60 dark:bg-muted dark:text-destructive dark:hover:bg-destructive/20"
                     >
                       <Unplug className="h-3 w-3" />
                       {t.disconnect}
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );

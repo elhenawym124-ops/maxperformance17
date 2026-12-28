@@ -26,11 +26,7 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
         },
       });
 
-      if (adAccount?.accessToken) {
-        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
-          requiredScopes: ["ads_management", "ads_read"],
-        });
-      }
+      // Prefer the connected login's token: the account's own copy may be stale or from another login.
       if (
         adAccount?.connectionSource?.status === "connected" &&
         adAccount.connectionSource.accessToken
@@ -40,6 +36,11 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
           adAccount.connectionSource.accessToken,
           { requiredScopes: ["ads_management", "ads_read"] },
         );
+      }
+      if (adAccount?.accessToken) {
+        return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
+          requiredScopes: ["ads_management", "ads_read"],
+        });
       }
     }
 

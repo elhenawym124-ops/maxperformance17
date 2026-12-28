@@ -41,7 +41,13 @@ const {
 
 // Import environment configuration
 const envConfig = require("../config/environment");
-const { isHiddenAdAccount, withAdAccountVisibility } = require("../utils/facebookAdAccountVisibility");
+const {
+  isHiddenAdAccount,
+  withAdAccountVisibility,
+  readSettings,
+} = require("../utils/facebookAdAccountVisibility");
+const { describeSyncProblem } = require("../utils/facebookAdSyncProblem");
+const { adAccountsMemoryCache } = require("../controller/facebookAds/_shared/constants");
 const {
   getFacebookOAuthConfig,
   getStoredFacebookOAuthConfig,
@@ -96,6 +102,7 @@ const OAUTH_ALLOWED_FRONTEND_ORIGINS = new Set([
   "https://www.mokhtarelhenawy.online",
   "https://maxp.online",
   "https://www.maxp.online",
+  "https://dev.maxp.online",
 ]);
 
 const getDefaultFacebookFrontendBaseUrl = () => envConfig.frontendUrl;
@@ -2032,33 +2039,107 @@ const handleAdsOAuthCallback = async ({
       `✅ [ADS] Connected Facebook user: ${facebookUserName} (${facebookUserId})`,
     );
 
-    // 2️⃣ Upsert the isolated connection source for this Facebook account
+    // 2️⃣ Fetch ALL ad accounts before any DB write so a failed reconnect leaves the working connection alone.
+    const rawAdAccounts = [];
+    let nextAdAccountsUrl = null;
+    for (let page = 0; page < 10; page++) {
+      const response = nextAdAccountsUrl
+        ? await axios.get(nextAdAccountsUrl, { timeout: 15000 })
+        : await axios.get(`${FACEBOOK_GRAPH_API_BASE_URL}/me/adaccounts`, {
+            params: {
+              access_token: userAccessToken,
+              fields: "account_id,name,currency,timezone_name,account_status,disable_reason",
+              limit: 100,
+            },
+            timeout: 15000,
+          });
+      rawAdAccounts.push(...(response.data?.data || []));
+      nextAdAccountsUrl = response.data?.paging?.next || null;
+      if (!nextAdAccountsUrl) break;
+    }
+
+    const adAccounts = rawAdAccounts.map((account) => ({
+      accountId: normalizeAdAccountId(account.account_id || account.id),
+      name: account.name,
+      currency: account.currency,
+      timezone: account.timezone_name,
+      accountStatus: account.account_status != null ? String(account.account_status) : null,
+      disableReason: account.disable_reason != null ? String(account.disable_reason) : null,
+    })).filter((account) => account.accountId);
+
+    console.log(`✅ [ADS] Found ${adAccounts.length} ad accounts from Meta`);
+
+    // 3️⃣ Read existing state before writing anything
     const prisma = getSharedPrismaClient();
+    const companyToken =
+      typeof prisma?.company?.findUnique === "function"
+        ? await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { facebookAdsAccessToken: true },
+          })
+        : null;
+
     let previousAdsAccount = null;
     try {
-      const companyToken =
-        typeof prisma?.company?.findUnique === "function"
-          ? await prisma.company.findUnique({
-              where: { id: companyId },
-              select: { facebookAdsAccessToken: true },
-            })
-          : null;
-      if (
-        companyToken?.facebookAdsAccessToken &&
-        typeof prisma?.facebookAdsConnectionSource?.findFirst === "function"
-      ) {
+      const priorToken = companyToken?.facebookAdsAccessToken;
+      if (priorToken && typeof prisma?.facebookAdsConnectionSource?.findFirst === "function") {
         previousAdsAccount = await prisma.facebookAdsConnectionSource.findFirst({
           where: {
             companyId,
             status: "connected",
+            accessToken: priorToken,
             facebookUserId: { not: facebookUserId },
           },
-          orderBy: { lastSyncedAt: "desc" },
           select: { facebookUserId: true, facebookUserName: true, facebookUserEmail: true },
         });
       }
     } catch (_) {}
 
+    const knownAccounts = await prisma.facebookAdAccount.findMany({
+      where: { companyId },
+      select: {
+        accountId: true,
+        settings: true,
+        isActive: true,
+        connectionSourceId: true,
+        connectionSource: { select: { status: true, accessToken: true } },
+      },
+    });
+
+    const previousSourceRow =
+      typeof prisma?.facebookAdsConnectionSource?.findUnique === "function"
+        ? await prisma.facebookAdsConnectionSource.findUnique({
+            where: { companyId_facebookUserId: { companyId, facebookUserId } },
+            select: { metadata: true },
+          })
+        : null;
+    let previousMetadata = null;
+    try {
+      previousMetadata = previousSourceRow?.metadata
+        ? JSON.parse(previousSourceRow.metadata)
+        : null;
+    } catch (_) {
+      previousMetadata = null;
+    }
+
+    const visibleActive = (knownAccounts || []).filter(
+      (account) => !isHiddenAdAccount(account) && account.isActive,
+    );
+    let chosenId = null;
+    if (visibleActive.length === 1) {
+      chosenId = normalizeAdAccountId(visibleActive[0].accountId);
+    } else if (visibleActive.length === 0 && previousMetadata?.activeAdAccountId) {
+      chosenId = normalizeAdAccountId(previousMetadata.activeAdAccountId);
+    }
+
+    // Reconnecting keeps what the company hid, and once it hides any, a new account waits to be shown
+    const isShared = knownAccounts.some(isHiddenAdAccount);
+    const isHiddenHere = (accountId) => {
+      const known = knownAccounts.find((item) => normalizeAdAccountId(item.accountId) === accountId);
+      return known ? isHiddenAdAccount(known) : isShared;
+    };
+
+    // 4️⃣ Upsert the isolated connection source for this Facebook account
     const source = await prisma.facebookAdsConnectionSource.upsert(
       {
         where: {
@@ -2072,6 +2153,7 @@ const handleAdsOAuthCallback = async ({
           connectedByUserId: userId || undefined,
           lastSyncedAt: new Date(),
           lastError: null,
+          metadata: null,
         },
         create: {
           id: crypto.randomUUID(),
@@ -2090,38 +2172,14 @@ const handleAdsOAuthCallback = async ({
       `✅ [ADS] Upserted connection source ${source.id} for user ${facebookUserId}`,
     );
 
-    // 3️⃣ Fetch the user's ad accounts from Meta
-    const adAccountsResponse = await axios.get(
-      `${FACEBOOK_GRAPH_API_BASE_URL}/me/adaccounts`,
-      {
-        params: {
-          access_token: userAccessToken,
-          fields: "account_id,name,currency,timezone_name,account_status,disable_reason",
-          limit: 100,
-        },
-        timeout: 15000,
-      },
-    );
-
-    const adAccounts = (adAccountsResponse.data?.data || []).map((account) => ({
-      accountId: normalizeAdAccountId(account.account_id || account.id),
-      name: account.name,
-      currency: account.currency,
-      timezone: account.timezone_name,
-      accountStatus: account.account_status != null ? String(account.account_status) : null,
-      disableReason: account.disable_reason != null ? String(account.disable_reason) : null,
-    })).filter((account) => account.accountId);
-
-    console.log(`✅ [ADS] Found ${adAccounts.length} ad accounts from Meta`);
-
-    // 4️⃣ Deactivate only previous ad accounts belonging to THIS specific source that Meta no longer returns
+    // 5️⃣ Deactivate only previous ad accounts belonging to THIS specific source that Meta no longer returns
     if (adAccounts.length > 0) {
       const remoteAccountIds = adAccounts.map((account) => account.accountId);
       const accountIdNotMatch =
         remoteAccountIds.length === 1
           ? { not: remoteAccountIds[0] }
           : { not: { in: remoteAccountIds } };
-      await getSharedPrismaClient().facebookAdAccount.updateMany({
+      await prisma.facebookAdAccount.updateMany({
         where: {
           companyId,
           connectionSourceId: source.id,
@@ -2131,25 +2189,25 @@ const handleAdsOAuthCallback = async ({
       });
     }
 
-    // Reconnecting keeps what the company hid, and once it hides any, a new account waits to be shown
-    const knownAccounts = await prisma.facebookAdAccount.findMany({
-      where: { companyId },
-      select: { accountId: true, settings: true },
-    });
-    const isShared = knownAccounts.some(isHiddenAdAccount);
-    const isHiddenHere = (accountId) => {
-      const known = knownAccounts.find((item) => normalizeAdAccountId(item.accountId) === accountId);
-      return known ? isHiddenAdAccount(known) : isShared;
-    };
-
-    // 5️⃣ Upsert each ad account linked to the new connection source
+    // 6️⃣ Upsert each ad account linked to the new connection source
     for (const account of adAccounts) {
       const hidden = isHiddenHere(account.accountId);
-      const settings = withAdAccountVisibility({
-        accountStatus: account.accountStatus,
-        disableReason: account.disableReason,
-      }, hidden);
-      await getSharedPrismaClient().facebookAdAccount.upsert({
+      const known = knownAccounts.find(
+        (item) => normalizeAdAccountId(item.accountId) === account.accountId,
+      );
+      const baseSettings = readSettings(known?.settings);
+      delete baseSettings.syncProblem;
+      delete baseSettings.insightsTriedAt;
+      const settings = withAdAccountVisibility(
+        {
+          ...baseSettings,
+          accountStatus: account.accountStatus,
+          disableReason: account.disableReason,
+        },
+        hidden,
+      );
+      const isActive = !hidden && (!chosenId || account.accountId === chosenId);
+      await prisma.facebookAdAccount.upsert({
         where: {
           companyId_accountId: {
             companyId,
@@ -2165,7 +2223,7 @@ const handleAdsOAuthCallback = async ({
           facebookAppKey: callbackAppKey,
           fbAppKey: callbackAppKey,
           settings,
-          isActive: !hidden,
+          isActive,
         },
         create: {
           id: crypto.randomUUID(),
@@ -2179,7 +2237,7 @@ const handleAdsOAuthCallback = async ({
           facebookAppKey: callbackAppKey,
           fbAppKey: callbackAppKey,
           settings,
-          isActive: !hidden,
+          isActive,
         },
       });
     }
@@ -2188,9 +2246,35 @@ const handleAdsOAuthCallback = async ({
       `✅ [ADS] Synced ${adAccounts.length} ad accounts for company ${companyId}`,
     );
 
-    const isSwitchedAdsAccount = Boolean(
-      previousAdsAccount && previousAdsAccount.facebookUserId !== facebookUserId,
+    // 7️⃣ Company token last, unless the chosen account still belongs to another connected login
+    const accountIds = adAccounts.map((account) => account.accountId);
+    const chosenKnown = chosenId
+      ? knownAccounts.find((item) => normalizeAdAccountId(item.accountId) === chosenId)
+      : null;
+    const keepExistingCompanyToken = Boolean(
+      chosenId &&
+        !accountIds.includes(chosenId) &&
+        chosenKnown?.connectionSourceId &&
+        chosenKnown.connectionSourceId !== source.id &&
+        chosenKnown.connectionSource?.status === "connected" &&
+        chosenKnown.connectionSource?.accessToken &&
+        companyToken?.facebookAdsAccessToken,
     );
+    if (!keepExistingCompanyToken) {
+      await prisma.company.update({
+        where: { id: companyId },
+        data: buildFacebookTokenUpdateData(userAccessToken, "ads", callbackAppKey),
+      });
+    }
+    const companyTokenMovedFromAnotherLogin = Boolean(
+      !keepExistingCompanyToken &&
+        previousAdsAccount &&
+        companyToken?.facebookAdsAccessToken &&
+        companyToken.facebookAdsAccessToken !== userAccessToken,
+    );
+    adAccountsMemoryCache.delete(companyId);
+
+    const isSwitchedAdsAccount = companyTokenMovedFromAnotherLogin;
     await recordFacebookAuditEvent({
       companyId,
       userId: userId || null,
@@ -2220,7 +2304,13 @@ const handleAdsOAuthCallback = async ({
       },
     });
 
-    // 6️⃣ Redirect back to the isolated ads connection page
+    // 8️⃣ Redirect back to the isolated ads connection page
+    const redirectActiveAdAccountId =
+      chosenId && accountIds.includes(chosenId)
+        ? chosenId
+        : adAccounts.length === 1
+          ? adAccounts[0].accountId
+          : "";
     return sendCallbackRedirect(
       res,
       isPopup,
@@ -2230,7 +2320,7 @@ const handleAdsOAuthCallback = async ({
         success: "ads_connected",
         sourceId: source.id,
         syncedAdAccounts: adAccounts.length,
-        activeAdAccountId: adAccounts[0]?.accountId || "",
+        activeAdAccountId: redirectActiveAdAccountId,
       },
     );
   } catch (error) {
@@ -2239,10 +2329,10 @@ const handleAdsOAuthCallback = async ({
       error.response?.data || error.message,
     );
 
-    let errorMessage = "callback_failed";
-    if (error.response?.data?.error?.message) {
-      errorMessage = error.response.data.error.message;
-    }
+    const errorMessage =
+      describeSyncProblem(error.response?.data || error.message).reason === "NO_PERMISSION"
+        ? "ads_permission_missing"
+        : "callback_failed";
 
     return sendCallbackRedirect(
       res,
@@ -2439,10 +2529,13 @@ router.get("/callback", async (req, res) => {
     const previousCompanyUserToken = company?.facebookUserAccessToken || null;
     const updateData = buildFacebookTokenUpdateData(userAccessToken, type, callbackAppKey);
 
-    await getSharedPrismaClient().company.update({
-      where: { id: companyId },
-      data: updateData,
-    });
+    // Ads writes the company token itself, only after Meta fetch and account sync succeed.
+    if (type !== "ads") {
+      await getSharedPrismaClient().company.update({
+        where: { id: companyId },
+        data: updateData,
+      });
+    }
 
     if (type === "pixel") {
       console.log("✅ [PIXELS] Saved pixel access token to company");

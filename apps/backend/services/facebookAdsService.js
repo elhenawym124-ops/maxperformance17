@@ -3791,7 +3791,9 @@ class FacebookAdsService {
       console.error('❌ Error getting single Ad Account from Meta:', error.response?.data || error.message);
       return {
         success: false,
-        error: error.response?.data?.error?.message || error.message
+        error: error.response?.data?.error?.message || error.message,
+        // The message alone drops Meta's code, which says "no permission" apart from "try again".
+        errorBody: error.response?.data || null
       };
     }
   }

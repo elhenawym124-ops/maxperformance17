@@ -20,7 +20,7 @@ import {
   type FacebookAdsConnectionStatus,
   type FacebookAdsSavedAdAccountStatus,
 } from "../../services/facebookAdsService";
-import { safeStr, i18nTexts } from "./facebookAdsConnection.constants";
+import { remoteReasonText, safeStr, i18nTexts } from "./facebookAdsConnection.constants";
 import { FacebookAdsConnectionSources } from "./facebook-ads-connection/FacebookAdsConnectionSources";
 import { FacebookAdsSavedAccountsTable } from "./facebook-ads-connection/FacebookAdsSavedAccountsTable";
 import {
@@ -47,6 +47,7 @@ const FacebookAdsConnection: React.FC = () => {
 
   const savedAdAccounts = status?.savedAdAccounts ?? [];
   const connectionSources = status?.connectionSources ?? [];
+  const canManage = status?.canManage !== false;
   const remoteSourcesById = useMemo(
     () => new Map((status?.remoteSources ?? []).map((s) => [s.sourceId, s])),
     [status?.remoteSources],
@@ -65,7 +66,12 @@ const FacebookAdsConnection: React.FC = () => {
         case "state_expired":
           return t.oauthExpired;
         case "callback_failed":
+        case "facebook_user_unavailable":
+        case "company_not_found":
+        case "no_company_id":
           return t.oauthFailed;
+        case "ads_permission_missing":
+          return t.oauthAdsPermissionMissing;
         default:
           return t.oauthGeneralError;
       }
@@ -112,11 +118,15 @@ const FacebookAdsConnection: React.FC = () => {
     const syncedAdAccounts = searchParams.get("syncedAdAccounts");
 
     if (success === "ads_connected") {
-      toast.success(
-        syncedAdAccounts
-          ? t.adsConnectedCount.replace("{count}", syncedAdAccounts)
-          : t.adsConnectedSuccess,
-      );
+      if (syncedAdAccounts === "0") {
+        toast.warning(t.adsConnectedNoAccounts);
+      } else {
+        toast.success(
+          syncedAdAccounts
+            ? t.adsConnectedCount.replace("{count}", syncedAdAccounts)
+            : t.adsConnectedSuccess,
+        );
+      }
       loadStatus();
     } else if (errorCode) {
       toast.error(getOAuthErrorMessage(errorCode));
@@ -162,7 +172,6 @@ const FacebookAdsConnection: React.FC = () => {
   const handleDisconnectSource = async (sourceId: string) => {
     try {
       setDisconnectingSourceId(sourceId);
-      setConfirmSourceId(null);
       await facebookAdsService.disconnectAdsConnectionSource(sourceId);
       toast.success(t.disconnectSuccess);
       await loadStatus();
@@ -171,6 +180,7 @@ const FacebookAdsConnection: React.FC = () => {
       toast.error(t.disconnectFailed);
     } finally {
       setDisconnectingSourceId(null);
+      setConfirmSourceId(null);
     }
   };
 
@@ -196,6 +206,7 @@ const FacebookAdsConnection: React.FC = () => {
         name: account.name,
         currency: account.currency,
         timezone: account.timezone || undefined,
+        backgroundSync: true,
       });
       toast.success(t.setActiveSuccess);
       await loadStatus();
@@ -220,10 +231,24 @@ const FacebookAdsConnection: React.FC = () => {
     }
   };
 
-  const connectionLabel = useMemo(() => {
-    if (!status) return t.loading;
-    return status.connected ? t.connected : t.disconnected;
-  }, [status, t]);
+  const { connectionLabel, connectionOk } = useMemo(() => {
+    if (!status) return { connectionLabel: t.loading, connectionOk: false };
+    if (connectionSources.length === 0 && status.systemUserConnected) {
+      return { connectionLabel: t.connectedThroughMaxp, connectionOk: true };
+    }
+    const allLoginsExpired =
+      connectionSources.length > 0 &&
+      connectionSources.every(
+        (source) => remoteSourcesById.get(source.id)?.reason === "LOGIN_EXPIRED",
+      );
+    if (allLoginsExpired) {
+      return { connectionLabel: t.loginExpired, connectionOk: false };
+    }
+    return {
+      connectionLabel: status.connected ? t.connected : t.disconnected,
+      connectionOk: Boolean(status.connected),
+    };
+  }, [connectionSources, remoteSourcesById, status, t]);
 
   return (
     <div className="min-h-screen bg-muted p-3 text-foreground sm:p-6 dark:bg-muted dark:text-muted-foreground">
@@ -244,7 +269,7 @@ const FacebookAdsConnection: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusPill ok={Boolean(status?.connected)} label={connectionLabel} />
+              <StatusPill ok={connectionOk} label={connectionLabel} />
               <Link
                 to="/settings/facebook-oauth/activity?scope=ads"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-foreground shadow-xs transition-all hover:bg-muted dark:border-border dark:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
@@ -318,26 +343,28 @@ const FacebookAdsConnection: React.FC = () => {
                     {t.isolatedSectionSubtitle}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleConnectAds}
-                  disabled={connecting}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm shadow-primary/25 transition-all hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
-                >
-                  {connecting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <PlugZap className="h-4 w-4" />
-                  )}
-                  {connecting ? t.connecting : t.connectAnother}
-                </button>
+                {canManage ? (
+                  <button
+                    type="button"
+                    onClick={handleConnectAds}
+                    disabled={connecting}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm shadow-primary/25 transition-all hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
+                  >
+                    {connecting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <PlugZap className="h-4 w-4" />
+                    )}
+                    {connecting ? t.connecting : t.connectAnother}
+                  </button>
+                ) : null}
               </div>
 
               {/* Connected Facebook Profiles List */}
               <FacebookAdsConnectionSources
                 sources={connectionSources}
                 remoteSourcesById={remoteSourcesById}
-                loading={loading}
+                loading={loading && !status}
                 disconnectingSourceId={disconnectingSourceId}
                 settingPrimarySourceId={settingPrimarySourceId}
                 confirmSourceId={confirmSourceId}
@@ -345,6 +372,9 @@ const FacebookAdsConnection: React.FC = () => {
                 onCancelConfirm={() => setConfirmSourceId(null)}
                 onStartDisconnect={(id) => setConfirmSourceId(id)}
                 onSetPrimary={handleSetPrimarySource}
+                onReconnect={handleConnectAds}
+                connecting={connecting}
+                canManage={canManage}
                 formatDateTime={formatDateTime}
                 t={t}
               />
@@ -352,7 +382,7 @@ const FacebookAdsConnection: React.FC = () => {
               {/* Saved Ad Accounts Table */}
               <FacebookAdsSavedAccountsTable
                 accounts={savedAdAccounts}
-                loading={loading}
+                loading={loading && !status}
                 activatingAccountId={activatingAccountId}
                 onSetActive={handleSetActiveAccount}
                 changingAccountId={changingAccountId}
@@ -381,7 +411,7 @@ const FacebookAdsConnection: React.FC = () => {
                           "{count}",
                           String(status.remote.accountsCount ?? 0),
                         )
-                      : safeStr(status.remote.error) || t.metaTestFailed
+                      : t.metaTestFailed
                     : t.metaTestPending}
                 </p>
               </div>
@@ -417,7 +447,7 @@ const FacebookAdsConnection: React.FC = () => {
                         >
                           {sourceRemote.ok
                             ? `${sourceRemote.accountsCount ?? 0} ${t.fromMeta}`
-                            : t.testFailed}
+                            : remoteReasonText(t, sourceRemote.reason) ?? t.loginExpired}
                         </span>
                       </div>
                     );
