@@ -10,14 +10,8 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const aiCronSchedulerService = require('./aiCronSchedulerService');
 const agentRealtimeBus = require('./agentRealtimeBus');
 
-const EVENT_TRIGGER_TYPES = new Set([
-  'shipment.delayed',
-  'inventory.low_stock',
-  'ads.roas_drop',
-  'return.high_value',
-  'order.unconfirmed_timeout',
-  'competitor.price_changed',
-]);
+// Only events something really sends. Add a type here together with the code that calls dispatchEventTrigger for it.
+const EVENT_TRIGGER_TYPES = new Set(['competitor.price_changed']);
 
 let triggersEnsurePromise = null;
 async function ensureEventTriggersTable() {
@@ -63,7 +57,8 @@ async function eventTriggers(companyId) {
     scheduleType: 'EVENT',
     eventType: row.eventType,
     threshold: row.threshold !== null ? Number(row.threshold) : undefined,
-    enabled: row.enabled !== false,
+    // Saved for an event nothing sends: it is not working, whatever its switch says.
+    enabled: row.enabled !== false && EVENT_TRIGGER_TYPES.has(row.eventType),
     nextRunAt: null,
     lastRunAt: row.lastRunAt,
     lastFailed: /FAIL|ERROR/i.test(row.lastStatus || ''),
@@ -170,6 +165,10 @@ function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone, contex
 /** False when the company has no such schedule. */
 async function setEnabled(companyId, source, id, enabled) {
   if (source === 'event') {
+    if (enabled) {
+      const trigger = (await eventTriggers(companyId)).find((item) => item.id === id);
+      if (trigger && !EVENT_TRIGGER_TYPES.has(trigger.eventType)) throw badRequest('هذا الحدث غير متاح حاليًا');
+    }
     await ensureEventTriggersTable();
     const count = await getSharedPrismaClient().$executeRawUnsafe(
       `UPDATE public.agent_event_triggers SET enabled = $3 WHERE id = $1 AND "companyId" = $2`,
@@ -198,7 +197,7 @@ async function createSchedule(companyId, input = {}) {
 
   if (mode === 'EVENT') {
     const eventType = String(input.eventType || '').trim();
-    if (!EVENT_TRIGGER_TYPES.has(eventType)) throw badRequest('نوع الحدث غير مدعوم');
+    if (!EVENT_TRIGGER_TYPES.has(eventType)) throw badRequest('هذا الحدث غير متاح حاليًا');
     await ensureEventTriggersTable();
     const id = `evt_${crypto.randomBytes(6).toString('hex')}`;
     const threshold = input.threshold !== undefined && input.threshold !== '' ? Number(input.threshold) : null;

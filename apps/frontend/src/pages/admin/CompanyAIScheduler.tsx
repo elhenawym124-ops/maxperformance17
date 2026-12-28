@@ -71,21 +71,21 @@ interface EventTriggerRow {
   lastFailed?: boolean;
 }
 
-const EVENT_TRIGGER_OPTIONS = [
-  { id: "shipment.delayed", label: "تأخر شحنة عن موعدها (ساعة)", defaultThreshold: 72, sample: "افحص الشحنات المتأخرة وافتح تذكرة شحن وجهّز رسالة طمأنة للعميل" },
-  { id: "inventory.low_stock", label: "انخفاض مخزون منتج/مقاس (قطعة)", defaultThreshold: 3, sample: "نبّهني بالأصناف القاربة على النفاد واقترح إيقاف إعلانها أو إعادة الطلب" },
-  { id: "ads.roas_drop", label: "هبوط عائد الإعلانات ROAS", defaultThreshold: 2, sample: "حلّل الحملة التي هبط أداؤها وجهّز توصية بتعديل الميزانية" },
-  { id: "competitor.price_changed", label: "تغيّر سعر أو صفحة منافس (%)", defaultThreshold: 5, sample: "قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا" },
-  { id: "return.high_value", label: "مرتجع بقيمة مرتفعة (ج.م)", defaultThreshold: 1000, sample: "راجع سبب المرتجع وتواصل مع شركة الشحن" },
-  { id: "order.unconfirmed_timeout", label: "طلب غير مؤكد منذ مدة (ساعة)", defaultThreshold: 24, sample: "جهّز رسالة متابعة لطيفة لتأكيد الطلب" },
-];
+// Names of saved triggers. The server sends only the price change; the others are kept for rows saved earlier.
+const EVENT_LABELS: Record<string, string> = {
+  "competitor.price_changed": "تغيّر سعر منافس",
+  "shipment.delayed": "تأخر شحنة",
+  "inventory.low_stock": "انخفاض المخزون",
+  "ads.roas_drop": "هبوط عائد الإعلانات",
+  "return.high_value": "مرتجع بقيمة مرتفعة",
+  "order.unconfirmed_timeout": "طلب غير مؤكد",
+};
 
 export default function CompanyAIScheduler() {
   const [jobs, setJobs] = useState<ScheduledJob[]>([]);
   const [eventTriggers, setEventTriggers] = useState<EventTriggerRow[]>([]);
-  const [evtType, setEvtType] = useState(EVENT_TRIGGER_OPTIONS[0].id);
-  const [evtThreshold, setEvtThreshold] = useState(String(EVENT_TRIGGER_OPTIONS[0].defaultThreshold));
-  const [evtInstruction, setEvtInstruction] = useState(EVENT_TRIGGER_OPTIONS[0].sample);
+  const [evtThreshold, setEvtThreshold] = useState("5");
+  const [evtInstruction, setEvtInstruction] = useState("قارن تغيّر سعر المنافس بمنتجاتنا واقترح ردًا تسعيريًا");
   const [creatingEvt, setCreatingEvt] = useState(false);
   const [naturalInput, setNaturalInput] = useState("");
   const [parsedCron, setParsedCron] = useState<string | null>(null);
@@ -124,7 +124,7 @@ export default function CompanyAIScheduler() {
         headers: tokenManager.createAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           scheduleType: "EVENT",
-          eventType: evtType,
+          eventType: "competitor.price_changed",
           threshold: evtThreshold.trim() ? Number(evtThreshold) : undefined,
           instruction: evtInstruction.trim(),
         }),
@@ -149,6 +149,9 @@ export default function CompanyAIScheduler() {
     });
     if (res.ok) {
       setEventTriggers((prev) => prev.map((it) => (it.id === row.id ? { ...it, enabled: !row.enabled } : it)));
+    } else {
+      const data = await res.json().catch(() => ({}));
+      toast.error(data.message || "تعذر الحفظ");
     }
   };
 
@@ -481,35 +484,20 @@ export default function CompanyAIScheduler() {
         <CardContent className="p-6 space-y-4">
           <div>
             <h2 className="text-lg font-bold" style={{ fontFamily: "Cairo, sans-serif" }}>
-              ⚡ الأتمتة بالأحداث (Event-Driven Triggers)
+              عند تغيّر سعر منافس
             </h2>
-            <p className="text-xs text-muted-foreground">
-              شغّل الوكيل تلقائيًا فور وقوع حدث حقيقي (تغيّر سعر منافس، تأخر شحنة، انخفاض مخزون، هبوط ROAS).
-            </p>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <select
-              value={evtType}
-              onChange={(e) => {
-                const next = EVENT_TRIGGER_OPTIONS.find((o) => o.id === e.target.value);
-                setEvtType(e.target.value);
-                if (next) {
-                  setEvtThreshold(String(next.defaultThreshold));
-                  setEvtInstruction(next.sample);
-                }
-              }}
-              className="rounded-lg border border-border/70 bg-card px-3 py-2 text-xs text-foreground"
-            >
-              {EVENT_TRIGGER_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>{opt.label}</option>
-              ))}
-            </select>
-            <Input
-              type="number"
-              value={evtThreshold}
-              onChange={(e) => setEvtThreshold(e.target.value)}
-              placeholder="العتبة الرقمية"
-            />
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="space-y-1 text-xs text-foreground">
+              <span className="block">أقل تغيّر (%)</span>
+              <Input
+                type="number"
+                min={0}
+                value={evtThreshold}
+                onChange={(e) => setEvtThreshold(e.target.value)}
+                className="w-32"
+              />
+            </label>
             <Button onClick={() => void handleCreateEventTrigger()} disabled={creatingEvt}>
               <Plus className="ms-1 size-4" />
               {creatingEvt ? "جارٍ الحفظ..." : "إضافة أتمتة حدث"}
@@ -526,7 +514,7 @@ export default function CompanyAIScheduler() {
               {eventTriggers.map((tr) => (
                 <li key={tr.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">{EVENT_TRIGGER_OPTIONS.find((o) => o.id === tr.taskType)?.label || tr.taskType}</p>
+                    <p className="font-semibold text-foreground">{EVENT_LABELS[tr.taskType] || tr.taskType}</p>
                     {tr.instruction && <p className="text-muted-foreground">{tr.instruction}</p>}
                     {tr.lastResult && <p className="mt-0.5 text-[11px] text-primary">آخر نتيجة: {tr.lastResult.slice(0, 140)}</p>}
                   </div>
