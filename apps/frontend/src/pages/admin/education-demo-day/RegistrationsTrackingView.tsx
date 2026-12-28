@@ -519,8 +519,8 @@ export function RegistrationsTrackingView({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-muted/40 text-muted-foreground border-b border-border/60">
+            <table className="block w-full text-xs md:table">
+              <thead className="hidden border-b border-border/60 bg-muted/40 text-muted-foreground md:table-header-group">
                 <tr>
                   <th className="py-2.5 px-3 text-start w-8">
                     <input
@@ -536,22 +536,20 @@ export function RegistrationsTrackingView({
                       className="rounded border-border"
                     />
                   </th>
-                  <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Student & Parent" : "الطالب وولي الأمر"}</th>
-                  <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Type & Program" : "النوع والبرنامج / الباقة"}</th>
-                  <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Branch / Mode" : "الفرع / الحضور"}</th>
+                  <th className="py-2.5 px-3 w-[38%] text-start font-semibold">{isEn ? "Student & Parent" : "الطالب وولي الأمر"}</th>
+                  <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Booking" : "الحجز"}</th>
                   <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Assignee" : "مسؤول المتابعة"}</th>
                   <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Follow-up Status" : "حالة المتابعة"}</th>
-                  <th className="py-2.5 px-3 text-start font-semibold">{isEn ? "Registered At" : "تاريخ التسجيل"}</th>
                   <th className="py-2.5 px-3 text-end font-semibold">{isEn ? "Actions" : "إجراءات"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="block divide-y divide-border/60 md:table-row-group">
                 {filteredItems.map((item) => {
                   const isRequest = item.kind === "DEMO_REQUEST";
                   const isChecked = isRequest && activeSelectedIds.includes(item.id);
                   return (
-                    <tr key={item.rowKey} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-2.5 px-3 align-top">
+                    <tr key={item.rowKey} className="flex flex-wrap items-start gap-2 p-3 transition-colors hover:bg-muted/30 md:table-row md:p-0">
+                      <td className="empty:hidden md:table-cell md:py-2.5 md:px-3 md:align-top md:empty:table-cell">
                         {isRequest && item.followUpStatus !== "CANCELLED" ? (
                           <input
                             type="checkbox"
@@ -562,7 +560,7 @@ export function RegistrationsTrackingView({
                           />
                         ) : null}
                       </td>
-                      <td className="py-2.5 px-3 align-top">
+                      <td className="min-w-0 flex-1 md:table-cell md:py-2.5 md:px-3 md:align-top">
                         <div className="font-bold text-foreground flex items-center gap-1.5 flex-wrap">
                           <span>{item.studentName || "—"}</span>
                           {item.age ? (
@@ -574,18 +572,17 @@ export function RegistrationsTrackingView({
                         {item.guardianName && item.guardianName !== item.studentName && (
                           <div className="text-[11px] text-muted-foreground">{item.guardianName}</div>
                         )}
-                        {item.phone && (
-                          <div className="text-[11px] font-mono tabular-nums text-muted-foreground" dir="ltr">
-                            {item.phone}
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                          {item.phone ? <span dir="ltr" className="font-mono tabular-nums text-foreground">{item.phone}</span> : null}
+                          <span className="tabular-nums">{formatShortDate(item.createdAt, isEn)}</span>
+                        </div>
                         {cleanNotes(item.notes) && (
-                          <div className="min-w-[200px] text-[11px] leading-relaxed text-foreground whitespace-pre-line break-words mt-0.5">
+                          <div className="text-[11px] leading-relaxed text-foreground whitespace-pre-line break-words mt-0.5">
                             {cleanNotes(item.notes)}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 align-top space-y-1">
+                      <td className="w-full space-y-1 md:table-cell md:w-auto md:py-2.5 md:px-3 md:align-top">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindBadgeCls(
                             item.kind
@@ -601,7 +598,7 @@ export function RegistrationsTrackingView({
                           {kindLabel(item.kind, item.demoDayId)}
                         </span>
                         <div className="font-semibold text-foreground">
-                          {item.demoDayId && onOpenDemoDay ? (
+                          {isRequest ? null : item.demoDayId && onOpenDemoDay ? (
                             <button
                               type="button"
                               onClick={() => onOpenDemoDay(item.demoDayId!)}
@@ -624,8 +621,6 @@ export function RegistrationsTrackingView({
                             {formatShortDate(item.scheduledAt, isEn)}
                           </div>
                         )}
-                      </td>
-                      <td className="py-2.5 px-3 align-top">
                         <span className="inline-flex items-center gap-1 text-[11px] text-foreground">
                           {item.locationType === "ONLINE" ? (
                             <Video className="w-3.5 h-3.5 text-info" />
@@ -635,7 +630,7 @@ export function RegistrationsTrackingView({
                           {locationLabel(item)}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 align-top">
+                      <td className="md:table-cell md:py-2.5 md:px-3 md:align-top">
                         {item.kind === "ENROLLMENT" ? (
                           <span className="text-[11px] text-muted-foreground">—</span>
                         ) : onAssignAssignee && staffList.length > 0 ? (
@@ -644,7 +639,7 @@ export function RegistrationsTrackingView({
                             value={item.assignedToId || ""}
                             disabled={updatingAssigneeKey === item.rowKey}
                             onChange={(e) => handleAssigneeChange(item, e.target.value)}
-                            className="h-8 max-w-[150px] rounded-lg border border-border bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            className="h-8 max-w-[130px] rounded-lg border border-border bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                           >
                             <option value="">{isEn ? "Unassigned" : "غير معيّن"}</option>
                             {staffList.map((rep) => (
@@ -664,7 +659,7 @@ export function RegistrationsTrackingView({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 align-top">
+                      <td className="md:table-cell md:py-2.5 md:px-3 md:align-top">
                         <select
                           aria-label={`${isEn ? "Follow-up status for" : "حالة متابعة"} ${item.studentName}`}
                           value={item.followUpStatus}
@@ -683,10 +678,7 @@ export function RegistrationsTrackingView({
                           ))}
                         </select>
                       </td>
-                      <td className="py-2.5 px-3 align-top text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
-                        {formatShortDate(item.createdAt, isEn)}
-                      </td>
-                      <td className="py-2.5 px-3 align-top text-end">
+                      <td className="ms-auto text-end md:table-cell md:py-2.5 md:px-3 md:align-top">
                         <div className="inline-flex items-center gap-1.5 justify-end">
                           {item.phone && (
                             <button
