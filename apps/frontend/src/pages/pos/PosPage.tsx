@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { ShoppingCart } from "lucide-react";
 import {
   usePosController,
   PosTopControlBar,
@@ -69,12 +70,16 @@ const PosPage: React.FC = () => {
     resetShift,
     handlePrintReceipt,
     handlePrintKitchenTicket,
+    hasUnsentOrderItems,
   } = usePosController();
 
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const cartItemCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden font-sans select-none">
+    <div className="relative flex h-dvh md:h-screen bg-background text-foreground overflow-hidden font-sans select-none">
       {/* Products & Navigation Catalog Column */}
-      <div className="flex-1 flex flex-col min-w-0 border-l border-border/80">
+      <div className="flex-1 flex flex-col min-w-0 md:border-e border-border/80">
         <PosTopControlBar
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -97,10 +102,32 @@ const PosPage: React.FC = () => {
           onAddToCart={addToCart}
           t={t}
         />
+
+        <div className="md:hidden shrink-0 border-t border-border/70 bg-card p-2">
+          <button
+            type="button"
+            aria-label="السلة"
+            onClick={() => setMobileCartOpen(true)}
+            className="w-full min-h-11 px-4 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg flex items-center justify-between gap-2 font-bold transition-all shadow-md active:scale-95 text-sm"
+          >
+            <span className="flex items-center gap-2">
+              <ShoppingCart className="size-4 shrink-0" />
+              <span className="font-mono tabular-nums px-1.5 py-0.5 rounded bg-primary-foreground/15 text-xs">
+                {cartItemCount}
+              </span>
+            </span>
+            <span className="flex items-center gap-1 tabular-nums">
+              <span className="font-mono">{total.toLocaleString()}</span>
+              <span>{t("pos.k_39")}</span>
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Cart & Order Summary Panel */}
       <PosCartPanel
+        mobileOpen={mobileCartOpen}
+        onCloseMobile={() => setMobileCartOpen(false)}
         showCafeTools={isCafe}
         cart={cart}
         activeTabName={tabs.activeTabName}
@@ -149,7 +176,9 @@ const PosPage: React.FC = () => {
         setSplitCard={setSplitCard}
         change={change}
         processing={processing}
-        onCheckout={checkout}
+        onCheckout={async () => {
+          if (await checkout()) setMobileCartOpen(false);
+        }}
         t={t}
       />
 
@@ -158,7 +187,9 @@ const PosPage: React.FC = () => {
         show={showReceipt}
         lastOrder={lastOrder}
         onPrintReceipt={handlePrintReceipt}
-        onPrintKitchenTicket={isCafe ? handlePrintKitchenTicket : undefined}
+        onPrintKitchenTicket={
+          isCafe && hasUnsentOrderItems ? handlePrintKitchenTicket : undefined
+        }
         onClose={() => setShowReceipt(false)}
         t={t}
       />
@@ -169,7 +200,9 @@ const PosPage: React.FC = () => {
         onClose={() => tabs.setShowParkModal(false)}
         parkTableName={tabs.parkTableName}
         setParkTableName={tabs.setParkTableName}
-        onParkCart={tabs.handleParkCart}
+        onParkCart={async (e) => {
+          if (await tabs.handleParkCart(e)) setMobileCartOpen(false);
+        }}
       />
 
       {/* End-of-Shift Report Modal */}

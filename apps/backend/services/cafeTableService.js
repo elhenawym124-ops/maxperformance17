@@ -6,14 +6,16 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
  */
 
 /**
- * MaxP Cashier shares these rows. A device cannot say what the kitchen received or that a
- * price was checked, so both are taken from the stored order.
+ * MaxP Cashier shares these rows. A device cannot say that a price was checked, nor change what
+ * the kitchen is known to have. A line not stored yet may have been printed before its table was
+ * opened, so for that one the device is believed.
  */
 function keepServerFields(items, stored) {
   const before = new Map((Array.isArray(stored?.items) ? stored.items : []).map((item) => [item.id, item]));
   return (Array.isArray(items) ? items : []).map(({ priced, sentQty, ...item }) => {
     const known = before.get(item.id);
-    return { ...item, sentQty: known ? Number(known.sentQty ?? (stored.kotPrintedAt ? known.qty : 0)) : 0 };
+    const claimed = Math.min(Math.max(0, Number(sentQty) || 0), Number(item.qty) || 0);
+    return { ...item, sentQty: known ? Number(known.sentQty ?? (stored.kotPrintedAt ? known.qty : 0)) : claimed };
   });
 }
 
