@@ -63,8 +63,9 @@ jobs:
         run: |
           npx electron-builder --win nsis --publish never
           ls -la release
-          test -f release/MaxP-Cashier-Setup.exe && test -f release/latest.yml
-          test -f release/win-unpacked/resources/app.asar.unpacked/assets/drawer.ps1
+          FILE=MaxP-Cashier-Setup-$(node -p "require('./package.json').version").exe
+          test -f release/$FILE && test -f release/$FILE.blockmap && grep -q "$FILE" release/latest.yml
+          for s in drawer print-check; do test -f release/win-unpacked/resources/app.asar.unpacked/assets/$s.ps1; done
 
       - name: Manifest matches package.json
         run: node scripts/guard-desktop-manifest-version.js --manifest $APP/release/latest.yml --package $APP/package.json
@@ -100,15 +101,21 @@ jobs:
           SSH=(ssh -4 -i "$KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -p "$SERVER_PORT" "$TARGET")
           put() { scp -4 -i "$KEY" -P "$SERVER_PORT" -o StrictHostKeyChecking=accept-new "$APP/release/$1" "$TARGET:$DIR/$1.tmp"; }
           "${SSH[@]}" "mkdir -p $DIR"
-          put MaxP-Cashier-Setup.exe
-          put MaxP-Cashier-Setup.exe.blockmap
+          # The version is in the name so an installed copy finds the blockmap of the version it has,
+          # and downloads only what changed. Every blockmap stays; the two newest installers do.
+          FILE=MaxP-Cashier-Setup-$(node -p "require('./$APP/package.json').version").exe
+          put $FILE
+          put $FILE.blockmap
           put latest.yml
           # latest.yml moves last, so it never points at an installer that is not there yet.
-          "${SSH[@]}" "cd $DIR && for f in MaxP-Cashier-Setup.exe.blockmap MaxP-Cashier-Setup.exe latest.yml; do mv -f \$f.tmp \$f || exit 1; done"
+          # The name without a version is the link people are given.
+          "${SSH[@]}" "set -e; cd $DIR; for f in $FILE.blockmap $FILE; do mv -f \$f.tmp \$f; done; cp -f $FILE link.tmp; mv -f link.tmp MaxP-Cashier-Setup.exe; mv -f latest.yml.tmp latest.yml; ls -t MaxP-Cashier-Setup-*.exe | tail -n +3 | xargs -r rm -f"
 
       - name: Check the published feed
         if: startsWith(github.ref, 'refs/tags/cashier-v')
         run: |
           VERSION=$(node -p "require('./$APP/package.json').version")
           node scripts/guard-desktop-published-version.js --url $FEED_URL/latest.yml --expect "$VERSION" --retries 8 --delay 5000
-          curl -fsSI --max-time 20 $FEED_URL/MaxP-Cashier-Setup.exe | head -n 1
+          for f in MaxP-Cashier-Setup.exe MaxP-Cashier-Setup-$VERSION.exe MaxP-Cashier-Setup-$VERSION.exe.blockmap; do
+            curl -fsSI --max-time 20 $FEED_URL/$f | head -n 1
+          done

@@ -1,6 +1,6 @@
 {
   "name": "maxp-cashier",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MaxP Cashier — point of sale for shops",
   "main": "dist/main/main/main.js",
   "author": "MaxP",
@@ -51,7 +51,7 @@
       "perMachine": false,
       "createDesktopShortcut": "always",
       "shortcutName": "MaxP Cashier",
-      "artifactName": "MaxP-Cashier-Setup.exe"
+      "artifactName": "MaxP-Cashier-Setup-${version}.exe"
     }
   }
 }
