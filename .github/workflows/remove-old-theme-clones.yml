@@ -1,0 +1,85 @@
+name: Remove old SPARK and Layan clone files
+
+# Commit 3d1dbee63 removed these two folders from the repo, but the live deploy
+# copies files without deleting, so SPARK's fake checkout page still opens.
+# Lists only, unless dry_run is false. Restore from 3d1dbee63^ if ever needed.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'true = list and compare only, false = delete'
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+jobs:
+  remove-old-theme-clones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the two folders as they were in git
+        uses: actions/checkout@v5
+        with:
+          ref: 27bc1d28a33f1fe421628bca242f35057c732791
+          sparse-checkout: |
+            apps/frontend/public/assets/clones/spark
+            apps/frontend/public/assets/clones/layan
+
+      - name: List their checksums
+        run: |
+          set -euo pipefail
+          cd apps/frontend/public/assets/clones
+          find spark layan -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$GITHUB_WORKSPACE/old-theme-clones.sha256"
+          wc -l "$GITHUB_WORKSPACE/old-theme-clones.sha256"
+          test "$(wc -l < "$GITHUB_WORKSPACE/old-theme-clones.sha256")" -eq 816
+
+      - name: Upload the checksum list
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          source: old-theme-clones.sha256
+          target: /tmp/old-theme-clones/
+          overwrite: true
+
+      - name: Compare, then delete only when dry_run is false
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          script_stop: true
+          envs: DRY_RUN
+          script: |
+            set -euo pipefail
+            export LC_ALL=C
+            LIST=/tmp/old-theme-clones/old-theme-clones.sha256
+            cd /var/www/frontend2/dist/assets/clones
+            echo "folder: $(pwd -P)"
+            ls -la
+            for d in spark layan; do
+              if [ -L "$d" ] || [ ! -d "$d" ]; then echo "STOP: $d is a link or is missing"; exit 1; fi
+              echo "$d: $(find "$d" -type f | wc -l) files, $(du -sh "$d" | cut -f1)"
+            done
+            if [ -n "$(find spark layan ! -type f ! -type d)" ]; then echo "STOP: found links or special files"; exit 1; fi
+            EXTRA=$(comm -13 <(cut -c67- "$LIST" | sort) <(find spark layan -type f | sort))
+            if [ -n "$EXTRA" ]; then echo "STOP: files that git does not have:"; echo "$EXTRA" | head -50; exit 1; fi
+            sha256sum --check --quiet "$LIST" || { echo "STOP: a file differs from git or is missing"; exit 1; }
+            echo "OK: every file on the server matches git"
+            if [ "$DRY_RUN" != "false" ]; then echo "list only, nothing deleted"; exit 0; fi
+            rm -rf -- /var/www/frontend2/dist/assets/clones/spark /var/www/frontend2/dist/assets/clones/layan
+            rm -rf -- /tmp/old-theme-clones
+            echo "deleted. What is left:"
+            ls -la
