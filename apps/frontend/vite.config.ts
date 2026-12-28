@@ -139,6 +139,9 @@ const ADMIN_SHARED_CHUNK_RULES: Array<[RegExp, string]> = [
   // Storefront settings API also used by admin order/chat screens: without
   // this, those screens pulled the whole storefront runtime (7 chunks).
   [/\/src\/(?:services\/storefrontSettingsService|storefront\/utils\/pdpQuickOrderSettings|utils\/storefrontApi|constants\/egyptGovernorates)\.ts$/, 'shared-storefront-settings'],
+  // The courier app shares these with the office shipping pages. Inside route-shipping they made a courier's phone
+  // download 68 files / 4.4MB, super-admin included, to show the sign-in form.
+  [/\/src\/pages\/(?:courier-portal\/(?:LocationSharing|ProofPhotoInput|services\/(?:courierPortalApi|offlineQueue))|shipping\/couriers\/(?:recipient|parcelStatus))\.tsx?$/, 'courier-shared'],
   // Page modules embedded by another route directory's pages.
   [/\/src\/pages\/admin\/OrderWorkflow\//, 'route-order-workflow'],
   [/\/src\/pages\/admin\/education-management\/(?:EducationSettingsTab|PortalInviteAndPushCard|EducationDiscountsSection|educationSettingsPresets|EducationModeSelector|EducationSectionRow|useEducationSettingsController|types|api|educationSharedHelpers)\.tsx?$/, 'route-education-settings'],
