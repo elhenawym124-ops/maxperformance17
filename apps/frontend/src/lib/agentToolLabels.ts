@@ -205,6 +205,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   education_demo_day_list: "فعاليات الديمو داي",
   education_demo_day_request: "تسجيل طلب ديمو داي (قائمة انتظار)",
   education_demo_day_update: "تعديل ديمو داي",
+  education_demo_lead_assign: "توزيع ليدز الديمو داي",
+  education_demo_lead_workload: "أحمال فريق ليدز الديمو داي",
   education_enroll: "تسجيل طالب",
   education_funnel_stats: "إحصائيات التسجيل",
   education_info: "معلومات المركز التعليمي",

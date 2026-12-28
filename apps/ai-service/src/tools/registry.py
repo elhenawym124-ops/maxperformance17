@@ -347,6 +347,8 @@ WRITE_TOOL_NAMES: set[str] = {
     # WhatsApp notices to every registered parent, so it waits for approval.
     "education_demo_day_create",
     "education_demo_day_update",
+    # Distributing / moving leads changes team workload and ownership: supervisor-approved.
+    "education_demo_lead_assign",
     # Booking vertical writes (align with hotel_* which were already gated);
     # booking_status can cancel an appointment, so it gates too
     "booking_status",

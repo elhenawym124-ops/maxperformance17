@@ -98,6 +98,7 @@ const SECRET_ARG = /password|api_?key|token|secret/i;
 const TITLE_ARGS: Record<string, string[]> = {
   manage_agent_skill: ["name", "action"],
   update_agent_identity: ["name"],
+  education_demo_lead_assign: ["plan_summary", "from_employee", "to_employees", "lead_ids", "count"],
   record_learned_rule: ["name", "rule_title"],
   report_platform_request: ["title"],
   update_agent_instructions: ["target", "mode"],

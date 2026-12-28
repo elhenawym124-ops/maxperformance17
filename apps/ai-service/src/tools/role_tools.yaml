@@ -633,6 +633,8 @@ roles:
     - education_demo_day_list
     - education_demo_day_create
     - education_demo_day_update
+    - education_demo_lead_workload
+    - education_demo_lead_assign
     - education_funnel_stats
     - education_notification_rules_read
     - education_notification_logs

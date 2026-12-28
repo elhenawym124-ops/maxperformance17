@@ -1758,6 +1758,157 @@ async def cancel_session(
     return {"result": result, "message": "تم إلغاء الحصة بنجاح"}
 
 
+def _demo_lead_error(exc: BackendAPIError) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "success": False,
+        "error": exc.message or "تعذر تنفيذ العملية",
+        "error_code": exc.error_code,
+    }
+    if "matches" in (exc.details or {}):
+        out["matches"] = exc.details.get("matches")
+    return out
+
+
+async def demo_lead_workload(company_id: str, user_id: str) -> dict[str, Any]:
+    """Demo Day lead workload: open leads per employee plus the unassigned pool."""
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    client = get_backend_client()
+    try:
+        result = await client.get_education_demo_lead_workload(company_id, user_id)
+    except BackendAPIError as exc:
+        return _demo_lead_error(exc)
+    except Exception as exc:
+        logger.warning("demo_lead_workload_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": "تعذر جلب توزيع ليدز الديمو داي، حاول تاني"}
+
+    data = result.get("data") or {}
+    tz_name = await client.get_company_timezone(company_id, DEFAULT_COMPANY_TIMEZONE)
+    leads: list[dict[str, Any]] = []
+    for row in data.get("unassignedLeads") or []:
+        lead = dict(row)
+        start = parse_datetime(lead.get("eventAt"))
+        if start is not None:
+            labels = local_labels(start, tz_name)
+            lead["eventAt"] = labels.get("localLabel") or lead.get("eventAt")
+            lead["eventAtIso"] = start.isoformat()
+            lead["weekday"] = labels.get("weekday", "")
+            lead["relativeDay"] = labels.get("relativeDay", "")
+        leads.append(lead)
+    return {
+        "success": True,
+        **data,
+        "unassignedLeads": leads,
+    }
+
+
+async def _run_demo_lead_assign(
+    company_id: str,
+    user_id: str,
+    *,
+    from_employee: str = "",
+    to_employees: list[str] | None = None,
+    lead_ids: list[str] | None = None,
+    count: int | None = None,
+    dry_run: bool,
+) -> dict[str, Any]:
+    if not company_id:
+        return {"success": False, "error": "no company_id"}
+    if not user_id:
+        return {
+            "success": False,
+            "error": "SIGN_IN_REQUIRED",
+            "message": "توزيع الليدز متاح للمشرف من حسابه بس.",
+        }
+    payload: dict[str, Any] = {"dryRun": bool(dry_run)}
+    clean_from = str(from_employee or "").strip()
+    if clean_from:
+        payload["fromEmployee"] = clean_from
+    targets = [str(v).strip() for v in (to_employees or []) if str(v or "").strip()]
+    if targets:
+        payload["toEmployees"] = targets
+    selected = [str(v).strip() for v in (lead_ids or []) if str(v or "").strip()]
+    if selected:
+        payload["leadIds"] = selected
+    if count is not None:
+        payload["count"] = int(count)
+
+    client = get_backend_client()
+    try:
+        result = await client.assign_education_demo_leads(company_id, user_id, payload)
+    except BackendAPIError as exc:
+        return _demo_lead_error(exc)
+    except Exception as exc:
+        logger.warning("demo_lead_assign_failed", company_id=company_id, error=str(exc))
+        return {"success": False, "error": "تعذر توزيع ليدز الديمو داي، حاول تاني"}
+    data = result.get("data") or {}
+    return {"success": True, **data}
+
+
+async def plan_demo_lead_assign(
+    company_id: str,
+    user_id: str,
+    from_employee: str = "",
+    to_employees: list[str] | None = None,
+    lead_ids: list[str] | None = None,
+    count: int | None = None,
+) -> dict[str, Any]:
+    """Dry run of the assignment: validates and returns the frozen plan for approval."""
+    return await _run_demo_lead_assign(
+        company_id,
+        user_id,
+        from_employee=from_employee,
+        to_employees=to_employees,
+        lead_ids=lead_ids,
+        count=count,
+        dry_run=True,
+    )
+
+
+async def assign_demo_leads(
+    company_id: str,
+    user_id: str,
+    from_employee: str = "",
+    to_employees: list[str] | None = None,
+    lead_ids: list[str] | None = None,
+    count: int | None = None,
+) -> dict[str, Any]:
+    """Run the approved Demo Day lead assignment."""
+    return await _run_demo_lead_assign(
+        company_id,
+        user_id,
+        from_employee=from_employee,
+        to_employees=to_employees,
+        lead_ids=lead_ids,
+        count=count,
+        dry_run=False,
+    )
+
+
+def apply_demo_lead_plan(
+    arguments: dict[str, Any], plan: dict[str, Any]
+) -> dict[str, Any]:
+    """Pin the approved plan's resolved ids into the tool arguments."""
+    updated = {
+        k: v for k, v in arguments.items()
+        if k not in ("from_employee", "to_employees", "lead_ids", "count")
+    }
+    action = str(plan.get("action") or "").upper()
+    if action == "TRANSFER":
+        source = plan.get("from") or {}
+        updated["from_employee"] = source.get("id") or ""
+        updated["to_employees"] = [
+            str(t.get("id")) for t in (plan.get("to") or []) if t.get("id")
+        ]
+    elif action == "ASSIGN":
+        updated["to_employees"] = [
+            str(t.get("id")) for t in (plan.get("to") or []) if t.get("id")
+        ]
+        updated["lead_ids"] = [str(v) for v in (plan.get("leadIds") or [])]
+    updated["plan_summary"] = str(plan.get("summary") or "")
+    return updated
+
+
 async def get_funnel_stats(company_id: str, period: str = "all") -> dict[str, Any]:
     """Read-only conversion funnel & Demo Day attendance/conversion stats."""
     if not company_id:

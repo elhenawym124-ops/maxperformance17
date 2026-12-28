@@ -31,6 +31,7 @@ beforeEach(() => {
     { draft_id: 'budget', action_type: 'facebook_ad.update_budget' },
     { draft_id: 'refund', action_type: 'order_refund' },
     { draft_id: 'note', action_type: 'knowledge_create_faq' },
+    { draft_id: 'leadassign', action_type: 'education_demo_lead_assign' },
   ]);
 });
 afterEach(() => jest.restoreAllMocks());
@@ -50,6 +51,15 @@ it('the campaigns permission covers ads only', async () => {
   as('MARKETER', ['marketing.campaigns']);
   expect((await approve('refund')).status).toBe(403);
   expect((await approve('note')).status).toBe(200);
+});
+
+it('demo day lead assignment needs an approver role or the demo day permission', async () => {
+  as('MARKETER', ['marketing.campaigns']);
+  expect((await approve('leadassign')).status).toBe(403);
+  as('AGENT', ['education.demoday.manage']);
+  expect((await approve('leadassign')).status).toBe(200);
+  as('AGENT', ['education.view']);
+  expect((await approve('leadassign')).status).toBe(403);
 });
 
 it('a batch goes by the stored action, not the one the caller names', async () => {
