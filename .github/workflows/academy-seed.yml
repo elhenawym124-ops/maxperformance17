@@ -29,6 +29,8 @@ on:
           - verify
           - delete
   push:
+    # A path filter alone does not hold for tags: every release tag would run this on the live server.
+    branches: ['**']
     paths:
       - 'ACADEMY_SEED_REQUEST.json'
 
