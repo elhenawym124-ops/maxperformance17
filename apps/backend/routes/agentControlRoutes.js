@@ -800,6 +800,9 @@ const forCompany = (work) => async (req, res) => {
     const [status, body] = await work(companyId, req);
     return res.status(status).json(body);
   } catch (error) {
+    if (error.statusCode === 400) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     console.error(`[AgentSchedules] ${req.method} ${req.path} failed:`, error.message);
     return res.status(500).json({ success: false, message: 'تعذر تنفيذ الطلب، أعد المحاولة' });
   }
@@ -811,9 +814,17 @@ router.get('/schedules', forCompany(async (companyId) => [200, { success: true, 
 router.get('/schedules/results', forCompany(async (companyId) => [200, { success: true, results: await agentSchedulesService.listResults(companyId) }]));
 
 router.patch('/schedules/:source/:id', agentManagersOnly, forCompany(async (companyId, { params, body }) => {
-  if (!SCHEDULE_SOURCES.includes(params.source) || typeof body?.enabled !== 'boolean') return [400, { success: false, error: 'INVALID_REQUEST' }];
-  const done = await agentSchedulesService.setEnabled(companyId, params.source, params.id, body.enabled);
+  if (!SCHEDULE_SOURCES.includes(params.source)) return [400, { success: false, error: 'INVALID_REQUEST' }];
+  const done = typeof body?.enabled === 'boolean'
+    ? await agentSchedulesService.setEnabled(companyId, params.source, params.id, body.enabled)
+    : await agentSchedulesService.updateSchedule(companyId, params.source, params.id, body);
   return done ? [200, { success: true }] : [404, { success: false, message: 'المهمة غير موجودة' }];
+}));
+
+router.delete('/schedules/:source/:id', agentManagersOnly, forCompany(async (companyId, { params }) => {
+  if (!SCHEDULE_SOURCES.includes(params.source)) return [400, { success: false, error: 'INVALID_REQUEST' }];
+  const deleted = await agentSchedulesService.deleteSchedule(companyId, params.source, params.id);
+  return deleted ? [200, { success: true }] : [404, { success: false, message: 'المهمة غير موجودة' }];
 }));
 
 router.post('/schedules/:source/:id/run', agentManagersOnly, forCompany(async (companyId, { params }) => {

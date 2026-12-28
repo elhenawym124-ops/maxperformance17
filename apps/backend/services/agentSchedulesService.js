@@ -75,6 +75,11 @@ const parse = (value) => {
   if (value && typeof value === 'object') return value;
   try { return JSON.parse(value) || {}; } catch (_) { return {}; }
 };
+const badRequest = (message) => {
+  const err = new Error(message);
+  err.statusCode = 400;
+  return err;
+};
 const replyOf = (output) => String(parse(output).reply || parse(output).summary || '').trim() || null;
 const FAILED = /FAIL|ERROR/i;
 const RUN_LIMIT_MS = 15 * 60_000;
@@ -140,9 +145,10 @@ async function companyJobs(companyId) {
 const listSchedules = (companyId) => collect([agentSchedules(companyId), companyJobs(companyId), eventTriggers(companyId)]);
 
 const LUXON_WEEKDAY = { MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6, SUNDAY: 7 };
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** The worker runs whatever is enabled and due, so a schedule paused for days must not come back overdue. */
-function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone, context, dayOfWeek }) {
+function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone, context, dayOfWeek, nextRunAt }) {
   const now = DateTime.now().setZone(timezone || 'Africa/Cairo');
   const [hour, minute] = String(targetTime || '').split(':').map(Number);
   if ((scheduleType !== 'DAILY' && scheduleType !== 'WEEKLY') || !Number.isInteger(hour)) {
@@ -150,7 +156,9 @@ function nextRunOf({ scheduleType, targetTime, intervalMinutes, timezone, contex
   }
   if (scheduleType === 'WEEKLY') {
     const rawDow = String(dayOfWeek || parse(context).dayOfWeek || '').trim().toUpperCase();
-    const targetDow = LUXON_WEEKDAY[rawDow] || now.weekday;
+    // Without a named day, the worker keeps the weekday of the run already planned.
+    const planned = nextRunAt ? DateTime.fromJSDate(new Date(nextRunAt)).setZone(now.zone) : now;
+    const targetDow = LUXON_WEEKDAY[rawDow] || planned.weekday;
     const daysAhead = (targetDow - now.weekday + 7) % 7;
     const candidate = now.plus({ days: daysAhead }).set({ hour, minute: minute || 0, second: 0, millisecond: 0 });
     return (candidate > now ? candidate : candidate.plus({ days: 7 })).toJSDate();
@@ -185,20 +193,12 @@ async function setEnabled(companyId, source, id, enabled) {
 async function createSchedule(companyId, input = {}) {
   const mode = String(input.scheduleType || 'DAILY').toUpperCase();
   const instruction = String(input.instruction || '').trim();
-  if (!instruction) {
-    const err = new Error('اكتب المطلوب من الوكيل تنفيذه');
-    err.statusCode = 400;
-    throw err;
-  }
+  if (!instruction) throw badRequest('اكتب المطلوب من الوكيل تنفيذه');
   const agentId = input.agentId ? String(input.agentId).trim() : null;
 
   if (mode === 'EVENT') {
     const eventType = String(input.eventType || '').trim();
-    if (!EVENT_TRIGGER_TYPES.has(eventType)) {
-      const err = new Error('نوع الحدث غير مدعوم');
-      err.statusCode = 400;
-      throw err;
-    }
+    if (!EVENT_TRIGGER_TYPES.has(eventType)) throw badRequest('نوع الحدث غير مدعوم');
     await ensureEventTriggersTable();
     const id = `evt_${crypto.randomBytes(6).toString('hex')}`;
     const threshold = input.threshold !== undefined && input.threshold !== '' ? Number(input.threshold) : null;
@@ -225,7 +225,7 @@ async function createSchedule(companyId, input = {}) {
     data: {
       companyId: String(companyId),
       agentId: effectiveAgentId,
-      taskType: String(input.taskType || 'CUSTOM_AGENT_TASK'),
+      taskType: String(input.taskType || `CUSTOM_AGENT_TASK_${crypto.randomBytes(4).toString('hex')}`),
       scheduleType: resolvedScheduleType,
       targetTime,
       intervalMinutes,
@@ -248,6 +248,107 @@ async function createSchedule(companyId, input = {}) {
     nextRunAt: row.nextRunAt,
     lastRunAt: null,
   };
+}
+
+/** Edits only the given fields; false when the company has no such row. */
+async function updateSchedule(companyId, source, id, changes) {
+  const body = changes && typeof changes === 'object' ? changes : {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(body, key);
+
+  if (source === 'job') throw badRequest('هذه المهمة لا تُعدَّل من هنا');
+  if (source !== 'agent' && source !== 'event') throw badRequest('مصدر غير معروف');
+
+  if (source === 'event') {
+    if (!has('instruction') && !has('threshold')) throw badRequest('لا يوجد تعديل صالح');
+    const sets = [];
+    const params = [String(id), String(companyId)];
+    if (has('instruction')) {
+      const instruction = String(body.instruction ?? '').trim();
+      if (!instruction) throw badRequest('اكتب المطلوب من الوكيل تنفيذه');
+      sets.push(`instruction = $${params.length + 1}`);
+      params.push(instruction);
+    }
+    if (has('threshold')) {
+      const threshold = body.threshold;
+      if (threshold !== null && !(typeof threshold === 'number' && Number.isFinite(threshold) && threshold >= 0)) {
+        throw badRequest('العتبة غير صالحة');
+      }
+      sets.push(`threshold = $${params.length + 1}`);
+      params.push(threshold);
+    }
+    await ensureEventTriggersTable();
+    const count = await getSharedPrismaClient().$executeRawUnsafe(
+      `UPDATE public.agent_event_triggers SET ${sets.join(', ')} WHERE id = $1 AND "companyId" = $2`,
+      ...params,
+    );
+    return count > 0;
+  }
+
+  if (!has('instruction') && !has('targetTime') && !has('dayOfWeek') && !has('intervalMinutes')) {
+    throw badRequest('لا يوجد تعديل صالح');
+  }
+  const { aiAgentSchedule } = getSharedPrismaClient();
+  const row = await aiAgentSchedule.findFirst({ where: { id, companyId } });
+  if (!row) return false;
+
+  // Without a time, a daily or weekly row runs on its interval, and is listed that way.
+  const timed = Boolean(row.targetTime) && (row.scheduleType === 'DAILY' || row.scheduleType === 'WEEKLY');
+  const weekly = timed && row.scheduleType === 'WEEKLY';
+  const data = {};
+  let context = null;
+  let timingChanged = false;
+
+  if (has('instruction')) {
+    const instruction = String(body.instruction ?? '').trim();
+    if (!instruction) throw badRequest('اكتب المطلوب من الوكيل تنفيذه');
+    context = { ...parse(row.context), instruction };
+  }
+  if (has('targetTime')) {
+    if (!timed) throw badRequest('الوقت لا يناسب هذا النوع');
+    if (typeof body.targetTime !== 'string' || !TIME_PATTERN.test(body.targetTime)) throw badRequest('الوقت غير صالح');
+    data.targetTime = body.targetTime;
+    timingChanged = true;
+  }
+  if (has('dayOfWeek')) {
+    if (!weekly) throw badRequest('يوم الأسبوع لا يناسب هذا النوع');
+    const dayOfWeek = String(body.dayOfWeek ?? '').trim().toUpperCase();
+    if (!LUXON_WEEKDAY[dayOfWeek]) throw badRequest('يوم الأسبوع غير صالح');
+    context = { ...(context || parse(row.context)), dayOfWeek };
+    timingChanged = true;
+  }
+  if (has('intervalMinutes')) {
+    if (timed) throw badRequest('الفاصل الزمني لا يناسب هذا النوع');
+    if (!Number.isInteger(body.intervalMinutes) || body.intervalMinutes < 15 || body.intervalMinutes > 43200) {
+      throw badRequest('الفاصل الزمني غير صالح');
+    }
+    data.intervalMinutes = body.intervalMinutes;
+    timingChanged = true;
+  }
+  if (context) data.context = context;
+  if (timingChanged && row.enabled) data.nextRunAt = nextRunOf({ ...row, ...data });
+  await aiAgentSchedule.update({ where: { id }, data });
+  return true;
+}
+
+/** Removes a schedule; true only when the company had it. */
+async function deleteSchedule(companyId, source, id) {
+  if (source === 'event') {
+    await ensureEventTriggersTable();
+    const count = await getSharedPrismaClient().$executeRawUnsafe(
+      `DELETE FROM public.agent_event_triggers WHERE id = $1 AND "companyId" = $2`,
+      String(id),
+      String(companyId),
+    );
+    return count > 0;
+  }
+  if (source === 'job') {
+    const job = (await aiCronSchedulerService.listJobs(companyId)).find((item) => item.id === id);
+    if (!job) return false;
+    await aiCronSchedulerService.deleteJob(companyId, id);
+    return true;
+  }
+  const { count } = await getSharedPrismaClient().aiAgentSchedule.deleteMany({ where: { id, companyId } });
+  return count > 0;
 }
 
 /** Executes a single enabled event trigger against its assigned AI agent. */
@@ -385,4 +486,4 @@ async function listResults(companyId, limit = 50) {
     .slice(0, limit);
 }
 
-module.exports = { listSchedules, createSchedule, setEnabled, runNow, listResults, dispatchEventTrigger };
+module.exports = { listSchedules, createSchedule, updateSchedule, deleteSchedule, setEnabled, runNow, listResults, dispatchEventTrigger };

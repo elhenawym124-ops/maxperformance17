@@ -570,6 +570,7 @@ class AiCronSchedulerService {
         jobData.id = created.id;
       } catch (err) {
         console.warn('[AiCronScheduler] DB create failed, storing in memory:', err.message);
+        jobData.memoryOnly = true;
       }
     }
 
@@ -617,27 +618,22 @@ class AiCronSchedulerService {
   async deleteJob(companyId, jobId) {
     if (!companyId || !jobId) throw new Error('companyId and jobId are required');
 
-    // Cancel active node-cron runner
-    const task = this._activeTasks.get(jobId);
-    if (task) {
-      task.stop();
-      this._activeTasks.delete(jobId);
-    }
-
-    const prisma = this._getPrisma();
-    if (prisma && prisma.companySkill) {
-      try {
-        await prisma.companySkill.deleteMany({
-          where: { id: jobId, companyId },
-        });
-      } catch (err) {
-        console.warn('[AiCronScheduler] DB delete failed:', err.message);
-      }
-    }
-
     const existing = this._memoryJobs.get(companyId) || [];
-    const filtered = existing.filter(j => j.id !== jobId);
-    this._memoryJobs.set(companyId, filtered);
+    const inMemory = existing.find(j => j.id === jobId);
+    let deleted = 0;
+    const prisma = this._getPrisma();
+    if (prisma && prisma.companySkill && !inMemory?.memoryOnly) {
+      const result = await prisma.companySkill.deleteMany({
+        where: { id: jobId, companyId, name: { startsWith: '[CRON] ' } },
+      });
+      deleted = result.count;
+    }
+
+    if (deleted || inMemory) {
+      this._activeTasks.get(jobId)?.stop();
+      this._activeTasks.delete(jobId);
+      this._memoryJobs.set(companyId, existing.filter(j => j.id !== jobId));
+    }
 
     return { success: true, jobId };
   }

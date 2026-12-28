@@ -3,11 +3,12 @@ const express = require('express');
 const request = require('supertest');
 
 const mockDb = {
-  aiAgentSchedule: { findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+  aiAgentSchedule: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn() },
   aiAgentRun: { findMany: jest.fn() },
   aiDeliveryOutbox: { findMany: jest.fn() },
   activityLog: { findMany: jest.fn() },
-  companySkill: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+  companySkill: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), deleteMany: jest.fn() },
+  $executeRawUnsafe: jest.fn(),
 };
 const mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
 jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: jest.fn(() => mockDb) }));
@@ -34,7 +35,9 @@ const job = (enabled = true) => ({
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(console, 'log').mockImplementation(() => {});
-  Object.values(mockDb).forEach((table) => Object.values(table).forEach((fn) => fn.mockReset()));
+  const { $executeRawUnsafe, ...tables } = mockDb;
+  $executeRawUnsafe.mockReset();
+  Object.values(tables).forEach((table) => Object.values(table).forEach((fn) => fn.mockReset()));
   mockDb.aiAgentSchedule.findMany.mockResolvedValue([schedule]);
   mockDb.aiAgentRun.findMany.mockResolvedValue([{ taskId: 't1', output: { reply: 'السعر نزل' } }]);
   mockDb.aiDeliveryOutbox.findMany.mockResolvedValue([]);
@@ -165,4 +168,105 @@ test('preserves WEEKLY scheduleType and dayOfWeek when listing and resuming', as
   expect(updateArg.enabled).toBe(true);
   // 2026-12-28 is Monday -> next Sunday is 2027-01-03 09:00 Africa/Cairo (07:00Z)
   expect(updateArg.nextRunAt.toISOString()).toBe('2027-01-03T07:00:00.000Z');
+});
+
+test('editing the time moves nextRunAt and keeps other context keys', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-24T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout'] });
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue({ ...schedule, context: { instruction: 'قديم', extra: 'keep' } });
+  mockDb.aiAgentSchedule.update.mockResolvedValue({});
+  const res = await request(app).patch('/agent/schedules/agent/s1').send({ instruction: 'جديد', targetTime: '14:30' });
+  expect(res.status).toBe(200);
+  expect(mockDb.aiAgentSchedule.update).toHaveBeenCalledWith({
+    where: { id: 's1' },
+    data: {
+      context: { instruction: 'جديد', extra: 'keep' },
+      targetTime: '14:30',
+      nextRunAt: new Date('2026-12-24T12:30:00Z'),
+    },
+  });
+});
+
+test('a weekly task with no named day keeps its weekday when its time changes', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-28T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout'] });
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue({ ...schedule, scheduleType: 'WEEKLY', nextRunAt: new Date('2027-01-01T07:00:00Z') });
+  expect((await request(app).patch('/agent/schedules/agent/s1').send({ targetTime: '11:00' })).status).toBe(200);
+  expect(mockDb.aiAgentSchedule.update.mock.calls[0][0].data.nextRunAt.toISOString()).toBe('2027-01-01T09:00:00.000Z');
+});
+
+test('an event trigger changes only what was sent, inside its company', async () => {
+  mockDb.$executeRawUnsafe.mockResolvedValue(1);
+  expect((await request(app).patch('/agent/schedules/event/e1').send({ threshold: null })).status).toBe(200);
+  const [sql, ...params] = mockDb.$executeRawUnsafe.mock.calls.at(-1);
+  expect(sql).toBe('UPDATE public.agent_event_triggers SET threshold = $3 WHERE id = $1 AND "companyId" = $2');
+  expect(params).toEqual(['e1', 'c1', null]);
+});
+
+test('editing only the instruction leaves nextRunAt alone', async () => {
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue({ ...schedule });
+  mockDb.aiAgentSchedule.update.mockResolvedValue({});
+  expect((await request(app).patch('/agent/schedules/agent/s1').send({ instruction: 'راجع المخزون' })).status).toBe(200);
+  expect(mockDb.aiAgentSchedule.update).toHaveBeenCalledWith({
+    where: { id: 's1' },
+    data: { context: { instruction: 'راجع المخزون' } },
+  });
+});
+
+test("refuses a bad time, a key that does not fit the type, and another company's row", async () => {
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue({ ...schedule });
+  for (const body of [{ targetTime: '25:00' }, { intervalMinutes: 30 }, { dayOfWeek: 'MONDAY' }]) {
+    const res = await request(app).patch('/agent/schedules/agent/s1').send(body);
+    expect(res.status).toBe(400);
+  }
+  expect(mockDb.aiAgentSchedule.update).not.toHaveBeenCalled();
+
+  mockDb.aiAgentSchedule.findFirst.mockResolvedValue(null);
+  const res = await request(app).patch('/agent/schedules/agent/s1').send({ instruction: 'جديد' });
+  expect(res.status).toBe(404);
+  expect(mockDb.aiAgentSchedule.findFirst).toHaveBeenCalledWith({ where: { id: 's1', companyId: 'c1' } });
+});
+
+test('delete is scoped by company for all three sources', async () => {
+  mockDb.aiAgentSchedule.deleteMany.mockResolvedValue({ count: 1 });
+  mockDb.$executeRawUnsafe.mockResolvedValue(1);
+  expect((await request(app).delete('/agent/schedules/agent/s1')).status).toBe(200);
+  expect(mockDb.aiAgentSchedule.deleteMany).toHaveBeenCalledWith({ where: { id: 's1', companyId: 'c1' } });
+
+  expect((await request(app).delete('/agent/schedules/event/e1')).status).toBe(200);
+  const deleteEvent = mockDb.$executeRawUnsafe.mock.calls.at(-1);
+  expect(deleteEvent[0]).toMatch(/DELETE FROM public\.agent_event_triggers/);
+  expect(deleteEvent.slice(1)).toEqual(['e1', 'c1']);
+
+  cronJobs._registerCronTask({ id: 'cron_1', companyId: 'c1', cronExpression: '0 8 * * *' });
+  mockDb.companySkill.deleteMany.mockResolvedValue({ count: 1 });
+  expect((await request(app).delete('/agent/schedules/job/cron_1')).status).toBe(200);
+  expect(mockDb.companySkill.deleteMany).toHaveBeenCalledWith({
+    where: { id: 'cron_1', companyId: 'c1', name: { startsWith: '[CRON] ' } },
+  });
+  expect(cronJobs._activeTasks.has('cron_1')).toBe(false);
+});
+
+test("a job of another company is not deleted and its timer keeps running", async () => {
+  cronJobs._registerCronTask({ id: 'cron_other', companyId: 'c2', cronExpression: '0 8 * * *' });
+  mockDb.companySkill.findMany.mockResolvedValue([]);
+  const res = await request(app).delete('/agent/schedules/job/cron_other');
+  expect(res.status).toBe(404);
+  expect(res.body.message).toBe('المهمة غير موجودة');
+  expect(mockDb.companySkill.deleteMany).not.toHaveBeenCalled();
+
+  mockDb.companySkill.deleteMany.mockResolvedValue({ count: 0 });
+  await cronJobs.deleteJob('c1', 'cron_other');
+  expect(mockDb.companySkill.deleteMany).toHaveBeenCalledWith({
+    where: { id: 'cron_other', companyId: 'c1', name: { startsWith: '[CRON] ' } },
+  });
+  expect(cronJobs._activeTasks.has('cron_other')).toBe(true);
+});
+
+test('two hand-made tasks for the same agent get different taskType', async () => {
+  mockDb.aiAgentSchedule.create.mockImplementation(({ data }) => Promise.resolve({ id: 'n1', ...data }));
+  const send = (instruction) => request(app).post('/agent/schedules').send({ agentId: 'a1', instruction });
+  const first = await send('راجع المخزون');
+  const second = await send('راجع الأسعار');
+  expect(first.status).toBe(201);
+  expect(first.body.schedule.taskType).toMatch(/^CUSTOM_AGENT_TASK_[0-9a-f]{8}$/);
+  expect(second.body.schedule.taskType).not.toBe(first.body.schedule.taskType);
 });
