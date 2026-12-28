@@ -310,7 +310,7 @@ test('educationRegistrationsController — waitlist requests, unified board, sta
     notificationService.createNotification = originalCreateNotification;
   });
 
-  const adminUser = { id: 'usr_1', companyId: 'cmp_1', role: 'COMPANY_ADMIN', name: 'أدمن' };
+  const adminUser = { id: 'usr_1', companyId: 'cmp_1', role: 'COMPANY_ADMIN', name: 'أدمن', userPermissions: ['education.demoday.manage'] };
 
   await t.test('creates a waitlist request, notifies staff, and deduplicates repeat requests', async () => {
     const req1 = {
