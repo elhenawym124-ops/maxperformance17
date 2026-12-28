@@ -20,7 +20,7 @@ const CompanySettings: React.FC = () => {
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-8">
+    <div className="w-full py-2 sm:px-6 sm:py-8 lg:px-8">
       <CompanySettingsHeader
         activeTab={ctrl.activeTab}
         onTabChange={ctrl.setActiveTab}

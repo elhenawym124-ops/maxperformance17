@@ -26,7 +26,7 @@ Automatically triggered upon completing **ANY** task, feature implementation, bu
 
 - **Repository URL:** `https://github.com/elhenawym124-ops/maxperformance17`
 - **Git Remote Name:** `origin`
-- **Branch:** `dev` (deploys to https://dev.maxp.online). `main` is the live site and moves only through `coord.cjs go-live`, after the user approves.
+- **Branch:** `dev` (deploys to https://dev.maxp.online). `main` is the live site and moves only through `coord.cjs go-live`, under the conditions in AGENTS.md section 5, rule 8.
 
 ## 🧭 Cross-Agent Coordination Gate (بوابة تنسيق الوكلاء — إلزامية قبل أي رفع)
 

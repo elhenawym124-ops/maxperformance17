@@ -25,7 +25,7 @@ export const CompanyOwnershipTab: React.FC<CompanyOwnershipTabProps> = ({
   handleTransferOwnership,
 }) => {
   return (
-    <div className="bg-card shadow rounded-lg p-6 border-2 border-destructive dark:border-destructive/30">
+    <div className="bg-card shadow rounded-lg p-3 sm:p-6 border-2 border-destructive dark:border-destructive/30">
       <h2 className="text-xl font-semibold text-destructive dark:text-destructive mb-6 flex items-center">
         <ShieldCheckIcon className="h-6 w-6 me-2" />
         نقل ملكية الشركة
