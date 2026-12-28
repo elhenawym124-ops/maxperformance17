@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { exportToExcel } from "@/utils/exportHelpers";
 import type {
   DentalInvoice,
   DentalLabCase,
@@ -13,9 +12,9 @@ import {
   fetchDoctors,
   fetchInvoices,
   fetchUninvoicedSummary,
-  fmtDate,
   voidInvoice,
 } from "../../shared";
+import { downloadInvoicesSheet, getInvoicesSheetRows } from "../utils/exportInvoicesSheet";
 
 export function useDentalInvoices() {
   const { t } = useTranslation();
@@ -136,89 +135,12 @@ export function useDentalInvoices() {
   }, [activeDoctor, rows, uninvoicedSummary]);
 
   const handleExportInvoicesExcel = () => {
-    if (!rows || rows.length === 0) {
+    const sheetRows = getInvoicesSheetRows(rows);
+    if (sheetRows.length === 0) {
       toast.error("لا توجد فواتير لتصديرها");
       return;
     }
-    const columns = [
-      { key: "doctorName", label: "اسم الطبيب / العيادة" },
-      { key: "caseNumber", label: "رقم الحالة" },
-      { key: "patientName", label: "اسم المريض" },
-      { key: "workTypeName", label: "نوع التركيبة" },
-      { key: "unitsCount", label: "عدد الوحدات" },
-      { key: "invoiceNumber", label: "رقم الفاتورة" },
-      { key: "createdAt", label: "تاريخ الإصدار" },
-      { key: "total", label: "الإجمالي (ج.م)" },
-      { key: "discount", label: "الخصم (ج.م)" },
-      { key: "paid", label: "المدفوع (ج.م)" },
-      { key: "remaining", label: "المتبقي (ج.م)" },
-      { key: "statusLabel", label: "حالة الفاتورة" },
-    ];
-    const data: Array<Record<string, unknown>> = rows.map((inv) => ({
-      doctorName: inv.doctorName || inv.doctor?.name || "…",
-      caseNumber: inv.case?.caseNumber || inv.caseNumber || "…",
-      patientName: inv.patientName || inv.case?.patientName || "…",
-      workTypeName: inv.workTypeName || inv.case?.workTypeName || "…",
-      unitsCount: inv.unitsCount ?? inv.case?.unitsCount ?? 1,
-      invoiceNumber: inv.invoiceNumber || inv.id?.slice(0, 8),
-      createdAt: fmtDate(inv.createdAt),
-      total: inv.total ?? 0,
-      discount: inv.discount ?? 0,
-      paid: inv.paid ?? 0,
-      remaining: inv.remaining ?? 0,
-      statusLabel:
-        inv.status === "PAID"
-          ? "مدفوعة بالكامل"
-          : inv.status === "PARTIAL"
-          ? "مدفوعة جزئياً"
-          : inv.status === "VOID"
-          ? "ملغاة"
-          : "غير مسددة",
-    }));
-
-    // إضافة صف إجمالي في نهاية الجدول
-    const totalUnits = data.reduce(
-      (acc, r) => acc + (typeof r.unitsCount === "number" ? r.unitsCount : 1),
-      0
-    );
-    const totalInvoiced = data.reduce(
-      (acc, r) => acc + (typeof r.total === "number" ? r.total : 0),
-      0
-    );
-    const totalDiscount = data.reduce(
-      (acc, r) => acc + (typeof r.discount === "number" ? r.discount : 0),
-      0
-    );
-    const totalPaid = data.reduce(
-      (acc, r) => acc + (typeof r.paid === "number" ? r.paid : 0),
-      0
-    );
-    const totalRemaining = data.reduce(
-      (acc, r) => acc + (typeof r.remaining === "number" ? r.remaining : 0),
-      0
-    );
-
-    data.push({
-      doctorName: `الإجمالي (${data.length} فاتورة)`,
-      caseNumber: "",
-      patientName: "",
-      workTypeName: "",
-      unitsCount: totalUnits,
-      invoiceNumber: "",
-      createdAt: "",
-      total: totalInvoiced,
-      discount: totalDiscount,
-      paid: totalPaid,
-      remaining: totalRemaining,
-      statusLabel: "",
-    });
-
-    exportToExcel(
-      data,
-      columns,
-      `فواتير_معمل_الأسنان_${new Date().toISOString().split("T")[0]}.xlsx`,
-      "الفواتير"
-    );
+    downloadInvoicesSheet(sheetRows, `فواتير_معمل_الأسنان_${new Date().toISOString().split("T")[0]}.xlsx`);
     toast.success("تم تصدير ملف إكسيل الفواتير بنجاح");
   };
 

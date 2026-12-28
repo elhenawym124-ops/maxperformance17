@@ -1,32 +1,10 @@
 import { useMemo } from "react";
 import type { DentalInvoice } from "../../../../shared";
-import type { ConsolidatedData, ConsolidatedItem } from "../types";
+import { getInvoiceItems, parseConsolidated } from "../../../utils/invoiceSheet";
 
 export function useInvoiceConsolidatedData(invoice: DentalInvoice) {
-  const consolidatedData = useMemo<ConsolidatedData | null>(() => {
-    if (!invoice.notes) return null;
-    try {
-      if (invoice.notes.startsWith("{") && invoice.notes.includes('"items"')) {
-        const parsed = JSON.parse(invoice.notes);
-        if (parsed && (parsed.isConsolidated || Array.isArray(parsed.items))) {
-          return parsed as ConsolidatedData;
-        }
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }, [invoice.notes]);
-
-  const single = invoice.case;
-  const items: ConsolidatedItem[] = consolidatedData
-    ? (consolidatedData.items || []).map((it) => ({
-        ...it,
-        receivedDate: it.caseId ? invoice.caseDates?.[it.caseId] : undefined,
-      }))
-    : single
-      ? [{ ...single, caseId: single.id, total: invoice.total, discount: invoice.discount }]
-      : [];
+  const consolidatedData = useMemo(() => parseConsolidated(invoice.notes), [invoice.notes]);
+  const items = getInvoiceItems(invoice, consolidatedData);
   const casesCount = items.length || consolidatedData?.casesCount || 0;
   const totalUnits =
     consolidatedData?.totalUnits ||
