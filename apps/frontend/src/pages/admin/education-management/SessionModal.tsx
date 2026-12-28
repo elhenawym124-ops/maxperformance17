@@ -94,7 +94,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
     const errors: Record<string, string> = {};
 
     if (!isEdit && !form.enrollmentId) {
-      errors.enrollmentId = isEn ? "Please select the enrollment / subscription first" : "يرجى اختيار التسجيل / الاشتراك أولاً";
+      errors.enrollmentId = isEn ? "Please select the enrollment / subscription first" : "اختر الاشتراك أولاً";
     }
 
     if (!form.scheduledAt) {
@@ -146,7 +146,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
         aria-label={
           isEdit
             ? t("education.sessions.modalTitleEdit", isEn ? "Session Details & Information" : "تفاصيل وبيانات الحصة")
-            : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "جدولة حصة جديدة")
+            : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "إضافة حصة")
         }
       >
         <div className="flex items-center justify-between pb-3 border-b border-border/80">
@@ -154,7 +154,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
             <Calendar className="w-4 h-4 text-primary" />
             {isEdit
               ? t("education.sessions.modalTitleEdit", isEn ? "Session Details & Information" : "تفاصيل وبيانات الحصة")
-              : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "جدولة حصة جديدة")}
+              : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "إضافة حصة")}
           </h3>
           <button
             type="button"
@@ -191,7 +191,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                     : "bg-card border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {isEn ? "Private (1-on-1)" : "حصة فردية خاصة (Private)"}
+                {isEn ? "Private (1-on-1)" : "حصة فردية"}
               </button>
               <button
                 type="button"
@@ -210,14 +210,14 @@ export const SessionModal: React.FC<SessionModalProps> = ({
           {!isEdit && (
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
-                {t("education.enrollments.title", isEn ? "Enrollment / Subscription *" : "التسجيل / الاشتراك *")}
+                {isEn ? "Subscription *" : "الاشتراك *"}
               </label>
               <select
                 className={`${INPUT_CLS} ${fieldErrors.enrollmentId ? "border-destructive focus:ring-destructive" : ""}`}
                 value={form.enrollmentId}
                 onChange={(e) => handleEnrollmentChange(e.target.value)}
               >
-                <option value="">{t("education.sessions.selectEnrollment", isEn ? "-- Select Enrollment --" : "-- اختر التسجيل --")}</option>
+                <option value="">{t("education.sessions.selectEnrollment", isEn ? "-- Select Enrollment --" : "-- اختر الاشتراك --")}</option>
                 {enrollments
                   .filter((e) => e.isActive !== false && e.remainingHours > 0)
                   .map((e) => (
@@ -293,7 +293,7 @@ export const SessionModal: React.FC<SessionModalProps> = ({
                 <UserCheck className="w-3.5 h-3.5 shrink-0" />
                 {t("education.sessions.autoAssignTeacherNotice", isEn
                   ? "This enrollment has no assigned teacher yet - the teacher chosen here will be assigned automatically."
-                  : "هذا التسجيل لم يتم تعيين مدرس له مسبقاً - المدرس الذي تختاره هنا سيتم تعيينه تلقائياً لهذا التسجيل وهذه الحصة.")}
+                  : "هذا الاشتراك بدون مدرس - المدرس الذي تختاره هنا سيتم تعيينه تلقائياً لهذا التسجيل وهذه الحصة.")}
               </p>
             )}
           </div>

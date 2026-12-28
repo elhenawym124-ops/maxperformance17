@@ -142,7 +142,7 @@ export const CalendarDayModal: React.FC<CalendarDayModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                {t("education.calendar.bookForDayBtn", isEn ? "Book session for this day" : "حجز حصة لهذا اليوم")}
+                {t("education.calendar.bookForDayBtn", isEn ? "Book session for this day" : "إضافة حصة لهذا اليوم")}
               </button>
 
               <button

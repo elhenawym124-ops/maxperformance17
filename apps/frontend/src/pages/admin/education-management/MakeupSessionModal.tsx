@@ -88,7 +88,7 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
       });
       if (message) setError(message);
     } catch (err: any) {
-      setError(err?.message || (isEn ? "Failed to schedule make-up" : "فشل جدولة حصة التعويض"));
+      setError(err?.message || (isEn ? "Failed to schedule make-up" : "تعذر حفظ حصة التعويض"));
     } finally {
       setSaving(false);
     }
@@ -108,7 +108,7 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
           <div className="space-y-0.5">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
               <CalendarPlus className="w-4 h-4 text-primary" />
-              {t("education.sessions.scheduleMakeup", isEn ? "Schedule make-up session" : "جدولة حصة تعويض")}
+              {t("education.sessions.scheduleMakeup", isEn ? "Schedule make-up session" : "إضافة حصة تعويض")}
             </h3>
             <p className="text-[11px] text-muted-foreground">{studentLabel}</p>
           </div>
@@ -219,7 +219,7 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
-              {isEn ? "Schedule make-up" : "جدولة التعويض"}
+              {isEn ? "Schedule make-up" : "حفظ حصة التعويض"}
             </button>
           </div>
         </form>

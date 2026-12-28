@@ -161,7 +161,7 @@ export const EnrollmentDrawerContent: React.FC<EnrollmentDrawerContentProps> = (
         className="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
       >
         <Plus className="w-4 h-4" />
-        {isEn ? "Schedule Session from Package" : "جدولة حصة من هذا الاشتراك"}
+        {isEn ? "Schedule Session from Package" : "إضافة حصة من الاشتراك"}
       </button>
     </div>
   );

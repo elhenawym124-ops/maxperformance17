@@ -581,12 +581,12 @@ export function useEducationManagementController() {
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!data.success) return data.error || "فشل جدولة حصة التعويض";
+      if (!data.success) return data.error || "تعذر حفظ حصة التعويض";
       setMakeupModal(undefined);
       fetchSessions();
       return null;
     } catch (e: any) {
-      return e?.message || "فشل جدولة حصة التعويض";
+      return e?.message || "تعذر حفظ حصة التعويض";
     }
   };
 

@@ -233,7 +233,7 @@ describe("EducationCalendarPage (Comprehensive Upgrades)", () => {
 
     // Modal should show Day header and all 4 sessions!
     await waitFor(() => {
-      expect(screen.getByText("حجز حصة لهذا اليوم")).toBeDefined();
+      expect(screen.getByText("إضافة حصة لهذا اليوم")).toBeDefined();
     });
   });
 

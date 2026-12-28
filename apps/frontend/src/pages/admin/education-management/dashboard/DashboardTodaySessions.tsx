@@ -37,7 +37,7 @@ export const DashboardTodaySessions: React.FC<DashboardTodaySessionsProps> = ({ 
             className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 px-3 py-1.5 text-xs font-semibold text-foreground transition-transform hover:bg-muted active:scale-[0.97]"
           >
             <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            {isEn ? "Schedule a session" : "جدولة حصة"}
+            {isEn ? "Schedule a session" : "إضافة حصة"}
           </button>
         ) : null}
       </div>

@@ -48,7 +48,7 @@ export const StudentSessionsSection: React.FC<StudentSessionsSectionProps> = ({
           className="text-[11px] text-primary hover:underline font-medium inline-flex items-center gap-1"
         >
           <Plus className="w-3 h-3" />
-          {isEn ? "Schedule" : "جدولة حصة جديدة"}
+          {isEn ? "Schedule" : "إضافة حصة"}
         </button>
       </div>
 

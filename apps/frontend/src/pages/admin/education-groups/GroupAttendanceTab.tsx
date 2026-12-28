@@ -136,7 +136,7 @@ export function GroupAttendanceTab({
                                   {t("education.groups.absent", isEn ? "Absent" : "غياب")}: {session.absentCount}
                                 </span>
                                 <span className="text-muted-foreground">
-                                  {t("education.groups.totalEnrolledLabel", isEn ? "Total Enrolled" : "إجمالي المقيدين")}: {session.totalCount}
+                                  {t("education.groups.totalEnrolledLabel", isEn ? "Total Enrolled" : "إجمالي الطلاب")}: {session.totalCount}
                                 </span>
                               </div>
                             )}

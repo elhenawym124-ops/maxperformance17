@@ -98,7 +98,7 @@ export const CalendarMonthView: React.FC<CalendarMonthViewProps> = ({
                           type="button"
                           onClick={() => openAddSessionForDate(dateStr)}
                           className="hidden h-5 w-5 items-center justify-center rounded-md text-muted-foreground transition-all hover:bg-primary/10 hover:text-primary sm:flex"
-                          title={isEn ? "Book new session on this day" : "حجز حصة جديدة في هذا اليوم"}
+                          title={isEn ? "Book new session on this day" : "إضافة حصة في هذا اليوم"}
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>

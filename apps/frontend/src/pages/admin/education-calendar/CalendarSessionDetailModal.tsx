@@ -78,7 +78,7 @@ export const CalendarSessionDetailModal: React.FC<CalendarSessionDetailModalProp
                   <p className="text-[11px] text-muted-foreground truncate">
                     {selectedSession.sessionType === "GROUP"
                       ? (isEn ? `Group Class ${selectedSession.room ? `(${selectedSession.room})` : ""}` : `مجموعة ${selectedSession.room ? `(قاعة: ${selectedSession.room})` : ""}`)
-                      : t("education.calendar.enrolledStudent", isEn ? "Enrolled Student" : "الطالب المقيد")}
+                      : t("education.calendar.enrolledStudent", isEn ? "Enrolled Student" : "الطالب")}
                   </p>
                 </div>
               </div>

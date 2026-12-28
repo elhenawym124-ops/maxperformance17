@@ -297,7 +297,7 @@ export const EnrollmentModal: React.FC<EnrollmentModalProps> = ({
           <h3 className="text-sm font-bold text-foreground">
             {enrollment?.id
               ? t("education.enrollments.modalTitleEdit", isEn ? "Edit Subscription" : "تعديل الاشتراك")
-              : t("education.enrollments.modalTitleNew", isEn ? "Add New Subscription" : "إضافة اشتراك جديد")}
+              : t("education.enrollments.modalTitleNew", isEn ? "Add New Subscription" : "إضافة اشتراك")}
           </h3>
           <button
             type="button"

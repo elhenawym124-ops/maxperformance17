@@ -126,7 +126,7 @@ export const PackageModal: React.FC<PackageModalProps> = ({
                 }`}
               >
                 <User className="w-4 h-4" />
-                <span>{isEn ? "Private (1-on-1)" : "حصص فردية خاصة (Private)"}</span>
+                <span>{isEn ? "Private (1-on-1)" : "حصص فردية"}</span>
               </button>
             </div>
             {form.packageType === "PRIVATE" && (

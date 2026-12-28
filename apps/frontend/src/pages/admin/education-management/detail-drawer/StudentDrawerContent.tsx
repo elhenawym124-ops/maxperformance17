@@ -316,7 +316,7 @@ export const StudentDrawerContent: React.FC<StudentDrawerContentProps> = ({
                     className="text-primary hover:underline font-medium inline-flex items-center gap-1"
                   >
                     <Plus className="w-2.5 h-2.5" />
-                    {isEn ? "Schedule Session" : "جدولة حصة"}
+                    {isEn ? "Schedule Session" : "إضافة حصة"}
                   </button>
                 </div>
               </div>

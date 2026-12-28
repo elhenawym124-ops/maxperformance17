@@ -60,7 +60,7 @@ export const CalendarWeekView: React.FC<CalendarWeekViewProps> = ({
                           onClick={() => openAddSessionForDate(col.dateStr)}
                           className="mt-1 text-[10px] text-primary hover:underline font-medium"
                         >
-                          {isEn ? "+ Book session" : "+ حجز حصة"}
+                          {isEn ? "+ Book session" : "+ إضافة حصة"}
                         </button>
                       </div>
                     ) : (
