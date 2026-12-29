@@ -818,3 +818,109 @@ model EducationDemoCallLog {
   @@index([companyId, userId], map: "idx_edu_demo_call_user")
   @@map("education_demo_call_logs")
 }
+
+/// A marketer or a school that brings students for a commission on their payments.
+model EducationPartner {
+  id              String    @id @default(cuid())
+  companyId       String
+  kind            String    @default("MARKETER") /// MARKETER | SCHOOL
+  name            String
+  phone           String?
+  email           String?
+  contactName     String? /// School: the person the center deals with
+  schoolType      String? /// GOVERNMENT | PRIVATE | INTERNATIONAL
+  area            String?
+  code            String /// Referral code, used in links
+  affiliateId     String? /// Portal account (affiliates table), optional
+  couponId        String? /// Partner discount code (education_coupons): a student who uses it is linked to this partner
+  commissionType  String    @default("PERCENTAGE") /// PERCENTAGE | FIXED (per payment)
+  commissionValue Float     @default(10)
+  contractStatus  String    @default("ACTIVE") /// DRAFT | ACTIVE | ENDED
+  contractStart   DateTime?
+  contractEnd     DateTime?
+  contractFileUrl String?
+  isActive        Boolean   @default(true)
+  notes           String?
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([companyId, code])
+  @@index([companyId, kind])
+  @@index([affiliateId])
+  @@map("education_partners")
+}
+
+/// Which partner brought a student. Commissions follow the student payments made after attributedAt.
+model EducationPartnerStudent {
+  id           String   @id @default(cuid())
+  companyId    String
+  studentId    String
+  partnerId    String
+  attributedAt DateTime @default(now())
+  channel      String   @default("MANUAL") /// LINK | COUPON | MANUAL | DEMO
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([companyId, studentId])
+  @@index([companyId, partnerId])
+  @@map("education_partner_students")
+}
+
+/// Commission ledger: one EARNING row per payment, then ADJUSTMENT rows when the payment is reversed.
+model EducationPartnerCommission {
+  id              String    @id @default(cuid())
+  companyId       String
+  partnerId       String
+  studentId       String?
+  paymentId       String
+  entryType       String    @default("EARNING") /// EARNING | ADJUSTMENT
+  baseAmount      Float /// Collected amount this entry is based on (negative for adjustments)
+  commissionType  String /// Snapshot of the partner terms when the payment was earned
+  commissionValue Float
+  amount          Float /// Negative for adjustments
+  status          String    @default("OPEN") /// OPEN | PAID | CANCELLED
+  availableAt     DateTime /// Due for payout from this time (after the hold period)
+  payoutId        String?
+  paidAt          DateTime?
+  note            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([companyId, partnerId, status])
+  @@index([companyId, paymentId])
+  @@index([payoutId])
+  @@map("education_partner_commissions")
+}
+
+model EducationPartnerPayout {
+  id          String   @id @default(cuid())
+  companyId   String
+  partnerId   String
+  amount      Float
+  method      String   @default("CASH") /// CASH | TRANSFER | INSTAPAY | WALLET | OTHER
+  reference   String?
+  notes       String?
+  paidAt      DateTime @default(now())
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, partnerId])
+  @@map("education_partner_payouts")
+}
+
+/// Who changed a student's partner link, and why.
+model EducationPartnerAttributionLog {
+  id            String   @id @default(cuid())
+  companyId     String
+  studentId     String
+  fromPartnerId String?
+  toPartnerId   String?
+  channel       String?
+  reason        String?
+  actorUserId   String?
+  createdAt     DateTime @default(now())
+
+  @@index([companyId, studentId])
+  @@map("education_partner_attribution_logs")
+}
