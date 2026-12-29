@@ -221,11 +221,8 @@ async function verifyInstallmentPayment({ companyId, orderId, sessionId = null, 
       target.paidAt = now.toISOString();
     }
 
-    const newAmountPaid = money(
-      installments
-        .filter((item) => String(item.status || '').toUpperCase() === 'PAID')
-        .reduce((sum, item) => sum + money(item.amount), 0)
-    );
+    // Added to what was paid before: money taken outside the installments counts too.
+    const newAmountPaid = money(money(enrollment.amountPaid) + money(intent.amount));
     const total = money(enrollment.finalAmount || enrollment.package?.price || 0);
     const paymentStatus = total > 0 && newAmountPaid >= total - 0.009
       ? 'COMPLETED'

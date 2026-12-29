@@ -1392,6 +1392,7 @@ const convertAttendeeToStudent = async (req, res) => {
           ? parseFloat(finalAmount)
           : (parseFloat(amountPaid) || pkg.price);
 
+        const { markCoveredInstallments } = require('../services/educationInstallments');
         const enrollmentData = {
           companyId,
           studentId: student.id,
@@ -1403,7 +1404,7 @@ const convertAttendeeToStudent = async (req, res) => {
           paymentStatus: (parseFloat(amountPaid) || 0) >= safeFinalAmount ? 'COMPLETED' : ((parseFloat(amountPaid) || 0) > 0 ? 'PARTIALLY_PAID' : 'PENDING'),
           paymentMethod: paymentMethod || 'CASH',
           installmentCount: installmentCount ? parseInt(installmentCount, 10) : 1,
-          installments: typeof safeInstallments === 'string' ? JSON.parse(safeInstallments) : safeInstallments,
+          installments: markCoveredInstallments(JSON.parse(safeInstallments), paidAmount),
           discountType: discountType || 'NONE',
           discountAmount: discountAmount ? parseFloat(discountAmount) : 0,
           finalAmount: safeFinalAmount,

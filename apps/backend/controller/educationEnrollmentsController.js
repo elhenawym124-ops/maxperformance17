@@ -331,6 +331,9 @@ const create = async (req, res) => {
         ? 'COMPLETED'
         : (paidNow > 0 ? 'PARTIALLY_PAID' : 'PENDING'));
 
+    const { markCoveredInstallments } = require('../services/educationInstallments');
+    safeInstallments = markCoveredInstallments(safeInstallments, paidNow);
+
     const prisma = getSharedPrismaClient();
     const runInTx = typeof prisma.$transaction === 'function'
       ? (fn) => prisma.$transaction(fn)
@@ -684,9 +687,8 @@ const payInstallment = async (req, res) => {
       target.status = 'PAID';
       target.paidAt = new Date().toISOString();
 
-      const newAmountPaid = currentInstallments
-        .filter(i => i.status === 'PAID')
-        .reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+      // Added to what was paid before: money taken outside the installments counts too.
+      const newAmountPaid = Math.round(((Number(enrollment.amountPaid) || 0) + (Number(target.amount) || 0)) * 100) / 100;
 
       const targetTotal = enrollment.finalAmount || enrollment.package?.price || 0;
       const isFullyPaid = newAmountPaid >= targetTotal;

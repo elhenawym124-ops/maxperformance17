@@ -279,6 +279,33 @@ describe('enrollment ledger integrity', () => {
     assert.strictEqual('amountPaid' in state.enrollmentUpdateData, false);
   });
 
+  it('marks the installments the first payment covers, and later ones add to it', async () => {
+    seedEnrollmentBasics();
+    const plan = [200, 200, 100].map((amount, i) => ({ installmentNumber: i + 1, amount, status: 'PENDING', dueDate: `2027-0${i + 1}-01` }));
+    await enrollments.create(makeReq({
+      studentId: 'stu-1', packageId: 'pkg-1', amountPaid: 250, finalAmount: 500,
+      paymentMethod: 'INSTALLMENTS', installmentCount: 3, installments: plan,
+    }), makeRes());
+    assert.deepStrictEqual(state.enrollmentCreateData.installments.map((i) => i.status), ['PAID', 'PENDING', 'PENDING']);
+
+    const req = makeReq();
+    req.params = { id: 'enr-created', installmentNumber: '2' };
+    const res = makeRes();
+    await enrollments.payInstallment(req, res);
+    assert.strictEqual(res.statusCode, 200, JSON.stringify(res.payload));
+    assert.strictEqual(state.enrollmentUpdateData.amountPaid, 450);
+    assert.strictEqual(state.enrollmentUpdateData.paymentStatus, 'PARTIALLY_PAID');
+  });
+
+  it('leaves every installment open when nothing was paid', async () => {
+    seedEnrollmentBasics();
+    await enrollments.create(makeReq({
+      studentId: 'stu-1', packageId: 'pkg-1', amountPaid: 0, finalAmount: 500,
+      paymentMethod: 'INSTALLMENTS', installments: [{ installmentNumber: 1, amount: 500, status: 'PENDING' }],
+    }), makeRes());
+    assert.strictEqual(state.enrollmentCreateData.installments[0].status, 'PENDING');
+  });
+
   it('refuses to collect an installment that was already paid', async () => {
     state.enrollments.push({
       id: 'enr-1', companyId: 'comp-1', studentId: 'stu-1', amountPaid: 200, finalAmount: 500,
