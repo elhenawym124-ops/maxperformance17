@@ -14,7 +14,9 @@ const DATE_CLASS =
   "h-9 rounded-lg border border-input bg-background px-2 font-mono text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
 
 const Money = ({ value, strong = false }: { value: number; strong?: boolean }) => (
-  <span className={`font-mono tabular-nums ${strong ? "font-semibold text-foreground" : ""}`}>{money(value)}</span>
+  <span dir="ltr" className={`inline-block font-mono tabular-nums ${strong ? "font-semibold text-foreground" : ""}`}>
+    {money(value)}
+  </span>
 );
 
 export function PartnerReportView({ isEn }: { isEn: boolean }) {
