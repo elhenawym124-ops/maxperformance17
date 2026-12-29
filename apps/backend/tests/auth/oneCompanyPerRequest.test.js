@@ -268,3 +268,41 @@ describe('an account without a company', () => {
     expect((await call('get', '/auth', auth())).status).toBe(200);
   });
 });
+
+describe('a company id is text', () => {
+  const NOT_TEXT = [['a list', '?companyId[]=c2', { companyId: ['c2'] }], ['an object', '?companyId[id]=c2', { companyId: { id: 'c2' } }]];
+
+  test.each(NOT_TEXT)('%s is answered 400 by the company check, and ignored by a token that has a company', async (_n, query, body) => {
+    expect((await call('get', `/access${query}`, token('staff'))).status).toBe(400);
+    expect((await call('post', '/access', token('staff')).send(body)).status).toBe(400);
+    expect((await call('get', `/auth${query}`, token('staff'))).body).toMatchObject({ companyId: 'c1', tenant: 'c1' });
+  });
+
+  test.each(NOT_TEXT)('%s is not a company for a super admin or the service tokens', async (_n, query) => {
+    process.env.AI_SERVICE_TOKEN = 'ai-service-token-for-tests';
+    process.env.MANAGER_API_TOKEN = 'manager-token-for-tests';
+    const ai = await call('get', `/auth${query}`, 'Bearer ai-service-token-for-tests');
+    const manager = await call('get', `/auth${query}`, 'Bearer manager-token-for-tests');
+    delete process.env.AI_SERVICE_TOKEN;
+    delete process.env.MANAGER_API_TOKEN;
+    expect(ai.status).toBe(400);
+    expect(manager.body).toMatchObject({ role: 'SUPER_ADMIN', companyId: 'cmopgxu3a07i4jujj6f1oh32h', tenant: 'cmopgxu3a07i4jujj6f1oh32h' });
+    expect((await call('get', `/auth${query}`, token('admin', { companyId: undefined }))).status).toBe(403);
+  });
+
+  test.each(NOT_TEXT)('%s is not a company for the global guard', async (_n, _query, body) => {
+    const req = { path: '/api/v1/products/1', method: 'POST', headers: {}, connection: {}, params: {}, query: {}, body, user: { id: 'loner', role: 'COMPANY_ADMIN', companyId: null }, get: () => '' };
+    const res = { status: jest.fn(() => res), json: jest.fn(() => res) };
+    const next = jest.fn();
+    await globalCompanyIsolation(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+    expect(req.user.companyId).toBeNull();
+  });
+
+  test('a comma-separated list stays in the own company', async () => {
+    for (const query of ['?companyId=c1,c2', '?companyIds=c1,c2']) {
+      expect((await call('get', `/access${query}`, token('staff'))).body).toMatchObject({ companyId: 'c1', tenant: 'c1' });
+    }
+  });
+});
