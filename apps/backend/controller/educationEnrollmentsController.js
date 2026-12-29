@@ -1040,4 +1040,4 @@ const cancelEnrollment = async (req, res) => {
   }
 };
 
-module.exports = { getAll, getById, create, update, remove, payInstallment, renewEnrollment, renewalsReport, cancelEnrollment };
+module.exports = { getAll, getById, create, update, remove, payInstallment, renewEnrollment, renewalsReport, cancelEnrollment, createEducationLedgerEntry };

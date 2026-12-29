@@ -13,8 +13,29 @@ test('educationDemoDayController unit test suite', async (t) => {
   let customersDb = [];
   let studentsDb = [];
   let enrollmentsDb = [];
+  let paymentsDb = [];
+  let treasuryDb = [];
 
   const mockPrisma = {
+    $transaction: async (work) => work(mockPrisma),
+    educationPayment: {
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        paymentsDb.push(data);
+        return data;
+      }
+    },
+    treasuryAccount: {
+      findFirst: async () => ({ id: 'tre_1', balance: 0 }),
+      update: async ({ data }) => ({ id: 'tre_1', balance: data.balance.increment })
+    },
+    treasuryTransaction: {
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        treasuryDb.push(data);
+        return data;
+      }
+    },
     $executeRawUnsafe: async (sql, ...params) => {
       if (sql.includes('CREATE TABLE') || sql.includes('CREATE INDEX') || sql.includes('ALTER TABLE')) {
         return 1;
@@ -430,6 +451,26 @@ test('educationDemoDayController unit test suite', async (t) => {
     const cust = customersDb.find(c => c.id === attendee.customerId);
     assert.strictEqual(cust.status, 'ACTIVE');
     assert.strictEqual(cust.leadStage, 'CONVERTED');
+
+    // The money taken with the conversion is in the payments ledger and the treasury, once.
+    assert.strictEqual(paymentsDb.length, 1);
+    assert.strictEqual(paymentsDb[0].amount, 1500);
+    assert.strictEqual(paymentsDb[0].studentId, data.data.student.id);
+    assert.strictEqual(paymentsDb[0].enrollmentId, enrollmentsDb[0].id);
+    assert.strictEqual(treasuryDb.length, 1);
+    assert.strictEqual(treasuryDb[0].amount, 1500);
+  });
+
+  await t.test('converting without a payment records no money', async () => {
+    const before = [paymentsDb.length, treasuryDb.length];
+    const res = createMockRes();
+    await controller.convertAttendeeToStudent({
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+      params: { attendeeId: attendeesDb[0].id },
+      body: { packageId: 'pkg-123', amountPaid: 0 }
+    }, res);
+    assert.strictEqual(res.getData().success, true);
+    assert.deepStrictEqual([paymentsDb.length, treasuryDb.length], before);
   });
 
   // --- Public Registration Tests (Core Diagnostic & Regression) ---

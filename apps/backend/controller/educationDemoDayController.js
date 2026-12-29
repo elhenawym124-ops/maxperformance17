@@ -1206,6 +1206,39 @@ const updateAttendee = async (req, res) => {
   }
 };
 
+/** Puts the money taken with a conversion in the treasury and in the payments ledger, like any other subscription. */
+const recordConversionPayment = async (tx, { req, companyId, student, amount, method, branchId, groupId, groupMemberId, enrollmentId, packageId, label }) => {
+  if (!(amount > 0)) return;
+  const { recordEducationRevenueInTx } = require('../services/educationFinancialIntegrationService');
+  const { createEducationLedgerEntry } = require('./educationEnrollmentsController');
+  const studentName = `${student.firstName || ''} ${student.lastName || ''}`.trim();
+  await recordEducationRevenueInTx(tx, {
+    companyId,
+    sourceType: enrollmentId ? 'EDUCATION_PACKAGE_REVENUE' : 'EDUCATION_GROUP_FEE',
+    sourceId: enrollmentId || groupMemberId,
+    studentName,
+    title: `تحصيل ${label}`,
+    amount,
+    createdById: req.user?.id,
+  });
+  await createEducationLedgerEntry(tx, {
+    companyId,
+    studentId: student.id,
+    enrollmentId,
+    groupId,
+    groupMemberId,
+    branchId,
+    packageId,
+    studentName,
+    amount,
+    // INSTALLMENTS is a plan, not a way to pay.
+    method: ['TRANSFER', 'WALLET', 'CARD', 'INSTAPAY', 'OTHER'].includes(method) ? method : 'CASH',
+    notes: `دفعة عند تحويل حجز الديمو داي - ${label}`,
+    cashierId: req.user?.id || null,
+    cashierName: req.user?.name || [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') || null,
+  });
+};
+
 // 8. Convert Lead to Enrolled Student (With Group, Level, Branch, Payment Plan, Discounts, and Credentials)
 const convertAttendeeToStudent = async (req, res) => {
   try {
@@ -1241,6 +1274,11 @@ const convertAttendeeToStudent = async (req, res) => {
     }
 
     const attendee = rows[0];
+    const paidAmount = Math.max(0, parseFloat(amountPaid) || 0);
+    if (paidAmount > 0) {
+      const { assertDayOpen } = require('../services/educationDailyClosingService');
+      await assertDayOpen(prisma, companyId, new Date());
+    }
 
     // Ensure customer exists
     let customerId = attendee.customerId;
@@ -1354,26 +1392,54 @@ const convertAttendeeToStudent = async (req, res) => {
           ? parseFloat(finalAmount)
           : (parseFloat(amountPaid) || pkg.price);
 
-        enrollment = await prisma.educationEnrollment.create({
-          data: {
+        const enrollmentData = {
+          companyId,
+          studentId: student.id,
+          packageId: pkg.id,
+          teacherId: teacherId || null,
+          totalHours: pkg.hoursCount,
+          remainingHours: pkg.hoursCount,
+          amountPaid: parseFloat(amountPaid) || 0,
+          paymentStatus: (parseFloat(amountPaid) || 0) >= safeFinalAmount ? 'COMPLETED' : ((parseFloat(amountPaid) || 0) > 0 ? 'PARTIALLY_PAID' : 'PENDING'),
+          paymentMethod: paymentMethod || 'CASH',
+          installmentCount: installmentCount ? parseInt(installmentCount, 10) : 1,
+          installments: typeof safeInstallments === 'string' ? JSON.parse(safeInstallments) : safeInstallments,
+          discountType: discountType || 'NONE',
+          discountAmount: discountAmount ? parseFloat(discountAmount) : 0,
+          finalAmount: safeFinalAmount,
+          branchId: branchId || null
+        };
+        // The subscription and its money commit together or not at all.
+        enrollment = await prisma.$transaction(async (tx) => {
+          const created = await tx.educationEnrollment.create({ data: enrollmentData });
+          await recordConversionPayment(tx, {
+            req,
             companyId,
-            studentId: student.id,
+            student,
+            amount: paidAmount,
+            method: paymentMethod,
+            branchId,
+            groupId: groupMember ? groupId : null,
+            enrollmentId: created.id,
             packageId: pkg.id,
-            teacherId: teacherId || null,
-            totalHours: pkg.hoursCount,
-            remainingHours: pkg.hoursCount,
-            amountPaid: parseFloat(amountPaid) || 0,
-            paymentStatus: (parseFloat(amountPaid) || 0) >= safeFinalAmount ? 'COMPLETED' : ((parseFloat(amountPaid) || 0) > 0 ? 'PARTIALLY_PAID' : 'PENDING'),
-            paymentMethod: paymentMethod || 'CASH',
-            installmentCount: installmentCount ? parseInt(installmentCount, 10) : 1,
-            installments: typeof safeInstallments === 'string' ? JSON.parse(safeInstallments) : safeInstallments,
-            discountType: discountType || 'NONE',
-            discountAmount: discountAmount ? parseFloat(discountAmount) : 0,
-            finalAmount: safeFinalAmount,
-            branchId: branchId || null
-          }
+            label: `باقة ${pkg.name}`,
+          });
+          return created;
         });
       }
+    }
+    if (!enrollment && groupMember) {
+      await prisma.$transaction((tx) => recordConversionPayment(tx, {
+        req,
+        companyId,
+        student,
+        amount: paidAmount,
+        method: paymentMethod,
+        branchId,
+        groupId,
+        groupMemberId: groupMember.id,
+        label: 'رسوم مجموعة',
+      }));
     }
 
     // Credentials generation
@@ -1436,6 +1502,9 @@ const convertAttendeeToStudent = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, error: error.message });
+    }
     console.error('Error in convertAttendeeToStudent:', error);
     res.status(500).json({ success: false, error: 'فشل تحويل الحاضر إلى طالب' });
   }
