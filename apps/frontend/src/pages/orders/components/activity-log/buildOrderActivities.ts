@@ -8,13 +8,14 @@ import {
   User,
   XCircle,
   Edit,
+  Printer,
   RotateCcw,
 } from "lucide-react";
 import { OrderDetailsType } from "../../types";
 import { isReturnStatusCode } from "../../utils/returnHelper";
 import { ActivityItem } from "./OrderActivityLogItem";
 
-type ActivityCategory = "status" | "products" | "customer" | "notes" | "scheduled";
+type ActivityCategory = "status" | "products" | "customer" | "notes" | "scheduled" | "print";
 
 const isCancellationStatus = (status?: string | null) => {
   const normalizedStatus = String(status || "").trim().toUpperCase();
@@ -293,6 +294,9 @@ export function buildOrderActivities({
         category = "products";
         itemColor = ev.action === "order.payment.failed" || ev.action === "order.discount.rejected" ? "bg-destructive" : "bg-success";
         itemIcon = ev.action === "order.payment.failed" || ev.action === "order.discount.rejected" ? XCircle : CheckCircle2;
+      } else if (evType === "print") {
+        category = "print";
+        itemIcon = Printer;
       } else if (evType === "assign" || evType === "call") {
         category = "customer";
         itemIcon = User;

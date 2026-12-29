@@ -4,6 +4,7 @@ const {
   getOrCreateInvoiceSettings,
   generateInvoiceNumber
 } = require('./orderInvoiceDocumentUtils');
+const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
 
 function isSystemBulkStatusNote(note) {
   if (!note || typeof note !== 'string') return false;
@@ -391,8 +392,6 @@ async function getInvoiceByOrderId(orderId) {
   }
 }
 
-const PRINT_ACTION = 'order.invoice.printed';
-
 // The print is logged right after printedAt is saved, so a one-minute window finds it by index.
 async function getLastPrinterName(invoice, prisma) {
   if (!invoice.printCount || !invoice.printedAt) return null;
@@ -401,8 +400,8 @@ async function getLastPrinterName(invoice, prisma) {
     const log = await prisma.activityLog.findFirst({
       where: {
         companyId: invoice.companyId,
-        action: PRINT_ACTION,
-        targetId: invoice.id,
+        action: ORDER_EVENT_ACTIONS.INVOICE_PRINTED,
+        targetId: invoice.orderId,
         createdAt: { gte: new Date(printedAt - 1000), lte: new Date(printedAt + 60000) }
       },
       orderBy: { createdAt: 'desc' },
@@ -660,6 +659,11 @@ async function incrementPrintCount(invoiceId, userId = null) {
   try {
     const prisma = getSharedPrismaClient();
     
+    const previous = await prisma.orderInvoice.findUnique({
+      where: { id: invoiceId },
+      select: { printedAt: true }
+    });
+
     const invoice = await executeWithRetry(async () => {
       return await prisma.orderInvoice.update({
         where: { id: invoiceId },
@@ -677,20 +681,16 @@ async function incrementPrintCount(invoiceId, userId = null) {
         select: { id: true, orderNumber: true, companyId: true, status: true }
       });
 
-      await prisma.activityLog.create({
-        data: {
-          userId,
-          companyId: invoice.companyId,
-          category: 'orders',
-          action: PRINT_ACTION,
-          description: `طباعة فاتورة الطلب ${order?.orderNumber || invoice.invoiceNumber}`,
-          severity: 'INFO',
-          targetType: 'order_invoice',
-          targetId: invoice.id,
-          targetName: order?.orderNumber || invoice.invoiceNumber,
-          metadata: JSON.stringify({ orderId: invoice.orderId, printCount: invoice.printCount })
-        }
-      }).catch((logErr) => console.warn('Failed to log invoice print:', logErr.message));
+      await logOrderEvent({
+        prisma,
+        companyId: invoice.companyId,
+        orderId: invoice.orderId,
+        orderNumber: order?.orderNumber,
+        action: ORDER_EVENT_ACTIONS.INVOICE_PRINTED,
+        userId,
+        description: invoice.printCount > 1 ? `طباعة الفاتورة (المرة ${invoice.printCount})` : 'طباعة الفاتورة',
+        metadata: { printCount: invoice.printCount, previousPrintedAt: previous?.printedAt || null }
+      });
 
       if (order && order.companyId) {
         const company = await prisma.company.findUnique({

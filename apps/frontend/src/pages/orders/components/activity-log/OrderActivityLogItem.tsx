@@ -5,7 +5,7 @@ import { Pencil, Trash2, Check, X, RotateCw } from "lucide-react";
 export interface ActivityItem {
   id: string;
   type: "status" | "note" | "scheduled";
-  category: "status" | "products" | "customer" | "notes" | "scheduled";
+  category: "status" | "products" | "customer" | "notes" | "scheduled" | "print";
   title: string;
   details?: string;
   content: string;

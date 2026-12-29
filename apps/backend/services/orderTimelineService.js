@@ -28,6 +28,7 @@ function formatUserName(user, fallbackName = null) {
 function classifyActivityLogType(action, meta = {}) {
   const normalized = String(action || '').trim().toLowerCase();
   if (normalized === 'order.created' || normalized === 'create') return 'create';
+  if (normalized === 'order.invoice.printed') return 'print';
   if (normalized.startsWith('order.payment.') || normalized.includes('payment')) return 'payment';
   if (normalized.startsWith('order.discount.') || normalized.includes('discount')) return 'discount';
   if (normalized === 'order.status.change' || normalized.startsWith('order.status.')) return 'status';
@@ -137,6 +138,7 @@ class OrderTimelineService {
       assignmentRows,
       callAttemptRows,
       workflowAuditRows,
+      invoice,
     ] = await Promise.all([
       prisma.orderStatusHistory?.findMany
         ? prisma.orderStatusHistory.findMany({
@@ -189,6 +191,12 @@ class OrderTimelineService {
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           }).catch(() => [])
         : Promise.resolve([]),
+      !isGuest && prisma.orderInvoice?.findUnique
+        ? prisma.orderInvoice.findUnique({
+            where: { orderId: order.id },
+            select: { printCount: true, printedAt: true },
+          }).catch(() => null)
+        : Promise.resolve(null),
     ]);
 
     const scopedActivityLogs = (activityLogRows || []).filter((row) => {
@@ -574,6 +582,26 @@ class OrderTimelineService {
           },
         });
       }
+    }
+
+    // 7d. Prints made before they were logged: only the last one's time and the count are known.
+    const firstPrintLog = scopedActivityLogs.filter((r) => r.action === 'order.invoice.printed').pop();
+    const firstPrintMeta = safeParseJson(firstPrintLog?.metadata);
+    const unloggedPrint = firstPrintLog
+      ? { printedAt: firstPrintMeta.previousPrintedAt, printCount: firstPrintMeta.printCount - 1 }
+      : invoice;
+    if (unloggedPrint?.printedAt && unloggedPrint.printCount > 0) {
+      events.push({
+        id: `printed-${order.id}`,
+        eventKey: `synthetic:printed:${order.id}`,
+        type: 'print',
+        action: 'order.invoice.printed',
+        source: 'synthetic',
+        actor: { id: null, name: 'غير مسجل', type: 'system' },
+        at: toIsoString(unloggedPrint.printedAt),
+        title: unloggedPrint.printCount > 1 ? `طباعة الفاتورة (المرة ${unloggedPrint.printCount})` : 'طباعة الفاتورة',
+        meta: { printCount: unloggedPrint.printCount, synthetic: true },
+      });
     }
 
     // Sort descending by `at` with deterministic `eventKey` tiebreaker & Set deduplication

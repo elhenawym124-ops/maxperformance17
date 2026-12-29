@@ -11,6 +11,7 @@ const ORDER_EVENT_ACTIONS = Object.freeze({
   DISCOUNT_APPROVED: 'order.discount.approved',
   DISCOUNT_REJECTED: 'order.discount.rejected',
   ORDER_UPDATED: 'order.updated',
+  INVOICE_PRINTED: 'order.invoice.printed',
 });
 
 const ACTION_DESCRIPTIONS = {
@@ -21,6 +22,7 @@ const ACTION_DESCRIPTIONS = {
   [ORDER_EVENT_ACTIONS.DISCOUNT_APPROVED]: 'اعتماد خصم الطلب',
   [ORDER_EVENT_ACTIONS.DISCOUNT_REJECTED]: 'رفض وإلغاء خصم الطلب',
   [ORDER_EVENT_ACTIONS.ORDER_UPDATED]: 'تحديث بيانات الطلب',
+  [ORDER_EVENT_ACTIONS.INVOICE_PRINTED]: 'طباعة الفاتورة',
 };
 
 const SYSTEM_ACTOR_TOKENS = new Set([
