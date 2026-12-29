@@ -57,6 +57,10 @@ jobs:
           VITE_DISABLE_COMPRESSION: 'true'
           VITE_BUILD_MINIFY: 'esbuild'
 
+      - name: Check that no page downloads another app's code
+        working-directory: apps/frontend
+        run: node scripts/check-entry-chunks.cjs
+
       - name: Package
         run: |
           mkdir out

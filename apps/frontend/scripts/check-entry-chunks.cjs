@@ -23,13 +23,18 @@
 //     page, public landings included) statically imported route-orders and
 //     route-settings, dragging the whole admin graph (~3.5MB / 80 files)
 //     onto every visitor's first load AFTER the entry purity check passed.
+//  1c. A store must not download admin code either: neither at startup nor
+//     with any lazy section. Unlike rule 1b this follows the store chunks
+//     themselves. On 2026-12-29 a store module shared with a settings page
+//     moved into route-settings, and every product page pulled ~2MB of admin
+//     code with it while all other checks stayed green.
 //  2. Size budget: a suddenly fat entry means Rollup started absorbing pages
 //     into it again (its favourite hiding spot). Fail loudly instead of
 //     shipping a slow storefront.
 const fs = require('fs');
 const path = require('path');
 
-const DIST = path.resolve(__dirname, '..', 'dist');
+const DIST = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist'));
 const ASSETS = path.join(DIST, 'assets');
 const ENTRY_SCRIPT_RE = /<script[^>]+type="module"[^>]+src="\.?(\/assets\/[^"]+\.js)"/;
 const SIZE_BUDGET_BYTES = 150 * 1024; // minified entry budget
@@ -137,6 +142,46 @@ for (const chunk of audited) {
         `  always-loaded chunk "${chunk}" statically imports route chunk "${target}" — every page (public landings included) downloads it. Make the edge lazy or move the shared module into a neutral app-* chunk (see APP_SHARED_CORE patterns in vite.config.ts).`,
       );
     }
+  }
+}
+
+// Rule 1c: the store startup chunks and each section they load lazily.
+const STORE_ROOT_RE = /^(?:storefront-bootstrap|storefront-engine|route-storefront)-(?!studio)[\w-]{8}\.js$/;
+const ADMIN_CHUNK_RE = /^(?:route-(?!storefront-(?!studio))|admin-|app-i18n-|app-shell-widgets-)/;
+const reported = new Set();
+const followStoreChunk = (root) => {
+  const seen = new Set();
+  const pending = [[root, []]];
+  while (pending.length > 0) {
+    const [chunk, trail] = pending.pop();
+    if (seen.has(chunk)) continue;
+    seen.add(chunk);
+    if (ADMIN_CHUNK_RE.test(chunk)) {
+      const edge = `${trail[trail.length - 1]} -> ${chunk}`;
+      if (!reported.has(edge)) {
+        reported.add(edge);
+        errors.push(
+          `  store chunk "${root}" downloads admin code: ${[...trail, chunk].join(' -> ')} — see getLazyStorefrontChunkName in vite.config.ts.`,
+        );
+      }
+      continue;
+    }
+    const code = readChunk(chunk);
+    if (code === null) continue;
+    for (const edge of code.matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) {
+      pending.push([edge[1], [...trail, chunk]]);
+    }
+  }
+};
+const storeRoots = fs.readdirSync(ASSETS).filter((file) => STORE_ROOT_RE.test(file));
+if (storeRoots.length < 3) {
+  errors.push(`  store startup chunks not found (${storeRoots.join(', ') || 'none'}): update STORE_ROOT_RE.`);
+}
+for (const root of storeRoots) {
+  followStoreChunk(root);
+  if (root.startsWith('route-storefront-')) continue; // also opens the studio and previews
+  for (const edge of (readChunk(root) || '').matchAll(/import\(\s*["']\.\/([^"']+\.js)["']/g)) {
+    followStoreChunk(edge[1]);
   }
 }
 

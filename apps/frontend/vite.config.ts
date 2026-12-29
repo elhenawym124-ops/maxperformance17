@@ -165,22 +165,49 @@ const getAdminSharedChunkName = (normalizedId: string): string | undefined =>
 // every visitor, because Rollup adds a module's static imports to its chunk.
 const STOREFRONT_STARTUP_ROOT_PATTERN =
   /\/src\/(?:main|storefront\/(?:StorefrontBootstrap|StorefrontShell))\.tsx$/;
-let storefrontStartupModules: Set<string> | null = null;
-const isStorefrontStartupModule = (id: string, api: Parameters<GetManualChunk>[1]): boolean => {
-  if (!storefrontStartupModules) {
-    const seen = new Set<string>();
-    const queue = [...api.getModuleIds()].filter((moduleId) =>
-      STOREFRONT_STARTUP_ROOT_PATTERN.test(moduleId.replace(/\\/g, '/')),
-    );
-    for (let moduleId = queue.pop(); moduleId; moduleId = queue.pop()) {
-      if (seen.has(moduleId)) continue;
-      seen.add(moduleId);
-      queue.push(...(api.getModuleInfo(moduleId)?.importedIds ?? []));
-    }
-    storefrontStartupModules = seen;
+const STOREFRONT_PAGE_CODE_PATTERN = /\/src\/storefront\/(?!studio\/|scripts\/|preview\/)/;
+type ModuleGraph = Parameters<GetManualChunk>[1];
+const collectStaticImports = (roots: string[], graph: ModuleGraph): Set<string> => {
+  const seen = new Set<string>();
+  const queue = [...roots];
+  for (let id = queue.pop(); id; id = queue.pop()) {
+    if (seen.has(id) || id.includes('node_modules')) continue;
+    seen.add(id);
+    queue.push(...(graph.getModuleInfo(id)?.importedIds ?? []));
   }
-  return storefrontStartupModules.has(id);
+  return seen;
 };
+let storefrontModules: { startup: Set<string>; sharedWithAdmin: Set<string> } | null = null;
+const getStorefrontModules = (graph: ModuleGraph) => {
+  if (!storefrontModules) {
+    const ids = [...graph.getModuleIds()];
+    const posix = (id: string) => id.replace(/\\/g, '/');
+    const startup = collectStaticImports(
+      ids.filter((id) => STOREFRONT_STARTUP_ROOT_PATTERN.test(posix(id))),
+      graph,
+    );
+    const store = collectStaticImports(
+      ids.filter((id) => STOREFRONT_PAGE_CODE_PATTERN.test(posix(id))),
+      graph,
+    );
+    const admin = collectStaticImports(
+      ids.filter((id) => posix(id).includes('/src/') && !store.has(id)),
+      graph,
+    );
+    storefrontModules = {
+      startup,
+      sharedWithAdmin: new Set([...store].filter((id) => admin.has(id) && !startup.has(id))),
+    };
+  }
+  return storefrontModules;
+};
+// A lazy store module that an admin page imports too needs a chunk of its own.
+// Without a name Rollup moves it into that page's route chunk, and the store's
+// product page then downloads route-settings and the admin graph behind it.
+const getLazyStorefrontChunkName = (id: string, graph: ModuleGraph): string | undefined =>
+  getStorefrontModules(graph).sharedWithAdmin.has(id)
+    ? `store-shared-${id.replace(/\\/g, '/').split('/').slice(-2).join('-').replace(/\.\w+$/, '')}`
+    : undefined;
 
 const shouldFilterStorefrontPreloads = (
   filename: string,
@@ -988,6 +1015,10 @@ export default defineConfig(({ mode }) => {
               normalizedId.includes('/src/') &&
               /\.tsx?$/.test(normalizedId)
             ) {
+              if (!normalizedId.includes('/src/storefront/')) {
+                const lazyStorefrontChunk = getLazyStorefrontChunkName(id, api);
+                if (lazyStorefrontChunk) return lazyStorefrontChunk;
+              }
               if (normalizedId.includes('/src/pages/hr/')) return 'route-hr';
               if (normalizedId.includes('/src/pages/orders/')) return 'route-orders';
               if (normalizedId.includes('/src/pages/products/')) return 'route-products';
@@ -1027,7 +1058,9 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                     normalizedId,
                   ))
               ) {
-                return isStorefrontStartupModule(id, api) ? 'storefront-studio-runtime' : undefined;
+                return getStorefrontModules(api).startup.has(id)
+                  ? 'storefront-studio-runtime'
+                  : getLazyStorefrontChunkName(id, api);
               }
               // Isolate section manifest metadata so Studio/validation imports
               // never merge all lazy storefront sections into one giant chunk.
@@ -1035,7 +1068,7 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                 return 'storefront-manifest';
               }
               if (normalizedId.includes('/src/storefront/sections/')) {
-                return undefined;
+                return getLazyStorefrontChunkName(id, api);
               }
               if (STOREFRONT_THEME_DEFAULTS_MODULE_PATTERN.test(normalizedId)) {
                 return 'storefront-theme-runtime';
@@ -1064,7 +1097,9 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                 return undefined;
               }
               if (normalizedId.includes('/src/storefront/components/')) {
-                return isStorefrontStartupModule(id, api) ? 'storefront-components' : undefined;
+                return getStorefrontModules(api).startup.has(id)
+                  ? 'storefront-components'
+                  : getLazyStorefrontChunkName(id, api);
               }
               if (normalizedId.includes('/src/storefront/studio/')) return 'route-storefront-studio';
               // Keep heavy marketplace preview sample datasets lazy and isolated from route-storefront.
@@ -1088,7 +1123,9 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                 return undefined;
               }
               if (normalizedId.includes('/src/storefront/')) {
-                return isStorefrontStartupModule(id, api) ? 'route-storefront' : undefined;
+                return getStorefrontModules(api).startup.has(id)
+                  ? 'route-storefront'
+                  : getLazyStorefrontChunkName(id, api);
               }
               if (normalizedId.includes('/src/pages/profile/')) return 'route-profile';
               if (normalizedId.includes('/src/pages/dashboard/')) return 'route-dashboard';
