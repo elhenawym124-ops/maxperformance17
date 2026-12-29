@@ -295,7 +295,7 @@ export async function typeBrowserText(opts: {
   text: string;
   clear?: boolean;
   pressEnter?: boolean;
-}): Promise<{ profileId: string; typed: boolean; length: number }> {
+}): Promise<{ profileId: string; typed: boolean; length: number; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
   const profile = profiles.get(keyOf(opts.scope, profileId));
   if (!profile || profile.window.isDestroyed()) {
@@ -344,6 +344,7 @@ export async function typeBrowserText(opts: {
     profileId: profile.profileId,
     typed: Boolean(res?.typed),
     length: Number(res?.length || 0),
+    url: profile.window.webContents.getURL(),
   };
 }
 

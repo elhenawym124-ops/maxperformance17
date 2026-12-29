@@ -483,6 +483,21 @@ export interface DesktopBrowserProfileInfo {
   title: string;
 }
 
+/** One thing an agent ran on this computer. Kept on the computer only. */
+export interface ActivityEntry {
+  id: string;
+  at: string;
+  companyId: string;
+  kind: 'browser' | 'local_mcp';
+  action: string;
+  target: string;
+  where: string;
+  /** Characters typed. The text itself is never kept. */
+  count?: number;
+  ok: boolean;
+  error?: string;
+}
+
 export interface AuditFindingItem {
   id: string;
   agentId: string;
@@ -731,6 +746,8 @@ export const IPC = {
   BROWSER_LIST_PROFILES: 'browser:list-profiles',
   BROWSER_CLOSE_PROFILE: 'browser:close-profile',
 
+  ACTIVITY_LIST: 'activity:list',
+
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',
   WINDOW_CLOSE: 'window:close',
@@ -752,6 +769,7 @@ export const IPC_EVENTS = {
   NOTIFICATION_CLICKED: 'notification:clicked',
   APPROVALS_CHANGED: 'approvals:changed',
   REALTIME_EVENT: 'realtime:event',
+  ACTIVITY_CHANGED: 'activity:changed',
   QUICK_DISMISS: 'quick:dismissed',
 } as const;
 

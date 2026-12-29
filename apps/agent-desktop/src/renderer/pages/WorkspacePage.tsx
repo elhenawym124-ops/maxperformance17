@@ -10,6 +10,7 @@ import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { SchedulesView } from '@/components/schedules/SchedulesView';
+import { ActivityView } from '@/components/activity/ActivityView';
 import { CreateAgentDialog } from '@/components/team/CreateAgentDialog';
 import { TeamRoomView } from '@/components/team/TeamRoomView';
 import { AgentWorkspace } from '@/components/shell/AgentWorkspace';
@@ -327,6 +328,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     Digit3: () => setView('schedules'),
     Digit4: () => setView('reports'),
     Digit5: () => setView('team'),
+    Digit6: () => setView('activity'),
     KeyB: () => setCollapsed((value) => !value),
     KeyI: () => setAboutOpen((value) => !value),
     KeyW: () => current && closeTab(current),
@@ -345,6 +347,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
       { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
+      { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => setConnectionsOpen(true) },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
       ...agents.map((agent) => {
@@ -455,6 +458,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             />
           )}
         </ShellHeader>
+        {view === 'activity' && <ActivityView companies={companies} />}
         {activeAgent && !agentsLoading ? (
           <>
             {view === 'today' && (
@@ -536,7 +540,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 </ErrorBoundary>
               ))}
           </>
-        ) : (
+        ) : view === 'activity' ? null : (
           <>
             <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
               {agentsLoading ? (

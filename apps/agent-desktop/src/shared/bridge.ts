@@ -1,4 +1,5 @@
 import type {
+  ActivityEntry,
   AgentChatSession,
   AgentConflictItem,
   AgentGuardrailRule,
@@ -232,6 +233,10 @@ export interface ElectronAPI {
     openProfile(profileId: string, url: string): Promise<Result<{ profileId: string; url: string; title: string }>>;
     listProfiles(): Promise<Result<{ profiles: DesktopBrowserProfileInfo[] }>>;
     closeProfile(profileId: string): Promise<Result<{ closed: boolean }>>;
+  };
+  activity: {
+    list(): Promise<Result<{ entries: ActivityEntry[] }>>;
+    onChanged(callback: () => void): Unsubscribe;
   };
   window: {
     minimize(): Promise<boolean>;
