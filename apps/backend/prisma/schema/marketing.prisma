@@ -1508,6 +1508,25 @@ model StorefrontAnalyticsEvent {
   @@map("storefront_analytics_events")
 }
 
+/// One real visitor's page-load timings on a store, from the web-vitals beacon
+/// (milliseconds; cls is x1000). The daily store speed report reads it. Rows are
+/// kept 60 days. No relation to Company on purpose: nothing else reads it.
+model StorefrontWebVital {
+  id        String   @id @default(cuid())
+  companyId String
+  pageKind  String
+  lcp       Int?
+  fvp       Int?
+  inp       Int?
+  ttfb      Int?
+  cls       Int?
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
+  @@index([createdAt])
+  @@map("storefront_web_vitals")
+}
+
 /// سجل تطبيقات فيسبوك (Primary + Growth) — تخزين المراجع فقط دون كشف الأسرار
 model FacebookApp {
   id                    String   @id @default(cuid())
