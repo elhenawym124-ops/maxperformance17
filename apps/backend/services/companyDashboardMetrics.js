@@ -71,10 +71,10 @@ const resolvePeriod = ({ startDate, endDate, timeZone, now = new Date() }) => {
 
 const BUCKET_FORMAT = { hour: 'HH24', day: 'YYYY-MM-DD', month: 'YYYY-MM' };
 
-const ordersCte = `
+const ordersCte = (statusSql) => `
   o AS (
     SELECT o.id, o."createdAt", o."confirmedAt", o.status::text AS system_status,
-           ${effectiveOrderStatusSql('o')} AS status
+           ${statusSql} AS status
     FROM orders o
     WHERE o."companyId" = $1
       AND o."createdAt" >= ($2::timestamptz AT TIME ZONE 'UTC')
@@ -82,9 +82,24 @@ const ordersCte = `
       AND o.status::text NOT IN (${EXCLUDED_ORDER_STATUSES.map((s) => `'${s}'`).join(', ')})
   )`;
 
+/** The status without the preparation step, which is kept as JSON text on the order. */
+const PLAIN_STATUS_SQL = `UPPER(COALESCE(NULLIF(o."customStatusCode", ''), o.status::text))`;
+
+/** One order with broken JSON must not take the whole dashboard down. */
+const queryOrders = async (prisma, buildSql, ...params) => {
+  try {
+    return await prisma.$queryRawUnsafe(buildSql(ordersCte(effectiveOrderStatusSql('o'))), ...params);
+  } catch (error) {
+    if (!/json/i.test(String(error?.message))) throw error;
+    console.warn('[DASHBOARD] Order metadata is not valid JSON, using the plain status');
+    return prisma.$queryRawUnsafe(buildSql(ordersCte(PLAIN_STATUS_SQL)), ...params);
+  }
+};
+
 const loadOrderRows = (prisma, { companyId, start, end, unit, timeZone }) =>
-  prisma.$queryRawUnsafe(
-    `WITH ${ordersCte},
+  queryOrders(
+    prisma,
+    (orders) => `WITH ${orders},
      lines AS (
        SELECT i."orderId" AS id,
               SUM(i.total) AS sales,
@@ -175,8 +190,9 @@ const buildTimeline = (period, current, previous) => {
 };
 
 const loadTopProducts = (prisma, { companyId, start, end }) =>
-  prisma.$queryRawUnsafe(
-    `WITH ${ordersCte}
+  queryOrders(
+    prisma,
+    (orders) => `WITH ${orders}
      SELECT i."productId" AS id, COALESCE(MAX(p.name), MAX(i."productName")) AS name,
             SUM(i.quantity)::int AS quantity, SUM(i.total)::float8 AS revenue
      FROM order_items i

@@ -80,3 +80,18 @@ describe('buildTimeline', () => {
     expect(metrics.buildTimeline(year, metrics.summarizeOrders([]), metrics.summarizeOrders([]))).toHaveLength(12);
   });
 });
+
+describe('loadOrderRows', () => {
+  const load = (query) => metrics.loadOrderRows({ $queryRawUnsafe: query }, { companyId: 'c', ...period(), timeZone: 'Africa/Cairo' });
+
+  it('still answers when an order holds broken JSON', async () => {
+    const query = jest.fn().mockRejectedValueOnce(new Error('invalid input syntax for type json')).mockResolvedValueOnce([]);
+    await expect(load(query)).resolves.toEqual([]);
+    expect(query.mock.calls[0][0]).toContain('::jsonb');
+    expect(query.mock.calls[1][0]).not.toContain('::jsonb');
+  });
+
+  it('does not hide other failures', async () => {
+    await expect(load(jest.fn().mockRejectedValue(new Error('connection lost')))).rejects.toThrow('connection lost');
+  });
+});
