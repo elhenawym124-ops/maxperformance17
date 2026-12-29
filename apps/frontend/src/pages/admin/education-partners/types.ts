@@ -33,6 +33,7 @@ export interface Partner {
   contractFileUrl: string | null;
   isActive: boolean;
   couponId?: string | null;
+  contractDaysLeft?: number | null;
   notes: string | null;
   createdAt: string;
   balance?: PartnerBalance;
@@ -140,4 +141,41 @@ export interface StudentPickerItem {
   lastName: string;
   code?: string | null;
   phone?: string | null;
+}
+
+export interface PartnerSettings {
+  holdDays: number;
+  defaultMarketerRate: number;
+  defaultSchoolRate: number;
+  contractAlertDays: number;
+}
+
+export interface PartnerReportRow {
+  id: string;
+  name: string;
+  kind: PartnerKind;
+  code: string;
+  isActive: boolean;
+  contractStatus: ContractStatus;
+  contractEnd: string | null;
+  students: number;
+  newStudents: number;
+  payments: number;
+  collected: number;
+  commission: number;
+  paidOut: number;
+  due: number;
+  pending: number;
+}
+
+export type PartnerReportTotals = Pick<
+  PartnerReportRow,
+  "students" | "newStudents" | "payments" | "collected" | "commission" | "paidOut" | "due" | "pending"
+>;
+
+export interface PartnerReport {
+  from: string;
+  to: string;
+  rows: PartnerReportRow[];
+  totals: PartnerReportTotals;
 }

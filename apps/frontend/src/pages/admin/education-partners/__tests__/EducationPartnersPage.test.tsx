@@ -106,3 +106,66 @@ describe("EducationPartnersPage", () => {
     expect(screen.queryByText("أحمد المسوق")).not.toBeInTheDocument();
   });
 });
+
+describe("partners report, settings and contract alerts", () => {
+  const report = {
+    from: "2027-01-01",
+    to: "2027-01-31",
+    rows: [
+      { ...mockPartners[0], students: 5, newStudents: 2, payments: 3, collected: 4800, commission: 480, paidOut: 100, due: 1250, pending: 300 },
+    ],
+    totals: { students: 5, newStudents: 2, payments: 3, collected: 4800, commission: 480, paidOut: 100, due: 1250, pending: 300 },
+  };
+  const settings = { holdDays: 14, defaultMarketerRate: 10, defaultSchoolRate: 10, contractAlertDays: 30 };
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+
+  beforeEach(() => {
+    calls.length = 0;
+    global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      const u = String(url);
+      const data = u.includes("partners/report")
+        ? report
+        : u.includes("partners/settings")
+          ? init?.method === "PUT" ? JSON.parse(String(init.body)) : settings
+          : [{ ...mockPartners[1], contractDaysLeft: 12 }, mockPartners[0]];
+      return { ok: true, status: 200, json: async () => ({ success: true, data }) };
+    }) as unknown as typeof fetch;
+  });
+
+  it("warns when a running contract is close to its end", async () => {
+    render(
+      <MemoryRouter>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+    expect((await screen.findAllByText("ينتهي خلال 12 يوم")).length).toBeGreaterThan(0);
+  });
+
+  it("shows the report for this month", async () => {
+    render(
+      <MemoryRouter initialEntries={["/admin/education/partners?view=report"]}>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+    expect((await screen.findAllByText("480")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("4,800").length).toBeGreaterThan(0);
+    expect(calls.some((c) => /partners\/report\?from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}/.test(c.url))).toBe(true);
+  });
+
+  it("saves partner settings", async () => {
+    render(
+      <MemoryRouter>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "إعدادات الشركاء" }));
+    const hold = (await screen.findByLabelText("مدة تعليق العمولة")) as HTMLInputElement;
+    await vi.waitFor(() => expect(hold.value).toBe("14"));
+    fireEvent.change(hold, { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.init?.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.init?.method === "PUT");
+    expect(JSON.parse(String(put?.init?.body))).toEqual({ ...settings, holdDays: 7 });
+  });
+});

@@ -90,3 +90,15 @@ export const whatsappShareUrl = (text: string, phone?: string | null): string =>
   const encoded = encodeURIComponent(text);
   return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 };
+
+/** "Ends in N days" for a running contract close to its end; null otherwise. */
+export const contractEndingLabel = (
+  partner: Pick<Partner, "contractStatus" | "contractEnd" | "contractDaysLeft">,
+  isEn: boolean,
+  withinDays = 30,
+): string | null => {
+  const days = partner.contractDaysLeft;
+  if (partner.contractStatus !== "ACTIVE" || days === null || days === undefined || days < 0 || days > withinDays) return null;
+  if (days === 0) return isEn ? "Ends today" : "ينتهي النهارده";
+  return isEn ? `Ends in ${days} days` : `ينتهي خلال ${days} يوم`;
+};

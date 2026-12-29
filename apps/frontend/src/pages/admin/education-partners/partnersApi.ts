@@ -9,6 +9,8 @@ import type {
   PartnerKind,
   PartnerPayload,
   PartnerPayout,
+  PartnerReport,
+  PartnerSettings,
   PartnerWithBalance,
   StudentPickerItem,
 } from "./types";
@@ -79,3 +81,25 @@ export const getPartnerAccess = async (id: string, rotate = false): Promise<Part
     headers: getAuthHeaders(),
     body: JSON.stringify(rotate ? { rotate: true } : {}),
   })) as PartnerAccessLink;
+
+export const getPartnerSettings = async (): Promise<PartnerSettings> =>
+  (await fetchJson(api("partners/settings"))) as PartnerSettings;
+
+export const updatePartnerSettings = async (payload: Partial<PartnerSettings>): Promise<PartnerSettings> =>
+  (await fetchJson(api("partners/settings"), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })) as PartnerSettings;
+
+const rangeQuery = (from: string, to: string) =>
+  `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+
+export const getPartnerReport = async (from: string, to: string): Promise<PartnerReport> =>
+  (await fetchJson(api(`partners/report?${rangeQuery(from, to)}`))) as PartnerReport;
+
+export const downloadPartnerReport = async (from: string, to: string): Promise<Blob> => {
+  const res = await fetch(api(`partners/report/export?${rangeQuery(from, to)}`), { headers: getAuthHeaders() });
+  if (!res.ok) throw new Error("تعذر تصدير التقرير");
+  return res.blob();
+};

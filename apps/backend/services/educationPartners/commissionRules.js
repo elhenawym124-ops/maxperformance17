@@ -121,6 +121,27 @@ function summarizeBalance(entries = [], payouts = [], now = new Date()) {
   return { due: round2(due), pending: round2(pending), earned: round2(earned), paid: round2(paid) };
 }
 
+const SETTING_LIMITS = {
+  holdDays: { min: 0, max: 90, fallback: DEFAULT_HOLD_DAYS },
+  defaultMarketerRate: { min: 0, max: 100, fallback: 10 },
+  defaultSchoolRate: { min: 0, max: 100, fallback: 10 },
+  contractAlertDays: { min: 0, max: 90, fallback: 30 },
+};
+
+/** Clamp each partner setting to its range; a missing or broken value takes the default. */
+function cleanPartnerSettings(saved = {}) {
+  const result = {};
+  for (const [key, { min, max, fallback }] of Object.entries(SETTING_LIMITS)) {
+    const raw = saved?.[key];
+    const value = raw === '' || raw === null || raw === undefined ? NaN : Number(raw);
+    result[key] = Number.isFinite(value) ? Math.min(max, Math.max(min, round2(value))) : fallback;
+  }
+  result.holdDays = Math.round(result.holdDays);
+  result.contractAlertDays = Math.round(result.contractAlertDays);
+  return result;
+}
+
+/** Partner settings live in company.settings.educationPartnerSettings (older key: educationSettings.partners). */
 function readPartnerSettings(companySettings) {
   let parsed = {};
   try {
@@ -128,13 +149,7 @@ function readPartnerSettings(companySettings) {
   } catch {
     parsed = {};
   }
-  const saved = parsed?.educationSettings?.partners || {};
-  const holdDays = Number(saved.holdDays);
-  return {
-    holdDays: Number.isFinite(holdDays) && holdDays >= 0 ? holdDays : DEFAULT_HOLD_DAYS,
-    defaultMarketerRate: Number.isFinite(Number(saved.defaultMarketerRate)) ? Number(saved.defaultMarketerRate) : 10,
-    defaultSchoolRate: Number.isFinite(Number(saved.defaultSchoolRate)) ? Number(saved.defaultSchoolRate) : 10,
-  };
+  return cleanPartnerSettings(parsed?.educationPartnerSettings || parsed?.educationSettings?.partners || {});
 }
 
 module.exports = {
@@ -146,4 +161,6 @@ module.exports = {
   planPaymentEntry,
   summarizeBalance,
   readPartnerSettings,
+  cleanPartnerSettings,
+  SETTING_LIMITS,
 };

@@ -3,6 +3,7 @@ const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { isDevCopy } = require('../utils/processOwnership');
 const { syncCompanyCommissions } = require('../services/educationPartners/partnerLedger');
+const { sendContractAlerts } = require('../services/educationPartners/contractAlerts');
 
 let passRunning = false;
 
@@ -39,7 +40,19 @@ function startEducationPartnerCommissionScheduler() {
       console.error('[EDU-PARTNER-CRON] Pass failed:', error.message);
     }
   });
-  console.log('[EDU-PARTNER-CRON] Scheduler started (runs every 15 minutes)');
+  cron.schedule(
+    '0 9 * * *',
+    async () => {
+      try {
+        const result = await sendContractAlerts(getSharedPrismaClient());
+        if (result.sent > 0) console.log(`[EDU-PARTNER-CRON] contract alerts sent=${result.sent}`);
+      } catch (error) {
+        console.error('[EDU-PARTNER-CRON] Contract alerts failed:', error.message);
+      }
+    },
+    { timezone: 'Africa/Cairo' }
+  );
+  console.log('[EDU-PARTNER-CRON] Scheduler started (commissions every 15 minutes, contract alerts daily 09:00)');
 }
 
 module.exports = { runEducationPartnerCommissionPass, startEducationPartnerCommissionScheduler };

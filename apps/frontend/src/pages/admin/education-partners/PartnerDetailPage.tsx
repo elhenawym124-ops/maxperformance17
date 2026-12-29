@@ -12,7 +12,7 @@ import { PayoutModal } from "./PayoutModal";
 import { LinkStudentModal } from "./LinkStudentModal";
 import { PartnerDetailTabs, type DetailTab } from "./PartnerDetailTabs";
 import { PartnerLinksSection } from "./PartnerLinksSection";
-import { contractStatusLabel, currencyUnit, formatDate, kindLabel, money, schoolTypeLabel } from "./format";
+import { contractEndingLabel, contractStatusLabel, currencyUnit, formatDate, kindLabel, money, schoolTypeLabel } from "./format";
 import type { PartnerDetail } from "./types";
 
 const SHELL = "h-full min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto font-sans";
@@ -208,6 +208,9 @@ const PartnerDetailPage = () => {
                 </>
               ) : null}
             </span>
+            {contractEndingLabel(partner, isEn) ? (
+              <span className="font-medium text-warning">{contractEndingLabel(partner, isEn)}</span>
+            ) : null}
             {partner.phone ? <span dir="ltr" className="font-mono tabular-nums text-foreground">{partner.phone}</span> : null}
             {partner.contactName ? <span>{partner.contactName}</span> : null}
           </div>

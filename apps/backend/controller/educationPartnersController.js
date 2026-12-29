@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const ledger = require('../services/educationPartners/partnerLedger');
+const { contractDaysLeft } = require('../services/educationPartners/contractAlerts');
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
@@ -103,7 +104,10 @@ const listPartners = async (req, res) => {
       ledger.partnerBalances(prisma, companyId),
     ]);
     const empty = { due: 0, pending: 0, earned: 0, paid: 0, students: 0 };
-    res.json({ success: true, data: partners.map((p) => ({ ...p, balance: balances[p.id] || empty })) });
+    res.json({
+      success: true,
+      data: partners.map((p) => ({ ...p, balance: balances[p.id] || empty, contractDaysLeft: contractDaysLeft(p.contractEnd) })),
+    });
   } catch (error) {
     handleError(res, error, 'حدث خطأ في جلب الشركاء');
   }
@@ -166,7 +170,7 @@ const getPartner = async (req, res) => {
     res.json({
       success: true,
       data: {
-        partner,
+        partner: { ...partner, contractDaysLeft: contractDaysLeft(partner.contractEnd) },
         balance: balances[partner.id] || { due: 0, pending: 0, earned: 0, paid: 0, students: 0 },
         students,
         commissions: commissions.map((c) => ({ ...c, payment: paymentById.get(c.paymentId) || null })),

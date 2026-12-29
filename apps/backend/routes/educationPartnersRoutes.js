@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const controller = require('../controller/educationPartnersController');
+const reports = require('../controller/educationPartnerReportsController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -13,6 +14,10 @@ const CAN_MANAGE = 'education.financials.manage';
 // Partners (marketers and schools) bring students and earn on their payments.
 router.get('/', requireDbPermission(CAN_VIEW), controller.listPartners);
 router.post('/', requireDbPermission(CAN_MANAGE), controller.createPartner);
+router.get('/settings', requireDbPermission(CAN_VIEW), reports.getSettings);
+router.put('/settings', requireDbPermission(CAN_MANAGE), reports.updateSettings);
+router.get('/report', requireDbPermission(CAN_VIEW), reports.getReport);
+router.get('/report/export', requireDbPermission(CAN_VIEW), reports.exportReport);
 router.post('/sync', requireDbPermission(CAN_MANAGE), controller.syncCommissions);
 router.put('/students/:studentId', requireDbPermission([CAN_MANAGE, 'education.students.manage']), controller.setStudentPartner);
 router.get('/:id', requireDbPermission(CAN_VIEW), controller.getPartner);

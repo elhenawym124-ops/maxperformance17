@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import {
+  contractEndingLabel,
   currencyUnit,
   formatDate,
   isContractEnded,
@@ -24,6 +25,8 @@ const ContractText = ({ partner, isEn }: { partner: PartnerWithBalance; isEn: bo
     return <span className="text-muted-foreground">{isEn ? "Ended" : "منتهي"}</span>;
   }
   if (!partner.contractEnd) return <span>{isEn ? "Open" : "مفتوح"}</span>;
+  const ending = contractEndingLabel(partner, isEn);
+  if (ending) return <span className="font-medium text-warning">{ending}</span>;
   return <span className="font-mono tabular-nums">{formatDate(partner.contractEnd)}</span>;
 };
 
