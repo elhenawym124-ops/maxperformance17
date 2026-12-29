@@ -77,10 +77,10 @@ async function syncCompanyCommissions(prisma, companyId, { now = new Date() } = 
           holdDays: settings.holdDays,
           now,
         });
-        if (entry) toCreate.push({ ...entry, companyId, status: 'OPEN' });
+        if (entry) toCreate.push({ status: 'OPEN', ...entry, companyId });
       }
       if (toCreate.length) await tx.educationPartnerCommission.createMany({ data: toCreate });
-      return { created: toCreate.length, checked: payments.length, linked };
+      return { created: toCreate.filter((e) => e.status === 'OPEN').length, checked: payments.length, linked };
     },
     { timeout: 60000, maxWait: 15000 }
   );

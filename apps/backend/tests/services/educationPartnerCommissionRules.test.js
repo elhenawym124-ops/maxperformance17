@@ -28,8 +28,8 @@ describe('education partner commission rules', () => {
     const before = { ...student, partnerAttributedAt: new Date('2026-12-05T00:00:00Z') };
     expect(rules.planPaymentEntry({ payment: payment(), student: before, partner })).toBeNull();
     expect(rules.planPaymentEntry({ payment: payment({ source: 'BACKFILL' }), student, partner })).toBeNull();
-    expect(rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, contractStatus: 'ENDED' } })).toBeNull();
-    expect(rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, isActive: false } })).toBeNull();
+    expect(rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, contractStatus: 'ENDED' } })).toMatchObject({ status: 'CANCELLED', amount: 0 });
+    expect(rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, isActive: false } })).toMatchObject({ status: 'CANCELLED', amount: 0 });
     expect(
       rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, contractEnd: new Date('2026-11-30') } })
     ).toBeNull();
@@ -73,6 +73,19 @@ describe('education partner commission rules', () => {
     const moved = { ...student, partnerId: 'p2' };
     const entry = rules.planPaymentEntry({ payment: payment({ status: 'REVERSED', reversedAmount: 1000 }), student: moved, partner: null, entries: [earning] });
     expect(entry).toMatchObject({ partnerId: 'p1', amount: -100 });
+  });
+
+  test('a payment taken while the partner is paused never earns, also after switching on again', () => {
+    const paused = { ...partner, isActive: false };
+    const closed = rules.planPaymentEntry({ payment: payment(), student, partner: paused });
+    expect(closed).toMatchObject({ status: 'CANCELLED', amount: 0, paymentId: payment().id });
+    expect(rules.planPaymentEntry({ payment: payment(), student, partner, entries: [closed] })).toBeNull();
+    expect(rules.planPaymentEntry({ payment: payment(), student, partner: paused, entries: [closed] })).toBeNull();
+  });
+
+  test('pausing does not touch what a payment already earned', () => {
+    const earning = { partnerId: partner.id, entryType: 'EARNING', status: 'OPEN', amount: 100, baseAmount: 1000, commissionType: 'PERCENTAGE', commissionValue: 10 };
+    expect(rules.planPaymentEntry({ payment: payment(), student, partner: { ...partner, isActive: false }, entries: [earning] })).toBeNull();
   });
 
   test('balance splits due and waiting entries and counts payouts', () => {

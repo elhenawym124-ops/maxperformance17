@@ -86,7 +86,8 @@ export const partnerBookingUrl = (
   `${origin}/education/demo/${encodeURIComponent(demoDayId)}?ref=${encodeURIComponent(partnerCode)}&utm_source=partner&utm_campaign=${encodeURIComponent(partnerName)}`;
 
 export const whatsappShareUrl = (text: string, phone?: string | null): string => {
-  const digits = (phone ?? "").replace(/\D/g, "");
+  // WhatsApp needs the country code: 010... is an Egyptian number.
+  const digits = (phone ?? "").replace(/\D/g, "").replace(/^00/, "").replace(/^0(?=1\d{9}$)/, "20");
   const encoded = encodeURIComponent(text);
   return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
 };

@@ -65,7 +65,8 @@ const getPortal = async (req, res) => {
           select: { id: true, firstName: true, isActive: true },
         })
       : [];
-    const firstName = new Map(students.map((s) => [s.id, s.firstName]));
+    // A student converted from a booking has the whole name in firstName.
+    const firstName = new Map(students.map((s) => [s.id, String(s.firstName || '').trim().split(/\s+/)[0]]));
     const active = new Map(students.map((s) => [s.id, s.isActive]));
 
     res.json({

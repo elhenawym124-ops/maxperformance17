@@ -3,7 +3,8 @@
  * - a partner discount code they used (education_coupon_redemptions), and
  * - a Demo Day booking made from the partner link (?ref=CODE in landingUrl)
  *   that staff later turned into a student.
- * Only students with no partner yet are linked; the earliest trace wins, and
+ * Only students with no partner yet are linked, never one that staff took off a
+ * partner; the earliest trace wins, and
  * the link starts at that trace so the payment that came with it counts.
  */
 
@@ -85,12 +86,17 @@ async function autoAttributeStudents(tx, companyId, partners) {
   });
   if (candidates.length === 0) return 0;
 
-  // Only students that really belong to this company.
-  const existing = await tx.educationStudent.findMany({
-    where: { companyId, id: { in: candidates.map((c) => c.studentId) } },
-    select: { id: true },
-  });
-  const valid = new Set(existing.map((s) => s.id));
+  // Only students that really belong to this company and that staff did not unlink.
+  const candidateIds = candidates.map((c) => c.studentId);
+  const [existing, removals] = await Promise.all([
+    tx.educationStudent.findMany({ where: { companyId, id: { in: candidateIds } }, select: { id: true } }),
+    tx.educationPartnerAttributionLog.findMany({
+      where: { companyId, studentId: { in: candidateIds }, toPartnerId: null },
+      select: { studentId: true },
+    }),
+  ]);
+  const removed = new Set(removals.map((r) => r.studentId));
+  const valid = new Set(existing.map((s) => s.id).filter((id) => !removed.has(id)));
   const rows = candidates.filter((c) => valid.has(c.studentId));
   if (rows.length === 0) return 0;
 

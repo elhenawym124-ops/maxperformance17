@@ -1,4 +1,4 @@
-const { refFromUrl, pickCandidates } = require('../../services/educationPartners/autoAttribution');
+const { refFromUrl, pickCandidates, autoAttributeStudents } = require('../../services/educationPartners/autoAttribution');
 
 const partners = [
   { id: 'p1', code: 'NOOR12', couponId: 'c1', isActive: true },
@@ -48,5 +48,22 @@ describe('education partner automatic linking', () => {
       linkedStudentIds: new Set(['s4']),
     });
     expect(out).toEqual([{ studentId: 's3', partnerId: 'p2', at: new Date('2026-12-02'), channel: 'LINK' }]);
+  });
+
+  test('a student staff took off a partner is not linked again', async () => {
+    const created = [];
+    const tx = {
+      educationPartnerStudent: { findMany: async () => [], createMany: async ({ data }) => { created.push(...data); return { count: data.length }; } },
+      educationCouponRedemption: { findMany: async () => ['kept', 'removed'].map((studentId) => ({ studentId, couponId: 'c1', paymentId: null, createdAt: new Date('2026-12-10') })) },
+      educationDemoAttendee: { findMany: async () => [] },
+      educationPayment: { findMany: async () => [] },
+      educationStudent: { findMany: async ({ where }) => where.id.in.map((id) => ({ id })) },
+      educationPartnerAttributionLog: {
+        findMany: async ({ where }) => { expect(where.toPartnerId).toBeNull(); return [{ studentId: 'removed' }]; },
+        createMany: async () => ({}),
+      },
+    };
+    expect(await autoAttributeStudents(tx, 'co1', partners)).toBe(1);
+    expect(created.map((r) => r.studentId)).toEqual(['kept']);
   });
 });

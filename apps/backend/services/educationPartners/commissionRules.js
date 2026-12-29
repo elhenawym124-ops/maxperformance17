@@ -32,7 +32,7 @@ function isEligible({ payment, student, partner }) {
   if (!payment || !student || !partner) return false;
   if (!student.partnerId || student.partnerId !== partner.id) return false;
   if (payment.source === 'BACKFILL') return false;
-  if (!partner.isActive || partner.contractStatus !== 'ACTIVE') return false;
+  if (!earnsNow(partner)) return false;
   const paidAt = new Date(payment.paidAt);
   if (student.partnerAttributedAt && paidAt < new Date(student.partnerAttributedAt)) return false;
   if (partner.contractStart && paidAt < new Date(partner.contractStart)) return false;
@@ -44,8 +44,13 @@ function isEligible({ payment, student, partner }) {
   return netCollected(payment) > 0;
 }
 
+/** Whether the partner earns at the moment: not paused, and the contract is running. */
+const earnsNow = (partner) => Boolean(partner?.isActive) && partner.contractStatus === 'ACTIVE';
+
 /**
  * The entry a payment needs now, or null when its ledger is already right.
+ * A payment taken while the partner is paused gets a CANCELLED entry of zero, so
+ * it does not start earning when the partner is switched on again.
  * `entries` are the payment's existing commission rows.
  */
 function planPaymentEntry({ payment, student, partner, entries = [], holdDays = DEFAULT_HOLD_DAYS, now = new Date() }) {
@@ -54,6 +59,24 @@ function planPaymentEntry({ payment, student, partner, entries = [], holdDays = 
   const hold = Math.max(0, Number.isFinite(Number(holdDays)) ? Number(holdDays) : DEFAULT_HOLD_DAYS);
 
   if (live.length === 0) {
+    // Closed for good: it was taken while the partner was not earning.
+    if (entries.length > 0) return null;
+    if (partner && student?.partnerId === partner.id && !earnsNow(partner)) {
+      const active = { ...partner, isActive: true, contractStatus: 'ACTIVE' };
+      if (!isEligible({ payment, student, partner: active })) return null;
+      return {
+        partnerId: partner.id,
+        studentId: payment.studentId || null,
+        paymentId: payment.id,
+        entryType: 'EARNING',
+        baseAmount: 0,
+        commissionType: partner.commissionType === 'FIXED' ? 'FIXED' : 'PERCENTAGE',
+        commissionValue: Number(partner.commissionValue) || 0,
+        amount: 0,
+        status: 'CANCELLED',
+        availableAt: new Date(payment.paidAt),
+      };
+    }
     if (!isEligible({ payment, student, partner })) return null;
     const amount = commissionFor(net, partner.commissionType, partner.commissionValue);
     if (amount <= 0) return null;

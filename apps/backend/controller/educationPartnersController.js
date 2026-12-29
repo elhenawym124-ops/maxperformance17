@@ -129,7 +129,7 @@ const getPartner = async (req, res) => {
         take: 500,
       }),
       prisma.educationPartnerCommission.findMany({
-        where: { companyId, partnerId: partner.id },
+        where: { companyId, partnerId: partner.id, status: { not: 'CANCELLED' } },
         orderBy: { createdAt: 'desc' },
         take: 300,
       }),
@@ -190,6 +190,7 @@ const createPartner = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const data = readPartnerBody(req.body);
     if (data.commissionValue === undefined) {
+      if (data.commissionType === 'FIXED') return res.status(400).json({ success: false, error: 'اكتب قيمة العمولة' });
       const settings = await ledger.loadPartnerSettings(prisma, companyId);
       data.commissionValue = data.kind === 'SCHOOL' ? settings.defaultSchoolRate : settings.defaultMarketerRate;
       data.commissionType = 'PERCENTAGE';
@@ -240,6 +241,10 @@ const updatePartner = async (req, res) => {
       validatePartnerData({ ...existing, ...data }) ||
       ('couponId' in data ? await checkCoupon(prisma, companyId, data.couponId, existing.id) : null);
     if (invalid) return res.status(400).json({ success: false, error: invalid });
+    // Otherwise 10% silently becomes 10 pounds, or the other way round.
+    if (data.commissionType && data.commissionType !== existing.commissionType && data.commissionValue === undefined) {
+      return res.status(400).json({ success: false, error: 'اكتب قيمة العمولة' });
+    }
     if (Object.prototype.hasOwnProperty.call(req.body || {}, 'code')) {
       const code = normalizeCode(req.body.code);
       if (!code) return res.status(400).json({ success: false, error: 'الكود مطلوب' });
@@ -250,6 +255,8 @@ const updatePartner = async (req, res) => {
       }
     }
 
+    // Settle payments under the terms they were made in before the terms change.
+    await ledger.syncCompanyCommissions(prisma, companyId);
     const partner = await prisma.educationPartner.update({ where: { id: existing.id }, data });
     logEducationEvent({
       companyId,
@@ -272,6 +279,8 @@ const togglePartner = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const existing = await prisma.educationPartner.findFirst({ where: { id: req.params.id, companyId } });
     if (!existing) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
+    // Payments up to now belong to the state the partner was in: earned, or closed for a paused one.
+    await ledger.syncCompanyCommissions(prisma, companyId);
     const partner = await prisma.educationPartner.update({
       where: { id: existing.id },
       data: { isActive: !existing.isActive },
