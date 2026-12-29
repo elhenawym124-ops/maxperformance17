@@ -68,6 +68,25 @@ describe('Shipping Companies Comparison Report', () => {
     mockPrisma.shipmentEvent.findMany.mockResolvedValue([]);
   });
 
+  it('keeps a stopped Turbo account separate, and never sends account settings', async () => {
+    const turbo = (id, isActive, settings) => ({ id, name: id, providerKey: 'TURBO', isActive, createdAt: '2026-10-01T00:00:00Z', settings: JSON.stringify({ apiKey: 'HIDDEN', ...settings }) });
+    mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([
+      turbo('first', false, { turboAccount: 'primary', isDefaultAccount: false }),
+      turbo('second', true, { turboAccount: 'extra', isDefaultAccount: true }),
+    ]);
+    const shipment = (id, shippingCompanyId) => ({
+      id, orderId: id, shippingCompanyId, carrierType: 'TURBO', status: 'delivered', codAmount: 100, createdAt: '2026-11-01T00:00:00Z',
+      order: { id, status: 'DELIVERED', total: 100, shipping: 50, deliveredAt: '2026-11-01T15:00:00Z', createdAt: '2026-11-01T00:00:00Z' },
+    });
+    mockPrisma.shipment.findMany.mockResolvedValueOnce([shipment('s1', 'first'), shipment('s2', 'second'), shipment('s3', null)]);
+
+    const { getByShippingCompanyReport } = require('../../services/shippingReportsService');
+    const report = await getByShippingCompanyReport('company-a', {});
+    const counts = Object.fromEntries(report.rows.map((row) => [row.shippingCompanyId, row.shipments]));
+    expect(counts).toEqual({ first: 2, second: 1 });
+    expect(JSON.stringify(report)).not.toContain('HIDDEN');
+  });
+
   it('aggregates shipments, per-row COD fallback, delivery speed, cost margin, and resolved rates accurately', async () => {
     mockPrisma.shippingCompany.findMany.mockResolvedValueOnce([
       { id: 'carrier-turbo', name: 'تربو', providerKey: 'TURBO', isActive: true, createdAt: '2026-10-01T00:00:00Z' },
