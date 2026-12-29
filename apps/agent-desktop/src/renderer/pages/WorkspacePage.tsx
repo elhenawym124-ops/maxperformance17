@@ -18,7 +18,8 @@ import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { ChatTabs } from '@/components/shell/ChatTabs';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
-import { ConnectionsDialog } from '@/components/shell/ConnectionsDialog';
+import { SettingsView } from '@/components/settings/SettingsView';
+import type { SettingsSection } from '@/components/settings/SettingsView';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { Sidebar } from '@/components/shell/Sidebar';
@@ -37,6 +38,7 @@ import { useRecent } from '@/hooks/useRecent';
 import { useShortcuts } from '@/hooks/useShortcuts';
 import { isTab, useTabs } from '@/hooks/useTabs';
 import type { ChatTab } from '@/hooks/useTabs';
+import type { UpdaterState } from '@/hooks/useUpdater';
 
 const lastAgentKey = ({ id, companyId }: AuthUser) => `agent-studio:last-agent:${id}:${companyId}`;
 const COLLAPSED_KEY = 'agent-studio:sidebar-collapsed';
@@ -47,20 +49,18 @@ export interface WorkspacePageProps {
   app: AppState;
   paletteOpen: boolean;
   onPaletteOpenChange: (open: boolean) => void;
-  onOpenSettings: () => void;
-  /** A version that is downloaded and waits for a restart. */
-  updateVersion?: string;
-  onInstallUpdate: () => void;
+  updater: UpdaterState;
+  onOpenWhatsNew: () => void;
 }
 
 export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   app,
   paletteOpen,
   onPaletteOpenChange,
-  onOpenSettings,
-  updateVersion,
-  onInstallUpdate,
+  updater,
+  onOpenWhatsNew,
 }) => {
+  const updateVersion = updater.stage === 'downloaded' ? updater.version : undefined;
   const user = app.user as AuthUser;
   const api = bridge();
   const [agents, setAgents] = useState<AgentRecord[]>([]);
@@ -72,7 +72,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   /** The kind of request picked on the Today screen. */
   const [reviewLabel, setReviewLabel] = useState<string>();
   const [decisionSection, setDecisionSection] = useState<DecisionSection>('approvals');
-  const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
+  const openSettings = useCallback((section?: SettingsSection) => {
+    if (section) setSettingsSection(section);
+    setView('settings');
+  }, []);
   const [createOpen, setCreateOpen] = useState(false);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -101,6 +105,18 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     };
   }, []);
   useEffect(() => api.app.onServerReachable(setServerUp), [api]);
+
+  useEffect(() => {
+    const shortcut = app.settings?.globalShortcut;
+    if (!shortcut || app.shortcutActive !== false) return;
+    const key = `agent-studio:shortcut-taken:${shortcut}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    toast.warning(`الاختصار ${shortcut} محجوز لبرنامج آخر`, {
+      duration: 12_000,
+      action: { label: 'تغييره', onClick: () => openSettings('general') },
+    });
+  }, [app.shortcutActive, app.settings?.globalShortcut, openSettings]);
 
   useEffect(() => {
     let alive = true;
@@ -310,14 +326,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   useEffect(
     () =>
       api.os.onNotificationClicked(({ open, agentId, sessionId, companyId }) => {
-        if (open === 'updates') onOpenSettings();
+        if (open === 'updates') openSettings('updates');
         else if (open === 'company') goToCompany(String(companyId));
         else if (open === 'chat' && typeof agentId === 'string') {
           if (typeof sessionId === 'string') openChat({ agentId, id: sessionId });
           else openAgent(agentId);
         } else openApprovals();
       }),
-    [api, goToCompany, openAgent, openApprovals, openChat, onOpenSettings],
+    [api, goToCompany, openAgent, openApprovals, openChat, openSettings],
   );
 
   useShortcuts({
@@ -332,7 +348,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     KeyB: () => setCollapsed((value) => !value),
     KeyI: () => setAboutOpen((value) => !value),
     KeyW: () => current && closeTab(current),
-    Comma: onOpenSettings,
+    Comma: () => openSettings(),
   });
 
   const onSnapshot = useCallback((agentId: string, next: ChatSnapshot) => setChat({ agentId, snapshot: next }), []);
@@ -348,8 +364,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
       { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
-      { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => setConnectionsOpen(true) },
-      { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: onOpenSettings },
+      { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
+      { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: () => openSettings() },
       ...agents.map((agent) => {
         const { name, job } = agentTitle(agent);
         return {
@@ -383,7 +399,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         run: () => openChat(chat),
       })),
     ],
-    [activeAgent?.id, agents, companies, goToCompany, newChat, onOpenSettings, openAgent, openApprovals, openChat, openCreateAgent, recent, refreshAgents, snapshot, user.companyId],
+    [activeAgent?.id, agents, companies, goToCompany, newChat, openAgent, openApprovals, openChat, openCreateAgent, openSettings, recent, refreshAgents, snapshot, user.companyId],
   );
 
   const conversations = (
@@ -431,14 +447,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         pins={shownPins}
         recent={recent}
         updateVersion={updateVersion}
-        onInstallUpdate={onInstallUpdate}
+        onInstallUpdate={updater.install}
         activeSessionId={snapshot?.activeId ?? null}
         onSelectAgent={(agent) => openAgent(agent.id)}
         onOpenChat={openChat}
         onNewSession={newChat}
         onOpenSearch={() => onPaletteOpenChange(true)}
         onOpenView={(next) => (next === 'approvals' ? openApprovals() : setView(next))}
-        onOpenSettings={onOpenSettings}
+        onOpenSettings={() => openSettings()}
         onAddAgent={openCreateAgent}
         onRefreshAgents={refreshAgents}
       />
@@ -459,6 +475,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           )}
         </ShellHeader>
         {view === 'activity' && <ActivityView companies={companies} />}
+        {view === 'settings' && (
+          <SettingsView
+            app={app}
+            updater={updater}
+            section={settingsSection}
+            onSectionChange={setSettingsSection}
+            onOpenWhatsNew={onOpenWhatsNew}
+          />
+        )}
         {activeAgent && !agentsLoading ? (
           <>
             {view === 'today' && (
@@ -540,7 +565,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 </ErrorBoundary>
               ))}
           </>
-        ) : view === 'activity' ? null : (
+        ) : view === 'activity' || view === 'settings' ? null : (
           <>
             <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
               {agentsLoading ? (
@@ -568,7 +593,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       </main>
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
-      <ConnectionsDialog open={connectionsOpen} serverUrl={app.serverUrl} onClose={() => setConnectionsOpen(false)} />
       <CreateAgentDialog open={createOpen} onClose={closeCreateAgent} onCreated={onAgentCreated} />
     </div>
   );

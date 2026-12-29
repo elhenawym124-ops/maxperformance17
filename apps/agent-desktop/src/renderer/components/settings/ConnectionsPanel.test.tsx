@@ -2,14 +2,14 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import { ConnectionsDialog } from "./ConnectionsDialog";
+import { ConnectionsPanel } from "./ConnectionsPanel";
 
 it("links Gmail with one button that opens the browser", async () => {
   const openExternal = vi.fn();
   Object.assign(window, {
     electronAPI: { os: { openExternal }, control: { listConnections: async () => ({ success: true, connections: [] }) } },
   });
-  render(<ConnectionsDialog open serverUrl="https://maxp.online/" onClose={() => {}} />);
+  render(<ConnectionsPanel serverUrl="https://maxp.online/" />);
   await userEvent.selectOptions(screen.getByRole("combobox"), "email_smtp");
   expect(screen.queryByLabelText("كلمة مرور الإيميل")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "ربط Gmail" }));
@@ -29,7 +29,7 @@ it("links another mail server with its email and password, and shows the email o
   Object.assign(window, {
     electronAPI: { control: { listConnections: async () => ({ success: true, connections: [] }), saveConnection } },
   });
-  render(<ConnectionsDialog open serverUrl="https://maxp.online" onClose={() => {}} />);
+  render(<ConnectionsPanel serverUrl="https://maxp.online" />);
 
   await userEvent.selectOptions(screen.getByRole("combobox"), "email_smtp");
   await userEvent.click(screen.getByRole("button", { name: "إيميل غير Gmail" }));
