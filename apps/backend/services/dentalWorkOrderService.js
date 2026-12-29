@@ -635,14 +635,6 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
   const dateFromStr = from ? fmtDate(from) : 'البداية';
   const dateToStr = to ? fmtDate(to) : fmtDate(new Date());
 
-  const qrText = `MAXP-STATEMENT::${doctor?.id || 'DOC'}::${company?.id || 'LAB'}::${totals.closingBalance || totals.remaining || 0}EGP`;
-  let qrBuffer = null;
-  try {
-    qrBuffer = await QRCode.toBuffer(qrText, { type: 'png', width: 90, margin: 1 });
-  } catch (err) {
-    console.error('Error generating statement QR:', err);
-  }
-
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({
@@ -669,15 +661,10 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
 
       const drawHeader = () => {
         // Lab Info
-        doc.fontSize(15).fillColor('#0f172a').text(AR(labName), margin, 25, { width: contentWidth - 75, align: 'right' });
+        doc.fontSize(15).fillColor('#0f172a').text(AR(labName), margin, 25, { width: contentWidth, align: 'right' });
         const sub = [header.phone && `هاتف: ${header.phone}`, header.address].filter(Boolean).join(' | ');
         if (sub) {
-          doc.fontSize(8).fillColor('#64748b').text(AR(sub), margin, doc.y + 2, { width: contentWidth - 75, align: 'right' });
-        }
-
-        // QR Code on top left
-        if (qrBuffer) {
-          doc.image(qrBuffer, margin, 22, { width: 55, height: 55 });
+          doc.fontSize(8).fillColor('#64748b').text(AR(sub), margin, doc.y + 2, { width: contentWidth, align: 'right' });
         }
 
         // Horizontal divider line
@@ -712,12 +699,12 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
 
       let currentY = drawHeader();
 
-      // Summary Cards (Opening balance, Invoiced, Paid, Remaining, Closing balance)
+      // Summary Cards (Opening balance, Invoiced, Units, Credits, Closing balance)
       const cardW = (contentWidth - 16) / 5;
       const cards = [
         { label: 'الرصيد الافتتاحي', val: `${Math.round(totals.openingBalance || 0)} ج.م`, bg: '#f8fafc', color: '#334155' },
         { label: 'إجمالي المفوتر', val: `${Math.round(totals.invoiced || 0)} ج.م`, bg: '#eff6ff', color: '#1d4ed8' },
-        { label: 'إجمالي المسدد', val: `${Math.round(totals.paid || 0)} ج.م`, bg: '#ecfdf5', color: '#047857' },
+        { label: 'عدد الوحدات', val: String(totals.totalUnits || 0), bg: '#ecfdf5', color: '#047857' },
         { label: 'الخصومات / إشعار دائن', val: `${Math.round(totals.creditTotal || 0)} ج.م`, bg: '#fefce8', color: '#a16207' },
         { label: 'الرصيد الختامي المستحق', val: `${Math.round(totals.closingBalance || totals.remaining || 0)} ج.م`, bg: '#fef2f2', color: '#b91c1c' },
       ];
