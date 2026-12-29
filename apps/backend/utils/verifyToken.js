@@ -415,6 +415,10 @@ const identifyToken = async (req, res, next) => {
       companyId = headerCompanyId;
     }
 
+    // Routes that authenticate again after requireCompanyAccess stay in the company it checked,
+    // or the permission would be checked in one company and the handler would work in another.
+    if (req.checkedCompanyId) companyId = req.checkedCompanyId;
+
     // Fallback: If token has no companyId (e.g. fresh register or system user), use previous logic
     if (!companyId) {
       companyId = headerCompanyId || req.query?.companyId || req.body?.companyId;
@@ -743,6 +747,20 @@ const requireCompanyAccess = async (req, res, next) => {
       });
     }
 
+    const isShippingClient = user.role === 'SHIPPING_CLIENT';
+    if (isShippingClient && targetCompanyId !== user.companyId) {
+      return res.status(403).json({
+        success: false,
+        message: 'ليس لديك صلاحية للوصول لهذه الشركة',
+        code: 'ACCESS_REVOKED',
+      });
+    }
+
+    // authenticateToken already gave these two their final role and permissions. The membership row would
+    // replace them with everything the key's owner has, or turn the client into staff.
+    const keepsOwnRights = isShippingClient ||
+      (user.authType === 'USER_API_KEY' && user.permissionMode === 'SCOPED');
+
     const prisma = await getSharedPrismaClientAsync();
     const membership = await runWithoutTenantContext(() =>
       executeWithRetry(async () =>
@@ -781,7 +799,7 @@ const requireCompanyAccess = async (req, res, next) => {
           code: 'ACCESS_REVOKED'
         });
       }
-    } else if (membership.role || membership.roleRef?.key) {
+    } else if (!keepsOwnRights && (membership.role || membership.roleRef?.key)) {
       // 🔐 الدور الفعّال من جدول الأدوار (roleRef) هو المصدر الأول — نفس منطق
       // authenticateToken (سطر 542). الاعتماد على العمود المنسوخ userCompany.role
       // وحده كان بيخفّض مالك الشركة لـ AGENT بمجرد ما أي عملية مزامنة تكتب فيه،
@@ -790,13 +808,14 @@ const requireCompanyAccess = async (req, res, next) => {
     }
 
     // Load DB-based permissions for this company context
-    if (targetCompanyId && user.role !== 'SUPER_ADMIN') {
+    if (!keepsOwnRights && targetCompanyId && user.role !== 'SUPER_ADMIN') {
       req.user.userPermissions = await loadUserPermissions(user.id, targetCompanyId);
     }
 
     // Success: Set effective IDs for controllers
     req.user.effectiveCompanyId = targetCompanyId;
     req.user.companyId = targetCompanyId;
+    req.checkedCompanyId = targetCompanyId;
 
     // Update tenant context to match the validated company scope.
     const tenantContext = require('../services/tenantContext');

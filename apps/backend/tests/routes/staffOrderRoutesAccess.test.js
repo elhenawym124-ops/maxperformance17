@@ -195,14 +195,27 @@ describe('marking an order as paid', () => {
     nothingChanged();
   });
 
-  // The router checks the company in ?companyId, the handler works on the company of the token.
-  test.each([['an affiliate', 'AFFILIATE'], ['staff without permission', 'AGENT']])('%s cannot by naming a company they own', async (_n, roleInC1) => {
+  // The role, the permission and the order all belong to the company in ?companyId, never to a mix of two.
+  const memberOfTwo = (roleInC1, roleInC2) => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: 'dual', isActive: true, role: roleInC1, companyId: 'c1' });
-    mockPrisma.userCompany.findUnique.mockImplementation(async ({ where: { userId_companyId: { companyId } } }) => ({
-      isActive: true, roleId: 'r1', role: companyId === 'c1' ? roleInC1 : 'OWNER',
-      roleRef: { key: companyId === 'c1' ? roleInC1 : 'OWNER', permissions: companyId === 'c1' ? [] : [{ permission: { key: 'orders.view' } }] },
-    }));
-    expect((await pay(token({ userId: 'dual', companyId: 'c1' }), `${PAY}?companyId=c2`)).status).toBe(403);
+    mockPrisma.userCompany.findUnique.mockImplementation(async ({ where: { userId_companyId: { companyId } } }) => {
+      const role = companyId === 'c1' ? roleInC1 : roleInC2;
+      return { isActive: true, roleId: 'r1', role, roleRef: { key: role, permissions: companyId === 'c1' ? [] : STAFF.map((key) => ({ permission: { key } })) } };
+    });
+    return token({ userId: 'dual', companyId: 'c1' });
+  };
+
+  test.each([['an affiliate', 'AFFILIATE'], ['staff without permission', 'AGENT']])('%s cannot by naming a company they own', async (_n, roleInC1) => {
+    const auth = memberOfTwo(roleInC1, 'OWNER');
+    expect((await pay(auth)).status).toBe(403);
+    expect((await pay(auth, `${PAY}?companyId=c2`)).status).toBe(404); // looked for in c2, where they may
+    nothingChanged();
+  });
+
+  test('an affiliate cannot get in from another company where they are staff', async () => {
+    const auth = memberOfTwo('AGENT', 'AFFILIATE');
+    expect((await call('get', '/api/v1/orders-new/simple/new-list?companyId=c2', auth)).status).toBe(403);
+    expect((await pay(auth, `${PAY}?companyId=c2`)).status).toBe(403);
     nothingChanged();
   });
 

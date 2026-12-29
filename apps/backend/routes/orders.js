@@ -167,12 +167,10 @@ const isBadgeCountRoute = (path) => {
 
 // Apply order-core access check to all routes in this router
 router.use(verifyToken.authenticateToken);
-// Before requireCompanyAccess: that one judges the role in ?companyId, while the handlers below
-// authenticate again and work on the company of the token.
+router.use(verifyToken.requireCompanyAccess);
 router.use(staffOnly((req) => (
   isMerchantUser(req.user) ? isMerchantAllowedOrderRoute(req) : req.user.role === 'AFFILIATE' && isBadgeCountRoute(req.path)
 )));
-router.use(verifyToken.requireCompanyAccess);
 
 router.use((req, res, next) => {
   if (isMerchantUser(req.user)) {
