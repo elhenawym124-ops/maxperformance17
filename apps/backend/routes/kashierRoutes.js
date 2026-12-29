@@ -21,6 +21,10 @@ const {
 } = require('../services/onlineDiscountLifecycleService');
 const { parseProductMetadata } = require('../utils/productMetadataUtils');
 const {
+  normalizeVariantAttributes,
+  resolveVariantAttributes,
+} = require('../utils/productNormalizationUtils');
+const {
   applyVolumeDiscount,
   getVolumeDiscountsFromMetadata,
 } = require('../utils/volumeDiscountUtils');
@@ -164,7 +168,7 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
       if (item.variantId) {
         variant = await prisma.productVariant.findFirst({
           where: { id: item.variantId, productId: product.id },
-          select: { id: true, price: true, metadata: true },
+          select: { id: true, name: true, type: true, price: true, metadata: true },
         }).catch(() => null);
         if (variant) {
           validVariantId = variant.id;
@@ -246,6 +250,14 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         };
       }
 
+      // The storefront sends attribute names as the product defines them (Color, اللون, مقاس…).
+      const chosen = {
+        ...(variant ? resolveVariantAttributes(variant) : {}),
+        ...normalizeVariantAttributes(item.attributes),
+      };
+      const color = item.color || chosen.Color || null;
+      const size = item.size || chosen.Size || chosen['مقاس'] || null;
+
       orderItemsData.push({
         productId: product.id,
         variantId: validVariantId,
@@ -255,8 +267,8 @@ router.post('/kashier/checkout', extractSubdomainMiddleware, requireCompany, asy
         quantity,
         total: volumePricing.lineSubtotal,
         productSku: item.sku || null,
-        productColor: item.color ? String(item.color) : (item.attributes?.color ? String(item.attributes.color) : (item.attributes?.Colour ? String(item.attributes.Colour) : null)),
-        productSize: item.size != null ? String(item.size) : (item.attributes?.size != null ? String(item.attributes.size) : null),
+        productColor: color ? String(color) : null,
+        productSize: size ? String(size) : null,
         metadata: JSON.stringify(itemMeta),
       });
     }

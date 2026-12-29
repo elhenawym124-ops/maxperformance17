@@ -12,6 +12,10 @@ import {
 export type { InvoicePrintSettings } from "../../types/invoiceSettings";
 export { DEFAULT_INVOICE_SETTINGS } from "../../types/invoiceSettings";
 import { InvoicePrintSettings, DEFAULT_INVOICE_SETTINGS } from "../../types/invoiceSettings";
+import {
+  getOrderItemMetadata,
+  normalizeVariantBadges,
+} from "../../pages/orders/components/order-items/orderItemsHelpers";
 
 interface InvoiceItem {
   id?: string;
@@ -52,6 +56,14 @@ const resolveItemCode = (item: InvoiceItem): string | null => {
     if (raw.metadata.variantSku) return String(raw.metadata.variantSku).trim();
   }
   return null;
+};
+
+/** Color and size; older card orders keep them only in the item metadata. */
+const resolveItemVariant = (item: InvoiceItem): string[] => {
+  // The product name is left out: its words must never be printed as a color or size.
+  const source = { ...item, name: undefined, productName: "" } as any;
+  const { color, size } = normalizeVariantBadges(source, getOrderItemMetadata(source));
+  return [color, size].filter(Boolean);
 };
 
 export interface InvoiceData {
@@ -449,7 +461,9 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                </tr>
              </thead>
              <tbody>
-               {items.map((item, idx) => (
+               {items.map((item, idx) => {
+                 const variant = resolveItemVariant(item);
+                 return (
                  <tr key={item.id || idx} style={{ borderBottom: idx < items.length - 1 ? "1.5px solid #000" : "none" }}>
                    <td style={{ padding: rowPad, borderLeft: innerBorderStyle, textAlign: "right" }}>
                      <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
@@ -477,12 +491,6 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                              ({item.__pieceIndex}/{item.__pieceCount})
                            </span>
                          )}
-                         {compact && (item.productColor || item.productSize) && (
-                           <span style={{ fontSize: `${Math.round(10 * k * 10) / 10}px`, fontWeight: 700 }}>
-                             {" · "}
-                             {[item.productColor, item.productSize].filter(Boolean).join(" · ")}
-                           </span>
-                         )}
                        </div>
                        {isPostPurchaseOfferItem(item) && (
                          <span style={{ fontSize: `${Math.round(10 * k * 10) / 10}px`, fontWeight: 800, padding: "1px 5px", borderRadius: "4px", backgroundColor: "#fef3c7", color: "#92400e", display: "inline-block", whiteSpace: "nowrap" }}>
@@ -490,9 +498,10 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                          </span>
                        )}
                      </div>
-                     {!compact && (item.productColor || item.productSize) && (
-                       <div style={{ fontSize: "13px", fontWeight: 700, color: "#000", marginTop: "2px" }}>
-                         {[item.productColor, item.productSize].filter(Boolean).join(" | ")}
+                     {/* Own line: the name above is cut after two lines on small labels. */}
+                     {variant.length > 0 && (
+                       <div style={{ fontSize: cellFs(11) ?? "13px", lineHeight: compact ? "1.2" : undefined, fontWeight: 700, color: "#000", marginTop: "2px" }}>
+                         {variant.join(" | ")}
                        </div>
                      )}
                    </td>
@@ -509,7 +518,8 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                       {fm(getItemTotal(item))}
                     </td>
                  </tr>
-               ))}
+                 );
+               })}
              </tbody>
            </table>
         </div>

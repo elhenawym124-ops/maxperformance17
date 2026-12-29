@@ -333,6 +333,41 @@ describe('POST /api/v1/payment/kashier/checkout', () => {
     );
   });
 
+  test('stores color and size whatever name the store gives the attribute', async () => {
+    mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
+    mockPrisma.product.findFirst.mockResolvedValue({ id: 'prod-1', name: 'Swan Sneaker', price: 350 });
+    mockPrisma.productVariant.findFirst.mockImplementation(async ({ where }) => ({
+      id: where.id, name: 'بيج - 38', type: 'combination', price: 350, metadata: null,
+    }));
+    resolvePublicShippingQuote.mockResolvedValue({ price: 70, zone: { id: 'zone-1' } });
+    KashierService.createPaymentSession.mockResolvedValue({ success: true, sessionId: 's', sessionUrl: 'u', mode: 'live' });
+    mockPrisma.order.create.mockResolvedValue({ id: 'o', orderNumber: 'ORD-TEST-12345', total: 1 });
+    mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.productVariant.update.mockResolvedValue({});
+
+    const line = (extra) => ({ productId: 'prod-1', price: 350, quantity: 1, ...extra });
+    const res = await request(app)
+      .post('/api/v1/payment/kashier/checkout')
+      .send({
+        guestName: 'Sara', guestPhone: '01012345678',
+        shippingAddress: { address: '1 St', city: 'Cairo', governorate: 'Cairo' },
+        items: [
+          line({ variantId: 'v1', attributes: { Color: 'أسود برمادي', Size: '40' } }),
+          line({ attributes: { 'اللون': 'أبيض', 'مقاس': '41' } }),
+          line({ color: 'أحمر', size: 39, attributes: { Color: 'أزرق', Size: '40' } }),
+          line({ variantId: 'v2' }),
+          line({}),
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    const { data } = mockPrisma.order.create.mock.calls[0][0];
+    const rows = data.orderItems.create;
+    expect(rows.map((row) => [row.productColor, row.productSize])).toEqual([
+      ['أسود برمادي', '40'], ['أبيض', '41'], ['أحمر', '39'], ['بيج', '38'], [null, null],
+    ]);
+  });
+
   test('ignores unknown coupon codes without recording usage', async () => {
     mockPrisma.customer.findFirst.mockResolvedValue({ id: 'cust-1', phone: '01012345678' });
     mockPrisma.product.findFirst.mockResolvedValue({ id: 'prod-1', name: 'Swan Sneaker', price: 500 });

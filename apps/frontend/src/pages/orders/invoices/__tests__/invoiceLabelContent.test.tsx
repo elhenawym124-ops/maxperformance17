@@ -149,4 +149,30 @@ describe("InvoiceContent label", () => {
       "(3/3)",
     ]);
   });
+
+  it.each([true, false])("prints color and size kept only in the item metadata (compact: %s)", (compact) => {
+    const line = (id: string, metadata: unknown) => ({
+      id, productName: "سنيكرات - سوان", quantity: 1, price: 322, total: 322,
+      productColor: null, productSize: null, metadata,
+    });
+    render(
+      <InvoiceContent
+        compact={compact}
+        invoice={baseInvoice({
+          order: {
+            orderNumber: "ORD-3",
+            orderItems: [
+              line("1", { attributes: { Color: "أسود برمادي", Size: "40" } }),
+              line("2", JSON.stringify({ attributes: { Color: "أبيض بلمسة سودا", Size: "41" } })),
+              line("3", null),
+            ],
+          },
+        })}
+      />,
+    );
+    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent);
+    expect(rows[0]).toMatch(/أسود برمادي \| 40/);
+    expect(rows[1]).toMatch(/أبيض بلمسة سودا \| 41/);
+    expect(rows[2]).toMatch(/^سنيكرات - سوان—/);
+  });
 });
