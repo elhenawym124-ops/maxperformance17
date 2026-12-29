@@ -208,7 +208,6 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
     try {
       setIsUpdatingStatus(true);
       const payload = {
-        companyId: statusModalOrder.companyId,
         status: modalTargetStatus,
         notes: modalNotes || undefined,
       };
@@ -216,7 +215,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
       const response = await apiClient.post(
         `/orders/${statusModalOrder.id}/status`,
         payload,
-        // Without its company the server looks for the order in the open one.
+        // The order's company goes in the header only: the server refuses a body that names a company other than the open one.
         { _companyId: statusModalOrder.companyId },
       );
 
@@ -248,7 +247,6 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
     try {
       setIsCancelling(true);
       const payload = {
-        companyId: cancelModalOrder.companyId,
         status: "CANCELLED",
         notes: cancelReason || "إلغاء من مساحة العمل المشتركة",
       };

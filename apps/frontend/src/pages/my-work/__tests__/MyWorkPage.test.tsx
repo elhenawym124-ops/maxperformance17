@@ -107,5 +107,5 @@ test("the orders tab opens filtered, and changes an order in the order's own com
   fireEvent.click((await screen.findAllByTitle("تغيير الحالة"))[0]);
   expect(get).toHaveBeenCalledWith("/my-companies/orders", { params: expect.objectContaining({ status: "PENDING" }) });
   fireEvent.click(screen.getByRole("button", { name: /حفظ|تأكيد|تحديث الحالة/ }));
-  await waitFor(() => expect(post).toHaveBeenCalledWith("/orders/o1/status", expect.objectContaining({ companyId: "b" }), { _companyId: "b" }));
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/orders/o1/status", { status: "CONFIRMED", notes: undefined }, { _companyId: "b" }));
 });
