@@ -52,7 +52,8 @@ function messageText(row) {
  *  Input is newest-first (Prisma `orderBy: createdAt desc`); output is
  *  oldest-first so the model reads the conversation the way it happened. */
 function buildCustomerTurn(rows) {
-  const messages = (Array.isArray(rows) ? rows : []).filter(Boolean);
+  // A failed reply never reached the customer, so it does not end their turn.
+  const messages = (Array.isArray(rows) ? rows : []).filter((row) => row && row.deliveryStatus !== 'FAILED');
   if (messages.length === 0) return { text: '', merged: 0 };
 
   const unanswered = [];
@@ -137,7 +138,7 @@ async function resolveThread({ prisma, companyId, conversationId }) {
       messages: {
         orderBy: { createdAt: 'desc' },
         take: 8,
-        select: { content: true, isFromCustomer: true, createdAt: true },
+        select: { content: true, isFromCustomer: true, createdAt: true, deliveryStatus: true },
       },
     },
   });

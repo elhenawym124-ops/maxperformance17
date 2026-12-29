@@ -59,6 +59,14 @@ describe('aiReplyAssistService', () => {
     expect(turn.text).toBe('السلام عليكم\n---\nعايز المقاس 42');
   });
 
+  test('buildCustomerTurn looks past a reply that was not delivered', () => {
+    expect(buildCustomerTurn([
+      { content: 'رد ما وصلش', isFromCustomer: false, deliveryStatus: 'FAILED' },
+      { content: 'بكام؟', isFromCustomer: true },
+      { content: 'مساء الخير', isFromCustomer: true },
+    ])).toEqual({ text: 'مساء الخير\n---\nبكام؟', merged: 2 });
+  });
+
   test('buildCustomerTurn merges at most five messages', () => {
     const rows = Array.from({ length: 8 }, (_, i) => ({ content: `m${i}`, isFromCustomer: true }));
     const turn = buildCustomerTurn(rows);

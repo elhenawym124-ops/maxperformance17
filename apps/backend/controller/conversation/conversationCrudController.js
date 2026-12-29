@@ -1091,7 +1091,8 @@ const markConversationAsRead = async (req, res) => {
         try {
             lastMessage = await executeWithRetry(async () => {
                 return await prisma.message.findFirst({
-                    where: { conversationId: id },
+                    // A reply that never reached the customer does not answer them.
+                    where: { conversationId: id, OR: [{ deliveryStatus: null }, { deliveryStatus: { not: 'FAILED' } }] },
                     orderBy: { createdAt: 'desc' },
                     select: { isFromCustomer: true }
                 });
