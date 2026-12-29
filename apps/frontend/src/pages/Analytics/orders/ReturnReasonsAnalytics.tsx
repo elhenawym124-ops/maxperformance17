@@ -22,7 +22,7 @@ import analyticsService from "../../../services/analyticsService";
 import PeriodSelector, {
   PeriodRange,
 } from "../../../components/common/PeriodSelector";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { Card, CardContent } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 import {
@@ -78,7 +78,7 @@ const truncateLabel = (value: string, max = 22) =>
   value.length > max ? `${value.slice(0, max - 1)}…` : value;
 
 const ReturnReasonsAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [range, setRange] = useState<PeriodRange>(DEFAULT_RANGE);
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");

@@ -22,7 +22,7 @@ import {
 } from "recharts";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import { Card, CardContent } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
@@ -36,7 +36,7 @@ interface CategoryStatItem {
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4", "#EF4444", "#84CC16"];
 
 const CategoriesAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState<PeriodRange | null>(null);
   const [categories, setCategories] = useState<CategoryStatItem[]>([]);

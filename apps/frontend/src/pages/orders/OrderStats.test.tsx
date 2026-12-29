@@ -32,8 +32,8 @@ jest.mock("../../services/apiClient", () => ({
   },
 }));
 
-jest.mock("../../hooks/useCurrency", () => ({
-  useCurrency: () => ({
+jest.mock("../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({
     formatPrice: (amount: number) => `${amount} ج.م`,
   }),
 }));

@@ -29,7 +29,7 @@ import AppProviders from "./providers/AppProviders";
 import PerformanceOptimizer from "./components/PerformanceOptimizer";
 import { AndroidAppUpdateModal } from "./components/mobile/AndroidAppUpdateModal";
 import { MobileCallOverlay } from "./components/telephony/MobileCallOverlay";
-import { RoleProtectedRoute, PermissionProtectedRoute } from "./components/protection/CompanyProtectedRoute";
+import { FinancialRoute, RoleProtectedRoute, PermissionProtectedRoute } from "./components/protection/CompanyProtectedRoute";
 import { AppAccessRoute } from "./components/protection/AppAccessRoute";
 import { DefaultPageRedirect } from "./components/routing/DefaultPageRedirect";
 import { STORE_APP_SLUGS } from "./utils/storeShortcut";
@@ -6977,7 +6977,7 @@ const AppContent = () => {
                   path="/analytics/orders/revenue"
                   element={
                     <Layout>
-                      <RevenueAnalytics />
+                      <FinancialRoute><RevenueAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7009,7 +7009,7 @@ const AppContent = () => {
                   path="/analytics/orders/coupons"
                   element={
                     <Layout>
-                      <CouponsAnalytics />
+                      <FinancialRoute><CouponsAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7017,7 +7017,7 @@ const AppContent = () => {
                   path="/analytics/orders/taxes"
                   element={
                     <Layout>
-                      <TaxesAnalytics />
+                      <FinancialRoute><TaxesAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7041,7 +7041,7 @@ const AppContent = () => {
                   path="/analytics/orders/customers"
                   element={
                     <Layout>
-                      <CustomerAnalytics />
+                      <FinancialRoute><CustomerAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7049,7 +7049,7 @@ const AppContent = () => {
                   path="/analytics/orders/payments"
                   element={
                     <Layout>
-                      <PaymentMethodAnalytics />
+                      <FinancialRoute><PaymentMethodAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7065,7 +7065,7 @@ const AppContent = () => {
                   path="/analytics/orders/profit"
                   element={
                     <Layout>
-                      <ProfitAnalytics />
+                      <FinancialRoute><ProfitAnalytics /></FinancialRoute>
                     </Layout>
                   }
                 />
@@ -7333,7 +7333,7 @@ const AppContent = () => {
                   path="/reports/profit-loss"
                   element={
                     <Layout>
-                      <ProfitLossReport />
+                      <FinancialRoute><ProfitLossReport /></FinancialRoute>
                     </Layout>
                   }
                 />

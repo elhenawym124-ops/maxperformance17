@@ -9,7 +9,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
-import { useCurrency } from "../../hooks/useCurrency";
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import { TrendMetric } from "./storeAnalyticsDashboard.utils";
 
 interface StoreAnalyticsTelemetryProps {
@@ -51,7 +51,7 @@ export const StoreAnalyticsTelemetry: React.FC<StoreAnalyticsTelemetryProps> = (
   recoveredPurchases,
   recoveryRate,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice, financialsHidden } = useReportCurrency();
 
   const TrendBadge = ({ trend }: { trend: TrendMetric | null }) => {
     if (!trend) return null;
@@ -132,7 +132,7 @@ export const StoreAnalyticsTelemetry: React.FC<StoreAnalyticsTelemetryProps> = (
               {formatPrice(netProfit)}
             </span>
             <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted text-foreground">
-              {profitMargin.toFixed(1)}% هامش
+              {financialsHidden ? "—" : `${profitMargin.toFixed(1)}%`} هامش
             </span>
           </div>
           <div className="mt-1 text-[10px] text-muted-foreground">

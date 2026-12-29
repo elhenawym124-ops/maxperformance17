@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import React from "react";
 import {
   ShoppingCart,
@@ -49,6 +50,7 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
   hourlyData,
   topGovs,
 }) => {
+  const { formatPrice } = useReportCurrency();
   return (
     <div className="space-y-4">
       {/* KPI Ribbon */}
@@ -72,11 +74,10 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
             <DollarSign className="h-4 w-4 text-success dark:text-success" />
           </div>
           <p className="mt-1 font-mono text-xl font-bold tabular-nums text-foreground">
-            {(summary?.totalRevenue || 0).toLocaleString("ar-EG")}{" "}
-            <span className="text-xs font-normal text-muted-foreground">ج.م</span>
+            {formatPrice(summary?.totalRevenue || 0)}
           </p>
           <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
-            متوسط: {(summary?.avgOrderValue || 0).toLocaleString("ar-EG")} ج.م
+            متوسط: {formatPrice(summary?.avgOrderValue || 0)}
           </p>
         </div>
 
@@ -99,8 +100,7 @@ export const OrderStatusOverviewTab: React.FC<OrderStatusOverviewTabProps> = ({
             <Wallet className="h-4 w-4 text-warning dark:text-warning" />
           </div>
           <p className="mt-1 font-mono text-xl font-bold tabular-nums text-warning dark:text-warning">
-            {(summary?.shortageFailedRevenue || 0).toLocaleString("ar-EG")}{" "}
-            <span className="text-xs font-normal text-muted-foreground">ج.م</span>
+            {formatPrice(summary?.shortageFailedRevenue || 0)}
           </p>
           <p className="mt-0.5 font-mono text-[10px] text-muted-foreground tabular-nums">
             {summary?.shortageFailedCount || 0} طلب مفقود

@@ -19,6 +19,7 @@ const InventoryAnalytics: React.FC = () => {
     potentialRevenue,
     potentialProfit,
     profitMargin,
+    financialsHidden,
     lowCount,
     outCount,
     combinedAlertItems,
@@ -60,18 +61,20 @@ const InventoryAnalytics: React.FC = () => {
       </div>
 
       {/* Telemetry Strip - 5 Metric Cards */}
-      <InventoryFinancialStrip
-        totalValue={totalValue}
-        totalStock={totalStock}
-        potentialRevenue={potentialRevenue}
-        potentialProfit={potentialProfit}
-        profitMargin={profitMargin}
-        totalProducts={totalProducts}
-        lowCount={lowCount}
-        outCount={outCount}
-        loading={loading}
-        formatPrice={formatPrice}
-      />
+      {!financialsHidden && (
+        <InventoryFinancialStrip
+          totalValue={totalValue}
+          totalStock={totalStock}
+          potentialRevenue={potentialRevenue}
+          potentialProfit={potentialProfit}
+          profitMargin={profitMargin}
+          totalProducts={totalProducts}
+          lowCount={lowCount}
+          outCount={outCount}
+          loading={loading}
+          formatPrice={formatPrice}
+        />
+      )}
 
       {/* Main Single-Surface Workspace Table */}
       <InventoryStockAlertsTable

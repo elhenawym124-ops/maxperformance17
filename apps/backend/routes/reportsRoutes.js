@@ -4,11 +4,14 @@ const reportsController = require('../controller/reportsController');
 const productDeliveryReturnsController = require('../controller/productDeliveryReturnsController');
 const { authenticateToken, requireCompanyAccess } = require('../utils/verifyToken');
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
+const { hideFinancials, requireFinancials } = require('../middleware/financialAccess');
 
 // O�O�O"USU, authentication O1U,U% O�U.USO1 routes OU,O�U,OO�USO�
 // U�U, U.O3O�OrO_U. USO�U% U?U,O� O�U,OO�USO� O'O�U�O�U�
 router.use(authenticateToken);
 router.use(requireCompanyAccess);
+router.use(['/profit-loss', '/sales', '/performance', '/dashboard'], requireFinancials);
+router.use(hideFinancials);
 
 // O�O-O�OO�USOO� OU,O�U,OO�USO� OU,O_U_USU. U,U,U? dashboard
 router.use(cacheMiddleware(60000));

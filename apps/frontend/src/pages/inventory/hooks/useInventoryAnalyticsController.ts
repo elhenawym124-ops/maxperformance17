@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { companyAwareApi } from '../../../services/companyAwareApi';
-import { useCurrency } from '../../../hooks/useCurrency';
+import { useReportCurrency } from '../../../hooks/useReportCurrency';
 
 export interface LowStockItem {
   id?: string;
@@ -25,7 +25,7 @@ export interface InventoryStats {
 export type InventoryAlertTab = 'all' | 'low' | 'out';
 
 export const useInventoryAnalyticsController = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice, financialsHidden } = useReportCurrency();
   const [stats, setStats] = useState<InventoryStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -102,6 +102,7 @@ export const useInventoryAnalyticsController = () => {
     potentialRevenue,
     potentialProfit,
     profitMargin,
+    financialsHidden,
     lowCount,
     outCount,
     lowItems,

@@ -1644,6 +1644,9 @@ const me = async (req, res) => {
         role: currentActiveRole, // âœ¦ Override with context-aware role
         merchantId: user.merchantId || null,
         permissions,
+        canViewFinancials: await require('../middleware/financialAccess').mayViewFinancials({
+          user: { id: user.id, role: currentActiveRole, companyId: decoded.companyId || user.companyId }
+        }),
         hasEmployeeProfile: Boolean(employeeProfile) && employeeProfile.companyId === (decoded.companyId || user.companyId),
         affiliate: affiliateProfile,
         company: currentCompany, // âœ¦ Return the currently selected company

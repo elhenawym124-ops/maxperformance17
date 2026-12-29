@@ -2,6 +2,7 @@
  * Team Performance Analytics Page
  * Tracks multi-dimensional employee attribution: created, confirmed, and assigned orders with Cairo timezone precision.
  */
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -122,6 +123,7 @@ const getInitialPeriodState = (searchParams: URLSearchParams): PeriodRange => {
 };
 
 const TeamPerformanceAnalytics: React.FC = () => {
+  const { formatPrice } = useReportCurrency();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [initialConfig] = useState<PeriodRange>(() =>
@@ -320,7 +322,7 @@ const TeamPerformanceAnalytics: React.FC = () => {
               <DollarSign className="h-4 w-4 text-primary" />
             </div>
             <div className="text-xl font-bold font-mono tabular-nums text-foreground">
-              {loading ? "..." : (stats?.totalTeamRevenue?.toLocaleString() || 0)} {t("teamPerformance.currency", "ج.م")}
+              {loading ? "..." : formatPrice(stats?.totalTeamRevenue || 0)}
             </div>
             <div className="text-[11px] text-muted-foreground mt-0.5">مبيعات محققة عبر الفريق</div>
           </CardContent>

@@ -12,6 +12,10 @@ vi.mock("../../i18n", () => ({
   getDirection: () => "rtl",
 }));
 
+vi.mock("../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({ formatPrice: (value: number) => `${value} ج.م`, financialsHidden: false }),
+}));
+
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

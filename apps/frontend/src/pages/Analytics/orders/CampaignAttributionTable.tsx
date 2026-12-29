@@ -1,6 +1,6 @@
 import React from "react";
 import { Store, MessageSquare } from "lucide-react";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { CampaignAttributionRow } from "./campaignAttributionTypes";
 
 const trackingTypeLabels: Record<string, string> = {
@@ -35,7 +35,7 @@ interface CampaignAttributionTableProps {
 }
 
 export const CampaignAttributionTable: React.FC<CampaignAttributionTableProps> = ({ rows }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   return (
     <div className="overflow-x-auto">

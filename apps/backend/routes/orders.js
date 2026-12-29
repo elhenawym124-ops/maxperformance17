@@ -198,6 +198,7 @@ router.use((req, res, next) => {
 // Merchants keep their dedicated simple-order surface. Mutating endpoints
 // below additionally require their specific permission.
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
+const { hideFinancials } = require('../middleware/financialAccess');
 const { findDefaultTurboCarrier } = require('../services/turbo/turboAccounts');
 router.use((req, res, next) => {
   if (isMerchantUser(req.user)) return next();
@@ -6168,7 +6169,7 @@ router.get('/preparation/queue', verifyToken.authenticateToken, async (req, res)
 });
 
 // إحصائيات الطلبات البسيطة
-router.get('/simple/stats', verifyToken.authenticateToken, async (req, res) => {
+router.get('/simple/stats', verifyToken.authenticateToken, hideFinancials, async (req, res) => {
   try {
     // ✅ الحصول على companyId من المستخدم المصادق عليه
     const companyId = req.user?.companyId || null;
@@ -10092,9 +10093,11 @@ router.post('/:orderNumber/cancel', verifyToken.authenticateToken, requireDbPerm
 });
 
 // إحصائيات الطلبات
-router.get('/stats/summary', verifyToken.authenticateToken, async (req, res) => {
+router.get('/stats/summary', verifyToken.authenticateToken, hideFinancials, async (req, res) => {
   try {
-    const { days = 30, companyId } = req.query;
+    const { days = 30 } = req.query;
+    // Always the signed-in company; the query cannot name another one.
+    const companyId = req.user?.companyId;
 
     if (!companyId) {
       return res.status(400).json({

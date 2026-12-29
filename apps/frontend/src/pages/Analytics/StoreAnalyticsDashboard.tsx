@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import React, { useEffect, useMemo, useState } from "react";
 import analyticsService from "../../services/analyticsService";
 import { RotateCcw, Sparkles } from "lucide-react";
@@ -41,6 +42,7 @@ export const StoreAnalyticsDashboard: React.FC = () => {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [dailyData, setDailyData] = useState<DailyAnalyticsPoint[]>([]);
+  const { financialsHidden } = useReportCurrency();
   const [profitStats, setProfitStats] = useState<ProfitStats | null>(null);
   const [filterDraft, setFilterDraft] = useState<FilterState>({
     period: "30",
@@ -92,7 +94,7 @@ export const StoreAnalyticsDashboard: React.FC = () => {
               appliedFilters.endDate,
               abortController.signal,
             ),
-            typeof analyticsService.getProfitAnalytics === "function"
+            !financialsHidden && typeof analyticsService.getProfitAnalytics === "function"
               ? analyticsService.getProfitAnalytics(
                   appliedFilters.period,
                   appliedFilters.startDate,
@@ -131,7 +133,7 @@ export const StoreAnalyticsDashboard: React.FC = () => {
 
     void fetchAnalytics();
     return () => abortController.abort();
-  }, [appliedFilters.endDate, appliedFilters.period, appliedFilters.startDate]);
+  }, [appliedFilters.endDate, appliedFilters.period, appliedFilters.startDate, financialsHidden]);
 
   const funnelMetrics = useMemo(() => buildFunnelMetrics(analytics), [analytics]);
   const dataHealth = useMemo(() => buildDataHealthStatus(analytics, dailyData), [analytics, dailyData]);

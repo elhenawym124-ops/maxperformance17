@@ -75,8 +75,8 @@ jest.mock("../../../hooks/useAuthSimple", () => ({
   }),
 }));
 
-jest.mock("../../../hooks/useCurrency", () => ({
-  useCurrency: () => ({
+jest.mock("../../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({
     formatPrice: (val: number) => `${val} ج.م`,
   }),
 }));

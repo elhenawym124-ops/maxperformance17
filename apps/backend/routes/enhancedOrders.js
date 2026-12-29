@@ -5,6 +5,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { ensureWithinPlanLimit } = require('../utils/planLimitPayloads');
 const { isProductVisibleToAffiliate } = require('../utils/affiliateProductVisibility');
 const { isMerchantUser } = require('../utils/merchantAccountScope');
+const { hideFinancials } = require('../middleware/financialAccess');
 const customerBlocklistService = require('../services/customerBlocklistService');
 const exchangeChainGuard = require('../services/exchangeChainGuard');
 const exchangeService = require('../services/exchangeService');
@@ -567,7 +568,7 @@ router.post('/migrate-from-files', async (req, res) => {
  * جلب إحصائيات الطلبات المحسنة
  * GET /api/v1/orders-enhanced/stats
  */
-router.get('/stats', async (req, res) => {
+router.get('/stats', hideFinancials, async (req, res) => {
   try {
     const enhancedOrderService = new EnhancedOrderService();
 

@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { Card, CardContent } from "../../../components/ui/card";
 import {
   StatusRow,
@@ -41,7 +41,7 @@ export const ReturnReasonsDetailsTabs: React.FC<Props> = ({
   byProduct,
   totalReturns,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [tab, setTab] = useState<"status" | "trend" | "products">("status");
 
   const statusChartData = statusBreakdown.map((row) => ({

@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { BarChart3, Star, Package, ArrowUpRight } from "lucide-react";
 import ResponsiveContainer from "../../components/ui/DeferredResponsiveContainer";
-import { useCurrency } from "../../hooks/useCurrency";
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import { TopProduct, getTopProductImage, getTopProductPurchases } from "./storeAnalyticsDashboard.utils";
 
 interface ChartDataPoint {
@@ -56,7 +56,7 @@ export const StoreAnalyticsCharts: React.FC<StoreAnalyticsChartsProps> = ({
   chartData,
   topProducts,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [chartMode, setChartMode] = useState<"volume" | "conversion">("volume");
 
   const starProduct = topProducts[0] ?? null;

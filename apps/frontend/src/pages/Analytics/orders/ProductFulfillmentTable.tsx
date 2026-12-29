@@ -1,6 +1,6 @@
 import React from "react";
 import { ChevronUp, ChevronDown, Package } from "lucide-react";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import {
   FulfillmentProduct,
   SortKey,
@@ -71,7 +71,7 @@ export const ProductFulfillmentTable: React.FC<ProductFulfillmentTableProps> = (
   sortDir,
   onSort,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const SortHeader = ({
     colKey,

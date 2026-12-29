@@ -36,6 +36,7 @@ type SidebarUser = {
     settings?: string | Record<string, unknown> | null;
     isDentalTechnician?: boolean;
     dentalRole?: string;
+    canViewFinancials?: boolean;
 };
 
 const hasRoleAccess = (userRole: string | undefined | null, requiredRoles: string[] | undefined): boolean => {
@@ -914,6 +915,7 @@ export const getSidebarConfig = (
     const hasMultipleCompanies = (user?.companies?.length ?? 0) > 1;
     const canManageTaskIntegrations = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER'].includes(user?.role || '');
     const isRadiologyManager = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER'].includes(user?.role || '');
+    const financialsHidden = user?.canViewFinancials === false;
     const isEducationOnlyCompany = isAppActive('education-app') && !isAppActive('order-core') && !isStoreActive();
 
     if (user?.role === 'MERCHANT') {
@@ -1471,16 +1473,16 @@ export const getSidebarConfig = (
                 { to: '/analytics/aov-cockpit', icon: Sparkles, label: isEn ? 'AOV Growth Cockpit' : 'مركز نمو السلة (AOV)' },
                 { to: '/analytics/store', icon: LineChart, label: isEn ? 'Store & Funnel Analytics' : 'تحليلات المتجر ومسار التحويل' },
                 { to: '/analytics/orders/orders', icon: Archive, label: t('sidebar.orderAnalytics') },
-                { to: '/analytics/orders/revenue', icon: Banknote, label: t('sidebar.revenueAnalytics') },
+                { to: '/analytics/orders/revenue', icon: Banknote, label: t('sidebar.revenueAnalytics'), hidden: financialsHidden },
                 { to: '/analytics/orders/products', icon: ShoppingBag, label: t('sidebar.productAnalytics') },
                 { to: '/analytics/orders/variations', icon: Tag, label: t('sidebar.variationAnalytics') },
                 { to: '/analytics/orders/categories', icon: Tag, label: t('sidebar.categoryAnalytics') },
-                { to: '/analytics/orders/coupons', icon: Ticket, label: t('sidebar.couponAnalytics') },
+                { to: '/analytics/orders/coupons', icon: Ticket, label: t('sidebar.couponAnalytics'), hidden: financialsHidden },
                 { to: '/analytics/orders/stock', icon: ClipboardList, label: t('sidebar.stockAnalytics') },
-                { to: '/analytics/orders/customers', icon: Users, label: t('sidebar.customerAnalytics') },
-                { to: '/analytics/orders/payments', icon: CreditCard, label: t('sidebar.paymentMethods') },
+                { to: '/analytics/orders/customers', icon: Users, label: t('sidebar.customerAnalytics'), hidden: financialsHidden },
+                { to: '/analytics/orders/payments', icon: CreditCard, label: t('sidebar.paymentMethods'), hidden: financialsHidden },
                 { to: '/analytics/orders/campaign-attribution', icon: Megaphone, label: t('sidebar.campaignAttribution'), hidden: !isAppActive('campaign-attribution') },
-                { to: '/analytics/orders/profit', icon: DollarSign, label: t('sidebar.profitAnalytics') },
+                { to: '/analytics/orders/profit', icon: DollarSign, label: t('sidebar.profitAnalytics'), hidden: financialsHidden },
                 { to: '/analytics/orders/cod-performance', icon: Truck, label: t('sidebar.codPerformance') },
                 { to: '/analytics/orders/today-ops', icon: Sparkles, label: t('sidebar.todayOps') },
                 { to: '/analytics/orders/fulfillment-velocity', icon: Zap, label: isEn ? 'Fulfillment Velocity & Vintage' : t('sidebar.fulfillmentVelocity', 'سرعة الإنجاز وتوزيع أعمار الطلبات') },
@@ -1497,7 +1499,7 @@ export const getSidebarConfig = (
                 { to: '/analytics/orders/team-performance', icon: Users, label: t('sidebar.teamPerformance') },
                 { to: '/analytics/orders/abandoned-cart', icon: ShoppingCart, label: t('sidebar.abandonedCart') },
                 { to: '/analytics/orders/advanced-plan', icon: ClipboardCheck, label: t('sidebar.developmentPlan') },
-                { to: '/reports/profit-loss', icon: DollarSign, label: t('sidebar.profitLoss') },
+                { to: '/reports/profit-loss', icon: DollarSign, label: t('sidebar.profitLoss'), hidden: financialsHidden },
                 { to: '/analytics/orders/plans', icon: Target, label: isEn ? 'Plans & Targets' : 'خطط التسعير والأهداف' },
                 { to: '/analytics/orders/status-analysis', icon: BarChart3, label: t('sidebar.statusAnalysis') },
                 { to: '/analytics/orders/status-movement', icon: GitBranch, label: t('sidebar.orderMovement') },

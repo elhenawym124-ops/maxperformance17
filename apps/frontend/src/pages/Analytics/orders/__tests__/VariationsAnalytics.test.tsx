@@ -15,8 +15,8 @@ jest.mock("../../../../services/analyticsService", () => ({
 
 // Mock useCurrency
 const mockFormatPrice = jest.fn((amount: number | null | undefined) => `${Number(amount || 0).toLocaleString()} ج.م`);
-jest.mock("../../../../hooks/useCurrency", () => ({
-  useCurrency: () => ({
+jest.mock("../../../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({
     currency: "EGP",
     formatPrice: mockFormatPrice,
     isLoading: false,

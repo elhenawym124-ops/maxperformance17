@@ -4,16 +4,11 @@ const companyDashboardController = require('../controller/companyDashboardContro
 const companyLinksController = require('../controller/companyLinksController');
 const verifyToken = require("../utils/verifyToken");
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
-const permissionService = require('../services/permissionService');
+const { mayViewFinancials } = require('../middleware/financialAccess');
 
 // Runs before the shared company cache, which keeps the two versions apart.
 const resolveFinancialAccess = async (req, res, next) => {
-  try {
-    req.canViewFinancials = await permissionService.canViewCompanyFinancials(req.user, req.user?.companyId);
-  } catch (error) {
-    console.error('[DASHBOARD] Financial access check failed:', error.message);
-    req.canViewFinancials = false;
-  }
+  req.canViewFinancials = await mayViewFinancials(req);
   next();
 };
 

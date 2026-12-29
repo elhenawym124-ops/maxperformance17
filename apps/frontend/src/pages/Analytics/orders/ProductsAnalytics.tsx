@@ -27,7 +27,7 @@ import {
 } from "recharts";
 import DeferredResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -89,7 +89,7 @@ interface SalesProduct {
 }
 
 const ProductsAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.language === "ar";
   const [searchParams, setSearchParams] = useSearchParams();

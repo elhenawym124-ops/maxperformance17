@@ -1,6 +1,6 @@
 import React from "react";
 import { Sparkles, RotateCcw, DollarSign, CheckCircle2, AlertCircle } from "lucide-react";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { ReturnReasonAnalyticsSummary } from "./returnReasonsTypes";
 import { Card, CardContent } from "../../../components/ui/card";
 
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const ReturnReasonsStatsBar: React.FC<Props> = ({ summary }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const { topReason, topCategory } = summary;
 
   return (

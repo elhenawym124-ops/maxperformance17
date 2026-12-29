@@ -12,8 +12,8 @@ vi.mock('../../../services/companyAwareApi', () => ({
   },
 }));
 
-vi.mock('../../../hooks/useCurrency', () => ({
-  useCurrency: () => ({
+vi.mock('../../../hooks/useReportCurrency', () => ({
+  useReportCurrency: () => ({
     formatPrice: (val: number) => `${val} EGP`,
   }),
 }));

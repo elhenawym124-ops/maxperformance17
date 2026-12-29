@@ -1,5 +1,5 @@
 import React from "react";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { CampaignAttributionAnalyticsData } from "./campaignAttributionTypes";
 
 interface CampaignAttributionStatsProps {
@@ -7,7 +7,7 @@ interface CampaignAttributionStatsProps {
 }
 
 export const CampaignAttributionStats: React.FC<CampaignAttributionStatsProps> = ({ data }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const s = data.summary;
 
   const cells = [

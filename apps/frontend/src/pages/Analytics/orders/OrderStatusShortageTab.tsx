@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import React from "react";
 import { AlertTriangle, DollarSign, Target, Package, XCircle, RefreshCw, Download } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ export const OrderStatusShortageTab: React.FC<OrderStatusShortageTabProps> = ({
   onReopenOrder,
   onExport,
 }) => {
+  const { formatPrice } = useReportCurrency();
   return (
     <div className="space-y-4">
       {/* Shortage KPIs */}
@@ -52,15 +54,11 @@ export const OrderStatusShortageTab: React.FC<OrderStatusShortageTabProps> = ({
             </div>
           </div>
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-foreground">
-            {(summary?.shortageFailedRevenue || 0).toLocaleString("ar-EG")}{" "}
-            <span className="text-xs font-normal text-muted-foreground">ج.م</span>
+            {formatPrice(summary?.shortageFailedRevenue || 0)}
           </p>
           <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
             متوسط:{" "}
-            {summary?.shortageFailedCount
-              ? ((summary?.shortageFailedRevenue || 0) / summary.shortageFailedCount).toLocaleString("ar-EG")
-              : 0}{" "}
-            ج.م/طلب
+            {formatPrice(summary?.shortageFailedCount ? (summary?.shortageFailedRevenue || 0) / summary.shortageFailedCount : 0)} للطلب
           </p>
         </div>
 
@@ -103,7 +101,7 @@ export const OrderStatusShortageTab: React.FC<OrderStatusShortageTabProps> = ({
                     <td className="py-2.5 px-4 text-muted-foreground">{p.ordersCount}</td>
                     <td className="py-2.5 px-4 text-muted-foreground">{p.units}</td>
                     <td className="py-2.5 px-4 font-semibold text-primary dark:text-primary">
-                      {p.revenue.toLocaleString("ar-EG")} ج.م
+                      {formatPrice(p.revenue)}
                     </td>
                   </tr>
                 ))}

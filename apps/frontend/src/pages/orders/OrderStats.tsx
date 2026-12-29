@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useCurrency } from "../../hooks/useCurrency";
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import PeriodSelector from "../../components/common/PeriodSelector";
 import {
   BarChart3,
@@ -21,7 +21,7 @@ export type { OrderStatsData };
 
 export const OrderStats: React.FC = () => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const {
     stats,

@@ -13,7 +13,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import {
   AbandonedCartStats,
@@ -25,7 +25,7 @@ import AbandonedCartDetailModal from "./AbandonedCartDetailModal";
 import AbandonedCartProductsChart from "./AbandonedCartProductsChart";
 
 export default function AbandonedCartAnalytics() {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<PeriodRange | null>(null);

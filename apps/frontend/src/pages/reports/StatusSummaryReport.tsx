@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -253,6 +254,7 @@ const StatusSummaryReport: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const { financialsHidden } = useReportCurrency();
   const formatEGP = (val: number) =>
     new Intl.NumberFormat("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + t('reports.k_9');
 
@@ -457,8 +459,8 @@ const StatusSummaryReport: React.FC = () => {
                     {[
                       [t('reports.k_4'), formatNumber(row.ordersCount)],
                       [t('reports.k_5'), formatNumber(row.itemsCount)],
-                      [t('reports.k_6'), formatEGP(row.productsValue)],
-                      [t('reports.k_7'), formatEGP(row.shippingValue)],
+                      [t('reports.k_6'), financialsHidden ? "—" : formatEGP(row.productsValue)],
+                      [t('reports.k_7'), financialsHidden ? "—" : formatEGP(row.shippingValue)],
                     ].map(([label, value]) => (
                       <div key={label} className="flex items-center justify-between border-t border-border px-4 py-2.5 text-sm dark:border-border">
                         <span className="text-muted-foreground">{label}</span>
@@ -507,10 +509,10 @@ const StatusSummaryReport: React.FC = () => {
                       </button>
                     </td>
                     <td className="px-6 py-5 text-lg font-bold text-foreground">
-                      {formatEGP(reportData.totals.productsValue)}
+                      {financialsHidden ? "—" : formatEGP(reportData.totals.productsValue)}
                     </td>
                     <td className="px-6 py-5 text-lg font-bold text-foreground">
-                      {formatEGP(reportData.totals.shippingValue)}
+                      {financialsHidden ? "—" : formatEGP(reportData.totals.shippingValue)}
                     </td>
                   </tr>
                   {inlineExpanded && (

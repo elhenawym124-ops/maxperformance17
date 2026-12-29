@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import analyticsService from "../../../services/analyticsService";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import { Card, CardContent } from "../../../components/ui/card";
@@ -69,7 +69,7 @@ const categoryBadgeStyle = (category: string) => {
 };
 
 const CancellationAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [range, setRange] = useState<PeriodRange | null>(null);
   const [data, setData] = useState<CancellationAnalyticsData>(emptyData);
   const [loading, setLoading] = useState(true);

@@ -16,7 +16,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import PeriodSelector, {
   PeriodRange,
   PeriodKey,
@@ -53,7 +53,7 @@ type SortDir = "asc" | "desc";
 const VariationsAnalytics: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isArabic = !i18n.language || i18n.language.startsWith("ar");
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlPeriod = (searchParams.get("period") as PeriodKey) || "30";

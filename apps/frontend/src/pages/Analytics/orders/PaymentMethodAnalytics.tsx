@@ -24,7 +24,7 @@ import {
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import analyticsService from "../../../services/analyticsService";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { Card, CardContent } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
 
@@ -47,7 +47,7 @@ interface PaymentStats {
 
 const PaymentMethodAnalytics: React.FC = () => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<PeriodRange | null>(null);

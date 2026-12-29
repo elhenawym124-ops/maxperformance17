@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { PackageCheck, Clock, AlertTriangle, ShieldCheck } from "lucide-react";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../../hooks/useReportCurrency";
 
 export interface ReturnReasonStat {
   reason: string;
@@ -25,7 +25,7 @@ interface Props {
 
 export const DeliveryReturnsReasonsCard: React.FC<Props> = ({ reasons, restock }) => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

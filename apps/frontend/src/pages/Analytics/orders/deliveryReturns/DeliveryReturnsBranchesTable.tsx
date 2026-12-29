@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Building2 } from "lucide-react";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../../hooks/useReportCurrency";
 
 export interface BranchPerformance {
   name: string;
@@ -23,7 +23,7 @@ interface Props {
 
 export const DeliveryReturnsBranchesTable: React.FC<Props> = ({ branches, search, firstColumnLabel }) => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const filtered = branches.filter((b) =>
     b.name.toLowerCase().includes(search.toLowerCase().trim()),

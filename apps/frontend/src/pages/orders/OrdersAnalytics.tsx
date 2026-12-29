@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../hooks/useReportCurrency";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -80,9 +81,9 @@ export const OrdersAnalytics: React.FC = () => {
     translate,
   } = useOrdersAnalyticsData();
 
-  const formatPrice = (amount: number): string => {
-    return `${Math.round(amount || 0).toLocaleString()} ج.م`;
-  };
+  const { financialsHidden } = useReportCurrency();
+  const formatPrice = (amount: number): string =>
+    financialsHidden ? "—" : `${Math.round(amount || 0).toLocaleString()} ج.م`;
 
   const handleFilterStatus = (status: string) => {
     if (status) {

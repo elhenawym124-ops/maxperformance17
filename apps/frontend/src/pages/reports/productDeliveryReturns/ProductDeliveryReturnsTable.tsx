@@ -1,6 +1,6 @@
 import React from 'react';
 import { Package, Search, ChevronDown, ChevronUp, AlertCircle, ArrowUpDown, ChevronRight, Eye } from 'lucide-react';
-import { useCurrency } from '../../../hooks/useCurrency';
+import { useReportCurrency } from '../../../hooks/useReportCurrency';
 import { ProductDeliveryReturnsItem, HealthStatus, BottleneckCategory } from './productDeliveryReturns.types';
 
 interface Props {
@@ -55,7 +55,7 @@ export const ProductDeliveryReturnsTable: React.FC<Props> = ({
   onSortChange,
   onSelectProduct
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const getSortIcon = (col: string) => {
     if (sortBy !== col) return <ArrowUpDown className="h-3 w-3 text-muted-foreground" />;

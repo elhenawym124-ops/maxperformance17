@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, AlertTriangle, AlertCircle, CheckCircle, Package, ArrowUpRight, TrendingDown, ShieldAlert, Sparkles, Truck, Ruler, PhoneCall } from 'lucide-react';
-import { useCurrency } from '../../../hooks/useCurrency';
+import { useReportCurrency } from '../../../hooks/useReportCurrency';
 import { ProductDeliveryReturnsItem, BottleneckCategory } from './productDeliveryReturns.types';
 
 interface Props {
@@ -38,7 +38,7 @@ const getCategoryBadge = (category: BottleneckCategory) => {
 };
 
 export const ProductReturnReasonsDrawer: React.FC<Props> = ({ product, onClose }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   if (!product) return null;
 

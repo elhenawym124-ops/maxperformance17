@@ -7,7 +7,7 @@ import {
   Tooltip,
 } from "recharts";
 import { useTranslation } from "react-i18next";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import { Card, CardContent } from "../../../components/ui/card";
 
@@ -39,7 +39,7 @@ interface Props {
 export const VariationsCharts: React.FC<Props> = ({ sizes, colors, isArabic: propIsArabic }) => {
   const { t, i18n } = useTranslation();
   const isArabic = propIsArabic !== undefined ? propIsArabic : (!i18n.language || i18n.language.startsWith("ar"));
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const tooltipLabel = isArabic
     ? t("variationsAnalytics.qtyRevenue", "الكمية / الإيراد")

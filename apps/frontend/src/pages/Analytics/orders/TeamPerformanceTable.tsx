@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Trophy, ArrowUpDown } from "lucide-react";
@@ -17,6 +18,7 @@ export const TeamPerformanceTable: React.FC<TeamPerformanceTableProps> = ({
   sortOrder,
   onSort,
 }) => {
+  const { formatPrice } = useReportCurrency();
   const { t } = useTranslation();
 
   if (!sortedMembers || sortedMembers.length === 0) return null;
@@ -118,7 +120,7 @@ export const TeamPerformanceTable: React.FC<TeamPerformanceTableProps> = ({
                   {(member.ordersAssigned || 0).toLocaleString()}
                 </td>
                 <td className="py-2.5 px-3.5 text-center font-mono tabular-nums font-bold text-foreground">
-                  {member.totalRevenue?.toLocaleString()}
+                  {formatPrice(member.totalRevenue)}
                 </td>
                 <td className="py-2.5 px-3.5 text-center">
                   <span className="font-mono text-xs px-2 py-0.5 rounded bg-success/10 text-success dark:text-success border border-success/20 font-bold tabular-nums">
@@ -128,7 +130,7 @@ export const TeamPerformanceTable: React.FC<TeamPerformanceTableProps> = ({
                   </span>
                 </td>
                 <td className="py-2.5 px-3.5 text-left font-mono tabular-nums text-foreground font-medium">
-                  {member.avgOrderValue?.toLocaleString()}
+                  {formatPrice(member.avgOrderValue)}
                 </td>
               </tr>
             ))}

@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import React from "react";
 import {
   ArrowPathIcon,
@@ -33,7 +34,8 @@ export const AovTelemetryHeader: React.FC<AovTelemetryHeaderProps> = ({
   error,
   overallKpis,
 }) => {
-  const formatPrice = (val: number) => `${Math.round(val || 0).toLocaleString()} ج.م`;
+  const { formatPrice: format } = useReportCurrency();
+  const formatPrice = (val: number) => format(Math.round(val || 0));
 
   return (
     <div className="shrink-0 border-b border-border dark:border-white/[0.08] bg-white/95 dark:bg-[#070709]/95 backdrop-blur-md">

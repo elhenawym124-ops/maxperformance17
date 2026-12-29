@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Package, AlertCircle } from "lucide-react";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../../hooks/useReportCurrency";
 
 export interface TopReturnedProduct {
   productId: string | null;
@@ -21,7 +21,7 @@ interface Props {
 
 export const DeliveryReturnsProductsTable: React.FC<Props> = ({ products, search }) => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const filtered = products.filter(
     (p) =>

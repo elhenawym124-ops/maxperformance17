@@ -18,7 +18,7 @@ import {
 } from "recharts";
 import DeferredResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { useQuery } from "@tanstack/react-query";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import {
@@ -35,7 +35,7 @@ const RETURNED_COLOR = "#F59E0B";
 const PENDING_COLOR = "#94A3B8";
 
 export default function ProductFulfillmentAnalytics() {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [range, setRange] = useState<PeriodRange | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("totalItems");
@@ -106,8 +106,8 @@ export default function ProductFulfillmentAnalytics() {
       p.cancelledItems,
       p.returnedItems,
       p.deliveryRate.toFixed(1) + "%",
-      p.totalRevenue.toFixed(2),
-      p.lostRevenue.toFixed(2),
+      (p.totalRevenue ?? 0).toFixed(2),
+      (p.lostRevenue ?? 0).toFixed(2),
     ]);
     const csvContent =
       "\uFEFFاسم المنتج,SKU,إجمالي القطع,المسلم,الملغي,المرتجع,نسبة التسليم,إجمالي الإيراد,الإيراد المفقود\n" +

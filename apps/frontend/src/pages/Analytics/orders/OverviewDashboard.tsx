@@ -7,7 +7,7 @@ import PeriodSelector, {
   PeriodRange,
 } from "../../../components/common/PeriodSelector";
 import { useAuth } from "../../../hooks/useAuthSimple";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import {
   createStorageKey,
   getWithExpiry,
@@ -23,7 +23,7 @@ import OverviewPulseMatrix from "./overview/OverviewPulseMatrix";
 
 const OverviewDashboard: React.FC = () => {
   const { user } = useAuth();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<PeriodRange | null>(null);

@@ -12,7 +12,7 @@ import {
 } from "recharts";
 import { ChevronDown } from "lucide-react";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import { BreakdownRow, TrendRow } from "./campaignAttributionTypes";
 
 interface CampaignAttributionChartsProps {
@@ -103,7 +103,7 @@ export const CampaignAttributionCharts: React.FC<CampaignAttributionChartsProps>
   sourceBreakdown,
   platformBreakdown,
 }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [chartTab, setChartTab] = useState<"trend" | "sources">("trend");
   const [sideTab, setSideTab] = useState<"platforms" | "guide">("platforms");
 

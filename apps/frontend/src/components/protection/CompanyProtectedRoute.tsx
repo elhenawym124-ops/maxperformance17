@@ -235,4 +235,13 @@ export const PermissionProtectedRoute: React.FC<PermissionProtectedRouteProps> =
   return <>{children}</>;
 };
 
+/** Reports that are nothing but company money. The server refuses them too. */
+export const FinancialRoute: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  if (user?.canViewFinancials === false) {
+    return <AccessDenied message="هذا التقرير متاح للإدارة ولمن لديه صلاحية التقارير المالية" />;
+  }
+  return <>{children}</>;
+};
+
 export default CompanyProtectedRoute;

@@ -7,7 +7,7 @@ import {
   Banknote,
   ArrowDownRight,
 } from "lucide-react";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../../hooks/useReportCurrency";
 
 export interface LogisticsSummary {
   totalOrders: number;
@@ -40,7 +40,7 @@ interface Props {
 
 export const DeliveryReturnsKpis: React.FC<Props> = ({ summary }) => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const deliveredCount = summary?.deliveredOrders ?? 0;
   const returnedCount = summary?.returnedOrders ?? 0;

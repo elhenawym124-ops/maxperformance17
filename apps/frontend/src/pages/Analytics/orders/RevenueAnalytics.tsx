@@ -18,7 +18,7 @@ import {
 } from "recharts";
 import ResponsiveContainer from "../../../components/ui/DeferredResponsiveContainer";
 import analyticsService from "../../../services/analyticsService";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import { Card, CardContent } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
@@ -33,7 +33,7 @@ interface RevenueStats {
 }
 
 const RevenueAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState<PeriodRange | null>(null);
   const [stats, setStats] = useState<RevenueStats | null>(null);

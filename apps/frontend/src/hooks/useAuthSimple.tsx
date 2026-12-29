@@ -52,6 +52,8 @@ interface User {
   role: string;
   permissions?: string[];
   hasEmployeeProfile?: boolean;
+  /** False hides company revenue and profit; missing only in sessions saved before it existed. */
+  canViewFinancials?: boolean;
   timezone?: string;
   lastLoginAt?: string | null;
   companyId: string | null;

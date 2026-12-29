@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { MapPin } from "lucide-react";
-import { useCurrency } from "../../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../../hooks/useReportCurrency";
 
 export interface GovernoratePerformance {
   name: string;
@@ -21,7 +21,7 @@ interface Props {
 
 export const DeliveryReturnsGovTable: React.FC<Props> = ({ governorates, search }) => {
   const { t } = useTranslation();
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   const filtered = governorates.filter((g) =>
     g.name.toLowerCase().includes(search.toLowerCase().trim()),

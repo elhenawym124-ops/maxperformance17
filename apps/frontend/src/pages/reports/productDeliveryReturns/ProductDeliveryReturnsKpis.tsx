@@ -1,6 +1,6 @@
 import React from 'react';
 import { Truck, CheckCircle2, DollarSign, AlertTriangle, AlertCircle, TrendingDown } from 'lucide-react';
-import { useCurrency } from '../../../hooks/useCurrency';
+import { useReportCurrency } from '../../../hooks/useReportCurrency';
 import { ProductDeliveryReturnsSummary } from './productDeliveryReturns.types';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const ProductDeliveryReturnsKpis: React.FC<Props> = ({ summary, onFilterCritical }) => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

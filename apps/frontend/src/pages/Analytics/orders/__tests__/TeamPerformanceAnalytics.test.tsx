@@ -13,6 +13,10 @@ jest.mock("../../../../services/analyticsService", () => ({
 }));
 
 // Mock i18next
+jest.mock("../../../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({ formatPrice: (value: number) => `${value} ج.م`, financialsHidden: false }),
+}));
+
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, fallback?: string) => {

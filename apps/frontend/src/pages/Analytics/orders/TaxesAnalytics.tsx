@@ -14,7 +14,7 @@ import {
 import PeriodSelector, { PeriodRange } from "../../../components/common/PeriodSelector";
 import { Card, CardContent } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
-import { useCurrency } from "../../../hooks/useCurrency";
+import { useReportCurrency } from "../../../hooks/useReportCurrency";
 
 interface TaxJurisdiction {
   name: string;
@@ -33,7 +33,7 @@ const taxJurisdictions: TaxJurisdiction[] = [
 ];
 
 const TaxesAnalytics: React.FC = () => {
-  const { formatPrice } = useCurrency();
+  const { formatPrice } = useReportCurrency();
   const [range, setRange] = useState<PeriodRange | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 

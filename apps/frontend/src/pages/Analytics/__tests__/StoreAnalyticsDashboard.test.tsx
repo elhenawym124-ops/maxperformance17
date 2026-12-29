@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import StoreAnalyticsDashboard from "../StoreAnalyticsDashboard";
 import analyticsService from "../../../services/analyticsService";
 
+jest.mock("../../../hooks/useReportCurrency", () => ({
+  useReportCurrency: () => ({ formatPrice: (value: number) => `${value} ج.م`, financialsHidden: false }),
+}));
+
 jest.mock("recharts", () => {
   const MockResponsiveContainer = ({ children }: { children: React.ReactNode }) => <div data-testid="analytics-chart">{children}</div>;
   const MockAreaChart = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
