@@ -54,7 +54,7 @@ export const useOrdersBulkShipments = ({
         const response: any = await apiClient.post("/shipments/bulk-dispatch", {
           orderIds: selectedOrders,
           shippingCompanyId: targetCarrier.id,
-        });
+        }, { timeout: 300000 }); // up to 100 orders one by one; same limit as nginx
 
         if (!response?.data?.success) {
           alert(response?.data?.error || `تعذر إرسال الطلبات إلى ${carrierLabel}`);

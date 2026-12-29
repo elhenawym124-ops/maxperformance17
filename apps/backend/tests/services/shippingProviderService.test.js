@@ -146,6 +146,7 @@ describe("shippingProviderService", () => {
 
   test("persists numeric Turbo shipment IDs as strings on shipment and order", async () => {
     const TurboService = require("../../services/turboService");
+    jest.spyOn(TurboService.prototype, "getGovernments").mockResolvedValue({ governments: [] });
     jest.spyOn(TurboService.prototype, "formatOrderForTurbo").mockReturnValue({
       orderNumber: "ORD-942132-023",
       customerName: "رضوى صبرى",

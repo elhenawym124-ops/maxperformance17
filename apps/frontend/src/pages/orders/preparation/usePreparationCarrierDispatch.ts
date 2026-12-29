@@ -130,7 +130,7 @@ export function usePreparationCarrierDispatch({
           orderIds,
           shippingCompanyId: carrier.id,
           allowSwitch,
-        });
+        }, { timeout: 300000 }); // up to 100 orders one by one; same limit as nginx
 
         if (response.data?.success) {
           const data = response.data.data || {};

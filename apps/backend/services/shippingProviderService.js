@@ -290,14 +290,26 @@ const createTurboShipment = async (prisma, shipment, options = {}) => {
   const orderData = buildTurboOrderPayload(shipment);
   if (shipment.order) {
     try {
-      const { resolveAndApplyTurboLocation } = require('./turbo/turboAiAreaResolver');
-      await resolveAndApplyTurboLocation({
-        prisma: getSharedPrismaClient(),
+      const { resolveAndApplyTurboLocation, isGenericOrEmptyLocation } = require('./turbo/turboAiAreaResolver');
+      const areaResolution = await resolveAndApplyTurboLocation({
+        prisma,
         turboService,
         companyId: shipment.companyId,
         order: shipment.order,
         orderData,
       });
+      // Same hold as orderService.autoCreateTurboShipmentForOrder: Turbo would get a guessed area.
+      if (
+        !areaResolution.resolved &&
+        (!areaResolution.skipped || areaResolution.transientAiFailure) &&
+        isGenericOrEmptyLocation(orderData.area || orderData.city)
+      ) {
+        return {
+          success: false,
+          skipped: true,
+          reason: 'AREA_UNRESOLVED: تعذر تحديد منطقة تربو من العنوان. حدد المنطقة في الطلب ثم أعد الإرسال',
+        };
+      }
     } catch (aiErr) {
       console.warn('⚠️ [SHIPPING-PROVIDER] Turbo AI area resolution skipped:', aiErr?.message);
     }

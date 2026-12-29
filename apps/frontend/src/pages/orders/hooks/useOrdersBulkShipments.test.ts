@@ -72,7 +72,7 @@ describe("useOrdersBulkShipments", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/shipments/bulk-dispatch", {
       orderIds: ["ord-1", "ord-2"],
       shippingCompanyId,
-    });
+    }, { timeout: 300000 });
     expect(mockSetSelectedOrders).toHaveBeenCalledWith([]);
     expect(mockFetchOrders).toHaveBeenCalled();
   };

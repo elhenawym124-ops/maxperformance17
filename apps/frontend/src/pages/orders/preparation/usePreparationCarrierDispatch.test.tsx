@@ -71,7 +71,7 @@ describe("usePreparationCarrierDispatch", () => {
       orderIds: ["NEW", "FAILED_ATTEMPT", "CANCELLED_WAYBILL", "NOT_LOADED"],
       shippingCompanyId: "turbo-1",
       allowSwitch: false,
-    });
+    }, { timeout: 300000 });
     expect(toast.warning).not.toHaveBeenCalled();
   });
 
@@ -84,7 +84,7 @@ describe("usePreparationCarrierDispatch", () => {
       orderIds: ["BOOKED", "NEW"],
       shippingCompanyId: "bosta-1",
       allowSwitch: true,
-    });
+    }, { timeout: 300000 });
   });
 
   it("never moves booked orders through auto distribution", async () => {

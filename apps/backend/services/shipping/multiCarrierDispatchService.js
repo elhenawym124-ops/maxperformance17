@@ -88,6 +88,7 @@ const providerFailureToArabic = (reason, carrierName) => {
   if (!raw) return `تعذر إنشاء الشحنة عند ${carrierName}`;
   if (/MISSING_API_KEY|NOT_CONFIGURED|API_KEY/i.test(raw)) return `بيانات اعتماد ${carrierName} غير مكتملة`;
   if (/VALIDATION_FAILED/i.test(raw)) return `بيانات الطلب ناقصة لدى ${carrierName}: ${raw.replace(/^VALIDATION_FAILED:?\s*/i, '')}`;
+  if (raw.startsWith('AREA_UNRESOLVED:')) return raw.replace(/^AREA_UNRESOLVED:\s*/, '');
   if (/SKIPPED|AUTO_CREATE/i.test(raw)) return `إنشاء الشحنات غير متاح لـ ${carrierName} (${raw})`;
   return raw;
 };
