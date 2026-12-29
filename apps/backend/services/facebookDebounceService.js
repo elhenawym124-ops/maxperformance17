@@ -87,6 +87,19 @@ async function senderAction(recipientId, action, pageAccessToken) {
   } catch { /* best-effort */ }
 }
 
+/**
+ * A reply is outdated when the customer wrote again while it was being written:
+ * the next run answers everything together, from the saved conversation.
+ * Replays of a message already in this batch do not count.
+ */
+function supersededBy(entries, pending) {
+  const seen = new Set(entries.map((e) => e && (e.messageId || e.fbMessageId)).filter(Boolean));
+  return pending.some((e) => {
+    const id = e && (e.messageId || e.fbMessageId);
+    return !id || !seen.has(id);
+  });
+}
+
 function accumulateLocal(k, entry, onFire, onExtend, onFlush, delaySeconds) {
   const now = Date.now();
   let bucket = buckets.get(k);
@@ -150,7 +163,9 @@ async function flushLocal(k) {
   if (bucket.onFlush) bucket.onFlush();
 
   try {
-    await bucket.onFire(bucket.entries);
+    await bucket.onFire(bucket.entries, {
+      isSuperseded: async () => supersededBy(bucket.entries, buckets.get(k)?.entries || []),
+    });
   } catch (e) {
     console.error('[DEBOUNCE]', e);
   } finally {
@@ -217,7 +232,15 @@ async function flushRedis(redis, k, expectedVer, maxWaitMs, onFire, onFlush, del
       if (entries.length === 0) return;
 
       if (onFlush) onFlush();
-      await onFire(entries);
+      await onFire(entries, {
+        isSuperseded: async () => {
+          const pending = [];
+          for (const raw of (await redis.lrange(qKey, 0, -1)) || []) {
+            try { pending.push(JSON.parse(raw)); } catch { /* skip malformed item */ }
+          }
+          return supersededBy(entries, pending);
+        },
+      });
     } catch (e) {
       console.error('[DEBOUNCE-REDIS]', e);
     } finally {
@@ -376,6 +399,7 @@ module.exports = {
   DEFAULT_MAX_WAIT_MS,
   resolveDelayMs,
   resolveMaxWaitMs,
+  supersededBy,
   flushSessionKeys,
   __setRedisClientForTesting,
   __resetForTesting,
