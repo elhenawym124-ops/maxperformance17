@@ -560,7 +560,7 @@ const injectProductFirstView = (html, metadata, { name, dir = "rtl" } = {}) => {
   const firstView =
     `<div data-sf-first-view dir="${dir === "ltr" ? "ltr" : "rtl"}"><style>${PRODUCT_FIRST_VIEW_STYLE}</style>` +
     `<div class="sf-fv-bar"></div><div class="sf-fv-body">` +
-    `<img alt="${escapeHtml(productName)}" src="${escapeHtml(image.src)}" srcset="${escapeHtml(image.srcSet)}" sizes="${escapeHtml(image.sizes)}" fetchpriority="high" />` +
+    `<img alt="${escapeHtml(productName)}" src="${escapeHtml(image.src)}" srcset="${escapeHtml(image.srcSet)}" sizes="${escapeHtml(image.sizes)}" fetchpriority="high" elementtiming="sf-first-view" />` +
     `<h1>${escapeHtml(productName)}</h1></div></div>`;
   return html.replace('<div id="root">', `${firstView}<div id="root">`);
 };

@@ -14,7 +14,7 @@
 import { getApiUrl } from "../config/environment";
 
 type VitalMetric = {
-  name: 'LCP' | 'CLS' | 'INP' | 'TTFB';
+  name: 'LCP' | 'CLS' | 'INP' | 'TTFB' | 'FVP';
   value: number;
   rating?: string;
   id?: string;
@@ -70,6 +70,7 @@ const ratingFor = (name: VitalMetric['name'], value: number): string => {
     CLS: [0.1, 0.25],
     INP: [200, 500],
     TTFB: [800, 1800],
+    FVP: [1800, 3000],
   };
   const [good, poor] = thresholds[name];
   if (value <= good) return 'good';
@@ -112,6 +113,24 @@ export const initWebVitals = (): void => {
       }
     });
     observer.observe({ type: 'largest-contentful-paint', buffered: true } as PerformanceObserverInit);
+  } catch {
+    /* unsupported browser */
+  }
+
+  // FVP — when the photo the server sent with a product page was drawn
+  // (the first view, elementtiming="sf-first-view"). LCP often reports the
+  // slightly larger gallery photo that replaces it seconds later, so this is
+  // the number that says when the visitor first saw the product.
+  try {
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const paint = entry as PerformanceEntry & { identifier?: string; renderTime?: number; loadTime?: number };
+        if (paint.identifier === 'sf-first-view') {
+          record({ name: 'FVP', value: paint.renderTime || paint.loadTime || paint.startTime, id: 'fvp' });
+        }
+      }
+    });
+    observer.observe({ type: 'element', buffered: true } as PerformanceObserverInit);
   } catch {
     /* unsupported browser */
   }

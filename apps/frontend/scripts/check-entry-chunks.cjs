@@ -28,6 +28,9 @@
 //     themselves. On 2026-12-29 a store module shared with a settings page
 //     moved into route-settings, and every product page pulled ~2MB of admin
 //     code with it while all other checks stayed green.
+//  1d. Everything a store runs before its first section has a ceiling. Each
+//     header, footer or helper that a new theme adds statically makes every
+//     store slower; this is where that stops instead of being found months later.
 //  2. Size budget: a suddenly fat entry means Rollup started absorbing pages
 //     into it again (its favourite hiding spot). Fail loudly instead of
 //     shipping a slow storefront.
@@ -185,6 +188,37 @@ for (const root of storeRoots) {
   }
 }
 
+// Rule 1d: ceiling on what a store downloads and runs at startup (minified bytes).
+// 2,185KB on 2026-12-29. Lower it when the startup gets smaller; raise it only
+// with a measured reason.
+const STORE_STARTUP_BUDGET_BYTES = 2300 * 1024;
+const storeStartup = new Set();
+const startupQueue = [path.basename(entryFile), ...storeRoots];
+while (startupQueue.length > 0) {
+  const chunk = startupQueue.pop();
+  const code = storeStartup.has(chunk) ? null : readChunk(chunk);
+  if (code === null) continue;
+  storeStartup.add(chunk);
+  for (const edge of code.matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) {
+    startupQueue.push(edge[1]);
+  }
+}
+const storeStartupBytes = [...storeStartup].reduce(
+  (total, chunk) => total + fs.statSync(path.join(ASSETS, chunk)).size,
+  0,
+);
+if (storeStartupBytes > STORE_STARTUP_BUDGET_BYTES) {
+  const largest = [...storeStartup]
+    .map((chunk) => [fs.statSync(path.join(ASSETS, chunk)).size, chunk])
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, 5)
+    .map(([size, chunk]) => `${chunk} ${(size / 1024).toFixed(0)}KB`)
+    .join(', ');
+  errors.push(
+    `  store startup is ${(storeStartupBytes / 1024).toFixed(0)}KB (ceiling ${(STORE_STARTUP_BUDGET_BYTES / 1024).toFixed(0)}KB): something new is imported statically by the store shell. Load it with React.lazy or import(). Largest: ${largest}.`,
+  );
+}
+
 // Rule 2: size budget.
 const sizeBytes = Buffer.byteLength(source);
 if (sizeBytes > SIZE_BUDGET_BYTES) {
@@ -200,5 +234,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `✅ Entry chunk is clean (${entryFile}, ${(sizeBytes / 1024).toFixed(0)}KB): no static route-chunk imports, within size budget.`,
+  `✅ Entry chunk is clean (${entryFile}, ${(sizeBytes / 1024).toFixed(0)}KB): no static route-chunk imports, within size budget. Store startup ${(storeStartupBytes / 1024).toFixed(0)}KB of ${(STORE_STARTUP_BUDGET_BYTES / 1024).toFixed(0)}KB.`,
 );
