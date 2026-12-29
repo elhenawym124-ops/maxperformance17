@@ -628,6 +628,7 @@ export const IPC = {
   APP_GET_VERSION: 'app:get-version',
   APP_GET_PLATFORM: 'app:get-platform',
   APP_SHORTCUT_ACTIVE: 'app:shortcut-active',
+  APP_SHOW_LOG: 'app:show-log',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
 

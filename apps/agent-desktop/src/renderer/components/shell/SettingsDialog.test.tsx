@@ -40,3 +40,13 @@ it("says a local server was added only when the user allowed it", async () => {
   expect(success).toHaveBeenCalledOnce();
   expect(name).toHaveValue("");
 });
+
+it("opens the error log from the about section", async () => {
+  const showLog = vi.fn(async () => ({ success: true }));
+  Object.assign(window, { electronAPI: { app: { getPlatform: async () => "test", showLog } } });
+  const app = { settings: DEFAULT_SETTINGS, user: null, branding: null, version: "0", updateSettings: vi.fn() } as unknown as AppState;
+  render(<SettingsDialog open onClose={() => {}} app={app} updater={{ stage: "idle", checking: false } as UpdaterState} />);
+
+  await userEvent.click(screen.getByRole("button", { name: "فتح الملف" }));
+  expect(showLog).toHaveBeenCalledOnce();
+});

@@ -77,6 +77,8 @@ export interface ElectronAPI {
     getPlatform(): Promise<string>;
     /** False when another program holds the quick question shortcut. */
     isShortcutActive(): Promise<boolean>;
+    /** Opens the folder of the error log, with the file selected. */
+    showLog(): Promise<Result<Record<string, never>>>;
     /** Whether the last request got an answer from the server. */
     onServerReachable(callback: (reachable: boolean) => void): Unsubscribe;
   };

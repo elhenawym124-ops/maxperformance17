@@ -322,6 +322,16 @@ export const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onClose, a
             </span>
           </Row>
         )}
+        <Row label="سجل الأخطاء">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 text-[13px]"
+            onClick={() => void bridge().app.showLog().then((result) => result.success || toast.error(result.error))}
+          >
+            فتح الملف
+          </Button>
+        </Row>
       </Section>
       </div>
     </Dialog>
