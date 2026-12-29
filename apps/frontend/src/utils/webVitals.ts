@@ -30,6 +30,30 @@ const getBeaconEndpoint = (companyId: string | null): string => {
 
 let initialized = false;
 
+// When the page first went to the background, in ms since navigation; Infinity
+// if it never did. In-app browsers (Facebook, Instagram) load a link before the
+// visitor opens it: nothing is painted until then, so a paint after this moment
+// measures the visitor's delay in opening the page, not the store's speed.
+export const resolveFirstHiddenTime = (
+  visibilityEntries: ReadonlyArray<{ name: string; startTime: number }>,
+  currentState: string,
+): number => {
+  const firstHidden = visibilityEntries.find((entry) => entry.name === 'hidden');
+  if (firstHidden) return firstHidden.startTime;
+  return currentState === 'hidden' ? 0 : Infinity;
+};
+
+const getFirstHiddenTime = (): number => {
+  try {
+    return resolveFirstHiddenTime(
+      performance.getEntriesByType('visibility-state'),
+      document.visibilityState,
+    );
+  } catch {
+    return Infinity;
+  }
+};
+
 // Same fallback chain as analyticsService.getCompanyId — sendBeacon cannot
 // set custom headers, so the company rides on the query string instead of
 // the x-company-id header.
@@ -104,7 +128,7 @@ export const initWebVitals = (): void => {
     const observer = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const last = entries[entries.length - 1];
-      if (last) {
+      if (last && last.startTime < getFirstHiddenTime()) {
         record({
           name: 'LCP',
           value: last.startTime,
@@ -125,7 +149,7 @@ export const initWebVitals = (): void => {
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         const paint = entry as PerformanceEntry & { identifier?: string; renderTime?: number; loadTime?: number };
-        if (paint.identifier === 'sf-first-view') {
+        if (paint.identifier === 'sf-first-view' && entry.startTime < getFirstHiddenTime()) {
           record({ name: 'FVP', value: paint.renderTime || paint.loadTime || paint.startTime, id: 'fvp' });
         }
       }

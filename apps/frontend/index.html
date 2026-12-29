@@ -239,11 +239,11 @@
        the end of head at build time) so __MAXP_IS_STOREFRONT__ is already set
        when the shell-preload decision is made. Runs at body-end originally,
        which was too late for that check and swapped the loader style late. -->
-  <script src="/js/storefront-detection.js"></script>
+  <script src="/js/storefront-detection.v2.js"></script>
 
   <!-- Core application font. Store pages load the self-hosted stylesheet with
        no Google connection; platform pages keep the Google preconnects and
-       stylesheet. Must stay after storefront-detection.js so __MAXP_IS_STOREFRONT__
+       stylesheet. Must stay after storefront-detection.v2.js so __MAXP_IS_STOREFRONT__
        is already set. -->
   <script>
     (function () {

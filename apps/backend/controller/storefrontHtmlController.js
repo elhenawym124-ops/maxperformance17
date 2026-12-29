@@ -96,7 +96,7 @@ const INDEX_HTML_CANDIDATES = [
 ].filter(Boolean);
 
 // A plain product address of the store. /products/new, /products/trash and the
-// like on a store host open the admin app (apps/frontend/public/js/storefront-detection.js).
+// like on a store host open the admin app (apps/frontend/public/js/storefront-detection.v2.js).
 const PRODUCT_FIRST_VIEW_PATH = /^(?:\/store)?\/products?\/[^/]+\/?$/i;
 const ADMIN_PRODUCT_KEY = /^(?:new|trash|reviews|settings|import-.*)$/i;
 

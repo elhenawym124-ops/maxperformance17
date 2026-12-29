@@ -556,7 +556,7 @@ export default defineConfig(({ mode }) => {
       // Inject hashed modulepreload hints for the shell chain into index.html
       // so the browser fetches every hop in parallel with the entry. Skipped
       // at runtime for storefront visitors via __MAXP_IS_STOREFRONT__
-      // (set by /js/storefront-detection.js, which parses before this script).
+      // (set by /js/storefront-detection.v2.js, which parses before this script).
       {
         name: 'maxp-preload-shell-chain',
         apply: 'build',
@@ -652,9 +652,9 @@ export default defineConfig(({ mode }) => {
           } as any;
 
           // Right after the detection script it depends on, above the font stylesheet.
-          const detectionScript = '<script src="/js/storefront-detection.js"></script>';
+          const detectionScript = '<script src="/js/storefront-detection.v2.js"></script>';
           if (!html.includes(detectionScript)) {
-            throw new Error('[maxp-preload-shell-chain] storefront-detection.js is missing from index.html');
+            throw new Error('[maxp-preload-shell-chain] storefront-detection.v2.js is missing from index.html');
           }
           return html.replace(detectionScript, `${detectionScript}<script src="/${preloadFileName}"></script>`);
         },

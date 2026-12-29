@@ -1,3 +1,6 @@
+// Browsers and Cloudflare keep this file for 30 days and index.html loads it
+// without a hash: when its logic changes, rename it (v2 -> v3) and update
+// index.html and vite.config.ts, or visitors keep running the old copy.
 (function () {
   var hostname = (window.location.hostname || "").toLowerCase();
   var pathname = window.location.pathname || "/";
@@ -73,7 +76,18 @@
     isStorefront = true;
   } else {
     var parts = hostname.split(".");
-    if (parts.length >= 3 && parts[0] !== "www") {
+    // A merchant's own domain (shop.com, www.shop.com) is a store too. Without
+    // this its home page preloaded the admin app's files.
+    var bareHost = hostname.indexOf("www.") === 0 ? hostname.slice(4) : hostname;
+    var platformBases = ["maxp.online", "mokhtarelhenawy.online", "lvh.me"];
+    var onPlatformDomain = /^\d+\.\d+\.\d+\.\d+$/.test(hostname);
+    for (var b = 0; b < platformBases.length; b++) {
+      var base = platformBases[b];
+      if (bareHost === base || bareHost.slice(-(base.length + 1)) === "." + base) {
+        onPlatformDomain = true;
+      }
+    }
+    if (!onPlatformDomain || (parts.length >= 3 && parts[0] !== "www")) {
       isStorefront = true;
     }
   }
