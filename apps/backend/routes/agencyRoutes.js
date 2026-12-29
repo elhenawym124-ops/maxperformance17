@@ -287,6 +287,70 @@ router.post('/clients/:clientId/provision-workspace', agencyAuth, agencyBlueprin
 router.post('/clients/:clientId/apply-blueprint', agencyAuth, agencyBlueprintController.applyBlueprintToClient);
 router.post('/clients/:clientId/onboarding-audit', agencyAuth, agencyBlueprintController.runDay1OnboardingAudit);
 
+// Agency Partnerships (Client-Approved Multi-Module Company Management)
+const agencyPartnershipService = require('../services/agencyPartnershipService');
+
+router.get('/partnerships', agencyAuth, async (req, res) => {
+    try {
+        const list = await agencyPartnershipService.listAgencyPartnerships({
+            agencyCompanyId: req.user.companyId,
+        });
+        return res.json({ success: true, data: list, moduleCatalog: Object.values(agencyPartnershipService.MODULE_DEFS) });
+    } catch (error) {
+        return res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/partnerships', agencyAuth, async (req, res) => {
+    try {
+        const roleUpper = String(req.user?.role || '').toUpperCase();
+        const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+        const askingUserId = roleUpper === 'AI_SERVICE' ? headerAsker : (req.user?.id || null);
+        const created = await agencyPartnershipService.createPartnershipRequest({
+            agencyCompanyId: req.user.companyId,
+            askingUserId,
+            userRole: req.user.role,
+            targetCompanyIdentifier: req.body?.targetCompanyIdentifier || req.body?.targetCompanyId || null,
+            clientId: req.body?.clientId || null,
+            requestedModules: req.body?.requestedModules || {},
+            note: req.body?.note || '',
+            operatorUserIds: req.body?.operatorUserIds || null,
+        });
+        return res.status(201).json({ success: true, message: 'تم إنشاء طلب الشراكة بنجاح', data: created });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/partnerships/:partnershipId/revoke', agencyAuth, async (req, res) => {
+    try {
+        const revoked = await agencyPartnershipService.revokePartnership({
+            partnershipId: req.params.partnershipId,
+            agencyCompanyIdHint: req.user.companyId,
+            actorUserId: req.user?.id,
+            actorRole: req.user?.role,
+            actorCompanyId: req.user.companyId,
+            reason: req.body?.reason || '',
+        });
+        return res.json({ success: true, message: 'تم إنهاء الشراكة بنجاح', data: revoked });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+    }
+});
+
+router.get('/partnerships/:partnershipId/audit', agencyAuth, async (req, res) => {
+    try {
+        const logs = await agencyPartnershipService.getPartnershipAuditLog({
+            partnershipId: req.params.partnershipId,
+            requesterCompanyId: req.user.companyId,
+            limit: req.query?.limit,
+        });
+        return res.json({ success: true, data: logs });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+    }
+});
+
 // Cross-Client Agency Ads Copilot (Portfolio Digest + Quick-Reply Pending Actions + Spend-Guarded Execution)
 router.get('/copilot/digest', agencyAuth, async (req, res) => {
     try {

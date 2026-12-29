@@ -16,7 +16,7 @@ const { getJwtSecret, getJwtRefreshSecret } = require('../utils/jwtSecret');
 const { createMediaToken } = require('../utils/mediaLinkToken');
 const { isSessionRevoked } = require('../utils/sessionRevocation');
 const businessSpecialtyService = require('../services/businessSpecialtyService');
-const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid } = require('../middleware/checkAppAccess');
+const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid, resolveEffectiveCompanyAppStatus } = require('../middleware/checkAppAccess');
 const { roleInCompany } = require('../utils/merchantAccountScope');
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 
@@ -31,7 +31,7 @@ const sanitizeInstalledApps = (rawInstalledApps = [], company = null) => {
       const isValid = isCompanyAppInstallationValid(ca, company);
       return {
         slug,
-        status: ca.status,
+        status: resolveEffectiveCompanyAppStatus(ca, company, isValid),
         trialEndsAt: ca.trialEndsAt,
         validUntil: ca.validUntil,
         nextBillingAt: ca.nextBillingAt,
@@ -2311,7 +2311,8 @@ const switchCompany = async (req, res) => {
     
                 currency: true,
                 isActive: true,
-                sidebarLayout: true
+                sidebarLayout: true,
+                settings: true
               }
             }
           },
@@ -2376,6 +2377,7 @@ const switchCompany = async (req, res) => {
         currency: true,
         isActive: true,
         sidebarLayout: true,
+        settings: true,
         trialModeEnabled: true,
         trialEndsAt: true,
         platformSubscription: {
@@ -2399,7 +2401,7 @@ const switchCompany = async (req, res) => {
       }
     });
     const targetCompany = rawTargetCompany ? {
-      ...rawTargetCompany,
+      ...buildCompanyResponseWithOnboarding(rawTargetCompany),
       activeApps: filterActiveCompanyAppSlugs(rawTargetCompany.installedApps, rawTargetCompany),
       installedApps: sanitizeInstalledApps(rawTargetCompany.installedApps, rawTargetCompany),
       installedAppSlugs: [...new Set(sanitizeInstalledApps(rawTargetCompany.installedApps, rawTargetCompany).map(a => a.slug))]
@@ -2467,14 +2469,15 @@ const switchCompany = async (req, res) => {
           logo: true,
           currency: true,
           isActive: true,
-          sidebarLayout: true
+          sidebarLayout: true,
+          settings: true
         }
       });
 
       if (mainCompany) {
         const mainRole = user.userCompanies?.find(uc => uc.companyId === user.companyId)?.roleRef?.key || user.userCompanies?.find(uc => uc.companyId === user.companyId)?.role || user.role;
         companiesMap.set(user.companyId, {
-          ...mainCompany,
+          ...buildCompanyResponseWithOnboarding(mainCompany),
           role: mainRole,
           isDefault: true,
           isCurrent: user.companyId === companyId
@@ -2488,7 +2491,7 @@ const switchCompany = async (req, res) => {
         if (uc.company && uc.company.isActive) {
           if (!companiesMap.has(uc.companyId)) {
             companiesMap.set(uc.companyId, {
-              ...uc.company,
+              ...buildCompanyResponseWithOnboarding(uc.company),
               role: uc.roleRef?.key || uc.role,
               isDefault: uc.isDefault,
               isCurrent: uc.companyId === companyId

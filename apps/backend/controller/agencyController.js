@@ -19,6 +19,7 @@ const {
     normalizeApprovalModes,
     sanitizeApprovalModes,
 } = require('../services/agencyApprovalPolicy');
+const { filterActiveCompanyAppSlugs } = require('../middleware/checkAppAccess');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -476,9 +477,20 @@ const getAgencyOverview = async (req, res) => {
             return await prisma.company.findUnique({
                 where: { id: companyId },
                 include: {
+                    platformSubscription: {
+                        select: { status: true, nextBillingDate: true },
+                    },
                     installedApps: {
-                        where: { status: { in: ['ACTIVE', 'TRIAL'] } },
-                        select: { app: { select: { slug: true, name: true } } },
+                        where: { status: { in: ['ACTIVE', 'TRIAL', 'EXPIRED'] } },
+                        select: {
+                            status: true,
+                            settings: true,
+                            activePricingModel: true,
+                            trialEndsAt: true,
+                            validUntil: true,
+                            nextBillingAt: true,
+                            app: { select: { slug: true, name: true, monthlyPrice: true, pricingModel: true } },
+                        },
                     },
                     _count: {
                         select: {
@@ -529,7 +541,7 @@ const getAgencyOverview = async (req, res) => {
             (a) => a.status === 'CLIENT_REVIEW' || a.status === 'INTERNAL_REVIEW'
         ).length;
 
-        const installedSlugs = (company?.installedApps || []).map((ca) => ca.app.slug);
+        const installedSlugs = filterActiveCompanyAppSlugs(company?.installedApps || [], company);
         const suiteStatus = {
             hasAgencyPro: installedSlugs.includes('marketing-agency-pro'),
             hasFacebookAds: installedSlugs.includes('facebook-ads-pro'),

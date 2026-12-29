@@ -329,6 +329,25 @@ const filterActiveCompanyAppSlugs = (installedApps = [], company = null) => {
 };
 
 /**
+ * Normalizes the API-visible status of a CompanyApp row so it never contradicts `isExpired`.
+ * When `isCompanyAppInstallationValid` is true (e.g. validUntil is in the future or a bypass
+ * applies) while the stored DB row still says `EXPIRED`, surface `ACTIVE` (or `TRIAL`).
+ */
+const resolveEffectiveCompanyAppStatus = (ca, company = null, isValid = null) => {
+  if (!ca) return 'EXPIRED';
+  const valid = typeof isValid === 'boolean' ? isValid : isCompanyAppInstallationValid(ca, company);
+  if (!valid) return 'EXPIRED';
+  const upper = String(ca.status || '').trim().toUpperCase();
+  if (upper === 'EXPIRED') {
+    const now = new Date();
+    const hasOwnFutureValidity = Boolean(ca.validUntil && new Date(ca.validUntil) > now);
+    const hasOwnFutureBilling = Boolean(ca.nextBillingAt && new Date(ca.nextBillingAt) > now);
+    return ca.installedInTrial && !hasOwnFutureValidity && !hasOwnFutureBilling ? 'TRIAL' : 'ACTIVE';
+  }
+  return ca.status;
+};
+
+/**
  * Middleware to check if a company has access to a specific app
  * @param {string} appSlug - The slug of the app to check
  * @returns {Function} Express middleware function
@@ -842,6 +861,7 @@ module.exports.checkAppAccess = checkAppAccess;
 module.exports.checkWalletBalance = checkWalletBalance;
 module.exports.getCandidateAppSlugs = getCandidateAppSlugs;
 module.exports.isCompanyAppInstallationValid = isCompanyAppInstallationValid;
+module.exports.resolveEffectiveCompanyAppStatus = resolveEffectiveCompanyAppStatus;
 module.exports.filterActiveCompanyAppSlugs = filterActiveCompanyAppSlugs;
 module.exports.hasAppBypassException = hasAppBypassException;
 module.exports.STORE_APP_SLUGS = STORE_APP_SLUGS;

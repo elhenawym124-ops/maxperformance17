@@ -63,7 +63,9 @@ class WorkspaceAppManageInput(BaseModel):
 def _format_money(amount: float, currency: str = "EGP") -> str:
     cur = str(currency or "EGP").strip().upper()
     label = "ج.م" if cur == "EGP" else cur
-    return f"{round(float(amount), 2):g} {label}"
+    val = round(float(amount), 2)
+    formatted = f"{val:,.0f}" if val == int(val) else f"{val:,.2f}".rstrip("0").rstrip(".")
+    return f"{formatted} {label}"
 
 
 def _resolve_subscription_cost(app_meta: dict[str, Any], billing_cycle: str) -> tuple[str, float, float, float, bool]:
@@ -163,7 +165,7 @@ async def prepare_workspace_app_approval(arguments: dict[str, Any]) -> dict[str,
 
     if pricing_model == "PAY_PER_USE":
         unit_price = float(app_meta.get("unitPrice") or 0)
-        price_text = f"بالدفع حسب الاستخدام ({unit_price:g} ج.م لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
+        price_text = f"بالدفع حسب الاستخدام ({_format_money(unit_price)} لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
         return {
             "success": False,
             "requires_checkout": True,
@@ -267,13 +269,24 @@ async def prepare_workspace_app_approval(arguments: dict[str, Any]) -> dict[str,
 
 def _extract_app_row(entry: dict[str, Any]) -> dict[str, Any]:
     nested = entry.get("app") if isinstance(entry.get("app"), dict) else {}
+    raw_status = str(entry.get("status") or "").strip()
+    is_expired_flag = entry.get("isExpired")
+    if is_expired_flag is False and raw_status.upper() == "EXPIRED":
+        effective_status = "ACTIVE"
+        is_expired = False
+    elif is_expired_flag is True:
+        effective_status = "EXPIRED"
+        is_expired = True
+    else:
+        effective_status = raw_status or entry.get("status")
+        is_expired = bool(is_expired_flag) or raw_status.upper() == "EXPIRED"
     return {
         "id": entry.get("id"),
         "slug": nested.get("slug") or entry.get("slug"),
         "name": nested.get("name") or entry.get("name") or nested.get("slug"),
         "category": nested.get("category") or entry.get("category"),
-        "status": entry.get("status"),
-        "is_expired": bool(entry.get("isExpired")),
+        "status": effective_status,
+        "is_expired": is_expired,
         "pricing_model": entry.get("activePricingModel") or nested.get("pricingModel"),
         "monthly_price": float(nested.get("monthlyPrice") or 0),
         "yearly_price": float(nested.get("yearlyPrice") or 0),
@@ -411,7 +424,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
 
     if pricing_model == "PAY_PER_USE":
         unit_price = float(app_meta.get("unitPrice") or 0)
-        price_text = f"بالدفع حسب الاستخدام ({unit_price:g} ج.م لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
+        price_text = f"بالدفع حسب الاستخدام ({_format_money(unit_price)} لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
         return {
             "success": False,
             "requires_checkout": True,
@@ -448,7 +461,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
                 "checkout_url": f"/marketplace?app={slug}",
                 "my_apps_url": "/my-apps",
                 "message": (
-                    f"تطبيق «{app_name}» اشتراك مدفوع ({expected_cost:g} ج.م/{cycle_unit}) "
+                    f"تطبيق «{app_name}» اشتراك مدفوع ({_format_money(expected_cost)}/{cycle_unit}) "
                     "ولا يُخصم بدون موافقة بشرية صريحة من المالك على التكلفة ورصيد المحفظة."
                 ),
             }
@@ -465,7 +478,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
                 "checkout_url": f"/marketplace?app={slug}",
                 "my_apps_url": "/my-apps",
                 "message": (
-                    f"سعر تطبيق «{app_name}» الحالي ({expected_cost:g} ج.م) يختلف عن الحد المعتمد في بطاقة الموافقة، "
+                    f"سعر تطبيق «{app_name}» الحالي ({_format_money(expected_cost)}) يختلف عن الحد المعتمد في بطاقة الموافقة، "
                     "لذلك لم يُخصم أي مبلغ. أعد الطلب من جديد لعرض السعر المحدّث وتأكيده."
                 ),
             }

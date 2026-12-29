@@ -7,6 +7,7 @@ the role that person holds there. The report names below are the whole list of w
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
@@ -54,7 +55,7 @@ class MyCompaniesReadInput(BaseModel):
 
 _COMPANIES_SQL = text(
     """
-    SELECT c.id, c.name, c.currency, UPPER(COALESCE(r.key, uc.role::text)) AS role
+    SELECT c.id, c.name, c.currency, c.settings, UPPER(COALESCE(r.key, uc.role::text)) AS role
     FROM public.user_companies uc
     JOIN public.users u ON u.id = uc."userId" AND u."isActive" = TRUE
     JOIN public.companies c ON c.id = uc."companyId" AND c."isActive" = TRUE
@@ -63,6 +64,40 @@ _COMPANIES_SQL = text(
     ORDER BY c.name
     """
 )
+
+
+def _approved_partner_modules(company_row: dict[str, Any]) -> dict[str, str] | None:
+    role = str(company_row.get("role") or "").upper()
+    if not role.startswith("AGENCY_PARTNER_"):
+        return None
+    raw_settings = company_row.get("settings")
+    if isinstance(raw_settings, str):
+        try:
+            raw_settings = json.loads(raw_settings)
+        except Exception:
+            raw_settings = {}
+    if not isinstance(raw_settings, dict):
+        return {}
+    managed = raw_settings.get("managedByAgency")
+    if not isinstance(managed, dict) or str(managed.get("status") or "").upper() != "ACTIVE":
+        return {}
+    mods = managed.get("approvedModules")
+    return mods if isinstance(mods, dict) else {}
+
+
+def _partner_allows_report(modules: dict[str, str], report: str) -> bool:
+    def _has(key: str) -> bool:
+        return str(modules.get(key) or "NONE").upper() != "NONE"
+
+    if report == "companies":
+        return any(_has(k) for k in ("ads", "orders_inventory", "inbox", "hr"))
+    if report == "overview":
+        return _has("orders_inventory") or _has("ads")
+    if report in ("sales", "orders_summary", "orders", "low_stock", "top_products"):
+        return _has("orders_inventory")
+    if report in ("waiting_customers", "conversations", "conversation"):
+        return _has("inbox")
+    return False
 
 
 async def _memberships(user_id: str) -> list[dict[str, Any]]:
@@ -146,8 +181,17 @@ async def my_companies_read(input_data: MyCompaniesReadInput) -> dict[str, Any]:
     if not any(c["id"] == open_company_id and c["role"] == "OWNER" for c in mine):
         return _refusal("OWNER_OF_OPEN_COMPANY_ONLY", "قراءة كل الشركات متاحة من شركة أنت مالكها. افتح شركتك واسأل من هناك.")
 
-    readable = [c for c in mine if c["role"] in MANAGER_ROLES]
-    no_access = [c["name"] for c in mine if c["role"] not in MANAGER_ROLES]
+    readable: list[dict[str, Any]] = []
+    no_access: list[str] = []
+    for c in mine:
+        if c["role"] in MANAGER_ROLES:
+            readable.append(c)
+        else:
+            partner_mods = _approved_partner_modules(c)
+            if partner_mods is not None and _partner_allows_report(partner_mods, input_data.report):
+                readable.append({**c, "_partner_modules": partner_mods})
+            else:
+                no_access.append(c["name"])
     if input_data.report == "companies":
         return {
             "success": True,

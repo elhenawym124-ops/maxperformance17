@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { AgencyClientRow, Money } from "./AgencyClientRow";
 import { AgencyClientDetail } from "./AgencyClientDetail";
+import { AgencyPartnershipsSection } from "./AgencyPartnershipsSection";
 import { calculateClientStatement } from "./invoiceCalculations";
 import { AgencyClient } from "./types";
 
@@ -204,6 +205,8 @@ export const AgencyClientsTab: React.FC<AgencyClientsTabProps> = ({
           </Button>
         </div>
       )}
+
+      <AgencyPartnershipsSection onRefreshClients={onMetaSynced} />
     </div>
   );
 };

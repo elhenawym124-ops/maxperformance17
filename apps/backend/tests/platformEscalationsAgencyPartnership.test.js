@@ -1,0 +1,359 @@
+'use strict';
+
+jest.mock('../services/sharedDatabase', () => {
+  const mockPrisma = {
+    company: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    companyApp: {
+      findMany: jest.fn(),
+    },
+    appUsageLog: {
+      groupBy: jest.fn().mockResolvedValue([]),
+    },
+    userCompany: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn(),
+      upsert: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    user: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn(),
+    },
+    role: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    permission: {
+      findMany: jest.fn(),
+    },
+    rolePermission: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    activityLog: {
+      create: jest.fn().mockResolvedValue({ id: 'log_1' }),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    notification: {
+      create: jest.fn().mockResolvedValue({ id: 'notif_1' }),
+    },
+    $queryRawUnsafe: jest.fn().mockResolvedValue([]),
+  };
+  return {
+    getSharedPrismaClient: () => mockPrisma,
+    executeWithRetry: (fn) => fn(),
+    __mockPrisma: mockPrisma,
+  };
+});
+
+jest.mock('../services/agencyFinanceBridgeService', () => ({
+  withAgencyLock: async (prisma, _companyId, fn) => fn(prisma),
+}));
+
+jest.mock('../services/agencyActivityLogService', () => ({
+  recordAgencyActivity: jest.fn().mockResolvedValue(null),
+}));
+
+const { __mockPrisma } = require('../services/sharedDatabase');
+const checkAppAccess = require('../middleware/checkAppAccess');
+const companyAppsController = require('../controller/companyAppsController');
+const { buildCompanyResponseWithOnboarding } = require('../utils/companyOnboarding');
+const partnershipService = require('../services/agencyPartnershipService');
+
+describe('esc_c30a4436ec33: app status & isExpired consistency', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('resolveEffectiveCompanyAppStatus returns ACTIVE when DB status is EXPIRED but validUntil is in 2030', () => {
+    const ca = {
+      status: 'EXPIRED',
+      validUntil: '2030-01-01T00:00:00.000Z',
+      app: { slug: 'marketing-agency-pro', monthlyPrice: 149, pricingModel: 'SUBSCRIPTION' },
+    };
+    expect(checkAppAccess.isCompanyAppInstallationValid(ca, null)).toBe(true);
+    expect(checkAppAccess.resolveEffectiveCompanyAppStatus(ca, null)).toBe('ACTIVE');
+  });
+
+  test('resolveEffectiveCompanyAppStatus returns EXPIRED when validUntil is in the past', () => {
+    const ca = {
+      status: 'EXPIRED',
+      validUntil: '2020-01-01T00:00:00.000Z',
+      app: { slug: 'marketing-agency-pro', monthlyPrice: 149, pricingModel: 'SUBSCRIPTION' },
+    };
+    expect(checkAppAccess.isCompanyAppInstallationValid(ca, null)).toBe(false);
+    expect(checkAppAccess.resolveEffectiveCompanyAppStatus(ca, null)).toBe('EXPIRED');
+  });
+
+  test('getMyApps never returns status=EXPIRED alongside isExpired=false', async () => {
+    __mockPrisma.companyApp.findMany.mockResolvedValue([
+      {
+        id: 'ca_1',
+        status: 'EXPIRED',
+        validUntil: '2030-01-01T00:00:00.000Z',
+        activePricingModel: 'SUBSCRIPTION',
+        app: { slug: 'marketing-agency-pro', name: 'إدارة وكالات التسويق', monthlyPrice: 149, pricingModel: 'SUBSCRIPTION' },
+      },
+    ]);
+    __mockPrisma.company.findUnique.mockResolvedValue({
+      id: 'h2m',
+      trialModeEnabled: false,
+      trialEndsAt: null,
+      platformSubscription: null,
+    });
+
+    const req = { user: { companyId: 'h2m' }, query: { slim: '1' } };
+    const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+
+    await companyAppsController.getMyApps(req, res);
+
+    expect(res.json).toHaveBeenCalledTimes(1);
+    const payload = res.json.mock.calls[0][0];
+    expect(payload.success).toBe(true);
+    expect(payload.data[0].status).toBe('ACTIVE');
+    expect(payload.data[0].isExpired).toBe(false);
+  });
+});
+
+describe('esc_c9fed9025d97: Agency Partnership & Managed Company', () => {
+  let companySettingsStore;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    partnershipService.invalidateManagedBadgeCache();
+    companySettingsStore = {
+      agency_1: { agencyData: { clients: [], partnerships: [] } },
+      client_1: {},
+    };
+
+    __mockPrisma.company.findUnique.mockImplementation(({ where }) => {
+      const id = where.id;
+      if (id === 'agency_1') {
+        return Promise.resolve({
+          id: 'agency_1',
+          name: 'H2m Agency',
+          slug: 'h2m-agency',
+          logo: null,
+          settings: JSON.stringify(companySettingsStore.agency_1),
+        });
+      }
+      if (id === 'client_1') {
+        return Promise.resolve({
+          id: 'client_1',
+          name: 'Center El-Nemr',
+          slug: 'center-elnemr',
+          publicCode: 'CN-101',
+          settings: JSON.stringify(companySettingsStore.client_1),
+        });
+      }
+      return Promise.resolve(null);
+    });
+
+    __mockPrisma.company.findFirst.mockImplementation(() =>
+      Promise.resolve({
+        id: 'client_1',
+        name: 'Center El-Nemr',
+        slug: 'center-elnemr',
+        publicCode: 'CN-101',
+        email: 'owner@elnemr.com',
+        settings: JSON.stringify(companySettingsStore.client_1),
+      }),
+    );
+
+    __mockPrisma.company.update.mockImplementation(({ where, data }) => {
+      companySettingsStore[where.id] = JSON.parse(data.settings);
+      return Promise.resolve({ id: where.id });
+    });
+
+    __mockPrisma.userCompany.findUnique.mockImplementation(({ where }) => {
+      const { userId, companyId } = where.userId_companyId;
+      if (userId === 'agency_owner' && companyId === 'agency_1') {
+        return Promise.resolve({ isActive: true, role: 'OWNER', roleRef: { key: 'OWNER' } });
+      }
+      if (userId === 'client_owner' && companyId === 'client_1') {
+        return Promise.resolve({ isActive: true, role: 'OWNER', roleRef: { key: 'OWNER' } });
+      }
+      return Promise.resolve(null);
+    });
+  });
+
+  test('buildPermissionKeysForModules enforces per-module levels cleanly', () => {
+    const reportOnly = partnershipService.buildPermissionKeysForModules({
+      ads: 'REPORT_ONLY',
+      orders_inventory: 'NONE',
+      inbox: 'NONE',
+      hr: 'NONE',
+    });
+    expect(reportOnly).toContain('analytics.view');
+    expect(reportOnly).not.toContain('facebook.ads');
+    expect(reportOnly).not.toContain('orders.edit');
+
+    const fullHr = partnershipService.buildPermissionKeysForModules({
+      hr: 'MANAGE_SPEND',
+    });
+    expect(fullHr).toContain('hr.employees');
+    expect(fullHr).toContain('hr.attendance');
+    expect(fullHr).toContain('hr.payroll');
+  });
+
+  test('full lifecycle: request -> client 1-click approve -> update permissions -> badge -> revoke', async () => {
+    __mockPrisma.userCompany.findMany.mockResolvedValue([{ userId: 'agency_owner' }]);
+    __mockPrisma.permission.findMany.mockImplementation(({ where }) =>
+      Promise.resolve((where.key.in || []).map((k, idx) => ({ id: `perm_${idx}`, key: k }))),
+    );
+    __mockPrisma.role.findFirst.mockResolvedValue(null);
+    __mockPrisma.role.create.mockResolvedValue({ id: 'role_partner_1', key: 'AGENCY_PARTNER_test' });
+    __mockPrisma.role.update.mockResolvedValue({ id: 'role_partner_1', key: 'AGENCY_PARTNER_test' });
+    __mockPrisma.userCompany.upsert.mockResolvedValue({ id: 'uc_1' });
+
+    // 1. Agency creates request
+    const created = await partnershipService.createPartnershipRequest({
+      agencyCompanyId: 'agency_1',
+      askingUserId: 'agency_owner',
+      userRole: 'OWNER',
+      targetCompanyIdentifier: 'CN-101',
+      requestedModules: {
+        ads: 'MANAGE_SPEND',
+        orders_inventory: 'MANAGE',
+        inbox: 'REPORT_ONLY',
+        hr: 'NONE',
+      },
+      prisma: __mockPrisma,
+    });
+
+    expect(created.status).toBe('PENDING');
+    expect(created.token).toMatch(/^parttok_/);
+    expect(companySettingsStore.client_1.agencyPartnershipRequests).toHaveLength(1);
+    expect(__mockPrisma.notification.create).toHaveBeenCalled();
+
+    // 2. Client owner inspects invite & approves with 1 click (customizing hr to REPORT_ONLY)
+    const invite = await partnershipService.getInviteByToken({
+      token: created.token,
+      currentCompanyId: 'client_1',
+      prisma: __mockPrisma,
+    });
+    expect(invite.agencyName).toBe('H2m Agency');
+    expect(invite.matchesCurrentCompany).toBe(true);
+
+    const approved = await partnershipService.approvePartnership({
+      token: created.token,
+      clientCompanyId: 'client_1',
+      approvingUserId: 'client_owner',
+      approvingUserRole: 'OWNER',
+      approvedModules: {
+        ads: 'MANAGE',
+        orders_inventory: 'REPORT_ONLY',
+        inbox: 'MANAGE',
+        hr: 'REPORT_ONLY',
+      },
+      prisma: __mockPrisma,
+    });
+
+    expect(approved.status).toBe('ACTIVE');
+    expect(approved.provisionedUserIds).toContain('agency_owner');
+    expect(companySettingsStore.client_1.managedByAgency.agencyName).toBe('H2m Agency');
+    expect(companySettingsStore.agency_1.agencyData.clients[0].linkedCompanyId).toBe('client_1');
+
+    // Badge is surfaced cleanly via buildCompanyResponseWithOnboarding
+    const responseCompany = buildCompanyResponseWithOnboarding({
+      id: 'client_1',
+      name: 'Center El-Nemr',
+      settings: JSON.stringify(companySettingsStore.client_1),
+    });
+    expect(responseCompany.managedByAgency).toMatchObject({
+      partnershipId: created.id,
+      agencyName: 'H2m Agency',
+      status: 'ACTIVE',
+    });
+
+    // 3. Client owner reduces permissions
+    const updated = await partnershipService.updatePartnershipPermissions({
+      partnershipId: created.id,
+      clientCompanyId: 'client_1',
+      actorUserId: 'client_owner',
+      actorRole: 'OWNER',
+      approvedModules: { ads: 'REPORT_ONLY', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+      prisma: __mockPrisma,
+    });
+    expect(updated.approvedModules.ads).toBe('REPORT_ONLY');
+    expect(companySettingsStore.client_1.managedByAgency.approvedModules.ads).toBe('REPORT_ONLY');
+
+    // 4. Client owner revokes partnership
+    const revoked = await partnershipService.revokePartnership({
+      partnershipId: created.id,
+      actorUserId: 'client_owner',
+      actorRole: 'OWNER',
+      actorCompanyId: 'client_1',
+      prisma: __mockPrisma,
+    });
+    expect(revoked.status).toBe('REVOKED');
+    expect(companySettingsStore.client_1.managedByAgency).toBeUndefined();
+    expect(__mockPrisma.userCompany.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ companyId: 'client_1' }),
+        data: { isActive: false },
+      }),
+    );
+  });
+
+  test('enforceAndAuditPartnerRequest blocks REPORT_ONLY mutations and MANAGE spend mutations', async () => {
+    companySettingsStore.client_1 = {
+      managedByAgency: {
+        partnershipId: 'part_1',
+        agencyCompanyId: 'agency_1',
+        agencyName: 'H2m Agency',
+        status: 'ACTIVE',
+        approvedModules: {
+          ads: 'MANAGE',
+          orders_inventory: 'REPORT_ONLY',
+          inbox: 'NONE',
+          hr: 'REPORT_ONLY',
+        },
+      },
+    };
+
+    const runGuard = async (method, path, body = {}) => {
+      const req = {
+        method,
+        originalUrl: path,
+        path,
+        body,
+        user: { id: 'agency_owner', companyId: 'client_1', role: 'AGENCY_PARTNER_part_1' },
+      };
+      const res = {
+        statusCode: 200,
+        status: jest.fn().mockImplementation((code) => {
+          res.statusCode = code;
+          return res;
+        }),
+        json: jest.fn(),
+        on: jest.fn(),
+      };
+      const next = jest.fn();
+      await partnershipService.enforceAndAuditPartnerRequest(req, res, next);
+      return { res, next };
+    };
+
+    // Denied module (inbox = NONE)
+    const inboxCheck = await runGuard('GET', '/api/v1/conversations');
+    expect(inboxCheck.next).not.toHaveBeenCalled();
+    expect(inboxCheck.res.status).toHaveBeenCalledWith(403);
+
+    // REPORT_ONLY allows GET, blocks POST
+    const ordersGet = await runGuard('GET', '/api/v1/orders');
+    expect(ordersGet.next).toHaveBeenCalled();
+    const ordersPost = await runGuard('POST', '/api/v1/orders');
+    expect(ordersPost.next).not.toHaveBeenCalled();
+    expect(ordersPost.res.status).toHaveBeenCalledWith(403);
+
+    // MANAGE on ads blocks budget/spend mutation (requires MANAGE_SPEND)
+    const adsBudget = await runGuard('PATCH', '/api/v1/facebook/ads/campaigns/123', { daily_budget: 500 });
+    expect(adsBudget.next).not.toHaveBeenCalled();
+    expect(adsBudget.res.status).toHaveBeenCalledWith(403);
+  });
+});

@@ -812,6 +812,211 @@ agency_task_update_tool = FunctionTool(
 )
 
 
+_PARTNERSHIP_BASE = "/api/v1/agency-partnership"
+
+
+async def _partnership_request(
+    method: str,
+    company_id: str,
+    path: str,
+    json_body: dict[str, Any] | None = None,
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
+    client = get_backend_client()
+    headers = {"x-company-id": company_id}
+    if extra_headers:
+        headers.update(extra_headers)
+    try:
+        return await client._request(
+            method,
+            f"{_PARTNERSHIP_BASE}{path}",
+            json_body=json_body,
+            headers=headers,
+        )
+    except Exception as exc:
+        return {"success": False, "error": str(exc), "endpoint": path}
+
+
+class AgencyPartnershipsListInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPartnershipRequestInput(BaseModel):
+    target_company_identifier: str | None = Field(
+        default=None,
+        description="Target client company ID, public code, slug, email, or name (omit to generate a shareable invite link)",
+    )
+    client_id: str | None = Field(default=None, description="Optional agency client ID to link upon approval")
+    ads_level: str = Field(default="MANAGE", description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    orders_inventory_level: str = Field(default="REPORT_ONLY", description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    inbox_level: str = Field(default="REPORT_ONLY", description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    hr_level: str = Field(default="NONE", description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    note: str | None = Field(default=None, description="Optional invitation message to the client owner")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPartnershipAuditListInput(BaseModel):
+    partnership_id: str = Field(description="Partnership ID from agency_partnerships_list")
+    limit: int = Field(default=30, ge=1, le=200, description="Max audit entries to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompanyAgencyPartnershipsListInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class CompanyAgencyPartnershipManageInput(BaseModel):
+    action: str = Field(description="approve | update_permissions | revoke")
+    partnership_id: str | None = Field(default=None, description="Partnership ID (from company_agency_partnerships_list)")
+    invite_token: str | None = Field(default=None, description="Invite token (if approving from an invite link)")
+    ads_level: str | None = Field(default=None, description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    orders_inventory_level: str | None = Field(default=None, description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    inbox_level: str | None = Field(default=None, description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    hr_level: str | None = Field(default=None, description="NONE | REPORT_ONLY | MANAGE | MANAGE_SPEND")
+    reason: str | None = Field(default=None, description="Optional reason when revoking")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def agency_partnerships_list(input_data: AgencyPartnershipsListInput) -> dict[str, Any]:
+    return await _agency_get(input_data.company_id or "", "/partnerships")
+
+
+async def agency_partnership_request(input_data: AgencyPartnershipRequestInput) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "requestedModules": {
+            "ads": (input_data.ads_level or "MANAGE").strip().upper(),
+            "orders_inventory": (input_data.orders_inventory_level or "REPORT_ONLY").strip().upper(),
+            "inbox": (input_data.inbox_level or "REPORT_ONLY").strip().upper(),
+            "hr": (input_data.hr_level or "NONE").strip().upper(),
+        }
+    }
+    if input_data.target_company_identifier:
+        body["targetCompanyIdentifier"] = input_data.target_company_identifier.strip()
+    if input_data.client_id:
+        body["clientId"] = input_data.client_id.strip()
+    if input_data.note:
+        body["note"] = input_data.note.strip()
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    return await _agency_post(input_data.company_id or "", "/partnerships", body, extra_headers=extra_headers)
+
+
+async def agency_partnership_audit_list(input_data: AgencyPartnershipAuditListInput) -> dict[str, Any]:
+    pid = (input_data.partnership_id or "").strip()
+    if not pid:
+        return {"success": False, "error": "PARTNERSHIP_ID_REQUIRED"}
+    return await _agency_get(input_data.company_id or "", f"/partnerships/{pid}/audit", {"limit": input_data.limit})
+
+
+async def company_agency_partnerships_list(input_data: CompanyAgencyPartnershipsListInput) -> dict[str, Any]:
+    return await _partnership_request("GET", input_data.company_id or "", "/incoming")
+
+
+async def company_agency_partnership_manage(input_data: CompanyAgencyPartnershipManageInput) -> dict[str, Any]:
+    act = (input_data.action or "").strip().lower()
+    if act not in ("approve", "update_permissions", "revoke"):
+        return {"success": False, "error": "INVALID_ACTION", "allowed": ["approve", "update_permissions", "revoke"]}
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    modules_patch: dict[str, str] = {}
+    for field_name, mod_key in (
+        ("ads_level", "ads"),
+        ("orders_inventory_level", "orders_inventory"),
+        ("inbox_level", "inbox"),
+        ("hr_level", "hr"),
+    ):
+        val = getattr(input_data, field_name, None)
+        if val:
+            modules_patch[mod_key] = val.strip().upper()
+
+    cid = input_data.company_id or ""
+    if act == "approve":
+        if input_data.invite_token:
+            body = {"approvedModules": modules_patch} if modules_patch else {}
+            return await _partnership_request(
+                "POST",
+                cid,
+                f"/invite/{input_data.invite_token.strip()}/approve",
+                json_body=body,
+                extra_headers=extra_headers,
+            )
+        pid = (input_data.partnership_id or "").strip()
+        if not pid:
+            return {"success": False, "error": "PARTNERSHIP_ID_OR_TOKEN_REQUIRED"}
+        body = {"approvedModules": modules_patch} if modules_patch else {}
+        return await _partnership_request("POST", cid, f"/{pid}/approve", json_body=body, extra_headers=extra_headers)
+
+    pid = (input_data.partnership_id or "").strip()
+    if not pid:
+        return {"success": False, "error": "PARTNERSHIP_ID_REQUIRED"}
+    if act == "update_permissions":
+        return await _partnership_request(
+            "PATCH",
+            cid,
+            f"/{pid}/permissions",
+            json_body={"approvedModules": modules_patch},
+            extra_headers=extra_headers,
+        )
+    return await _partnership_request(
+        "POST",
+        cid,
+        f"/{pid}/revoke",
+        json_body={"reason": (input_data.reason or "").strip()},
+        extra_headers=extra_headers,
+    )
+
+
+agency_partnerships_list_tool = FunctionTool(
+    name="agency_partnerships_list",
+    description="List agency partnerships (pending invites, active managed client companies, per-module permissions, and invite links).",
+    func=agency_partnerships_list,
+    input_model=AgencyPartnershipsListInput,
+    format_result=_panel_formatter("شراكات الوكالة"),
+)
+
+agency_partnership_request_tool = FunctionTool(
+    name="agency_partnership_request",
+    description=(
+        "Send a one-click Agency Partnership request to an existing client company (by ID, public code, slug, email, or name) "
+        "or generate an invite link with per-module permission levels (ads, orders_inventory, inbox, hr). REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_partnership_request,
+    input_model=AgencyPartnershipRequestInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("إرسال طلب شراكة وكالة"),
+)
+
+agency_partnership_audit_list_tool = FunctionTool(
+    name="agency_partnership_audit_list",
+    description="Read the audit log of who from the agency opened or modified what and when on a managed client company.",
+    func=agency_partnership_audit_list,
+    input_model=AgencyPartnershipAuditListInput,
+    format_result=_panel_formatter("سجل تدقيق شراكة الوكالة"),
+)
+
+company_agency_partnerships_list_tool = FunctionTool(
+    name="company_agency_partnerships_list",
+    description="List incoming agency partnership requests and the active managing agency badge & per-module permissions for the current company.",
+    func=company_agency_partnerships_list,
+    input_model=CompanyAgencyPartnershipsListInput,
+    format_result=_panel_formatter("شراكات الوكالات الواردة للشركة"),
+)
+
+company_agency_partnership_manage_tool = FunctionTool(
+    name="company_agency_partnership_manage",
+    description=(
+        "Approve an agency partnership request, update/reduce per-module permissions, or revoke an agency partnership on the current company. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=company_agency_partnership_manage,
+    input_model=CompanyAgencyPartnershipManageInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("إدارة صلاحيات شراكة الوكالة"),
+)
+
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -835,4 +1040,9 @@ __all_tools__ = [
     agency_tasks_list_tool,
     agency_task_create_tool,
     agency_task_update_tool,
+    agency_partnerships_list_tool,
+    agency_partnership_request_tool,
+    agency_partnership_audit_list_tool,
+    company_agency_partnerships_list_tool,
+    company_agency_partnership_manage_tool,
 ]
