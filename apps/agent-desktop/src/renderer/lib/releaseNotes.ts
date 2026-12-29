@@ -17,6 +17,23 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.15',
+    title: 'نشاط الوكلاء على جهازك',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'جديد',
+        title: 'شاشة النشاط',
+        description: 'كل ما فتحه الوكيل أو ضغط عليه أو كتب فيه أو شغّله على جهازك، بالوقت والصفحة. افتحها من أسفل القائمة أو Ctrl 6.',
+      },
+      {
+        tag: 'أمان',
+        title: 'على جهازك فقط',
+        description: 'لا يُحفظ النص المكتوب ولا بيانات الأدوات، والسجل لا يُرسل لأي مكان.',
+      },
+    ],
+  },
+  {
     version: '3.6.14',
     title: 'سجل أخطاء على جهازك',
     date: 'ديسمبر 2026',
