@@ -42,7 +42,7 @@ async function publish({ companyId, target, post }) {
 
   return {
     externalId,
-    permalink: igTarget.igUsername ? `https://www.instagram.com/${igTarget.igUsername}` : null,
+    permalink: published?.permalink || null,
   };
 }
 

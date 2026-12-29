@@ -312,7 +312,14 @@ async function publishContainer(target, containerId) {
   const payload = await graphRequest('POST', `/${target.igId}/media_publish`, {
     params: { creation_id: containerId, access_token: target.pageAccessToken },
   });
-  return { mediaId: payload.id || null };
+  const mediaId = payload.id || null;
+  // The post is already public here: a failed link lookup must not report it as failed.
+  const media = mediaId
+    ? await graphRequest('GET', `/${mediaId}`, {
+        params: { fields: 'permalink', access_token: target.pageAccessToken },
+      }).catch(() => null)
+    : null;
+  return { mediaId, permalink: media?.permalink || null };
 }
 
 /**
