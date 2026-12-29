@@ -6,6 +6,7 @@
  */
 const rules = require('./commissionRules');
 const { autoAttributeStudents } = require('./autoAttribution');
+const { recordPartnerPayoutInTx } = require('../educationFinancialIntegrationService');
 
 const LOCK_PREFIX = 'edu-partner-ledger:';
 
@@ -126,7 +127,7 @@ async function createPayout(prisma, { companyId, partnerId, method, reference, n
   return prisma.$transaction(
     async (tx) => {
       await lockCompany(tx, companyId);
-      const partner = await tx.educationPartner.findFirst({ where: { id: partnerId, companyId }, select: { id: true } });
+      const partner = await tx.educationPartner.findFirst({ where: { id: partnerId, companyId }, select: { id: true, name: true } });
       if (!partner) throw new PartnerLedgerError('الشريك غير موجود', 404);
 
       const due = await tx.educationPartnerCommission.findMany({
@@ -151,6 +152,14 @@ async function createPayout(prisma, { companyId, partnerId, method, reference, n
       await tx.educationPartnerCommission.updateMany({
         where: { id: { in: due.map((e) => e.id) } },
         data: { status: 'PAID', payoutId: payout.id, paidAt: now },
+      });
+      await recordPartnerPayoutInTx(tx, {
+        companyId,
+        payoutId: payout.id,
+        partnerName: partner.name,
+        amount,
+        createdById: actorId,
+        date: now,
       });
       return { payout, entries: due.length };
     },

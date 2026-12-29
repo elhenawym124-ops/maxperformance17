@@ -250,6 +250,59 @@ async function recordEducationRevenue(args) {
   }
 }
 
+async function getOrCreatePartnerExpenseCategory(tx, companyId) {
+  const nameEn = 'Partner Commissions';
+  const category = await tx.expenseCategory.findFirst({ where: { companyId, nameEn } });
+  return category || tx.expenseCategory.create({
+    data: { companyId, name: 'عمولات الشركاء', nameEn, type: 'OPEX', color: '#f59e0b', icon: 'Users', isSystem: true }
+  });
+}
+
+/**
+ * Takes a partner payout out of the treasury and lists it with the company
+ * expenses. Call it inside the transaction that saves the payout, so the two are
+ * kept or dropped together.
+ */
+async function recordPartnerPayoutInTx(tx, { companyId, payoutId, partnerName, amount, createdById, date = new Date() }) {
+  const treasury = await getOrCreateDefaultTreasury(tx, companyId);
+  const category = await getOrCreatePartnerExpenseCategory(tx, companyId);
+  const title = `صرف عمولة الشريك ${partnerName}`;
+
+  await tx.companyExpense.create({
+    data: {
+      companyId,
+      expenseNumber: `EXP-EDU-P-${String(payoutId).slice(-8).toUpperCase()}`,
+      title,
+      amount,
+      categoryId: category.id,
+      treasuryAccountId: treasury.id,
+      type: 'OPEX',
+      beneficiary: partnerName,
+      status: 'PAID',
+      paymentDate: date,
+      createdById: createdById || null
+    }
+  });
+  const updatedTreasury = await tx.treasuryAccount.update({
+    where: { id: treasury.id },
+    data: { balance: { decrement: amount } }
+  });
+  return tx.treasuryTransaction.create({
+    data: {
+      companyId,
+      treasuryAccountId: treasury.id,
+      amount,
+      type: 'EXPENSE',
+      runningBalance: Number(updatedTreasury.balance),
+      referenceType: 'EDUCATION_PARTNER_PAYOUT',
+      referenceId: String(payoutId),
+      description: `${title} بمبلغ ${amount} ج.م`,
+      createdById: createdById || null,
+      date
+    }
+  });
+}
+
 /**
  * Records refund or cancellation outflow from treasury_accounts
  */
@@ -316,6 +369,7 @@ async function recordEducationRefund({
 module.exports = {
   getOrCreateDefaultTreasury,
   recordTeacherSalaryPayout,
+  recordPartnerPayoutInTx,
   recordEducationRevenue,
   recordEducationRevenueInTx,
   recordEducationRefund
