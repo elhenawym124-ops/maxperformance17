@@ -138,6 +138,11 @@ router.get(
   superAdminPlatformEscalationsController.listEscalations
 );
 router.get(
+  '/platform-escalations/stream',
+  requireSuperAdminExternalScope('admin:platform-escalations:read'),
+  superAdminPlatformEscalationsController.streamEscalations
+);
+router.get(
   '/platform-escalations/:id',
   requireSuperAdminExternalScope('admin:platform-escalations:read'),
   superAdminPlatformEscalationsController.getEscalationById

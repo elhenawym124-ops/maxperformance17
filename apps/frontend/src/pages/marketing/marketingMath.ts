@@ -136,6 +136,7 @@ export interface DetailedDiscountInputs {
 }
 
 export interface DetailedDiscountResults {
+  /** Cost of one order after the offer. */
   totalCostPerUnit: number;
   priceBefore: number;
   priceAfter: number;
@@ -174,6 +175,7 @@ export function computeDetailedDiscount(
   let priceBefore: number;
   let priceAfter: number;
   let totalCostPerUnit: number;
+  let costBefore: number | undefined;
 
   switch (tab) {
     case "product":
@@ -182,14 +184,16 @@ export function computeDetailedDiscount(
       priceAfter = originalPrice * (1 - discountPct / 100);
       break;
     case "order":
-      totalCostPerUnit = (cogsPerItem + adCost) * itemsPerOrder + shipping;
+      totalCostPerUnit = cogsPerItem * itemsPerOrder + shipping + adCost;
       priceBefore = aov;
       priceAfter = aov * (1 - discountPct / 100);
       break;
     case "bogo":
-      totalCostPerUnit = (cogs + shipping + adCost) * 2;
-      priceBefore = originalPrice * 2;
-      priceAfter = originalPrice * 1;
+      // One order either way: one paid piece before, two pieces for the same price after.
+      costBefore = cogs + shipping + adCost;
+      totalCostPerUnit = cogs * 2 + shipping + adCost;
+      priceBefore = originalPrice;
+      priceAfter = originalPrice;
       break;
     case "freeShipping":
       totalCostPerUnit = cogs + shipping + adCost;
@@ -207,7 +211,7 @@ export function computeDetailedDiscount(
       priceAfter = originalPrice * (1 - discountPct / 100);
   }
 
-  const profitPerUnitBefore = priceBefore - totalCostPerUnit;
+  const profitPerUnitBefore = priceBefore - (costBefore ?? totalCostPerUnit);
   const profitPerUnitAfter = priceAfter - totalCostPerUnit;
   const marginBeforePct = priceBefore > 0 ? (profitPerUnitBefore / priceBefore) * 100 : 0;
   const marginAfterPct = priceAfter > 0 ? (profitPerUnitAfter / priceAfter) * 100 : 0;

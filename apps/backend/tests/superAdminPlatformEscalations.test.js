@@ -22,12 +22,13 @@ describe('SuperAdmin Platform Escalations & Approval Wiring', () => {
     assert(approvalSrc.includes('report_platform_request:'));
   });
 
-  it('exposes listPlatformEscalations, getPlatformEscalation, triagePlatformEscalation, decidePlatformEscalation in aiServiceAdminClient.js', () => {
+  it('exposes listPlatformEscalations, getPlatformEscalation, triagePlatformEscalation, decidePlatformEscalation, streamPlatformEscalations in aiServiceAdminClient.js', () => {
     const client = require('../services/aiServiceAdminClient');
     assert.strictEqual(typeof client.listPlatformEscalations, 'function');
     assert.strictEqual(typeof client.getPlatformEscalation, 'function');
     assert.strictEqual(typeof client.triagePlatformEscalation, 'function');
     assert.strictEqual(typeof client.decidePlatformEscalation, 'function');
+    assert.strictEqual(typeof client.streamPlatformEscalations, 'function');
   });
 
   it('includes scoped platform-escalations options in External API types.ts', () => {
@@ -39,20 +40,91 @@ describe('SuperAdmin Platform Escalations & Approval Wiring', () => {
     assert(typesSrc.includes("'admin:platform-escalations:write'"));
   });
 
-  it('registers external platform-escalation routes before /:domain and exports admin scopes', () => {
+  it('registers external platform-escalation routes (including /stream before /:id) before /:domain and exports admin scopes', () => {
     const adminApiSrc = fs.readFileSync(
       path.join(__dirname, '..', 'routes', 'superAdminApiRoutes.js'),
       'utf8'
     );
     const escIdx = adminApiSrc.indexOf("'/platform-escalations'");
+    const streamIdx = adminApiSrc.indexOf("'/platform-escalations/stream'");
+    const idIdx = adminApiSrc.indexOf("'/platform-escalations/:id'");
     const domainIdx = adminApiSrc.indexOf("'/:domain'");
-    assert(escIdx !== -1 && domainIdx !== -1 && escIdx < domainIdx);
-    assert(adminApiSrc.includes("'/platform-escalations/:id'"));
+    assert(escIdx !== -1 && streamIdx !== -1 && idIdx !== -1 && domainIdx !== -1);
+    assert(escIdx < streamIdx && streamIdx < idIdx && idIdx < domainIdx);
     assert(adminApiSrc.includes("'/platform-escalations/:id/triage'"));
 
     const { ADMIN_API_READ_SCOPES, ADMIN_API_WRITE_SCOPES } = require('../services/taskIntegrationService');
     assert(ADMIN_API_READ_SCOPES.includes('admin:platform-escalations:read'));
     assert(ADMIN_API_WRITE_SCOPES.includes('admin:platform-escalations:write'));
+  });
+
+  it('streamEscalations proxies SSE headers and chunks and handles upstream failure', async () => {
+    const EventEmitter = require('events');
+    const aiClient = require('../services/aiServiceAdminClient');
+    const controller = require('../controller/superAdminPlatformEscalationsController');
+
+    const chunks = [
+      Buffer.from('event: ready\ndata: {"ok":true}\n\n'),
+      Buffer.from('event: escalation\ndata: {"id":"esc_sse01","status":"submitted"}\n\n'),
+    ];
+    let idx = 0;
+    const spy = jest.spyOn(aiClient, 'streamPlatformEscalations').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          read: async () => (idx < chunks.length ? { done: false, value: chunks[idx++] } : { done: true }),
+          cancel: async () => {},
+        }),
+      },
+    });
+
+    const req = new EventEmitter();
+    req.setTimeout = jest.fn();
+    const headers = {};
+    const written = [];
+    const res = {
+      headersSent: false,
+      writableEnded: false,
+      setTimeout: jest.fn(),
+      setHeader: (k, v) => { headers[k.toLowerCase()] = v; },
+      flushHeaders: jest.fn(() => { res.headersSent = true; }),
+      write: (buf) => { written.push(buf.toString('utf8')); },
+      end: jest.fn(() => { res.writableEnded = true; }),
+      status: jest.fn(function (c) { this.statusCode = c; return this; }),
+      json: jest.fn(function (b) { this.body = b; return this; }),
+    };
+
+    await controller.streamEscalations(req, res);
+    assert.strictEqual(headers['content-type'], 'text/event-stream; charset=utf-8');
+    assert.strictEqual(headers['x-accel-buffering'], 'no');
+    assert.strictEqual(written.length, 2);
+    assert(written[1].includes('esc_sse01'));
+    assert.strictEqual(res.writableEnded, true);
+    assert.strictEqual(spy.mock.calls.length, 1);
+
+    // Upstream 503 returns clean JSON error before headers sent
+    spy.mockResolvedValueOnce({
+      ok: false,
+      status: 503,
+      body: null,
+      text: async () => 'service unavailable',
+    });
+    const req2 = new EventEmitter();
+    const res2 = {
+      headersSent: false,
+      writableEnded: false,
+      statusCode: 200,
+      body: null,
+      status: function (c) { this.statusCode = c; return this; },
+      json: function (b) { this.body = b; this.writableEnded = true; return this; },
+      end: jest.fn(() => { res2.writableEnded = true; }),
+    };
+    await controller.streamEscalations(req2, res2);
+    assert.strictEqual(res2.statusCode, 503);
+    assert.strictEqual(res2.body.success, false);
+
+    spy.mockRestore();
   });
 
   it('requireSuperAdminExternalScope rejects merchant wildcard keys and allows active SUPER_ADMIN keys', async () => {

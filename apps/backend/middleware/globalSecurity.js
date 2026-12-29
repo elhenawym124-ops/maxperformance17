@@ -1351,7 +1351,7 @@ const globalCompanyIsolation = async (req, res, next) => {
       return next();
     }
 
-    const fallbackCompanyId = req.headers['x-company-id'] || req.query?.companyId || req.body?.companyId || req.companyId;
+    const fallbackCompanyId = resolveServiceCompanyId(req) || req.companyId;
     const isExpectedPublicFallback = isExpectedPublicCompanyFallbackRequest(req);
 
     // التأكد من وجود معلومات المستخدم

@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable
 import hashlib
+import json
 import re
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -26,6 +29,137 @@ OPEN_STATUSES = ("submitted", "triaging", "confirmed_for_devs")
 UPDATE_NOTIFY_STATUSES = ("answered", "confirmed_for_devs", "shipped")
 MAX_DAILY_ESCALATIONS_PER_COMPANY = 15
 _BACKGROUND_TRIAGE_TASKS: set[asyncio.Task[Any]] = set()
+ESCALATION_EVENTS_CHANNEL = "maxp:platform_escalations:events"
+_LOCAL_EVENT_SUBSCRIBERS: set[asyncio.Queue[dict[str, Any]]] = set()
+
+
+def build_escalation_event_payload(event_type: str, escalation: dict[str, Any]) -> dict[str, Any]:
+    """Metadata-only push payload (no raw merchant text or PII)."""
+    return {
+        "event": event_type,
+        "id": escalation.get("id"),
+        "status": escalation.get("status"),
+        "category": escalation.get("category"),
+        "severity": escalation.get("severity"),
+        "occurrences_count": int(escalation.get("occurrences_count") or 1),
+        "updated_at": escalation.get("updated_at"),
+        "ts": datetime.now(UTC).isoformat(),
+    }
+
+
+async def publish_escalation_event(event_type: str, escalation: dict[str, Any]) -> None:
+    """Broadcast a real-time escalation signal to Redis Pub/Sub and local fallback streams."""
+    if not escalation or not escalation.get("id"):
+        return
+    payload = build_escalation_event_payload(event_type, escalation)
+    encoded = json.dumps(payload)
+
+    try:
+        from src.services.redis_client import redis_client
+
+        if redis_client.available and redis_client._client is not None:
+            await redis_client._client.publish(ESCALATION_EVENTS_CHANNEL, encoded)
+    except Exception as exc:
+        logger.debug("escalation_event_redis_publish_failed", error=str(exc))
+
+    for queue in list(_LOCAL_EVENT_SUBSCRIBERS):
+        try:
+            queue.put_nowait(payload)
+        except asyncio.QueueFull:
+            try:
+                queue.get_nowait()
+                queue.put_nowait(payload)
+            except Exception:
+                pass
+
+
+async def iter_escalation_events(
+    is_disconnected: Callable[[], Awaitable[bool]],
+    *,
+    heartbeat_seconds: float = 25.0,
+) -> AsyncIterator[str]:
+    """Yield SSE frames for new/merged/triaged actionable platform escalations."""
+    from src.services.redis_client import redis_client
+
+    sub_client = None
+    pubsub = None
+    if redis_client.available and redis_client._client is not None:
+        try:
+            import redis.asyncio as aioredis
+            from src.config import get_settings
+
+            redis_url = get_settings().redis_url or "redis://localhost:6379/0"
+            sub_client = aioredis.from_url(
+                redis_url,
+                decode_responses=True,
+                socket_timeout=10,
+                socket_connect_timeout=5,
+                socket_keepalive=True,
+            )
+            pubsub = sub_client.pubsub()
+            await pubsub.subscribe(ESCALATION_EVENTS_CHANNEL)
+        except Exception as exc:
+            logger.warning("escalation_sse_redis_subscribe_failed", error=str(exc))
+            if pubsub is not None:
+                try:
+                    await pubsub.aclose()
+                except Exception:
+                    pass
+                pubsub = None
+            if sub_client is not None:
+                try:
+                    await sub_client.aclose()
+                except Exception:
+                    pass
+                sub_client = None
+
+    if pubsub is not None:
+        try:
+            yield f"event: ready\ndata: {json.dumps({'ok': True, 'transport': 'redis', 'ts': datetime.now(UTC).isoformat()})}\n\n"
+            last_sent = time.monotonic()
+            while not await is_disconnected():
+                msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                if msg and msg.get("type") == "message":
+                    raw = msg.get("data")
+                    data_str = raw if isinstance(raw, str) else json.dumps(raw)
+                    yield f"event: escalation\ndata: {data_str}\n\n"
+                    last_sent = time.monotonic()
+                elif time.monotonic() - last_sent >= heartbeat_seconds:
+                    yield ": ping\n\n"
+                    last_sent = time.monotonic()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("escalation_sse_redis_stream_ended", error=str(exc))
+        finally:
+            try:
+                await pubsub.unsubscribe(ESCALATION_EVENTS_CHANNEL)
+                await pubsub.aclose()
+            except Exception:
+                pass
+            if sub_client is not None:
+                try:
+                    await sub_client.aclose()
+                except Exception:
+                    pass
+        return
+
+    queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=64)
+    _LOCAL_EVENT_SUBSCRIBERS.add(queue)
+    try:
+        yield f"event: ready\ndata: {json.dumps({'ok': True, 'transport': 'local', 'ts': datetime.now(UTC).isoformat()})}\n\n"
+        last_sent = time.monotonic()
+        while not await is_disconnected():
+            try:
+                payload = await asyncio.wait_for(queue.get(), timeout=1.0)
+                yield f"event: escalation\ndata: {json.dumps(payload)}\n\n"
+                last_sent = time.monotonic()
+            except asyncio.TimeoutError:
+                if time.monotonic() - last_sent >= heartbeat_seconds:
+                    yield ": ping\n\n"
+                    last_sent = time.monotonic()
+    finally:
+        _LOCAL_EVENT_SUBSCRIBERS.discard(queue)
 
 _PHONE_RE = re.compile(r"(?<!\d)(?:\+?20|0)?1[0125]\d{8}(?!\d)|(?<!\d)\+?\d{10,15}(?!\d)")
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -258,8 +392,10 @@ async def create_or_merge_escalation(
         existing.updated_at = now
         await session.commit()
         await session.refresh(existing)
+        serialized_existing = serialize_escalation(existing)
+        await publish_escalation_event("escalation_merged", serialized_existing)
         return {
-            "escalation": serialize_escalation(existing),
+            "escalation": serialized_existing,
             "deduplicated": True,
             "triaged_sync": False,
         }
@@ -329,8 +465,12 @@ async def create_or_merge_escalation(
         except Exception as exc:
             logger.warning("triage_sync_failed", escalation_id=row.id, error=str(exc))
 
+    serialized = serialize_escalation(row)
+    if row.status in OPEN_STATUSES:
+        await publish_escalation_event("escalation_created", serialized)
+
     return {
-        "escalation": serialize_escalation(row),
+        "escalation": serialized,
         "deduplicated": False,
         "triaged_sync": triaged_sync,
     }
@@ -372,7 +512,10 @@ async def triage_existing_escalation(
     _apply_triage_to_row(row, assessment, mark_notified_now=False)
     await session.commit()
     await session.refresh(row)
-    return serialize_escalation(row)
+    serialized = serialize_escalation(row)
+    if row.status in OPEN_STATUSES:
+        await publish_escalation_event("escalation_triaged", serialized)
+    return serialized
 
 
 async def update_escalation_decision(
@@ -414,7 +557,10 @@ async def update_escalation_decision(
 
     await session.commit()
     await session.refresh(row)
-    return serialize_escalation(row)
+    serialized = serialize_escalation(row)
+    if row.status in OPEN_STATUSES:
+        await publish_escalation_event("escalation_triaged", serialized)
+    return serialized
 
 
 async def list_escalations(

@@ -118,9 +118,10 @@ export function computeProfitability(inputs: Inputs): Results {
   const breakEvenOrders = contributionPerOrder > 0 ? Math.ceil(fixedCosts / contributionPerOrder) : Infinity;
   const isAchievable = isFinite(breakEvenOrders) && breakEvenOrders <= monthlyOrdersPlaced * 3;
   const daysToBreakEven = ordersPerDay > 0 && isFinite(breakEvenOrders) ? Math.ceil(breakEvenOrders / ordersPerDay) : Infinity;
-  const bevCAC = monthlyOrdersPlaced > 0 ? grossProfit / monthlyOrdersPlaced : 0;
-  const safeCAC = bevCAC * 0.8;
-  const netBreakEvenCPP = monthlyOrdersPlaced > 0 ? (revenue - totalVariableCost - fixedCosts) / monthlyOrdersPlaced : bevCAC;
+  // Before ad spend: grossProfit already has it subtracted.
+  const bevCAC = monthlyOrdersPlaced > 0 ? (revenue - totalVariableCost) / monthlyOrdersPlaced : 0;
+  const netBreakEvenCPP = monthlyOrdersPlaced > 0 ? (revenue - totalVariableCost - fixedCosts) / monthlyOrdersPlaced : 0;
+  const safeCAC = Math.max(0, netBreakEvenCPP) * 0.8;
 
   return {
     monthlyOrdersPlaced,
@@ -177,7 +178,7 @@ export default function ProfitabilityEngine() {
   const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const results = useMemo(() => computeProfitability(inputs), [inputs]);
-  const T = useCallback((k: string) => t(`profitabilityEngine.${k}`), [t]);
+  const T = useCallback((k: string, vars?: Record<string, string>) => t(`profitabilityEngine.${k}`, vars ?? {}), [t]);
 
   const whatIfSimulations = useMemo(() => {
     return {
@@ -190,7 +191,7 @@ export default function ProfitabilityEngine() {
   const alerts = useMemo(() => {
     const M: { type: "success" | "warn" | "error"; title: string; msg: string }[] = [];
     if (results.netProfit <= 0) {
-      M.push({ type: "error", title: "تحذير خسارة صافية", msg: T("alertLoss") || "المشروع يتكبد خسائر شهرية في ظل المعطيات الحالية." });
+      M.push({ type: "error", title: "تحذير خسارة صافية", msg: T("alertLoss", { amount: fmtCurr(-results.netProfit) }) || "المشروع يتكبد خسائر شهرية في ظل المعطيات الحالية." });
     }
     if (inputs.cpp > results.safeCAC) {
       M.push({ type: "warn", title: "مخاطرة تكلفة الشراء", msg: `تكلفة الشراء الحالية (${fmtCurr(inputs.cpp)}) تتجاوز الحد الآمن (${fmtCurr(results.safeCAC)}).` });
@@ -209,7 +210,7 @@ export default function ProfitabilityEngine() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
+    <div className="w-full p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-1">
         <div className="flex items-center gap-3">
@@ -297,7 +298,7 @@ export default function ProfitabilityEngine() {
           items={[
             { label: T("netProfit"), value: fmtCurr(results.netProfit), sub: `هامش: ${results.netProfitMargin.toFixed(1)}%`, color: results.netProfit >= 0 ? "emerald" : "rose" },
             { label: T("grossProfit"), value: fmtCurr(results.grossProfit), sub: `هامش: ${results.grossProfitMargin.toFixed(1)}%`, color: "primary" },
-            { label: "أعلى تكلفة شراء (BEV CPP)", value: fmtCurr(results.netBreakEvenCPP), sub: `آمن: ${fmtCurr(results.safeCAC)}`, color: inputs.cpp <= results.safeCAC ? "emerald" : "amber" },
+            { label: "أعلى تكلفة شراء (BEV CPP)", value: results.netBreakEvenCPP > 0 ? fmtCurr(results.netBreakEvenCPP) : "—", sub: `آمن: ${fmtCurr(results.safeCAC)}`, color: inputs.cpp <= results.safeCAC ? "emerald" : "amber" },
             { label: "إيراد شهري متوقع", value: fmtCurr(results.revenue), sub: `${fmt(results.ordersDelivered)} طلب مستلم`, color: "purple" },
           ]}
         />

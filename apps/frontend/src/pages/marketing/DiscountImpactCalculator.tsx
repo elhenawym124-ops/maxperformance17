@@ -58,11 +58,13 @@ interface SavedScenario {
 }
 
 const STORAGE_KEY = "maxp_discount_impact_saved";
-const fmt = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString() : "…");
+const fmt = (n: number) => (Number.isFinite(n) ? Math.round(n).toLocaleString() : "—");
 const fmt1 = (n: number) =>
   Number.isFinite(n)
     ? n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : "…";
+
+const fmtPct = (n: number) => (Number.isFinite(n) ? `${fmt(n)}%` : "—");
 
 const TABS: { key: DiscountTab; labelKey: string; icon: any }[] = [
   { key: "product", labelKey: "tabProduct", icon: Tag },
@@ -145,7 +147,9 @@ export default function DiscountImpactCalculator() {
 
   const alerts = useMemo(() => {
     const M: { type: "success" | "warn" | "error"; title: string; msg: string }[] = [];
-    if (!r.isLiftAchievable) {
+    if (r.profitPerUnitAfter <= 0) {
+      M.push({ type: "warn", title: T("alertLiftNotEnough"), msg: T("alertEveryOrderLosesMsg") });
+    } else if (!r.isLiftAchievable) {
       M.push({ type: "warn", title: T("alertLiftNotEnough"), msg: T("alertLiftNotEnoughMsg", { required: fmt(r.requiredLiftPct), expected: inputs.expectedLift }) });
     } else {
       M.push({ type: "success", title: T("alertProfitUp"), msg: T("alertProfitUpMsg", { before: mktAmount(r.totalProfitBefore), sym: mktSym(currency), after: mktAmount(r.totalProfitAfter), pct: fmt(r.profitChangePct) }) });
@@ -167,7 +171,7 @@ export default function DiscountImpactCalculator() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
+    <div className="w-full p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-1">
         <div className="flex items-center gap-3">
@@ -270,7 +274,7 @@ export default function DiscountImpactCalculator() {
         <MarketingTelemetryRibbon
           items={[
             { label: T("profitChange"), value: `${r.profitChange >= 0 ? "+" : ""}${fmtCurr(r.profitChange)}`, sub: `نسبة: ${fmt(r.profitChangePct)}%`, color: r.profitChange >= 0 ? "emerald" : "rose" },
-            { label: T("requiredLift"), value: `${fmt(r.requiredLiftPct)}%`, sub: `متوقع: ${inputs.expectedLift}%`, color: r.isLiftAchievable ? "emerald" : "amber" },
+            { label: T("requiredLift"), value: fmtPct(r.requiredLiftPct), sub: `متوقع: ${inputs.expectedLift}%`, color: r.isLiftAchievable ? "emerald" : "amber" },
             { label: T("profitAfter"), value: fmtCurr(r.profitPerUnitAfter), sub: `هامش: ${fmt1(r.marginAfterPct)}%`, color: "primary" },
             { label: "طلبات التعادل", value: `${fmt(r.breakEvenOrders)} طلب`, sub: `حالي: ${fmt(inputs.currentOrders)}`, color: "purple" },
           ]}
@@ -291,37 +295,33 @@ export default function DiscountImpactCalculator() {
               <>
                 <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={0} max={20000} step={1} onChange={set("aov")} />
                 <SliderInput currencySymbol={mktSym(currency)} label={T("cogsPerItem")} value={inputs.cogsPerItem} min={0} max={5000} step={1} onChange={set("cogsPerItem")} />
-                <SliderInput currencySymbol={mktSym(currency)} label={T("itemsPerOrder")} value={inputs.itemsPerOrder} min={1} max={20} step={1} onChange={set("itemsPerOrder")} />
+                <SliderInput label={T("itemsPerOrder")} value={inputs.itemsPerOrder} min={1} max={20} step={1} onChange={set("itemsPerOrder")} suffix=" قطعة" />
               </>
             )}
             {tab !== "order" && (
               <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={5000} step={1} onChange={set("cogs")} />
             )}
-            {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={500} step={1} onChange={set("shipping")} />
-            )}
-            {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={1000} step={1} onChange={set("adCost")} />
-            )}
+            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={500} step={1} onChange={set("shipping")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={1000} step={1} onChange={set("adCost")} />
             {tab !== "bogo" && tab !== "freeShipping" && (
               <SliderInput currencySymbol={mktSym(currency)} label={T("discountPct")} value={inputs.discountPct} min={1} max={70} step={1} isPercent onChange={set("discountPct")} />
             )}
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("currentOrders")} value={inputs.currentOrders} min={10} max={5000} step={10} onChange={set("currentOrders")} suffix=" طلب" />
+            <SliderInput label={T("currentOrders")} value={inputs.currentOrders} min={10} max={5000} step={10} onChange={set("currentOrders")} suffix=" طلب" />
             <SliderInput currencySymbol={mktSym(currency)} label={T("expectedLift")} value={inputs.expectedLift} min={0} max={300} step={5} isPercent onChange={set("expectedLift")} />
           </div>
 
           {/* Results Column */}
           <div className="lg:col-span-7 p-5 space-y-5 bg-muted/5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <MarketingMetricTile label={T("priceBefore")} value={fmtCurr(r.priceBefore)} sub="سعر أصلي" accent="blue" />
-              <MarketingMetricTile label={T("priceAfter")} value={fmtCurr(r.priceAfter)} sub="بعد الخصم" accent="purple" />
+              <MarketingMetricTile label={T("priceBefore")} value={fmtCurr(r.priceBefore)} sub={tab === "bogo" ? "قطعة واحدة" : "سعر أصلي"} accent="blue" />
+              <MarketingMetricTile label={T("priceAfter")} value={fmtCurr(r.priceAfter)} sub={tab === "bogo" ? "قطعتين بسعر واحدة" : "بعد الخصم"} accent="purple" />
               <MarketingMetricTile label={T("profitBefore")} value={fmtCurr(r.profitPerUnitBefore)} sub={`هامش: ${fmt1(r.marginBeforePct)}%`} positive={r.profitPerUnitBefore > 0} accent="emerald" />
               <MarketingMetricTile label={T("profitAfter")} value={fmtCurr(r.profitPerUnitAfter)} sub={`هامش: ${fmt1(r.marginAfterPct)}%`} positive={r.profitPerUnitAfter > 0} accent={r.profitPerUnitAfter > 0 ? "emerald" : "red"} />
               <MarketingMetricTile label={T("totalProfitBefore")} value={fmtCurr(r.totalProfitBefore)} sub={`طلبات: ${fmt(inputs.currentOrders)}`} accent="emerald" />
               <MarketingMetricTile label={T("totalProfitAfter")} value={fmtCurr(r.totalProfitAfter)} sub={`طلبات: ${fmt(Math.round(inputs.currentOrders * (1 + inputs.expectedLift / 100)))}`} positive={r.totalProfitAfter >= r.totalProfitBefore} accent={r.totalProfitAfter >= r.totalProfitBefore ? "emerald" : "red"} />
               <MarketingMetricTile label={T("profitChange")} value={`${r.profitChange >= 0 ? "+" : ""}${fmtCurr(r.profitChange)}`} sub={`تغير: ${fmt(r.profitChangePct)}%`} positive={r.profitChange >= 0} accent={r.profitChange >= 0 ? "emerald" : "red"} />
-              <MarketingMetricTile label={T("requiredLift")} value={`${fmt(r.requiredLiftPct)}%`} sub={`تعادل: ${fmt(r.breakEvenOrders)}`} positive={r.isLiftAchievable} accent={r.isLiftAchievable ? "emerald" : "red"} />
+              <MarketingMetricTile label={T("requiredLift")} value={fmtPct(r.requiredLiftPct)} sub={`تعادل: ${fmt(r.breakEvenOrders)}`} positive={r.isLiftAchievable} accent={r.isLiftAchievable ? "emerald" : "red"} />
             </div>
 
             {/* What-If Simulations */}
@@ -331,7 +331,7 @@ export default function DiscountImpactCalculator() {
                 <h3 className="text-xs font-bold text-foreground">{T("whatIfTitle")}</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <MarketingWhatIfButton
+                {tab !== "bogo" && tab !== "freeShipping" && <MarketingWhatIfButton
                   label={T("whatIfHalfDiscount", { target: Math.round(inputs.discountPct / 2) })}
                   icon={Percent}
                   desc={T("whatIfHalfDiscountDesc")}
@@ -341,7 +341,7 @@ export default function DiscountImpactCalculator() {
                   onClick={() => setActiveAction(activeAction === "halfDiscount" ? null : "halfDiscount")}
                   suffix={T("whatIfHalfDiscountImpact")}
                   isNegativeBest
-                />
+                />}
                 <MarketingWhatIfButton
                   label={T("whatIfDoubleLift", { target: Math.min(300, inputs.expectedLift * 2) })}
                   icon={TrendingUp}
@@ -364,7 +364,7 @@ export default function DiscountImpactCalculator() {
                 />
               </div>
 
-              {activeAction && (
+              {activeAction && !(activeAction === "halfDiscount" && (tab === "bogo" || tab === "freeShipping")) && (
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1 mt-2">
                   <div className="flex items-center justify-between pb-1 mb-1 border-b border-primary/10">
                     <span className="text-xs font-bold text-primary">مقارنة تأثير السيناريو</span>
@@ -396,8 +396,8 @@ export default function DiscountImpactCalculator() {
                   />
                   <MarketingWhatIfDeltaRow
                     label={T("requiredLift")}
-                    base={`${fmt(r.requiredLiftPct)}%`}
-                    projected={`${fmt(whatIfAll[activeAction].result.requiredLiftPct)}%`}
+                    base={fmtPct(r.requiredLiftPct)}
+                    projected={fmtPct(whatIfAll[activeAction].result.requiredLiftPct)}
                     positive={whatIfAll[activeAction].result.requiredLiftPct <= r.requiredLiftPct}
                   />
                 </div>
