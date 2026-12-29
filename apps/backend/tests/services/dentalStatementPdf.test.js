@@ -33,6 +33,7 @@ describe('doctor statement PDF', () => {
     for (const list of [invoices, []]) {
       const { buffer } = await generateDoctorStatementPdf({ company: {}, doctor: clinic, statement: { invoices: list, totals: {} } });
       expect(pageCount(buffer)).toBe(1);
+      expect(buffer.toString('latin1')).not.toContain('/Subtype /Image'); // no QR code
     }
   });
 });
