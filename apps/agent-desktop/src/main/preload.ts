@@ -154,6 +154,10 @@ const electronAPI: ElectronAPI = {
     listProfiles: () => invoke(IPC.BROWSER_LIST_PROFILES),
     closeProfile: (profileId) => invoke(IPC.BROWSER_CLOSE_PROFILE, profileId),
   },
+  activity: {
+    list: () => invoke(IPC.ACTIVITY_LIST),
+    onChanged: (callback) => subscribe(IPC_EVENTS.ACTIVITY_CHANGED, callback),
+  },
   window: {
     minimize: () => invoke(IPC.WINDOW_MINIMIZE),
     toggleMaximize: () => invoke(IPC.WINDOW_TOGGLE_MAXIMIZE),

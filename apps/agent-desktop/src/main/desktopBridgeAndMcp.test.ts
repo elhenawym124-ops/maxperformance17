@@ -148,4 +148,81 @@ describe('desktopBridge command handler', () => {
     expect(execBrowser).toHaveBeenCalledOnce();
     expect(posted).toHaveLength(1);
   });
+
+  it('still reports a command as done when the record fails', async () => {
+    const postResult = vi.fn().mockResolvedValue({ success: true });
+    await handleDesktopCommand(
+      { commandId: 'cmd_r', companyId: 'c1', targetDeviceId: 'dev_me', kind: 'browser', action: 'open', payload: { url: 'https://example.com' } },
+      {
+        deviceId: 'dev_me',
+        scope: 's1',
+        execBrowser: vi.fn().mockResolvedValue({ url: 'https://example.com' }),
+        postResult,
+        record: () => {
+          throw new Error('disk full');
+        },
+      },
+    );
+    expect(postResult).toHaveBeenCalledTimes(1);
+    expect(postResult.mock.calls[0][2]).toMatchObject({ ok: true, data: { url: 'https://example.com' } });
+  });
+
+  it('records each executed command once for success, failure, and postResult error, and skips other devices', async () => {
+    const record = vi.fn();
+    const postResult = vi.fn(async () => ({}));
+    const execBrowser = vi.fn(async () => ({ profileId: 'p1', url: 'https://example.com', title: 'Ok' }));
+
+    await handleDesktopCommand(
+      { commandId: 'c_ok', companyId: 'comp_1', targetDeviceId: 'dev_me', kind: 'browser', action: 'open', payload: { url: 'https://example.com' } },
+      { deviceId: 'dev_me', scope: 's1', execBrowser, postResult, record },
+    );
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenLastCalledWith({
+      scope: 's1',
+      companyId: 'comp_1',
+      kind: 'browser',
+      action: 'open',
+      payload: { url: 'https://example.com' },
+      data: { profileId: 'p1', url: 'https://example.com', title: 'Ok' },
+    });
+
+    execBrowser.mockRejectedValueOnce(new Error('boom'));
+    await handleDesktopCommand(
+      { commandId: 'c_fail', companyId: 'comp_1', targetDeviceId: 'dev_me', kind: 'browser', action: 'click', payload: { selector: '#x' } },
+      { deviceId: 'dev_me', scope: 's1', execBrowser, postResult, record },
+    );
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenLastCalledWith({
+      scope: 's1',
+      companyId: 'comp_1',
+      kind: 'browser',
+      action: 'click',
+      payload: { selector: '#x' },
+      error: 'boom',
+    });
+    expect(postResult).toHaveBeenLastCalledWith('comp_1', 'c_fail', { deviceId: 'dev_me', ok: false, error: 'boom' });
+
+    const failingPost = vi.fn().mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce({});
+    await handleDesktopCommand(
+      { commandId: 'c_post_fail', companyId: 'comp_1', targetDeviceId: 'dev_me', kind: 'browser', action: 'snapshot', payload: {} },
+      { deviceId: 'dev_me', scope: 's1', execBrowser, postResult: failingPost, record },
+    );
+    expect(record).toHaveBeenCalledTimes(3);
+    expect(record).toHaveBeenLastCalledWith({
+      scope: 's1',
+      companyId: 'comp_1',
+      kind: 'browser',
+      action: 'snapshot',
+      payload: {},
+      data: { profileId: 'p1', url: 'https://example.com', title: 'Ok' },
+    });
+    expect(failingPost).toHaveBeenCalledTimes(2);
+    expect(failingPost).toHaveBeenLastCalledWith('comp_1', 'c_post_fail', { deviceId: 'dev_me', ok: false, error: 'network down' });
+
+    await handleDesktopCommand(
+      { commandId: 'c_other', companyId: 'comp_1', targetDeviceId: 'dev_other', kind: 'browser', action: 'open', payload: { url: 'https://example.com' } },
+      { deviceId: 'dev_me', scope: 's1', execBrowser, postResult, record },
+    );
+    expect(record).toHaveBeenCalledTimes(3);
+  });
 });

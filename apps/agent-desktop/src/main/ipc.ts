@@ -3,7 +3,9 @@ import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
 import { api, ApiError, client, toApiError } from './api';
-import { scopeOf, session, settings } from './store';
+import { companiesCache, scopeOf, session, settings } from './store';
+import { bus } from './bus';
+import { listActivity } from './activity';
 import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
@@ -216,7 +218,32 @@ async function captureScreen(
   }
 }
 
+let activityBusRegistered = false;
+
 export function registerIpcHandlers(): void {
+  handle(IPC.ACTIVITY_LIST, () => {
+    if (!session.isAuthenticated) return { success: true, entries: [] };
+    const scopes = new Map<string, string>();
+    const ids = [session.user?.companyId, ...companiesCache.get().map((c) => c.id)];
+    for (const companyId of ids) {
+      if (!companyId) continue;
+      const scope = scopeOf(companyId);
+      if (scope) scopes.set(scope, companyId);
+    }
+    return { success: true, entries: listActivity(scopes) };
+  });
+
+  if (!activityBusRegistered) {
+    activityBusRegistered = true;
+    let pending: NodeJS.Timeout | null = null;
+    bus.on('activity:changed', () => {
+      pending ??= setTimeout(() => {
+        pending = null;
+        sendToRenderer(IPC_EVENTS.ACTIVITY_CHANGED);
+      }, 300);
+    });
+  }
+
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
   ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());

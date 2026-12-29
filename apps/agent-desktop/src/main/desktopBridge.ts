@@ -16,6 +16,7 @@ import { companiesCache, scopeOf, session } from './store';
 import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
 import { callLocalMcpTool, listAllLocalMcpTools, listLocalMcpTools } from './localMcp';
 import { localServersOf } from './settingsGuard';
+import { recordActivity } from './activity';
 import type { LocalMcpServerConfig } from '../shared/contract';
 
 const HEARTBEAT_MS = 45_000;
@@ -127,6 +128,7 @@ export async function handleDesktopCommand(
     execBrowser?: typeof executeBrowserCommand;
     execLocalMcp?: typeof runLocalMcpCommand;
     postResult?: (companyId: string, commandId: string, body: Record<string, unknown>) => Promise<unknown>;
+    record?: typeof recordActivity;
     deviceId?: string;
     scope?: string | null;
   } = {},
@@ -156,7 +158,17 @@ export async function handleDesktopCommand(
   const kind = String(frame.kind || '').trim().toLowerCase();
   const action = String(frame.action || '').trim();
   const payload = frame.payload && typeof frame.payload === 'object' ? frame.payload : {};
+  const record = deps.record ?? recordActivity;
+  /** The record never changes what the server is told about the command. */
+  const note = (result: { data?: unknown; error?: string }) => {
+    try {
+      record({ scope, companyId, kind, action, payload, ...result });
+    } catch {
+      /* not recorded */
+    }
+  };
 
+  let recorded = false;
   try {
     let data: unknown;
     if (kind === 'browser') {
@@ -166,9 +178,15 @@ export async function handleDesktopCommand(
     } else {
       throw new Error(`نوع أمر الديسكتوب غير مدعوم: ${kind}`);
     }
+    recorded = true;
+    note({ data });
     await postResult(companyId, commandId, { deviceId: myDeviceId, ok: true, data });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    if (!recorded) {
+      recorded = true;
+      note({ error: message });
+    }
     await postResult(companyId, commandId, { deviceId: myDeviceId, ok: false, error: message }).catch(() => {});
   }
 }

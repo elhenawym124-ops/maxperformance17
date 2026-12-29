@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarClock, FileText, PanelRightClose, PanelRightOpen, Plus, RotateCw, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
+import { CalendarClock, FileText, History, PanelRightClose, PanelRightOpen, Plus, RotateCw, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf } from '@/lib/agentPresentation';
@@ -9,7 +9,7 @@ import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
 import { PinnedChats, RecentChats } from './RecentChats';
 
-export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'chat';
+export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'activity' | 'chat';
 
 export interface SidebarProps {
   view: View;
@@ -295,7 +295,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
       )}
-      <div className={cn('flex shrink-0 items-center gap-2.5 border-t border-border/70 p-2', collapsed && 'justify-center')}>
+      <div className={cn('flex shrink-0 items-center gap-2.5 border-t border-border/70 p-2', collapsed && 'flex-col justify-center gap-1')}>
         {!collapsed && (
           <>
             <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-petrol-tint-2 text-[13px] font-semibold text-petrol">
@@ -311,6 +311,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </>
         )}
+        <button
+          type="button"
+          onClick={() => onOpenView('activity')}
+          aria-label="نشاط الوكلاء على هذا الجهاز"
+          title="نشاط الوكلاء على هذا الجهاز"
+          aria-current={view === 'activity' ? 'page' : undefined}
+          className={cn(ICON_BUTTON, view === 'activity' && 'text-petrol')}
+        >
+          <History className="size-4" />
+        </button>
         <button type="button" onClick={onOpenSettings} aria-label="الإعدادات" className={cn(ICON_BUTTON, collapsed && connectionProblem && 'text-destructive')}>
           <Settings className="size-4" />
         </button>
