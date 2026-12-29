@@ -258,6 +258,8 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   // Agent runtime
   agent_assign_task: "تكليف وكيل بمهمة",
   agent_handoff: "تحويل لوكيل آخر",
+  workspace_apps_list: "تطبيقات مساحة العمل",
+  workspace_app_manage: "إدارة اشتراك تطبيق",
   agent_list_agents: "قائمة الوكلاء",
   agent_read_state: "حالة الوكلاء",
   agent_run_task: "سؤال وكيل آخر",

@@ -53,6 +53,7 @@ OPEN_MODE_BLOCKED_TOOLS = frozenset(
         "order_refund",
         "payment_execute",
         "order_cancel",
+        "workspace_app_manage",
         "manage_agent_skill",
         "update_agent_identity",
         "update_agent_instructions",
@@ -850,6 +851,21 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             arguments = {**apply_demo_lead_plan(arguments, plan), "user_id": _asker}
             lead_plan_summary = plan.get("summary")
 
+        workspace_app_summary = None
+        if canonical_tool_name(func_name) == "workspace_app_manage":
+            from src.tools.definitions.workspace_apps import prepare_workspace_app_approval
+
+            plan = await prepare_workspace_app_approval({**arguments, "company_id": ctx.company_id})
+            if not plan.get("success"):
+                return {
+                    "tool": func_name,
+                    "status": "failed",
+                    "error": str(plan.get("error") or plan.get("message") or "تعذر تجهيز طلب إدارة التطبيق"),
+                    "result": plan,
+                }
+            arguments = dict(plan["action_args"])
+            workspace_app_summary = plan.get("summary")
+
         # Log pending approval in audit trail
         if ctx.company_id:
             try:
@@ -865,15 +881,18 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             except Exception:
                 pass
 
+        plan_summary = lead_plan_summary or workspace_app_summary
+        prefix_parts = [p for p in (agency_fallback_reason, workspace_app_summary) if p]
+        prefix_text = f"{' — '.join(prefix_parts)} — " if prefix_parts else ""
         awaiting = {
             "status": "awaiting_approval",
             "action_type": func_name,
             "action_args": arguments,
             "company_id": ctx.company_id,
-            **({"summary": lead_plan_summary} if lead_plan_summary else {}),
+            **({"summary": plan_summary} if plan_summary else {}),
             **({"reason": agency_fallback_reason} if agency_fallback_reason else {}),
             "message": (
-                (f"{agency_fallback_reason} — " if agency_fallback_reason else "")
+                prefix_text
                 + "ACTION_PENDING_APPROVAL: No error occurred. Inform the user in their language/dialect "
                 "that the action is prepared and awaiting their approval, with a concise summary of what "
                 "will happen once approved. Never claim the action already executed, never apologize for "
