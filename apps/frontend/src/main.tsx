@@ -201,14 +201,16 @@ const renderBootstrapError = (error: unknown): void => {
 const bootstrapApp = async (): Promise<void> => {
   if (isStorefrontRequest()) {
     void import("./storefront/StorefrontShell");
-    const [{ default: StorefrontBootstrap, prefetchStorefrontBootstrapData }] =
-      await Promise.all([
-        import("./storefront/StorefrontBootstrap"),
-        // Use lightweight storefront CSS instead of full admin index.css
-        import("./styles/storefront.css"),
-      ]);
+    const [{ default: StorefrontBootstrap }] = await Promise.all([
+      import("./storefront/StorefrontBootstrap").then((module) => {
+        // Request the store data without waiting for the CSS below.
+        void module.prefetchStorefrontBootstrapData();
+        return module;
+      }),
+      // Use lightweight storefront CSS instead of full admin index.css
+      import("./styles/storefront.css"),
+    ]);
 
-    void prefetchStorefrontBootstrapData();
     root.render(<StorefrontBootstrap />);
     return;
   }

@@ -142,6 +142,12 @@ export const generateThemesManifest = (): void => {
 
   const manifestJson = JSON.stringify(manifestItems, null, 2);
   fs.writeFileSync(manifestPath, manifestJson, "utf-8");
+  // Stores only need the ids at startup, not the 260KB manifest.
+  fs.writeFileSync(
+    path.resolve(themesDir, "../preview/knownThemeIds.json"),
+    `${JSON.stringify(manifestItems.map((item) => item.id), null, 2)}\n`,
+    "utf-8",
+  );
 
   const stats = fs.statSync(manifestPath);
   const sizeKb = (stats.size / 1024).toFixed(2);

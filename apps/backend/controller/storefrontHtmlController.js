@@ -409,6 +409,13 @@ exports.handleStorefrontShell = async (req, res, next) => {
                     where: { isApproved: true },
                     select: { rating: true },
                   },
+                  // The page opens on the first option, so its photo is the one to preload.
+                  productVariants: {
+                    where: { isActive: true },
+                    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+                    take: 1,
+                    select: { name: true, images: true, metadata: true },
+                  },
                 },
               });
             })

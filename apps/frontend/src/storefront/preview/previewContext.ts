@@ -1,4 +1,4 @@
-import themesManifestRaw from '../themes/themes-manifest.json';
+import knownThemeIds from './knownThemeIds.json';
 
 const getPreviewSearchParams = (search?: string): URLSearchParams => {
   if (typeof window === 'undefined' && !search) {
@@ -165,8 +165,8 @@ const THEME_ID_ALIASES: Record<string, string> = {
 // first one silently.
 const KNOWN_THEME_IDS: Record<string, true> = (() => {
   const ids: Record<string, true> = {};
-  (Array.isArray(themesManifestRaw) ? themesManifestRaw : []).forEach((item: { id?: string }) => {
-    if (item && typeof item.id === 'string' && item.id) ids[item.id.toLowerCase()] = true;
+  knownThemeIds.forEach((id) => {
+    ids[id.toLowerCase()] = true;
   });
   return ids;
 })();

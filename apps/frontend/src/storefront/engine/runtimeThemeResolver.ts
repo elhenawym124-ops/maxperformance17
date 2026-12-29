@@ -19,24 +19,12 @@ export {
 import { resolveStorefrontThemeId, normalizeStorefrontThemeCommercePages } from '../themes/themeNormalization';
 import { storefrontFetch } from '../../utils/storefrontApi';
 
-const RUNTIME_THEME_ASSET_LOADERS: Record<string, () => Promise<string>> = {
-  [DEFAULT_STOREFRONT_THEME_ID]: () =>
-    import('../themes/modern-minimal.json?url').then((module) => module.default),
-  'khemet-luxe-eg': () =>
-    import('../themes/khemet-luxe-eg.json?url').then((module) => module.default),
-  'khemet-fashion-eg': () =>
-    import('../themes/khemet-fashion-eg.json?url').then((module) => module.default),
-  'redline-auto': () =>
-    import('../themes/redline-auto.json?url').then((module) => module.default),
-  'tpl-121-classic': () =>
-    import('../themes/tpl-121-classic.json?url').then((module) => module.default),
-  'tpl-126-classic-clean': () =>
-    import('../themes/tpl-126-classic-clean.json?url').then((module) => module.default),
-};
-
-const ALL_THEME_URL_LOADERS = import.meta.glob<string>('../themes/*.json', {
+// Eager: only the file names are bundled (e.g. khemet-luxe-eg.json?url, modern-minimal.json?url).
+// A lazy glob cost one more round trip before the theme itself could be requested.
+const THEME_ASSET_URLS = import.meta.glob<string>('../themes/*.json', {
   query: '?url',
   import: 'default',
+  eager: true,
 });
 
 const cloneThemePresetData = <T,>(value: T): T =>
@@ -82,22 +70,8 @@ const resolveCanonicalThemeId = (themeId: string): string => {
   return resolveStorefrontThemeId(normalizedThemeId);
 };
 
-const resolveThemeAssetLoader = (
-  themeId: string,
-): (() => Promise<string>) | null => {
-  const canonicalThemeId = resolveCanonicalThemeId(themeId);
-
-  if (RUNTIME_THEME_ASSET_LOADERS[canonicalThemeId]) {
-    return RUNTIME_THEME_ASSET_LOADERS[canonicalThemeId];
-  }
-
-  const globKey = `../themes/${canonicalThemeId}.json`;
-  if (ALL_THEME_URL_LOADERS[globKey]) {
-    return ALL_THEME_URL_LOADERS[globKey];
-  }
-
-  return null;
-};
+const resolveThemeAssetUrl = (themeId: string): string | null =>
+  THEME_ASSET_URLS[`../themes/${resolveCanonicalThemeId(themeId)}.json`] || null;
 
 const loadRuntimeThemePreset = async (
   themeId: string,
@@ -108,12 +82,8 @@ const loadRuntimeThemePreset = async (
     return cloneThemePresetData(cached);
   }
 
-  const loadAssetUrl = resolveThemeAssetLoader(themeId);
-  if (!loadAssetUrl) {
-    return null;
-  }
-
-  return loadThemeJsonAsset(await loadAssetUrl(), canonicalThemeId);
+  const assetUrl = resolveThemeAssetUrl(themeId);
+  return assetUrl ? loadThemeJsonAsset(assetUrl, canonicalThemeId) : null;
 };
 
 export const getCachedRuntimeStorefrontTheme = (
@@ -146,7 +116,7 @@ export const getCachedRuntimeStorefrontTheme = (
 };
 
 export const hasRuntimeStorefrontThemePreset = (themeId: string): boolean =>
-  Boolean(resolveThemeAssetLoader(themeId));
+  Boolean(resolveThemeAssetUrl(themeId));
 
 export const preloadRuntimeStorefrontTheme = async (
   themeId: string,

@@ -365,8 +365,37 @@ const stripProxyTransformParams = (rawTarget, isAbsolute) => {
   }
 };
 
+// Same choice as the product gallery: the option's own photo, then the photo set
+// for its color. An option name is its values joined by "-", "/" or "|".
+const resolveFirstVariantImage = (product) => {
+  const variant = product?.productVariants?.[0];
+  if (!variant) {
+    return null;
+  }
+
+  const ownImage =
+    extractImageList(variant.images)[0] || trimToNull(parseJsonObject(variant.metadata).image);
+  if (ownImage) {
+    return ownImage;
+  }
+
+  const attributeImages = parseJsonObject(product.metadata).variantSettings?.attributeImages;
+  const values = String(variant.name || "")
+    .split(/\s*[/\-|–]\s*/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  for (const imageMap of Object.values(isRecord(attributeImages) ? attributeImages : {})) {
+    const match = values.find((value) => isRecord(imageMap) && trimToNull(imageMap[value]));
+    if (match) {
+      return imageMap[match];
+    }
+  }
+  return null;
+};
+
 const resolveClientMatchedProductPreloadTarget = (product, currentUrl) => {
   const candidates = [
+    resolveFirstVariantImage(product),
     ...extractImageList(product?.images),
     product?.mainImage,
     product?.image,

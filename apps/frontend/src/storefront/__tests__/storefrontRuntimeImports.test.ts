@@ -38,6 +38,25 @@ describe("storefront runtime imports", () => {
     });
   });
 
+  it("ships the theme ids at startup, not the whole theme manifest", () => {
+    const manifest = JSON.parse(readSource("src/storefront/themes/themes-manifest.json"));
+    const knownIds = JSON.parse(readSource("src/storefront/preview/knownThemeIds.json"));
+
+    expect(knownIds).toEqual(manifest.map((item: { id: string }) => item.id));
+    expect(readSource("src/storefront/preview/previewContext.ts")).not.toContain("themes-manifest");
+  });
+
+  it("keeps the admin dictionary and Base UI out of the chunks every store loads", () => {
+    const viteConfig = readSource("vite.config.ts");
+    const pattern = (name: string) =>
+      viteConfig.match(new RegExp(`const ${name} =\\s*(/.+/);`))?.[1] || "";
+
+    expect(pattern("APP_SHARED_CORE_MODULE_PATTERN")).not.toContain("components");
+    expect(pattern("APP_SHELL_WIDGETS_MODULE_PATTERN")).toContain("LanguageSwitcher");
+    expect(pattern("APP_UI_CORE_MODULE_PATTERN")).not.toContain("components\\/ui");
+    expect(viteConfig).toContain('l.as="style";l.crossOrigin=""');
+  });
+
   it("keeps admin-only and Base UI modules out of public product startup", () => {
     expect(readSource("src/utils/storefrontApi.ts")).not.toMatch(
       /from\s+["']\.\.\/services\/apiClient["']/,

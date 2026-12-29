@@ -142,7 +142,8 @@ const PUBLIC_PRODUCT_SELECT = Object.freeze({
   },
   productVariants: {
     where: { isActive: true },
-    orderBy: { sortOrder: 'asc' },
+    // id breaks ties: many products give every option sortOrder 0, and the page opens on the first one
+    orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     select: PUBLIC_PRODUCT_VARIANT_SELECT,
   },
 });

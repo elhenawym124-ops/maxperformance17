@@ -77,9 +77,6 @@
   <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
   <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
 
-  <!-- Core application font (CSP-safe stylesheet without inline onload handler) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@300;400;500;700&family=Playfair+Display:wght@700;800;900&display=swap" />
-
   <!-- Security Headers -->
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
   <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
@@ -249,6 +246,19 @@
        when the shell-preload decision is made. Runs at body-end originally,
        which was too late for that check and swapped the loader style late. -->
   <script src="/js/storefront-detection.js"></script>
+
+  <!-- Core application font. It must stay below the script above: a stylesheet
+       holds back every script after it, so a slow Google Fonts answer delayed all
+       of a store's files. Stores also apply it only once it has arrived. -->
+  <link id="core-font" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@300;400;500;700&family=Playfair+Display:wght@700;800;900&display=swap" />
+  <script>
+    (function () {
+      var font = document.getElementById("core-font");
+      function apply() { font.media = "all"; }
+      if (!window.__MAXP_IS_STOREFRONT__ || font.sheet) apply();
+      else font.addEventListener("load", apply);
+    })();
+  </script>
 
   <!-- Google Ads conversion tag (only active on hostnames listed inside the file) -->
   <script src="/js/google-ads-tag-v1.js" defer></script>

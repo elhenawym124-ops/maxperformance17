@@ -220,6 +220,35 @@ describe("storefrontSeoService", () => {
     expect(updated).toContain('rel="canonical" href="https://swan.maxp.online/"');
   });
 
+  test.each([
+    ["its own photo", { images: '["/uploads/products/black.jpg"]' }, "black.jpg"],
+    ["the photo set for its color", { images: null }, "color-black.jpg"],
+    ["no photo", { name: "أبيض - 38", images: "[]" }, "main.jpg"],
+  ])("preloads the photo the product page opens on: first option with %s", (_label, variant, file) => {
+    const metadata = buildStorefrontSeoMetadata({
+      pathname: "/product/boot",
+      currentUrl: "https://shop.maxp.online/product/boot",
+      company: { id: "c1", name: "Shop", slug: "shop" },
+      product: {
+        id: "p1",
+        name: "Boot",
+        slug: "boot",
+        price: 100,
+        mainImage: "/uploads/products/main.jpg",
+        images: '["/uploads/products/main.jpg"]',
+        metadata: JSON.stringify({
+          variantSettings: { attributeImages: { Color: { "أسود": "/uploads/products/color-black.jpg" } } },
+        }),
+        productVariants: [{ name: "أسود - 37", metadata: null, ...variant }],
+      },
+    });
+    const html = injectStorefrontSeoTags("<html><head></head><body></body></html>", metadata);
+    const preload = html.match(/<link rel="preload" as="image"[^>]*>/)[0];
+
+    expect(preload).toContain(encodeURIComponent(`/uploads/products/${file}`));
+    expect(html).toContain('property="og:image" content="https://shop.maxp.online/uploads/products/main.jpg"');
+  });
+
   test("injects product JSON-LD schema and hero image preload for product routes", () => {
     const metadata = buildStorefrontSeoMetadata({
       pathname: "/product/swan-motion",

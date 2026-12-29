@@ -1,5 +1,6 @@
 // rebuild-v2
 import { defineConfig, loadEnv } from 'vite';
+import type { GetManualChunk } from 'rollup';
 import react from '@vitejs/plugin-react';
 import viteCompression from 'vite-plugin-compression';
 import { visualizer } from 'rollup-plugin-visualizer';
@@ -30,7 +31,6 @@ const REACT_RUNTIME_PACKAGES = new Set([
 const STOREFRONT_BOOTSTRAP_PRELOAD_PATTERN = /(?:^|\/)(?:StorefrontBootstrap|StorefrontShell)-/;
 const STOREFRONT_DEFERRED_PRELOAD_CHUNKS = [
   /(?:^|\/)vendor-ui-framework-/,
-  /(?:^|\/)vendor-class-utils-/,
   /(?:^|\/)vendor-mui-/,
   /(?:^|\/)vendor-base-ui-/,
   /(?:^|\/)vendor-framer-motion-/,
@@ -58,8 +58,6 @@ const STOREFRONT_DEFERRED_PRELOAD_CHUNKS = [
   /(?:^|\/)route-storefront-studio-/,
   /(?:^|\/)app-providers-core-/,
   /(?:^|\/)app-route-guards-/,
-  /(?:^|\/)app-tracking-/,
-  /(?:^|\/)app-query-client-/,
   /(?:^|\/)vendor-qrcode-/,
   /(?:^|\/)vendor-dompurify-/,
   /(?:^|\/)i18n-en-/,
@@ -69,8 +67,11 @@ const STOREFRONT_THEME_DEFAULTS_MODULE_PATTERN =
   /\/src\/storefront\/(?:engine\/themeDefaults|themes\/(?:themeNormalization|checkoutPageSettings))\.ts$/;
 const STOREFRONT_RUNTIME_THEME_MODULE_PATTERN =
   /\/src\/storefront\/themes\/[^/]+\.json(?:\?url)?$/;
-const APP_UI_PRIMITIVES_MODULE_PATTERN =
-  /\/src\/(?:components\/ui\/|components\/icons\/brands\.tsx?$|components\/theme-provider\.tsx?$|hooks\/useTheme\.tsx?$|lib\/utils\.ts$)/;
+const APP_UI_PRIMITIVES_MODULE_PATTERN = /\/src\/components\/ui\//;
+// cn(), brand icons and the theme hook run on every page, stores included. In
+// one chunk with components/ui they made each store visitor download Base UI.
+const APP_UI_CORE_MODULE_PATTERN =
+  /\/src\/(?:components\/icons\/brands\.tsx?|components\/theme-provider\.tsx?|hooks\/useTheme\.tsx?|lib\/utils\.ts)$/;
 
 // Tiny admin bootstrap utilities. These are statically imported by the entry
 // chunk (main.tsx) and must never be absorbed into a big route chunk — doing
@@ -98,7 +99,13 @@ const APP_I18N_MODULE_PATTERN = /\/src\/i18n\/index\.ts$/;
 // (~3.5MB / 80 files) on every page — public landings included. Guarded by
 // scripts/check-entry-chunks.cjs rule 1b.
 const APP_SHARED_CORE_MODULE_PATTERN =
-  /\/src\/(?:config\/(?:index|environment|appRegistry|appSettingsSupport|templates|themes\/index)|services\/(?:api|apiClient|uploadService|pushNotificationService|appUpdateService|orderSoundPatterns|socketService|telephonyService)|hooks\/(?:useAuthSimple|useDebounce|useCompanyLink|useMyCompanies)|utils\/(?:pushNotifications|statusRegistry|tokenManager|imageUrl|urlHelper|storeShortcut|storeUrl|deviceFingerprint|sessionRefresh|portalSessionManager|textEncoding|browserNotifications|notificationSettings)|components\/settings\/DefaultPageSelector)\.tsx?$/;
+  /\/src\/(?:config\/(?:index|environment|appRegistry|appSettingsSupport|templates|themes\/index)|services\/(?:api|apiClient|uploadService|pushNotificationService|appUpdateService|errorTracking|orderSoundPatterns|socketService|telephonyService)|hooks\/(?:useAuthSimple|useDebounce|useCompanyLink|useMyCompanies)|utils\/(?:pushNotifications|statusRegistry|tokenManager|imageUrl|urlHelper|storeShortcut|storeUrl|deviceFingerprint|sessionRefresh|portalSessionManager|textEncoding|browserNotifications|notificationSettings))\.tsx?$/;
+
+// Admin widgets shared by the shell and by pages. They import the ~650KB Arabic
+// admin dictionary, so they must stay out of app-shared-core: stores load that
+// chunk at startup and never read the dictionary.
+const APP_SHELL_WIDGETS_MODULE_PATTERN =
+  /\/src\/components\/(?:common\/(?:CompanySwitcher|LanguageSwitcher|PageExplanations|PeriodSelector|explanations\/VideoBlock)|agent-studio\/AgentStudioMarkdownMessage|orders\/CustomerRatingBadge|settings\/DefaultPageSelector)\.tsx?$/;
 
 // Shared TanStack Query Client instances
 const APP_QUERY_CLIENT_MODULE_PATTERN =
@@ -151,6 +158,29 @@ const ADMIN_SHARED_CHUNK_RULES: Array<[RegExp, string]> = [
 
 const getAdminSharedChunkName = (normalizedId: string): string | undefined =>
   ADMIN_SHARED_CHUNK_RULES.find(([pattern]) => pattern.test(normalizedId))?.[1];
+
+// Every module a store loads before its first section: what the store entry points
+// reach through static imports. The named store chunks may hold only these. One
+// lazy module in them (a dialog, the HTML sanitizer) brings its libraries to
+// every visitor, because Rollup adds a module's static imports to its chunk.
+const STOREFRONT_STARTUP_ROOT_PATTERN =
+  /\/src\/(?:main|storefront\/(?:StorefrontBootstrap|StorefrontShell))\.tsx$/;
+let storefrontStartupModules: Set<string> | null = null;
+const isStorefrontStartupModule = (id: string, api: Parameters<GetManualChunk>[1]): boolean => {
+  if (!storefrontStartupModules) {
+    const seen = new Set<string>();
+    const queue = [...api.getModuleIds()].filter((moduleId) =>
+      STOREFRONT_STARTUP_ROOT_PATTERN.test(moduleId.replace(/\\/g, '/')),
+    );
+    for (let moduleId = queue.pop(); moduleId; moduleId = queue.pop()) {
+      if (seen.has(moduleId)) continue;
+      seen.add(moduleId);
+      queue.push(...(api.getModuleInfo(moduleId)?.importedIds ?? []));
+    }
+    storefrontStartupModules = seen;
+  }
+  return storefrontStartupModules.has(id);
+};
 
 const shouldFilterStorefrontPreloads = (
   filename: string,
@@ -537,7 +567,7 @@ export default defineConfig(({ mode }) => {
           const storefrontSeen = new Set<string>();
           for (const [fileName, b] of Object.entries(bundle)) {
             const base = baseName(fileName);
-            if (b.type === 'asset' && /^storefront-[^/]+\.css$/.test(base)) {
+            if (b.type === 'asset' && /^(?:route-)?storefront-(?!studio)[^/]+\.css$/.test(base)) {
               if (!storefrontSeen.has(fileName)) {
                 storefrontSeen.add(fileName);
                 storefrontFiles.push(fileName);
@@ -581,7 +611,7 @@ export default defineConfig(({ mode }) => {
             storefrontUrls.map((f) => `'/${f}'`).join(',') +
             ']:[' +
             adminUrls.map((f) => `'/${f}'`).join(',') +
-            '];u.forEach(function(x){if(h.querySelector("link[href=\\""+x+"\\"]"))return;var l=document.createElement("link");if(x.slice(-4)===".css"){l.rel="preload";l.as="style";l.href=x;}else{l.rel="modulepreload";l.crossOrigin="";l.href=x;}h.appendChild(l);});})();';
+            '];u.forEach(function(x){if(h.querySelector("link[href=\\""+x+"\\"]"))return;var l=document.createElement("link");if(x.slice(-4)===".css"){l.rel="preload";l.as="style";l.crossOrigin="";l.href=x;}else{l.rel="modulepreload";l.crossOrigin="";l.href=x;}h.appendChild(l);});})();';
 
           const preloadHash = crypto.createHash('sha256').update(preloadCode).digest('hex').slice(0, 8);
           const preloadFileName = `assets/app-shell-preload-${preloadHash}.js`;
@@ -594,7 +624,12 @@ export default defineConfig(({ mode }) => {
             needsCodeReference: false,
           } as any;
 
-          return html.replace('</head>', `<script src="/${preloadFileName}"></script></head>`);
+          // Right after the detection script it depends on, above the font stylesheet.
+          const detectionScript = '<script src="/js/storefront-detection.js"></script>';
+          if (!html.includes(detectionScript)) {
+            throw new Error('[maxp-preload-shell-chain] storefront-detection.js is missing from index.html');
+          }
+          return html.replace(detectionScript, `${detectionScript}<script src="/${preloadFileName}"></script>`);
         },
       },
       // Replays module evaluation for every lazy route on the finished bundle
@@ -832,7 +867,7 @@ export default defineConfig(({ mode }) => {
           // chunk. This stops the entry from eagerly importing all route
           // chunks (and executing them) on every page load.
           hoistTransitiveImports: false,
-          manualChunks(id) {
+          manualChunks(id, api) {
             const normalizedId = id.replace(/\\/g, '/');
 
             // The vite preload helper (__vitePreload) must live in a neutral
@@ -851,9 +886,13 @@ export default defineConfig(({ mode }) => {
             // them into a route chunk, which makes the shell download the whole
             // route (super-admin, admin, dashboard, profile) on every page.
             if (
-              /\/src\/(?:utils\/(?:roleLabel|postPurchaseOfferBadge)|contexts\/SidebarSettingsContext|hooks\/(?:useRoutePrefetch|useSocket|useDashboardLiveSync)|services\/(?:companyAwareApi|orderWorkflowService|courierService|orderConfirmationService|cancellationService|analyticsService)|components\/(?:common\/(?:CompanySwitcher|LanguageSwitcher|PageExplanations|PeriodSelector|explanations\/VideoBlock)|agent-studio\/AgentStudioMarkdownMessage|orders\/CustomerRatingBadge))\.tsx?$/.test(normalizedId)
+              /\/src\/(?:utils\/(?:roleLabel|postPurchaseOfferBadge)|contexts\/SidebarSettingsContext|hooks\/(?:useRoutePrefetch|useSocket|useDashboardLiveSync)|services\/(?:companyAwareApi|orderWorkflowService|courierService|orderConfirmationService|cancellationService|analyticsService))\.tsx?$/.test(normalizedId)
             ) {
               return 'app-shared-core';
+            }
+
+            if (APP_SHELL_WIDGETS_MODULE_PATTERN.test(normalizedId)) {
+              return 'app-shell-widgets';
             }
 
             // Agent category labels are shared by admin, super-admin, partner
@@ -891,6 +930,10 @@ export default defineConfig(({ mode }) => {
               normalizedId.includes('/src/components/ui/luxury/')
             ) {
               return undefined;
+            }
+
+            if (APP_UI_CORE_MODULE_PATTERN.test(normalizedId)) {
+              return 'app-ui-core';
             }
 
             if (APP_UI_PRIMITIVES_MODULE_PATTERN.test(normalizedId)) {
@@ -984,7 +1027,7 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                     normalizedId,
                   ))
               ) {
-                return 'storefront-studio-runtime';
+                return isStorefrontStartupModule(id, api) ? 'storefront-studio-runtime' : undefined;
               }
               // Isolate section manifest metadata so Studio/validation imports
               // never merge all lazy storefront sections into one giant chunk.
@@ -1021,7 +1064,7 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
                 return undefined;
               }
               if (normalizedId.includes('/src/storefront/components/')) {
-                return 'storefront-components';
+                return isStorefrontStartupModule(id, api) ? 'storefront-components' : undefined;
               }
               if (normalizedId.includes('/src/storefront/studio/')) return 'route-storefront-studio';
               // Keep heavy marketplace preview sample datasets lazy and isolated from route-storefront.
@@ -1044,7 +1087,9 @@ if (normalizedId.includes('SuperAdminAIKeyManager')) return 'route-ai-key-manage
               ) {
                 return undefined;
               }
-              if (normalizedId.includes('/src/storefront/')) return 'route-storefront';
+              if (normalizedId.includes('/src/storefront/')) {
+                return isStorefrontStartupModule(id, api) ? 'route-storefront' : undefined;
+              }
               if (normalizedId.includes('/src/pages/profile/')) return 'route-profile';
               if (normalizedId.includes('/src/pages/dashboard/')) return 'route-dashboard';
               if (normalizedId.includes('/src/pages/auth/')) return 'route-auth';

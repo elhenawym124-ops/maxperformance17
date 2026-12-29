@@ -32,6 +32,7 @@ import {
 import { getCatalogProductQuery } from "./utils/catalogFilters";
 import {
   buildResponsiveStorefrontImage,
+  buildStorefrontImageCandidates,
   getPrimaryProductImage,
 } from "./utils/productImages";
 import { getStorefrontScope } from "../utils/storefrontApi";
@@ -83,17 +84,18 @@ const resolveStorefrontProductPathKey = (): string | null => {
     return null;
   }
 
-  const segments = window.location.pathname.split("/").filter(Boolean);
-  const routeSegments = segments[0] === "store" ? segments.slice(1) : segments;
-
-  if (routeSegments[0] !== "product" || !routeSegments[1]) {
+  // /product/:id, /products/:id and /shop/products/:id, each also under /store
+  const match = window.location.pathname.match(
+    /^(?:\/store)?\/(?:product|(?:shop\/)?products)\/([^/]+)\/?$/,
+  );
+  if (!match) {
     return null;
   }
 
   try {
-    return decodeURIComponent(routeSegments[1]);
+    return decodeURIComponent(match[1]);
   } catch {
-    return routeSegments[1];
+    return match[1];
   }
 };
 
@@ -106,7 +108,9 @@ const resolveStorefrontCatalogPathKey = (): "shop" | "sale" | null => {
   const routeSegments = segments[0] === "store" ? segments.slice(1) : segments;
   const firstSegment = routeSegments[0];
 
-  return firstSegment === "shop" || firstSegment === "sale" ? firstSegment : null;
+  return !routeSegments[1] && (firstSegment === "shop" || firstSegment === "sale")
+    ? firstSegment
+    : null;
 };
 
 const resolveStorefrontProductImageLandingPathKey = (): string | null => {
@@ -263,6 +267,12 @@ export const prefetchStorefrontBootstrapData = async (): Promise<void> => {
   );
 
   const productPathKey = resolveStorefrontProductPathKey();
+  if (productPathKey) {
+    // Nine themes out of ten build the product page from these two sections.
+    // Asking for them now saves the round trip after the theme is resolved.
+    void import("./sections/ProductGallery").catch(() => null);
+    void import("./sections/ProductInfo").catch(() => null);
+  }
   const isPreviewMode = resolveStorefrontProductPreviewMode();
   const productQueryKey = productPathKey
     ? getStorefrontProductQueryKey(
@@ -333,7 +343,12 @@ export const prefetchStorefrontBootstrapData = async (): Promise<void> => {
       }).then(() => {
         syncScopeQueryCache(getStorefrontScope());
         const product = queryClient.getQueryData<Product>(productQueryKey);
-        const primaryImage = getPrimaryProductImage(product);
+        // The page opens on the first option, so its photo is the one shown.
+        const primaryImage =
+          buildStorefrontImageCandidates(
+            product?.productVariants?.[0]?.images,
+            product?.productVariants?.[0]?.image,
+          )[0] || getPrimaryProductImage(product);
         if (primaryImage) {
           primeImagePreload(primaryImage);
         }
