@@ -800,6 +800,9 @@ const AgencyClientDetailRoute = React.lazy(() => import("./pages/agency/client-d
 const AgencyDashboard = React.lazy(
   () => import("./pages/agency/AgencyDashboard"),
 );
+const AgencyPartnershipPage = React.lazy(
+  () => import("./pages/agency/AgencyPartnershipPage"),
+);
 const AgencyClientPortal = React.lazy(
   () => import("./pages/agency/AgencyClientPortal"),
 );
@@ -4187,6 +4190,26 @@ const AppContent = () => {
                           <AgencyDashboard />
                         </React.Suspense>
                       </AppAccessRoute>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/agency-partnership"
+                  element={
+                    <Layout>
+                      <React.Suspense fallback={<div className="flex items-center justify-center min-h-[320px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
+                        <AgencyPartnershipPage />
+                      </React.Suspense>
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/settings/agency-partnership"
+                  element={
+                    <Layout>
+                      <React.Suspense fallback={<div className="flex items-center justify-center min-h-[320px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" /></div>}>
+                        <AgencyPartnershipPage />
+                      </React.Suspense>
                     </Layout>
                   }
                 />

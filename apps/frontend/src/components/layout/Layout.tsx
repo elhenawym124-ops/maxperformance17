@@ -41,6 +41,7 @@ import { buildStoreUrl } from "../../utils/storeUrl";
 import { hasStoreApp } from "../../utils/storeShortcut";
 import HeaderWalletShortcut from "../wallet/HeaderWalletShortcut";
 import TrialCountdownBadge from "../trial/TrialCountdownBadge";
+import ManagedByAgencyBadge from "../common/ManagedByAgencyBadge";
 import AppUpdateIndicator from "../common/AppUpdateIndicator";
 import RouteErrorBoundary from "../common/RouteErrorBoundary";
 import { CompanyLogo } from "../ui/CompanyLogo";
@@ -870,6 +871,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
             <div className="hidden sm:flex items-center gap-1.5">
               {!isSuperAdminRoute && <HeaderWalletShortcut />}
               {!isSuperAdminRoute && <TrialCountdownBadge />}
+              {!isSuperAdminRoute && <ManagedByAgencyBadge />}
               {showSearchInHeader && (
                 <div className="relative flex items-center">
                   {isOrderSearchOpen ? (

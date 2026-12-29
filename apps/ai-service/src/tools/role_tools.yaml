@@ -157,6 +157,11 @@ roles:
     # capabilities on the company's ACTIVE apps (src/tools/capability_policy.py)
     - store_capability
     - export_report_visual
+    - agency_partnerships_list
+    - agency_partnership_request
+    - agency_partnership_audit_list
+    - company_agency_partnerships_list
+    - company_agency_partnership_manage
 
   BROWSER_COPILOT:
     - browser_list_nodes
@@ -1014,6 +1019,9 @@ roles:
     - agency_tasks_list
     - agency_task_create
     - agency_task_update
+    - agency_partnerships_list
+    - agency_partnership_request
+    - agency_partnership_audit_list
     - scheduler_create_job
     - manage_todo
     - workspace_apps_list

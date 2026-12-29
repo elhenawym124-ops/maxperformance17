@@ -16,6 +16,18 @@ const buildCompanyResponseWithOnboarding = (company) => {
   const nextCompany = { ...company };
   const settings = parseCompanySettings(company.settings);
   nextCompany.aiToolsEnabled = settings.aiToolsEnabled === true;
+  if (settings.managedByAgency && settings.managedByAgency.status === "ACTIVE") {
+    nextCompany.managedByAgency = {
+      partnershipId: settings.managedByAgency.partnershipId,
+      agencyCompanyId: settings.managedByAgency.agencyCompanyId,
+      agencyName: settings.managedByAgency.agencyName,
+      status: settings.managedByAgency.status,
+      approvedModules: settings.managedByAgency.approvedModules || {},
+      approvedAt: settings.managedByAgency.approvedAt || null,
+    };
+  } else {
+    nextCompany.managedByAgency = null;
+  }
   delete nextCompany.settings;
   return nextCompany;
 };

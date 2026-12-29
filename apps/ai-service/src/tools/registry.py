@@ -290,6 +290,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "agency_publish_client_ad",
     "agency_task_create",
     "agency_task_update",
+    "agency_partnership_request",
+    "company_agency_partnership_manage",
     # Outbound email & delegated MCP / Desktop Browser mutations (conditional reads via approval_policy.py)
     "email_send",
     "remote_mcp_call_tool",

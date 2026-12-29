@@ -269,13 +269,24 @@ async def prepare_workspace_app_approval(arguments: dict[str, Any]) -> dict[str,
 
 def _extract_app_row(entry: dict[str, Any]) -> dict[str, Any]:
     nested = entry.get("app") if isinstance(entry.get("app"), dict) else {}
+    raw_status = str(entry.get("status") or "").strip()
+    is_expired_flag = entry.get("isExpired")
+    if is_expired_flag is False and raw_status.upper() == "EXPIRED":
+        effective_status = "ACTIVE"
+        is_expired = False
+    elif is_expired_flag is True:
+        effective_status = "EXPIRED"
+        is_expired = True
+    else:
+        effective_status = raw_status or entry.get("status")
+        is_expired = bool(is_expired_flag) or raw_status.upper() == "EXPIRED"
     return {
         "id": entry.get("id"),
         "slug": nested.get("slug") or entry.get("slug"),
         "name": nested.get("name") or entry.get("name") or nested.get("slug"),
         "category": nested.get("category") or entry.get("category"),
-        "status": entry.get("status"),
-        "is_expired": bool(entry.get("isExpired")),
+        "status": effective_status,
+        "is_expired": is_expired,
         "pricing_model": entry.get("activePricingModel") or nested.get("pricingModel"),
         "monthly_price": float(nested.get("monthlyPrice") or 0),
         "yearly_price": float(nested.get("yearlyPrice") or 0),

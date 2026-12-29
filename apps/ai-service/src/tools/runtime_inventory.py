@@ -374,6 +374,9 @@ def merge_role_shipping_tools(
         "agency_tasks_list",
         "agency_task_create",
         "agency_task_update",
+        "agency_partnerships_list",
+        "agency_partnership_request",
+        "agency_partnership_audit_list",
         "scheduler_create_job",
         "manage_todo",
         "workspace_apps_list",
@@ -390,8 +393,14 @@ def merge_role_shipping_tools(
             canonical_set.add(agency_shipped_tool)
 
     # Persisted EXECUTIVE_ASSISTANT agents keep their spawn-time allowed_tools snapshot too.
-    if "email_send" in role_granted and "email_send" not in canonical_set:
-        _add(tools, "email_send")
+    for ea_shipped_tool in (
+        "email_send",
+        "company_agency_partnerships_list",
+        "company_agency_partnership_manage",
+    ):
+        if ea_shipped_tool in role_granted and ea_shipped_tool not in canonical_set:
+            _add(tools, ea_shipped_tool)
+            canonical_set.add(ea_shipped_tool)
     # The same for the roles that answer for all of the user's companies.
     if "my_companies_read" in role_granted and "my_companies_read" not in canonical_set:
         _add(tools, "my_companies_read")

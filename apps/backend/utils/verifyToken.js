@@ -669,6 +669,14 @@ const identifyToken = async (req, res, next) => {
       isDeviceApproved,
     };
 
+    const proceed = () => {
+      if (String(effectiveRole || '').toUpperCase().startsWith('AGENCY_PARTNER_')) {
+        const { enforceAndAuditPartnerRequest } = require('../services/agencyPartnershipService');
+        return enforceAndAuditPartnerRequest(req, res, next);
+      }
+      return next();
+    };
+
     // 🛡️ [SAAS] propagate companyId to tenantContext for RLS
     const tenantContext = require('../services/tenantContext');
     if (effectiveCompanyId) {
@@ -676,7 +684,7 @@ const identifyToken = async (req, res, next) => {
         if (process.env.NODE_ENV === 'development') {
           console.debug(`✅ [VERIFY-TOKEN] Context set for company: ${effectiveCompanyId}`);
         }
-        next();
+        return proceed();
       });
     }
 
@@ -684,7 +692,7 @@ const identifyToken = async (req, res, next) => {
     if (process.env.NODE_ENV === 'development') {
       console.debug(`✅ [VERIFY-TOKEN] Verified user: ${userId} (Role: ${req.user.role})`);
     }
-    next();
+    return proceed();
   } catch (error) {
     console.log('❌ [VERIFY-TOKEN] Token verification failed:', error.message);
     if (isMissingAuthSecretError(error)) {

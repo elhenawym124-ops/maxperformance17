@@ -76,9 +76,16 @@ def active_app_slugs_from(apps: Iterable[Any] | None) -> set[str] | None:
         return None
     slugs: set[str] = set()
     for app in apps:
-        status = str((app or {}).get("status") or "").strip() if isinstance(app, dict) else ""
-        if status and status not in _VALID_STATUSES:
-            continue
+        if isinstance(app, dict):
+            if app.get("isExpired") is True:
+                continue
+            status = str(app.get("status") or "").strip()
+            # Backend returns isExpired=False when validUntil/nextBillingAt is in the future
+            # even if the stored DB row still says EXPIRED; honor that validity signal.
+            if status and status not in _VALID_STATUSES and not (
+                app.get("isExpired") is False and status.upper() == "EXPIRED"
+            ):
+                continue
         slug = app_slug_of(app)
         if slug:
             slugs.add(slug)

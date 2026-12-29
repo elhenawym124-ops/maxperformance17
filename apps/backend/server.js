@@ -349,6 +349,7 @@ const overlayCampaignRoutes = require("./routes/overlayCampaignRoutes");
 const facebookIntegrationRoutes = require("./routes/facebookIntegrationRoutes");
 const facebookPostRoutes = require("./routes/facebookPostRoutes");
 const agencyRoutes = require("./routes/agencyRoutes");
+const agencyPartnershipRoutes = require("./routes/agencyPartnershipRoutes");
 const facebookOAuthRoutes = require("./routes/facebookOAuthRoutes");
 const facebookSystemUserRoutes = require("./routes/facebookSystemUserRoutes");
 const footerSettingsRoutes = require("./routes/footerSettingsRoutes");
@@ -1212,6 +1213,8 @@ app.use("/api/v1/facebook/connected", (req, res, next) => {
 app.use("/api/v1/facebook/posts", facebookPostRoutes);
 app.use("/api/v1/agency", agencyRoutes);
 app.use("/api/agency", agencyRoutes);
+app.use("/api/v1/agency-partnership", agencyPartnershipRoutes);
+app.use("/api/agency-partnership", agencyPartnershipRoutes);
 app.use("/api/v1/facebook/oauth", facebookOAuthRoutes);
 app.use("/api/v1/facebook-system-user", facebookSystemUserRoutes);
 app.use("/api/v1/facebook-oauth", facebookOAuthRoutes);

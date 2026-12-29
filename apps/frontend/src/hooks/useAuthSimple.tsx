@@ -34,6 +34,14 @@ interface Company {
     nameEn: string;
     icon?: string | null;
   } | null;
+  managedByAgency?: {
+    partnershipId: string;
+    agencyCompanyId: string;
+    agencyName: string;
+    status: string;
+    approvedModules?: Record<string, string>;
+    approvedAt?: string | null;
+  } | null;
 }
 
 interface User {

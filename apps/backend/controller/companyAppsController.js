@@ -1,6 +1,6 @@
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 const redisCacheService = require('../services/redisCacheService');
-const { isCompanyAppInstallationValid } = require('../middleware/checkAppAccess');
+const { isCompanyAppInstallationValid, resolveEffectiveCompanyAppStatus } = require('../middleware/checkAppAccess');
 
 /**
  * @route GET /api/v1/my-apps
@@ -61,7 +61,7 @@ exports.getMyApps = async (req, res) => {
       const isValid = isCompanyAppInstallationValid(ca, company);
       return {
         ...ca,
-        status: !isValid ? 'EXPIRED' : ca.status,
+        status: resolveEffectiveCompanyAppStatus(ca, company, isValid),
         isExpired: !isValid,
       };
     });
