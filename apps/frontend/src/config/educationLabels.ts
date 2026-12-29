@@ -1,8 +1,9 @@
-import type { EducationSettingsData } from "../types/layout";
+import type { EducationSettingsData, EducationTabSetting } from "../types/layout";
 
 /**
  * Names the menu used to show by default. A company that saved its settings back then has the old
  * default stored as if it had chosen it, so these are read as "no custom name" and get the current one.
+ * Keep in step with apps/backend/services/educationLabelService.js.
  */
 const RENAMED_DEFAULTS: Record<string, { ar: string[]; en: string[]; nowAr: string; nowEn: string }> = {
     subjects: { ar: ['المواد الدراسية'], en: [], nowAr: 'المواد', nowEn: 'Subjects' },
@@ -24,14 +25,19 @@ const RENAMED_DEFAULTS: Record<string, { ar: string[]; en: string[]; nowAr: stri
     logs: { ar: ['سجلات النظام التعليمي'], en: ['Educational System Logs'], nowAr: 'سجل النشاط', nowEn: 'Activity Log' },
 };
 
-export const normalizeLegacyEduLabel = (tabId: string, isEn: boolean, rawValue?: string | null): string | null => {
-    const trimmed = typeof rawValue === 'string' ? rawValue.trim() : '';
-    if (!trimmed) return null;
-    const renamed = RENAMED_DEFAULTS[tabId.toLowerCase()];
-    if (!renamed) return trimmed;
-    if (isEn && renamed.en.includes(trimmed)) return renamed.nowEn;
-    if (!isEn && renamed.ar.includes(trimmed)) return renamed.nowAr;
-    return trimmed;
+/**
+ * The name saved for an education page, or null when none is. Every save keeps the default of its day
+ * beside the name, so an old name saved next to a newer default was chosen by the company and stays.
+ */
+export const readSavedEducationTabLabel = (tab: EducationTabSetting, isEn: boolean): string | null => {
+    const label = ((isEn ? (tab.labelEn || tab.labelAr) : (tab.labelAr || tab.labelEn)) || '').trim();
+    if (!label) return null;
+    const renamed = RENAMED_DEFAULTS[tab.id.toLowerCase()];
+    const oldNames = (isEn ? renamed?.en : renamed?.ar) ?? [];
+    if (!renamed || !oldNames.includes(label)) return label;
+    const defaultThen = ((isEn ? tab.defaultLabelEn : tab.defaultLabelAr) || '').trim();
+    if (defaultThen && !oldNames.includes(defaultThen)) return label;
+    return isEn ? renamed.nowEn : renamed.nowAr;
 };
 
 /** The name a company gave to an education page, or null when it kept the default. */
@@ -41,6 +47,5 @@ export const getSavedEducationTabLabel = (
     isEn: boolean,
 ): string | null => {
     const saved = settings?.tabs?.find((tab) => tab?.id?.toLowerCase() === tabId.toLowerCase());
-    if (!saved) return null;
-    return normalizeLegacyEduLabel(tabId, isEn, isEn ? (saved.labelEn || saved.labelAr) : (saved.labelAr || saved.labelEn));
+    return saved ? readSavedEducationTabLabel(saved, isEn) : null;
 };
