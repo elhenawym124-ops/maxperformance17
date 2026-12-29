@@ -1,5 +1,6 @@
 import React from "react";
 import { Search, X as XMarkIcon } from "lucide-react";
+import { DoctorsDateFilter } from "../../../../doctors/components/DoctorsDateFilter";
 import type { InvoicesDatePreset } from "../types";
 
 export interface DentalInvoicesQueryFiltersProps {
@@ -9,6 +10,9 @@ export interface DentalInvoicesQueryFiltersProps {
   onStatusFilterChange: (s: string) => void;
   datePreset: InvoicesDatePreset;
   onDatePresetChange: (p: InvoicesDatePreset) => void;
+  dateFrom: string;
+  dateTo: string;
+  onDateRangeChange: (from: string, to: string) => void;
   fetchedCount: number | null;
 }
 
@@ -32,6 +36,9 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
   onStatusFilterChange,
   datePreset,
   onDatePresetChange,
+  dateFrom,
+  dateTo,
+  onDateRangeChange,
   fetchedCount,
 }) => {
   return (
@@ -103,6 +110,8 @@ export const DentalInvoicesQueryFilters: React.FC<DentalInvoicesQueryFiltersProp
           </button>
         ))}
       </div>
+
+      <DoctorsDateFilter from={dateFrom} to={dateTo} onChange={onDateRangeChange} inCard />
     </div>
   );
 };

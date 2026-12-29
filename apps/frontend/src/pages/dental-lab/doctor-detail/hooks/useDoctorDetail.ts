@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -52,6 +52,8 @@ export function useDoctorDetail() {
   const [invoices, setInvoices] = useState<DentalInvoice[]>([]);
   const [invoicesLoading, setInvoicesLoading] = useState(false);
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState("ALL");
+  const [invoicePeriod, setInvoicePeriod] = useState({ from: "", to: "" });
+  const lastInvoicesRequest = useRef(0);
 
   // Tab 3: Statement State
   const [statementData, setStatementData] = useState<DoctorStatement | null>(null);
@@ -101,16 +103,23 @@ export function useDoctorDetail() {
   /* ------------------------------- Load Invoices ------------------------------ */
   const loadInvoices = useCallback(async () => {
     if (!id) return;
+    const request = ++lastInvoicesRequest.current;
     setInvoicesLoading(true);
     try {
-      const res = await fetchInvoices({ doctorId: id, limit: 100 });
-      setInvoices(res || []);
+      const res = await fetchInvoices({
+        doctorId: id,
+        limit: 100,
+        from: invoicePeriod.from || undefined,
+        to: invoicePeriod.to || undefined,
+      });
+      // A slower earlier answer must not replace the invoices of the chosen period
+      if (request === lastInvoicesRequest.current) setInvoices(res || []);
     } catch (e) {
       console.error("Error loading doctor invoices:", e);
     } finally {
-      setInvoicesLoading(false);
+      if (request === lastInvoicesRequest.current) setInvoicesLoading(false);
     }
-  }, [id]);
+  }, [id, invoicePeriod]);
 
   /* ------------------------------ Load Statement ------------------------------ */
   const loadStatement = useCallback(async () => {
@@ -270,6 +279,8 @@ export function useDoctorDetail() {
     invoicesLoading,
     invoiceStatusFilter,
     setInvoiceStatusFilter,
+    invoicePeriod,
+    setInvoicePeriod,
     statementData,
     statementLoading,
     statementFrom,

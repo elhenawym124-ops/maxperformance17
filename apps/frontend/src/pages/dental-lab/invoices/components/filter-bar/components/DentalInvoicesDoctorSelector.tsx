@@ -20,6 +20,8 @@ export interface DentalInvoicesDoctorSelectorProps {
   onOpenStatement: (doctor: DentalLabDoctor) => void;
   onOpenSettlement: (doctorId?: string) => void;
   onBulkPayment: (doctor: DentalLabDoctor) => void;
+  dateFrom: string;
+  dateTo: string;
 }
 
 export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelectorProps> = ({
@@ -31,6 +33,8 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
   onOpenStatement,
   onOpenSettlement,
   onBulkPayment,
+  dateFrom,
+  dateTo,
 }) => {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -93,7 +97,7 @@ export const DentalInvoicesDoctorSelector: React.FC<DentalInvoicesDoctorSelector
                   paid: activeDoctorStats?.totalPaid,
                   remaining: activeDoctorStats?.outstanding,
                   cases: activeDoctorStats?.invoicesCount,
-                })
+                }, { from: dateFrom, to: dateTo })
               }
               className="px-3 py-1.5 bg-success/10 text-success dark:bg-success/15 dark:text-success border border-success dark:border-success rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-success/20 transition-colors"
               title="مراسلة الطبيب عبر واتساب"

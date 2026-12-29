@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -11,6 +11,7 @@ import {
   type DentalTechnicianVacation,
   type TeamMember,
 } from "../../shared";
+import { useDateRangeParams } from "../../hooks/useDateRangeParams";
 import type { TechnicianForm } from "../types/technicianTypes";
 
 export function useDentalTechnicians() {
@@ -27,15 +28,20 @@ export function useDentalTechnicians() {
   const [ledgerModalTech, setLedgerModalTech] = useState<DentalTechnician | null>(null);
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const { dateFrom, dateTo, setDateRange } = useDateRangeParams();
+  const lastRequest = useRef(0);
 
   const load = useCallback(
     async (quiet = false) => {
+      const request = ++lastRequest.current;
       setLoading(true);
       try {
         const [data, teamRows] = await Promise.all([
-          fetchTechnicians(),
+          fetchTechnicians({ from: dateFrom || undefined, to: dateTo || undefined }),
           fetchTeam().catch(() => [] as TeamMember[]),
         ]);
+        // A slower earlier answer must not replace the numbers of the chosen period
+        if (request !== lastRequest.current) return;
         let list = data.items || [];
         if (search.trim()) {
           const q = search.trim();
@@ -48,15 +54,15 @@ export function useDentalTechnicians() {
         setWageDefault(data.wageDefaults?.defaultPerStage ?? 0);
         setError(null);
       } catch (e) {
-        if (!quiet)
+        if (!quiet && request === lastRequest.current)
           setError(
             e instanceof Error ? e.message : t("dentalLab.common.noData")
           );
       } finally {
-        setLoading(false);
+        if (request === lastRequest.current) setLoading(false);
       }
     },
-    [search]
+    [search, dateFrom, dateTo]
   );
 
   useEffect(() => {
@@ -243,6 +249,9 @@ export function useDentalTechnicians() {
     setError,
     searchInput,
     setSearchInput,
+    dateFrom,
+    dateTo,
+    setDateRange,
     modal,
     setModal,
     payoutModalTech,

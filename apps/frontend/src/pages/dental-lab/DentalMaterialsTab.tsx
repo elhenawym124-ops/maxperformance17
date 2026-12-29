@@ -5,6 +5,7 @@ import {
   Package,
   Plus,
 } from "lucide-react";
+import { DoctorsDateFilter } from "./doctors/components/DoctorsDateFilter";
 import { useDentalMaterials } from "./materials/hooks/useDentalMaterials";
 import { MaterialsKpiCards } from "./materials/components/MaterialsKpiCards";
 import { MaterialsCategoryTabs } from "./materials/components/MaterialsCategoryTabs";
@@ -21,6 +22,9 @@ export default function DentalMaterialsTab() {
     summary,
     selectedCategory,
     setSelectedCategory,
+    dateFrom,
+    dateTo,
+    setDateRange,
     isLoading,
     actionError,
     filteredMaterials,
@@ -56,6 +60,7 @@ export default function DentalMaterialsTab() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <DoctorsDateFilter from={dateFrom} to={dateTo} onChange={setDateRange} />
           <button
             type="button"
             onClick={() => setIsViewSuppliersModalOpen(true)}
@@ -106,6 +111,13 @@ export default function DentalMaterialsTab() {
       {isLoading ? (
         <div className="flex justify-center py-16">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        </div>
+      ) : filteredMaterials.length === 0 && (dateFrom || dateTo) ? (
+        <div className="text-center py-16 bg-card border border-border rounded-xl p-6">
+          <Package className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-foreground">
+            لا توجد خامات اتوردت أو استُخدمت في هذه المدة
+          </h3>
         </div>
       ) : filteredMaterials.length === 0 ? (
         <div className="text-center py-16 bg-card border border-border dark:border-border rounded-xl p-6">

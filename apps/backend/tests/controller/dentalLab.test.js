@@ -1055,6 +1055,86 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(res.payload.data.items[0].caseDates).toEqual({ 'c-1': receivedDate });
       expect(res.payload.data.items[1]).toEqual({ id: 'inv-2', notes: 'ملاحظة عادية' });
     });
+
+    test('filters by issue date in whole Cairo days, from either end', async () => {
+      const whereFor = async (query) => {
+        const prisma = createPrisma();
+        prisma.dentalInvoice.findMany.mockResolvedValue([]);
+        getSharedPrismaClient.mockReturnValue(prisma);
+        await controller.listInvoices(req({ query }), createResponse());
+        return prisma.dentalInvoice.findMany.mock.calls[0][0].where;
+      };
+      const gte = new Date('2026-11-30T22:00:00.000Z');
+      const lte = new Date('2026-12-10T21:59:59.999Z');
+      expect(await whereFor({ from: '2026-12-01', to: '2026-12-10' })).toEqual({ companyId: 'company-1', createdAt: { gte, lte } });
+      expect(await whereFor({ to: '2026-12-10' })).toEqual({ companyId: 'company-1', createdAt: { lte } });
+      expect(await whereFor({})).toEqual({ companyId: 'company-1' });
+    });
+  });
+
+  describe('listMaterials period filter', () => {
+    const whereFor = async (query) => {
+      const prisma = createPrisma({ dentalMaterial: { findMany: jest.fn().mockResolvedValue([]) } });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      await controller.listMaterials(req({ query }), createResponse());
+      return prisma.dentalMaterial.findMany.mock.calls[0][0].where;
+    };
+
+    test('lists only the materials supplied or used in the period', async () => {
+      const range = { gte: new Date('2026-11-30T22:00:00.000Z'), lte: new Date('2026-12-10T21:59:59.999Z') };
+      expect(await whereFor({ from: '2026-12-01', to: '2026-12-10' })).toEqual({
+        companyId: 'company-1',
+        isActive: true,
+        OR: [{ stocks: { some: { purchaseDate: range } } }, { usages: { some: { recordedAt: range } } }],
+      });
+      expect(await whereFor({})).toEqual({ companyId: 'company-1', isActive: true });
+    });
+  });
+
+  describe('listTechnicians period filter', () => {
+    // tech-1 earned 100 before the period and 60 inside it; was paid 30 before and 20 inside, with a bonus of 5 before
+    const list = async (query) => {
+      const old = new Date('2026-11-15T10:00:00Z');
+      const recent = new Date('2026-12-05T10:00:00Z');
+      const stages = [
+        { id: 's-1', assigneeId: 'tech-1', stageWage: 100, completedAt: old, case: { teeth: '11' } },
+        { id: 's-2', assigneeId: 'tech-1', stageWage: 60, completedAt: recent, case: { teeth: '12' } },
+      ];
+      const prisma = createPrisma({
+        dentalTechnicianPayout: { findMany: jest.fn().mockResolvedValue([
+          { technicianId: 'tech-1', type: 'PAYOUT', amount: 30, paidAt: old },
+          { technicianId: 'tech-1', type: 'BONUS', amount: 5, paidAt: old },
+          { technicianId: 'tech-1', type: 'ADVANCE', amount: 20, paidAt: recent },
+        ]) },
+      });
+      prisma.dentalTechnician.findMany.mockResolvedValue([{ id: 'tech-1', name: 'كريم' }, { id: 'tech-2', name: 'ياسر' }]);
+      prisma.dentalTechnician.count.mockResolvedValue(2);
+      prisma.dentalCaseStage.findMany.mockImplementation(async ({ where }) => {
+        const { gte, lte } = where.completedAt || {};
+        return stages.filter((s) => (!gte || s.completedAt >= gte) && (!lte || s.completedAt <= lte));
+      });
+      getSharedPrismaClient.mockReturnValue(prisma);
+      const res = createResponse();
+      await controller.listTechnicians(req({ query }), res);
+      return { prisma, items: res.payload.data.items };
+    };
+
+    test('counts only the period, but keeps the full balance for paying out', async () => {
+      const { prisma, items } = await list({ from: '2026-12-01', to: '2026-12-10' });
+      expect(items[0]).toMatchObject({ completedStages: 1, totalEarnings: 60, totalPaid: 20, totalBonuses: 0, balanceDue: 40, balance: 115 });
+      // The team stays listed even with nothing in the period
+      expect(items[1]).toMatchObject({ id: 'tech-2', completedStages: 0, totalEarnings: 0, balanceDue: 0, balance: 0 });
+      expect(prisma.dentalCaseStage.findMany.mock.calls[0][0].where.completedAt).toEqual({
+        gte: new Date('2026-11-30T22:00:00.000Z'),
+        lte: new Date('2026-12-10T21:59:59.999Z'),
+      });
+    });
+
+    test('without a period both balances are the same', async () => {
+      const { prisma, items } = await list({});
+      expect(items[0]).toMatchObject({ completedStages: 2, totalEarnings: 160, totalPaid: 50, totalBonuses: 5, balanceDue: 115, balance: 115 });
+      expect(prisma.dentalCaseStage.findMany).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('getDashboard', () => {

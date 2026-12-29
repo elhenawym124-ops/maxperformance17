@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type {
@@ -14,7 +14,19 @@ import {
   fetchUninvoicedSummary,
   voidInvoice,
 } from "../../shared";
+import { useDateRangeParams } from "../../hooks/useDateRangeParams";
+import type { InvoicesDatePreset } from "../components/filter-bar/types";
 import { downloadInvoicesSheet, getInvoicesSheetRows } from "../utils/exportInvoicesSheet";
+
+/** First and last day of a month, counted from this one (0 = this month, -1 = the previous) */
+const monthRange = (offset: number): [string, string] => {
+  const now = new Date();
+  const day = (d: Date) => d.toLocaleDateString("en-CA");
+  return [
+    day(new Date(now.getFullYear(), now.getMonth() + offset, 1)),
+    day(new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)),
+  ];
+};
 
 export function useDentalInvoices() {
   const { t } = useTranslation();
@@ -28,7 +40,8 @@ export function useDentalInvoices() {
   // Filters & selection
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [datePreset, setDatePreset] = useState<"ALL" | "THIS_MONTH" | "LAST_MONTH">("ALL");
+  const { dateFrom, dateTo, setDateRange } = useDateRangeParams();
+  const lastRequest = useRef(0);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Modals state
@@ -42,24 +55,16 @@ export function useDentalInvoices() {
   const [settlementOpen, setSettlementOpen] = useState(false);
   const [settlementDoctorId, setSettlementDoctorId] = useState<string>("");
 
-  // Compute date ranges
-  const dateParams = useMemo(() => {
-    if (datePreset === "THIS_MONTH") {
-      const now = new Date();
-      const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      return { from };
-    }
-    if (datePreset === "LAST_MONTH") {
-      const now = new Date();
-      const from = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
-      const to = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
-      return { from, to };
-    }
-    return {};
-  }, [datePreset]);
+  // The month buttons fill the from/to dates, so there is only one period
+  const isMonth = (offset: number) => monthRange(offset).join() === [dateFrom, dateTo].join();
+  const datePreset: InvoicesDatePreset =
+    !dateFrom && !dateTo ? "ALL" : isMonth(0) ? "THIS_MONTH" : isMonth(-1) ? "LAST_MONTH" : "CUSTOM";
+  const setDatePreset = (preset: InvoicesDatePreset) =>
+    preset === "ALL" ? setDateRange("", "") : setDateRange(...monthRange(preset === "LAST_MONTH" ? -1 : 0));
 
   const refresh = useCallback(
     async (opts?: { silent?: boolean }) => {
+      const request = ++lastRequest.current;
       try {
         const [invs, cs, docs, uninv] = await Promise.all([
           // جلب كل الصفحات - الافتراضي في الباكند 50 فاتورة فقط والباقي كان بيبقى غير ظاهر
@@ -68,7 +73,8 @@ export function useDentalInvoices() {
               doctorId: selectedDoctorId || undefined,
               status: statusFilter !== "ALL" ? statusFilter : undefined,
               search: searchQuery.trim() || undefined,
-              ...dateParams,
+              from: dateFrom || undefined,
+              to: dateTo || undefined,
             };
             const PAGE_SIZE = 200;
             const MAX_PAGES = 15;
@@ -84,25 +90,31 @@ export function useDentalInvoices() {
           fetchDoctors(),
           fetchUninvoicedSummary().catch(() => null),
         ]);
+        // A slower earlier answer must not replace the invoices of the chosen period
+        if (request !== lastRequest.current) return;
         setRows(invs);
         setFetchedCount(invs.length);
         setCases(cs.data);
         setDoctors(docs);
         if (uninv) setUninvoicedSummary(uninv);
       } catch (e) {
-        if (!opts?.silent) {
+        if (!opts?.silent && request === lastRequest.current) {
           const msg = e instanceof Error ? e.message : t("dentalLab.common.noData");
           setError(msg);
           toast.error(msg);
         }
       }
     },
-    [t, selectedDoctorId, statusFilter, searchQuery, dateParams]
+    [t, selectedDoctorId, statusFilter, searchQuery, dateFrom, dateTo]
   );
 
   useEffect(() => {
+    let current = true;
     setLoading(true);
-    refresh().finally(() => setLoading(false));
+    refresh().finally(() => current && setLoading(false));
+    return () => {
+      current = false;
+    };
   }, [refresh]);
 
   // Selected doctor object & stats
@@ -174,6 +186,9 @@ export function useDentalInvoices() {
     setStatusFilter,
     datePreset,
     setDatePreset,
+    dateFrom,
+    dateTo,
+    setDateRange,
     searchQuery,
     setSearchQuery,
     createOpen,

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Plus, RefreshCw, Search, Users, Wallet, X as XMarkIcon } from "lucide-react";
 import { MODAL_INPUT_CLS } from "./shared";
+import { DoctorsDateFilter } from "./doctors/components/DoctorsDateFilter";
 import { useDentalTechnicians } from "./technicians/hooks/useDentalTechnicians";
 import { TechnicianKpiCards } from "./technicians/components/TechnicianKpiCards";
 import { TechnicianTable } from "./technicians/components/TechnicianTable";
@@ -19,6 +20,9 @@ export default function DentalTechniciansTab() {
     setError,
     searchInput,
     setSearchInput,
+    dateFrom,
+    dateTo,
+    setDateRange,
     modal,
     setModal,
     payoutModalTech,
@@ -50,7 +54,8 @@ export default function DentalTechniciansTab() {
             إدارة تخصصات ومحطات فريق المعمل، أجور المراحل، وسندات صرف المستحقات والسلف
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <DoctorsDateFilter from={dateFrom} to={dateTo} onChange={setDateRange} />
           <button
             onClick={() => load()}
             className="flex items-center gap-2 px-4 py-2 border dark:border-border rounded-lg text-sm hover:bg-muted/50 transition-colors"

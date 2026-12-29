@@ -123,6 +123,8 @@ export interface DentalTechnician {
   totalDeductions?: number;
   totalPaid?: number;
   balanceDue?: number;
+  /** All that is owed now, whatever period is chosen */
+  balance?: number;
 }
 
 export const DAYS_OF_WEEK = [
@@ -962,8 +964,8 @@ export const fetchWorkTypeStages = async (workTypeId: string): Promise<WorkTypeS
 export const saveWorkTypeStages = async (workTypeId: string, stages: WorkTypeStageTemplateItem[]): Promise<WorkTypeStageTemplateItem[]> =>
   unwrapEnvelope<WorkTypeStageTemplateItem[]>(await apiClient.put(`/dental-lab/work-types/${workTypeId}/stages`, { stages }));
 
-export const fetchTechnicians = async (): Promise<{ items: DentalTechnician[]; wageDefaults?: { defaultPerStage?: number } }> =>
-  unwrapEnvelope<{ items: DentalTechnician[]; wageDefaults?: { defaultPerStage?: number } }>(await apiClient.get("/dental-lab/technicians"));
+export const fetchTechnicians = async (params?: { from?: string; to?: string }): Promise<{ items: DentalTechnician[]; wageDefaults?: { defaultPerStage?: number } }> =>
+  unwrapEnvelope<{ items: DentalTechnician[]; wageDefaults?: { defaultPerStage?: number } }>(await apiClient.get("/dental-lab/technicians", { params }));
 export const createTechnician = async (body: Partial<DentalTechnician> & { email?: string; password?: string }): Promise<DentalTechnician> => unwrapEnvelope<DentalTechnician>(await apiClient.post("/dental-lab/technicians", body));
 export const updateTechnician = async (id: string, body: Partial<DentalTechnician> & { email?: string; password?: string }): Promise<DentalTechnician> => unwrapEnvelope<DentalTechnician>(await apiClient.put(`/dental-lab/technicians/${id}`, body));
 export const deleteTechnician = async (id: string): Promise<void> => { await apiClient.delete(`/dental-lab/technicians/${id}`); };
@@ -1476,8 +1478,8 @@ export interface DentalMaterialsSummary {
   recentUsages: DentalCaseMaterialUsage[];
 }
 
-export const fetchDentalMaterials = async (category?: string, includeInactive?: boolean): Promise<DentalMaterial[]> => {
-  const params: Record<string, string> = {};
+export const fetchDentalMaterials = async (category?: string, includeInactive?: boolean, period?: { from?: string; to?: string }): Promise<DentalMaterial[]> => {
+  const params: Record<string, string | undefined> = { ...period };
   if (category) params.category = category;
   if (includeInactive) params.includeInactive = "true";
   return unwrapListEnvelope<DentalMaterial>(await apiClient.get("/dental-lab/materials", { params }));

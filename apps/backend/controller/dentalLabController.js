@@ -776,8 +776,15 @@ const listTechnicians = async (req, res) => {
       prisma.dentalTechnician.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take: limitNum }),
       prisma.dentalTechnician.count({ where }),
     ]);
-    const earnings = await computeTechnicianEarnings(prisma, companyId, { from, to });
+    // فلتر المدة: المراحل بتاريخ إنجازها والسندات بتاريخ صرفها (نفس قاعدة كشف حساب الفني)
+    const range = buildDateRangeFilter(from, to);
+    const hasRange = Object.keys(range).length > 0;
+    const [earnings, fullEarnings] = await Promise.all([
+      computeTechnicianEarnings(prisma, companyId, { from: range.gte, to: range.lte }),
+      hasRange ? computeTechnicianEarnings(prisma, companyId) : null,
+    ]);
     const earningById = new Map(earnings.map((e) => [e.technicianId, e]));
+    const fullWageById = new Map((fullEarnings || earnings).map((e) => [e.technicianId, e.wage || 0]));
 
     // Fetch linked user accounts for portal login details
     const userIds = items.map((t) => t.userId).filter(Boolean);
@@ -800,14 +807,16 @@ const listTechnicians = async (req, res) => {
         const techIds = items.map((t) => t.id);
         const allPayouts = techIds.length ? ((await prisma.dentalTechnicianPayout.findMany({
           where: { companyId, technicianId: { in: techIds } },
-          select: { technicianId: true, type: true, amount: true },
+          select: { technicianId: true, type: true, amount: true, paidAt: true },
         })) || []) : [];
         for (const p of allPayouts) {
           if (!payoutAggByTech.has(p.technicianId)) {
-            payoutAggByTech.set(p.technicianId, { paid: 0, bonuses: 0, deductions: 0 });
+            payoutAggByTech.set(p.technicianId, { paid: 0, bonuses: 0, deductions: 0, fullNet: 0 });
           }
           const curr = payoutAggByTech.get(p.technicianId);
           const amt = Number(p.amount) || 0;
+          curr.fullNet += p.type === 'BONUS' ? amt : -amt;
+          if ((range.gte && p.paidAt < range.gte) || (range.lte && p.paidAt > range.lte)) continue;
           if (p.type === 'PAYOUT' || p.type === 'ADVANCE') curr.paid += amt;
           else if (p.type === 'BONUS') curr.bonuses += amt;
           else if (p.type === 'DEDUCTION') curr.deductions += amt;
@@ -819,7 +828,7 @@ const listTechnicians = async (req, res) => {
 
     const enriched = items.map((t) => {
       const e = earningById.get(t.id) || { completedStages: 0, wage: 0 };
-      const pAgg = payoutAggByTech.get(t.id) || { paid: 0, bonuses: 0, deductions: 0 };
+      const pAgg = payoutAggByTech.get(t.id) || { paid: 0, bonuses: 0, deductions: 0, fullNet: 0 };
       const wage = round2(e.wage || 0);
       const totalPaid = round2(pAgg.paid);
       const balanceDue = round2((wage + pAgg.bonuses) - (totalPaid + pAgg.deductions));
@@ -836,6 +845,8 @@ const listTechnicians = async (req, res) => {
         totalBonuses: round2(pAgg.bonuses),
         totalDeductions: round2(pAgg.deductions),
         balanceDue,
+        // الرصيد الكامل: سند الصرف لا يتأثر بالمدة
+        balance: round2((fullWageById.get(t.id) || 0) + pAgg.fullNet),
       };
     });
     const defaults = await getTechnicianWageDefaults(prisma, companyId);
@@ -3431,14 +3442,8 @@ const listInvoices = async (req, res) => {
         { case: { caseNumber: { contains: q, mode: 'insensitive' } } },
       ];
     }
-    const fromDate = parseDate(from);
-    let toDate = parseDate(to); if (toDate) toDate = getEndOfDayInTimezone(toDate);
-    if (fromDate) {
-      where.createdAt = { ...(where.createdAt || {}), gte: fromDate };
-    }
-    if (toDate) {
-      where.createdAt = { ...(where.createdAt || {}), lte: toDate };
-    }
+    const range = buildDateRangeFilter(from, to);
+    if (Object.keys(range).length > 0) where.createdAt = range;
 
     const { pageNum, limitNum, skip } = parsePagination(req.query);
     const prisma = getSharedPrismaClient();
@@ -6882,6 +6887,11 @@ const listMaterials = async (req, res) => {
     const where = { companyId };
     if (!includeInactive) where.isActive = true;
     if (category) where.category = category;
+    // فلتر المدة: الخامات اللي اتوردت أو اتسحبت لحالة فيها؛ الرصيد المعروض يفضل رصيد اليوم
+    const range = buildDateRangeFilter(req.query.from, req.query.to);
+    if (Object.keys(range).length > 0) {
+      where.OR = [{ stocks: { some: { purchaseDate: range } } }, { usages: { some: { recordedAt: range } } }];
+    }
 
     const materials = await prisma.dentalMaterial.findMany({
       where,

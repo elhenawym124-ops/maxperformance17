@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalTechniciansTab from "../../DentalTechniciansTab";
+import { fetchTechnicians, fmtMoney } from "../../shared";
 
 // Mock react-i18next
 const mockT = (key: string) => {
@@ -266,5 +267,27 @@ describe("DentalTechniciansTab (Batch 337 Modular)", () => {
       expect(screen.getByText("كريم ممدوح")).toBeInTheDocument();
       expect(screen.queryByText("ياسر النجار")).not.toBeInTheDocument();
     });
+  });
+
+  it("shows the chosen period's numbers, but pays out against the full balance", async () => {
+    const [tech] = mockTechniciansResponse.items;
+    vi.mocked(fetchTechnicians).mockImplementation(async (params) =>
+      params?.from
+        ? ({ items: [{ ...tech, completedStages: 2, totalEarnings: 150, totalPaid: 0, balanceDue: 200, balance: 700 }] } as any)
+        : (mockTechniciansResponse as any)
+    );
+    render(
+      <MemoryRouter>
+        <DentalTechniciansTab />
+      </MemoryRouter>
+    );
+    await screen.findByText("ياسر النجار");
+    fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+    await waitFor(() => expect(screen.queryByText("ياسر النجار")).not.toBeInTheDocument());
+    expect(vi.mocked(fetchTechnicians).mock.lastCall?.[0]).toEqual({ from: "2026-12-05", to: undefined });
+    expect(screen.getByText(`${fmtMoney(200)} ج.م`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle("صرف مستحقات / سلفة"));
+    expect(screen.getByText(/المتبقي الحالي/).textContent).toContain(fmtMoney(700));
   });
 });

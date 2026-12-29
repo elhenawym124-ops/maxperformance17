@@ -3,7 +3,9 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import DentalInvoicesTab from "../../DentalInvoicesTab";
+import { fetchInvoices } from "../../shared";
 
 // Mock react-i18next
 const mockT = (key: string) => {
@@ -156,6 +158,13 @@ vi.mock("../../shared", async (importOriginal) => {
   };
 });
 
+const show = (entry = "/dental-lab/invoices") =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <DentalInvoicesTab />
+    </MemoryRouter>
+  );
+
 describe("DentalInvoicesTab Modular Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -166,7 +175,7 @@ describe("DentalInvoicesTab Modular Component", () => {
   });
 
   it("renders the main invoices tab title, action buttons, and uninvoiced banner", async () => {
-    render(<DentalInvoicesTab />);
+    show();
 
     // Check title
     expect(await screen.findByText("فواتير معمل الأسنان")).toBeInTheDocument();
@@ -180,7 +189,7 @@ describe("DentalInvoicesTab Modular Component", () => {
   });
 
   it("renders invoices rows with invoice numbers, doctor names, and amounts", async () => {
-    render(<DentalInvoicesTab />);
+    show();
 
     // Check invoice numbers
     expect(await screen.findByText("INV-1001")).toBeInTheDocument();
@@ -195,7 +204,7 @@ describe("DentalInvoicesTab Modular Component", () => {
   });
 
   it("opens create invoice modal when clicking 'فاتورة جديدة'", async () => {
-    render(<DentalInvoicesTab />);
+    show();
 
     const newBtn = await screen.findByText("فاتورة جديدة");
     fireEvent.click(newBtn);
@@ -204,7 +213,7 @@ describe("DentalInvoicesTab Modular Component", () => {
   });
 
   it("opens invoice detail modal when clicking an invoice row", async () => {
-    render(<DentalInvoicesTab />);
+    show();
 
     const invRow = await screen.findByText("INV-1001");
     fireEvent.click(invRow);
@@ -215,11 +224,45 @@ describe("DentalInvoicesTab Modular Component", () => {
   });
 
   it("filters invoices list when typing in search input", async () => {
-    render(<DentalInvoicesTab />);
+    show();
 
     const searchInput = await screen.findByPlaceholderText("بحث برقم الفاتورة، اسم الدكتور، المريض...");
     fireEvent.change(searchInput, { target: { value: "طارق" } });
 
     expect(searchInput).toHaveValue("طارق");
+  });
+
+  describe("period filter", () => {
+    const lastQuery = () => vi.mocked(fetchInvoices).mock.lastCall?.[0];
+    const pressed = (name: string) => screen.getByRole("button", { name }).className.includes("font-bold");
+
+    it("sends the chosen period, and the month buttons fill the same dates", async () => {
+      show();
+      fireEvent.change(await screen.findByLabelText("من"), { target: { value: "05/12/2025" } });
+      fireEvent.change(screen.getByLabelText("إلى"), { target: { value: "10/12/2025" } });
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: "2025-12-05", to: "2025-12-10" }));
+      expect(["كل الفترات", "هذا الشهر", "الشهر السابق"].filter(pressed)).toEqual([]);
+
+      const now = new Date();
+      const first = new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString("en-CA");
+      const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString("en-CA");
+      fireEvent.click(screen.getByRole("button", { name: "هذا الشهر" }));
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: first, to: last }));
+      expect(screen.getByLabelText("من")).toHaveValue(first.split("-").reverse().join("/"));
+      expect(pressed("هذا الشهر")).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "كل الفترات" }));
+      await waitFor(() => expect(lastQuery()).toMatchObject({ from: undefined, to: undefined }));
+    });
+
+    it("names the period in the WhatsApp summary, whose totals are of that period only", async () => {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      show("/dental-lab/invoices?from=2026-03-01&to=2026-03-31");
+      await screen.findByText("INV-1001");
+      fireEvent.change(screen.getByLabelText("حساب الطبيب:"), { target: { value: "doc-1" } });
+      fireEvent.click(await screen.findByText("واتساب"));
+      expect(decodeURIComponent(String(open.mock.calls[0]?.[0]))).toContain("ملخص كشف الحساب عن المدة من 01/03/2026 إلى 31/03/2026:");
+      open.mockRestore();
+    });
   });
 });

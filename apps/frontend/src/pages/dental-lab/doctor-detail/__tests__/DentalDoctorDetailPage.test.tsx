@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import DentalDoctorDetailPage from "../../DentalDoctorDetailPage";
+import { fetchInvoices } from "../../shared";
 
 // Mock react-i18next
 const mockT = (key: string) => {
@@ -315,5 +316,19 @@ describe("DentalDoctorDetailPage Modular Component", () => {
     await waitFor(() => {
       expect(screen.queryByText("تحصيل دفعة على الحساب")).not.toBeInTheDocument();
     });
+  });
+
+  it("asks for this doctor's invoices of the chosen period only", async () => {
+    renderComponent();
+    fireEvent.click(await screen.findByText("الفواتير والمدفوعات"));
+    await screen.findByText("INV-201");
+    vi.mocked(fetchInvoices).mockResolvedValueOnce([mockInvoices[1]] as any);
+    fireEvent.change(screen.getByLabelText("من"), { target: { value: "11/03/2026" } });
+    await waitFor(() => expect(screen.queryByText("INV-201")).not.toBeInTheDocument());
+    expect(await screen.findByText("INV-202")).toBeInTheDocument();
+    expect(vi.mocked(fetchInvoices).mock.lastCall?.[0]).toEqual({ doctorId: "doc-1", limit: 100, from: "2026-03-11", to: undefined });
+
+    fireEvent.click(screen.getByLabelText("مسح التاريخ"));
+    expect(await screen.findByText("INV-201")).toBeInTheDocument();
   });
 });

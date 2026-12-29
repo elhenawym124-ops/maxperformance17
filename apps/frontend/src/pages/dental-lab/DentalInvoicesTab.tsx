@@ -26,6 +26,9 @@ export default function DentalInvoicesTab() {
     setStatusFilter,
     datePreset,
     setDatePreset,
+    dateFrom,
+    dateTo,
+    setDateRange,
     searchQuery,
     setSearchQuery,
     createOpen,
@@ -68,6 +71,9 @@ export default function DentalInvoicesTab() {
         onStatusFilterChange={setStatusFilter}
         datePreset={datePreset}
         onDatePresetChange={setDatePreset}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onDateRangeChange={setDateRange}
         fetchedCount={fetchedCount}
         onCreateInvoice={() => setCreateOpen(true)}
         onExportExcel={handleExportInvoicesExcel}

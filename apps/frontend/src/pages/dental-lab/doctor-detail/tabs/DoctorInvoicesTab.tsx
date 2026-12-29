@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Copy, CreditCard, Download, Loader2, Receipt } from "lucide-react";
 import { fmtDate, fmtMoney, PAYMENT_STATUS_MAP } from "../../shared";
+import { DoctorsDateFilter } from "../../doctors/components/DoctorsDateFilter";
 import type { DoctorInvoicesTabProps } from "../types/doctorDetailTypes";
 
 export function DoctorInvoicesTab({
@@ -9,6 +10,9 @@ export function DoctorInvoicesTab({
   loading,
   statusFilter,
   onStatusFilterChange,
+  from,
+  to,
+  onDateRangeChange,
   onPayInvoice,
   onDownloadPdf,
   onCopyPaymentLink,
@@ -23,11 +27,13 @@ export function DoctorInvoicesTab({
   return (
     <div className="space-y-4">
       {/* Top Bar with Filter Chips */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-xl border dark:border-border">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-xl border dark:border-border">
         <div className="flex items-center gap-2">
           <Receipt className="w-5 h-5 text-muted-foreground" />
           <span className="font-semibold text-sm">فواتير ومستحقات الطبيب</span>
         </div>
+
+        <DoctorsDateFilter from={from} to={to} onChange={onDateRangeChange} inCard />
 
         <div className="flex items-center gap-2">
           {[

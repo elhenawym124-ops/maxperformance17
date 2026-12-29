@@ -44,6 +44,8 @@ export function DentalDoctorDetailPage() {
     invoicesLoading,
     invoiceStatusFilter,
     setInvoiceStatusFilter,
+    invoicePeriod,
+    setInvoicePeriod,
     statementData,
     statementLoading,
     statementFrom,
@@ -137,6 +139,9 @@ export function DentalDoctorDetailPage() {
           loading={invoicesLoading}
           statusFilter={invoiceStatusFilter}
           onStatusFilterChange={setInvoiceStatusFilter}
+          from={invoicePeriod.from}
+          to={invoicePeriod.to}
+          onDateRangeChange={(from, to) => setInvoicePeriod({ from, to })}
           onPayInvoice={setSelectedInvoiceToPay}
           onDownloadPdf={handleDownloadInvoicePdf}
           onCopyPaymentLink={handleCopyPaymentLink}
@@ -147,7 +152,7 @@ export function DentalDoctorDetailPage() {
         <DoctorStatementTab
           doctor={doctor}
           statementData={statementData}
-          invoices={invoices}
+          invoices={invoicePeriod.from || invoicePeriod.to ? [] : invoices}
           loading={statementLoading}
           from={statementFrom}
           to={statementTo}

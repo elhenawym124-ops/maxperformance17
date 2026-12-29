@@ -95,10 +95,13 @@ export function shareInvoiceWhatsApp(inv: DentalInvoice) {
 export function shareStatementWhatsApp(
   docName: string,
   phone: string | undefined,
-  totals: { invoiced?: number; paid?: number; remaining?: number; cases?: number }
+  totals: { invoiced?: number; paid?: number; remaining?: number; cases?: number },
+  period?: { from: string; to: string }
 ) {
   const cleanPhone = normalizeWhatsAppPhone(phone);
-  const text = `مرحباً دكتور ${docName}\nتحية طيبة من إدارة معمل الأسنان\nمرفق ملخص كشف الحساب:\nعدد الحالات: *${
+  const day = (word: string, v?: string) => (v ? ` ${word} ${v.split("-").reverse().join("/")}` : "");
+  const periodText = day("من", period?.from) + day("إلى", period?.to);
+  const text = `مرحباً دكتور ${docName}\nتحية طيبة من إدارة معمل الأسنان\nمرفق ملخص كشف الحساب${periodText && ` عن المدة${periodText}`}:\nعدد الحالات: *${
     totals.cases || 0
   } حالة*\nإجمالي المفوتر: *${fmtMoney(totals.invoiced)} ج.م*\nإجمالي المسدد: *${fmtMoney(
     totals.paid

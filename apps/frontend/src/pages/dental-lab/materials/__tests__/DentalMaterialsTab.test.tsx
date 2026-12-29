@@ -3,7 +3,9 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import DentalMaterialsTab from "../../DentalMaterialsTab";
+import { fetchDentalMaterials } from "../../shared";
 
 // Mock react-i18next
 vi.mock("react-i18next", () => ({
@@ -111,6 +113,13 @@ vi.mock("../../shared", async (importOriginal) => {
   };
 });
 
+const show = (entry = "/dental-lab/materials") =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <DentalMaterialsTab />
+    </MemoryRouter>
+  );
+
 describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -121,7 +130,7 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   });
 
   it("renders KPI cards with summary data", async () => {
-    render(<DentalMaterialsTab />);
+    show();
 
     expect(screen.getByText(/خامات المعمل والموردين/)).toBeInTheDocument();
 
@@ -137,7 +146,7 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   });
 
   it("filters materials when switching category tabs", async () => {
-    render(<DentalMaterialsTab />);
+    show();
 
     await waitFor(() => {
       expect(screen.getByText("Katana Zirconia HTML")).toBeInTheDocument();
@@ -155,7 +164,7 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   });
 
   it("opens Add Material modal when clicking New Material button", async () => {
-    render(<DentalMaterialsTab />);
+    show();
 
     await waitFor(() => {
       expect(screen.getByText("Katana Zirconia HTML")).toBeInTheDocument();
@@ -171,7 +180,7 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   });
 
   it("opens Stock In modal when clicking توريد قرص جديد on a material card", async () => {
-    render(<DentalMaterialsTab />);
+    show();
 
     await waitFor(() => {
       expect(screen.getByText("Katana Zirconia HTML")).toBeInTheDocument();
@@ -188,7 +197,7 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
   });
 
   it("opens View Suppliers modal when clicking الموردين والشركات button", async () => {
-    render(<DentalMaterialsTab />);
+    show();
 
     await waitFor(() => {
       expect(screen.getByText("Katana Zirconia HTML")).toBeInTheDocument();
@@ -202,5 +211,18 @@ describe("DentalMaterialsTab (Batch 338 Modular)", () => {
       expect(screen.getByText("شركة دلتا لطب الأسنان")).toBeInTheDocument();
       expect(screen.getByText("القاهرة")).toBeInTheDocument();
     });
+  });
+
+  it("lists the materials of the chosen period, and says so when there are none", async () => {
+    show();
+    await screen.findByText("Katana Zirconia HTML");
+    vi.mocked(fetchDentalMaterials).mockResolvedValueOnce([]);
+    fireEvent.change(screen.getByLabelText("من"), { target: { value: "05/12/2026" } });
+    expect(await screen.findByText("لا توجد خامات اتوردت أو استُخدمت في هذه المدة")).toBeInTheDocument();
+    expect(screen.queryByText("إضافة خامة أولى")).not.toBeInTheDocument();
+    expect(vi.mocked(fetchDentalMaterials).mock.lastCall?.[2]).toEqual({ from: "2026-12-05", to: undefined });
+
+    fireEvent.click(screen.getByLabelText("مسح التاريخ"));
+    expect(await screen.findByText("Katana Zirconia HTML")).toBeInTheDocument();
   });
 });

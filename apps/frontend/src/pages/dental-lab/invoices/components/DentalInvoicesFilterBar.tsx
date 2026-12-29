@@ -25,6 +25,9 @@ export const DentalInvoicesFilterBar: React.FC<DentalInvoicesFilterBarProps> = (
   onStatusFilterChange,
   datePreset,
   onDatePresetChange,
+  dateFrom,
+  dateTo,
+  onDateRangeChange,
   fetchedCount,
   onCreateInvoice,
   onExportExcel,
@@ -66,6 +69,8 @@ export const DentalInvoicesFilterBar: React.FC<DentalInvoicesFilterBarProps> = (
           onOpenStatement={onOpenStatement}
           onOpenSettlement={onOpenSettlement}
           onBulkPayment={onBulkPayment}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
         />
 
         {/* Selected Doctor Financial Strip */}
@@ -82,6 +87,9 @@ export const DentalInvoicesFilterBar: React.FC<DentalInvoicesFilterBarProps> = (
         onStatusFilterChange={onStatusFilterChange}
         datePreset={datePreset}
         onDatePresetChange={onDatePresetChange}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onDateRangeChange={onDateRangeChange}
         fetchedCount={fetchedCount}
       />
     </div>

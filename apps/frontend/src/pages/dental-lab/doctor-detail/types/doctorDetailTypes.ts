@@ -47,6 +47,9 @@ export interface DoctorInvoicesTabProps {
   loading: boolean;
   statusFilter: string;
   onStatusFilterChange: (val: string) => void;
+  from: string;
+  to: string;
+  onDateRangeChange: (from: string, to: string) => void;
   onPayInvoice: (inv: DentalInvoice) => void;
   onDownloadPdf: (invId: string, invNum?: string) => void;
   onCopyPaymentLink: (invId: string) => void;

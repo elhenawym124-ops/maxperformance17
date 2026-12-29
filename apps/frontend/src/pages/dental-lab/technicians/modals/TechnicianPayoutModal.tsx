@@ -91,7 +91,7 @@ export function TechnicianPayoutModal({ tech, onClose, onSaved }: PayoutModalPro
             <p className="text-xs text-muted-foreground mt-0.5">
               الفني: {tech.name} (المتبقي الحالي:{" "}
               <span className="font-mono tabular-nums">
-                {fmtMoney(tech.balanceDue ?? 0)} ج.م
+                {fmtMoney(tech.balance ?? tech.balanceDue ?? 0)} ج.م
               </span>
               )
             </p>

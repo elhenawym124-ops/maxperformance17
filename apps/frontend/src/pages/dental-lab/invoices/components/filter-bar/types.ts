@@ -11,7 +11,7 @@ export interface ActiveDoctorStats {
   creditExceeded: boolean;
 }
 
-export type InvoicesDatePreset = "ALL" | "THIS_MONTH" | "LAST_MONTH";
+export type InvoicesDatePreset = "ALL" | "THIS_MONTH" | "LAST_MONTH" | "CUSTOM";
 
 export interface DentalInvoicesFilterBarProps {
   selectedDoctorId: string;
@@ -26,6 +26,9 @@ export interface DentalInvoicesFilterBarProps {
   onStatusFilterChange: (s: string) => void;
   datePreset: InvoicesDatePreset;
   onDatePresetChange: (p: InvoicesDatePreset) => void;
+  dateFrom: string;
+  dateTo: string;
+  onDateRangeChange: (from: string, to: string) => void;
   fetchedCount: number | null;
   onCreateInvoice: () => void;
   onExportExcel: () => void;

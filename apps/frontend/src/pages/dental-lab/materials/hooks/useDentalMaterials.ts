@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDentalMaterial,
   createDentalSupplier,
@@ -10,6 +10,7 @@ import {
   type DentalMaterialsSummary,
   type DentalSupplier,
 } from "../../shared";
+import { useDateRangeParams } from "../../hooks/useDateRangeParams";
 
 export function useDentalMaterials() {
   const [materials, setMaterials] = useState<DentalMaterial[]>([]);
@@ -33,24 +34,32 @@ export function useDentalMaterials() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmittingSupplier, setIsSubmittingSupplier] = useState(false);
 
+  const { dateFrom, dateTo, setDateRange } = useDateRangeParams();
+  const lastRequest = useRef(0);
+
   const loadData = useCallback(async () => {
+    const request = ++lastRequest.current;
     setIsLoading(true);
     setActionError(null);
     try {
       const [mats, supps, sum] = await Promise.all([
-        fetchDentalMaterials(),
+        fetchDentalMaterials(undefined, undefined, { from: dateFrom || undefined, to: dateTo || undefined }),
         fetchDentalSuppliers().catch(() => []),
         fetchDentalMaterialsSummary().catch(() => null),
       ]);
+      // A slower earlier answer must not replace the list of the chosen period
+      if (request !== lastRequest.current) return;
       setMaterials(mats);
       setSuppliers(supps);
       setSummary(sum);
     } catch (err: any) {
-      setActionError(err?.response?.data?.error || "حدث خطأ في تحميل الخامات");
+      if (request === lastRequest.current) {
+        setActionError(err?.response?.data?.error || "حدث خطأ في تحميل الخامات");
+      }
     } finally {
-      setIsLoading(false);
+      if (request === lastRequest.current) setIsLoading(false);
     }
-  }, []);
+  }, [dateFrom, dateTo]);
 
   useEffect(() => {
     loadData();
@@ -144,6 +153,9 @@ export function useDentalMaterials() {
     summary,
     selectedCategory,
     setSelectedCategory,
+    dateFrom,
+    dateTo,
+    setDateRange,
     isLoading,
     actionError,
     setActionError,
