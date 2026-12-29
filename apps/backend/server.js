@@ -282,6 +282,7 @@ const educationTeacherPaymentsRoutes = require("./routes/educationTeacherPayment
 const educationTeacherPortalRoutes = require("./routes/educationTeacherPortalRoutes");
 const educationParentPortalRoutes = require("./routes/educationParentPortalRoutes");
 const educationSettingsRoutes = require("./routes/educationSettingsRoutes");
+const educationPartnersRoutes = require("./routes/educationPartnersRoutes");
 const educationLogsRoutes = require("./routes/educationLogsRoutes");
 const educationDemoDayRoutes = require("./routes/educationDemoDayRoutes");
 const educationBranchesRoutes = require("./routes/educationBranchesRoutes");
@@ -1289,6 +1290,7 @@ app.use("/api/v1/education/payments", educationTeacherPaymentsRoutes);
 app.use("/api/v1/education/teacher-portal", educationTeacherPortalRoutes);
 app.use("/api/v1/education/parent-portal", educationParentPortalRoutes);
 app.use("/api/v1/education/settings", educationSettingsRoutes);
+app.use("/api/v1/education/partners", educationPartnersRoutes);
 app.use("/api/v1/education/logs", educationLogsRoutes);
 app.use("/api/v1/education/demo-day", educationDemoDayRoutes);
 app.use("/api/v1/education/demo-days", educationDemoDayRoutes);
@@ -2024,6 +2026,14 @@ try {
   console.log("✅ [LEAD-SLA-CRON] Lead SLA escalation scheduler started (runs every 5 min)");
 } catch (error) {
   console.error("❌ [LEAD-SLA-CRON] Failed to start lead SLA escalation scheduler:", error);
+}
+
+// Education partner commissions ledger sync — every 15 minutes
+try {
+  const { startEducationPartnerCommissionScheduler } = require("./cron/educationPartnerCommissionCron");
+  startEducationPartnerCommissionScheduler();
+} catch (error) {
+  console.error("❌ [EDU-PARTNER-CRON] Failed to start education partner commission scheduler:", error);
 }
 
 // Demo Day lead SLA alerts/reassignments + callback reminders — every 5 minutes
