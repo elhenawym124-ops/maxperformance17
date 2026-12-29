@@ -362,6 +362,14 @@ test('educationSettingsController unit test', async (t) => {
     assert.strictEqual(await getTeacherLabel('comp-legacy', 'ar'), 'المهندسين');
     assert.strictEqual(await getSingularTeacherLabel('comp-legacy', 'ar'), 'المهندس');
 
+    // A later save that leaves the default out keeps the choice
+    const resNoDefault = createMockRes();
+    await controller.updateSettings({
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-legacy' },
+      body: { tabs: [{ id: 'teachers', labelAr: 'المهندسين', labelEn: 'Instructors', visible: true, order: 0 }] }
+    }, resNoDefault);
+    assert.strictEqual(JSON.parse(legacyCompany.settings).educationSettings.tabs.find(x => x.id === 'teachers').labelAr, 'المهندسين');
+
     // A save from the days when it was the default is still not a choice
     legacyCompany.settings = JSON.stringify({ educationSettings: { tabs: [{ id: 'teachers', defaultLabelAr: 'المهندسين', defaultLabelEn: 'Instructors', labelAr: 'المهندسين', labelEn: 'Instructors', visible: true, order: 0 }] } });
     const resOldSave = createMockRes();

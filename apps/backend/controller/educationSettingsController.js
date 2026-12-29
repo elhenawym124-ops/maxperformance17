@@ -626,11 +626,11 @@ const updateSettings = async (req, res) => {
 
         const rawLabelAr = item.labelAr !== undefined ? item.labelAr : defaultLabelAr;
         const cleanedLabelAr = (sanitize(String(rawLabelAr ?? '')) || defaultLabelAr).slice(0, 60);
-        const labelAr = isLegacyDefaultLabel(id, 'ar', cleanedLabelAr, item.defaultLabelAr) ? defaultLabelAr : cleanedLabelAr;
+        const labelAr = isLegacyDefaultLabel(id, 'ar', cleanedLabelAr, item.defaultLabelAr ?? existingTab?.defaultLabelAr) ? defaultLabelAr : cleanedLabelAr;
 
         const rawLabelEn = item.labelEn !== undefined ? item.labelEn : defaultLabelEn;
         const cleanedLabelEn = (sanitize(String(rawLabelEn ?? '')) || defaultLabelEn).slice(0, 60);
-        const labelEn = isLegacyDefaultLabel(id, 'en', cleanedLabelEn, item.defaultLabelEn) ? defaultLabelEn : cleanedLabelEn;
+        const labelEn = isLegacyDefaultLabel(id, 'en', cleanedLabelEn, item.defaultLabelEn ?? existingTab?.defaultLabelEn) ? defaultLabelEn : cleanedLabelEn;
 
         const order = typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : i;
         const isSubjectsTab = id.toLowerCase() === 'subjects';

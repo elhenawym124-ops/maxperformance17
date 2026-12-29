@@ -118,6 +118,9 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
         return {
           id: tb.id,
           key: tb.key,
+          // Tells the server which default the name was chosen over.
+          defaultLabelAr: tb.defaultLabelAr,
+          defaultLabelEn: tb.defaultLabelEn,
           labelAr: tb.labelAr.trim() || tb.defaultLabelAr,
           labelEn: tb.labelEn.trim() || tb.defaultLabelEn,
           order: idx,

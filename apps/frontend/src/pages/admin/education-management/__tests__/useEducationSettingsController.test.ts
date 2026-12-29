@@ -151,6 +151,8 @@ describe("useEducationSettingsController", () => {
 
     const packages = body.tabs.find((t: any) => t.id === "packages");
     expect(packages.labelAr).toBe("الباقات المعدلة"); // trimmed
+    expect(packages.defaultLabelAr).toBe("الباقات"); // without it the server drops a chosen old name
+    expect(packages.defaultLabelEn).toBe("Packages");
     expect(packages.visible).toBe(true);
 
     // savedSnap updated after save → not dirty anymore
