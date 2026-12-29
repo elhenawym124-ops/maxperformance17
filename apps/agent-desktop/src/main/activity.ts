@@ -45,6 +45,7 @@ export function recordActivity(input: {
   kind: string;
   action: string;
   payload: Record<string, unknown>;
+  agentName?: unknown;
   data?: unknown;
   error?: string | null;
 }): void {
@@ -84,11 +85,13 @@ export function recordActivity(input: {
     }
 
     const error = hasError ? cleanError(String(input.error)) : undefined;
+    const agent = clip(str(input.agentName).replace(/\s+/g, ' ')).slice(0, MAX_LABEL);
     const entry: StoredActivityEntry = {
       id: randomUUID(),
       at: new Date().toISOString(),
       companyId: String(input.companyId || ''),
       kind,
+      ...(agent ? { agent } : {}),
       action,
       target: clip(rawTarget),
       where: clip(rawWhere),
@@ -157,6 +160,7 @@ export function listActivity(scopes: Map<string, string>): ActivityEntry[] {
         at: String(parsed.at || ''),
         companyId: String(parsed.companyId || scopes.get(parsed.scope) || ''),
         kind: parsed.kind,
+        ...(typeof parsed.agent === 'string' && parsed.agent ? { agent: parsed.agent } : {}),
         action: String(parsed.action || ''),
         target: typeof parsed.target === 'string' ? parsed.target : '',
         where: typeof parsed.where === 'string' ? parsed.where : '',

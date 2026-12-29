@@ -489,6 +489,8 @@ export interface ActivityEntry {
   at: string;
   companyId: string;
   kind: 'browser' | 'local_mcp';
+  /** The agent that asked for it, when the server said which. */
+  agent?: string;
   action: string;
   target: string;
   where: string;

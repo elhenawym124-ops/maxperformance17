@@ -277,3 +277,20 @@ it('reads only the end of a file that grew far past its limit', () => {
   expect(items[0].id).toBe('id-4999');
   expect(items).toHaveLength(500);
 });
+
+it('keeps the name of the agent that asked, short and without secrets, and nothing when the server named none', () => {
+  const base = { scope: 's1', companyId: 'c1', kind: 'browser', action: 'snapshot', payload: {} };
+  recordActivity({ ...base, agentName: '  ياسمين\n المبيعات ' });
+  recordActivity({ ...base, agentName: 'ن'.repeat(200) });
+  recordActivity({ ...base, agentName: 'وكيل owner@example.com' });
+  recordActivity({ ...base });
+  recordActivity({ ...base, agentName: '   ' });
+  recordActivity({ ...base, agentName: { name: 'not a label' } });
+
+  const entries = listActivity(scopes([['s1', 'c1']])).reverse();
+  expect(entries[0].agent).toBe('ياسمين المبيعات');
+  expect(entries[1].agent).toBe('ن'.repeat(60));
+  expect(entries[2].agent).toBe('وكيل ***@***');
+  for (const entry of entries.slice(3)) expect(entry).not.toHaveProperty('agent');
+  expect(entries).toHaveLength(6);
+});
