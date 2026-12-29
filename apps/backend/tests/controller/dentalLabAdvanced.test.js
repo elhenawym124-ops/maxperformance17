@@ -4,10 +4,11 @@ jest.mock('../../services/sharedDatabase', () => ({
 
 jest.mock('../../services/dentalWorkOrderService', () => ({
   generateWorkOrderPdf: jest.fn(),
+  generateDoctorStatementPdf: jest.fn(),
 }));
 
 const { getSharedPrismaClient } = require('../../services/sharedDatabase');
-const { generateWorkOrderPdf } = require('../../services/dentalWorkOrderService');
+const { generateWorkOrderPdf, generateDoctorStatementPdf } = require('../../services/dentalWorkOrderService');
 const controller = require('../../controller/dentalLabController');
 const { dentalRoleGuard, checkDentalTechnicianUser } = require('../../services/dentalRoles');
 
@@ -608,6 +609,31 @@ describe('dentalLabController advanced features', () => {
       expect(prisma.dentalLabCase.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { companyId: 'company-1', id: { in: ['c-1'] } } })
       );
+      expect(prisma.dentalInvoice.findMany.mock.calls[0][0].include.case.select).toMatchObject({
+        doctorName: true,
+        receivedDate: true,
+        unitPrice: true,
+      });
+    });
+
+    test('getDoctorStatementPdf gives the PDF the same case dates and prices as the Excel sheet', async () => {
+      const prisma = createPrisma();
+      const receivedDate = new Date('2026-11-02T10:00:00.000Z');
+      prisma.dentalLabDoctor.findFirst.mockResolvedValue({ id: 'doc-1', name: 'د. أحمد' });
+      prisma.dentalLabCase.findMany.mockImplementation(async ({ where }) => (where.id ? [{ id: 'c-1', receivedDate }] : []));
+      prisma.dentalInvoice.findMany.mockResolvedValue([
+        { id: 'inv-1', payments: [], notes: JSON.stringify({ isConsolidated: true, items: [{ caseId: 'c-1' }] }) },
+      ]);
+      prisma.dentalInvoice.aggregate.mockResolvedValue({ _sum: {}, _count: { _all: 1 } });
+      prisma.dentalSetting.findMany.mockResolvedValue([]);
+      generateDoctorStatementPdf.mockResolvedValue({ buffer: Buffer.from('%PDF') });
+      getSharedPrismaClient.mockReturnValue(prisma);
+
+      const res = createResponse();
+      await controller.getDoctorStatementPdf(req({ query: { doctorId: 'doc-1' } }), res);
+
+      expect(res.headers['Content-Type']).toBe('application/pdf');
+      expect(generateDoctorStatementPdf.mock.calls[0][0].statement.invoices[0].caseDates).toEqual({ 'c-1': receivedDate });
       expect(prisma.dentalInvoice.findMany.mock.calls[0][0].include.case.select).toMatchObject({
         doctorName: true,
         receivedDate: true,
