@@ -346,6 +346,28 @@ test('educationSettingsController unit test', async (t) => {
     assert.strictEqual(activityLogs[0].isSuccess, true);
     assert.strictEqual(activityLogs[0].targetType, 'SETTINGS');
 
+    // A company that picks the old default name today keeps it, on save, on read and in messages
+    const resChosen = createMockRes();
+    await controller.updateSettings({
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-legacy' },
+      body: { tabs: [{ id: 'teachers', defaultLabelAr: 'المدرسين', defaultLabelEn: 'Teachers', labelAr: 'المهندسين', labelEn: 'Instructors', visible: true, order: 0 }] }
+    }, resChosen);
+    assert.strictEqual(resChosen.getStatusCode(), 200);
+    const chosen = JSON.parse(legacyCompany.settings);
+    assert.strictEqual(chosen.educationSettings.tabs.find(x => x.id === 'teachers').labelAr, 'المهندسين');
+    assert.ok(chosen.sidebarSettings.find(x => x.key === 'education-teachers' && x.labelAr === 'المهندسين'));
+    const resChosenRead = createMockRes();
+    await controller.getSettings({ user: { id: 'u1', role: 'OWNER', companyId: 'comp-legacy' } }, resChosenRead);
+    assert.strictEqual(resChosenRead.getData().data.tabs.find(x => x.id === 'teachers').labelAr, 'المهندسين');
+    assert.strictEqual(await getTeacherLabel('comp-legacy', 'ar'), 'المهندسين');
+    assert.strictEqual(await getSingularTeacherLabel('comp-legacy', 'ar'), 'المهندس');
+
+    // A save from the days when it was the default is still not a choice
+    legacyCompany.settings = JSON.stringify({ educationSettings: { tabs: [{ id: 'teachers', defaultLabelAr: 'المهندسين', defaultLabelEn: 'Instructors', labelAr: 'المهندسين', labelEn: 'Instructors', visible: true, order: 0 }] } });
+    const resOldSave = createMockRes();
+    await controller.getSettings({ user: { id: 'u1', role: 'OWNER', companyId: 'comp-legacy' } }, resOldSave);
+    assert.strictEqual(resOldSave.getData().data.tabs.find(x => x.id === 'teachers').labelAr, 'المدرسين');
+
     // educationLabelService caches per companyId:lang and falls back cleanly
     invalidateTeacherLabelCache('comp-cache');
     let dbReads = 0;

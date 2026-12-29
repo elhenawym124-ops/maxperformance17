@@ -95,4 +95,16 @@ describe("sidebar education labels & gating", () => {
     const eduSection = config.find((s) => s.id === "education");
     expect(eduSection?.hidden).toBe(true);
   });
+
+  it("keeps an old default name the company chose, and drops one left from an old save", () => {
+    const teacherLabel = (defaultLabelAr?: string) => {
+      const settings = { tabs: [{ id: "teachers", key: "/admin/education/teachers", labelAr: "المهندسين", defaultLabelAr, visible: true, order: 0 }] };
+      const config = getSidebarConfig(dummyT as any, makeOwner(["education-app"]), undefined, undefined, undefined, settings);
+      return config.find((s) => s.id === "education")?.items.find((i) => i.itemId === "education-teachers")?.label;
+    };
+
+    expect(teacherLabel("المدرسين")).toBe("المهندسين");
+    expect(teacherLabel("المهندسين")).toBe("المدرسين");
+    expect(teacherLabel(undefined)).toBe("المدرسين");
+  });
 });

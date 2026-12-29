@@ -459,8 +459,8 @@ const getSettings = async (req, res) => {
               : (saved.visible !== false)));
         return {
           ...defTab,
-          labelAr: rawSavedAr && !isLegacyDefaultLabel(defTab.id, 'ar', rawSavedAr) ? rawSavedAr : defTab.labelAr,
-          labelEn: rawSavedEn && !isLegacyDefaultLabel(defTab.id, 'en', rawSavedEn) ? rawSavedEn : defTab.labelEn,
+          labelAr: rawSavedAr && !isLegacyDefaultLabel(defTab.id, 'ar', rawSavedAr, saved.defaultLabelAr) ? rawSavedAr : defTab.labelAr,
+          labelEn: rawSavedEn && !isLegacyDefaultLabel(defTab.id, 'en', rawSavedEn, saved.defaultLabelEn) ? rawSavedEn : defTab.labelEn,
           iconName: savedIcon || defTab.iconName,
           visible: isVisible,
           order: typeof saved.order === 'number' ? saved.order : idx
@@ -626,11 +626,11 @@ const updateSettings = async (req, res) => {
 
         const rawLabelAr = item.labelAr !== undefined ? item.labelAr : defaultLabelAr;
         const cleanedLabelAr = (sanitize(String(rawLabelAr ?? '')) || defaultLabelAr).slice(0, 60);
-        const labelAr = isLegacyDefaultLabel(id, 'ar', cleanedLabelAr) ? defaultLabelAr : cleanedLabelAr;
+        const labelAr = isLegacyDefaultLabel(id, 'ar', cleanedLabelAr, item.defaultLabelAr) ? defaultLabelAr : cleanedLabelAr;
 
         const rawLabelEn = item.labelEn !== undefined ? item.labelEn : defaultLabelEn;
         const cleanedLabelEn = (sanitize(String(rawLabelEn ?? '')) || defaultLabelEn).slice(0, 60);
-        const labelEn = isLegacyDefaultLabel(id, 'en', cleanedLabelEn) ? defaultLabelEn : cleanedLabelEn;
+        const labelEn = isLegacyDefaultLabel(id, 'en', cleanedLabelEn, item.defaultLabelEn) ? defaultLabelEn : cleanedLabelEn;
 
         const order = typeof item.order === 'number' && Number.isFinite(item.order) ? item.order : i;
         const isSubjectsTab = id.toLowerCase() === 'subjects';
@@ -666,8 +666,8 @@ const updateSettings = async (req, res) => {
           const rawSavedEn = typeof saved.labelEn === 'string' ? sanitize(saved.labelEn) : '';
           return {
             ...def,
-            labelAr: rawSavedAr && !isLegacyDefaultLabel(def.id, 'ar', rawSavedAr) ? rawSavedAr.slice(0, 60) : def.labelAr,
-            labelEn: rawSavedEn && !isLegacyDefaultLabel(def.id, 'en', rawSavedEn) ? rawSavedEn.slice(0, 60) : def.labelEn,
+            labelAr: rawSavedAr && !isLegacyDefaultLabel(def.id, 'ar', rawSavedAr, saved.defaultLabelAr) ? rawSavedAr.slice(0, 60) : def.labelAr,
+            labelEn: rawSavedEn && !isLegacyDefaultLabel(def.id, 'en', rawSavedEn, saved.defaultLabelEn) ? rawSavedEn.slice(0, 60) : def.labelEn,
             iconName: sanitize(String(saved.iconName || '')) || def.iconName,
             visible: def.locked ? true : (isSubjectsTab ? resolvedEnableSubjects : (isDemoDayTab ? resolvedEnableDemoDay : (saved.visible !== false))),
             order: typeof saved.order === 'number' && Number.isFinite(saved.order) ? saved.order : idx
@@ -696,9 +696,9 @@ const updateSettings = async (req, res) => {
         validatedTabs.push({
           ...def,
           ...(saved ? {
-            labelAr: typeof saved.labelAr === 'string' && sanitize(saved.labelAr) && !isLegacyDefaultLabel(def.id, 'ar', saved.labelAr)
+            labelAr: typeof saved.labelAr === 'string' && sanitize(saved.labelAr) && !isLegacyDefaultLabel(def.id, 'ar', saved.labelAr, saved.defaultLabelAr)
               ? sanitize(saved.labelAr).slice(0, 60) : def.labelAr,
-            labelEn: typeof saved.labelEn === 'string' && sanitize(saved.labelEn) && !isLegacyDefaultLabel(def.id, 'en', saved.labelEn)
+            labelEn: typeof saved.labelEn === 'string' && sanitize(saved.labelEn) && !isLegacyDefaultLabel(def.id, 'en', saved.labelEn, saved.defaultLabelEn)
               ? sanitize(saved.labelEn).slice(0, 60) : def.labelEn,
             iconName: sanitize(String(saved.iconName || '')) || def.iconName,
             visible: def.locked ? true : (isSubjectsTab ? resolvedEnableSubjects : (isDemoDayTab ? resolvedEnableDemoDay : (saved.visible !== false))),

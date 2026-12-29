@@ -1,4 +1,4 @@
-import { normalizeLegacyEduLabel } from "./educationLabels";
+import { readSavedEducationTabLabel } from "./educationLabels";
 import { WhatsAppIcon, TelegramIcon, FacebookIcon, InstagramIcon } from '../components/icons/brands';
 import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Paintbrush, Palette, Package, PackageCheck, Percent, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
 import {
@@ -376,11 +376,7 @@ const buildEducationSection = (
 
         let label = i18nLabel;
         if (saved) {
-            const rawSaved = isEn ? (saved.labelEn || saved.labelAr) : (saved.labelAr || saved.labelEn);
-            const normalized = normalizeLegacyEduLabel(def.id, isEn, rawSaved);
-            if (normalized) {
-                label = normalized;
-            }
+            label = readSavedEducationTabLabel(saved, isEn) || i18nLabel;
         }
 
         const icon = (saved?.iconName && EDUCATION_ICON_MAP[saved.iconName]) || def.icon;

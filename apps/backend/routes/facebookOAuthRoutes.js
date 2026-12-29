@@ -1967,7 +1967,9 @@ router.post("/reauthorize-consent", verifyToken.authenticateToken, async (req, r
       );
     }
 
-    const { appId } = getFacebookOAuthConfig();
+    // The fresh login must use the company's own Meta app: another app's login replaces that app's grant and cuts its pages.
+    const appKey = await resolveFacebookAppKeyForCompany(companyId);
+    const { appId } = getFacebookAppKeyConfig(appKey);
     if (!appId) {
       return res.status(400).json({
         success: false,
@@ -1981,6 +1983,7 @@ router.post("/reauthorize-consent", verifyToken.authenticateToken, async (req, r
       userId: req.user.id,
       returnOrigin,
       popup: true,
+      appKey,
     });
     const authUrl =
       `${FACEBOOK_OAUTH_BASE_URL}/dialog/oauth?` +

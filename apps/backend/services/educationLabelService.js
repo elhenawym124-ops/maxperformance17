@@ -57,11 +57,18 @@ function normalizeLang(lang) {
   return String(lang || 'ar').toLowerCase().startsWith('en') ? 'en' : 'ar';
 }
 
-function isLegacyDefaultLabel(tabId, lang, value) {
+/**
+ * True when the stored name is only an old default, not a choice. Every save keeps the default of its
+ * day beside the name: an old name saved next to a newer default was typed or picked by the company.
+ */
+function isLegacyDefaultLabel(tabId, lang, value, storedDefault) {
   if (typeof value !== 'string') return false;
   const legacy = LEGACY_DEFAULT_TAB_LABELS[String(tabId || '').toLowerCase()];
   if (!legacy) return false;
-  return legacy[normalizeLang(lang)].includes(value.trim());
+  const oldNames = legacy[normalizeLang(lang)];
+  if (!oldNames.includes(value.trim())) return false;
+  const defaultThen = typeof storedDefault === 'string' ? storedDefault.trim() : '';
+  return !defaultThen || oldNames.includes(defaultThen);
 }
 
 function invalidateTeacherLabelCache(companyId) {
@@ -94,7 +101,8 @@ async function getTeacherLabel(companyId, lang = 'ar') {
     const teachersTab = tabs.find((t) => t && String(t.id || '').toLowerCase() === 'teachers');
     const raw = normalizedLang === 'en' ? teachersTab?.labelEn : teachersTab?.labelAr;
     const trimmed = typeof raw === 'string' ? raw.trim() : '';
-    const value = trimmed && !isLegacyDefaultLabel('teachers', normalizedLang, trimmed) ? trimmed : fallback;
+    const storedDefault = normalizedLang === 'en' ? teachersTab?.defaultLabelEn : teachersTab?.defaultLabelAr;
+    const value = trimmed && !isLegacyDefaultLabel('teachers', normalizedLang, trimmed, storedDefault) ? trimmed : fallback;
 
     labelCache.set(cacheKey, { value, expiresAt: Date.now() + CACHE_TTL_MS });
     return value;
