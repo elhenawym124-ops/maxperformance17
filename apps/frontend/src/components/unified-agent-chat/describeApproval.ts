@@ -69,7 +69,9 @@ export function describeApproval(tool: string, args: Record<string, unknown>): s
     // List every item: the merchant approves exactly what will be saved.
     const list = (value: unknown) => (Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []);
     const products = list(args["products"]).map((p) => {
-      const price = [p["price"], p["currency"]].filter(Boolean).join(" ");
+      // The daily competitor run asks about one changed price at a time.
+      const was = p["old_price"] ? `كان ${p["old_price"]}، بقى ` : "";
+      const price = was + [p["price"], p["currency"]].filter(Boolean).join(" ");
       return `${p["name"]} (${price}${p["billing"] ? `، ${packageCycleLabel({ cycle: p["billing"] })}` : ""})`;
     });
     const ads = list(args["ads"]).map((ad) => `إعلان: ${String(ad["headline"] || ad["text"] || "").slice(0, 70)}`);

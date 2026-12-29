@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 
 from agent_framework import FunctionTool
 from pydantic import AfterValidator, BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 from sqlalchemy import text
 
 import src.db.session as _db_mod
@@ -102,6 +103,8 @@ class CompetitorProductItem(BaseModel):
     )
     url: WebUrl = Field(default=None, description="The product's own page. Omit it when the page lists several products")
     sku: str | None = Field(default=None, description="Competitor SKU, if shown")
+    # Set by the daily price cards, hidden from the model: two saved products may share one name.
+    product_id: SkipJsonSchema[str | None] = None
 
 
 class CompetitorAdItem(BaseModel):
@@ -363,11 +366,17 @@ async def competitor_save(input_data: CompetitorSaveInput) -> dict[str, Any]:
 
     counts = {"productsAdded": 0, "pricesUpdated": 0, "billingUpdated": 0, "unchanged": 0, "adsAdded": 0}
     failed: list[str] = []
-    requested = [item.model_dump() for item in input_data.products]
+    requested = [item.model_dump(exclude={"product_id"}) for item in input_data.products]
     shared_urls = _shared_urls(products, requested, home=competitor.get("url") or input_data.url)
     touched_product_ids: set[str] = set()
     for item, product in zip(input_data.products, requested):
-        saved = next((p for p in products if _same_product(p, product, shared_urls)), None)
+        if item.product_id:
+            saved = next((p for p in products if p["id"] == item.product_id), None)
+            if saved is None:
+                failed.append(f"{item.name}: المنتج مابقاش مسجل")
+                continue
+        else:
+            saved = next((p for p in products if _same_product(p, product, shared_urls)), None)
         try:
             if saved is None:
                 created_id = (await call("POST", f"{base}/products", {**product, "metadata": {"cycle": item.billing}} if item.billing else product)).get("id")

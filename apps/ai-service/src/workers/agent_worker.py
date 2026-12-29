@@ -4,7 +4,7 @@ import asyncio
 import json
 import uuid
 from contextlib import suppress
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 try:
@@ -856,7 +856,8 @@ _MEDIA_BUYER_DEFAULT_META_UPDATES_PROMPT = (
 
 
 async def _notify_scheduled_report(
-    session: AsyncSession, task_type: str, company_id: str, report: str, schedule_id: str | None, task_id: str
+    session: AsyncSession, task_type: str, company_id: str, report: str, schedule_id: str | None, task_id: str,
+    has_cards: bool = False,
 ) -> None:
     """Put a scheduled report in the merchant's notifications. A failure here undoes nothing else."""
     from sqlalchemy import text
@@ -864,6 +865,8 @@ async def _notify_scheduled_report(
     now = datetime.utcnow()
     data = {"scheduleId": schedule_id, "taskId": task_id, "deliveredAt": now.isoformat()}
     title, notification_type = "تقرير الرصد الدوري للمنافسين", "COMPETITOR_PRICE_ALERT"
+    if has_cards:
+        data["url"] = f"/admin/agent-approvals?switchCompany={company_id}"
     writes: list[tuple[Any, dict[str, Any]]] = []
 
     if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES"):
@@ -920,6 +923,22 @@ async def _notify_scheduled_report(
     else:
         for statement, params in writes:
             await session.execute(statement, params)
+
+
+async def _competitor_cards(company_id: str, agent_id: str, result: dict[str, Any], started_at: datetime) -> int:
+    """Turn the price changes of a daily competitor run into approval cards and list them on top of its report."""
+    from src.services.competitor_price_cards import issue_price_cards
+
+    count = 0
+    try:
+        section, count = await issue_price_cards(
+            company_id, agent_id, result.get("tools") or [], started_at.replace(tzinfo=UTC)
+        )
+    except Exception as exc:
+        logger.error("competitor_price_cards_failed", company_id=company_id, error=str(exc)[:300])
+        section = "تعذر تجهيز كروت الموافقة على الأسعار النهاردة، ومفيش أي سعر اتسجل.\n\n"
+    result["reply"] = section + str(result.get("reply") or result.get("summary") or "")
+    return count
 
 
 async def _log_scheduled_agent_run_public(
@@ -1136,6 +1155,8 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             agent.config.budget = {"maxToolCallsPerRun": 30, "maxRounds": 8}
         except Exception:
             pass
+        # Nobody is watching this run: it never saves a price by itself, even for an agent set to "open".
+        agent.config.approval_mode = "approval"
 
     context_instruction = ""
     if isinstance(task_context, dict):
@@ -1147,6 +1168,9 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
     elif task_type == "COMPETITOR" and not context_instruction:
         from src.tools.definitions.competitor import _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
         context_instruction = _COMPETITOR_DEFAULT_TRACKING_INSTRUCTION
+    if task_type == "COMPETITOR":
+        from src.services.competitor_price_cards import SCHEDULED_RUN_RULE
+        context_instruction += SCHEDULED_RUN_RULE
     task_description = context_instruction or f"Routine scheduled execution of type: {task_type}"
     task_channel = "chat"
     if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES", "COMPETITOR"):
@@ -1171,6 +1195,9 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
 
         status = "SUCCESS" if task_result.get("status") == "SUCCESS" else "FAILED"
         result_data = task_result.get("result", {})
+        cards = 0
+        if task_type == "COMPETITOR":
+            cards = await _competitor_cards(company_id, agent.config.id, result_data, start_time)
 
         async with async_session() as session:
             # 1. Create/Ensure the high-level task exists idempotently
@@ -1221,7 +1248,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
             )
 
             # 3.5 Deliver Media Buyer & Competitor scheduled reports to merchant outbox (idempotent per day)
-            if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES", "COMPETITOR") and status == "SUCCESS":
+            if task_type in ("MEDIA_BUYER", "MEDIA_BUYER_META_UPDATES", "COMPETITOR") and (status == "SUCCESS" or cards):
                 reply_text = str(result_data.get("reply") or result_data.get("summary") or "").strip()
                 if reply_text:
                     review_day = datetime.utcnow().strftime("%Y-%m-%d")
@@ -1260,7 +1287,9 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                         },
                     )
                     try:
-                        await _notify_scheduled_report(session, task_type, company_id, reply_text, schedule_id, task_id)
+                        await _notify_scheduled_report(
+                            session, task_type, company_id, reply_text, schedule_id, task_id, has_cards=bool(cards)
+                        )
                     except Exception as notif_exc:
                         logger.warning("scheduled_report_notification_failed", type=task_type, error=str(notif_exc))
 

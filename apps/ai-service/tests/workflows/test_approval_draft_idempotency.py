@@ -211,3 +211,15 @@ async def test_reused_twin_does_not_fire_notification(monkeypatch):
     # autouse fixture recorder is installed on approval_workflow; reused path
     # must not have created anything nor fired a second notification.
     assert repo.create_calls == []
+
+
+@pytest.mark.asyncio
+async def test_a_draft_that_needs_a_person_is_not_sent_to_the_created_hook(monkeypatch, capture_notification):
+    """The hook evaluates trust policies, which may approve the draft unattended."""
+    monkeypatch.setattr(approval_workflow, "ApprovalRepository", lambda session: FakeRepo())
+    draft = {"action_type": "competitor_save", "action_args": {"name": "A"}, "company_id": "c1",
+             "customer_id": "m1", "thread_id": "t1", "session": object()}
+    assert (await create_approval_draft(**draft, notify=False))["status"] == "pending"
+    assert capture_notification == []
+    await create_approval_draft(**draft)
+    assert len(capture_notification) == 1

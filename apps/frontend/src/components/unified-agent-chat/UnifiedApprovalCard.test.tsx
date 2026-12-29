@@ -133,6 +133,25 @@ describe("UnifiedApprovalCard", () => {
   });
 });
 
+it("shows the saved price next to the new one on a competitor price change", () => {
+  render(
+    <UnifiedApprovalCard
+      busy={false}
+      onDecide={vi.fn()}
+      approval={{
+        id: "draft_competitor_2",
+        tool: "competitor_save",
+        args: {
+          competitor_id: "c1",
+          name: "Paradox",
+          products: [{ name: "Scratch", price: 1200, currency: "EGP", old_price: 1000, page_name: "Scratch" }],
+        },
+      }}
+    />,
+  );
+  expect(screen.getByText("حفظ بيانات منافس «Paradox» Scratch (كان 1000، بقى 1200 EGP)")).toBeTruthy();
+});
+
 describe("what the card says before approval", () => {
   const show = (tool: string, args: Record<string, unknown>, extra = {}) =>
     render(<UnifiedApprovalCard busy={false} onDecide={vi.fn()} approval={{ id: "d", tool, args, ...extra }} />);

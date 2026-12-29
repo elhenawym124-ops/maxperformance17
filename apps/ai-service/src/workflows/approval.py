@@ -142,6 +142,7 @@ async def create_approval_draft(
     sdk_approval_id: str | None = None,
     channel: str = "chat",
     agent_id: str | None = None,
+    notify: bool = True,
 ) -> dict[str, Any]:
     """Create an approval draft in ai.approvals directly.
 
@@ -152,6 +153,7 @@ async def create_approval_draft(
         customer_id: customer ID
         thread_id: conversation thread ID
         session: DB session
+        notify: False keeps the draft away from the created hook, where a trust policy may approve it unattended
 
     Returns:
         Dict with draft_id and status
@@ -219,14 +221,15 @@ async def create_approval_draft(
     )
     draft_id = str(approval.draft_id or approval.id or "")
 
-    _fire_created_notification(
-        draft_id=draft_id,
-        action_type=action_type,
-        action_args=action_args,
-        company_id=company_id,
-        thread_id=thread_id,
-        expires_at=expires_at.isoformat(),
-    )
+    if notify:
+        _fire_created_notification(
+            draft_id=draft_id,
+            action_type=action_type,
+            action_args=action_args,
+            company_id=company_id,
+            thread_id=thread_id,
+            expires_at=expires_at.isoformat(),
+        )
 
     return {"draft_id": draft_id, "status": "pending", "expires_at": expires_at.isoformat()}
 

@@ -170,11 +170,14 @@ class ApprovalRepository:
         status: str | None = None,
         limit: int = 50,
         offset: int = 0,
+        action_type: str | None = None,
     ) -> list[Approval]:
         """List approvals for a company, optionally filtered by one status or several ("completed,failed")."""
         where = [Approval.company_id == company_id]
         if status:
             where.append(Approval.status.in_(status.split(",")))
+        if action_type:
+            where.append(Approval.action_type == action_type)
         stmt = (
             select(Approval)
             .where(*where)
