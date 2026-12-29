@@ -9,7 +9,7 @@ import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
 import { PinnedChats, RecentChats } from './RecentChats';
 
-export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'activity' | 'chat';
+export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'activity' | 'settings' | 'chat';
 
 export interface SidebarProps {
   view: View;
@@ -44,7 +44,7 @@ export interface SidebarProps {
   onOpenChat: (chat: { agentId: string; id: string }) => void;
   onNewSession: () => void;
   onOpenSearch: () => void;
-  onOpenView: (view: Exclude<View, 'chat'>) => void;
+  onOpenView: (view: Exclude<View, 'chat' | 'settings'>) => void;
   onOpenSettings: () => void;
   onAddAgent?: () => void;
   onRefreshAgents?: () => void;
@@ -321,7 +321,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <History className="size-4" />
         </button>
-        <button type="button" onClick={onOpenSettings} aria-label="الإعدادات" className={cn(ICON_BUTTON, collapsed && connectionProblem && 'text-destructive')}>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="الإعدادات"
+          aria-current={view === 'settings' ? 'page' : undefined}
+          className={cn(ICON_BUTTON, view === 'settings' && 'text-petrol', collapsed && connectionProblem && 'text-destructive')}
+        >
           <Settings className="size-4" />
         </button>
       </div>

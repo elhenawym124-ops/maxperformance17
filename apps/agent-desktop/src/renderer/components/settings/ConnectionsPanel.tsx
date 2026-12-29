@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Calendar, Copy, FileSpreadsheet, FolderOpen, Globe, Loader2, Mail, Plug, Plus, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CompanyConnectionItem, ConnectionProvider, InboundEmailRecord } from '@shared/contract';
-import { Dialog } from '@/components/shell/Dialog';
 import { Button } from '@/components/ui/button';
 import { bridge } from '@/lib/desktopTransport';
 
@@ -80,7 +79,8 @@ const PROVIDERS: Array<{
   },
 ];
 
-export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
+// `serverUrl` is taken for the Gmail link, which is not part of this release.
+export const ConnectionsPanel: React.FC<{ serverUrl?: string }> = () => {
   const [items, setItems] = useState<CompanyConnectionItem[]>([]);
   const [forwardingAddress, setForwardingAddress] = useState('');
   const [emails, setEmails] = useState<InboundEmailRecord[]>([]);
@@ -124,8 +124,8 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
   };
 
   useEffect(() => {
-    if (open) void load();
-  }, [open]);
+    void load();
+  }, []);
 
   const currentSpec = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0];
 
@@ -171,8 +171,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="الاتصالات والتكاملات (الشركة)" className="max-w-2xl">
-      <div className="space-y-4 p-4">
+      <div className="space-y-4">
         <p className="text-[13px] text-muted-foreground">
           تُحفظ الاتصالات معزولة على مستوى شركتك في السيرفر (تعمل في الديسكتوب والويب والمهام المجدولة). إدارة الاتصالات متاحة للمالك والمدير العام فقط.
         </p>
@@ -265,7 +264,7 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
           )}
         </div>
 
-        <div className="max-h-64 overflow-y-auto divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
+        <div className="divide-y divide-border/60 rounded-xl border border-border/70 bg-card">
           {loading ? (
             <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
@@ -359,6 +358,5 @@ export const ConnectionsDialog: React.FC<{ open: boolean; onClose: () => void }>
           </div>
         )}
       </div>
-    </Dialog>
   );
 };

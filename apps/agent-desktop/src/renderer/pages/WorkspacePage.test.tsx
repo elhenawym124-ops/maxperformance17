@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Toaster } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppState } from '@/hooks/useAppState';
+import type { UpdaterState } from '@/hooks/useUpdater';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
 import { WorkspacePage } from './WorkspacePage';
 
@@ -79,10 +80,11 @@ const start = async () => {
     switchCompany,
     version: '1',
   } as unknown as AppState;
+  const updater = { stage: 'idle', checking: false, check: async () => {}, install: () => {} } as UpdaterState;
   render(
     <>
       <Toaster />
-      <WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} onOpenSettings={() => {}} onInstallUpdate={() => {}} />
+      <WorkspacePage app={app} paletteOpen={false} onPaletteOpenChange={() => {}} updater={updater} onOpenWhatsNew={() => {}} />
     </>,
   );
   await rail().findByText('كريم');
