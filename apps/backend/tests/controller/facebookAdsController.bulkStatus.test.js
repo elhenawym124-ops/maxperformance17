@@ -127,6 +127,37 @@ describe("facebookAdsController.bulkUpdateStatus", () => {
     expect(mockUpdateCampaign).not.toHaveBeenCalled();
   });
 
+  test("one item that breaks does not hide the others, and a few run at once", async () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `c${i}`);
+    mockPrisma.facebookCampaign.findMany.mockResolvedValue(ids.map((id) => ({ id, facebookCampaignId: id === "c3" ? null : `m-${id}` })));
+    mockPrisma.facebookCampaign.update.mockImplementation(async ({ where }) => {
+      if (["c3", "c4"].includes(where.id)) throw new Error("row is gone");
+      return { id: where.id };
+    });
+    let running = 0;
+    let most = 0;
+    mockUpdateCampaign.mockImplementation(async () => {
+      most = Math.max(most, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running -= 1;
+      return { success: true };
+    });
+    const res = createResponseMock();
+
+    await facebookAdsController.bulkUpdateStatus(
+      { user: { companyId: "company-1" }, body: { entityType: "campaign", ids, status: "PAUSED" } },
+      res,
+    );
+
+    expect(res.statusCode).toBe(207);
+    expect(res.payload).toEqual(expect.objectContaining({ updatedCount: 11, failedCount: 1 }));
+    expect(res.payload.results.map((r) => r.id)).toEqual(ids);
+    expect(res.payload.results[3]).toEqual({ id: "c3", success: false, error: "row is gone" });
+    // Changed on Meta, so it is not told as a failure though our copy was not saved.
+    expect(res.payload.results[4]).toEqual(expect.objectContaining({ id: "c4", success: true, metaUpdated: true }));
+    expect(most).toBe(5);
+  });
+
   test("reports per-item failures without updating local rows after Meta failure", async () => {
     mockPrisma.facebookCampaign.findMany.mockResolvedValue([
       {

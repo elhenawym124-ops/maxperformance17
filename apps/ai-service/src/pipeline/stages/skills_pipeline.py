@@ -808,6 +808,18 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     "result": {"success": False, "error": str(invalid)[:500]},
                 }
 
+        if canonical_tool_name(func_name) == "facebook_ad_bulk_action":
+            from src.tools.definitions.facebook_ads import plan_bulk_action
+
+            try:
+                plan = await plan_bulk_action(arguments)
+            except ValueError as invalid:
+                plan = {"success": False, "error": str(invalid)[:500]}
+            if not plan["success"]:
+                return {"tool": func_name, "status": "failed", "error": plan["error"], "result": plan}
+            # The card shows this text: the merchant approves names and an account, not a list of numbers.
+            arguments = {**arguments, "summary": plan["summary"]}
+
         lead_plan_summary = None
         if canonical_tool_name(func_name) == "education_demo_lead_assign":
             from src.tools.education_tools import apply_demo_lead_plan, plan_demo_lead_assign

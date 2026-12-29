@@ -46,6 +46,7 @@ const AD_TOOLS = new Set([
   'facebook_ad_publish_draft',
   'facebook_ad_update_status',
   'facebook_ad_update_budget',
+  'facebook_ad_bulk_action',
 ]);
 
 // Demo Day lead distribution is decided by the supervisor who holds the Demo Day permission.
@@ -150,6 +151,9 @@ function buildApprovalNote({ approved, result, draftId }) {
     return `[بوابة الموافقات] تم رفض الإجراء «${toolLabel}» ولم يُنفَّذ.`;
   }
   if (result?.status === 'ok') {
+    if (result.partial) {
+      return `[بوابة الموافقات] تم اعتماد «${toolLabel}» واتنفذ جزء منه بس — ${result.result_summary}`;
+    }
     const summary = result?.result_summary ? ` — ${result.result_summary}` : '';
     return `[بوابة الموافقات] تم اعتماد وتنفيذ الإجراء «${toolLabel}» بنجاح${summary}. الإجراء اتنفذ فعليًا في النظام.`;
   }
@@ -498,6 +502,7 @@ const APPROVAL_ACTION_LABELS = {
   facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
   facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
   facebook_ad_update_budget: 'تعديل ميزانية حملة',
+  facebook_ad_bulk_action: 'إجراء جماعي على الإعلانات',
   facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
   facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
   storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',

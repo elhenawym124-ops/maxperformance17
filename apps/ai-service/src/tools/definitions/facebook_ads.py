@@ -26,6 +26,10 @@ _NOT_ON_HIDDEN_ACCOUNT = (
     + ")"
 )
 
+# The ad account the merchant chose to work on. Some companies keep several active; one with none active is not limited.
+_ON_ACTIVE_ACCOUNT = """(acc."isActive" IS TRUE OR NOT EXISTS (
+                SELECT 1 FROM public.facebook_ad_accounts chosen WHERE chosen."companyId" = :cid AND chosen."isActive" IS TRUE))"""
+
 
 def _format_meta_publish_error(error_code: str | None, error_message: str | None) -> str:
     """Translate technical Meta or backend errors into courteous, actionable Arabic business messages."""
@@ -133,6 +137,10 @@ class FacebookAdGetDecisionInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     status: str | None = Field(default="ACTIVE", description="Filter by status: ACTIVE, PAUSED, or ALL")
     limit: int = Field(default=10, description="Max campaigns and ads to evaluate (default 10)")
+    ad_account_id: str | None = Field(
+        default=None,
+        description="Read another linked ad account (e.g. act_123). By default only the active ad account is read.",
+    )
 
 
 class FacebookAdUpdateStatusInput(BaseModel):
@@ -818,6 +826,7 @@ def _campaigns_sql(filters: str = "") -> str:
     return f"""
             SELECT c.id, c."facebookCampaignId", c.name, c.status, c."budgetType", c."budgetAmount", c."createdAt",
                    acc.currency AS account_currency, acc.settings AS account_settings,
+                   acc.name AS account_name, acc."accountId" AS account_meta_id, acc."isActive" AS account_is_active,
                    p.name AS product_name, p.price AS product_price, p.cost AS product_cost,
                    {_INSIGHT_TOTALS},
                    COUNT(DISTINCT a.id) AS ads_count
@@ -836,7 +845,7 @@ def _campaigns_sql(filters: str = "") -> str:
                 LIMIT 1
             ) p ON true
             WHERE c."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}{filters}
-            GROUP BY c.id, acc.currency, acc.settings, p.name, p.price, p.cost
+            GROUP BY c.id, acc.id, p.name, p.price, p.cost
             ORDER BY (CASE WHEN c.status = 'ACTIVE' THEN 0 ELSE 1 END), total_spend DESC, c."createdAt" DESC
             LIMIT :limit
         """
@@ -854,6 +863,7 @@ def _ads_sql(filters: str = "") -> str:
                        WHERE cs."campaignId" = c.id AND ci.date >= NOW() - INTERVAL '{_DECISION_DAYS} days'
                    ) AS campaign_purchases,
                    acc.currency AS account_currency, acc.settings AS account_settings,
+                   acc.name AS account_name, acc."accountId" AS account_meta_id, acc."isActive" AS account_is_active,
                    p.name AS product_name, p.price AS product_price, p.cost AS product_cost,
                    {_INSIGHT_TOTALS}
             FROM public.facebook_ads a
@@ -869,7 +879,7 @@ def _ads_sql(filters: str = "") -> str:
                 LIMIT 1
             ) p ON true
             WHERE a."companyId" = :cid{_NOT_ON_HIDDEN_ACCOUNT}{filters}
-            GROUP BY a.id, c.id, acc.currency, acc.settings, p.name, p.price, p.cost
+            GROUP BY a.id, c.id, acc.id, p.name, p.price, p.cost
             ORDER BY (CASE WHEN a.status = 'ACTIVE' THEN 0 ELSE 1 END), total_spend DESC, a."createdAt" DESC
             LIMIT :limit
         """
@@ -1151,9 +1161,17 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         limit = min(max(input_data.limit or 10, 1), 50)
         status_filter = input_data.status if input_data.status and input_data.status != "ALL" else None
 
-        camp_filters, ads_filters = "", ""
-        camp_params: dict[str, Any] = {"cid": company_id, "limit": limit}
-        ads_params: dict[str, Any] = {"cid": company_id, "limit": limit}
+        # One campaign or ad is read wherever it runs; a list stays on one account, so accounts never mix in it.
+        account_filter = ""
+        account_params: dict[str, Any] = {"cid": company_id, "limit": limit}
+        if input_data.ad_account_id:
+            account_filter = """ AND REPLACE(acc."accountId", 'act_', '') = :account_digits"""
+            account_params["account_digits"] = _normalize_ad_account_digits(input_data.ad_account_id)
+        elif not input_data.campaign_id and not input_data.ad_id:
+            account_filter = f" AND {_ON_ACTIVE_ACCOUNT}"
+        camp_filters = ads_filters = account_filter
+        camp_params: dict[str, Any] = dict(account_params)
+        ads_params: dict[str, Any] = dict(account_params)
         if status_filter:
             camp_filters += " AND c.status = :status_filter"
             ads_filters += " AND a.status = :status_filter"
@@ -1169,11 +1187,11 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         camp_rows = (await session.execute(text(_campaigns_sql(camp_filters)), camp_params)).fetchall()
         # If filtered by ACTIVE but none returned, retry without status filter to show available campaigns
         if not camp_rows and status_filter and not input_data.campaign_id:
-            camp_rows = (await session.execute(text(_campaigns_sql()), {"cid": company_id, "limit": limit})).fetchall()
+            camp_rows = (await session.execute(text(_campaigns_sql(account_filter)), account_params)).fetchall()
 
         ads_rows = (await session.execute(text(_ads_sql(ads_filters)), ads_params)).fetchall()
         if not ads_rows and status_filter and not input_data.ad_id and not input_data.campaign_id:
-            ads_rows = (await session.execute(text(_ads_sql()), {"cid": company_id, "limit": limit})).fetchall()
+            ads_rows = (await session.execute(text(_ads_sql(account_filter)), account_params)).fetchall()
 
         # 3. Insights freshness: the last saved row, or the last sync that found nothing to save
         freshness_row = (
@@ -1232,7 +1250,12 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
 
         def _evaluate(row: dict[str, Any], **extra: Any) -> dict[str, Any]:
             currency = str(row.get("account_currency") or store_currency).upper()
-            return _evaluate_performance_item(
+            account = {
+                "ad_account_name": row.get("account_name"),
+                "ad_account_id": row.get("account_meta_id"),
+                "on_active_ad_account": bool(row.get("account_is_active")),
+            }
+            return account | _evaluate_performance_item(
                 name=str(row.get("name") or "حملة إعلانية"),
                 status=str(row.get("status") or "ACTIVE"),
                 spend=round(float(row.get("total_spend") or 0), 2),
@@ -2962,25 +2985,172 @@ async def facebook_ad_account_connect(input_data: FacebookAdAccountConnectInput)
         return {"success": False, "error": str(exc)}
 
 
+_BULK_TARGETS_SQL = {
+    "campaign": """SELECT c.id, c."facebookCampaignId" AS meta_id, c.name, acc.name AS account_name, {on_active} AS on_active
+        FROM public.facebook_campaigns c
+        LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+        WHERE c."companyId" = :cid AND (c.id = ANY(:ids) OR c."facebookCampaignId" = ANY(:ids))""",
+    "adset": """SELECT s.id, s."facebookAdSetId" AS meta_id, s.name, acc.name AS account_name, {on_active} AS on_active
+        FROM public.facebook_adsets s
+        JOIN public.facebook_campaigns c ON c.id = s."campaignId"
+        LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+        WHERE c."companyId" = :cid AND (s.id = ANY(:ids) OR s."facebookAdSetId" = ANY(:ids))""",
+    "ad": """SELECT a.id, a."facebookAdId" AS meta_id, a.name, acc.name AS account_name, {on_active} AS on_active
+        FROM public.facebook_ads a
+        JOIN public.facebook_adsets s ON s.id = a."adSetId"
+        JOIN public.facebook_campaigns c ON c.id = s."campaignId"
+        LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+        WHERE c."companyId" = :cid AND (a.id = ANY(:ids) OR a."facebookAdId" = ANY(:ids))""",
+}
+_BULK_NOUNS = {"campaign": "حملة", "adset": "مجموعة إعلانية", "ad": "إعلان"}
+_BULK_DONE = {"pause": "اتوقف", "resume": "اشتغل", "update_budget": "اتعدلت ميزانية"}
+
+
+def _clean_ids(values: Any) -> list[str]:
+    return list(dict.fromkeys(str(v).strip() for v in (values or []) if str(v).strip()))
+
+
+def _plain_name(value: Any) -> str:
+    """Meta wraps copied names in invisible direction marks."""
+    return re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", str(value or "")).strip()
+
+
+async def check_bulk_targets(company_id: str, entity_type: str, ids: list[str]) -> dict[str, Any]:
+    """Name what a bulk change would touch, and refuse it whole when any of it is off the active ad account.
+
+    Runs before the approval card, so the merchant approves names, and again before the change itself.
+    """
+    nothing = "ما اتغيرش أي حاجة."
+    try:
+        async with _db_mod.async_session() as session:
+            rows = (
+                await session.execute(
+                    text(_BULK_TARGETS_SQL[entity_type].format(on_active=_ON_ACTIVE_ACCOUNT)),
+                    {"cid": company_id, "ids": ids},
+                )
+            ).fetchall()
+    except Exception as exc:
+        logger.error("facebook_ad_bulk_targets_unreadable", error=str(exc))
+        return {"success": False, "error": f"تعذر التأكد من الحساب الإعلاني دلوقتي. {nothing}"}
+
+    found: dict[str, Any] = {}
+    for row in rows:
+        found[str(row.id)] = row
+        if row.meta_id:
+            found[str(row.meta_id)] = row
+    noun = _BULK_NOUNS[entity_type]
+    missing = [i for i in ids if i not in found]
+    if missing:
+        return {
+            "success": False,
+            "error": f"{len(missing)} من {len(ids)} {noun} مش موجودة عند الشركة: {'، '.join(missing[:10])}. {nothing}",
+        }
+    elsewhere: dict[str, list[str]] = {}
+    for i in ids:
+        if not found[i].on_active:
+            elsewhere.setdefault(_plain_name(found[i].account_name) or "بدون حساب", []).append(i)
+    if elsewhere:
+        accounts = "، ".join(f"{name} ({len(items)}: {', '.join(items)})" for name, items in elsewhere.items())
+        return {
+            "success": False,
+            "error": (
+                f"{sum(map(len, elsewhere.values()))} من {len(ids)} {noun} على حسابات إعلانية غير الحساب النشط: {accounts}. "
+                f"{nothing} الإجراء الجماعي بيشتغل على الحساب النشط بس."
+            ),
+        }
+    return {
+        "success": True,
+        "names": {i: _plain_name(found[i].name) or i for i in ids},
+        "accounts": sorted({_plain_name(found[i].account_name) for i in ids} - {""}),
+    }
+
+
+async def plan_bulk_action(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Check a bulk change before its approval card, and say in words what it covers."""
+    request = FacebookAdBulkActionInput(**arguments)
+    budgets = {str(u.id).strip(): u.daily_budget for u in request.budget_updates or []}
+    ids = _clean_ids(budgets if request.action == "update_budget" else request.ids)
+    if not ids:
+        return {"success": False, "error": "حدد الحملات أو المجموعات أو الإعلانات المطلوبة."}
+    targets = await check_bulk_targets(request.company_id or "", request.entity_type, ids)
+    if not targets["success"]:
+        return targets
+    verb = {"pause": "إيقاف", "resume": "تشغيل", "update_budget": "تعديل ميزانية"}[request.action]
+    names = "، ".join(
+        f"«{name}» إلى {budgets[i]:g} في اليوم" if i in budgets else f"«{name}»" for i, name in targets["names"].items()
+    )
+    account = f" على حساب {'، '.join(targets['accounts'])}" if targets["accounts"] else ""
+    return {"success": True, "summary": f"{verb} {len(ids)} {_BULK_NOUNS[request.entity_type]}{account}: {names}"}
+
+
+def _bulk_error_text(error: Any) -> str:
+    """Meta answers with {"error": {"message": ...}}; the platform with plain text."""
+    while isinstance(error, dict):
+        error = error.get("error_user_msg") or error.get("message") or error.get("error")
+    return str(error or "سبب غير معروف")[:120]
+
+
+def _bulk_outcome(input_data: FacebookAdBulkActionInput, res: dict[str, Any], targets: dict[str, Any]) -> dict[str, Any]:
+    """What really changed on Meta, item by item. Some done and some refused is a partial result, not a failure."""
+    results = res.get("results") or []
+    names = targets["names"]
+    done = [names.get(str(r.get("id")), str(r.get("id"))) for r in results if r.get("success")]
+    failed = [
+        f"«{names.get(str(r.get('id')), str(r.get('id')))}» ({_bulk_error_text(r.get('error'))})"
+        for r in results
+        if not r.get("success")
+    ]
+    total, noun = len(results), _BULK_NOUNS[input_data.entity_type]
+    account = f" على حساب {'، '.join(targets['accounts'])}" if targets["accounts"] else ""
+    if done:
+        message = f"{_BULK_DONE[input_data.action]} {len(done)} من {total} {noun}{account}."
+    else:
+        message = f"ما اتنفذش على أي {noun}{account}."
+    if failed:
+        message += f" ما اتنفذش على {len(failed)}: {'، '.join(failed)}."
+    if done:
+        message += f" اللي اتنفذ: {'، '.join(f'«{name}»' for name in done)}."
+    return {
+        "success": bool(done),
+        "partial": bool(done and failed),
+        "action": input_data.action,
+        "entity_type": input_data.entity_type,
+        "updated_count": len(done),
+        "failed_count": len(failed),
+        "results": results,
+        "audit_logged": True,
+        "message": message,
+        **({} if done else {"error": message}),
+    }
+
+
+_BULK_NO_ANSWER = (
+    "الاتصال اتقطع قبل ما توصل النتيجة، فممكن جزء يكون اتنفذ على فيسبوك وجزء لأ. راجع حالة الحملات الأول قبل أي محاولة تانية."
+)
+
+
 async def facebook_ad_bulk_action(input_data: FacebookAdBulkActionInput) -> dict[str, Any]:
-    """Execute account-level bulk pause, resume, or daily budget updates across multiple
-    Meta campaigns/adsets/ads in one audited step. REQUIRES MERCHANT APPROVAL.
+    """Execute bulk pause, resume, or daily budget updates across multiple Meta campaigns/adsets/ads
+    of the active ad account in one audited step. REQUIRES MERCHANT APPROVAL.
     """
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
 
-    from src.tools.backend_client import get_backend_client
+    from src.tools.backend_client import BackendAPIError, get_backend_client
 
     backend = get_backend_client()
 
     if input_data.action in ("pause", "resume"):
-        clean_ids = [str(i).strip() for i in (input_data.ids or []) if str(i).strip()]
+        clean_ids = _clean_ids(input_data.ids)
         if not clean_ids:
             return {"success": False, "error": "يرجى تمرير قائمة معرفات (ids) للحملات أو المجموعات أو الإعلانات المطلوبة."}
         if len(clean_ids) > 50:
             return {"success": False, "error": "الحد الأقصى للتنفيذ الجماعي في خطوة واحدة هو 50 عنصراً."}
         status = "PAUSED" if input_data.action == "pause" else "ACTIVE"
+        targets = await check_bulk_targets(company_id, input_data.entity_type, clean_ids)
+        if not targets["success"]:
+            return targets
         try:
             res = await backend.bulk_update_facebook_ads_status(
                 company_id=company_id,
@@ -2988,19 +3158,13 @@ async def facebook_ad_bulk_action(input_data: FacebookAdBulkActionInput) -> dict
                 ids=clean_ids,
                 status=status,
             )
-            return {
-                "success": bool(res.get("success")),
-                "action": input_data.action,
-                "entity_type": input_data.entity_type,
-                "status": status,
-                "updated_count": res.get("updatedCount", 0),
-                "failed_count": res.get("failedCount", 0),
-                "results": res.get("results", []),
-                "audit_logged": True,
-            }
+            return {"status": status, **_bulk_outcome(input_data, res, targets)}
+        except BackendAPIError as exc:
+            logger.error("facebook_ad_bulk_status_failed", error=str(exc))
+            return {"success": False, "error": str(exc) if exc.status_code and exc.status_code < 500 else _BULK_NO_ANSWER}
         except Exception as exc:
             logger.error("facebook_ad_bulk_status_failed", error=str(exc))
-            return {"success": False, "error": str(exc)}
+            return {"success": False, "error": _BULK_NO_ANSWER}
 
     # action == "update_budget"
     if input_data.entity_type == "ad":
@@ -3018,6 +3182,9 @@ async def facebook_ad_bulk_action(input_data: FacebookAdBulkActionInput) -> dict
                 "error": f"الميزانية اليومية المطلوبة للعنصر {item.id} ({item.daily_budget}) تتجاوز سقف الأمان الأقصى (10,000 ج.م/يوم).",
             }
 
+    targets = await check_bulk_targets(company_id, input_data.entity_type, _clean_ids(u.id for u in updates))
+    if not targets["success"]:
+        return targets
     try:
         res = await backend.bulk_update_facebook_ads_budget(
             company_id=company_id,
@@ -3025,18 +3192,13 @@ async def facebook_ad_bulk_action(input_data: FacebookAdBulkActionInput) -> dict
             items=[{"id": u.id, "dailyBudget": u.daily_budget} for u in updates],
             allow_high_jump=input_data.allow_high_jump,
         )
-        return {
-            "success": bool(res.get("success")),
-            "action": "update_budget",
-            "entity_type": input_data.entity_type,
-            "updated_count": res.get("updatedCount", 0),
-            "failed_count": res.get("failedCount", 0),
-            "results": res.get("results", []),
-            "audit_logged": True,
-        }
+        return _bulk_outcome(input_data, res, targets)
+    except BackendAPIError as exc:
+        logger.error("facebook_ad_bulk_budget_failed", error=str(exc))
+        return {"success": False, "error": str(exc) if exc.status_code and exc.status_code < 500 else _BULK_NO_ANSWER}
     except Exception as exc:
         logger.error("facebook_ad_bulk_budget_failed", error=str(exc))
-        return {"success": False, "error": str(exc)}
+        return {"success": False, "error": _BULK_NO_ANSWER}
 
 
 async def store_profit_analytics(input_data: StoreProfitAnalyticsInput) -> dict[str, Any]:
@@ -3183,7 +3345,8 @@ facebook_ad_bulk_action_tool = FunctionTool(
     description=(
         "Execute audited bulk ad controls in one step across multiple Meta campaigns, ad sets, or ads: "
         "pause/resume (up to 50) or update daily budgets (up to 25, with ±25% and 10,000 EGP safety guards). "
-        "REQUIRES MERCHANT APPROVAL."
+        "Works on the active ad account only and refuses the whole list otherwise. When 'partial' is true, some "
+        "items changed and some did not: report both from 'message'. REQUIRES MERCHANT APPROVAL."
     ),
     func=facebook_ad_bulk_action,
     input_model=FacebookAdBulkActionInput,

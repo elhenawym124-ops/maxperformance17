@@ -315,3 +315,30 @@ def test_approval_returns_the_ad_drafts_it_created():
     assert _created_drafts({"status": "completed", "result": {"success": True, "drafts": drafts}}) == drafts
     assert _created_drafts({"status": "completed", "result": {"success": True}}) is None
     assert _created_drafts({"status": "failed", "message": "x"}) is None
+
+
+def test_resume_reports_a_partial_bulk_change(client, mock_session, valid_headers):
+    approval = _make_mock_approval()
+    approval.action_type = "facebook_ad_bulk_action"
+    mock_session.execute.return_value = MagicMock(
+        scalar_one_or_none=MagicMock(return_value=approval)
+    )
+    message = "اتوقف 1 من 2 حملة. " + "س" * 900
+
+    from src.services.approval_service import ApprovalService
+    with patch.object(ApprovalService, "approve", new_callable=AsyncMock) as mock_approve:
+        mock_approve.return_value = {
+            "status": "completed",
+            "draft_id": "draft_123",
+            "result": {"success": True, "partial": True, "message": message},
+        }
+        resp = client.post(
+            "/resume",
+            json={"thread_id": "t1", "draft_id": "draft_123", "approved": True},
+            headers=valid_headers,
+        )
+
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["partial"] is True
+    assert data["result_summary"] == message

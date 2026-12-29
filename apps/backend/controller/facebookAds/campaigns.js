@@ -792,6 +792,8 @@ const resolveBulkStatus = (action, explicitStatus) => {
   return null;
 };
 
+const BULK_STATUS_AT_ONCE = 5;
+
 /**
  * POST /api/v1/facebook-ads/bulk/status
  * تحديث حالة عدة Campaigns / AdSets / Ads بأمان
@@ -858,57 +860,45 @@ const bulkUpdateStatus = async (req, res) => {
     }
     const accessToken = await getCompanyAdsAccessToken(companyId);
     const adsService = accessToken ? new FacebookAdsService(accessToken) : null;
-    const results = [];
-
-    for (const id of uniqueIds) {
+    const updateOne = async (id) => {
       const record = recordsById.get(id);
-
       if (!record) {
-        results.push({
-          id,
-          success: false,
-          error: "Record not found for this company.",
-        });
-        continue;
+        return { id, success: false, error: "Record not found for this company." };
       }
 
       const metaId = record[model.metaIdKey];
       if (metaId && !adsService) {
-        results.push({
-          id,
-          success: false,
-          error: "Facebook Ads Access Token not found.",
-        });
-        continue;
+        return { id, success: false, error: "Facebook Ads Access Token not found." };
       }
 
       if (metaId) {
-        const metaResult = await model.serviceUpdate(
-          adsService,
-          metaId,
-          nextStatus,
-        );
-
+        const metaResult = await model.serviceUpdate(adsService, metaId, nextStatus);
         if (!metaResult?.success) {
-          results.push({
+          return {
             id,
             success: false,
             metaId,
             error: metaResult?.error || "Meta status update failed.",
-          });
-          continue;
+          };
         }
       }
 
-      const updated = await prisma[model.prismaKey].update({
-        where: { id: record.id },
-        data: {
-          status: nextStatus,
-          updatedAt: new Date(),
-        },
-      });
+      const updated = await prisma[model.prismaKey]
+        .update({
+          where: { id: record.id },
+          data: {
+            status: nextStatus,
+            updatedAt: new Date(),
+          },
+        })
+        .catch((error) => {
+          // It did change on Meta, and the next sync brings our copy up to date.
+          if (!metaId) throw error;
+          console.error("❌ Facebook Ads status changed on Meta but was not saved:", metaId, error.message);
+          return null;
+        });
 
-      results.push({
+      return {
         id,
         localId: record.id,
         name: record.name || null,
@@ -917,7 +907,20 @@ const bulkUpdateStatus = async (req, res) => {
         metaId: metaId || null,
         metaUpdated: Boolean(metaId),
         data: updated,
-      });
+      };
+    };
+
+    // Meta takes about a second per item and an approval waits 60 seconds, so a few run at once.
+    // One item that breaks must not hide what happened to the others.
+    const results = [];
+    for (let i = 0; i < uniqueIds.length; i += BULK_STATUS_AT_ONCE) {
+      results.push(
+        ...(await Promise.all(
+          uniqueIds
+            .slice(i, i + BULK_STATUS_AT_ONCE)
+            .map((id) => updateOne(id).catch((error) => ({ id, success: false, error: error.message }))),
+        )),
+      );
     }
 
     const failed = results.filter((result) => !result.success);

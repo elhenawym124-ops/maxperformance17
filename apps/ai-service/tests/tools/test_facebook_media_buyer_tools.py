@@ -5,6 +5,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from types import SimpleNamespace
+
 import pytest
 
 from src.tools.definitions import facebook_ads as fb
@@ -600,6 +602,112 @@ async def test_facebook_ad_account_connect_requires_approval_and_calls_backend(m
     assert captured["account_id"] == "act_1655883795917522"
 
 
+def _bulk_row(meta_id, name=None, account="swan-2", on_active=True):
+    return SimpleNamespace(id=f"local-{meta_id}", meta_id=meta_id, name=name or f"حملة {meta_id}", account_name=account, on_active=on_active)
+
+
+def _bulk_rows(monkeypatch, *rows):
+    class _Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_exc):
+            return False
+
+        async def execute(self, _sql, _params):
+            return SimpleNamespace(fetchall=lambda: list(rows))
+
+    monkeypatch.setattr(fb._db_mod, "async_session", lambda: _Session())
+
+
+def _bulk_backend(monkeypatch, answer):
+    calls = []
+
+    class _Backend:
+        async def bulk_update_facebook_ads_status(self, **kwargs):
+            calls.append(kwargs)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        bulk_update_facebook_ads_budget = bulk_update_facebook_ads_status
+
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _Backend())
+    return calls
+
+
+def _pause(*ids):
+    return fb.FacebookAdBulkActionInput(company_id="c_swan", action="pause", ids=list(ids))
+
+
+@pytest.mark.asyncio
+async def test_bulk_action_touches_nothing_when_one_campaign_is_on_another_account(monkeypatch):
+    """Swan, 2026-12-29: a list called "swan-2" also held campaigns of other brands."""
+    calls = _bulk_backend(monkeypatch, {"success": True})
+    _bulk_rows(monkeypatch, _bulk_row("1"), _bulk_row("2", account="sola", on_active=False))
+    budget = fb.FacebookAdBulkActionInput(
+        company_id="c_swan", action="update_budget", budget_updates=[{"id": "1", "daily_budget": 300}, {"id": "2", "daily_budget": 300}]
+    )
+    for request in (_pause("1", "2"), budget):
+        res = await fb.facebook_ad_bulk_action(request)
+        assert res["success"] is False
+        assert "sola (1: 2)" in res["error"] and "ما اتغيرش أي حاجة" in res["error"]
+    missing = await fb.facebook_ad_bulk_action(_pause("1", "999"))
+    assert missing["success"] is False and "999" in missing["error"]
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_bulk_action_touches_nothing_when_the_accounts_cannot_be_read(monkeypatch):
+    calls = _bulk_backend(monkeypatch, {"success": True})
+    monkeypatch.setattr(fb._db_mod, "async_session", None)
+    assert (await fb.facebook_ad_bulk_action(_pause("1")))["success"] is False
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_bulk_action_names_what_changed_and_what_did_not(monkeypatch):
+    """The platform says success=false when any item fails; that hid 24 paused campaigns."""
+    _bulk_rows(monkeypatch, _bulk_row("1", "\u200fكتالوج\u200e"), _bulk_row("2", "بوت"))
+    refused = {"id": "2", "success": False, "error": {"error": {"message": "Permission denied"}}}
+    _bulk_backend(monkeypatch, {"success": False, "updatedCount": 1, "failedCount": 1, "results": [{"id": "1", "success": True}, refused]})
+    res = await fb.facebook_ad_bulk_action(_pause("1", "2"))
+    assert (res["success"], res["partial"], res["updated_count"], res["failed_count"]) == (True, True, 1, 1)
+    assert "error" not in res
+    assert res["message"] == (
+        "اتوقف 1 من 2 حملة على حساب swan-2. ما اتنفذش على 1: «بوت» (Permission denied). اللي اتنفذ: «كتالوج»."
+    )
+
+    _bulk_backend(monkeypatch, {"success": False, "results": [refused]})
+    none_done = await fb.facebook_ad_bulk_action(_pause("2"))
+    assert none_done["success"] is False and none_done["partial"] is False
+    assert "Permission denied" in none_done["error"]
+
+
+@pytest.mark.asyncio
+async def test_bulk_action_never_says_nothing_happened_when_the_answer_is_lost(monkeypatch):
+    from src.tools.backend_client import BackendAPIError
+
+    _bulk_rows(monkeypatch, _bulk_row("1"))
+    for lost in (BackendAPIError("تعذر إكمال الاتصال", status_code=503), TimeoutError()):
+        _bulk_backend(monkeypatch, lost)
+        assert (await fb.facebook_ad_bulk_action(_pause("1")))["error"] == fb._BULK_NO_ANSWER
+    _bulk_backend(monkeypatch, BackendAPIError("هذا الحساب غير متاح", status_code=403))
+    assert (await fb.facebook_ad_bulk_action(_pause("1")))["error"] == "هذا الحساب غير متاح"
+
+
+@pytest.mark.asyncio
+async def test_bulk_plan_says_in_words_what_the_card_will_run(monkeypatch):
+    _bulk_rows(monkeypatch, _bulk_row("1", "كتالوج"), _bulk_row("2", "بوت"))
+    plan = await fb.plan_bulk_action({"company_id": "c_swan", "action": "pause", "ids": ["1", "2", "1"]})
+    assert plan == {"success": True, "summary": "إيقاف 2 حملة على حساب swan-2: «كتالوج»، «بوت»"}
+    budget = await fb.plan_bulk_action(
+        {"company_id": "c_swan", "action": "update_budget", "budget_updates": [{"id": "2", "daily_budget": 300}]}
+    )
+    assert budget["summary"] == "تعديل ميزانية 1 حملة على حساب swan-2: «بوت» إلى 300 في اليوم"
+    assert (await fb.plan_bulk_action({"company_id": "c_swan", "action": "pause"}))["success"] is False
+
+
 @pytest.mark.asyncio
 async def test_facebook_ad_bulk_action_guards_and_execution(monkeypatch):
     from src.tools.registry import WRITE_TOOL_NAMES
@@ -617,6 +725,7 @@ async def test_facebook_ad_bulk_action_guards_and_execution(monkeypatch):
             return {"success": True, "updatedCount": len(items), "failedCount": 0, "results": [{"id": x["id"], "success": True} for x in items]}
 
     monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: _FakeBackend())
+    _bulk_rows(monkeypatch, _bulk_row("120201"), _bulk_row("120202"), _bulk_row("adset_1"))
 
     pause_res = await fb.facebook_ad_bulk_action(
         fb.FacebookAdBulkActionInput(

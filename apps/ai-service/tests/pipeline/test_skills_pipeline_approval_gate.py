@@ -372,3 +372,23 @@ async def test_competitor_prices_without_a_currency_never_reach_the_card():
     )
     assert stated["status"] == "awaiting_approval"
     assert stated["action_args"]["products"][0]["currency"] == "USD"
+
+
+@pytest.mark.asyncio
+async def test_bulk_ad_action_is_checked_before_its_card(monkeypatch):
+    from src.tools.definitions import facebook_ads as fb
+
+    registry = SimpleNamespace(resolve=lambda name: fb.facebook_ad_bulk_action_tool)
+    call = _tool_call("facebook_ad_bulk_action", {"action": "pause", "ids": ["1"], "summary": "كلام الوكيل"})
+
+    monkeypatch.setattr(fb, "check_bulk_targets", AsyncMock(return_value={"success": False, "error": "على حساب تاني"}))
+    refused = await _execute_one_tool(_open_ctx(channel="dashboard", agent_config={}), registry, call)
+    assert (refused["status"], refused["error"]) == ("failed", "على حساب تاني")
+
+    targets = {"success": True, "names": {"1": "كتالوج"}, "accounts": ["swan-2"]}
+    monkeypatch.setattr(fb, "check_bulk_targets", AsyncMock(return_value=targets))
+    waiting = await _execute_one_tool(_open_ctx(channel="dashboard", agent_config={}), registry, call)
+    assert waiting["status"] == "awaiting_approval"
+    assert waiting["action_args"]["summary"] == "إيقاف 1 حملة على حساب swan-2: «كتالوج»"
+    # The stored arguments, text included, still run.
+    assert fb.FacebookAdBulkActionInput(**waiting["action_args"]).ids == ["1"]

@@ -29,6 +29,7 @@ beforeEach(() => {
   mockResume.mockResolvedValue({ status: 'ok', result_summary: 'تم' });
   mockPending.mockReturnValue([
     { draft_id: 'budget', action_type: 'facebook_ad.update_budget' },
+    { draft_id: 'bulk', action_type: 'facebook_ad.bulk_action' },
     { draft_id: 'refund', action_type: 'order_refund' },
     { draft_id: 'note', action_type: 'knowledge_create_faq' },
     { draft_id: 'leadassign', action_type: 'education_demo_lead_assign' },
@@ -44,7 +45,15 @@ it.each([
 ])('%s with %j approving a budget change gets %i', async (role, permissions, expected) => {
   as(role, permissions);
   expect((await approve('budget')).status).toBe(expected);
-  expect(mockResume).toHaveBeenCalledTimes(expected === 200 ? 1 : 0);
+  expect((await approve('bulk')).status).toBe(expected);
+  expect(mockResume).toHaveBeenCalledTimes(expected === 200 ? 2 : 0);
+});
+
+it('a bulk change done in part is told as such, neither as a success nor as a failure', async () => {
+  as('OWNER');
+  mockResume.mockResolvedValue({ status: 'ok', partial: true, action_type: 'facebook_ad_bulk_action', result_summary: 'اتوقف 24 من 26 حملة.' });
+  const { note } = (await approve('bulk')).body;
+  expect(note).toBe('[بوابة الموافقات] تم اعتماد «إجراء جماعي على الإعلانات» واتنفذ جزء منه بس — اتوقف 24 من 26 حملة.');
 });
 
 it('the campaigns permission covers ads only', async () => {

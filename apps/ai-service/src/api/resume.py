@@ -35,6 +35,8 @@ class ResumeResponse(BaseModel):
     thread_id: str
     action_type: str | None = None
     result_summary: str | None = None
+    # Some of the approved items were done and some were refused; result_summary says which.
+    partial: bool = False
     # Ad drafts an approval created, so the chat can offer to publish them.
     drafts: list[dict[str, Any]] | None = None
     # Post-approval continuation fields when multi-step tasks auto-resume.
@@ -169,7 +171,8 @@ def _execution_result_summary(action_type: str | None, approve_result: dict[str,
         return None
 
     if result.get("message"):
-        return str(result["message"])[:500]
+        # A bulk change names every item it touched.
+        return str(result["message"])[: 4000 if "partial" in result else 500]
 
     try:
         from src.tools.names import canonical_tool_name
@@ -290,6 +293,7 @@ async def resume(
                 thread_id=resolved_thread_id,
                 action_type=action_type,
                 result_summary=summary,
+                partial=isinstance(result.get("result"), dict) and bool(result["result"].get("partial")),
                 drafts=_created_drafts(result),
                 continuation_reply=(cont_result or {}).get("reply"),
                 continuation_tool_calls=(cont_result or {}).get("tool_calls"),
@@ -309,7 +313,7 @@ async def resume(
                 reply=t("approval.execution_failed", locale="ar"),
                 thread_id=resolved_thread_id,
                 action_type=action_type,
-                result_summary=str(result.get("message") or "")[:500] or None,
+                result_summary=str(result.get("message") or "")[:4000 if action_type == "facebook_ad_bulk_action" else 500] or None,
             )
     else:
         await svc.reject(
