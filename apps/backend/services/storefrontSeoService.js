@@ -545,7 +545,7 @@ const PRODUCT_FIRST_VIEW_STYLE = [
   "#initial-loading{display:none!important}",
   ".sf-fv-bar{height:118px;border-bottom:1px solid #f1f1f1}",
   ".sf-fv-body{max-width:1280px;margin:0 auto}",
-  ".sf-fv-body img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:cover;background:#f6f6f6}",
+  ".sf-fv-body img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:contain}",
   ".sf-fv-body h1{margin:24px 16px 0;font-size:24px;line-height:1.4;font-weight:700}",
   "@media(min-width:1024px){.sf-fv-bar{height:80px}.sf-fv-body{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:32px 24px}.sf-fv-body h1{margin:64px 0 0;font-size:36px}}",
 ].join("");
