@@ -29,7 +29,6 @@ import {
 } from "./MarketingCalculatorComponents";
 import {
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -56,8 +55,12 @@ export interface Results {
   deliveredCost: number;
   rtoCost: number;
   operatingProfit: number;
+  /** Highest ad cost per placed order, which is what ad platforms count as a purchase. */
   bevCAC: number;
+  /** On the value of placed orders, so it compares with the ROAS shown in Ads Manager. */
   bevROAS: number;
+  /** The same break-even on the money collected from delivered orders only. */
+  collectedROAS: number;
   safeCAC: number;
   targetROAS: number;
 }
@@ -83,7 +86,8 @@ const DEFAULTS: Inputs = {
 };
 
 const STORAGE_KEY = "maxp_product_bev_saved";
-const fmt = (n: number) => Math.round(n).toLocaleString();
+const PERCENT_FIELDS: (keyof Inputs)[] = ["confirmationRate", "deliveryRate"];
+const fmtRoas = (n: number) => (n > 0 ? `${n.toFixed(2)}x` : "—");
 const fmt1 = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function compute(inputs: Inputs): Results {
@@ -100,9 +104,10 @@ export function compute(inputs: Inputs): Results {
   const rtoCost = rto * costPerRTO;
   const operatingProfit = revenue - deliveredCost - rtoCost;
   const bevCAC = operatingProfit / 100;
-  const bevROAS = operatingProfit > 0 ? revenue / operatingProfit : 0;
+  const bevROAS = bevCAC > 0 ? aov / bevCAC : 0;
+  const collectedROAS = operatingProfit > 0 ? revenue / operatingProfit : 0;
   const safeCAC = bevCAC * 0.8;
-  const targetROAS = safeCAC > 0 ? revenue / (safeCAC * 100) : 0;
+  const targetROAS = safeCAC > 0 ? aov / safeCAC : 0;
 
   return {
     confirmed,
@@ -116,6 +121,7 @@ export function compute(inputs: Inputs): Results {
     operatingProfit,
     bevCAC,
     bevROAS,
+    collectedROAS,
     safeCAC,
     targetROAS,
   };
@@ -142,14 +148,16 @@ export default function ProductBreakEvenCalculator() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   }, []);
 
-  const set = (field: keyof Inputs) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setInputs((p) => ({ ...p, [field]: parseFloat(e.target.value) || 0 }));
+  const set = (field: keyof Inputs) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Math.max(0, parseFloat(e.target.value) || 0);
+    setInputs((p) => ({ ...p, [field]: PERCENT_FIELDS.includes(field) ? Math.min(100, value) : value }));
+  };
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
+  // Amounts are typed in the selected currency, so results are shown in it without conversion.
   const fmtCurr = useCallback(
     (v: number) =>
-      `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
+      `${v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 })} ${mktSym(currency)}`,
+    [currency],
   );
 
   const T = useCallback(
@@ -166,10 +174,10 @@ export default function ProductBreakEvenCalculator() {
     const make = (action: WhatIfAction) => {
       const mod = { ...inputs };
       if (action === "delivery80") mod.deliveryRate = 80;
-      else if (action === "cogs90") mod.cogs = Math.round(inputs.cogs * 0.9);
+      else if (action === "cogs90") mod.cogs = inputs.cogs * 0.9;
       else if (action === "rtoCut20") {
         const rtoRate = 1 - inputs.deliveryRate / 100;
-        mod.deliveryRate = Math.round((1 - rtoRate * 0.8) * 100);
+        mod.deliveryRate = (1 - rtoRate * 0.8) * 100;
       }
       return compute(mod);
     };
@@ -201,7 +209,9 @@ export default function ProductBreakEvenCalculator() {
     setScenarioName("");
   };
 
-  const zoneKey = r.bevCAC >= 150 ? "safe" : r.bevCAC >= 80 ? "warning" : "danger";
+  const shownAction = activeAction === "delivery80" && inputs.deliveryRate >= 80 ? null : activeAction;
+  const profitable = r.operatingProfit > 0;
+  const cac = (v: number) => (profitable ? fmtCurr(v) : "—");
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
@@ -241,7 +251,8 @@ export default function ProductBreakEvenCalculator() {
           draft={{
             inputs: { ...inputs },
             results: Object.fromEntries(
-              Object.entries(r).map(([key, value]) => [
+              // The report measures delivery out of all placed orders, not only confirmed ones.
+              Object.entries({ ...r, effectiveDr: r.delivered }).map(([key, value]) => [
                 key,
                 typeof value === "number" && Number.isFinite(value) ? value : 0,
               ]),
@@ -250,8 +261,8 @@ export default function ProductBreakEvenCalculator() {
             fxRate: 1,
             suggestedTargets: {
               aov: inputs.aov,
-              deliveryRate: Math.round(inputs.confirmationRate * inputs.deliveryRate) / 100,
-              returnRate: Math.max(0, 100 - Math.round((inputs.confirmationRate * inputs.deliveryRate) / 100)),
+              deliveryRate: r.delivered,
+              returnRate: r.rto,
             },
           }}
         />
@@ -278,10 +289,10 @@ export default function ProductBreakEvenCalculator() {
       <div className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-xs">
         <MarketingTelemetryRibbon
           items={[
-            { label: T("bevCAC"), value: fmtCurr(r.bevCAC), sub: "أعلى تكلفة شراء للتعادل", color: "primary" },
-            { label: T("bevROAS"), value: `${r.bevROAS.toFixed(2)}x`, sub: "أدنى عائد إعلاني", color: r.bevROAS <= 2.5 ? "emerald" : "amber" },
-            { label: T("safeCAC"), value: fmtCurr(r.safeCAC), sub: "التكلفة الآمنة (80%)", color: "emerald" },
-            { label: T("operatingProfit"), value: fmtCurr(r.operatingProfit), sub: "ربح كل 100 طلب", color: r.operatingProfit > 0 ? "emerald" : "rose" },
+            { label: T("bevCAC"), value: cac(r.bevCAC), sub: T("bevCACSub"), color: "primary" },
+            { label: T("bevROAS"), value: fmtRoas(r.bevROAS), sub: T("bevROASSub"), color: !profitable ? "rose" : r.bevROAS <= 2.5 ? "emerald" : "amber" },
+            { label: T("safeCAC"), value: cac(r.safeCAC), sub: T("safeCACSub"), color: "emerald" },
+            { label: T("operatingProfit"), value: fmtCurr(r.operatingProfit), sub: T("operatingProfitSub"), color: profitable ? "emerald" : "rose" },
           ]}
         />
 
@@ -293,23 +304,23 @@ export default function ProductBreakEvenCalculator() {
               مدخلات الدفع عند الاستلام والتكاليف
             </span>
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={50} max={5000} step={10} onChange={set("aov")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={0} max={5000} step={1} onChange={set("aov")} />
             <SliderInput label={T("piecesPerOrder")} value={inputs.piecesPerOrder} min={1} max={20} step={1} onChange={set("piecesPerOrder")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("confirmationRate")} value={inputs.confirmationRate} min={30} max={100} step={5} isPercent onChange={set("confirmationRate")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("deliveryRate")} value={inputs.deliveryRate} min={20} max={100} step={5} isPercent onChange={set("deliveryRate")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={1} max={1000} step={10} onChange={set("cogs")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("packing")} value={inputs.packingFees} min={1} max={100} step={5} onChange={set("packingFees")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shippingFees} min={30} max={200} step={10} onChange={set("shippingFees")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("rtoFee")} value={inputs.rtoFees} min={20} max={150} step={10} onChange={set("rtoFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("confirmationRate")} value={inputs.confirmationRate} min={0} max={100} step={1} isPercent onChange={set("confirmationRate")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("deliveryRate")} value={inputs.deliveryRate} min={0} max={100} step={1} isPercent onChange={set("deliveryRate")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={3000} step={1} onChange={set("cogs")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("packing")} value={inputs.packingFees} min={0} max={100} step={1} onChange={set("packingFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shippingFees} min={0} max={300} step={1} onChange={set("shippingFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("rtoFee")} value={inputs.rtoFees} min={0} max={300} step={1} onChange={set("rtoFees")} />
           </div>
 
           {/* Results Column */}
           <div className="lg:col-span-7 p-5 space-y-5 bg-muted/5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <MarketingMetricTile label={T("bevCAC")} value={fmtCurr(r.bevCAC)} sub="أعلى CAC تعادل" accent="blue" />
-              <MarketingMetricTile label={T("bevROAS")} value={`${r.bevROAS.toFixed(2)}x`} sub="أدنى ROAS تعادل" positive={r.bevROAS <= 2.5} accent="purple" />
-              <MarketingMetricTile label={T("safeCAC")} value={fmtCurr(r.safeCAC)} sub="الهدف الإعلاني الآمن" accent="emerald" />
-              <MarketingMetricTile label={T("targetROAS")} value={`${r.targetROAS.toFixed(2)}x`} sub="ROAS الأرباح" accent="yellow" />
+              <MarketingMetricTile label={T("bevCAC")} value={cac(r.bevCAC)} sub={T("bevCACSub")} accent="blue" />
+              <MarketingMetricTile label={T("collectedROAS")} value={fmtRoas(r.collectedROAS)} sub={T("collectedROASSub")} accent="purple" />
+              <MarketingMetricTile label={T("safeCAC")} value={cac(r.safeCAC)} sub={T("safeCACSub")} accent="emerald" />
+              <MarketingMetricTile label={T("targetROAS")} value={fmtRoas(r.targetROAS)} sub={T("targetROASSub")} accent="yellow" />
             </div>
 
             {/* COD Funnel per 100 Orders */}
@@ -346,36 +357,38 @@ export default function ProductBreakEvenCalculator() {
                 <h3 className="text-xs font-bold text-foreground">{T("whatIfTitle")}</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <MarketingWhatIfButton
-                  label={T("whatIfDelivery")}
-                  icon={Target}
-                  desc={T("whatIfDeliveryDesc")}
-                  active={activeAction === "delivery80"}
-                  impact={whatIfAll.delivery80.impact}
-                  curr={fmtCurr}
-                  onClick={() => setActiveAction(activeAction === "delivery80" ? null : "delivery80")}
-                />
+                {inputs.deliveryRate < 80 && (
+                  <MarketingWhatIfButton
+                    label={T("whatIfDelivery")}
+                    icon={Target}
+                    desc={T("whatIfDeliveryDesc")}
+                    active={shownAction === "delivery80"}
+                    impact={whatIfAll.delivery80.impact}
+                    curr={fmtCurr}
+                    onClick={() => setActiveAction(shownAction === "delivery80" ? null : "delivery80")}
+                  />
+                )}
                 <MarketingWhatIfButton
                   label={T("whatIfCOGS")}
                   icon={Package}
                   desc={T("whatIfCOGSDesc")}
-                  active={activeAction === "cogs90"}
+                  active={shownAction === "cogs90"}
                   impact={whatIfAll.cogs90.impact}
                   curr={fmtCurr}
-                  onClick={() => setActiveAction(activeAction === "cogs90" ? null : "cogs90")}
+                  onClick={() => setActiveAction(shownAction === "cogs90" ? null : "cogs90")}
                 />
                 <MarketingWhatIfButton
                   label={T("whatIfRTO")}
                   icon={TrendingDown}
                   desc={T("whatIfRTODesc")}
-                  active={activeAction === "rtoCut20"}
+                  active={shownAction === "rtoCut20"}
                   impact={whatIfAll.rtoCut20.impact}
                   curr={fmtCurr}
-                  onClick={() => setActiveAction(activeAction === "rtoCut20" ? null : "rtoCut20")}
+                  onClick={() => setActiveAction(shownAction === "rtoCut20" ? null : "rtoCut20")}
                 />
               </div>
 
-              {activeAction && (
+              {shownAction && (
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1 mt-2">
                   <div className="flex items-center justify-between pb-1 mb-1 border-b border-primary/10">
                     <span className="text-xs font-bold text-primary">{T("whatIfComparison")}</span>
@@ -390,20 +403,20 @@ export default function ProductBreakEvenCalculator() {
                   <MarketingWhatIfDeltaRow
                     label={T("bevCAC")}
                     base={fmtCurr(r.bevCAC)}
-                    projected={fmtCurr(whatIfAll[activeAction].result.bevCAC)}
-                    positive={whatIfAll[activeAction].result.bevCAC >= r.bevCAC}
+                    projected={fmtCurr(whatIfAll[shownAction].result.bevCAC)}
+                    positive={whatIfAll[shownAction].result.bevCAC >= r.bevCAC}
                   />
                   <MarketingWhatIfDeltaRow
                     label={T("bevROAS")}
-                    base={`${r.bevROAS.toFixed(2)}x`}
-                    projected={`${whatIfAll[activeAction].result.bevROAS.toFixed(2)}x`}
-                    positive={whatIfAll[activeAction].result.bevROAS <= r.bevROAS}
+                    base={fmtRoas(r.bevROAS)}
+                    projected={fmtRoas(whatIfAll[shownAction].result.bevROAS)}
+                    positive={whatIfAll[shownAction].result.bevCAC >= r.bevCAC}
                   />
                   <MarketingWhatIfDeltaRow
                     label={T("operatingProfit")}
                     base={fmtCurr(r.operatingProfit)}
-                    projected={fmtCurr(whatIfAll[activeAction].result.operatingProfit)}
-                    positive={whatIfAll[activeAction].result.operatingProfit >= r.operatingProfit}
+                    projected={fmtCurr(whatIfAll[shownAction].result.operatingProfit)}
+                    positive={whatIfAll[shownAction].result.operatingProfit >= r.operatingProfit}
                   />
                 </div>
               )}

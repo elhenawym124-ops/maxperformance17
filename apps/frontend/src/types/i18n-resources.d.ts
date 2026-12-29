@@ -18104,6 +18104,9 @@ declare module 'react-i18next' {
         bevCACSub: string;
         bevROAS: string;
         bevROASSub: string;
+        collectedROAS: string;
+        collectedROASSub: string;
+        operatingProfitSub: string;
         safeCAC: string;
         safeCACSub: string;
         targetROAS: string;
