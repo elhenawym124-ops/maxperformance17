@@ -65,7 +65,12 @@ async def company_connections_list(input_data: CompanyConnectionsListInput) -> d
     if input_data.provider:
         prov = input_data.provider.strip().lower()
         connections = [c for c in connections if str(c.get("provider", "")).lower() == prov]
-    return {"success": True, "count": len(connections), "connections": connections}
+    return {
+        "success": True,
+        "count": len(connections),
+        "connections": connections,
+        "gmail_available": res.get("gmailAvailable") is True,
+    }
 
 
 async def google_sheets_read(input_data: GoogleSheetsReadInput) -> dict[str, Any]:
@@ -290,6 +295,12 @@ async def mailbox_missing(company_id: str | None) -> dict[str, Any] | None:
         config = item.get("config") or {}
         if config.get("refreshTokenEncrypted") or config.get("passEncrypted"):
             return None
+    if not res.get("gmail_available"):
+        return {
+            "success": False,
+            "error": "EMAIL_NOT_AVAILABLE",
+            "message": "لا يوجد إيميل مربوط بالشركة ولم يُرسل شيء، وربط Gmail لسه مش متاح. قل ذلك للتاجر ولا تطلب منه كلمة مرور.",
+        }
     return {
         "success": False,
         "error": "MAILBOX_NOT_LINKED",

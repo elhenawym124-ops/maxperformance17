@@ -9,7 +9,7 @@ const jwt = require('jsonwebtoken');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const { OAUTH_AUTH_URL, getSigninConfig, getFrontendBaseUrl, exchangeCode } = require('../services/googleSignin');
 const { verifyGoogleIdToken } = require('../services/googleIdentity');
-const { GMAIL_SEND_SCOPE, gmailConfig } = require('../services/companyEmailService');
+const { GMAIL_SEND_SCOPE, canLinkGmail, gmailConfig } = require('../services/companyEmailService');
 const agentConnectionsService = require('../services/agentConnectionsService');
 
 const PURPOSE = 'gmail_connect';
@@ -17,6 +17,7 @@ const NONCE_COOKIE = 'gmail_connect_nonce';
 const TTL_SECONDS = 10 * 60;
 
 function start(req, res, companyId) {
+  if (!canLinkGmail(companyId)) return res.status(403).json({ success: false, error: 'ربط Gmail لسه مش متاح' });
   const { enabled, clientId, redirectUri } = getSigninConfig();
   if (!enabled) return res.status(503).json({ success: false, error: 'ربط Gmail غير متاح دلوقتي' });
 

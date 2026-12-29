@@ -20,6 +20,11 @@ function badRequest(message, statusCode = 400) {
   return err;
 }
 
+// Until Google approves gmail.send, only the test company links: anyone else would meet the "unverified app" screen
+// and use up the project's 100 lifetime users. Remove this gate once the approval is in.
+const GMAIL_COMPANIES = new Set(['cmvgsn2wg01mfjux20yv27uqv']);
+const canLinkGmail = (companyId) => GMAIL_COMPANIES.has(String(companyId || ''));
+
 const connectLink = () => `[اربط Gmail](${getFrontendBaseUrl()}/connect/gmail)`;
 
 /** decryptField hands back its input when it cannot read it: that is not a usable secret. */
@@ -132,4 +137,4 @@ async function sendCompanyEmail(config, { to, subject, body }) {
   }
 }
 
-module.exports = { EMAIL_RE, GMAIL_SEND_SCOPE, gmailConfig, prepareSmtpConfig, sendCompanyEmail };
+module.exports = { EMAIL_RE, GMAIL_SEND_SCOPE, canLinkGmail, gmailConfig, prepareSmtpConfig, sendCompanyEmail };
