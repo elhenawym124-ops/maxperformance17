@@ -4,7 +4,10 @@ from src.skills.base import Skill
 
 
 class ShippingRatesInput(BaseModel):
-    governorate: str = Field(description="Governorate name to check shipping to")
+    governorate: str | None = Field(
+        default=None,
+        description="Governorate name to check shipping to, or omit/'all' to list all zones",
+    )
     company_id: str = Field(default="", description="")
 
 

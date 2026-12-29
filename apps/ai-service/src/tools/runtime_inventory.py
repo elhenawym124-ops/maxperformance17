@@ -326,6 +326,12 @@ def merge_role_shipping_tools(
         "google_ads_update_budget",
         "ads_cross_platform_summary",
         "order_payment_link",
+        "shipping_rates",
+        "shipping_zone_set",
+        "shipping_companies_list",
+        "shipping_company_governorates",
+        "shipping_company_areas",
+        "search_area_by_text",
         "web_search",
         "web_fetch",
     ):
@@ -393,7 +399,15 @@ def merge_role_shipping_tools(
         _add(tools, "order_payment_link")
         canonical_set.add("order_payment_link")
 
-    for designer_shipped_tool in ("search_tools", "platform_tools_catalog"):
+    for designer_shipped_tool in (
+        "search_tools",
+        "platform_tools_catalog",
+        "company_connections_list",
+        "remote_mcp_tools_list",
+        "remote_mcp_call_tool",
+        "desktop_local_mcp_list",
+        "desktop_local_mcp_call",
+    ):
         if designer_shipped_tool in role_granted and designer_shipped_tool not in canonical_set:
             _add(tools, designer_shipped_tool)
             canonical_set.add(designer_shipped_tool)

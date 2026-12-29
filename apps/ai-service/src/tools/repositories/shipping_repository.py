@@ -8,6 +8,60 @@ from src.tools.repositories.base import BaseRepository
 
 
 class ShippingRepository(BaseRepository):
+    @staticmethod
+    def _parse_json_list(raw: Any) -> list[Any]:
+        import json
+
+        if isinstance(raw, list):
+            return raw
+        if not isinstance(raw, str):
+            return []
+        trimmed = raw.strip()
+        if not trimmed:
+            return []
+        try:
+            parsed = json.loads(trimmed)
+            if isinstance(parsed, list):
+                return parsed
+        except Exception:
+            pass
+        return [item.strip() for item in trimmed.split(",") if item.strip()]
+
+    async def list_zones(
+        self,
+        company_id: str,
+        include_inactive: bool = True,
+    ) -> list[dict[str, Any]]:
+        where_active = "" if include_inactive else 'AND "isActive" = TRUE'
+        rows = await self._session.execute(text(f"""
+            SELECT id, name, governorates, price, "deliveryTime", "freeShippingThreshold",
+                   "pricingType", "pricingTiers", "isActive"
+            FROM shipping_zones
+            WHERE "companyId" = :cid
+              {where_active}
+            ORDER BY "isActive" DESC, price ASC, "createdAt" ASC
+        """), {"cid": company_id})
+
+        zones: list[dict[str, Any]] = []
+        for row in rows:
+            m = dict(row._mapping)
+            zones.append({
+                "id": m.get("id"),
+                "name": m.get("name") or "",
+                "governorates": self._parse_json_list(m.get("governorates")),
+                "price": float(m["price"]) if m.get("price") is not None else 0.0,
+                "deliveryTime": m.get("deliveryTime") or "",
+                "freeShippingThreshold": (
+                    float(m["freeShippingThreshold"])
+                    if m.get("freeShippingThreshold") is not None
+                    else None
+                ),
+                "pricingType": m.get("pricingType") or "flat",
+                "pricingTiers": self._parse_json_list(m.get("pricingTiers")),
+                "isActive": bool(m.get("isActive", True)),
+            })
+        return zones
+
     async def find_zone_for_governorate(self, company_id: str, governorate: str) -> dict[str, Any] | None:
         gov_pattern = f"%{governorate}%"
         row = await self._session.execute(text("""

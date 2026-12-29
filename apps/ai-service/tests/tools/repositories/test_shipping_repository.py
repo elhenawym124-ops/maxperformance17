@@ -139,3 +139,44 @@ class TestUpsertZone:
                 price=50.0,
             )
 
+
+class TestListZones:
+    async def test_list_zones_parses_json_fields_and_thresholds(self):
+        s = _Session({
+            "FROM shipping_zones": _Rows([
+                _make_row({
+                    "id": "sz_1",
+                    "name": "القاهرة والجيزة",
+                    "governorates": '["القاهرة", "الجيزة"]',
+                    "price": 50,
+                    "deliveryTime": "1-2 أيام",
+                    "freeShippingThreshold": 1500,
+                    "pricingType": "flat",
+                    "pricingTiers": None,
+                    "isActive": True,
+                }),
+                _make_row({
+                    "id": "sz_2",
+                    "name": "الصعيد",
+                    "governorates": "أسيوط, سوهاج",
+                    "price": 90,
+                    "deliveryTime": "3-5 أيام",
+                    "freeShippingThreshold": None,
+                    "pricingType": "tiered",
+                    "pricingTiers": '[{"minWeight": 0, "price": 90}]',
+                    "isActive": False,
+                }),
+            ])
+        })
+
+        repo = ShippingRepository(s)  # type: ignore
+        zones = await repo.list_zones("comp_1", include_inactive=True)
+
+        assert len(zones) == 2
+        assert zones[0]["governorates"] == ["القاهرة", "الجيزة"]
+        assert zones[0]["price"] == 50.0
+        assert zones[0]["freeShippingThreshold"] == 1500.0
+        assert zones[1]["governorates"] == ["أسيوط", "سوهاج"]
+        assert zones[1]["pricingTiers"] == [{"minWeight": 0, "price": 90}]
+        assert zones[1]["isActive"] is False
+

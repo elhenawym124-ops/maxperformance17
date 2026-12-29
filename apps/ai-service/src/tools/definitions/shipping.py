@@ -88,7 +88,10 @@ class ShippingZoneSetInput(BaseModel):
 
 
 class ShippingRatesInput(BaseModel):
-    governorate: str = Field(description="Governorate to check shipping rates for")
+    governorate: str | None = Field(
+        default=None,
+        description="Governorate to check shipping rates for. Omit or pass 'all' to list all shipping zones configured for the store.",
+    )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -299,27 +302,47 @@ class ShippingCompanyToggleInput(BaseModel):
 
 
 
+_ALL_ZONES_TOKENS = {"all", "الكل", "جميع المحافظات", "كل المحافظات", "*"}
+
+
 async def shipping_rates(input_data: ShippingRatesInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
-    governorate = input_data.governorate
-    if not company_id or not governorate:
-        return {"found": False, "error": "Missing company_id or governorate"}
+    governorate = (input_data.governorate or "").strip()
+    if not company_id:
+        return {"found": False, "error": "Missing company_id"}
 
     from src.tools.repositories.shipping_repository import ShippingRepository
-
     import src.db.session as _db_mod
+
+    if _db_mod.async_session is None:
+        await _db_mod.init_db()
+
     sf = _db_mod.async_session
+    if not governorate or governorate.lower() in _ALL_ZONES_TOKENS:
+        async with sf() as sess:
+            zones = await ShippingRepository(sess).list_zones(company_id, include_inactive=True)
+        return {
+            "found": len(zones) > 0,
+            "mode": "all_zones",
+            "zones": zones,
+            "count": len(zones),
+            "activeCount": sum(1 for z in zones if z.get("isActive")),
+            "_source_name": "shipping_zones (all)",
+        }
+
     async with sf() as sess:
         zone = await ShippingRepository(sess).find_zone_for_governorate(company_id, governorate)
 
     if not zone:
         return {"found": False, "code": "SHIPPING_RATE_NOT_FOUND", "governorate": governorate}
 
+    free_thresh = zone.get("freeShippingThreshold")
     return {
         "found": True,
         "governorate": governorate,
         "price": str(zone["price"]),
         "deliveryTime": zone["deliveryTime"],
+        "freeShippingThreshold": float(free_thresh) if free_thresh is not None else None,
         "isFlat": True,
         "_source_name": f"shipping_zones ({zone.get('name') or governorate})",
     }
@@ -1341,7 +1364,7 @@ def _format_shipment_track(result: dict[str, Any]) -> str:
 
 shipping_rates_tool = FunctionTool(
     name="shipping_rates",
-    description="Get shipping rates and delivery info for a governorate. Only needs the governorate name to calculate — do not ask for full address, city, or street. Use this immediately when customer asks about delivery cost, shipping fees, or how much delivery costs.",
+    description="Get shipping rates and delivery info for a governorate, or omit governorate (or pass 'all') to list all configured shipping zones and governorate tiers in the store. Use this immediately when asked about delivery cost, shipping fees, or store shipping zones.",
     func=shipping_rates,
     input_model=ShippingRatesInput,
 )

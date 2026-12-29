@@ -506,6 +506,12 @@ roles:
     - web_fetch
     - export_report_visual
     - order_payment_link
+    - shipping_rates
+    - shipping_zone_set
+    - shipping_companies_list
+    - shipping_company_governorates
+    - shipping_company_areas
+    - search_area_by_text
 
 
 
@@ -1083,3 +1089,8 @@ roles:
     - platform_tools_catalog
     - handoff_to_agent
     - record_learned_rule
+    - company_connections_list
+    - remote_mcp_tools_list
+    - remote_mcp_call_tool
+    - desktop_local_mcp_list
+    - desktop_local_mcp_call

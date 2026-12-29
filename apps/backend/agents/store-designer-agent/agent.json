@@ -42,7 +42,12 @@
     "search_tools",
     "platform_tools_catalog",
     "handoff_to_agent",
-    "record_learned_rule"
+    "record_learned_rule",
+    "company_connections_list",
+    "remote_mcp_tools_list",
+    "remote_mcp_call_tool",
+    "desktop_local_mcp_list",
+    "desktop_local_mcp_call"
   ],
   "allowedSkills": [
     "store-design"

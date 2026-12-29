@@ -119,7 +119,13 @@
     "desktop_local_mcp_list",
     "desktop_local_mcp_call",
     "export_report_visual",
-    "order_payment_link"
+    "order_payment_link",
+    "shipping_rates",
+    "shipping_zone_set",
+    "shipping_companies_list",
+    "shipping_company_governorates",
+    "shipping_company_areas",
+    "search_area_by_text"
   ],
   "allowedSkills": [
     "catalog-search",

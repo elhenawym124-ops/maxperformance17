@@ -163,3 +163,77 @@ def test_skills_pipeline_records_inactive_app_slugs_for_expired_apps():
     assert "agency_clients_list" not in filtered_names
     assert "workspace_apps_list" in filtered_names
     assert "marketing-agency-pro" in ctx.metadata.get("inactive_tool_apps", [])
+
+
+def test_media_buyer_has_shipping_tools_and_runtime_merge():
+    from src.tools.registry import get_tool_names_for_role
+    from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
+
+    expected = {
+        "shipping_rates",
+        "shipping_zone_set",
+        "shipping_companies_list",
+        "shipping_company_governorates",
+        "shipping_company_areas",
+        "search_area_by_text",
+    }
+    role_tools = set(get_tool_names_for_role("MEDIA_BUYER"))
+    assert expected <= role_tools
+
+    legacy_merged = set(merge_role_shipping_tools(["facebook_ad_account_info"], role="MEDIA_BUYER"))
+    assert expected <= legacy_merged
+    assert "shipping_zone_set" in MERCHANT_OPS_ONLY_TOOLS
+
+
+@pytest.mark.asyncio
+async def test_shipping_rates_lists_all_zones_when_governorate_omitted_or_all():
+    from src.tools.definitions.shipping import ShippingRatesInput, shipping_rates
+
+    fake_zones = [
+        {"id": "sz_1", "name": "القاهرة", "governorates": ["القاهرة"], "price": 50.0, "deliveryTime": "1-2 يوم", "freeShippingThreshold": 1000.0, "pricingType": "flat", "pricingTiers": [], "isActive": True},
+        {"id": "sz_2", "name": "الإسكندرية", "governorates": ["الإسكندرية"], "price": 65.0, "deliveryTime": "2-3 أيام", "freeShippingThreshold": None, "pricingType": "flat", "pricingTiers": [], "isActive": True},
+    ]
+
+    with (
+        patch("src.db.session.init_db", new_callable=AsyncMock),
+        patch("src.db.session.async_session") as mock_session_factory,
+        patch("src.tools.repositories.shipping_repository.ShippingRepository.list_zones", new_callable=AsyncMock, return_value=fake_zones) as mock_list,
+        patch("src.tools.repositories.shipping_repository.ShippingRepository.find_zone_for_governorate", new_callable=AsyncMock, return_value=fake_zones[0]) as mock_find,
+    ):
+        mock_session_factory.return_value.__aenter__.return_value = AsyncMock()
+
+        res_omitted = await shipping_rates(ShippingRatesInput(company_id="comp_1"))
+        assert res_omitted["found"] is True
+        assert res_omitted["mode"] == "all_zones"
+        assert res_omitted["count"] == 2
+        assert res_omitted["activeCount"] == 2
+        assert res_omitted["zones"] == fake_zones
+
+        res_all = await shipping_rates(ShippingRatesInput(governorate="all", company_id="comp_1"))
+        assert res_all["mode"] == "all_zones"
+        assert mock_list.await_count == 2
+
+        res_one = await shipping_rates(ShippingRatesInput(governorate="القاهرة", company_id="comp_1"))
+        assert res_one["found"] is True
+        assert res_one["price"] == "50.0"
+        assert res_one["freeShippingThreshold"] == 1000.0
+        mock_find.assert_awaited_once_with("comp_1", "القاهرة")
+
+
+def test_store_designer_has_mcp_tools_and_runtime_merge():
+    from src.tools.registry import get_tool, get_tool_names_for_role
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    expected = {
+        "company_connections_list",
+        "remote_mcp_tools_list",
+        "remote_mcp_call_tool",
+        "desktop_local_mcp_list",
+        "desktop_local_mcp_call",
+    }
+    assert expected <= set(get_tool_names_for_role("STORE_DESIGNER"))
+    merged = set(merge_role_shipping_tools(["store_design_read"], role="STORE_DESIGNER"))
+    assert expected <= merged
+
+    assert get_tool("remote_mcp_call_tool").approval_mode == "always_require"
+    assert get_tool("desktop_local_mcp_call").approval_mode == "always_require"

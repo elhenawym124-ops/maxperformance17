@@ -615,6 +615,12 @@ class FacebookAdsAiController {
               'content_publishing_readiness',
               'web_search',
               'web_fetch',
+              'shipping_rates',
+              'shipping_zone_set',
+              'shipping_companies_list',
+              'shipping_company_governorates',
+              'shipping_company_areas',
+              'search_area_by_text',
             ],
             allowedSkills: [
               'catalog-search',
