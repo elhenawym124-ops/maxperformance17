@@ -1,4 +1,5 @@
-# Opens the cash drawer wired to a receipt printer: ESC p 0 25 250, sent past the driver.
+# Opens the cash drawer wired to a receipt printer: ESC p, sent past the driver.
+# Drawers are wired to pin 2 or to pin 5, so both get the pulse: the one with nothing on it does nothing.
 # The printer and job names come from the environment, never from the command line.
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -35,4 +36,4 @@ public static class RawPrinter {
   }
 }
 '@
-[RawPrinter]::Send($env:MAXP_PRINTER, $env:MAXP_JOB, [byte[]](27, 112, 0, 25, 250))
+[RawPrinter]::Send($env:MAXP_PRINTER, $env:MAXP_JOB, [byte[]](27, 112, 0, 25, 250, 27, 112, 1, 25, 250))

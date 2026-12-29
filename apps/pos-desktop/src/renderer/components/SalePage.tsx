@@ -47,6 +47,7 @@ export function SalePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
     setDiscount(null);
   };
   const selling = useSelling({
+    registerId: register.id,
     onSold: () => {
       setOpen(null);
       empty();

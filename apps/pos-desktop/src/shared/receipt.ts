@@ -18,9 +18,9 @@ const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
 
 /** What thermal heads really print on each roll; the rest is margin the paper does not take. */
-const PRINTABLE_MM = { 80: 72, 58: 48 } as const;
+export const PRINTABLE_MM = { 80: 72, 58: 48 } as const;
 
-/** Black on white, no greys: a thermal head has only one colour. */
+/** Black on white, no greys: a thermal head has only one colour. Semibold, as regular strokes are a single dot wide there. */
 function page(width: 80 | 58, body: string): string {
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -28,7 +28,7 @@ function page(width: 80 | 58, body: string): string {
 @page{margin:0}
 *{margin:0;padding:0;box-sizing:border-box}
 body{width:${PRINTABLE_MM[width]}mm;margin:0 auto;padding:2mm 0 6mm;color:#000;background:#fff;
-font:${width === 80 ? 13 : 11}px/1.45 "Segoe UI",Tahoma,Arial,sans-serif}
+font:600 ${width === 80 ? 13 : 11}px/1.45 "Segoe UI",Tahoma,Arial,sans-serif}
 .c{text-align:center}.b{font-weight:700}h1{font-size:1.45em}.pre{white-space:pre-line}
 .r{display:flex;justify-content:space-between;gap:2mm}
 .r>:last-child{white-space:nowrap}.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}

@@ -347,6 +347,7 @@ export interface Station {
   name: string;
   printerName: string | null;
   paperWidth: 80 | 58;
+  narrow?: boolean;
   /** Empty = everything no other station takes. */
   categoryIds: string[];
 }
@@ -356,6 +357,8 @@ export interface DeviceSettings {
   registerId: string | null;
   printerName: string | null;
   paperWidth: 80 | 58;
+  /** The driver's paper is only as wide as the head, so a full-width page loses its edge. */
+  narrow: boolean;
   autoPrint: boolean;
   openDrawer: boolean;
   /** None = kitchen tickets come out of the receipt printer. */
@@ -366,6 +369,7 @@ export const DEFAULT_DEVICE: DeviceSettings = {
   registerId: null,
   printerName: null,
   paperWidth: 80,
+  narrow: false,
   autoPrint: true,
   openDrawer: true,
   stations: [],

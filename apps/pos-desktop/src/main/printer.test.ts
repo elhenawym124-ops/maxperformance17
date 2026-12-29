@@ -1,5 +1,5 @@
 // @vitest-environment node
-const { scripts, pages } = vi.hoisted(() => ({ scripts: [] as { script: string; printer: string; job: string }[], pages: [] as string[] }));
+const { scripts, pages, widths } = vi.hoisted(() => ({ scripts: [] as { script: string; printer: string; job: string }[], pages: [] as string[], widths: [] as number[] }));
 /** What the check script answers, by printer. */
 let answer: (script: string, printer: string) => { code: number } | null = () => null;
 
@@ -9,7 +9,10 @@ vi.mock('electron', () => ({
     webContents = {
       executeJavaScript: async () => 100,
       getPrintersAsync: async () => [{ name: 'KITCHEN' }, { name: 'BAR' }],
-      print: (_options: unknown, done: (success: boolean) => void) => done(true),
+      print: (options: { pageSize: { width: number } }, done: (success: boolean) => void) => {
+        widths.push(options.pageSize.width);
+        done(true);
+      },
     };
     loadURL = async (url: string) => void pages.push(Buffer.from(url.split(',')[1], 'base64').toString('utf8'));
     destroy = () => {};
@@ -32,11 +35,12 @@ vi.mock('child_process', () => ({
 }));
 
 import type { KitchenTicket } from '../shared/contract';
-import { openDrawer, printCheckResult, printTicket } from './printer';
+import { openDrawer, print, printCheckResult, printTicket } from './printer';
 
 beforeEach(() => {
   scripts.length = 0;
   pages.length = 0;
+  widths.length = 0;
   answer = () => null;
 });
 
@@ -56,6 +60,11 @@ test('only what did not come out is printed again', async () => {
   expect(pages).toHaveLength(1);
   expect(pages[0]).toContain('لاتيه');
   expect(pages[0]).not.toContain('برجر');
+});
+
+test('the page is as wide as the paper, or as the head when the edge gets cut', async () => {
+  for (const paperWidth of [80, 58] as const) for (const narrow of [false, true]) await print('', { printerName: 'BAR', paperWidth, narrow });
+  expect(widths).toEqual([80_000, 72_000, 58_000, 48_000]);
 });
 
 test('a drawer that did not open is taken off the queue, and said', async () => {
