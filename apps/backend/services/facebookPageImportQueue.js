@@ -38,7 +38,7 @@ const { getMetaGraphApiBaseUrl } = require("../config/metaApi");
 const FACEBOOK_GRAPH_API_BASE_URL = getMetaGraphApiBaseUrl();
 
 const PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,feed";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,standby,feed";
 const CORE_PAGE_WEBHOOK_FIELDS =
   "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes";
 

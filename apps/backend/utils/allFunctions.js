@@ -2311,9 +2311,11 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
       }
 
       // ── 🤖 Bot automation for Facebook Messenger (no-AI rules: welcome / keyword / default) ──
-      let botHandledFb = false;
+      // Another app (or Meta's own automation) holds a standby thread and answers it. The
+      // message is stored and waits for a person; nothing here may answer over that app.
+      let botHandledFb = webhookEvent._viaStandby === true;
       const fbBotText = (messageText || (messageType === 'TEXT' ? content : '') || '').trim();
-      if (fbBotText && customer.companyId && pageData?.pageAccessToken) {
+      if (!botHandledFb && fbBotText && customer.companyId && pageData?.pageAccessToken) {
         try {
           const { isUnsubscribeText, isUnsubscribed, recordUnsubscribe, UNSUBSCRIBE_CONFIRMATION } = require('../services/botUnsubscribeService');
           const alreadyUnsubscribed = await isUnsubscribed(customer.companyId, customer.id, 'FACEBOOK');

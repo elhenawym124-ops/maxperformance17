@@ -86,8 +86,9 @@ function getFacebookAppConfig() {
 const FACEBOOK_GRAPH_API_VERSION = getMetaGraphApiVersion();
 const FACEBOOK_GRAPH_API_BASE_URL = getMetaGraphApiBaseUrl();
 const FACEBOOK_OAUTH_BASE_URL = getMetaOAuthBaseUrl();
+// `standby` carries the chats another app holds; without it those customers never reach the inbox.
 const FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers,feed";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers,standby,feed";
 
 // Dynamic Facebook Redirect URI based on environment
 const getFacebookRedirectUri = (type = "page") =>
@@ -943,7 +944,7 @@ router.post(
 );
 
 const CORE_FACEBOOK_PAGE_WEBHOOK_FIELDS =
-  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers";
+  "messages,messaging_postbacks,messaging_optins,messaging_referrals,message_deliveries,message_reads,message_echoes,messaging_handovers,standby";
 
 // Field set proven in production before `messaging_handovers` was added.
 // Used only when Meta rejects the newer field so a page is never left unsubscribed.
