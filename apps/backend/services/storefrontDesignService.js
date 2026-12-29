@@ -197,6 +197,8 @@ const getDesignState = async ({ companyId, view = '', page = '' }) => {
     },
     pages,
     draft,
+    previewPath: `/?previewTheme=${encodeURIComponent(themeId)}&previewSource=settings${useDraft ? '&draft=1' : ''}`,
+    editorPath: `/settings/storefront/editor?theme=${encodeURIComponent(themeId)}${useDraft ? '&draft=1' : ''}`,
     revisions: Array.isArray(revisions) ? revisions.slice(0, 5) : [],
   };
 };
@@ -250,6 +252,8 @@ const searchThemes = async ({ companyId, query = '', free = false, limit = 8, cu
           isCurrent: Boolean(item.isCurrentTheme || item.themeId === resolvedCurrentThemeId),
           isOwned: Boolean(item.isOwned),
           requiresPurchase: Boolean(item.requiresPurchase),
+          previewPath: `/?previewTheme=${encodeURIComponent(item.themeId)}&previewSource=marketplace`,
+          thumbnailUrl: sanitizeThemeAssetUrl(item.preview?.thumbnailUrl || item.preview?.image || item.thumbnailUrl || '') || null,
         },
       };
     })
@@ -457,6 +461,7 @@ const updateDraft = async ({ companyId, body = {} }) => {
     ...sectionChanges,
   ];
   const editorPath = `/settings/storefront/editor?draft=1&theme=${encodeURIComponent(targetThemeId)}`;
+  const previewPath = `/?previewTheme=${encodeURIComponent(targetThemeId)}&previewSource=settings&draft=1`;
   const dryRun = body.dryRun === true || body.dryRun === 'true';
   if (dryRun) {
     return {
@@ -470,6 +475,7 @@ const updateDraft = async ({ companyId, body = {} }) => {
       changes,
       warnings,
       editorPath,
+      previewPath,
       requiresPurchase,
       price,
     };
@@ -493,6 +499,7 @@ const updateDraft = async ({ companyId, body = {} }) => {
     changes,
     warnings,
     editorPath,
+    previewPath,
     requiresPurchase,
     price,
   };

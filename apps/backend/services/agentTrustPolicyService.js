@@ -56,6 +56,10 @@ async function ensureTables() {
         );
       `);
       await prisma.$executeRawUnsafe(`
+        ALTER TABLE public.agent_approval_policies
+          ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMP(3);
+      `);
+      await prisma.$executeRawUnsafe(`
         CREATE INDEX IF NOT EXISTS agent_approval_policies_company_idx
           ON public.agent_approval_policies ("companyId", tool, enabled);
       `);
@@ -82,7 +86,7 @@ async function listPolicies(companyId) {
   await ensureTables();
   const prisma = getSharedPrismaClient();
   return prisma.$queryRawUnsafe(
-    `SELECT id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "createdBy", "createdAt", "updatedAt"
+    `SELECT id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "expiresAt", "createdBy", "createdAt", "updatedAt"
      FROM public.agent_approval_policies
      WHERE "companyId" = $1
      ORDER BY "createdAt" DESC`,
@@ -115,20 +119,29 @@ async function createPolicy(companyId, input = {}) {
   const id = `pol_${crypto.randomBytes(6).toString('hex')}`;
   const agentId = input.agentId ? String(input.agentId).trim() : null;
   const createdBy = input.createdBy ? String(input.createdBy) : null;
+  let expiresAt = null;
+  if (input.expiresAt) {
+    const parsed = new Date(input.expiresAt);
+    if (!Number.isNaN(parsed.getTime())) expiresAt = parsed;
+  } else if (Number(input.expiresInDays) > 0) {
+    const days = Math.min(365, Math.max(1, Math.round(Number(input.expiresInDays))));
+    expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  }
 
   const prisma = getSharedPrismaClient();
   await prisma.$executeRawUnsafe(
-    `INSERT INTO public.agent_approval_policies (id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "createdBy")
-     VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7)`,
+    `INSERT INTO public.agent_approval_policies (id, "companyId", "agentId", tool, "maxValue", "dailyLimit", enabled, "expiresAt", "createdBy")
+     VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8)`,
     id,
     String(companyId),
     agentId,
     tool,
     maxValue,
     dailyLimit,
+    expiresAt,
     createdBy,
   );
-  return { id, companyId: String(companyId), agentId, tool, maxValue, dailyLimit, enabled: true, createdBy };
+  return { id, companyId: String(companyId), agentId, tool, maxValue, dailyLimit, enabled: true, expiresAt, createdBy };
 }
 
 async function togglePolicy(companyId, id, enabled) {
@@ -180,6 +193,7 @@ async function evaluatePolicy(companyId, { tool, args = {}, agentId = null }) {
   const policies = await prisma.$queryRawUnsafe(
     `SELECT * FROM public.agent_approval_policies
      WHERE "companyId" = $1 AND tool = $2 AND enabled = TRUE
+       AND ("expiresAt" IS NULL OR "expiresAt" > CURRENT_TIMESTAMP)
        AND ("agentId" IS NULL OR "agentId" = $3)
      ORDER BY "agentId" NULLS LAST, "createdAt" DESC`,
     String(companyId),

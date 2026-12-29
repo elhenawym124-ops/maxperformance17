@@ -674,6 +674,10 @@ class ProductQuantityTierInput(BaseModel):
         description="Optional explicit unit price per item in this tier if discount_percent is not used",
     )
     label: str | None = Field(default=None, description="Optional Arabic display label for the tier")
+    enable_free_shipping: bool | None = Field(
+        default=None,
+        description="Optional flag to grant free shipping when the customer selects this quantity tier",
+    )
 
 
 class ProductConfigureConversionInput(BaseModel):

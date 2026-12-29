@@ -66,6 +66,19 @@ describe('installApp maxCost', () => {
     expect(walletDebits).toBe(0);
   });
 
+  it('reports the paid prerequisite amount and app name when a free app requires a paid app', async () => {
+    const { res, walletDebits } = await install({ body: { maxCost: 0 }, monthlyPrice: 0, requires: { monthlyPrice: 99 } });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({
+      success: false,
+      code: 'PRICE_CONFIRMATION_REQUIRED',
+      requiredAmount: 99,
+      paidRequiredApps: [{ slug: 'needed', name: 'مطلوب', pricingModel: 'SUBSCRIPTION', amount: 99 }],
+    });
+    expect(res.body.message).toContain('مطلوب');
+    expect(walletDebits).toBe(0);
+  });
+
   it('still charges an owner who confirms the price in the marketplace', async () => {
     const { res, walletDebits } = await install({ body: { billingCycle: 'monthly' } });
     expect(res.statusCode).toBe(200);

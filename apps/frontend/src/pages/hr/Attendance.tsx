@@ -1,6 +1,6 @@
 import React from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { Clock, Download } from "lucide-react";
+import { Clock, Download, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuthSimple";
 import { PolarisAttendanceView } from "./PolarisAttendanceView";
@@ -18,6 +18,7 @@ import {
   AttendanceMapDialog,
   AttendanceExceptionRequestsSection,
   AttendanceMissingPunchesSection,
+  MonthlyClosingDialog,
 } from "./attendance/index";
 
 const AttendanceBoard: React.FC = () => {
@@ -46,6 +47,8 @@ const AttendanceBoard: React.FC = () => {
     employees,
     showManualDialog,
     setShowManualDialog,
+    showMonthlyClosingDialog,
+    setShowMonthlyClosingDialog,
     showMapModal,
     setShowMapModal,
     selectedLocation,
@@ -118,6 +121,7 @@ const AttendanceBoard: React.FC = () => {
             resetManualForm();
             setShowManualDialog(true);
           }}
+          onOpenMonthlyClosing={() => setShowMonthlyClosingDialog(true)}
           handleExport={handleExport}
           fetchAttendance={fetchAttendance}
           fetchTodayStats={fetchTodayStats}
@@ -169,6 +173,14 @@ const AttendanceBoard: React.FC = () => {
           onOpenChange={setShowMapModal}
           selectedLocation={selectedLocation}
         />
+        <MonthlyClosingDialog
+          open={showMonthlyClosingDialog}
+          onOpenChange={setShowMonthlyClosingDialog}
+          onSuccess={() => {
+            fetchAttendance();
+            fetchTodayStats();
+          }}
+        />
       </>
     );
   }
@@ -203,6 +215,14 @@ const AttendanceBoard: React.FC = () => {
             className="gap-1.5 text-xs font-semibold shadow-xs"
           >
             <Clock className="h-4 w-4" /> تسجيل يدوي
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowMonthlyClosingDialog(true)}
+            className="gap-1.5 text-xs font-semibold"
+          >
+            <Lock className="h-4 w-4" /> تقفيل الشهر
           </Button>
           <Button
             size="sm"
@@ -328,6 +348,14 @@ const AttendanceBoard: React.FC = () => {
         open={showMapModal}
         onOpenChange={setShowMapModal}
         selectedLocation={selectedLocation}
+      />
+      <MonthlyClosingDialog
+        open={showMonthlyClosingDialog}
+        onOpenChange={setShowMonthlyClosingDialog}
+        onSuccess={() => {
+          fetchAttendance();
+          fetchTodayStats();
+        }}
       />
     </div>
   );

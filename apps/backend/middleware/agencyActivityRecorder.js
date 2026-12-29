@@ -43,6 +43,9 @@ const ROUTE_MAP = {
   'PUT /finance/policy': { action: 'FINANCE_POLICY_UPDATED' },
   'POST /finance/collections/:paymentId/confirm': { action: 'COLLECTION_CONFIRMED' },
   'POST /finance/collections/:paymentId/void': { action: 'COLLECTION_VOIDED' },
+  'POST /tasks': { action: 'TASK_SCHEDULED' },
+  'PATCH /tasks/:taskId': { action: 'TASK_UPDATED' },
+  'DELETE /tasks/:taskId': { action: 'TASK_DELETED' },
 };
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -173,6 +176,15 @@ function describe(spec, req, resBody) {
       break;
     case 'FINANCE_POLICY_UPDATED':
       description = 'تحديث سياسة الربط المالي بين الوكالة والخزينة';
+      break;
+    case 'TASK_SCHEDULED':
+      description = `جدولة نشاط${body.title ? `: ${body.title}` : ''}`;
+      break;
+    case 'TASK_UPDATED':
+      description = body.status ? `تحديث نشاط إلى ${body.status}` : 'تحديث نشاط مجدول';
+      break;
+    case 'TASK_DELETED':
+      description = 'حذف نشاط مجدول';
       break;
     default:
       description = spec.action;

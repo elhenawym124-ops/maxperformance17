@@ -34,6 +34,11 @@
     "product_create",
     "product_update",
     "product_update_price",
+    "product_read_conversion",
+    "product_configure_conversion",
+    "conversion_tools_read",
+    "conversion_tool_toggle",
+    "conversion_tool_set_threshold",
     "category_list",
     "inventory_check",
     "inventory_adjust",
@@ -113,6 +118,7 @@
     "desktop_browser_act",
     "desktop_local_mcp_list",
     "desktop_local_mcp_call",
+    "export_report_visual",
     "order_payment_link"
   ],
   "allowedSkills": [

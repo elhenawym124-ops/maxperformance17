@@ -46,6 +46,7 @@ export const useAttendanceController = () => {
 
   // Dialog states
   const [showManualDialog, setShowManualDialog] = useState(false);
+  const [showMonthlyClosingDialog, setShowMonthlyClosingDialog] = useState(false);
   const [showMapModal, setShowMapModal] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<SelectedLocationData | null>(null);
 
@@ -356,6 +357,8 @@ export const useAttendanceController = () => {
     employees,
     showManualDialog,
     setShowManualDialog,
+    showMonthlyClosingDialog,
+    setShowMonthlyClosingDialog,
     showMapModal,
     setShowMapModal,
     selectedLocation,

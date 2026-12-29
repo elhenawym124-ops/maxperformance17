@@ -2651,7 +2651,7 @@ async function updateAttendance(req, res) {
   } catch (error) {
     console.error("❌ Error updating attendance:", error);
     res
-      .status(500)
+      .status(error.statusCode || 500)
       .json({ error: error.message || "حدث خطأ أثناء تحديث السجل" });
   }
 }
@@ -2685,6 +2685,9 @@ async function deleteAttendance(req, res, next) {
     await attendanceService.deleteAttendance(companyId, req.params.id);
     res.json({ success: true, message: "تم حذف السجل بنجاح" });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, error: error.message, code: error.code });
+    }
     next(error);
   }
 }
@@ -2780,6 +2783,63 @@ async function getMonthlyAttendanceReport(req, res) {
   } catch (error) {
     console.error("❌ Error getting monthly report:", error);
     res.status(500).json({ error: "حدث خطأ أثناء جلب التقرير" });
+  }
+}
+
+async function getMonthlyAttendanceClosing(req, res) {
+  try {
+    const { companyId } = req.user;
+    const now = new Date();
+    const year = parseInt(req.query?.year, 10) || now.getFullYear();
+    const month = parseInt(req.query?.month, 10) || (now.getMonth() + 1);
+    const data = await attendanceService.getMonthlyClosingStatus(companyId, year, month);
+    return res.json({ success: true, data });
+  } catch (error) {
+    console.error("❌ Error getting monthly attendance closing:", error);
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || "حدث خطأ أثناء جلب حالة تقفيل الشهر" });
+  }
+}
+
+async function closeMonthlyAttendance(req, res) {
+  try {
+    const { companyId, id: actorId, firstName, lastName } = req.user;
+    const now = new Date();
+    const year = parseInt(req.body?.year, 10) || now.getFullYear();
+    const month = parseInt(req.body?.month, 10) || (now.getMonth() + 1);
+    const actorName = [firstName, lastName].filter(Boolean).join(" ").trim() || req.user.name || req.user.email || "مستخدم النظام";
+    const data = await attendanceService.closeAttendanceMonth(companyId, {
+      year,
+      month,
+      actorId,
+      actorName,
+      notes: req.body?.notes || null,
+      autoCalculatePayroll: Boolean(req.body?.autoCalculatePayroll),
+    });
+    return res.json({ success: true, message: `تم تقفيل شهر ${data.periodKey} بنجاح`, data });
+  } catch (error) {
+    console.error("❌ Error closing monthly attendance:", error);
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || "حدث خطأ أثناء تقفيل الشهر" });
+  }
+}
+
+async function reopenMonthlyAttendance(req, res) {
+  try {
+    const { companyId, id: actorId, firstName, lastName } = req.user;
+    const now = new Date();
+    const year = parseInt(req.body?.year, 10) || now.getFullYear();
+    const month = parseInt(req.body?.month, 10) || (now.getMonth() + 1);
+    const actorName = [firstName, lastName].filter(Boolean).join(" ").trim() || req.user.name || req.user.email || "مستخدم النظام";
+    const data = await attendanceService.reopenAttendanceMonth(companyId, {
+      year,
+      month,
+      actorId,
+      actorName,
+      reason: req.body?.reason || null,
+    });
+    return res.json({ success: true, message: `تم إعادة فتح شهر ${data.periodKey}`, data });
+  } catch (error) {
+    console.error("❌ Error reopening monthly attendance:", error);
+    return res.status(error.statusCode || 500).json({ success: false, error: error.message || "حدث خطأ أثناء إعادة فتح الشهر" });
   }
 }
 
@@ -8639,6 +8699,9 @@ module.exports = {
   deleteAttendance,
   createManualAttendance,
   getMonthlyAttendanceReport,
+  getMonthlyAttendanceClosing,
+  closeMonthlyAttendance,
+  reopenMonthlyAttendance,
   getAttendanceStats,
   exportAttendance,
 

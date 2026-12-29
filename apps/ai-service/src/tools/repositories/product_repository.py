@@ -9,6 +9,18 @@ from src.tools.repositories.base import BaseRepository
 
 
 class ProductRepository(BaseRepository):
+    async def _invalidate_storefront_cache(self, company_id: str, product_id: str | None = None) -> None:
+        """Best-effort invalidation of backend Redis storefront product caches after direct SQL writes."""
+        try:
+            from src.tools.backend_client import get_backend_client
+
+            body: dict[str, Any] = {"companyId": company_id}
+            if product_id:
+                body["productId"] = product_id
+            await get_backend_client()._request("POST", "/api/v1/internal/products/purge-cache", json_body=body)
+        except Exception:
+            pass
+
     async def update_product_price(self, product_id: str, company_id: str, new_price: float) -> dict[str, Any]:
         row = await self._session.execute(text("""
             UPDATE products
@@ -31,6 +43,7 @@ class ProductRepository(BaseRepository):
         except Exception:
             pass
 
+        await self._invalidate_storefront_cache(company_id, product_id)
         return {
             "success": True,
             "productId": updated.id,
@@ -306,7 +319,7 @@ class ProductRepository(BaseRepository):
                     "helperText": f"توفير {pct:g}%",
                     "helperDescription": f"سعر القطعة {unit_price} ج.م بدلاً من {base_price:g} ج.م",
                     "hideUnitPrice": False,
-                    "enableFreeShipping": False,
+                    "enableFreeShipping": bool(tier.get("enable_free_shipping")),
                     "isDefault": idx == 0,
                     "isActive": True,
                     "sortOrder": qty,
@@ -367,6 +380,7 @@ class ProductRepository(BaseRepository):
             "cid": company_id,
         })
         await self._session.commit()
+        await self._invalidate_storefront_cache(company_id, pid)
 
         updated_snapshot = await self.get_product_conversion_settings(pid, company_id)
         updated_snapshot["success"] = True
@@ -630,6 +644,7 @@ class ProductRepository(BaseRepository):
         except Exception:
             pass  # Non-blocking
 
+        await self._invalidate_storefront_cache(company_id, product_id)
         return {
             "success": True,
             "productId": product_id,
@@ -925,6 +940,7 @@ class ProductRepository(BaseRepository):
         except Exception:
             pass
 
+        await self._invalidate_storefront_cache(company_id, pid)
         return {
             "success": True,
             "productId": pid,
