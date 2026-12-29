@@ -80,7 +80,6 @@ const { sanitizeInput } = require('../../middleware/inputValidation');
 const publicStorefrontRoutes = require('../../routes/publicStorefrontRoutes');
 const publicProductsRoutes = require('../../routes/publicProductsRoutes');
 const publicOrdersRoutes = require('../../routes/publicOrdersRoutes');
-const publicAnalyticsRoutes = require('../../routes/publicAnalyticsRoutes');
 const analyticsRoutes = require('../../routes/analyticsRoutes');
 const shippingZoneRoutes = require('../../routes/shippingZoneRoutes');
 const healthRoute = require('../../routes/healthRoute');
@@ -118,7 +117,6 @@ describe('Storefront public routes', () => {
     app.use('/api/v1/public/storefront', publicStorefrontRoutes);
     app.use('/api/v1/public/products', publicProductsRoutes);
     app.use('/api/v1/public/orders', publicOrdersRoutes);
-    app.use('/api/v1/public/analytics', publicAnalyticsRoutes);
     app.use('/api/v1/analytics', analyticsRoutes);
     app.use('/api/v1/shipping-zones', shippingZoneRoutes);
     app.use('/api/v1/health', healthRoute);
@@ -1358,7 +1356,7 @@ describe('Storefront public routes', () => {
     expect(savedOrder.notes || '').not.toContain('malicious public');
   });
 
-  test('GET /api/v1/public/analytics falls back to guest orders when no mirrored regular order exists', async () => {
+  test('GET /api/v1/analytics falls back to guest orders when no mirrored regular order exists', async () => {
     const guestOnlyOrderNumber = `ORD-GUEST-ONLY-${Date.now()}`;
 
     await prisma.guestOrder.create({
@@ -1395,13 +1393,16 @@ describe('Storefront public routes', () => {
 
     const [storeResponse, topProductsResponse, dailyResponse] = await Promise.all([
       request(app)
-        .get('/api/v1/public/analytics/store')
+        .get('/api/v1/analytics/store')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.id, period: '30' }),
       request(app)
-        .get('/api/v1/public/analytics/products/top')
+        .get('/api/v1/analytics/products/top')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.id, period: '30', limit: 10 }),
       request(app)
-        .get('/api/v1/public/analytics/daily')
+        .get('/api/v1/analytics/daily')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.id, period: '30' }),
     ]);
 
@@ -1549,13 +1550,16 @@ describe('Storefront public routes', () => {
 
     const [storeResponse, topProductsResponse, dailyResponse] = await Promise.all([
       request(app)
-        .get('/api/v1/public/analytics/store')
+        .get('/api/v1/analytics/store')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '30' }),
       request(app)
-        .get('/api/v1/public/analytics/products/top')
+        .get('/api/v1/analytics/products/top')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '30', limit: 10 }),
       request(app)
-        .get('/api/v1/public/analytics/daily')
+        .get('/api/v1/analytics/daily')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '30' }),
     ]);
 
@@ -1596,13 +1600,16 @@ describe('Storefront public routes', () => {
   test('storefront analytics period=1 resolves to the current calendar day window', async () => {
     const [storeResponse, topProductsResponse, dailyResponse] = await Promise.all([
       request(app)
-        .get('/api/v1/public/analytics/store')
+        .get('/api/v1/analytics/store')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '1' }),
       request(app)
-        .get('/api/v1/public/analytics/products/top')
+        .get('/api/v1/analytics/products/top')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '1', limit: 10 }),
       request(app)
-        .get('/api/v1/public/analytics/daily')
+        .get('/api/v1/analytics/daily')
+        .set('Authorization', `Bearer ${token}`)
         .query({ companyId: company.slug, period: '1' }),
     ]);
 

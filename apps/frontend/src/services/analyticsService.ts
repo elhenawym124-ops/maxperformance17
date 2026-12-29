@@ -3,23 +3,6 @@ import { tokenManager } from "../utils/tokenManager";
 
 type AnalyticsQueryParamValue = string | number | boolean | undefined;
 type AnalyticsQueryParams = Record<string, AnalyticsQueryParamValue>;
-type AnalyticsHttpResponse<T = unknown> = { data: T };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const getResponseStatus = (error: unknown): number | undefined => {
-  if (
-    isRecord(error) &&
-    "response" in error &&
-    isRecord(error.response) &&
-    typeof error.response.status === "number"
-  ) {
-    return error.response.status;
-  }
-
-  return undefined;
-};
 
 /**
  * Analytics Service
@@ -422,60 +405,6 @@ class AnalyticsService {
 
   // ==================== Public APIs (بدون Token - للـ Storefront) ====================
 
-  private async getAnalyticsReport<T = unknown>(
-    publicPath: string,
-    protectedPath: string,
-    config: {
-      params?: AnalyticsQueryParams;
-      headers?: Record<string, string>;
-      signal?: AbortSignal;
-    },
-    companyId?: string | null,
-  ): Promise<AnalyticsHttpResponse<T>> {
-    const hasAuthToken = Boolean(tokenManager.getAccessToken());
-    const requestConfig = {
-      ...config,
-      params: {
-        ...(config.params || {}),
-        companyId: companyId || config.params?.companyId,
-      },
-      headers: {
-        ...(config.headers || {}),
-        ...(companyId ? { "x-company-id": companyId } : {}),
-      },
-    };
-
-    const requestPublic = () =>
-      apiClient.get(`/public/analytics${publicPath}`, {
-        ...requestConfig,
-        ...this.publicRequestConfig,
-      });
-    const requestProtected = () =>
-      apiClient.get(protectedPath, requestConfig);
-
-    if (!companyId && hasAuthToken) {
-      return requestProtected();
-    }
-
-    try {
-      return await requestPublic();
-    } catch (error: unknown) {
-      const status = getResponseStatus(error);
-      if (hasAuthToken && (status === 400 || status === 401 || status === 404)) {
-        return requestProtected();
-      }
-
-      if (status === 401 || status === 404) {
-        return apiClient.get(`/analytics/public${publicPath}`, {
-          ...requestConfig,
-          ...this.publicRequestConfig,
-        });
-      }
-
-      throw error;
-    }
-  }
-
   async getStoreAnalytics(
     period: string = "30",
     startDate?: string,
@@ -494,11 +423,7 @@ class AnalyticsService {
       if (endDate) params.endDate = endDate;
       if (comparisonType) params.comparisonType = comparisonType;
 
-      const response = await this.getAnalyticsReport("/store", "/analytics/store", {
-        params,
-        headers: { "x-company-id": companyId },
-        signal,
-      }, companyId);
+      const response = await apiClient.get("/analytics/store", { params, signal });
       return response.data;
     } catch (error) {
       console.error("Error fetching store analytics:", error);
@@ -549,15 +474,7 @@ class AnalyticsService {
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
 
-      const response = await this.getAnalyticsReport(
-        "/products/top",
-        "/analytics/products/top",
-        {
-        params,
-        headers: { "x-company-id": companyId },
-        },
-        companyId,
-      );
+      const response = await apiClient.get("/analytics/products/top", { params });
       return response.data;
     } catch (error) {
       console.error("Error fetching top products:", error);
@@ -581,11 +498,7 @@ class AnalyticsService {
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
 
-      const response = await this.getAnalyticsReport("/daily", "/analytics/daily", {
-        params,
-        headers: { "x-company-id": companyId },
-        signal,
-      }, companyId);
+      const response = await apiClient.get("/analytics/daily", { params, signal });
       return response.data;
     } catch (error) {
       console.error("Error fetching daily analytics:", error);

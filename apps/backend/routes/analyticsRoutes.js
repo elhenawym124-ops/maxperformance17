@@ -143,15 +143,4 @@ router.get('/web-vitals/summary', authenticateToken, analyticsController.getWebV
 // تقرير سرعة المتاجر اليومي (للسوبر أدمن فقط)
 router.get('/web-vitals/daily', authenticateToken, requireSuperAdmin, analyticsController.getWebVitalsDaily);
 
-// ==================== Public Analytics Routes (للعرض من Dashboard) ====================
-
-// إحصائيات المتجر الشاملة (Public)
-router.get('/public/store', cacheMiddleware(60000), analyticsController.getStoreAnalytics);
-
-// أفضل المنتجات أداءً (Public)
-router.get('/public/products/top', cacheMiddleware(60000), analyticsController.getTopProducts);
-
-// الإحصائيات اليومية المجمعة (Public)
-router.get('/public/daily', cacheMiddleware(60000), analyticsController.getDailyAnalytics);
-
 module.exports = router;

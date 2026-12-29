@@ -891,9 +891,9 @@ app.use("/api/v1/version", (req, res) => {
 app.use("/api/geolocation", geolocationRoutes);
 app.use("/api/v1/geolocation", geolocationRoutes);
 
-// Shared/Public API surfacing (Limited CORS)
-app.use("/api/v1/public/analytics", require("./routes/publicAnalyticsRoutes"));
-console.log("✅ [DEBUG] Public Analytics GET Routes Loaded");
+// Store reports are for the signed-in company only: /api/v1/analytics. Pages loaded before
+// this change fall back to it on 404.
+app.use("/api/v1/public/analytics", (req, res) => res.status(404).json({ success: false, message: 'غير موجود' }));
 
 // Public Marketplace Routes
 app.use("/api/v1/marketplace", marketplaceRoutes);
