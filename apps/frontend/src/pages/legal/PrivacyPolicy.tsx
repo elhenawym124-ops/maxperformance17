@@ -248,10 +248,43 @@ const PrivacyPolicy: React.FC = () => {
                 </p>
 
                 <h3 className="text-xl font-medium text-foreground dark:text-white mb-2">
+                  ربط Gmail
+                </h3>
+                <ul className="list-disc list-inside text-foreground dark:text-gray-300 space-y-2 mb-4">
+                  <li>عند ربط Gmail نطلب صلاحية إرسال الرسائل فقط (gmail.send). لا نقرأ بريدك ولا نعدّله ولا نحذف منه.</li>
+                  <li>نحفظ عنوان Gmail الذي ربطته، ورمز OAuth مشفرًا.</li>
+                  <li>نستخدمها لإرسال الرسائل التي تطلبها من المساعد داخل MaxP، ولا تُرسل أي رسالة قبل موافقتك عليها.</li>
+                  <li>يبقى نص الرسالة التي أرسلتها ضمن محادثتك في MaxP.</li>
+                </ul>
+                <p className="text-foreground dark:text-gray-300 leading-relaxed mb-4">
+                  لا نبيع بيانات حسابات Google، ولا نستخدمها في الإعلانات، ولا في تدريب نماذج الذكاء الاصطناعي.
+                  ويلتزم MaxP بسياسة
+                  <a
+                    href="https://developers.google.com/terms/api-services-user-data-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-info underline mx-1"
+                  >
+                    Google API Services User Data Policy
+                  </a>
+                  بما فيها متطلبات الاستخدام المحدود.
+                </p>
+                <p dir="ltr" lang="en" className="text-start text-foreground dark:text-gray-300 leading-relaxed mb-4">
+                  MaxP&apos;s use and transfer to any other app of information received from Google APIs will adhere to the
+                  Google API Services User Data Policy, including the Limited Use requirements. For Gmail, MaxP requests
+                  only permission to send email (gmail.send) and never reads the mailbox.
+                </p>
+
+                <h3 className="text-xl font-medium text-foreground dark:text-white mb-2">
                   الحذف وسحب الوصول
                 </h3>
                 <ul className="list-disc list-inside text-foreground dark:text-gray-300 space-y-2 mb-4">
                   <li>يمكنك فصل قناة YouTube من إعدادات YouTube داخل MaxP في أي وقت.</li>
+                  <li>
+                    ويمكنك فصل Gmail من
+                    <a href="/connect/gmail" className="text-info underline mx-1">صفحة ربط Gmail</a>
+                    ، ونحذف رمز OAuth وقتها مباشرة.
+                  </li>
                   <li>
                     أو سحب وصول MaxP من
                     <a

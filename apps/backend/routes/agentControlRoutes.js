@@ -1282,7 +1282,8 @@ router.get('/connections', async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
     const connections = await agentConnectionsService.listConnections(companyId);
-    return res.json({ success: true, connections });
+    const gmailAvailable = require('../services/companyEmailService').canLinkGmail(companyId);
+    return res.json({ success: true, connections, gmailAvailable });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }

@@ -35,13 +35,17 @@ const ConnectGmailPage: React.FC = () => {
   const [params] = useSearchParams();
   const status = params.get("status") || "";
   const [mailbox, setMailbox] = useState<Mailbox | null>(null);
+  const [available, setAvailable] = useState(true);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(PROBLEMS[status] || "");
 
   useEffect(() => {
     request("agent/connections")
-      .then((data) => setMailbox((data.connections || []).find((c: Mailbox) => c.provider === "email_smtp") || null))
+      .then((data) => {
+        setMailbox((data.connections || []).find((c: Mailbox) => c.provider === "email_smtp") || null);
+        setAvailable(data.gmailAvailable !== false);
+      })
       .catch((error: Error) => setProblem(error.message))
       .finally(() => setLoading(false));
   }, []);
@@ -92,11 +96,13 @@ const ConnectGmailPage: React.FC = () => {
             {email ? (
               <p dir="ltr" className="text-sm text-muted-foreground">{email}</p>
             ) : (
-              <p className="text-sm text-muted-foreground">المساعد بيبعت بعد موافقتك على كل رسالة، ومش بيقرا بريدك.</p>
+              <p className="text-sm text-muted-foreground">
+                {available ? "المساعد بيبعت بعد موافقتك على كل رسالة، ومش بيقرا بريدك." : "ربط Gmail لسه مش متاح."}
+              </p>
             )}
           </div>
           {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-          {isCapacitorNative() && !email ? (
+          {!available && !email ? null : isCapacitorNative() && !email ? (
             <Button className="h-11 w-full" onClick={copyLink}>
               انسخ الرابط وافتحه من المتصفح
             </Button>

@@ -303,15 +303,16 @@ async def test_open_mode_keeps_self_edits_and_email_gated(tool):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("lookup", "status"),
+    ("lookup", "status", "offers_link"),
     [
-        ({"success": True, "connections": []}, "failed"),
-        ({"success": True, "connections": [{"config": {"host": "smtp.gmail.com"}}]}, "failed"),
-        ({"success": True, "connections": [{"config": {"refreshTokenEncrypted": "••••••"}}]}, "awaiting_approval"),
-        ({"success": False, "error": "down"}, "awaiting_approval"),
+        ({"success": True, "connections": [], "gmail_available": True}, "failed", True),
+        ({"success": True, "connections": [{"config": {"host": "smtp.gmail.com"}}], "gmail_available": True}, "failed", True),
+        ({"success": True, "connections": [], "gmail_available": False}, "failed", False),
+        ({"success": True, "connections": [{"config": {"refreshTokenEncrypted": "••••••"}}]}, "awaiting_approval", False),
+        ({"success": False, "error": "down"}, "awaiting_approval", False),
     ],
 )
-async def test_email_asks_to_link_a_mailbox_before_asking_for_approval(monkeypatch, lookup, status):
+async def test_email_asks_to_link_a_mailbox_before_asking_for_approval(monkeypatch, lookup, status, offers_link):
     from src.tools.definitions import connections
 
     monkeypatch.setattr(connections, "company_connections_list", AsyncMock(return_value=lookup))
@@ -325,7 +326,7 @@ async def test_email_asks_to_link_a_mailbox_before_asking_for_approval(monkeypat
 
     func.assert_not_awaited()
     assert result["status"] == status
-    assert ("maxp.online/connect/gmail" in str(result.get("error"))) is (status == "failed")
+    assert ("maxp.online/connect/gmail" in str(result.get("error"))) is offers_link
 
 
 @pytest.mark.asyncio
