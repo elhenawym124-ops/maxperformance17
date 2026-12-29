@@ -1,4 +1,6 @@
+const { DateTime } = require('luxon');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
+const { EGYPT_TIMEZONE, buildDateRangeFilter } = require('../utils/dateUtils');
 
 // Default initial categories for a new company
 const DEFAULT_CATEGORIES = [
@@ -310,17 +312,9 @@ function resolveTransactionDate(inputDate) {
 
   // If input is purely date format YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    
-    // If it's today's date, preserve current execution timestamp (hours, minutes, seconds, ms)
-    if (str === todayStr) {
-      return now;
-    }
-    
-    // If it's another date, preserve current time of day so transactions on that date retain exact execution order
-    const [y, m, d] = str.split('-').map(Number);
-    return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    // The Cairo day at the current Cairo time, so transactions on that date retain exact execution order
+    const [year, month, day] = str.split('-').map(Number);
+    return DateTime.now().setZone(EGYPT_TIMEZONE).set({ year, month, day }).toJSDate();
   }
 
   const parsed = new Date(str);
@@ -730,7 +724,7 @@ exports.depositCapital = async (req, res) => {
       }
 
       const newBalance = Number(account.balance) + depositAmount;
-      const txDate = date ? new Date(date) : new Date();
+      const txDate = resolveTransactionDate(date);
 
       // 1. Create capital transaction record
       const capitalTx = await tx.capitalTransaction.create({
@@ -1006,13 +1000,7 @@ exports.getExpenses = async (req, res) => {
     if (isRecurring !== undefined) where.isRecurring = isRecurring === 'true';
 
     if (startDate || endDate) {
-      where.paymentDate = {};
-      if (startDate) where.paymentDate.gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        where.paymentDate.lte = end;
-      }
+      where.paymentDate = buildDateRangeFilter(startDate, endDate);
     }
 
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
@@ -1391,10 +1379,9 @@ exports.getExpenseStats = async (req, res) => {
     const { companyId } = req.user;
     const prisma = getSharedPrismaClient();
 
-    const now = new Date();
-    const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    const monthStart = DateTime.now().setZone(EGYPT_TIMEZONE).startOf('month');
+    const startOfCurrentMonth = monthStart.toJSDate();
+    const startOfLastMonth = monthStart.minus({ months: 1 }).toJSDate();
 
     // Current month expenses
     const currentMonthExpenses = await safeQuery(() =>
@@ -1414,7 +1401,7 @@ exports.getExpenseStats = async (req, res) => {
         where: {
           companyId,
           status: 'PAID',
-          paymentDate: { gte: startOfLastMonth, lte: endOfLastMonth }
+          paymentDate: { gte: startOfLastMonth, lt: startOfCurrentMonth }
         },
         select: { amount: true }
       })
@@ -1488,13 +1475,7 @@ exports.getLedger = async (req, res) => {
     if (type) where.type = type;
 
     if (startDate || endDate) {
-      where.date = {};
-      if (startDate) where.date.gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        where.date.lte = end;
-      }
+      where.date = buildDateRangeFilter(startDate, endDate);
     }
 
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));

@@ -31,6 +31,7 @@ import {
   formatMoney,
   exportToCsv,
 } from "./shared";
+import { presetRange } from "./dateRange";
 import ExpenseModal from "./ExpenseModal";
 import CategoryModal from "./CategoryModal";
 import { toast } from "sonner";
@@ -72,11 +73,8 @@ export default function ExpensesTab({
   const [typeFilter, setTypeFilter] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [datePreset, setDatePreset] = useState<DatePreset>("THIS_MONTH");
-  const [startDate, setStartDate] = useState<string>(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split("T")[0];
-  });
-  const [endDate, setEndDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [startDate, setStartDate] = useState<string>(() => presetRange("this_month").startDate);
+  const [endDate, setEndDate] = useState<string>(() => presetRange("this_month").endDate);
 
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -86,23 +84,13 @@ export default function ExpensesTab({
   const handlePresetChange = (preset: DatePreset) => {
     setDatePreset(preset);
     setPage(1);
-    const now = new Date();
     if (preset === "ALL") {
       setStartDate("");
       setEndDate("");
-    } else if (preset === "TODAY") {
-      const today = now.toISOString().split("T")[0];
-      setStartDate(today);
-      setEndDate(today);
-    } else if (preset === "THIS_WEEK") {
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - now.getDay());
-      setStartDate(weekStart.toISOString().split("T")[0]);
-      setEndDate(now.toISOString().split("T")[0]);
-    } else if (preset === "THIS_MONTH") {
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      setStartDate(monthStart.toISOString().split("T")[0]);
-      setEndDate(now.toISOString().split("T")[0]);
+    } else if (preset !== "CUSTOM") {
+      const range = presetRange(preset.toLowerCase() as "today" | "this_week" | "this_month");
+      setStartDate(range.startDate);
+      setEndDate(range.endDate);
     }
   };
 

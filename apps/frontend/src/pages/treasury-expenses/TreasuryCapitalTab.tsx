@@ -35,6 +35,7 @@ import {
   CreateAccountModal,
   EditAccountModal,
 } from "./TreasuryModals";
+import { presetRange } from "./dateRange";
 import ExpenseModal from "./ExpenseModal";
 import { DateInput } from '../../components/ui/DateInput';
 
@@ -77,25 +78,13 @@ export default function TreasuryCapitalTab({
   const handlePresetChange = (preset: "all" | "today" | "this_week" | "this_month" | "custom") => {
     setDatePreset(preset);
     setPage(1);
-    const now = new Date();
     if (preset === "all") {
       setStartDate("");
       setEndDate("");
-    } else if (preset === "today") {
-      const todayStr = now.toISOString().split("T")[0];
-      setStartDate(todayStr);
-      setEndDate(todayStr);
-    } else if (preset === "this_week") {
-      const d = new Date(now);
-      const day = d.getDay();
-      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-      const monday = new Date(d.setDate(diff));
-      setStartDate(monday.toISOString().split("T")[0]);
-      setEndDate(new Date().toISOString().split("T")[0]);
-    } else if (preset === "this_month") {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-      setStartDate(firstDay.toISOString().split("T")[0]);
-      setEndDate(new Date().toISOString().split("T")[0]);
+    } else if (preset !== "custom") {
+      const range = presetRange(preset, 1);
+      setStartDate(range.startDate);
+      setEndDate(range.endDate);
     }
   };
 

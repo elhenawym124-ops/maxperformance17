@@ -22,6 +22,7 @@ import {
   updateExpense,
   formatMoney,
 } from "./shared";
+import { cairoDateKey } from "./dateRange";
 import CategoryModal from "./CategoryModal";
 import uploadService from "../../services/uploadService";
 import { toast } from "sonner";
@@ -57,7 +58,7 @@ export default function ExpenseModal({
   const [type, setType] = useState<"OPEX" | "CAPEX">("OPEX");
   const [beneficiary, setBeneficiary] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0]);
+  const [paymentDate, setPaymentDate] = useState(() => cairoDateKey());
   const [status, setStatus] = useState<"PAID" | "PENDING">("PAID");
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringInterval, setRecurringInterval] = useState<"MONTHLY" | "WEEKLY" | "YEARLY">("MONTHLY");
@@ -85,7 +86,7 @@ export default function ExpenseModal({
       setBeneficiary(expense.beneficiary || "");
       setInvoiceNumber(expense.invoiceNumber || "");
       setPaymentDate(
-        expense.paymentDate ? new Date(expense.paymentDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0]
+        cairoDateKey(expense.paymentDate ? new Date(expense.paymentDate) : undefined)
       );
       setStatus((expense.status as "PAID" | "PENDING") || "PAID");
       setIsRecurring(Boolean(expense.isRecurring));
@@ -105,7 +106,7 @@ export default function ExpenseModal({
       setType("OPEX");
       setBeneficiary("");
       setInvoiceNumber("");
-      setPaymentDate(new Date().toISOString().split("T")[0]);
+      setPaymentDate(cairoDateKey());
       setStatus("PAID");
       setIsRecurring(false);
       setRecurringInterval("MONTHLY");

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, ArrowRightLeft, DollarSign, Building2, AlertTriangle, CheckCircle2, Plus, Edit3 } from "lucide-react";
 import { TreasuryAccount, depositCapital, transferBetweenAccounts, createAccount, updateAccount, formatMoney } from "./shared";
+import { cairoDateKey } from "./dateRange";
 import { toast } from "sonner";
 import { DateInput } from '../../components/ui/DateInput';
 
@@ -20,7 +21,7 @@ export function DepositCapitalModal({ isOpen, onClose, onSuccess, accounts }: De
   const [type, setType] = useState("CAPITAL_INJECTION");
   const [investorName, setInvestorName] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(() => cairoDateKey());
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
