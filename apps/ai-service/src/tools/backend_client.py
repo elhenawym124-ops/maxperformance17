@@ -1851,6 +1851,17 @@ class BackendClient:
         data = result.get("data", result.get("apps", []))
         return data if isinstance(data, list) else []
 
+    async def get_company_wallet_balance(
+        self,
+        company_id: str,
+    ) -> dict[str, Any]:
+        """Fetch the company's current wallet balance and currency."""
+        return await self._request(
+            "GET",
+            "/api/v1/wallet/balance",
+            headers={"X-Company-Id": company_id},
+        )
+
     async def get_marketplace_app_details(
         self,
         company_id: str,

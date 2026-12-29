@@ -1058,3 +1058,164 @@ async def test_facebook_ad_accounts_discover_includes_billing_health(monkeypatch
     assert res["success"] is True
     assert res["saved_accounts"][0]["billing"]["payment_mode"] == "postpaid"
     assert res["saved_accounts"][0]["billing"]["amount_due_to_meta"] == 187.93
+
+
+@pytest.mark.asyncio
+async def test_get_decision_supports_today_yesterday_date_range_and_daily_breakdown(monkeypatch):
+    from datetime import date as date_cls
+
+    now = datetime.now(timezone.utc)
+    seen_calls: list[tuple[str, dict[str, Any]]] = []
+
+    def handler(sql: str, params: dict[str, Any]):
+        seen_calls.append((sql, params))
+        if "SELECT settings FROM public.facebook_ad_accounts" in sql:
+            return _Result([])
+        if "MAX(i.date)" in sql:
+            return _Result([_Row({"latest_date": now, "latest_synced": now})])
+        if "FROM public.companies" in sql:
+            return _Result([_Row({"currency": "EGP", "name": "شوز", "price": 600.0, "cost": 250.0})])
+        if "COUNT(id) AS total_orders" in sql:
+            return _Result([_Row({"total_orders": 15, "delivered_orders": 12, "cancelled_orders": 1})])
+        if "FROM public.orders" in sql:
+            return _Result([])
+        if "FROM public.facebook_campaigns" in sql:
+            return _Result([
+                _Row({
+                    "id": "row_c_today",
+                    "facebookCampaignId": "cmp_today",
+                    "name": "حملة اليوم",
+                    "status": "ACTIVE",
+                    "budgetType": "DAILY",
+                    "budgetAmount": 400.0,
+                    "createdAt": now,
+                    "total_spend": 320.0,
+                    "total_impressions": 4000,
+                    "total_clicks": 100,
+                    "total_purchases": 3,
+                    "total_revenue": 1800.0,
+                    "ads_count": 2,
+                })
+            ])
+        if "FROM public.facebook_ads a" in sql:
+            return _Result([])
+        if "i.date::date AS day" in sql:
+            return _Result([
+                _Row({
+                    "day": date_cls(2026, 12, 29),
+                    "account_currency": "EGP",
+                    "spend": 320.0,
+                    "impressions": 4000,
+                    "clicks": 100,
+                    "link_clicks": 85,
+                    "purchases": 3,
+                    "revenue": 1800.0,
+                })
+            ])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+
+    res_today = await fb.facebook_ad_get_decision(
+        fb.FacebookAdGetDecisionInput(company_id="c_swan", period="today", include_daily=True)
+    )
+    assert res_today["success"] is True
+    assert res_today["period"]["label"] == "today"
+    assert res_today["period"]["period_days"] == 1
+    assert res_today["period"]["date_from"] == res_today["period"]["date_to"]
+    assert res_today["data_freshness"]["period_days"] == 1
+    assert res_today["campaigns"][0]["spend"] == 320.0
+    assert len(res_today["daily_breakdown"]) == 1
+    assert res_today["daily_breakdown"][0]["spend"] == 320.0
+
+    # Verify the campaign SQL received explicit 1-day bounds [today, today+1)
+    camp_call = next(p for s, p in seen_calls if "FROM public.facebook_campaigns" in s)
+    assert (camp_call["insight_end_excl"] - camp_call["insight_start"]) == timedelta(days=1)
+
+    # Verify explicit date_from / date_to range and invalid range rejection
+    res_range = await fb.facebook_ad_get_decision(
+        fb.FacebookAdGetDecisionInput(company_id="c_swan", date_from="2026-12-20", date_to="2026-12-22")
+    )
+    assert res_range["success"] is True
+    assert res_range["period"]["period_days"] == 3
+    assert res_range["period"]["date_from"] == "2026-12-20"
+    assert res_range["period"]["date_to"] == "2026-12-22"
+
+    bad = await fb.facebook_ad_get_decision(
+        fb.FacebookAdGetDecisionInput(company_id="c_swan", date_from="2026-12-25", date_to="2026-12-20")
+    )
+    assert bad["success"] is False
+
+
+@pytest.mark.asyncio
+async def test_facebook_ad_daily_insights_returns_day_by_day_rows_and_excludes_hidden(monkeypatch):
+    from datetime import date as date_cls
+
+    now = datetime.now(timezone.utc)
+    seen_sql: list[str] = []
+
+    def handler(sql: str, params: dict[str, Any]):
+        seen_sql.append(sql)
+        if "SELECT currency FROM public.companies" in sql:
+            return _Result([_Row({"currency": "EGP"})])
+        if "i.date::date AS day" in sql:
+            return _Result([
+                _Row({
+                    "day": date_cls(2026, 12, 29),
+                    "entity_local_id": "c1",
+                    "entity_meta_id": "cmp_1",
+                    "entity_name": "حملة البوت",
+                    "entity_status": "ACTIVE",
+                    "account_name": "swan-2",
+                    "account_meta_id": "act_123",
+                    "account_currency": "EGP",
+                    "spend": 250.0,
+                    "impressions": 3000,
+                    "clicks": 75,
+                    "link_clicks": 60,
+                    "purchases": 2,
+                    "revenue": 1400.0,
+                }),
+                _Row({
+                    "day": date_cls(2026, 12, 28),
+                    "entity_local_id": "c1",
+                    "entity_meta_id": "cmp_1",
+                    "entity_name": "حملة البوت",
+                    "entity_status": "ACTIVE",
+                    "account_name": "swan-2",
+                    "account_meta_id": "act_123",
+                    "account_currency": "EGP",
+                    "spend": 200.0,
+                    "impressions": 2500,
+                    "clicks": 50,
+                    "link_clicks": 40,
+                    "purchases": 1,
+                    "revenue": 700.0,
+                }),
+            ])
+        if "MAX(i.date)" in sql:
+            return _Result([_Row({"latest_date": now, "latest_synced": now})])
+        if "SELECT settings FROM public.facebook_ad_accounts" in sql:
+            return _Result([])
+        raise AssertionError(f"Unexpected SQL: {sql[:120]}")
+
+    _wire_session(monkeypatch, handler)
+
+    res = await fb.facebook_ad_daily_insights(
+        fb.FacebookAdDailyInsightsInput(company_id="c_swan", date_from="2026-12-28", date_to="2026-12-29", level="campaign")
+    )
+    assert res["success"] is True
+    assert res["period"]["period_days"] == 2
+    assert res["rows_count"] == 2
+    assert res["totals"]["spend"] == 450.0
+    assert res["totals"]["purchases"] == 3
+    assert res["totals"]["revenue"] == 2100.0
+    assert len(res["daily_totals"]) == 2
+    assert res["daily_totals"][0]["date"] == "2026-12-29"
+    assert res["daily_totals"][0]["spend"] == 250.0
+    daily_sql = next(s for s in seen_sql if "i.date::date AS day" in s)
+    assert """.settings, '') LIKE '%"hidden":true%'""" in daily_sql
+
+    formatted = fb._format_facebook_ad_daily_insights(res)
+    assert "450.0" in formatted
+    assert "2026-12-29" in formatted

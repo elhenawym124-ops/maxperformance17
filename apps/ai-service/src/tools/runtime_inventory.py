@@ -309,6 +309,7 @@ def merge_role_shipping_tools(
         "facebook_ad_accounts_discover",
         "facebook_ad_account_connect",
         "facebook_ad_sync",
+        "facebook_ad_daily_insights",
         "facebook_ad_connection_health",
         "facebook_ad_bulk_action",
         "store_profit_analytics",

@@ -9,6 +9,7 @@ const { replaceMailbox } = require('../../services/agentConnectionsService');
 const { start, handleCallback } = require('../../controller/gmailConnectController');
 
 const SEND = 'https://www.googleapis.com/auth/gmail.send';
+const TEST_COMPANY = 'cmvgsn2wg01mfjux20yv27uqv';
 const originalEnv = process.env;
 
 function buildRes() {
@@ -21,7 +22,7 @@ function buildRes() {
   return res;
 }
 
-function begin(companyId = 'c1') {
+function begin(companyId = TEST_COMPANY) {
   const res = buildRes();
   start({ user: { id: 'u1' } }, res, companyId);
   return { url: new URL(res.body.url), cookies: res.cookies };
@@ -55,11 +56,19 @@ it('asks Google for sending only, never for reading', () => {
   expect(url.searchParams.get('access_type')).toBe('offline');
 });
 
+it('is closed to every other company until Google approves the permission', () => {
+  const res = buildRes();
+  start({ user: { id: 'u1' } }, res, 'another-company');
+  expect(res.statusCode).toBe(403);
+  expect(res.body.url).toBeUndefined();
+  expect(res.cookies).toEqual({});
+});
+
 it('links the chosen account to the company that started', async () => {
-  const { url, cookies } = begin('c7');
+  const { url, cookies } = begin();
   const { status } = await finish({ state: url.searchParams.get('state'), cookies });
   expect(status).toBe('connected');
-  expect(replaceMailbox).toHaveBeenCalledWith('c7', expect.objectContaining({
+  expect(replaceMailbox).toHaveBeenCalledWith(TEST_COMPANY, expect.objectContaining({
     createdBy: 'u1',
     config: { user: 'shop@example.com', refreshTokenEncrypted: expect.stringMatching(/^enc:v1:/) },
   }));

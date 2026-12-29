@@ -1203,6 +1203,7 @@ exports.getAppDetails = async (req, res) => {
 
       let isInstalled = false;
       let activePricingModel = null;
+      let companyInTrial = false;
 
       if (catalogSource === 'hybrid') {
         const dbApp = await executeWithRetry(async () => {
@@ -1290,6 +1291,12 @@ exports.getAppDetails = async (req, res) => {
               ]);
             });
 
+            companyInTrial = Boolean(
+              company?.trialModeEnabled &&
+              company?.trialEndsAt &&
+              new Date(company.trialEndsAt) > new Date()
+            );
+
             if (installation) {
               const valid = isCompanyAppInstallationValid(installation, company);
               const isExpired = !valid;
@@ -1316,7 +1323,8 @@ exports.getAppDetails = async (req, res) => {
         data: normalizeMarketplaceAppForApi({
           ...app,
           isInstalled,
-          activePricingModel
+          activePricingModel,
+          companyInTrial
         })
       });
     }
@@ -1360,6 +1368,7 @@ exports.getAppDetails = async (req, res) => {
     let activePricingModel = null;
     let isExpired = false;
     let installedApp = null;
+    let companyInTrial = false;
 
     if (req.user && req.user.companyId) {
       const [installation, company] = await executeWithRetry(async () => {
@@ -1393,6 +1402,12 @@ exports.getAppDetails = async (req, res) => {
         ]);
       });
 
+      companyInTrial = Boolean(
+        company?.trialModeEnabled &&
+        company?.trialEndsAt &&
+        new Date(company.trialEndsAt) > new Date()
+      );
+
       if (installation) {
         installedApp = installation;
         const valid = isCompanyAppInstallationValid(installation, company);
@@ -1411,7 +1426,8 @@ exports.getAppDetails = async (req, res) => {
         isInstalled,
         activePricingModel,
         isExpired,
-        installedApp
+        installedApp,
+        companyInTrial
       })
     });
   } catch (error) {
@@ -1858,6 +1874,11 @@ exports.installApp = async (req, res) => {
           throw err;
         }
 
+        const balanceBefore = Math.round(Number(wallet.balance || 0) * 100) / 100;
+        const balanceAfter = Math.round((balanceBefore - effectiveCost) * 100) / 100;
+        let transactionId = null;
+        let referenceId = null;
+
         if (effectiveCost > 0) {
           await tx.companyWallet.update({
             where: { companyId },
@@ -1871,21 +1892,51 @@ exports.installApp = async (req, res) => {
             ? (isYearly ? ' (اشتراك سنوي)' : ' (اشتراك شهري)')
             : ' (حسب الاستخدام)';
 
+          transactionId = uuidv4();
+          referenceId = `APP_${app.slug}_${Date.now()}`;
+
           await tx.transaction.create({
             data: {
-              id: uuidv4(),
+              id: transactionId,
               walletId: wallet.id,
               type: 'PAYMENT',
               amount: effectiveCost,
               description: `تفعيل ${app.name}${cycleLabel}`,
-              referenceId: `APP_${app.slug}_${Date.now()}`
+              referenceId
             }
           });
+
+          if (tx.companyWalletTransaction?.create) {
+            await tx.companyWalletTransaction.create({
+              data: {
+                companyId,
+                walletId: wallet.id,
+                type: 'WITHDRAW',
+                reason: 'MARKETPLACE_APP_SUBSCRIPTION',
+                code: referenceId,
+                amount: effectiveCost,
+                balanceAfter,
+                notes: `تفعيل/تجديد ${app.name}${cycleLabel}`,
+                createdBy: req.user?.id || undefined
+              }
+            });
+          }
         }
 
         return {
           installation: appInst,
-          autoInstalledApps: autoInstalledApps.map(({ slug: requiredSlug, name }) => ({ slug: requiredSlug, name }))
+          autoInstalledApps: autoInstalledApps.map(({ slug: requiredSlug, name }) => ({ slug: requiredSlug, name })),
+          billing: {
+            charged: effectiveCost > 0,
+            amount: effectiveCost,
+            currency: wallet.currency || 'EGP',
+            balanceBefore,
+            balanceAfter,
+            transactionId,
+            referenceId,
+            billingCycle: normalizedBillingCycle,
+            validUntil: appInst?.validUntil || null
+          }
         };
       });
     });
@@ -1913,7 +1964,11 @@ exports.installApp = async (req, res) => {
               appName: app.name,
               pricingModel: requestedPricingModel,
               billingCycle: normalizedBillingCycle,
-              cost: installationResult?.installation?.totalSpent || 0,
+              cost: installationResult?.billing?.amount ?? installationResult?.installation?.totalSpent ?? 0,
+              balanceBefore: installationResult?.billing?.balanceBefore ?? null,
+              balanceAfter: installationResult?.billing?.balanceAfter ?? null,
+              transactionId: installationResult?.billing?.transactionId || null,
+              referenceId: installationResult?.billing?.referenceId || null,
               trial: isTrialActive,
               installedAt: new Date().toISOString()
             }),
@@ -1948,7 +2003,8 @@ exports.installApp = async (req, res) => {
           icon: app.icon
         },
         autoInstalledRequiredApps: installationResult.autoInstalledApps,
-        trial: isTrialActive
+        trial: isTrialActive,
+        billing: installationResult.billing
       }
     });
   } catch (error) {

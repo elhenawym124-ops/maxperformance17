@@ -113,6 +113,7 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
   const [smtpUser, setSmtpUser] = useState("");
   const [smtpPass, setSmtpPass] = useState("");
   const [otherMail, setOtherMail] = useState(false);
+  const [gmailAvailable, setGmailAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pingingId, setPingingId] = useState<string | null>(null);
 
@@ -135,6 +136,7 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
       const connData = await connRes.json().catch(() => ({}));
       const emailData = await emailRes.json().catch(() => ({}));
       if (connRes.ok && Array.isArray(connData.connections)) setItems(connData.connections);
+      setGmailAvailable(connData.gmailAvailable === true);
       if (emailRes.ok) {
         setForwardingAddress(String(emailData.forwardingAddress || ""));
         if (Array.isArray(emailData.emails)) setEmails(emailData.emails);
@@ -269,10 +271,12 @@ export const AgentConnectionsPanel: React.FC<{ companyId?: string }> = ({ compan
           <p className="text-xs text-muted-foreground">{currentSpec.hint}</p>
           {provider === "email_smtp" && !otherMail ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => window.location.assign("/connect/gmail")}>
-                <Mail className="size-3.5" />
-                ربط Gmail
-              </Button>
+              {gmailAvailable && (
+                <Button size="sm" onClick={() => window.location.assign("/connect/gmail")}>
+                  <Mail className="size-3.5" />
+                  ربط Gmail
+                </Button>
+              )}
               <Button size="sm" variant="ghost" onClick={() => setOtherMail(true)}>
                 إيميل غير Gmail
               </Button>

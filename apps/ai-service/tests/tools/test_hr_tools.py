@@ -466,6 +466,7 @@ async def test_hr_attendance_today_execution():
     fake_data = {"present": 42, "late": 3, "absent": 5, "on_leave": 2}
     with patch("src.tools.definitions.hr.HrRepository") as MockRepo:
         mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
         mock_instance.get_employee = AsyncMock(return_value=fake_emp)
         mock_instance.is_people_manager = AsyncMock(return_value=True)
         mock_instance.get_company_attendance_today = AsyncMock(return_value=fake_data)
@@ -480,10 +481,58 @@ async def test_hr_attendance_today_execution():
 
 
 @pytest.mark.asyncio
+async def test_hr_attendance_today_allowed_for_company_admin_without_employee_record():
+    fake_data = {"date": "2026-12-29", "total_records": 10, "present": 8, "late": 1, "absent": 1, "on_leave": 0}
+    with patch("src.tools.definitions.hr.HrRepository") as MockRepo:
+        mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_employee = AsyncMock(return_value=None)
+        mock_instance.get_company_attendance_today = AsyncMock(return_value=fake_data)
+
+        res = await hr_attendance_today(HrAttendanceTodayInput(company_id="comp_1", user_id="usr_company_admin"))
+        assert res["present"] == 8
+        assert res["total_records"] == 10
+        mock_instance.is_company_attendance_admin.assert_awaited_once_with("comp_1", "usr_company_admin")
+        mock_instance.get_employee.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_hr_attendance_today_admin_sql_checks_company_roles_and_hr_permissions():
+    from src.tools.repositories.hr_repository import (
+        COMPANY_ATTENDANCE_ADMIN_ROLES,
+        COMPANY_ATTENDANCE_PERMISSIONS,
+        HrRepository,
+    )
+
+    captured: dict[str, Any] = {}
+
+    class _FakeSess:
+        async def execute(self, stmt, params):
+            captured["sql"] = str(stmt)
+            captured["params"] = params
+            return type("R", (), {"mappings": lambda self: type("M", (), {"first": lambda self: {"is_authorized": True}})()})()
+
+    repo = HrRepository(_FakeSess())
+    allowed = await repo.is_company_attendance_admin("comp_h2m", "usr_habiba")
+    assert allowed is True
+    assert "public.user_companies" in captured["sql"]
+    assert "public.role_permissions" in captured["sql"]
+    assert "public.users" in captured["sql"]
+    assert "public.hr_departments" in captured["sql"]
+    assert captured["params"]["cid"] == "comp_h2m"
+    assert captured["params"]["uid"] == "usr_habiba"
+    assert "COMPANY_ADMIN" in captured["params"]["admin_roles"]
+    assert "OWNER" in captured["params"]["admin_roles"]
+    assert captured["params"]["admin_roles"] == list(COMPANY_ATTENDANCE_ADMIN_ROLES)
+    assert captured["params"]["hr_perms"] == list(COMPANY_ATTENDANCE_PERMISSIONS)
+
+
+@pytest.mark.asyncio
 async def test_attendance_today_denied_for_regular_employee():
     fake_emp = {"id": "emp_01", "userId": "usr_regular"}
     with patch("src.tools.definitions.hr.HrRepository") as MockRepo:
         mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
         mock_instance.get_employee = AsyncMock(return_value=fake_emp)
         mock_instance.is_people_manager = AsyncMock(return_value=False)
 

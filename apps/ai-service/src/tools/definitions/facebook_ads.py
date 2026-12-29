@@ -5,7 +5,8 @@ import uuid
 import urllib.parse
 import re
 from typing import Any, Literal
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import structlog
 from agent_framework import FunctionTool
@@ -141,6 +142,37 @@ class FacebookAdGetDecisionInput(BaseModel):
         default=None,
         description="Read another linked ad account (e.g. act_123). By default only the active ad account is read.",
     )
+    period: str | None = Field(
+        default=None,
+        description=(
+            "Optional time window: 'today', 'yesterday', 'last_7d', 'last_14d', 'last_30d' (default), "
+            "or a specific 'YYYY-MM-DD' date."
+        ),
+    )
+    date_from: str | None = Field(default=None, description="Optional inclusive start date YYYY-MM-DD")
+    date_to: str | None = Field(default=None, description="Optional inclusive end date YYYY-MM-DD")
+    include_daily: bool = Field(
+        default=False,
+        description="When True, include day-by-day spend/impressions/clicks/purchases breakdown for the requested window",
+    )
+
+
+class FacebookAdDailyInsightsInput(BaseModel):
+    period: str | None = Field(
+        default="today",
+        description="Time window: 'today' (default), 'yesterday', 'last_7d', 'last_14d', 'last_30d', or 'YYYY-MM-DD'",
+    )
+    date_from: str | None = Field(default=None, description="Optional inclusive start date YYYY-MM-DD")
+    date_to: str | None = Field(default=None, description="Optional inclusive end date YYYY-MM-DD")
+    level: Literal["account", "campaign", "ad"] = Field(
+        default="campaign",
+        description="Breakdown granularity: 'account' (daily totals only), 'campaign' (daily per campaign), or 'ad' (daily per ad)",
+    )
+    campaign_id: str | None = Field(default=None, description="Optional Meta Campaign ID or internal ID filter")
+    ad_id: str | None = Field(default=None, description="Optional Meta Ad ID or internal ID filter")
+    ad_account_id: str | None = Field(default=None, description="Optional linked Ad Account ID (e.g. act_123)")
+    limit: int = Field(default=60, ge=1, le=200, description="Max daily breakdown rows to return (default 60)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
 class FacebookAdUpdateStatusInput(BaseModel):
@@ -806,19 +838,111 @@ async def facebook_ad_publish_draft(input_data: FacebookAdPublishDraftInput) -> 
 _DECISION_DAYS = 30
 # The daily sync starts at 5:00 in Cairo (apps/backend/services/facebookAdInsightsSyncService.js).
 _STALE_AFTER_HOURS = 30
+_DEFAULT_INSIGHTS_TZ = "Africa/Cairo"
+
+
+def _parse_iso_date(raw: str | None) -> date | None:
+    if not raw or not str(raw).strip():
+        return None
+    return date.fromisoformat(str(raw).strip()[:10])
+
+
+def _resolve_insights_window(
+    period: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    tz_name: str = _DEFAULT_INSIGHTS_TZ,
+) -> dict[str, Any]:
+    """Resolve explicit dates or period tokens ('today', 'yesterday', 'last_7d', etc.) into exact bounds."""
+    try:
+        tz = ZoneInfo(tz_name or _DEFAULT_INSIGHTS_TZ)
+    except Exception:
+        tz = timezone.utc
+    today_local = datetime.now(tz).date()
+
+    has_explicit_dates = bool((date_from and str(date_from).strip()) or (date_to and str(date_to).strip()))
+    is_default = not has_explicit_dates and not (period and str(period).strip())
+
+    if has_explicit_dates:
+        try:
+            parsed_from = _parse_iso_date(date_from)
+            parsed_to = _parse_iso_date(date_to)
+        except ValueError:
+            return {"error": "تنسيق التاريخ غير صحيح. يرجى استخدام الصيغة YYYY-MM-DD."}
+        end_d = parsed_to or (today_local if (parsed_from and parsed_from <= today_local) else parsed_from)
+        start_d = parsed_from or (end_d - timedelta(days=_DECISION_DAYS - 1))
+        if start_d > end_d:
+            return {"error": "تاريخ البداية (date_from) لا يمكن أن يكون بعد تاريخ النهاية (date_to)."}
+        period_days = (end_d - start_d).days + 1
+        if period_days > 365:
+            return {"error": "أقصى نطاق زمني مدعوم هو 365 يوماً."}
+        if start_d == end_d == today_local:
+            label = "today"
+        elif start_d == end_d == today_local - timedelta(days=1):
+            label = "yesterday"
+        else:
+            label = f"{start_d.isoformat()}..{end_d.isoformat()}"
+    elif period and str(period).strip():
+        tok = str(period).strip().lower()
+        if tok in ("today", "1d", "day", "اليوم", "النهاردة", "نهاردة"):
+            start_d = end_d = today_local
+            label = "today"
+        elif tok in ("yesterday", "امس", "أمس", "امبارح", "إمبارح"):
+            start_d = end_d = today_local - timedelta(days=1)
+            label = "yesterday"
+        elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", tok):
+            try:
+                exact_d = date.fromisoformat(tok)
+            except ValueError:
+                return {"error": "تنسيق التاريخ غير صحيح. يرجى استخدام الصيغة YYYY-MM-DD."}
+            start_d = end_d = exact_d
+            label = tok
+        else:
+            days = _parse_period_days(tok)
+            end_d = today_local
+            start_d = today_local - timedelta(days=days - 1)
+            label = f"last_{days}d"
+        period_days = (end_d - start_d).days + 1
+    else:
+        period_days = _DECISION_DAYS
+        end_d = today_local
+        start_d = today_local - timedelta(days=period_days - 1)
+        label = f"last_{_DECISION_DAYS}d"
+
+    end_next = end_d + timedelta(days=1)
+    # facebook_ad_insights.date stores midnight UTC of each YYYY-MM-DD row (new Date(insight.date_start)).
+    insight_start = datetime(start_d.year, start_d.month, start_d.day)
+    insight_end_excl = datetime(end_next.year, end_next.month, end_next.day)
+    # orders."createdAt" is stored in UTC; align local day boundaries to naive UTC for asyncpg.
+    order_start_utc = datetime(start_d.year, start_d.month, start_d.day, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+    order_end_excl_utc = datetime(end_next.year, end_next.month, end_next.day, tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+
+    return {
+        "start_date": start_d,
+        "end_date": end_d,
+        "period_days": period_days,
+        "label": label,
+        "is_default": is_default,
+        "insight_start": insight_start,
+        "insight_end_excl": insight_end_excl,
+        "order_start_utc": order_start_utc,
+        "order_end_excl_utc": order_end_excl_utc,
+    }
+
 
 # The product an ad sells: the one it was published for, or the one its link opens.
 _SELLS_PRODUCT = """pr."companyId" = {ad}."companyId" AND pr."deletedAt" IS NULL
                       AND (pr.id = {ad}."productId" OR pr.slug = substring({ad}."linkUrl" from '/products?/([^/?#]+)'))"""
 
-_INSIGHT_TOTALS = f"""COALESCE(SUM(i.spend), 0) AS total_spend,
+_INSIGHT_TOTALS = """COALESCE(SUM(i.spend), 0) AS total_spend,
                    COALESCE(SUM(i.impressions), 0) AS total_impressions,
                    COALESCE(SUM(i.clicks), 0) AS total_clicks,
                    COALESCE(SUM(i.purchases), 0) AS total_purchases,
                    COALESCE(SUM(i."purchaseValue"), 0) AS total_revenue"""
 
+_INSIGHT_RANGE_CLAUSE = 'i.date >= :insight_start AND i.date < :insight_end_excl'
 _JOIN_INSIGHTS = (
-    f"""LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id AND i.date >= NOW() - INTERVAL '{_DECISION_DAYS} days'"""
+    f"""LEFT JOIN public.facebook_ad_insights i ON i."adId" = a.id AND {_INSIGHT_RANGE_CLAUSE}"""
 )
 
 
@@ -860,7 +984,7 @@ def _ads_sql(filters: str = "") -> str:
                        FROM public.facebook_ad_insights ci
                        JOIN public.facebook_ads ca ON ca.id = ci."adId"
                        JOIN public.facebook_adsets cs ON cs.id = ca."adSetId"
-                       WHERE cs."campaignId" = c.id AND ci.date >= NOW() - INTERVAL '{_DECISION_DAYS} days'
+                       WHERE cs."campaignId" = c.id AND ci.date >= :insight_start AND ci.date < :insight_end_excl
                    ) AS campaign_purchases,
                    acc.currency AS account_currency, acc.settings AS account_settings,
                    acc.name AS account_name, acc."accountId" AS account_meta_id, acc."isActive" AS account_is_active,
@@ -987,6 +1111,7 @@ def _evaluate_performance_item(
     untracked_sales: int = 0,
     synced: bool = True,
     same_currency: bool = True,
+    period_days: int = _DECISION_DAYS,
 ) -> dict[str, Any]:
     """Judge one campaign or ad. `store_sales` are its orders in the store that were not cancelled or returned.
 
@@ -1023,7 +1148,11 @@ def _evaluate_performance_item(
         action_plan = "مزامنة الحملات من صفحة الإعلانات، أو انتظار المزامنة اليومية."
     elif spend == 0:
         decision = "NO_SPEND"
-        rationale = f"مفيش أي صرف خلال آخر {_DECISION_DAYS} يوم."
+        rationale = (
+            "مفيش أي صرف مسجّل في هذه الفترة."
+            if period_days == 1
+            else f"مفيش أي صرف خلال آخر {period_days} يوم."
+        )
         action_plan = "لو المفروض إنها شغالة: مراجعة حالة الإعلانات والموافقة عليها ووسيلة الدفع في مدير الإعلانات."
     elif impressions < 500:
         decision = "LEARNING"
@@ -1127,14 +1256,30 @@ def _evaluate_performance_item(
 
 
 async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> dict[str, Any]:
-    """Retrieve dynamic Media Buyer performance decisions (SCALE, KILL, FIX_CREATIVE, FIX_OFFER, WATCH) based on the last 30 days of ad insights & unit economics."""
+    """Retrieve dynamic Media Buyer performance decisions (SCALE, KILL, FIX_CREATIVE, FIX_OFFER, WATCH) for the requested window (default 30 days)."""
     company_id = input_data.company_id or ""
     if not company_id:
         return {"success": False, "error": "company_id is required"}
 
+    window = _resolve_insights_window(
+        period=input_data.period,
+        date_from=input_data.date_from,
+        date_to=input_data.date_to,
+    )
+    if window.get("error"):
+        return {"success": False, "error": window["error"]}
+
     sf = _db_mod.async_session
     if not sf:
         return {"success": False, "error": "Database session unavailable"}
+
+    period_days = window["period_days"]
+    period_meta = {
+        "label": window["label"],
+        "period_days": period_days,
+        "date_from": window["start_date"].isoformat(),
+        "date_to": window["end_date"].isoformat(),
+    }
 
     async with sf() as session:
         # 1. Store currency, and its newest product to suggest when there are no campaigns
@@ -1154,8 +1299,17 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         store_delivery_rate = outcomes["delivered"] / outcomes["decided"] if outcomes["decided"] else 1.0
         store_cancellation_rate = outcomes["cancelled"] / outcomes["decided"] if outcomes["decided"] else 0.0
 
-        # 1.2 Real store attribution over the same days as the insights
-        store_attribution = await _load_store_attribution_by_campaign(session, company_id, days=_DECISION_DAYS)
+        # 1.2 Real store attribution over the same window as the insights
+        if window["is_default"]:
+            store_attribution = await _load_store_attribution_by_campaign(session, company_id, days=period_days)
+        else:
+            store_attribution = await _load_store_attribution_by_campaign(
+                session,
+                company_id,
+                days=period_days,
+                start_dt=window["order_start_utc"],
+                end_dt_excl=window["order_end_excl_utc"],
+            )
 
         # 2. Campaigns and ads with their insights
         limit = min(max(input_data.limit or 10, 1), 50)
@@ -1163,7 +1317,12 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
 
         # One campaign or ad is read wherever it runs; a list stays on one account, so accounts never mix in it.
         account_filter = ""
-        account_params: dict[str, Any] = {"cid": company_id, "limit": limit}
+        account_params: dict[str, Any] = {
+            "cid": company_id,
+            "limit": limit,
+            "insight_start": window["insight_start"],
+            "insight_end_excl": window["insight_end_excl"],
+        }
         if input_data.ad_account_id:
             account_filter = """ AND REPLACE(acc."accountId", 'act_', '') = :account_digits"""
             account_params["account_digits"] = _normalize_ad_account_digits(input_data.ad_account_id)
@@ -1212,7 +1371,9 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
         is_stale = not _is_recent(latest_synced)
         sync_problem = await _sync_problem(session, company_id)
         data_freshness = {
-            "period_days": _DECISION_DAYS,
+            "period_days": period_days,
+            "date_from": period_meta["date_from"],
+            "date_to": period_meta["date_to"],
             "latest_insight_date": latest_date.isoformat() if latest_date else None,
             "latest_insight_synced_at": latest_synced.isoformat() if latest_synced else None,
             "stale": is_stale,
@@ -1235,6 +1396,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             return {
                 "success": True,
                 "decision": "NO_DATA",
+                "period": period_meta,
                 "campaigns_count": 0,
                 "ad_count": 0,
                 "message": rec_text,
@@ -1273,6 +1435,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 average_order=outcomes["average_order"],
                 synced=_is_recent(_insights_synced_at(row.get("account_settings"))),
                 same_currency=currency == store_currency,
+                period_days=period_days,
                 **extra,
             )
 
@@ -1327,6 +1490,7 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
 
         response_payload: dict[str, Any] = {
             "success": True,
+            "period": period_meta,
             # Backward-compatible single-item fields
             "decision": primary_item.get("decision"),
             "ad_id": primary_item.get("id"),
@@ -1374,6 +1538,20 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
             },
         }
 
+        if input_data.include_daily:
+            daily_data = await _query_daily_insights(
+                session=session,
+                company_id=company_id,
+                window=window,
+                level="account",
+                campaign_id=input_data.campaign_id,
+                ad_id=input_data.ad_id,
+                ad_account_id=input_data.ad_account_id,
+                limit=max(period_days, 31),
+                default_currency=store_currency,
+            )
+            response_payload["daily_breakdown"] = daily_data["rows"]
+
         # Hermes Autonomous Learning: a rule outlives this answer, so only current numbers and a known cost make one
         if (
             primary_item.get("decision") in ("SCALE", "KILL", "FIX_OFFER", "FIX_CREATIVE")
@@ -1406,6 +1584,283 @@ async def facebook_ad_get_decision(input_data: FacebookAdGetDecisionInput) -> di
                 logger.warning("auto_distill_on_decision_failed", error=str(distill_err))
 
         return response_payload
+
+
+async def _query_daily_insights(
+    session: Any,
+    company_id: str,
+    window: dict[str, Any],
+    *,
+    level: Literal["account", "campaign", "ad"] = "campaign",
+    campaign_id: str | None = None,
+    ad_id: str | None = None,
+    ad_account_id: str | None = None,
+    limit: int = 60,
+    default_currency: str = "EGP",
+) -> dict[str, Any]:
+    """Read day-by-day Meta insights rows from public.facebook_ad_insights."""
+    params: dict[str, Any] = {
+        "cid": company_id,
+        "insight_start": window["insight_start"],
+        "insight_end_excl": window["insight_end_excl"],
+        "limit": min(max(limit, 1), 200),
+    }
+    filters = ""
+    if ad_account_id:
+        filters += """ AND REPLACE(acc."accountId", 'act_', '') = :account_digits"""
+        params["account_digits"] = _normalize_ad_account_digits(ad_account_id)
+    elif not campaign_id and not ad_id:
+        filters += f" AND {_ON_ACTIVE_ACCOUNT}"
+    if campaign_id:
+        filters += ' AND (c.id = :camp_id OR c."facebookCampaignId" = :camp_id)'
+        params["camp_id"] = campaign_id
+    if ad_id:
+        filters += ' AND (a."facebookAdId" = :aid OR a.id = :aid)'
+        params["aid"] = ad_id
+
+    if level == "account":
+        select_cols = "acc.currency AS account_currency"
+        group_cols = "i.date::date, acc.currency"
+    elif level == "ad":
+        select_cols = """a.id AS entity_local_id, a."facebookAdId" AS entity_meta_id, a.name AS entity_name, a.status AS entity_status,
+               c.name AS campaign_name, c."facebookCampaignId" AS campaign_meta_id,
+               acc.name AS account_name, acc."accountId" AS account_meta_id, acc.currency AS account_currency"""
+        group_cols = 'i.date::date, a.id, a."facebookAdId", a.name, a.status, c.name, c."facebookCampaignId", acc.name, acc."accountId", acc.currency'
+    else:
+        select_cols = """c.id AS entity_local_id, c."facebookCampaignId" AS entity_meta_id, c.name AS entity_name, c.status AS entity_status,
+               acc.name AS account_name, acc."accountId" AS account_meta_id, acc.currency AS account_currency"""
+        group_cols = 'i.date::date, c.id, c."facebookCampaignId", c.name, c.status, acc.name, acc."accountId", acc.currency'
+
+    sql = f"""
+        SELECT i.date::date AS day,
+               {select_cols},
+               COALESCE(SUM(i.spend), 0) AS spend,
+               COALESCE(SUM(i.impressions), 0) AS impressions,
+               COALESCE(SUM(i.clicks), 0) AS clicks,
+               COALESCE(SUM(i."linkClicks"), 0) AS link_clicks,
+               COALESCE(SUM(i.purchases), 0) AS purchases,
+               COALESCE(SUM(i."purchaseValue"), 0) AS revenue
+        FROM public.facebook_ad_insights i
+        JOIN public.facebook_ads a ON a.id = i."adId"
+        LEFT JOIN public.facebook_adsets s ON s.id = a."adSetId"
+        LEFT JOIN public.facebook_campaigns c ON c.id = s."campaignId"
+        LEFT JOIN public.facebook_ad_accounts acc ON acc.id = c."adAccountId"
+        WHERE a."companyId" = :cid
+          AND i.date >= :insight_start AND i.date < :insight_end_excl
+          {_NOT_ON_HIDDEN_ACCOUNT}{filters}
+        GROUP BY {group_cols}
+        ORDER BY day DESC, spend DESC
+        LIMIT :limit
+    """
+    db_rows = (await session.execute(text(sql), params)).fetchall()
+
+    formatted_rows: list[dict[str, Any]] = []
+    by_day: dict[str, dict[str, Any]] = {}
+    tot_spend = tot_rev = 0.0
+    tot_imp = tot_clicks = tot_link_clicks = tot_purch = 0
+
+    for r in db_rows:
+        m = dict(r._mapping)
+        day_str = str(m.get("day") or "")[:10]
+        spend = round(float(m.get("spend") or 0), 2)
+        impressions = int(m.get("impressions") or 0)
+        clicks = int(m.get("clicks") or 0)
+        link_clicks = int(m.get("link_clicks") or 0)
+        purchases = int(m.get("purchases") or 0)
+        revenue = round(float(m.get("revenue") or 0), 2)
+        currency = str(m.get("account_currency") or default_currency).upper()
+
+        entry: dict[str, Any] = {
+            "date": day_str,
+            "spend": spend,
+            "impressions": impressions,
+            "clicks": clicks,
+            "link_clicks": link_clicks,
+            "purchases": purchases,
+            "revenue": revenue,
+            "ctr": f"{round((clicks / impressions) * 100, 2) if impressions > 0 else 0.0}%",
+            "cpc": round(spend / clicks, 2) if clicks > 0 else 0.0,
+            "cpa": round(spend / purchases, 2) if purchases > 0 else 0.0,
+            "roas": f"{round(revenue / spend, 2) if spend > 0 else 0.0}x",
+            "currency": currency,
+        }
+        if level != "account":
+            entry["id"] = str(m.get("entity_meta_id") or m.get("entity_local_id") or "")
+            entry["name"] = m.get("entity_name") or ("إعلان" if level == "ad" else "حملة إعلانية")
+            entry["status"] = m.get("entity_status")
+            entry["ad_account_name"] = m.get("account_name")
+            entry["ad_account_id"] = m.get("account_meta_id")
+        if level == "ad":
+            entry["campaign_name"] = m.get("campaign_name")
+            entry["campaign_id"] = m.get("campaign_meta_id")
+        formatted_rows.append(entry)
+
+        day_bucket = by_day.setdefault(
+            day_str,
+            {
+                "date": day_str,
+                "spend": 0.0,
+                "impressions": 0,
+                "clicks": 0,
+                "link_clicks": 0,
+                "purchases": 0,
+                "revenue": 0.0,
+                "currency": currency,
+            },
+        )
+        day_bucket["spend"] = round(day_bucket["spend"] + spend, 2)
+        day_bucket["impressions"] += impressions
+        day_bucket["clicks"] += clicks
+        day_bucket["link_clicks"] += link_clicks
+        day_bucket["purchases"] += purchases
+        day_bucket["revenue"] = round(day_bucket["revenue"] + revenue, 2)
+
+        tot_spend = round(tot_spend + spend, 2)
+        tot_imp += impressions
+        tot_clicks += clicks
+        tot_link_clicks += link_clicks
+        tot_purch += purchases
+        tot_rev = round(tot_rev + revenue, 2)
+
+    daily_totals = []
+    for d in sorted(by_day.values(), key=lambda x: x["date"], reverse=True):
+        d_imp = d["impressions"]
+        d_clicks = d["clicks"]
+        d_purch = d["purchases"]
+        d_spend = d["spend"]
+        d_rev = d["revenue"]
+        daily_totals.append({
+            **d,
+            "ctr": f"{round((d_clicks / d_imp) * 100, 2) if d_imp > 0 else 0.0}%",
+            "cpc": round(d_spend / d_clicks, 2) if d_clicks > 0 else 0.0,
+            "cpa": round(d_spend / d_purch, 2) if d_purch > 0 else 0.0,
+            "roas": f"{round(d_rev / d_spend, 2) if d_spend > 0 else 0.0}x",
+        })
+
+    return {
+        "rows": formatted_rows,
+        "daily_totals": daily_totals,
+        "totals": {
+            "spend": tot_spend,
+            "impressions": tot_imp,
+            "clicks": tot_clicks,
+            "link_clicks": tot_link_clicks,
+            "purchases": tot_purch,
+            "revenue": tot_rev,
+            "ctr": f"{round((tot_clicks / tot_imp) * 100, 2) if tot_imp > 0 else 0.0}%",
+            "cpc": round(tot_spend / tot_clicks, 2) if tot_clicks > 0 else 0.0,
+            "cpa": round(tot_spend / tot_purch, 2) if tot_purch > 0 else 0.0,
+            "roas": f"{round(tot_rev / tot_spend, 2) if tot_spend > 0 else 0.0}x",
+            "currency": formatted_rows[0]["currency"] if formatted_rows else default_currency,
+        },
+    }
+
+
+async def facebook_ad_daily_insights(input_data: FacebookAdDailyInsightsInput) -> dict[str, Any]:
+    """Read day-by-day Meta Ads spend, impressions, clicks, and purchases directly from stored daily Insights."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    window = _resolve_insights_window(
+        period=input_data.period,
+        date_from=input_data.date_from,
+        date_to=input_data.date_to,
+    )
+    if window.get("error"):
+        return {"success": False, "error": window["error"]}
+
+    sf = _db_mod.async_session
+    if not sf:
+        return {"success": False, "error": "Database session unavailable"}
+
+    async with sf() as session:
+        cur_row = (
+            await session.execute(
+                text('SELECT currency FROM public.companies WHERE id = :cid LIMIT 1'),
+                {"cid": company_id},
+            )
+        ).first()
+        store_currency = str(cur_row.currency if cur_row and cur_row.currency else "EGP").upper()
+
+        daily_data = await _query_daily_insights(
+            session=session,
+            company_id=company_id,
+            window=window,
+            level=input_data.level,
+            campaign_id=input_data.campaign_id,
+            ad_id=input_data.ad_id,
+            ad_account_id=input_data.ad_account_id,
+            limit=input_data.limit,
+            default_currency=store_currency,
+        )
+
+        freshness_row = (
+            await session.execute(
+                text("""
+                    SELECT MAX(i.date) AS latest_date, MAX(i."createdAt") AS latest_synced
+                    FROM public.facebook_ad_insights i
+                    JOIN public.facebook_ads a ON a.id = i."adId"
+                    WHERE a."companyId" = :cid
+                """),
+                {"cid": company_id},
+            )
+        ).first()
+        latest_date = _as_utc(freshness_row.latest_date) if freshness_row else None
+        latest_synced = _as_utc(freshness_row.latest_synced) if freshness_row else None
+        is_stale = not _is_recent(latest_synced)
+        sync_problem = await _sync_problem(session, company_id)
+
+    return {
+        "success": True,
+        "level": input_data.level,
+        "period": {
+            "label": window["label"],
+            "period_days": window["period_days"],
+            "date_from": window["start_date"].isoformat(),
+            "date_to": window["end_date"].isoformat(),
+        },
+        "rows_count": len(daily_data["rows"]),
+        "totals": daily_data["totals"],
+        "daily_totals": daily_data["daily_totals"],
+        "rows": daily_data["rows"],
+        "data_freshness": {
+            "latest_insight_date": latest_date.isoformat() if latest_date else None,
+            "latest_insight_synced_at": latest_synced.isoformat() if latest_synced else None,
+            "stale": is_stale,
+            "stale_after_hours": _STALE_AFTER_HOURS,
+            "sync_problem": sync_problem,
+        },
+    }
+
+
+def _format_facebook_ad_daily_insights(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        return f"تعذر قراءة الإنفاق اليومي: {res.get('error', 'خطأ غير معروف')}"
+    period = res.get("period") or {}
+    totals = res.get("totals") or {}
+    cur = totals.get("currency") or "EGP"
+    date_range = (
+        period.get("date_from")
+        if period.get("date_from") == period.get("date_to")
+        else f"{period.get('date_from')} إلى {period.get('date_to')}"
+    )
+    rows = res.get("rows") or []
+    if not rows:
+        return f"لا توجد صفوف إنفاق يومي مسجلة للفترة ({date_range}). شغّل facebook_ad_sync لتحديث بيانات اليوم."
+    daily_totals = res.get("daily_totals") or []
+    day_parts = [
+        f"{d['date']}: {d['spend']} {d.get('currency', cur)} ({d['purchases']} شراء)"
+        for d in daily_totals[:5]
+    ]
+    return (
+        f"تقرير ميتا اليومي ({date_range}): إجمالي الإنفاق {totals.get('spend', 0)} {cur}، "
+        f"الظهور {totals.get('impressions', 0)}، النقرات {totals.get('clicks', 0)}، "
+        f"المشتريات {totals.get('purchases', 0)}، الإيراد {totals.get('revenue', 0)} {cur} "
+        f"(ROAS {totals.get('roas', '0x')}). "
+        + (" | ".join(day_parts) if day_parts else "")
+    )
 
 
 class FacebookAdRecordLearnedRuleInput(BaseModel):
@@ -1494,20 +1949,38 @@ _FAILED_ORDERS = ("CANCELLED", "CANCELED", "RETURNED", "REJECTED", "REFUNDED", "
 _MAX_REPORT_ORDERS = 5000
 
 
-async def _load_store_attribution_by_campaign(session: Any, company_id: str, days: int = 30) -> dict[str, Any]:
+async def _load_store_attribution_by_campaign(
+    session: Any,
+    company_id: str,
+    days: int = 30,
+    start_dt: datetime | None = None,
+    end_dt_excl: datetime | None = None,
+) -> dict[str, Any]:
     """Aggregate real store orders by campaign name and by Meta campaign ID from orders.metadata.attribution (UTM)."""
+    if start_dt is not None and end_dt_excl is not None:
+        date_clause = '"createdAt" >= :start_dt AND "createdAt" < :end_dt_excl'
+        params: dict[str, Any] = {
+            "cid": company_id,
+            "start_dt": start_dt,
+            "end_dt_excl": end_dt_excl,
+            "max_orders": _MAX_REPORT_ORDERS,
+        }
+    else:
+        date_clause = '''"createdAt" >= NOW() - (:days || ' days')::interval'''
+        params = {"cid": company_id, "days": str(days), "max_orders": _MAX_REPORT_ORDERS}
+
     orders_res = await session.execute(
-        text("""
+        text(f"""
             SELECT "orderNumber", status, total, metadata, "createdAt"
             FROM public.orders
             WHERE "companyId" = :cid
               AND status NOT IN ('DRAFT', 'TRASH', 'DUPLICATE_ORDER')
-              AND "createdAt" >= NOW() - (:days || ' days')::interval
+              AND {date_clause}
               AND metadata LIKE '%ampaign%'
             ORDER BY "createdAt" DESC
             LIMIT :max_orders
         """),
-        {"cid": company_id, "days": str(days), "max_orders": _MAX_REPORT_ORDERS},
+        params,
     )
     orders = orders_res.fetchall()
     by_campaign: dict[str, dict[str, Any]] = {}
@@ -2043,10 +2516,18 @@ def _format_facebook_ad_get_decision(result: dict[str, Any]) -> str:
         real_part = f"، ROAS المتجر: {real_roas}x" if real_roas else ""
         summary_parts.append(f"{c_name}: [{dec}] (الإنفاق: {spend} {d.get('currency') or 'ج.م'}{real_part})")
     freshness = res.get("data_freshness") or {}
+    period = res.get("period") or {}
+    period_tag = ""
+    if period.get("date_from") and period.get("date_to"):
+        period_tag = (
+            f" [{period['date_from']}]"
+            if period["date_from"] == period["date_to"]
+            else f" [{period['date_from']}..{period['date_to']}]"
+        )
     stale_warning = ""
     if freshness.get("stale"):
         stale_warning = " [تنبيه: بيانات Insights قديمة أو غير متزامنة، زامن الحملات من صفحة الإعلانات قبل قرار قاطع]"
-    return f"قرارات أداء الحملات ({len(decisions)} حملة): " + " | ".join(summary_parts) + stale_warning
+    return f"قرارات أداء الحملات ({len(decisions)} حملة{period_tag}): " + " | ".join(summary_parts) + stale_warning
 
 
 def _format_facebook_ad_account_info(result: dict[str, Any]) -> str:
@@ -2160,10 +2641,18 @@ facebook_ad_publish_draft_tool = FunctionTool(
 
 facebook_ad_get_decision_tool = FunctionTool(
     name="facebook_ad_get_decision",
-    description="Get Media Buyer performance recommendations (SCALE, KILL, FIX_CREATIVE, WATCH, LEARNING) for active Facebook campaigns and ads based on live unit economics, budgets, and ROAS.",
+    description="Get Media Buyer performance recommendations (SCALE, KILL, FIX_CREATIVE, WATCH, LEARNING) for active Facebook campaigns and ads over a configurable window ('today', 'yesterday', 'last_7d', 'last_30d', or date_from/date_to) with optional daily breakdown.",
     func=facebook_ad_get_decision,
     input_model=FacebookAdGetDecisionInput,
     format_result=_format_facebook_ad_get_decision,
+)
+
+facebook_ad_daily_insights_tool = FunctionTool(
+    name="facebook_ad_daily_insights",
+    description="Read day-by-day Meta Ads spend, impressions, clicks, purchases, revenue, CPA, and ROAS from synced daily Insights ('today', 'yesterday', 'last_7d', or date_from/date_to) at account, campaign, or ad level. READ-ONLY.",
+    func=facebook_ad_daily_insights,
+    input_model=FacebookAdDailyInsightsInput,
+    format_result=_format_facebook_ad_daily_insights,
 )
 
 facebook_ad_record_learned_rule_tool = FunctionTool(
@@ -3621,6 +4110,7 @@ __all_tools__ = [
     facebook_ad_create_full_draft_tool,
     facebook_ad_publish_draft_tool,
     facebook_ad_get_decision_tool,
+    facebook_ad_daily_insights_tool,
     facebook_ad_record_learned_rule_tool,
     facebook_ad_account_info_tool,
     facebook_ad_accounts_discover_tool,

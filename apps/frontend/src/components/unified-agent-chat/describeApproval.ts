@@ -57,6 +57,9 @@ export function describeApproval(tool: string, args: Record<string, unknown>): s
     // Written by the server with the employees' names; the arguments hold only their ids.
     return String(args["plan_summary"] || "").trim() || getAgentToolLabel(tool);
   }
+  if (tool === "workspace_app_manage") {
+    return String(args["plan_summary"] || "").trim() || getAgentToolLabel(tool);
+  }
   if (tool === "record_learned_rule") {
     return `تثبيت قاعدة تشغيلية${name ? `: «${name}»` : ""}`;
   }
