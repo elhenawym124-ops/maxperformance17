@@ -923,6 +923,27 @@ model EducationPartnerAccess {
   @@map("education_partner_access")
 }
 
+/// Username and password a partner can sign in with, next to the private link
+model EducationPartnerLogin {
+  id             String    @id @default(cuid())
+  companyId      String
+  partnerId      String    @unique
+  username       String /// Lower case; the same one may exist in another company
+  passwordHash   String
+  isActive       Boolean   @default(true)
+  sessionVersion Int       @default(1) /// Raised to sign out every device
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([companyId, username])
+  @@index([username])
+  @@map("education_partner_logins")
+}
+
 /// Who changed a student's partner link, and why.
 model EducationPartnerAttributionLog {
   id            String   @id @default(cuid())
