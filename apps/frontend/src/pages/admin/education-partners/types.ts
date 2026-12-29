@@ -32,6 +32,7 @@ export interface Partner {
   contractEnd: string | null;
   contractFileUrl: string | null;
   isActive: boolean;
+  couponId?: string | null;
   notes: string | null;
   createdAt: string;
   balance?: PartnerBalance;
@@ -81,12 +82,32 @@ export interface PartnerPayout {
   paidAt: string;
 }
 
+export interface PartnerDemoDay {
+  id: string;
+  title: string;
+  scheduledAt: string;
+}
+
+export interface DiscountCouponOption {
+  id: string;
+  code: string;
+  isActive: boolean;
+  type: "PERCENT" | "AMOUNT";
+  value: number;
+}
+
+export interface PartnerAccessLink {
+  token: string;
+  createdAt: string;
+}
+
 export interface PartnerDetail {
   partner: Partner;
   balance: PartnerBalance;
   students: PartnerStudent[];
   commissions: CommissionEntry[];
   payouts: PartnerPayout[];
+  demoDays?: PartnerDemoDay[];
 }
 
 export interface PartnerPayload {
@@ -103,6 +124,7 @@ export interface PartnerPayload {
   contractStatus: ContractStatus;
   contractStart?: string;
   contractEnd?: string;
+  couponId?: string | null;
   notes?: string;
 }
 

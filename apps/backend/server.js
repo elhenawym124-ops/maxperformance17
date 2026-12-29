@@ -283,6 +283,7 @@ const educationTeacherPortalRoutes = require("./routes/educationTeacherPortalRou
 const educationParentPortalRoutes = require("./routes/educationParentPortalRoutes");
 const educationSettingsRoutes = require("./routes/educationSettingsRoutes");
 const educationPartnersRoutes = require("./routes/educationPartnersRoutes");
+const educationPartnerPortalRoutes = require("./routes/educationPartnerPortalRoutes");
 const educationLogsRoutes = require("./routes/educationLogsRoutes");
 const educationDemoDayRoutes = require("./routes/educationDemoDayRoutes");
 const educationBranchesRoutes = require("./routes/educationBranchesRoutes");
@@ -1291,6 +1292,7 @@ app.use("/api/v1/education/teacher-portal", educationTeacherPortalRoutes);
 app.use("/api/v1/education/parent-portal", educationParentPortalRoutes);
 app.use("/api/v1/education/settings", educationSettingsRoutes);
 app.use("/api/v1/education/partners", educationPartnersRoutes);
+app.use("/api/v1/education/partner-portal", educationPartnerPortalRoutes);
 app.use("/api/v1/education/logs", educationLogsRoutes);
 app.use("/api/v1/education/demo-day", educationDemoDayRoutes);
 app.use("/api/v1/education/demo-days", educationDemoDayRoutes);

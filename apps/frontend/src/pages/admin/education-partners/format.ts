@@ -71,3 +71,22 @@ export const isCommissionPending = (entry: Pick<CommissionEntry, "status" | "ava
   const ts = new Date(entry.availableAt).getTime();
   return !Number.isNaN(ts) && ts > Date.now();
 };
+
+export const partnerPortalUrl = (
+  token: string,
+  origin = typeof window !== "undefined" ? window.location.origin : "",
+): string => `${origin}/education/partner/${encodeURIComponent(token)}`;
+
+export const partnerBookingUrl = (
+  demoDayId: string,
+  partnerCode: string,
+  partnerName: string,
+  origin = typeof window !== "undefined" ? window.location.origin : "",
+): string =>
+  `${origin}/education/demo/${encodeURIComponent(demoDayId)}?ref=${encodeURIComponent(partnerCode)}&utm_source=partner&utm_campaign=${encodeURIComponent(partnerName)}`;
+
+export const whatsappShareUrl = (text: string, phone?: string | null): string => {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  const encoded = encodeURIComponent(text);
+  return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+};

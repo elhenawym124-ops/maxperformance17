@@ -5,6 +5,7 @@
  * pass and a manager's screen can never write the same commission twice.
  */
 const rules = require('./commissionRules');
+const { autoAttributeStudents } = require('./autoAttribution');
 
 const LOCK_PREFIX = 'edu-partner-ledger:';
 
@@ -27,8 +28,9 @@ async function syncCompanyCommissions(prisma, companyId, { now = new Date() } = 
       await lockCompany(tx, companyId);
       const settings = await loadPartnerSettings(tx, companyId);
 
-      const [partners, links, entries] = await Promise.all([
-        tx.educationPartner.findMany({ where: { companyId } }),
+      const partners = await tx.educationPartner.findMany({ where: { companyId } });
+      const linked = await autoAttributeStudents(tx, companyId, partners);
+      const [links, entries] = await Promise.all([
         tx.educationPartnerStudent.findMany({
           where: { companyId },
           select: { studentId: true, partnerId: true, attributedAt: true },
@@ -41,7 +43,7 @@ async function syncCompanyCommissions(prisma, companyId, { now = new Date() } = 
           },
         }),
       ]);
-      if (links.length === 0 && entries.length === 0) return { created: 0, checked: 0 };
+      if (links.length === 0 && entries.length === 0) return { created: 0, checked: 0, linked };
       const students = links.map((l) => ({ id: l.studentId, partnerId: l.partnerId, partnerAttributedAt: l.attributedAt }));
 
       const partnerById = new Map(partners.map((p) => [p.id, p]));
@@ -78,7 +80,7 @@ async function syncCompanyCommissions(prisma, companyId, { now = new Date() } = 
         if (entry) toCreate.push({ ...entry, companyId, status: 'OPEN' });
       }
       if (toCreate.length) await tx.educationPartnerCommission.createMany({ data: toCreate });
-      return { created: toCreate.length, checked: payments.length };
+      return { created: toCreate.length, checked: payments.length, linked };
     },
     { timeout: 60000, maxWait: 15000 }
   );

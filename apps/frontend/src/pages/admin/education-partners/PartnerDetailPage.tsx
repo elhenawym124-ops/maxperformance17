@@ -11,6 +11,7 @@ import { PartnerFormModal } from "./PartnerFormModal";
 import { PayoutModal } from "./PayoutModal";
 import { LinkStudentModal } from "./LinkStudentModal";
 import { PartnerDetailTabs, type DetailTab } from "./PartnerDetailTabs";
+import { PartnerLinksSection } from "./PartnerLinksSection";
 import { contractStatusLabel, currencyUnit, formatDate, kindLabel, money, schoolTypeLabel } from "./format";
 import type { PartnerDetail } from "./types";
 
@@ -210,6 +211,8 @@ const PartnerDetailPage = () => {
             {partner.phone ? <span dir="ltr" className="font-mono tabular-nums text-foreground">{partner.phone}</span> : null}
             {partner.contactName ? <span>{partner.contactName}</span> : null}
           </div>
+
+          <PartnerLinksSection partner={partner} demoDays={detail.demoDays ?? []} isEn={isEn} />
 
           <div className="border-t border-border/70">
             <EducationStatStrip

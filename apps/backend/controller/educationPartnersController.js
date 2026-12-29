@@ -53,6 +53,7 @@ function readPartnerBody(body = {}, { partial = false } = {}) {
     data.commissionValue = Number.isFinite(value) && value >= 0 ? value : NaN;
   }
   if (!partial || has('contractStatus')) data.contractStatus = pick(body.contractStatus, CONTRACT_STATUSES, 'ACTIVE');
+  if (!partial || has('couponId')) data.couponId = textOrNull(body.couponId);
   if (!partial || has('contractStart')) data.contractStart = dateOrNull(body.contractStart);
   if (!partial || has('contractEnd')) data.contractEnd = dateOrNull(body.contractEnd);
   return data;
@@ -66,6 +67,18 @@ function validatePartnerData(data) {
     return 'تاريخ نهاية العقد قبل بدايته';
   }
   return null;
+}
+
+/** A discount code may belong to one partner only, and only to one of this company. */
+async function checkCoupon(prisma, companyId, couponId, partnerId = null) {
+  if (!couponId) return null;
+  const coupon = await prisma.educationCoupon.findFirst({ where: { id: couponId, companyId }, select: { id: true } });
+  if (!coupon) return 'كود الخصم غير موجود';
+  const owner = await prisma.educationPartner.findFirst({
+    where: { companyId, couponId, ...(partnerId ? { id: { not: partnerId } } : {}) },
+    select: { name: true },
+  });
+  return owner ? `كود الخصم مربوط بالفعل بالشريك: ${owner.name}` : null;
 }
 
 async function syncQuietly(prisma, companyId) {
@@ -105,7 +118,7 @@ const getPartner = async (req, res) => {
     if (!partner) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
     await syncQuietly(prisma, companyId);
 
-    const [links, commissions, payouts, balances] = await Promise.all([
+    const [links, commissions, payouts, balances, demoDays] = await Promise.all([
       prisma.educationPartnerStudent.findMany({
         where: { companyId, partnerId: partner.id },
         orderBy: { attributedAt: 'desc' },
@@ -122,6 +135,12 @@ const getPartner = async (req, res) => {
         take: 100,
       }),
       ledger.partnerBalances(prisma, companyId),
+      prisma.educationDemoDay.findMany({
+        where: { companyId, scheduledAt: { gte: new Date() }, status: { notIn: ['CANCELLED', 'COMPLETED'] } },
+        orderBy: { scheduledAt: 'asc' },
+        take: 10,
+        select: { id: true, title: true, scheduledAt: true },
+      }),
     ]);
 
     const studentRows = links.length
@@ -152,6 +171,7 @@ const getPartner = async (req, res) => {
         students,
         commissions: commissions.map((c) => ({ ...c, payment: paymentById.get(c.paymentId) || null })),
         payouts,
+        demoDays,
       },
     });
   } catch (error) {
@@ -170,7 +190,7 @@ const createPartner = async (req, res) => {
       data.commissionValue = data.kind === 'SCHOOL' ? settings.defaultSchoolRate : settings.defaultMarketerRate;
       data.commissionType = 'PERCENTAGE';
     }
-    const invalid = validatePartnerData(data);
+    const invalid = validatePartnerData(data) || (await checkCoupon(prisma, companyId, data.couponId));
     if (invalid) return res.status(400).json({ success: false, error: invalid });
 
     let code = normalizeCode(req.body?.code);
@@ -212,7 +232,9 @@ const updatePartner = async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
 
     const data = readPartnerBody(req.body, { partial: true });
-    const invalid = validatePartnerData({ ...existing, ...data });
+    const invalid =
+      validatePartnerData({ ...existing, ...data }) ||
+      ('couponId' in data ? await checkCoupon(prisma, companyId, data.couponId, existing.id) : null);
     if (invalid) return res.status(400).json({ success: false, error: invalid });
     if (Object.prototype.hasOwnProperty.call(req.body || {}, 'code')) {
       const code = normalizeCode(req.body.code);
@@ -313,6 +335,50 @@ const setStudentPartner = async (req, res) => {
   }
 };
 
+/** The partner private link: the active one, or a new one when none is active or `rotate` is set. */
+const getAccessLink = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+    const prisma = getSharedPrismaClient();
+    const partner = await prisma.educationPartner.findFirst({ where: { id: req.params.id, companyId }, select: { id: true } });
+    if (!partner) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
+
+    const rotate = req.body?.rotate === true;
+    if (rotate) {
+      await prisma.educationPartnerAccess.updateMany({
+        where: { companyId, partnerId: partner.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    } else {
+      const active = await prisma.educationPartnerAccess.findFirst({
+        where: { companyId, partnerId: partner.id, revokedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (active) return res.json({ success: true, data: { token: active.token, createdAt: active.createdAt } });
+    }
+    const access = await prisma.educationPartnerAccess.create({
+      data: {
+        companyId,
+        partnerId: partner.id,
+        token: crypto.randomBytes(24).toString('base64url'),
+        createdById: req.user?.id || null,
+      },
+    });
+    logEducationEvent({
+      companyId,
+      action: rotate ? 'ROTATE_PARTNER_LINK' : 'CREATE_PARTNER_LINK',
+      entityType: 'EducationPartner',
+      entityId: partner.id,
+      description: rotate ? 'تجديد رابط الشريك' : 'إنشاء رابط الشريك',
+      userId: req.user?.id,
+    });
+    res.status(rotate ? 200 : 201).json({ success: true, data: { token: access.token, createdAt: access.createdAt } });
+  } catch (error) {
+    handleError(res, error, 'حدث خطأ في رابط الشريك');
+  }
+};
+
 const syncCommissions = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
@@ -333,4 +399,5 @@ module.exports = {
   createPayout,
   setStudentPartner,
   syncCommissions,
+  getAccessLink,
 };

@@ -19,5 +19,6 @@ router.get('/:id', requireDbPermission(CAN_VIEW), controller.getPartner);
 router.put('/:id', requireDbPermission(CAN_MANAGE), controller.updatePartner);
 router.patch('/:id/toggle', requireDbPermission(CAN_MANAGE), controller.togglePartner);
 router.post('/:id/payouts', requireDbPermission(CAN_MANAGE), controller.createPayout);
+router.post('/:id/access', requireDbPermission(CAN_MANAGE), controller.getAccessLink);
 
 module.exports = router;

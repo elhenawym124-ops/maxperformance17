@@ -1485,6 +1485,9 @@ const EducationReportsPage = React.lazy(
 const EducationPublicDemoPage = React.lazy(
   () => import("./pages/education/EducationPublicDemoPage"),
 );
+const EducationPartnerPortalPage = React.lazy(
+  () => import("./pages/education/EducationPartnerPortalPage"),
+);
 const TeacherLoginPage = React.lazy(
   () => import("./pages/auth/TeacherLoginPage"),
 );
@@ -2973,6 +2976,7 @@ const AppContent = () => {
             <Route path="/academy/my-courses" element={<StudentPortalLayout><StudentMyCoursesPage /></StudentPortalLayout>} />
             <Route path="/academy/student/login" element={<StudentPortalLayout><StudentLoginPage /></StudentPortalLayout>} />
             <Route path="/education/demo/:id" element={<EducationPublicDemoPage />} />
+            <Route path="/education/partner/:token" element={<EducationPartnerPortalPage />} />
 
             {/* Portal Routes (outside ProtectedRoute - use own auth) */}
             <Route path="/teacher/dashboard" element={<TeacherLayout><TeacherDashboardPage /></TeacherLayout>} />

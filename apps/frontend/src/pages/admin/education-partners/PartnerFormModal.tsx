@@ -1,9 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Building2, Loader2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
-import { createPartner, updatePartner } from "./partnersApi";
-import { toDateInput } from "./format";
-import type { CommissionType, ContractStatus, Partner, PartnerKind, PartnerPayload, SchoolType } from "./types";
+import { createPartner, listCoupons, updatePartner } from "./partnersApi";
+import { currencyUnit, money, toDateInput } from "./format";
+import type {
+  CommissionType,
+  ContractStatus,
+  DiscountCouponOption,
+  Partner,
+  PartnerKind,
+  PartnerPayload,
+  SchoolType,
+} from "./types";
 
 export interface PartnerFormModalProps {
   open: boolean;
@@ -25,6 +33,7 @@ interface FormState {
   schoolType: SchoolType | "";
   area: string;
   code: string;
+  couponId: string;
   commissionType: CommissionType;
   commissionValue: string;
   contractStatus: ContractStatus;
@@ -42,6 +51,7 @@ const initialState = (partner?: Partner | null): FormState => ({
   schoolType: partner?.schoolType ?? "",
   area: partner?.area ?? "",
   code: partner?.code ?? "",
+  couponId: partner?.couponId ?? "",
   commissionType: partner?.commissionType ?? "PERCENTAGE",
   commissionValue: partner?.commissionValue != null ? String(partner.commissionValue) : "",
   contractStatus: partner?.contractStatus ?? "ACTIVE",
@@ -55,12 +65,33 @@ export function PartnerFormModal({ open, partner, isEn, onClose, onSaved }: Part
   const [form, setForm] = useState<FormState>(() => initialState(partner));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [coupons, setCoupons] = useState<DiscountCouponOption[]>([]);
+  const [loadingCoupons, setLoadingCoupons] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setForm(initialState(partner));
     setError("");
   }, [open, partner]);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLoadingCoupons(true);
+    listCoupons()
+      .then((rows) => {
+        if (alive) setCoupons(rows);
+      })
+      .catch(() => {
+        if (alive) setCoupons([]);
+      })
+      .finally(() => {
+        if (alive) setLoadingCoupons(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -87,6 +118,7 @@ export function PartnerFormModal({ open, partner, isEn, onClose, onSaved }: Part
       contractStatus: form.contractStatus,
       contractStart: form.contractStart,
       contractEnd: form.contractEnd,
+      couponId: form.couponId || null,
       notes: form.notes.trim(),
     };
     if (form.commissionValue.trim() !== "") payload.commissionValue = Number(form.commissionValue);
@@ -239,17 +271,40 @@ export function PartnerFormModal({ open, partner, isEn, onClose, onSaved }: Part
           </label>
         </div>
 
-        <label className={LABEL}>
-          {isEn ? "Code" : "الكود"}
-          <input
-            type="text"
-            dir="ltr"
-            value={form.code}
-            onChange={(e) => update("code", e.target.value)}
-            placeholder={isEn ? "Auto-generated if empty" : "يُولّد تلقائياً إذا تُرك فارغاً"}
-            className={`${INPUT} font-mono uppercase tabular-nums`}
-          />
-        </label>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <label className={LABEL}>
+            {isEn ? "Code" : "الكود"}
+            <input
+              type="text"
+              dir="ltr"
+              value={form.code}
+              onChange={(e) => update("code", e.target.value)}
+              placeholder={isEn ? "Auto-generated if empty" : "يُولّد تلقائياً إذا تُرك فارغاً"}
+              className={`${INPUT} font-mono uppercase tabular-nums`}
+            />
+          </label>
+          <label className={LABEL}>
+            {isEn ? "Discount code" : "كود الخصم"}
+            <select
+              value={form.couponId}
+              disabled={loadingCoupons && coupons.length === 0}
+              onChange={(e) => update("couponId", e.target.value)}
+              className={INPUT}
+            >
+              <option value="">{isEn ? "None" : "بدون"}</option>
+              {coupons.map((c) => {
+                const valueLabel =
+                  c.type === "PERCENT" ? `${c.value}%` : `${money(c.value)} ${currencyUnit(isEn)}`;
+                const inactiveLabel = c.isActive ? "" : isEn ? " (Inactive)" : " (موقوف)";
+                return (
+                  <option key={c.id} value={c.id}>
+                    {`${c.code} · ${valueLabel}${inactiveLabel}`}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        </div>
 
         <label className={LABEL}>
           {isEn ? "Notes" : "ملاحظات"}

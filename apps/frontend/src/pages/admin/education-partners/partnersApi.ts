@@ -2,7 +2,9 @@ import { api, fetchJson, getAuthHeaders } from "../education-management/api";
 import type {
   AttributionChannel,
   CreatePayoutPayload,
+  DiscountCouponOption,
   Partner,
+  PartnerAccessLink,
   PartnerDetail,
   PartnerKind,
   PartnerPayload,
@@ -65,3 +67,15 @@ export const searchStudents = async (search: string): Promise<StudentPickerItem[
   }
   return [];
 };
+
+export const listCoupons = async (): Promise<DiscountCouponOption[]> => {
+  const data = await fetchJson(api("finance/coupons"));
+  return Array.isArray(data) ? (data as DiscountCouponOption[]) : [];
+};
+
+export const getPartnerAccess = async (id: string, rotate = false): Promise<PartnerAccessLink> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}/access`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(rotate ? { rotate: true } : {}),
+  })) as PartnerAccessLink;
