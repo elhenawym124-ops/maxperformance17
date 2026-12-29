@@ -420,6 +420,11 @@ roles:
     - product_create
     - product_update
     - product_update_price
+    - product_read_conversion
+    - product_configure_conversion
+    - conversion_tools_read
+    - conversion_tool_toggle
+    - conversion_tool_set_threshold
     - category_list
     - inventory_check
     - inventory_adjust
@@ -997,6 +1002,13 @@ roles:
     - web_search
     - web_fetch
     - export_report_visual
+    - agency_tasks_list
+    - agency_task_create
+    - agency_task_update
+    - scheduler_create_job
+    - manage_todo
+    - workspace_apps_list
+    - workspace_app_manage
 
   GROWTH_DIRECTOR:
     - company_snapshot
@@ -1067,5 +1079,7 @@ roles:
     - competitor_read_store
     - session_search
     - knowledge_search
+    - search_tools
+    - platform_tools_catalog
     - handoff_to_agent
     - record_learned_rule

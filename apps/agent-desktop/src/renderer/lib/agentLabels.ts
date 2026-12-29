@@ -147,6 +147,9 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   agency_invoices_list: "فواتير الوكالة",
   agency_payment_record: "تسجيل دفعة",
   agency_performance_record: "تسجيل أداء عميل",
+  agency_tasks_list: "مهام وأنشطة الوكالة",
+  agency_task_create: "جدولة نشاط للوكالة",
+  agency_task_update: "تحديث نشاط بالوكالة",
 
   // Team & HR
   employee_monitor_summary: "ملخص متابعة موظف",
@@ -374,6 +377,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
   search_tools: {
     label: "البحث في الأدوات",
     description: "تبحث عن الأدوات المتاحة في المنصة حسب الحاجة.",
+  },
+  platform_tools_catalog: {
+    label: "كتالوج أدوات المنصة",
+    description: "تعرض أدوات المنصة المتاحة، الأدوار المسموح لها، وحالة التفعيل الحالية.",
   },
   // ── Agency, HR & Operations tools ──
   agency_overview: {

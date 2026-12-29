@@ -239,6 +239,19 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
             "message": res.get("message") or f"تم تفعيل/تجديد التطبيق ({slug}) بنجاح وتحديث الصلاحيات فوراً.",
         }
     except BackendAPIError as exc:
+        details = exc.details if isinstance(exc.details, dict) else {}
+        if details.get("code") == "PRICE_CONFIRMATION_REQUIRED" or "متجر التطبيقات" in (exc.message or ""):
+            return {
+                "success": False,
+                "requires_checkout": True,
+                "app_slug": slug,
+                "app_name": app_meta.get("name") or slug,
+                "required_amount": details.get("requiredAmount"),
+                "paid_required_apps": details.get("paidRequiredApps") or [],
+                "checkout_url": f"/marketplace?app={slug}",
+                "my_apps_url": "/my-apps",
+                "message": exc.message,
+            }
         return {"success": False, "error": exc.message, "app_slug": slug}
     except Exception as exc:
         logger.error("workspace_app_activate_failed", slug=slug, error=str(exc))

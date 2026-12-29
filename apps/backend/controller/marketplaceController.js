@@ -504,7 +504,8 @@ async function ensureCompanyAppInstalled(tx, {
       slug: app.slug,
       name: app.name,
       pricingModel: requestedPricingModel,
-      monthlyPrice: Number(app.monthlyPrice || 0)
+      monthlyPrice: Number(app.monthlyPrice || 0),
+      yearlyPrice: Number(app.yearlyPrice || 0)
     });
   }
 
@@ -1813,13 +1814,36 @@ exports.installApp = async (req, res) => {
 
         // The caller (an agent acting from chat) states the most it may spend.
         // Usage-billed apps, and paid apps this one brings along, cost nothing now but are charged later.
-        const chargedLater = requestedPricingModel === 'PAY_PER_USE' || autoInstalledApps.some((extra) =>
-          extra.pricingModel === 'PAY_PER_USE' || (!isTrialActive && extra.pricingModel === 'SUBSCRIPTION' && extra.monthlyPrice > 0)
-        );
+        const paidAutoApps = autoInstalledApps
+          .filter((extra) => (
+            extra.pricingModel === 'PAY_PER_USE' ||
+            (!isTrialActive && extra.pricingModel === 'SUBSCRIPTION' && extra.monthlyPrice > 0)
+          ))
+          .map((extra) => {
+            const extraAmount = extra.pricingModel === 'SUBSCRIPTION'
+              ? (isYearly ? Number(extra.yearlyPrice || extra.monthlyPrice * 12) : Number(extra.monthlyPrice))
+              : 0;
+            return {
+              slug: extra.slug,
+              name: extra.name,
+              pricingModel: extra.pricingModel,
+              amount: extraAmount
+            };
+          });
+        const extraCost = paidAutoApps.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const totalRequiredAmount = effectiveCost + extraCost;
+        const chargedLater = requestedPricingModel === 'PAY_PER_USE' || paidAutoApps.length > 0;
         if (maxCost != null && (chargedLater || !(effectiveCost <= Number(maxCost)))) {
-          const err = new Error(`تفعيل ${app.name} له تكلفة، وتأكيدها يكون من متجر التطبيقات. لم يُخصم أي مبلغ.`);
+          const paidLabels = paidAutoApps
+            .map((item) => (item.amount > 0 ? `${item.name} (${item.amount} ج.م/${isYearly ? 'سنة' : 'شهر'})` : item.name))
+            .join('، ');
+          const errMsg = effectiveCost === 0 && paidAutoApps.length > 0
+            ? `تفعيل ${app.name} مجاني، لكنه يتطلب تفعيل التطبيق المدفوع (${paidLabels})، وتأكيدها يكون من متجر التطبيقات. لم يُخصم أي مبلغ.`
+            : `تفعيل ${app.name} له تكلفة، وتأكيدها يكون من متجر التطبيقات. لم يُخصم أي مبلغ.`;
+          const err = new Error(errMsg);
           err.code = 'PRICE_CONFIRMATION_REQUIRED';
-          err.requiredAmount = effectiveCost;
+          err.requiredAmount = totalRequiredAmount;
+          err.paidRequiredApps = paidAutoApps;
           throw err;
         }
 
@@ -1949,7 +1973,10 @@ exports.installApp = async (req, res) => {
         success: false,
         code: error.code,
         message: error.message,
-        requiredAmount: error.requiredAmount
+        requiredAmount: error.requiredAmount,
+        ...(Array.isArray(error.paidRequiredApps) && error.paidRequiredApps.length > 0
+          ? { paidRequiredApps: error.paidRequiredApps }
+          : {})
       });
     }
 

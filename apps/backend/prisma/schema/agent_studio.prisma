@@ -40,7 +40,8 @@ model AgentApprovalPolicy {
   tool       String
   maxValue   Float?
   dailyLimit Int      @default(20)
-  enabled    Boolean  @default(true)
+  enabled    Boolean   @default(true)
+  expiresAt  DateTime?
   createdBy  String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt

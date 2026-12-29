@@ -13,3 +13,4 @@ export * from "./AttendanceNotesDialog";
 export * from "./AttendanceMapDialog";
 export * from "./AttendanceExceptionRequestsSection";
 export * from "./AttendanceMissingPunchesSection";
+export * from "./MonthlyClosingDialog";

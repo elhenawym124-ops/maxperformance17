@@ -185,7 +185,12 @@ async def store_design_read(input_data: StoreDesignReadInput) -> dict[str, Any]:
     design, err = _unwrap(res, "تعذر قراءة تصميم المتجر.")
     if err:
         return err
-    return {"success": True, "design": design if isinstance(design, dict) else {}}
+    payload = dict(design) if isinstance(design, dict) else {}
+    if _full_url(payload.get("previewPath")):
+        payload["previewUrl"] = _full_url(payload.get("previewPath"))
+    if _full_url(payload.get("editorPath")):
+        payload["editorUrl"] = _full_url(payload.get("editorPath"))
+    return {"success": True, "design": payload}
 
 
 def _format_design_read(result: dict[str, Any]) -> str:
@@ -203,6 +208,10 @@ def _format_design_read(result: dict[str, Any]) -> str:
         value = design.get(key)
         if value:
             lines.append(f"- {label}: {_json_short(value)}")
+    if design.get("previewUrl"):
+        lines.append(f"- رابط المعاينة المرئية: {design['previewUrl']}")
+    if design.get("editorUrl"):
+        lines.append(f"- رابط المحرر المرئي: {design['editorUrl']}")
     draft = design.get("draft")
     if isinstance(draft, dict):
         lines.append(
@@ -274,6 +283,9 @@ async def store_theme_search(input_data: StoreThemeSearchInput) -> dict[str, Any
         themes = data.get("themes") or data.get("items") or []
     else:
         themes = data if isinstance(data, list) else []
+    for theme in themes:
+        if isinstance(theme, dict) and _full_url(theme.get("previewPath")):
+            theme["previewUrl"] = _full_url(theme.get("previewPath"))
     return {"success": True, "themes": themes}
 
 
@@ -306,6 +318,8 @@ def _format_theme_search(result: dict[str, Any]) -> str:
             lines.append(f"  {theme['description']}")
         if theme.get("colors"):
             lines.append(f"  الألوان: {_json_short(theme['colors'])}")
+        if theme.get("previewUrl"):
+            lines.append(f"  معاينة الديمو: {theme['previewUrl']}")
     return "\n".join(lines)
 
 
@@ -509,6 +523,9 @@ async def store_design_draft_save(input_data: StoreDesignDraftSaveInput) -> dict
     editor_url = _full_url(result.get("editorPath"))
     if editor_url:
         result["editorUrl"] = editor_url
+    preview_url = _full_url(result.get("previewPath"))
+    if preview_url:
+        result["previewUrl"] = preview_url
     return result
 
 
@@ -548,7 +565,10 @@ def _format_draft_save(result: dict[str, Any]) -> str:
         )
     editor_url = result.get("editorUrl") or _full_url(result.get("editorPath"))
     if editor_url:
-        lines.append(f"- رابط المعاينة في المحرر: {editor_url}")
+        lines.append(f"- رابط المحرر المرئي: {editor_url}")
+    preview_url = result.get("previewUrl") or _full_url(result.get("previewPath"))
+    if preview_url:
+        lines.append(f"- رابط المعاينة المرئية المباشرة: {preview_url}")
     if dry_run:
         lines.append("- دي معاينة بدون حفظ؛ راجع التغييرات على الموبايل، وبعدها احفظ المسودة.")
     else:

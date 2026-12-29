@@ -120,3 +120,34 @@ async def test_a_usage_billed_app_needs_the_owner_to_see_its_price(monkeypatch):
     result = await wa.workspace_app_manage(wa.WorkspaceAppManageInput(company_id="c1", action="activate", app_slug="store"))
     assert result["requires_checkout"] is True
     assert result["unit_price"] == 2.0 and "2 ج.م" in result["message"]
+
+
+@pytest.mark.asyncio
+async def test_free_app_with_paid_prerequisite_surfaces_checkout_and_required_apps():
+    from src.tools.backend_client import BackendAPIError
+
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {"data": {"name": "إعلانات فيسبوك وانستجرام", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 0, "yearlyPrice": 0}}
+
+        async def install_marketplace_app(self, **kwargs):
+            raise BackendAPIError(
+                message="تفعيل إعلانات فيسبوك وانستجرام مجاني، لكنه يتطلب تفعيل التطبيق المدفوع (ربط صفحات فيسبوك (99 ج.م/شهر))، وتأكيدها يكون من متجر التطبيقات. لم يُخصم أي مبلغ.",
+                status_code=400,
+                details={
+                    "code": "PRICE_CONFIRMATION_REQUIRED",
+                    "requiredAmount": 99,
+                    "paidRequiredApps": [{"slug": "facebook-pages-connect", "name": "ربط صفحات فيسبوك", "amount": 99}],
+                },
+            )
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+        result = await wa.workspace_app_manage(
+            wa.WorkspaceAppManageInput(company_id="c1", action="activate", app_slug="facebook-ads-pro")
+        )
+    assert result["success"] is False
+    assert result["requires_checkout"] is True
+    assert result["required_amount"] == 99
+    assert result["paid_required_apps"][0]["slug"] == "facebook-pages-connect"
+    assert "/marketplace?app=facebook-ads-pro" in result["checkout_url"]

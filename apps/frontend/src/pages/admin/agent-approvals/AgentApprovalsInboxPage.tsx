@@ -26,6 +26,7 @@ interface TrustPolicyItem {
   maxValue: number | null;
   dailyLimit: number;
   enabled: boolean;
+  expiresAt?: string | null;
 }
 
 interface AutoApprovedItem {
@@ -70,6 +71,7 @@ const AgentApprovalsInboxPage: React.FC = () => {
   const [policyTool, setPolicyTool] = useState('discount_create');
   const [policyMax, setPolicyMax] = useState('15');
   const [policyDaily, setPolicyDaily] = useState('20');
+  const [policyDays, setPolicyDays] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
 
   const loadPolicies = useCallback(async () => {
@@ -180,6 +182,7 @@ const AgentApprovalsInboxPage: React.FC = () => {
           tool: policyTool,
           maxValue: policyMax.trim() ? Number(policyMax) : null,
           dailyLimit: Number(policyDaily) || 20,
+          ...(policyDays.trim() ? { expiresInDays: Number(policyDays) } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -191,6 +194,18 @@ const AgentApprovalsInboxPage: React.FC = () => {
       await loadPolicies();
     } finally {
       setSavingPolicy(false);
+    }
+  };
+
+  const handleTogglePolicy = async (policy: TrustPolicyItem) => {
+    const res = await fetch(buildApiUrl(`agent/trust-policies/${policy.id}`), {
+      method: 'PATCH',
+      headers: tokenManager.createAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ enabled: !policy.enabled }),
+    });
+    if (res.ok) {
+      setPolicies((prev) => prev.map((p) => (p.id === policy.id ? { ...p, enabled: !p.enabled } : p)));
+      toast.success(policy.enabled ? 'تم إيقاف السياسة مؤقتًا' : 'تم تفعيل السياسة');
     }
   };
 
@@ -291,15 +306,20 @@ const AgentApprovalsInboxPage: React.FC = () => {
               <option value="order_update_details">تحديث بيانات طلب</option>
               <option value="shipping_update">تحديث شحنة</option>
               <option value="product_update_price">تعديل سعر منتج</option>
+              <option value="product_configure_conversion">ضبط عروض الكمية للمنتج</option>
+              <option value="inventory_adjust">تعديل المخزون</option>
               <option value="facebook_ad_update_budget">تعديل ميزانية إعلان</option>
+              <option value="facebook_ad_update_status">إيقاف/تفعيل حملة إعلانية</option>
+              <option value="facebook_ad_bulk_action">إجراء جماعي على الحملات</option>
+              <option value="facebook_ad_publish_draft">نشر مسودة إعلان</option>
             </select>
             <input
               type="number"
               min="1"
               value={policyMax}
               onChange={(e) => setPolicyMax(e.target.value)}
-              placeholder="الحد الأقصى (سقف)"
-              className="w-32 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+              placeholder="الحد الأقصى (اختياري)"
+              className="w-36 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
             />
             <input
               type="number"
@@ -308,6 +328,15 @@ const AgentApprovalsInboxPage: React.FC = () => {
               value={policyDaily}
               onChange={(e) => setPolicyDaily(e.target.value)}
               placeholder="الحد اليومي"
+              className="w-28 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+            />
+            <input
+              type="number"
+              min="1"
+              max="365"
+              value={policyDays}
+              onChange={(e) => setPolicyDays(e.target.value)}
+              placeholder="صلاحية بالأيام"
               className="w-28 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
             />
             <button
@@ -327,15 +356,26 @@ const AgentApprovalsInboxPage: React.FC = () => {
                   <span>
                     <strong dir="ltr" className="font-mono">{p.tool}</strong>
                     {p.maxValue !== null ? ` · سقف ≤ ${p.maxValue}` : ''} · حد يومي: {p.dailyLimit}
+                    {p.expiresAt ? ` · حتى ${formatDateTime(p.expiresAt)}` : ''}
+                    {!p.enabled ? ' · (متوقفة)' : ''}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeletePolicy(p.id)}
-                    className="inline-flex items-center gap-1 text-destructive hover:underline cursor-pointer"
-                  >
-                    <Trash2 className="size-3.5" />
-                    حذف
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleTogglePolicy(p)}
+                      className="text-primary hover:underline cursor-pointer"
+                    >
+                      {p.enabled ? 'إيقاف' : 'تفعيل'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeletePolicy(p.id)}
+                      className="inline-flex items-center gap-1 text-destructive hover:underline cursor-pointer"
+                    >
+                      <Trash2 className="size-3.5" />
+                      حذف
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

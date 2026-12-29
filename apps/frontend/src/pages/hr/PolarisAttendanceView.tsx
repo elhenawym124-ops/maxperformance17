@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Download, BarChart3, AlertCircle } from "lucide-react";
+import { Clock, Download, BarChart3, AlertCircle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShopifyPageHeader } from "@/components/layout/ShopifyPageHeader";
 import {
@@ -37,6 +37,7 @@ export interface PolarisAttendanceViewProps {
   setAutoCloseReviewStatus: (val: string) => void;
   employees: any[];
   onOpenManualDialog: () => void;
+  onOpenMonthlyClosing?: () => void;
   handleExport: () => void;
   fetchAttendance: () => void;
   fetchTodayStats: () => void;
@@ -74,6 +75,7 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
   setAutoCloseReviewStatus,
   employees,
   onOpenManualDialog,
+  onOpenMonthlyClosing,
   handleExport,
   fetchAttendance,
   fetchTodayStats,
@@ -156,6 +158,18 @@ export const PolarisAttendanceView: React.FC<PolarisAttendanceViewProps> = ({
               <Download className="h-3.5 w-3.5 text-muted-foreground" />
               <span>تصدير</span>
             </Button>
+
+            {onOpenMonthlyClosing && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onOpenMonthlyClosing}
+                className="gap-1.5 h-8 text-xs font-semibold rounded-lg border-border/80 bg-card hover:bg-muted text-foreground transition-all active:scale-95 shadow-2xs"
+              >
+                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>تقفيل الشهر</span>
+              </Button>
+            )}
 
             <Button
               size="sm"

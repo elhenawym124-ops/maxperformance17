@@ -84,6 +84,22 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     defaultMode: 'HUMAN',
     supportsAmountLimit: true,
   },
+  {
+    actionType: 'agency_task_create',
+    labelAr: 'جدولة نشاط أو مهمة للوكالة',
+    category: 'operations',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
+    actionType: 'agency_task_update',
+    labelAr: 'تحديث حالة أو موعد نشاط بالوكالة',
+    category: 'operations',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
 ];
 
 const ACTION_DEF_MAP = new Map(AGENCY_APPROVAL_ACTION_DEFS.map((d) => [d.actionType, d]));

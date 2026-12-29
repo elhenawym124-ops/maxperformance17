@@ -85,6 +85,9 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "facebook_ad_bulk_action",
         "storefront_pixel_configure",
         "product_update",
+        "product_configure_conversion",
+        "conversion_tool_toggle",
+        "conversion_tool_set_threshold",
         "workspace_app_manage",
         "email_send",
         "browser_list_nodes",
@@ -294,6 +297,11 @@ def merge_role_shipping_tools(
         "product_create",
         "product_update",
         "product_update_price",
+        "product_read_conversion",
+        "product_configure_conversion",
+        "conversion_tools_read",
+        "conversion_tool_toggle",
+        "conversion_tool_set_threshold",
         "inventory_adjust",
         "category_list",
         "storefront_pixel_inspect",
@@ -341,6 +349,12 @@ def merge_role_shipping_tools(
     # Persisted AGENCY_MANAGER agents keep their spawn-time allowed_tools snapshot;
     # ensure newly shipped client creation, linking, ad digest, write, and web tools reach them.
     for agency_shipped_tool in (
+        "agency_overview",
+        "agency_clients_list",
+        "agency_client_report",
+        "agency_invoices_list",
+        "agency_collections",
+        "agency_activity_list",
         "agency_client_create",
         "agency_client_link_company",
         "agency_performance_record",
@@ -350,6 +364,13 @@ def merge_role_shipping_tools(
         "agency_portfolio_ads_digest",
         "agency_client_ad_drafts_list",
         "agency_approval_modes_get",
+        "agency_tasks_list",
+        "agency_task_create",
+        "agency_task_update",
+        "scheduler_create_job",
+        "manage_todo",
+        "workspace_apps_list",
+        "workspace_app_manage",
         "telegram_channel_setup",
         "handoff_to_agent",
         "delegate_task",
@@ -371,6 +392,11 @@ def merge_role_shipping_tools(
     if "order_payment_link" in role_granted and "order_payment_link" not in canonical_set:
         _add(tools, "order_payment_link")
         canonical_set.add("order_payment_link")
+
+    for designer_shipped_tool in ("search_tools", "platform_tools_catalog"):
+        if designer_shipped_tool in role_granted and designer_shipped_tool not in canonical_set:
+            _add(tools, designer_shipped_tool)
+            canonical_set.add(designer_shipped_tool)
 
     return tools
 

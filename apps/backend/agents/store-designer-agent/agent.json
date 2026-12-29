@@ -39,6 +39,8 @@
     "competitor_read_store",
     "session_search",
     "knowledge_search",
+    "search_tools",
+    "platform_tools_catalog",
     "handoff_to_agent",
     "record_learned_rule"
   ],

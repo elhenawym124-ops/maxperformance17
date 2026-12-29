@@ -31,6 +31,8 @@ AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
         "agency_publish_client_ad",
         "agency_execute_client_ad_action",
         "agency_execute_pending_actions",
+        "agency_task_create",
+        "agency_task_update",
     }
 )
 

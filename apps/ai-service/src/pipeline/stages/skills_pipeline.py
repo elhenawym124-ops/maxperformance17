@@ -1360,10 +1360,16 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     if active_apps is not None and allowed_names:
         from src.tools.app_bindings import app_slug_for_tool
 
+        inactive_tool_apps: set[str] = set()
         for name in list(allowed_names):
             app_slug = app_slug_for_tool(name)
             if app_slug and app_slug not in active_apps:
                 allowed_names.discard(name)
+                inactive_tool_apps.add(app_slug)
+        if inactive_tool_apps:
+            meta = getattr(ctx, "metadata", None)
+            if isinstance(meta, dict):
+                meta["inactive_tool_apps"] = sorted(inactive_tool_apps)
 
     # Carrier capability gating: drop carrier-specific tools (e.g. Turbo tickets/chat/areas)
     # when the tenant's active shipping carriers do not support that capability.
@@ -1507,6 +1513,13 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     ctx.system_prompt = base_prompt
 
     system_prompt = f"{base_prompt}\n\n{_technical_formatting_constraints()}"
+    inactive_apps = (getattr(ctx, "metadata", None) or {}).get("inactive_tool_apps") or []
+    if inactive_apps and not _is_customer_or_preview(ctx):
+        system_prompt += (
+            f"\n\n[ملاحظة تشغيلية: التطبيقات التالية غير مفعّلة أو منتهية على هذه الشركة حالياً: "
+            f"{', '.join(inactive_apps)} — لذلك أُخفيت أدواتها مؤقتاً. عند طلب المدير استخدامها، "
+            "افحص الحالة عبر workspace_apps_list وأبلغه باسم التطبيق الذي يحتاج تفعيل/تجديد من متجر التطبيقات.]"
+        )
     conversation_guard = await _build_conversation_guard(ctx)
     if conversation_guard:
         system_prompt = f"{system_prompt}\n\n{conversation_guard}"

@@ -170,6 +170,9 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   agency_payment_record: "تسجيل دفعة",
   agency_performance_record: "تسجيل أداء عميل",
   agency_portfolio_ads_digest: "ملخص حملات عملاء الوكالة",
+  agency_tasks_list: "مهام وأنشطة الوكالة",
+  agency_task_create: "جدولة نشاط للوكالة",
+  agency_task_update: "تحديث نشاط بالوكالة",
 
   // Team & HR
   employee_monitor_summary: "ملخص متابعة موظف",
@@ -267,6 +270,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   help_guide: "دليل الاستخدام",
   knowledge_create_policy: "إضافة سياسة",
   manage_todo: "خطة المهام",
+  platform_tools_catalog: "كتالوج أدوات المنصة",
   scheduler_create_job: "جدولة مهمة",
   session_search: "البحث في المحادثات السابقة",
   skill_manage: "إدارة مهارة",

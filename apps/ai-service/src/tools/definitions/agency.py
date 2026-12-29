@@ -195,13 +195,14 @@ class AgencyInvoiceShareLinkInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
-async def _agency_post(
+async def _agency_write(
+    method: str,
     company_id: str,
     path: str,
     body: dict[str, Any],
     extra_headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """POST to an agency endpoint as the AI_SERVICE identity scoped to one tenant."""
+    """POST/PATCH to an agency endpoint as the AI_SERVICE identity scoped to one tenant."""
     if not company_id:
         return {"success": False, "error": "MISSING_COMPANY_ID", "endpoint": path}
     client = get_backend_client()
@@ -210,13 +211,22 @@ async def _agency_post(
         headers.update({k: v for k, v in extra_headers.items() if v})
     try:
         return await client._request(
-            "POST",
+            method,
             f"{_AGENCY_BASE}{path}",
             json_body=body,
             headers=headers,
         )
     except Exception as exc:
         return {"success": False, "error": str(exc), "endpoint": path}
+
+
+async def _agency_post(
+    company_id: str,
+    path: str,
+    body: dict[str, Any],
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    return await _agency_write("POST", company_id, path, body, extra_headers=extra_headers)
 
 
 async def agency_performance_record(input_data: AgencyPerformanceRecordInput) -> dict[str, Any]:
@@ -685,6 +695,123 @@ agency_approval_modes_get_tool = FunctionTool(
 )
 
 
+class AgencyTasksListInput(BaseModel):
+    status: str | None = Field(default=None, description="Optional filter: PENDING | IN_PROGRESS | COMPLETED | CANCELLED")
+    activity_type: str | None = Field(default=None, description="Optional filter: TASK | REMINDER | VISIT")
+    client_id: str | None = Field(default=None, description="Optional agency client ID filter")
+    limit: int = Field(default=30, ge=1, le=200, description="Max tasks to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyTaskCreateInput(BaseModel):
+    title: str = Field(description="Task, reminder, or visit title")
+    activity_type: str = Field(default="TASK", description="TASK | REMINDER | VISIT")
+    due_at: str | None = Field(default=None, description="ISO date/datetime for the activity (e.g. '2026-12-30T14:00:00')")
+    remind_at: str | None = Field(default=None, description="Optional ISO reminder datetime")
+    reminder_minutes_before: int | None = Field(default=None, ge=0, description="Optional minutes before due_at to set reminder")
+    client_id: str | None = Field(default=None, description="Optional agency client ID")
+    client_name: str | None = Field(default=None, description="Optional agency client name")
+    assignee_id: str | None = Field(default=None, description="Optional team member user ID")
+    assignee_name: str | None = Field(default=None, description="Optional team member name")
+    priority: str = Field(default="MEDIUM", description="LOW | MEDIUM | HIGH | URGENT")
+    notes: str | None = Field(default=None, description="Optional details or visit location/agenda")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyTaskUpdateInput(BaseModel):
+    task_id: str = Field(description="Scheduled agency task ID (from agency_tasks_list)")
+    status: str | None = Field(default=None, description="PENDING | IN_PROGRESS | COMPLETED | CANCELLED")
+    due_at: str | None = Field(default=None, description="New ISO date/datetime")
+    remind_at: str | None = Field(default=None, description="New ISO reminder datetime")
+    assignee_id: str | None = Field(default=None, description="New team member user ID")
+    assignee_name: str | None = Field(default=None, description="New team member name")
+    priority: str | None = Field(default=None, description="LOW | MEDIUM | HIGH | URGENT")
+    notes: str | None = Field(default=None, description="Updated notes")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def agency_tasks_list(input_data: AgencyTasksListInput) -> dict[str, Any]:
+    params: dict[str, Any] = {"limit": input_data.limit}
+    if input_data.status:
+        params["status"] = input_data.status.strip().upper()
+    if input_data.activity_type:
+        params["activityType"] = input_data.activity_type.strip().upper()
+    if input_data.client_id:
+        params["clientId"] = input_data.client_id.strip()
+    return await _agency_get(input_data.company_id or "", "/tasks", params)
+
+
+async def agency_task_create(input_data: AgencyTaskCreateInput) -> dict[str, Any]:
+    title = (input_data.title or "").strip()
+    if not title:
+        return {"success": False, "error": "TASK_TITLE_REQUIRED"}
+    body: dict[str, Any] = {
+        "title": title,
+        "activityType": (input_data.activity_type or "TASK").strip().upper(),
+        "priority": (input_data.priority or "MEDIUM").strip().upper(),
+    }
+    for key, value in (
+        ("dueAt", input_data.due_at),
+        ("remindAt", input_data.remind_at),
+        ("clientId", input_data.client_id),
+        ("clientName", input_data.client_name),
+        ("assigneeId", input_data.assignee_id),
+        ("assigneeName", input_data.assignee_name),
+        ("notes", input_data.notes),
+    ):
+        if value:
+            body[key] = str(value).strip()
+    if input_data.reminder_minutes_before is not None:
+        body["reminderMinutesBefore"] = input_data.reminder_minutes_before
+    return await _agency_post(input_data.company_id or "", "/tasks", body)
+
+
+async def agency_task_update(input_data: AgencyTaskUpdateInput) -> dict[str, Any]:
+    tid = (input_data.task_id or "").strip()
+    if not tid:
+        return {"success": False, "error": "TASK_ID_REQUIRED"}
+    body: dict[str, Any] = {}
+    for key, value in (
+        ("status", input_data.status.strip().upper() if input_data.status else None),
+        ("dueAt", input_data.due_at),
+        ("remindAt", input_data.remind_at),
+        ("assigneeId", input_data.assignee_id),
+        ("assigneeName", input_data.assignee_name),
+        ("priority", input_data.priority.strip().upper() if input_data.priority else None),
+        ("notes", input_data.notes),
+    ):
+        if value is not None:
+            body[key] = str(value).strip()
+    return await _agency_write("PATCH", input_data.company_id or "", f"/tasks/{tid}", body)
+
+
+agency_tasks_list_tool = FunctionTool(
+    name="agency_tasks_list",
+    description="List scheduled agency activities, tasks, reminders, and client visits with due dates, assignees, and status.",
+    func=agency_tasks_list,
+    input_model=AgencyTasksListInput,
+    format_result=_panel_formatter("أنشطة ومهام الوكالة المجدولة"),
+)
+
+agency_task_create_tool = FunctionTool(
+    name="agency_task_create",
+    description="Schedule a new agency task, reminder, or client visit with due date, assignee, optional client, and reminder. REQUIRES MERCHANT APPROVAL.",
+    func=agency_task_create,
+    input_model=AgencyTaskCreateInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("جدولة نشاط/مهمة للوكالة"),
+)
+
+agency_task_update_tool = FunctionTool(
+    name="agency_task_update",
+    description="Update status, due date, reminder, or assignee of a scheduled agency task/activity. REQUIRES MERCHANT APPROVAL.",
+    func=agency_task_update,
+    input_model=AgencyTaskUpdateInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("تحديث نشاط/مهمة للوكالة"),
+)
+
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -705,4 +832,7 @@ __all_tools__ = [
     agency_publish_client_ad_tool,
     agency_execute_client_ad_action_tool,
     agency_approval_modes_get_tool,
+    agency_tasks_list_tool,
+    agency_task_create_tool,
+    agency_task_update_tool,
 ]

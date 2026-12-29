@@ -49,6 +49,12 @@ router.get('/activity', agencyAuth, agencyActivityController.getActivityLog);
 
 router.get('/overview', agencyAuth, agencyController.getAgencyOverview);
 
+// Scheduled agency tasks, reminders & client visits
+router.get('/tasks', agencyAuth, agencyController.getAgencyTasks);
+router.post('/tasks', agencyAuth, agencyController.createAgencyTask);
+router.patch('/tasks/:taskId', agencyAuth, agencyController.updateAgencyTask);
+router.delete('/tasks/:taskId', agencyAuth, agencyController.deleteAgencyTask);
+
 // Client portfolio management
 router.get('/clients', agencyAuth, agencyController.getClients);
 router.get('/team', agencyAuth, agencyController.getAgencyTeam);

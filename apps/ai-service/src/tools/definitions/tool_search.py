@@ -203,5 +203,72 @@ list_company_skills_tool = FunctionTool(
     approval_mode="never_require",
 )
 
-TOOLS = [search_tools_tool, list_company_skills_tool]
+
+class PlatformToolsCatalogInput(BaseModel):
+    company_id: str = Field(default="", description="Tenant ID (auto-injected)")
+    query: str = Field(default="", description="Optional Arabic or English keyword filter")
+    role: str = Field(default="", description="Optional role filter (e.g. STORE_DESIGNER, MEDIA_BUYER, STORE_MANAGER)")
+    limit: int = Field(default=30, ge=1, le=60, description="Maximum number of tools to return")
+
+
+async def platform_tools_catalog(
+    input_data: PlatformToolsCatalogInput,
+    ctx: Any = None,
+) -> dict[str, Any]:
+    """List platform tools from the registry and role_tools catalog with roles and active status."""
+    from src.skills.registry import get_skill_registry
+    from src.tools.registry import ROLE_TOOLS, get_tool_names_for_role
+
+    q = (input_data.query or "").strip().lower()
+    role_filter = (input_data.role or "").strip().upper()
+    caller_role = str(getattr(ctx, "agent_role", None) or "").strip().upper() if ctx is not None else ""
+    caller_tools = set(get_tool_names_for_role(caller_role)) if caller_role else set()
+    role_map = ROLE_TOOLS
+
+    tool_to_roles: dict[str, list[str]] = {}
+    for r_name, r_tools in role_map.items():
+        for tname in r_tools or []:
+            tool_to_roles.setdefault(str(tname), []).append(str(r_name))
+
+    registry = get_skill_registry()
+    items: list[dict[str, Any]] = []
+    for tool in registry.get_all_tools():
+        name = str(getattr(tool, "name", "") or "")
+        if not name:
+            continue
+        desc = str(getattr(tool, "description", "") or "")
+        roles = sorted(set(tool_to_roles.get(name, [])))
+        if role_filter and role_filter not in roles:
+            continue
+        if q and q not in f"{name} {desc} {' '.join(roles)}".lower():
+            continue
+        items.append({
+            "name": name,
+            "description": desc[:180],
+            "roles": roles,
+            "enabledForCurrentRole": name in caller_tools if caller_role else None,
+            "approvalMode": getattr(tool, "approval_mode", "never_require"),
+        })
+
+    items.sort(key=lambda it: (0 if it.get("enabledForCurrentRole") else 1, it["name"]))
+    shown = items[: input_data.limit]
+    return {
+        "success": True,
+        "total": len(items),
+        "count": len(shown),
+        "callerRole": caller_role or None,
+        "tools": shown,
+        "note": "لإضافة أداة غير مفعّلة لوكيل معيّن، يفعّلها صاحب الحساب من لوحة ملفات الوكلاء (/admin/agent-profiles).",
+    }
+
+
+platform_tools_catalog_tool = FunctionTool(
+    name="platform_tools_catalog",
+    description="Read the platform tool catalog: tool names, short descriptions, eligible roles, approval requirement, and whether enabled for your current role.",
+    func=platform_tools_catalog,
+    input_model=PlatformToolsCatalogInput,
+    approval_mode="never_require",
+)
+
+TOOLS = [search_tools_tool, list_company_skills_tool, platform_tools_catalog_tool]
 __all_tools__ = TOOLS

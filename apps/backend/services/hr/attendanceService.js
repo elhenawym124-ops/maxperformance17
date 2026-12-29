@@ -2215,6 +2215,11 @@ class AttendanceService {
         throw new Error("السجل غير موجود");
       }
 
+      await this.assertMonthNotClosed(companyId, existing.date);
+      if (data.date) {
+        await this.assertMonthNotClosed(companyId, data.date);
+      }
+
       // Build update data carefully to avoid spreading unwanted fields
       const updateData = {};
       if (data.employeeId) updateData.userId = data.employeeId;
@@ -2412,6 +2417,8 @@ class AttendanceService {
         throw new Error("السجل غير موجود");
       }
 
+      await this.assertMonthNotClosed(existing.companyId, existing.date);
+
       await this.prisma.attendance.delete({
         where: { id: attendanceId },
       });
@@ -2461,6 +2468,7 @@ class AttendanceService {
       // Parse date - Ensure it's exactly 00:00:00 UTC for Postgres DATE column
       const timezone = await this.getCompanyTimezone(companyId);
       const attendanceDate = new Date(data.date + "T00:00:00.000Z");
+      await this.assertMonthNotClosed(companyId, attendanceDate);
       console.log(
         "📝 [SERVICE] attendanceDate (UTC normalized):",
         attendanceDate,
@@ -4289,6 +4297,179 @@ class AttendanceService {
       console.error("❌ [Attendance] Error resolving missing punch:", error);
       throw error;
     }
+  }
+
+  _parseCompanySettings(settingsRaw) {
+    if (!settingsRaw) return {};
+    if (typeof settingsRaw === "object") return { ...settingsRaw };
+    try {
+      const parsed = JSON.parse(settingsRaw);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_e) {
+      return {};
+    }
+  }
+
+  _formatPeriodKey(year, month) {
+    const y = parseInt(year, 10);
+    const m = parseInt(month, 10);
+    if (!Number.isInteger(y) || y < 2000 || y > 2100 || !Number.isInteger(m) || m < 1 || m > 12) {
+      const err = new Error("السنة أو الشهر غير صحيح");
+      err.statusCode = 400;
+      throw err;
+    }
+    return `${y}-${String(m).padStart(2, "0")}`;
+  }
+
+  async _getAttendanceClosingsMap(companyId) {
+    if (!companyId || !this.prisma?.company?.findUnique) return {};
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { settings: true },
+    });
+    const settings = this._parseCompanySettings(company?.settings);
+    const map = settings.hrAttendanceClosings;
+    return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+  }
+
+  async assertMonthNotClosed(companyId, dateInput) {
+    if (!companyId || !dateInput) return;
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return;
+    const periodKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    const closings = await this._getAttendanceClosingsMap(companyId);
+    const entry = closings[periodKey];
+    if (entry && entry.status === "CLOSED") {
+      const err = new Error(
+        `شهر ${periodKey} مُقفل في الحضور والغياب ولا يمكن تعديله إلا بعد إعادة فتح الشهر من شاشة الحضور`
+      );
+      err.statusCode = 400;
+      err.code = "ATTENDANCE_MONTH_CLOSED";
+      throw err;
+    }
+  }
+
+  async getMonthlyClosingStatus(companyId, year, month) {
+    const periodKey = this._formatPeriodKey(year, month);
+    const closings = await this._getAttendanceClosingsMap(companyId);
+    const current = closings[periodKey] || null;
+    const recentClosings = Object.entries(closings)
+      .filter(([, val]) => val && typeof val === "object")
+      .map(([key, val]) => ({ periodKey: key, ...val }))
+      .sort((a, b) => b.periodKey.localeCompare(a.periodKey))
+      .slice(0, 12);
+    return {
+      periodKey,
+      year: parseInt(year, 10),
+      month: parseInt(month, 10),
+      isClosed: Boolean(current && current.status === "CLOSED"),
+      closing: current,
+      recentClosings,
+    };
+  }
+
+  async closeAttendanceMonth(companyId, { year, month, actorId = null, actorName = null, notes = null, autoCalculatePayroll = false }) {
+    const y = parseInt(year, 10);
+    const m = parseInt(month, 10);
+    const periodKey = this._formatPeriodKey(y, m);
+
+    const report = await this.getMonthlyReport(companyId, y, m);
+    const rows = Array.isArray(report?.employees) ? report.employees : [];
+    const summary = rows.reduce(
+      (acc, row) => {
+        acc.totalEmployees += 1;
+        acc.totalPresentDays += Number(row.presentDays || 0);
+        acc.totalLateDays += Number(row.lateDays || 0);
+        acc.totalAbsentDays += Number(row.absentDays || 0);
+        acc.totalWorkHours += Number(row.totalWorkHours || 0);
+        acc.totalOvertimeHours += Number(row.totalOvertimeHours || 0);
+        return acc;
+      },
+      {
+        totalEmployees: 0,
+        totalPresentDays: 0,
+        totalLateDays: 0,
+        totalAbsentDays: 0,
+        totalWorkHours: 0,
+        totalOvertimeHours: 0,
+      }
+    );
+    summary.totalWorkHours = Math.round(summary.totalWorkHours * 100) / 100;
+    summary.totalOvertimeHours = Math.round(summary.totalOvertimeHours * 100) / 100;
+
+    let payrollResult = null;
+    if (autoCalculatePayroll) {
+      const payrollService = require("./payrollService");
+      payrollResult = await payrollService.autoCalculateAndDeductPayrolls(companyId, m, y, {});
+    }
+
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { settings: true },
+    });
+    const settings = this._parseCompanySettings(company?.settings);
+    const closings = settings.hrAttendanceClosings && typeof settings.hrAttendanceClosings === "object"
+      ? { ...settings.hrAttendanceClosings }
+      : {};
+
+    const entry = {
+      status: "CLOSED",
+      periodKey,
+      year: y,
+      month: m,
+      closedAt: new Date().toISOString(),
+      closedBy: actorId,
+      closedByName: actorName,
+      notes: notes ? String(notes).trim() : null,
+      summary,
+      payrollCalculated: Boolean(autoCalculatePayroll),
+      payrollProcessed: payrollResult ? Number(payrollResult.processed || 0) : null,
+    };
+    closings[periodKey] = entry;
+    settings.hrAttendanceClosings = closings;
+
+    await this.prisma.company.update({
+      where: { id: companyId },
+      data: { settings: JSON.stringify(settings) },
+    });
+
+    return { ...entry, payrollResult };
+  }
+
+  async reopenAttendanceMonth(companyId, { year, month, actorId = null, actorName = null, reason = null }) {
+    const y = parseInt(year, 10);
+    const m = parseInt(month, 10);
+    const periodKey = this._formatPeriodKey(y, m);
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      select: { settings: true },
+    });
+    const settings = this._parseCompanySettings(company?.settings);
+    const closings = settings.hrAttendanceClosings && typeof settings.hrAttendanceClosings === "object"
+      ? { ...settings.hrAttendanceClosings }
+      : {};
+
+    const prev = closings[periodKey] || {};
+    const entry = {
+      ...prev,
+      status: "OPEN",
+      periodKey,
+      year: y,
+      month: m,
+      reopenedAt: new Date().toISOString(),
+      reopenedBy: actorId,
+      reopenedByName: actorName,
+      reopenReason: reason ? String(reason).trim() : null,
+    };
+    closings[periodKey] = entry;
+    settings.hrAttendanceClosings = closings;
+
+    await this.prisma.company.update({
+      where: { id: companyId },
+      data: { settings: JSON.stringify(settings) },
+    });
+
+    return entry;
   }
 }
 

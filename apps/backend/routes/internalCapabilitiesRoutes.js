@@ -630,6 +630,30 @@ router.post('/products/upload-image', requireServiceToken, async (req, res) => {
   }
 });
 
+router.post('/products/purge-cache', requireServiceToken, async (req, res) => {
+  try {
+    const companyId = String(req.body?.companyId || '').trim();
+    const productId = String(req.body?.productId || '').trim();
+    if (!companyId) {
+      return res.status(400).json({ success: false, error: 'companyId is required' });
+    }
+    const redisCacheService = require('../services/redisCacheService');
+    const tasks = [
+      redisCacheService.delPattern(`public_products:${companyId}:*`),
+      redisCacheService.delPattern(`public_product_detail:${companyId}:*`),
+      redisCacheService.del(`public_categories:${companyId}`),
+      redisCacheService.delPattern(`public_categories:${companyId}*`),
+    ];
+    if (productId) {
+      tasks.push(redisCacheService.del(`product_demand_signals:${productId}`));
+    }
+    await Promise.allSettled(tasks);
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'Failed to purge product cache' });
+  }
+});
+
 module.exports = router;
 module.exports.buildCapabilityManifest = buildCapabilityManifest;
 module.exports.mountPathOf = mountPathOf;

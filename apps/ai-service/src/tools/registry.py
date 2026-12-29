@@ -205,6 +205,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "store_design_read",
     "store_theme_search",
     "store_section_catalog",
+    "platform_tools_catalog",
     # Carrier ticket threads & customer answering (shipping-agent T26)
     "shipping_thread_list",
     "shipping_thread_get",
@@ -262,6 +263,7 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "web_search",
     "web_fetch",
     "search_tools",
+    "platform_tools_catalog",
     "list_company_skills",
     "read_agent_instructions",
     "inspect_channel_conversations",
@@ -285,6 +287,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "agency_client_ad_profile_update",
     "agency_create_client_ad_draft",
     "agency_publish_client_ad",
+    "agency_task_create",
+    "agency_task_update",
     # Outbound email & delegated MCP / Desktop Browser mutations (conditional reads via approval_policy.py)
     "email_send",
     "remote_mcp_call_tool",

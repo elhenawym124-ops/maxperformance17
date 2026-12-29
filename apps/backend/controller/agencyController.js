@@ -72,6 +72,8 @@ function parseAgencyData(settingsRaw) {
         settings: agencyData.settings || {},
         // كتالوج خدمات الوكالة — لازم يتحفظ مع كل كتابة agencyData وإلا يتمسح
         services: Array.isArray(agencyData.services) ? agencyData.services : [],
+        // أنشطة ومهام وتذكيرات الوكالة المجدولة
+        tasks: Array.isArray(agencyData.tasks) ? agencyData.tasks : [],
     };
 }
 
@@ -4061,6 +4063,240 @@ const voidCollection = async (req, res) => {
     }
 };
 
+const AGENCY_TASK_TYPES = new Set(['TASK', 'REMINDER', 'VISIT']);
+const AGENCY_TASK_STATUSES = new Set(['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']);
+const AGENCY_TASK_PRIORITIES = new Set(['LOW', 'MEDIUM', 'HIGH', 'URGENT']);
+
+function normalizeAgencyTaskDate(value) {
+    if (!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+const getAgencyTasks = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const prisma = getSharedPrismaClient();
+        const company = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const agencyData = parseAgencyData(company?.settings);
+        let tasks = [...(agencyData.tasks || [])];
+
+        const { status, activityType, clientId, assigneeId, limit } = req.query || {};
+        if (status) {
+            const st = String(status).trim().toUpperCase();
+            tasks = tasks.filter((t) => String(t.status || '').toUpperCase() === st);
+        }
+        if (activityType) {
+            const at = String(activityType).trim().toUpperCase();
+            tasks = tasks.filter((t) => String(t.activityType || '').toUpperCase() === at);
+        }
+        if (clientId) {
+            const cid = String(clientId).trim();
+            tasks = tasks.filter((t) => t.clientId === cid);
+        }
+        if (assigneeId) {
+            const aid = String(assigneeId).trim();
+            tasks = tasks.filter((t) => t.assigneeId === aid);
+        }
+
+        tasks.sort((a, b) => {
+            const da = a.dueAt ? new Date(a.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+            const db = b.dueAt ? new Date(b.dueAt).getTime() : Number.MAX_SAFE_INTEGER;
+            if (da !== db) return da - db;
+            return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+        });
+
+        const maxItems = Math.max(1, Math.min(200, Number(limit) || 50));
+        return res.json({ success: true, data: tasks.slice(0, maxItems), total: tasks.length });
+    } catch (error) {
+        console.error('❌ [AGENCY] getAgencyTasks error:', error);
+        return res.status(500).json({ success: false, message: 'فشل جلب أنشطة ومهام الوكالة' });
+    }
+};
+
+const createAgencyTask = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const body = req.body || {};
+        const title = String(body.title || '').trim();
+        if (!title) {
+            return res.status(400).json({ success: false, message: 'عنوان المهمة أو النشاط مطلوب' });
+        }
+
+        const activityType = AGENCY_TASK_TYPES.has(String(body.activityType || '').toUpperCase())
+            ? String(body.activityType).toUpperCase()
+            : 'TASK';
+        const status = AGENCY_TASK_STATUSES.has(String(body.status || '').toUpperCase())
+            ? String(body.status).toUpperCase()
+            : 'PENDING';
+        const priority = AGENCY_TASK_PRIORITIES.has(String(body.priority || '').toUpperCase())
+            ? String(body.priority).toUpperCase()
+            : 'MEDIUM';
+
+        const dueAt = body.dueAt ? normalizeAgencyTaskDate(body.dueAt) : null;
+        if (body.dueAt && !dueAt) {
+            return res.status(400).json({ success: false, message: 'صيغة تاريخ الاستحقاق غير صحيحة' });
+        }
+
+        let remindAt = body.remindAt ? normalizeAgencyTaskDate(body.remindAt) : null;
+        if (!remindAt && dueAt && body.reminderMinutesBefore !== undefined && body.reminderMinutesBefore !== null) {
+            const mins = Math.max(0, Number(body.reminderMinutesBefore) || 0);
+            remindAt = new Date(new Date(dueAt).getTime() - mins * 60 * 1000).toISOString();
+        }
+
+        const prisma = getSharedPrismaClient();
+        let resolvedAssigneeId = body.assigneeId ? String(body.assigneeId).trim() : null;
+        let resolvedAssigneeName = body.assigneeName ? String(body.assigneeName).trim() : null;
+
+        if (resolvedAssigneeId || resolvedAssigneeName) {
+            const teamUsers = await prisma.user.findMany({
+                where: { companyId, isActive: true },
+                select: { id: true, firstName: true, lastName: true, email: true },
+                take: 200,
+            });
+            const match = resolvedAssigneeId
+                ? teamUsers.find((u) => u.id === resolvedAssigneeId)
+                : teamUsers.find((u) => {
+                    const full = [u.firstName, u.lastName].filter(Boolean).join(' ').trim().toLowerCase();
+                    const q = resolvedAssigneeName.toLowerCase();
+                    return full === q || full.includes(q) || String(u.email || '').toLowerCase() === q;
+                });
+            if (match) {
+                resolvedAssigneeId = match.id;
+                resolvedAssigneeName = [match.firstName, match.lastName].filter(Boolean).join(' ').trim() || match.email;
+            }
+        }
+
+        const actor = archiveActor(req);
+        const created = await mutateAgencyData(prisma, companyId, async (agencyData) => {
+            if (!Array.isArray(agencyData.tasks)) agencyData.tasks = [];
+
+            let clientId = body.clientId ? String(body.clientId).trim() : null;
+            let clientName = body.clientName ? String(body.clientName).trim() : null;
+            if (clientId || clientName) {
+                const clientObj = clientId
+                    ? (agencyData.clients || []).find((c) => c.id === clientId)
+                    : (agencyData.clients || []).find((c) => String(c.name || '').trim().toLowerCase() === clientName.toLowerCase());
+                if (clientObj) {
+                    clientId = clientObj.id;
+                    clientName = clientObj.name;
+                }
+            }
+
+            const nowIso = new Date().toISOString();
+            const task = {
+                id: `agtask_${crypto.randomBytes(6).toString('hex')}`,
+                title,
+                activityType,
+                status,
+                priority,
+                dueAt,
+                remindAt,
+                clientId,
+                clientName,
+                assigneeId: resolvedAssigneeId,
+                assigneeName: resolvedAssigneeName,
+                notes: body.notes ? String(body.notes).trim() : null,
+                createdBy: actor.userId,
+                createdByName: actor.userName,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+                completedAt: status === 'COMPLETED' ? nowIso : null,
+                remindedAt: null,
+            };
+            agencyData.tasks.unshift(task);
+            return task;
+        });
+
+        return res.status(201).json({ success: true, data: created });
+    } catch (error) {
+        console.error('❌ [AGENCY] createAgencyTask error:', error);
+        return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'فشل إنشاء نشاط الوكالة' });
+    }
+};
+
+const updateAgencyTask = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { taskId } = req.params;
+        const body = req.body || {};
+        const prisma = getSharedPrismaClient();
+
+        const updated = await mutateAgencyData(prisma, companyId, async (agencyData) => {
+            if (!Array.isArray(agencyData.tasks)) agencyData.tasks = [];
+            const idx = agencyData.tasks.findIndex((t) => t.id === taskId);
+            if (idx === -1) {
+                throw httpError(404, 'النشاط غير موجود', 'TASK_NOT_FOUND');
+            }
+            const current = { ...agencyData.tasks[idx] };
+            if (body.title !== undefined && String(body.title).trim()) {
+                current.title = String(body.title).trim();
+            }
+            if (body.activityType !== undefined && AGENCY_TASK_TYPES.has(String(body.activityType).toUpperCase())) {
+                current.activityType = String(body.activityType).toUpperCase();
+            }
+            if (body.status !== undefined && AGENCY_TASK_STATUSES.has(String(body.status).toUpperCase())) {
+                current.status = String(body.status).toUpperCase();
+                current.completedAt = current.status === 'COMPLETED' ? new Date().toISOString() : null;
+            }
+            if (body.priority !== undefined && AGENCY_TASK_PRIORITIES.has(String(body.priority).toUpperCase())) {
+                current.priority = String(body.priority).toUpperCase();
+            }
+            if (body.dueAt !== undefined) {
+                const parsedDue = body.dueAt ? normalizeAgencyTaskDate(body.dueAt) : null;
+                if (body.dueAt && !parsedDue) throw httpError(400, 'صيغة تاريخ الاستحقاق غير صحيحة', 'INVALID_DUE_AT');
+                current.dueAt = parsedDue;
+            }
+            if (body.remindAt !== undefined) {
+                const parsedRem = body.remindAt ? normalizeAgencyTaskDate(body.remindAt) : null;
+                if (body.remindAt && !parsedRem) throw httpError(400, 'صيغة وقت التذكير غير صحيحة', 'INVALID_REMIND_AT');
+                current.remindAt = parsedRem;
+                current.remindedAt = null;
+            }
+            if (body.assigneeId !== undefined) current.assigneeId = body.assigneeId || null;
+            if (body.assigneeName !== undefined) current.assigneeName = body.assigneeName || null;
+            if (body.clientId !== undefined) {
+                current.clientId = body.clientId || null;
+                const matchedClient = current.clientId ? (agencyData.clients || []).find((c) => c.id === current.clientId) : null;
+                if (matchedClient) current.clientName = matchedClient.name;
+            }
+            if (body.notes !== undefined) current.notes = body.notes ? String(body.notes).trim() : null;
+            current.updatedAt = new Date().toISOString();
+            agencyData.tasks[idx] = current;
+            return current;
+        });
+
+        return res.json({ success: true, data: updated });
+    } catch (error) {
+        console.error('❌ [AGENCY] updateAgencyTask error:', error);
+        return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'فشل تحديث نشاط الوكالة' });
+    }
+};
+
+const deleteAgencyTask = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const { taskId } = req.params;
+        const prisma = getSharedPrismaClient();
+        await mutateAgencyData(prisma, companyId, async (agencyData) => {
+            if (!Array.isArray(agencyData.tasks)) agencyData.tasks = [];
+            const idx = agencyData.tasks.findIndex((t) => t.id === taskId);
+            if (idx === -1) {
+                throw httpError(404, 'النشاط غير موجود', 'TASK_NOT_FOUND');
+            }
+            agencyData.tasks.splice(idx, 1);
+            return true;
+        });
+        return res.json({ success: true, message: 'تم حذف النشاط بنجاح' });
+    } catch (error) {
+        console.error('❌ [AGENCY] deleteAgencyTask error:', error);
+        return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'فشل حذف نشاط الوكالة' });
+    }
+};
+
 module.exports = {
     getAgencyOverview,
     getClients,
@@ -4115,4 +4351,8 @@ module.exports = {
     retryCollection,
     confirmCollection,
     voidCollection,
+    getAgencyTasks,
+    createAgencyTask,
+    updateAgencyTask,
+    deleteAgencyTask,
 };
