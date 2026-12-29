@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import StorefrontFooter from '../../StorefrontFooter';
@@ -54,7 +54,7 @@ describe('StorefrontFooter Modular Suite', () => {
     cleanup();
   });
 
-  it('renders standard footer with store name and payment badges', () => {
+  it('renders standard footer with store name and payment badges', async () => {
     mockTheme = {
       id: 'default',
       name: 'Default Store',
@@ -71,12 +71,12 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/MaxP Shop/i)).toBeDefined();
+    expect(await screen.findByText(/MaxP Shop/i)).toBeDefined();
     expect(screen.getByTestId('storefront-payment-badges')).toBeDefined();
     expect(screen.getByText(/InstaPay/i)).toBeDefined();
   });
 
-  it('renders GracefulFooter when theme is soft-graceful', () => {
+  it('renders GracefulFooter when theme is soft-graceful', async () => {
     mockTheme = {
       id: 'soft-graceful',
       name: 'Soft Graceful',
@@ -89,10 +89,10 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('graceful-footer')).toBeDefined();
+    expect(await screen.findByTestId('graceful-footer')).toBeDefined();
   });
 
-  it('renders AutomotiveFooter when theme is redline-auto', () => {
+  it('renders AutomotiveFooter when theme is redline-auto', async () => {
     mockTheme = {
       id: 'redline-auto',
       name: 'Redline Auto',
@@ -106,10 +106,10 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('automotive-footer')).toBeDefined();
+    expect(await screen.findByTestId('automotive-footer')).toBeDefined();
   });
 
-  it('renders MensGroomingFooter when theme is mens-grooming-pro', () => {
+  it('renders MensGroomingFooter when theme is mens-grooming-pro', async () => {
     mockTheme = {
       id: 'mens-grooming-pro',
       name: 'Mens Grooming Pro',
@@ -125,10 +125,10 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/MaxP Shop Copyright/i)).toBeDefined();
+    expect(await screen.findByText(/MaxP Shop Copyright/i)).toBeDefined();
   });
 
-  it('renders ButcherAtelierFooter when footer variant is butcher-atelier', () => {
+  it('renders ButcherAtelierFooter when footer variant is butcher-atelier', async () => {
     mockTheme = {
       id: 'butcher-theme',
       name: 'Butcher Shop',
@@ -145,11 +145,11 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/Premium butcher shop/i)).toBeDefined();
+    expect(await screen.findByText(/Premium butcher shop/i)).toBeDefined();
     expect(screen.getByText(/أجود أنواع اللحوم الطازجة/i)).toBeDefined();
   });
 
-  it('renders PcHubFooter when theme is pc-hub-eg', () => {
+  it('renders PcHubFooter when theme is pc-hub-eg', async () => {
     mockTheme = {
       id: 'pc-hub-eg',
       name: 'PC Hub',
@@ -165,11 +165,11 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/العودة للأعلى/i)).toBeDefined();
+    expect(await screen.findByText(/العودة للأعلى/i)).toBeDefined();
     expect(screen.getByText(/متجر بي سي هاب المتخصص/i)).toBeDefined();
   });
 
-  it('renders custom columns when globalFooter prop is provided', () => {
+  it('renders custom columns when globalFooter prop is provided', async () => {
     mockTheme = {
       id: 'default',
       name: 'Default Store',
@@ -194,13 +194,13 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/خدماتنا الخاصة/i)).toBeDefined();
+    expect(await screen.findByText(/خدماتنا الخاصة/i)).toBeDefined();
     expect(screen.getByText(/شحن سريع/i)).toBeDefined();
     expect(screen.getByText(/حقوق مخصصة 2026/i)).toBeDefined();
     expect(screen.queryByTestId('storefront-payment-badges')).toBeNull();
   });
 
-  it('renders SenseHavenFooter when custom theme sets footer variant to sense', () => {
+  it('renders SenseHavenFooter when custom theme sets footer variant to sense', async () => {
     mockTheme = {
       id: 'maxrio-atelier-pro',
       name: 'Maxrio Atelier Pro',
@@ -219,7 +219,9 @@ describe('StorefrontFooter Modular Suite', () => {
       </MemoryRouter>,
     );
 
-    expect(document.querySelector('footer.sense-footer')).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector('footer.sense-footer')).not.toBeNull();
+    });
     expect(screen.getByText(/وصف فوتر سينس لقالب مخصص/i)).toBeDefined();
   });
 });

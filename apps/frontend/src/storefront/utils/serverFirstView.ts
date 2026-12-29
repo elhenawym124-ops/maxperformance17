@@ -8,6 +8,9 @@ const CHECK_EVERY_MS = 100;
 // The CSS sent with the first view hides it after 12 seconds on its own.
 const GIVE_UP_AFTER_MS = 10000;
 const MIN_PHOTO_WIDTH = 240;
+// The gallery and the product's name arrive in separate chunks. Leaving on the
+// photo alone showed the photo with a blank where the name had just been.
+const WAIT_FOR_HEADING_MS = 1500;
 
 const isLargeDrawnPhoto = (img: HTMLImageElement): boolean =>
   img.complete && img.naturalWidth > 0 && img.getBoundingClientRect().width >= MIN_PHOTO_WIDTH;
@@ -33,8 +36,16 @@ export const releaseServerFirstViewWhenReady = (): (() => void) => {
   }
 
   const startedAt = Date.now();
+  let photoDrawnAt = 0;
   const timer = window.setInterval(() => {
-    if (hasDrawnLargePhoto(root) || Date.now() - startedAt >= GIVE_UP_AFTER_MS) {
+    const now = Date.now();
+    if (!photoDrawnAt && hasDrawnLargePhoto(root)) {
+      photoDrawnAt = now;
+    }
+    const pageIsReady =
+      photoDrawnAt > 0 &&
+      (root.querySelector("h1") !== null || now - photoDrawnAt >= WAIT_FOR_HEADING_MS);
+    if (pageIsReady || now - startedAt >= GIVE_UP_AFTER_MS) {
       window.clearInterval(timer);
       removeServerFirstView();
     }

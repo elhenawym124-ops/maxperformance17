@@ -1,5 +1,5 @@
 import React from 'react';
-import QuickViewModal from './QuickViewModal';
+const QuickViewModal = React.lazy(() => import('./QuickViewModal'));
 import { useProductCardController } from './product-card/useProductCardController';
 import type {
   ProductCardController,
@@ -94,14 +94,18 @@ const ProductCard: React.FC<ProductCardProps> = React.memo((props) => {
   return (
     <>
       {renderVariant(ctrl)}
-      <QuickViewModal
-        product={ctrl.product}
-        isOpen={ctrl.isQuickViewOpen}
-        onClose={() => ctrl.setIsQuickViewOpen(false)}
-        currency={ctrl.currency}
-        addToCartLabel={ctrl.storefrontSettings?.['addToCartLabel']}
-        viewFullDetailsLabel={ctrl.storefrontSettings?.['viewFullDetailsLabel']}
-      />
+      {ctrl.isQuickViewOpen ? (
+        <React.Suspense fallback={null}>
+          <QuickViewModal
+            product={ctrl.product}
+            isOpen={ctrl.isQuickViewOpen}
+            onClose={() => ctrl.setIsQuickViewOpen(false)}
+            currency={ctrl.currency}
+            addToCartLabel={ctrl.storefrontSettings?.['addToCartLabel']}
+            viewFullDetailsLabel={ctrl.storefrontSettings?.['viewFullDetailsLabel']}
+          />
+        </React.Suspense>
+      ) : null}
     </>
   );
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import MemoStorefrontHeader from '../components/header/StorefrontHeader';
+import { StorefrontHeaderInShell } from '../components/header/StorefrontHeader';
 import StorefrontFooter from '../components/footer/StorefrontFooter';
 import FreeShippingBar from '../components/FreeShippingBar';
 import StorePromotionBar from '../components/StorePromotionBar';
@@ -144,7 +144,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
       ) : null}
 
       {!isProductImageLandingPage && !isChantillyCheckout ? (
-        <MemoStorefrontHeader
+        <StorefrontHeaderInShell
           isMinimal={isMinimal}
           search={search}
           globalHeader={globalHeader}

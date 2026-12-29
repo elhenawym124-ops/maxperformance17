@@ -1,6 +1,6 @@
 import React from 'react';
 import { STOREFRONT_REVIEWS_SECTION_ID } from '../utils/pdpCheckout';
-import WriteReviewDialog from '../components/WriteReviewDialog';
+const WriteReviewDialog = React.lazy(() => import('../components/WriteReviewDialog'));
 import {
   ReviewsList,
   ReviewsMediaFeed,
@@ -142,12 +142,16 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = (props) => {
         </div>
       </div>
 
-      <WriteReviewDialog
-        open={ctrl.isReviewDialogOpen}
-        onOpenChange={ctrl.setIsReviewDialogOpen}
-        productId={ctrl.targetReviewProductId}
-        onSubmitted={ctrl.handleReviewSubmitted}
-      />
+      {ctrl.isReviewDialogOpen ? (
+        <React.Suspense fallback={null}>
+          <WriteReviewDialog
+            open={ctrl.isReviewDialogOpen}
+            onOpenChange={ctrl.setIsReviewDialogOpen}
+            productId={ctrl.targetReviewProductId}
+            onSubmitted={ctrl.handleReviewSubmitted}
+          />
+        </React.Suspense>
+      ) : null}
     </section>
   );
 };

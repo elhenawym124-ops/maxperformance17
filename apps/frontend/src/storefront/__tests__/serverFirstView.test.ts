@@ -34,13 +34,28 @@ describe("server first view of a product page", () => {
     expect(firstView()).not.toBeNull();
   });
 
-  it("goes as soon as the page has drawn a large photo", () => {
+  it("goes once the page has drawn a large photo and its heading", () => {
     releaseServerFirstViewWhenReady();
     vi.advanceTimersByTime(500);
     expect(firstView()).not.toBeNull();
 
     addPhoto(400);
+    vi.advanceTimersByTime(300);
+    expect(firstView()).not.toBeNull();
+
+    document.getElementById("root")?.appendChild(document.createElement("h1"));
     vi.advanceTimersByTime(100);
+
+    expect(firstView()).toBeNull();
+  });
+
+  it("does not wait for a heading longer than a second and a half", () => {
+    releaseServerFirstViewWhenReady();
+    addPhoto(400);
+    vi.advanceTimersByTime(1400);
+    expect(firstView()).not.toBeNull();
+
+    vi.advanceTimersByTime(300);
 
     expect(firstView()).toBeNull();
   });
@@ -54,7 +69,7 @@ describe("server first view of a product page", () => {
     Object.defineProperty(img, "naturalWidth", { value: 960 });
     img.getBoundingClientRect = () => ({ width: 400 }) as DOMRect;
     host.attachShadow({ mode: "open" }).appendChild(img);
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(1700);
 
     expect(firstView()).toBeNull();
   });

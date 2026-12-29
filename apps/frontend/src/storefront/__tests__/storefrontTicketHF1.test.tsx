@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MemoStorefrontHeader from '../components/header/StorefrontHeader';
@@ -91,7 +91,7 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
   });
 
   // 1. Backward Compatibility Test
-  it('1. Backward compatibility: renders default theme header & footer cleanly when global tokens are absent', () => {
+  it('1. Backward compatibility: renders default theme header & footer cleanly when global tokens are absent', async () => {
     const Wrapper = createTestWrapper();
     render(
       <Wrapper>
@@ -100,12 +100,12 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
       </Wrapper>
     );
 
-    // Default theme name appears
-    expect(screen.getAllByText('Modern Minimal').length).toBeGreaterThan(0);
+    // After lazy header/footer resolve, StorefrontThemeProvider has applied MOCK_THEME.header.brandName.
+    expect((await screen.findAllByText('Default Brand')).length).toBeGreaterThan(0);
   });
 
   // 2. Menu Navigation Update
-  it('2. Menu update: changing global.header.menu updates navigation items in StorefrontHeader', () => {
+  it('2. Menu update: changing global.header.menu updates navigation items in StorefrontHeader', async () => {
     const globalHeader = {
       menu: [
         { id: '1', label: 'تسوق الآن', href: '/shop' },
@@ -121,14 +121,14 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
     );
 
     // New labels appear
-    expect(screen.getByText('تسوق الآن')).toBeTruthy();
+    expect(await screen.findByText('تسوق الآن')).toBeTruthy();
     expect(screen.getByText('العروض الحصرية')).toBeTruthy();
     // Old theme nav is replaced by the custom global menu
     expect(screen.queryByText('الرئيسية القديمة')).toBeNull();
   });
 
   // 3. Footer Links Addition
-  it('3. Footer links: adding links in global.footer.columns renders them in StorefrontFooter', () => {
+  it('3. Footer links: adding links in global.footer.columns renders them in StorefrontFooter', async () => {
     const globalFooter = {
       columns: [
         {
@@ -149,13 +149,13 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
       </Wrapper>
     );
 
-    expect(screen.getByText('خدمة العملاء')).toBeTruthy();
+    expect(await screen.findByText('خدمة العملاء')).toBeTruthy();
     expect(screen.getByText('سياسة الاستبدال')).toBeTruthy();
     expect(screen.getByText('الشحن والتوصيل')).toBeTruthy();
   });
 
   // 4. Announcement Bar Toggle & Customization
-  it('4. Announcement bar: renders with custom colors when enabled, hides completely when disabled', () => {
+  it('4. Announcement bar: renders with custom colors when enabled, hides completely when disabled', async () => {
     const enabledHeader = {
       announcement: {
         text: 'شحن مجاني لجميع الطلبات اليوم فقط!',
@@ -173,7 +173,7 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
       </Wrapper>
     );
 
-    const banner = screen.getByTestId('storefront-announcement-bar');
+    const banner = await screen.findByTestId('storefront-announcement-bar');
     expect(banner).toBeTruthy();
     expect(banner.textContent).toContain('شحن مجاني لجميع الطلبات اليوم فقط!');
 
@@ -198,7 +198,7 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
   });
 
   // 5. Sticky Header Toggle
-  it('5. Sticky toggle: disables sticky positioning when sticky is false', () => {
+  it('5. Sticky toggle: disables sticky positioning when sticky is false', async () => {
     const nonStickyHeader = {
       sticky: false,
       menu: [],
@@ -212,13 +212,15 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
     );
 
     // Style tag overriding sticky or relative header is injected
-    const styleTags = Array.from(document.querySelectorAll('style'));
-    const hasOverride = styleTags.some((s) => s.textContent?.includes('position: relative !important'));
-    expect(hasOverride).toBe(true);
+    await waitFor(() => {
+      const styleTags = Array.from(document.querySelectorAll('style'));
+      const hasOverride = styleTags.some((s) => s.textContent?.includes('position: relative !important'));
+      expect(hasOverride).toBe(true);
+    });
   });
 
   // 6. Text Logo & Search Visibility
-  it('6. Text logo & Search toggle: logoText replaces default store name, and showSearch=false hides search', () => {
+  it('6. Text logo & Search toggle: logoText replaces default store name, and showSearch=false hides search', async () => {
     const customHeader = {
       logoText: 'بوتيك فينيسيا الفاخر',
       showSearch: false,
@@ -233,13 +235,13 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
     );
 
     // Custom logoText is displayed
-    expect(screen.getByText('بوتيك فينيسيا الفاخر')).toBeTruthy();
+    expect(await screen.findByText('بوتيك فينيسيا الفاخر')).toBeTruthy();
     // Search button is hidden
     expect(screen.queryByRole('button', { name: /search|بحث/i })).toBeNull();
   });
 
   // 7. Payment Badges & Custom Copyright
-  it('7. Payment badges & Copyright: custom copyright and payment badges toggle', () => {
+  it('7. Payment badges & Copyright: custom copyright and payment badges toggle', async () => {
     const customFooter = {
       columns: [],
       social: [],
@@ -255,7 +257,7 @@ describe('Storefront Ticket HF-1: Header & Footer Studio & Runtime', () => {
     );
 
     const currentYear = new Date().getFullYear().toString();
-    expect(screen.getByText(new RegExp(`© ${currentYear} جميع الحقوق محفوظة لشركة ماكس بي`))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`© ${currentYear} جميع الحقوق محفوظة لشركة ماكس بي`))).toBeTruthy();
     expect(screen.getByTestId('storefront-payment-badges')).toBeTruthy();
 
     // Disable payment badges

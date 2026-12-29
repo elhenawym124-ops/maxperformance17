@@ -213,7 +213,7 @@ describe("Ticket PAGE-1: Page Settings (SEO, Publish Status, Pre-publish Checks)
   });
 
   // Test 3: draft page exclusion from StorefrontHeader menu
-  it("3. excludes pages with status='draft' from StorefrontHeader navigation menu", () => {
+  it("3. excludes pages with status='draft' from StorefrontHeader navigation menu", async () => {
     currentThemeMock = {
       id: "modern-minimal",
       name: "Modern Minimal",
@@ -246,7 +246,7 @@ describe("Ticket PAGE-1: Page Settings (SEO, Publish Status, Pre-publish Checks)
     );
 
     // Published links should be present
-    expect(screen.getAllByText("الرئيسية").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("الرئيسية")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("الجديد").length).toBeGreaterThan(0);
 
     // Draft link should be excluded from the menu

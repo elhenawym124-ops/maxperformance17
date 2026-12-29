@@ -10,7 +10,7 @@ import { getProductVolumeDiscounts } from '../utils/volumeDiscounts';
 import { useStorefrontFacebookTracking } from '../hooks/useStorefrontFacebookTracking';
 import { formatStorefrontCurrency } from '../utils/currency';
 import type { Product } from '../hooks/useProducts';
-import QuickViewModal from './QuickViewModal';
+const QuickViewModal = React.lazy(() => import('./QuickViewModal'));
 import StorefrontProductImage from './StorefrontProductImage';
 
 interface GracefulSmartCardProps {
@@ -263,12 +263,16 @@ const GracefulSmartCard: React.FC<GracefulSmartCardProps> = ({
         </div>
       </div>
 
-      <QuickViewModal
-        product={product}
-        isOpen={isQuickViewOpen}
-        onClose={() => setIsQuickViewOpen(false)}
-        currency={currency}
-      />
+      {isQuickViewOpen ? (
+        <React.Suspense fallback={null}>
+          <QuickViewModal
+            product={product}
+            isOpen={isQuickViewOpen}
+            onClose={() => setIsQuickViewOpen(false)}
+            currency={currency}
+          />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 };

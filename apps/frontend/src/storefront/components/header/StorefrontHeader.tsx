@@ -1,30 +1,78 @@
 import React from "react";
-import GracefulHeader from "../GracefulHeader";
+const GracefulHeader = React.lazy(() => import("../GracefulHeader"));
 import { useStorefrontHeaderController } from "./useStorefrontHeaderController";
-import { MensGroomingHeader } from "./subheaders/MensGroomingHeader";
-import { RedlineAutoHeader } from "./subheaders/RedlineAutoHeader";
-import { KhemetLuxeHeader } from "./subheaders/KhemetLuxeHeader";
-import { ButcherAtelierHeader } from "./subheaders/ButcherAtelierHeader";
-import { FarmisonButcherHeader } from "./subheaders/FarmisonButcherHeader";
-import { WoodMartOrganicHeader } from "./subheaders/WoodMartOrganicHeader";
-import { WoodmartElectronicsHeader } from "./subheaders/WoodmartElectronicsHeader";
-import { LegacyDefaultOldHeader } from "./subheaders/LegacyDefaultOldHeader";
-import { PcHubHeader } from "./subheaders/PcHubHeader";
-import { DigitalCommandHeader } from "./subheaders/DigitalCommandHeader";
-import { VelaFashionHeader } from "./subheaders/VelaFashionHeader";
-import { BabyShopHeader } from "./subheaders/BabyShopHeader";
-import { AcademyStageHeader } from "./subheaders/AcademyStageHeader";
-import { StandardStorefrontHeader } from "./subheaders/StandardStorefrontHeader";
-import { SenseHavenHeader } from "./subheaders/SenseHavenHeader";
-import { ImpactSoundHeader } from "./subheaders/ImpactSoundHeader";
-import { MarketplaceHeader } from "./subheaders/MarketplaceHeader";
-import { LayaliHeader } from "./subheaders/LayaliHeader";
-import { WarehouseMegaHeader } from "./subheaders/WarehouseMegaHeader";
-import { PharmacyHeader } from "./subheaders/PharmacyHeader";
-import { GroceryHeader } from "./subheaders/GroceryHeader";
-import { LinesHeader } from "./subheaders/LinesHeader";
-import { LinesBeautyHeader } from "./subheaders/LinesBeautyHeader";
-import { MotionHeader } from "./subheaders/MotionHeader";
+const MensGroomingHeader = React.lazy(() =>
+  import("./subheaders/MensGroomingHeader").then((module) => ({ default: module.MensGroomingHeader })),
+);
+const RedlineAutoHeader = React.lazy(() =>
+  import("./subheaders/RedlineAutoHeader").then((module) => ({ default: module.RedlineAutoHeader })),
+);
+const KhemetLuxeHeader = React.lazy(() =>
+  import("./subheaders/KhemetLuxeHeader").then((module) => ({ default: module.KhemetLuxeHeader })),
+);
+const ButcherAtelierHeader = React.lazy(() =>
+  import("./subheaders/ButcherAtelierHeader").then((module) => ({ default: module.ButcherAtelierHeader })),
+);
+const FarmisonButcherHeader = React.lazy(() =>
+  import("./subheaders/FarmisonButcherHeader").then((module) => ({ default: module.FarmisonButcherHeader })),
+);
+const WoodMartOrganicHeader = React.lazy(() =>
+  import("./subheaders/WoodMartOrganicHeader").then((module) => ({ default: module.WoodMartOrganicHeader })),
+);
+const WoodmartElectronicsHeader = React.lazy(() =>
+  import("./subheaders/WoodmartElectronicsHeader").then((module) => ({ default: module.WoodmartElectronicsHeader })),
+);
+const LegacyDefaultOldHeader = React.lazy(() =>
+  import("./subheaders/LegacyDefaultOldHeader").then((module) => ({ default: module.LegacyDefaultOldHeader })),
+);
+const PcHubHeader = React.lazy(() =>
+  import("./subheaders/PcHubHeader").then((module) => ({ default: module.PcHubHeader })),
+);
+const DigitalCommandHeader = React.lazy(() =>
+  import("./subheaders/DigitalCommandHeader").then((module) => ({ default: module.DigitalCommandHeader })),
+);
+const VelaFashionHeader = React.lazy(() =>
+  import("./subheaders/VelaFashionHeader").then((module) => ({ default: module.VelaFashionHeader })),
+);
+const BabyShopHeader = React.lazy(() =>
+  import("./subheaders/BabyShopHeader").then((module) => ({ default: module.BabyShopHeader })),
+);
+const AcademyStageHeader = React.lazy(() =>
+  import("./subheaders/AcademyStageHeader").then((module) => ({ default: module.AcademyStageHeader })),
+);
+const StandardStorefrontHeader = React.lazy(() =>
+  import("./subheaders/StandardStorefrontHeader").then((module) => ({ default: module.StandardStorefrontHeader })),
+);
+const SenseHavenHeader = React.lazy(() =>
+  import("./subheaders/SenseHavenHeader").then((module) => ({ default: module.SenseHavenHeader })),
+);
+const ImpactSoundHeader = React.lazy(() =>
+  import("./subheaders/ImpactSoundHeader").then((module) => ({ default: module.ImpactSoundHeader })),
+);
+const MarketplaceHeader = React.lazy(() =>
+  import("./subheaders/MarketplaceHeader").then((module) => ({ default: module.MarketplaceHeader })),
+);
+const LayaliHeader = React.lazy(() =>
+  import("./subheaders/LayaliHeader").then((module) => ({ default: module.LayaliHeader })),
+);
+const WarehouseMegaHeader = React.lazy(() =>
+  import("./subheaders/WarehouseMegaHeader").then((module) => ({ default: module.WarehouseMegaHeader })),
+);
+const PharmacyHeader = React.lazy(() =>
+  import("./subheaders/PharmacyHeader").then((module) => ({ default: module.PharmacyHeader })),
+);
+const GroceryHeader = React.lazy(() =>
+  import("./subheaders/GroceryHeader").then((module) => ({ default: module.GroceryHeader })),
+);
+const LinesHeader = React.lazy(() =>
+  import("./subheaders/LinesHeader").then((module) => ({ default: module.LinesHeader })),
+);
+const LinesBeautyHeader = React.lazy(() =>
+  import("./subheaders/LinesBeautyHeader").then((module) => ({ default: module.LinesBeautyHeader })),
+);
+const MotionHeader = React.lazy(() =>
+  import("./subheaders/MotionHeader").then((module) => ({ default: module.MotionHeader })),
+);
 const StreamlineHeader = React.lazy(() =>
   import("./subheaders/StreamlineHeader").then((module) => ({ default: module.StreamlineHeader })),
 );
@@ -58,11 +106,21 @@ const ChantillyHeader = React.lazy(() =>
     default: module.ChantillyHeader,
   })),
 );
-import { AzimuthHeader } from "./AzimuthHeader";
-import { RuffHeader } from "./RuffHeader";
-import { OceanwpHeader } from "./OceanwpHeader";
-import { FlorilHeader } from "./subheaders/FlorilHeader";
-import { ExpanseHeader } from "./subheaders/ExpanseHeader";
+const AzimuthHeader = React.lazy(() =>
+  import("./AzimuthHeader").then((module) => ({ default: module.AzimuthHeader })),
+);
+const RuffHeader = React.lazy(() =>
+  import("./RuffHeader").then((module) => ({ default: module.RuffHeader })),
+);
+const OceanwpHeader = React.lazy(() =>
+  import("./OceanwpHeader").then((module) => ({ default: module.OceanwpHeader })),
+);
+const FlorilHeader = React.lazy(() =>
+  import("./subheaders/FlorilHeader").then((module) => ({ default: module.FlorilHeader })),
+);
+const ExpanseHeader = React.lazy(() =>
+  import("./subheaders/ExpanseHeader").then((module) => ({ default: module.ExpanseHeader })),
+);
 const ZidElegantHeader = React.lazy(
   () => import("../../sections/zid-elegant/ZidElegantHeader"),
 );
@@ -79,7 +137,7 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  * StorefrontHeader coordinator component.
  * Dispatches to specialized domain header layouts based on active storefront theme configuration.
  */
-export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
+const StorefrontHeaderContent: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
   const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isWoodmartElectronicsHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
 
@@ -296,6 +354,18 @@ export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => {
   // 10. Standard storefront multi-theme responsive header
   return <StandardStorefrontHeader controller={controller} />;
 };
+
+export const StorefrontHeader: React.FC<StorefrontHeaderProps> = (props) => (
+  <React.Suspense fallback={<div className="min-h-[72px] lg:min-h-[80px]" aria-hidden="true" />}>
+    <StorefrontHeaderContent {...props} />
+  </React.Suspense>
+);
+
+// For the public store's layout only. It has no placeholder of its own: the
+// store's page-level Suspense keeps the skeleton up until this theme's header
+// chunk has arrived, so nothing moves when the header appears. Anything rendered
+// outside that boundary (the studio preview) must use the default export.
+export const StorefrontHeaderInShell = React.memo(StorefrontHeaderContent);
 
 const MemoStorefrontHeader = React.memo(StorefrontHeader);
 export default MemoStorefrontHeader;

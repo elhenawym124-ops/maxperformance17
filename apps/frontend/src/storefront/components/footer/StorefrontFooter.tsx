@@ -1,24 +1,56 @@
 import React from 'react';
-import GracefulFooter from '../GracefulFooter';
-import AutomotiveFooter from './AutomotiveFooter';
+const GracefulFooter = React.lazy(() => import('../GracefulFooter'));
+const AutomotiveFooter = React.lazy(() => import('./AutomotiveFooter'));
 import type { StorefrontFooterProps } from './storefrontFooter/footerTypes';
 import { useStorefrontFooterController } from './storefrontFooter/useStorefrontFooterController';
-import { MensGroomingFooter } from './storefrontFooter/MensGroomingFooter';
-import { ButcherAtelierFooter } from './storefrontFooter/ButcherAtelierFooter';
-import { FarmisonButcherFooter } from './storefrontFooter/FarmisonButcherFooter';
-import { WoodMartOrganicFooter } from './storefrontFooter/WoodMartOrganicFooter';
-import { WoodmartElectronicsFooter } from './storefrontFooter/WoodmartElectronicsFooter';
-import { LegacyDefaultFooter } from './storefrontFooter/LegacyDefaultFooter';
-import { AtelierNovaCommerceFooter } from './storefrontFooter/AtelierNovaCommerceFooter';
-import { VelaFashionFooter } from './storefrontFooter/VelaFashionFooter';
-import { BabyShopFooter } from './storefrontFooter/BabyShopFooter';
-import { PcHubFooter } from './storefrontFooter/PcHubFooter';
-import { AcademyStageFooter } from './storefrontFooter/AcademyStageFooter';
-import { StandardStorefrontFooter } from './storefrontFooter/StandardStorefrontFooter';
-import { LinesFooter } from './storefrontFooter/LinesFooter';
-import { LinesBeautyFooter } from './storefrontFooter/LinesBeautyFooter';
-import { AzimuthFooter } from './storefrontFooter/AzimuthFooter';
-import { MotionFooter } from './storefrontFooter/MotionFooter';
+const MensGroomingFooter = React.lazy(() =>
+  import('./storefrontFooter/MensGroomingFooter').then((module) => ({ default: module.MensGroomingFooter })),
+);
+const ButcherAtelierFooter = React.lazy(() =>
+  import('./storefrontFooter/ButcherAtelierFooter').then((module) => ({ default: module.ButcherAtelierFooter })),
+);
+const FarmisonButcherFooter = React.lazy(() =>
+  import('./storefrontFooter/FarmisonButcherFooter').then((module) => ({ default: module.FarmisonButcherFooter })),
+);
+const WoodMartOrganicFooter = React.lazy(() =>
+  import('./storefrontFooter/WoodMartOrganicFooter').then((module) => ({ default: module.WoodMartOrganicFooter })),
+);
+const WoodmartElectronicsFooter = React.lazy(() =>
+  import('./storefrontFooter/WoodmartElectronicsFooter').then((module) => ({ default: module.WoodmartElectronicsFooter })),
+);
+const LegacyDefaultFooter = React.lazy(() =>
+  import('./storefrontFooter/LegacyDefaultFooter').then((module) => ({ default: module.LegacyDefaultFooter })),
+);
+const AtelierNovaCommerceFooter = React.lazy(() =>
+  import('./storefrontFooter/AtelierNovaCommerceFooter').then((module) => ({ default: module.AtelierNovaCommerceFooter })),
+);
+const VelaFashionFooter = React.lazy(() =>
+  import('./storefrontFooter/VelaFashionFooter').then((module) => ({ default: module.VelaFashionFooter })),
+);
+const BabyShopFooter = React.lazy(() =>
+  import('./storefrontFooter/BabyShopFooter').then((module) => ({ default: module.BabyShopFooter })),
+);
+const PcHubFooter = React.lazy(() =>
+  import('./storefrontFooter/PcHubFooter').then((module) => ({ default: module.PcHubFooter })),
+);
+const AcademyStageFooter = React.lazy(() =>
+  import('./storefrontFooter/AcademyStageFooter').then((module) => ({ default: module.AcademyStageFooter })),
+);
+const StandardStorefrontFooter = React.lazy(() =>
+  import('./storefrontFooter/StandardStorefrontFooter').then((module) => ({ default: module.StandardStorefrontFooter })),
+);
+const LinesFooter = React.lazy(() =>
+  import('./storefrontFooter/LinesFooter').then((module) => ({ default: module.LinesFooter })),
+);
+const LinesBeautyFooter = React.lazy(() =>
+  import('./storefrontFooter/LinesBeautyFooter').then((module) => ({ default: module.LinesBeautyFooter })),
+);
+const AzimuthFooter = React.lazy(() =>
+  import('./storefrontFooter/AzimuthFooter').then((module) => ({ default: module.AzimuthFooter })),
+);
+const MotionFooter = React.lazy(() =>
+  import('./storefrontFooter/MotionFooter').then((module) => ({ default: module.MotionFooter })),
+);
 const StreamlineFooter = React.lazy(() =>
   import('./storefrontFooter/StreamlineFooter').then((module) => ({ default: module.StreamlineFooter })),
 );
@@ -44,17 +76,29 @@ const KadenceFooter = React.lazy(() =>
     default: module.KadenceFooter,
   })),
 );
-import { RuffFooter } from './storefrontFooter/RuffFooter';
-import { OceanwpFooter } from './OceanwpFooter';
-import { FlorilFooter } from './storefrontFooter/FlorilFooter';
-import { LayaliFooter } from './storefrontFooter/LayaliFooter';
-import { SenseHavenFooter } from './storefrontFooter/SenseHavenFooter';
-import { ExpanseFooter } from './storefrontFooter/ExpanseFooter';
+const RuffFooter = React.lazy(() =>
+  import('./storefrontFooter/RuffFooter').then((module) => ({ default: module.RuffFooter })),
+);
+const OceanwpFooter = React.lazy(() =>
+  import('./OceanwpFooter').then((module) => ({ default: module.OceanwpFooter })),
+);
+const FlorilFooter = React.lazy(() =>
+  import('./storefrontFooter/FlorilFooter').then((module) => ({ default: module.FlorilFooter })),
+);
+const LayaliFooter = React.lazy(() =>
+  import('./storefrontFooter/LayaliFooter').then((module) => ({ default: module.LayaliFooter })),
+);
+const SenseHavenFooter = React.lazy(() =>
+  import('./storefrontFooter/SenseHavenFooter').then((module) => ({ default: module.SenseHavenFooter })),
+);
+const ExpanseFooter = React.lazy(() =>
+  import('./storefrontFooter/ExpanseFooter').then((module) => ({ default: module.ExpanseFooter })),
+);
 const ZidElegantFooter = React.lazy(
   () => import('../../sections/zid-elegant/ZidElegantFooter'),
 );
 
-const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
+const StorefrontFooterContent: React.FC<StorefrontFooterProps> = (props) => {
   const controller = useStorefrontFooterController(props);
   const {
     theme,
@@ -255,5 +299,11 @@ const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => {
 
   return <StandardStorefrontFooter controller={controller} />;
 };
+
+const StorefrontFooter: React.FC<StorefrontFooterProps> = (props) => (
+  <React.Suspense fallback={null}>
+    <StorefrontFooterContent {...props} />
+  </React.Suspense>
+);
 
 export default StorefrontFooter;

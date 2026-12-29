@@ -204,7 +204,7 @@ describe('Ticket HF-1.1: Public Storefront Config & Header/Footer Visitor Bindin
   // ─────────────────────────────────────────────────────────────
   // 4. Runtime: Unauthenticated Visitor renders custom menu "تسوق الآن" and announcement bar
   // ─────────────────────────────────────────────────────────────
-  it('4. Visitor storefront renders custom header menu ("تسوق الآن") and announcement bar from public tokens', () => {
+  it('4. Visitor storefront renders custom header menu ("تسوق الآن") and announcement bar from public tokens', async () => {
     const publicHeader = {
       logoText: 'ماكس بي ستور للزوار',
       showSearch: true,
@@ -228,7 +228,7 @@ describe('Ticket HF-1.1: Public Storefront Config & Header/Footer Visitor Bindin
     );
 
     // Visitor sees the custom logo text and navigation menu
-    expect(screen.getByText('ماكس بي ستور للزوار')).toBeTruthy();
+    expect(await screen.findByText('ماكس بي ستور للزوار')).toBeTruthy();
     expect(screen.getByText('تسوق الآن')).toBeTruthy();
     expect(screen.getByText('أحدث المنتجات')).toBeTruthy();
 
@@ -241,7 +241,7 @@ describe('Ticket HF-1.1: Public Storefront Config & Header/Footer Visitor Bindin
   // ─────────────────────────────────────────────────────────────
   // 5. Runtime: Unauthenticated Visitor renders custom footer copyright
   // ─────────────────────────────────────────────────────────────
-  it('5. Visitor storefront renders custom footer copyright and columns without auth', () => {
+  it('5. Visitor storefront renders custom footer copyright and columns without auth', async () => {
     const publicFooter = {
       columns: [
         {
@@ -261,7 +261,7 @@ describe('Ticket HF-1.1: Public Storefront Config & Header/Footer Visitor Bindin
       </Wrapper>
     );
 
-    expect(screen.getByText('روابط هامة للزائر')).toBeTruthy();
+    expect(await screen.findByText('روابط هامة للزائر')).toBeTruthy();
     expect(screen.getByText('تتبع الطلب')).toBeTruthy();
     expect(screen.getByText('© 2026 جميع الحقوق محفوظة لمتجر ماكس بي الرسمي.')).toBeTruthy();
     expect(screen.getByTestId('storefront-payment-badges')).toBeTruthy();

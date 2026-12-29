@@ -54,11 +54,21 @@ import {
   calculateVolumeDiscountPricing,
   getProductVolumeDiscounts,
 } from './productInfoHelpers';
-import {
-  ProductInfoSizeGuideDialog,
-  ProductInfoShippingDialog,
-  ProductInfoQuestionDialog,
-} from './ProductInfoModals';
+const ProductInfoSizeGuideDialog = React.lazy(() =>
+  import('./ProductInfoModals').then((module) => ({
+    default: module.ProductInfoSizeGuideDialog,
+  })),
+);
+const ProductInfoShippingDialog = React.lazy(() =>
+  import('./ProductInfoModals').then((module) => ({
+    default: module.ProductInfoShippingDialog,
+  })),
+);
+const ProductInfoQuestionDialog = React.lazy(() =>
+  import('./ProductInfoModals').then((module) => ({
+    default: module.ProductInfoQuestionDialog,
+  })),
+);
 import { canOrderWithoutStock } from './stockAvailability';
 
 const CASHBACK_PREVIEW_CACHE = new Map<string, { cashback: number; currency: string }>();
@@ -1117,58 +1127,64 @@ export const useProductInfoController = ({
   );
 
   // Dialogs
-  const sizeGuideDialog = (
-    <ProductInfoSizeGuideDialog
-      open={isSizeGuideDialogOpen}
-      onOpenChange={setIsSizeGuideDialogOpen}
-      direction={theme.direction}
-      modalTitle={prefersArabicCopy ? 'دليل المقاسات' : 'Size Guide'}
-      prefersArabicCopy={prefersArabicCopy}
-      rows={[]}
-      quickNote=""
-      guideHref={rawSizeGuideHref}
-      isExternalHref={isExternalHref}
-      customSizeGuide={product?.['sizeGuide'] || null}
-    />
-  );
+  const sizeGuideDialog = isSizeGuideDialogOpen ? (
+    <React.Suspense fallback={null}>
+      <ProductInfoSizeGuideDialog
+        open={isSizeGuideDialogOpen}
+        onOpenChange={setIsSizeGuideDialogOpen}
+        direction={theme.direction}
+        modalTitle={prefersArabicCopy ? 'دليل المقاسات' : 'Size Guide'}
+        prefersArabicCopy={prefersArabicCopy}
+        rows={[]}
+        quickNote=""
+        guideHref={rawSizeGuideHref}
+        isExternalHref={isExternalHref}
+        customSizeGuide={product?.['sizeGuide'] || null}
+      />
+    </React.Suspense>
+  ) : null;
 
-  const shippingPolicyDialog = (
-    <ProductInfoShippingDialog
-      open={isShippingDialogOpen}
-      onOpenChange={setIsShippingDialogOpen}
-      direction={theme.direction}
-      modalTitle={shippingTitle}
-      prefersArabicCopy={prefersArabicCopy}
-      shippingTitle={shippingTitle}
-      shippingBody={shippingText}
-      shippingDetails={[]}
-      returnsTitle={prefersArabicCopy ? 'سياسة الاستبدال والاسترجاع' : 'Returns & Exchanges'}
-      returnsBody={
-        prefersArabicCopy
-          ? 'يمكنك معاينة المنتج والطلب مع المندوب والاستبدال خلال 14 يوماً.'
-          : 'Items can be returned within 14 days of delivery.'
-      }
-      returnsDetails={[]}
-    />
-  );
+  const shippingPolicyDialog = isShippingDialogOpen ? (
+    <React.Suspense fallback={null}>
+      <ProductInfoShippingDialog
+        open={isShippingDialogOpen}
+        onOpenChange={setIsShippingDialogOpen}
+        direction={theme.direction}
+        modalTitle={shippingTitle}
+        prefersArabicCopy={prefersArabicCopy}
+        shippingTitle={shippingTitle}
+        shippingBody={shippingText}
+        shippingDetails={[]}
+        returnsTitle={prefersArabicCopy ? 'سياسة الاستبدال والاسترجاع' : 'Returns & Exchanges'}
+        returnsBody={
+          prefersArabicCopy
+            ? 'يمكنك معاينة المنتج والطلب مع المندوب والاستبدال خلال 14 يوماً.'
+            : 'Items can be returned within 14 days of delivery.'
+        }
+        returnsDetails={[]}
+      />
+    </React.Suspense>
+  ) : null;
 
-  const questionDialog = (
-    <ProductInfoQuestionDialog
-      open={isQuestionDialogOpen}
-      onOpenChange={setIsQuestionDialogOpen}
-      direction={theme.direction}
-      prefersArabicCopy={prefersArabicCopy}
-      productName={product?.name || ''}
-      displayPrice={displayPrice}
-      selectedPrimaryImage={product?.images?.[0] || ''}
-      questionForm={questionForm}
-      onFieldChange={(field, val) => setQuestionForm((prev) => ({ ...prev, [field]: val }))}
-      onSubmit={() => {
-        toast.success(prefersArabicCopy ? 'تم إرسال استفسارك بنجاح!' : 'Inquiry sent successfully!');
-        setIsQuestionDialogOpen(false);
-      }}
-    />
-  );
+  const questionDialog = isQuestionDialogOpen ? (
+    <React.Suspense fallback={null}>
+      <ProductInfoQuestionDialog
+        open={isQuestionDialogOpen}
+        onOpenChange={setIsQuestionDialogOpen}
+        direction={theme.direction}
+        prefersArabicCopy={prefersArabicCopy}
+        productName={product?.name || ''}
+        displayPrice={displayPrice}
+        selectedPrimaryImage={product?.images?.[0] || ''}
+        questionForm={questionForm}
+        onFieldChange={(field, val) => setQuestionForm((prev) => ({ ...prev, [field]: val }))}
+        onSubmit={() => {
+          toast.success(prefersArabicCopy ? 'تم إرسال استفسارك بنجاح!' : 'Inquiry sent successfully!');
+          setIsQuestionDialogOpen(false);
+        }}
+      />
+    </React.Suspense>
+  ) : null;
 
   const renderExternalPurchaseCta = (layout: 'inline' | 'card' | 'block') => {
     if (!externalProductConfig.url) return null;

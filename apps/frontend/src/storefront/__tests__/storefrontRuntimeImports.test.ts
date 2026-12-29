@@ -38,6 +38,25 @@ describe("storefront runtime imports", () => {
     });
   });
 
+  it("loads each theme's header, footer and product dialogs only when they are rendered", () => {
+    const header = readSource("src/storefront/components/header/StorefrontHeader.tsx");
+    const footer = readSource("src/storefront/components/footer/StorefrontFooter.tsx");
+
+    // A static import here puts that header or footer in every store's startup.
+    expect(header).not.toMatch(/^import [^;]*from ["']\.\/subheaders\//m);
+    expect(header).not.toMatch(/^import \w+Header from /m);
+    expect(footer).not.toMatch(/^import \{ \w+Footer \} from /m);
+    expect(footer).not.toMatch(/^import \w+Footer from /m);
+
+    for (const [file, dialog] of [
+      ["src/storefront/sections/ProductGallery.tsx", "GalleryZoomDialog"],
+      ["src/storefront/sections/ReviewsSection.tsx", "WriteReviewDialog"],
+      ["src/storefront/components/ProductCard.tsx", "QuickViewModal"],
+    ] as const) {
+      expect(readSource(file), file).not.toMatch(new RegExp(`^import [^;]*${dialog}[^;]* from `, "m"));
+    }
+  });
+
   it("ships the theme ids at startup, not the whole theme manifest", () => {
     const manifest = JSON.parse(readSource("src/storefront/themes/themes-manifest.json"));
     const knownIds = JSON.parse(readSource("src/storefront/preview/knownThemeIds.json"));

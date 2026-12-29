@@ -223,14 +223,14 @@ describe('Storefront ReviewsSection Modular Suite', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('opens write review dialog when clicking write review action', () => {
+  it('opens write review dialog when clicking write review action', async () => {
     renderSection();
 
     const writeButtons = screen.getAllByRole('button', { name: /اكتب مراجعتك|Write a review/i });
     expect(writeButtons.length).toBeGreaterThan(0);
     fireEvent.click(writeButtons[0]);
 
-    expect(screen.getByTestId('write-review-dialog')).toBeDefined();
+    expect(await screen.findByTestId('write-review-dialog')).toBeDefined();
   });
 
   it('verifies helper functions and variant normalizer', () => {

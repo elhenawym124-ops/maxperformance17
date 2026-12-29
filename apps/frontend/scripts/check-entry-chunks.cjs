@@ -189,9 +189,10 @@ for (const root of storeRoots) {
 }
 
 // Rule 1d: ceiling on what a store downloads and runs at startup (minified bytes).
-// 2,185KB on 2026-12-29. Lower it when the startup gets smaller; raise it only
-// with a measured reason.
-const STORE_STARTUP_BUDGET_BYTES = 2300 * 1024;
+// 2,185KB on 2026-12-29, about 1,650KB once each theme's header and footer
+// became lazy the same day. Lower it when the startup gets smaller; raise it
+// only with a measured reason.
+const STORE_STARTUP_BUDGET_BYTES = 1800 * 1024;
 const storeStartup = new Set();
 const startupQueue = [path.basename(entryFile), ...storeRoots];
 while (startupQueue.length > 0) {

@@ -1,7 +1,11 @@
 import React from 'react';
 import { ProductGalleryProps } from './product-gallery/galleryTypes';
 import { useProductGalleryController } from './product-gallery/useProductGalleryController';
-import { GalleryZoomDialog } from './product-gallery/GalleryZoomDialog';
+const GalleryZoomDialog = React.lazy(() =>
+  import('./product-gallery/GalleryZoomDialog').then((module) => ({
+    default: module.GalleryZoomDialog,
+  })),
+);
 import {
   GridGallery,
   MasonryGallery,
@@ -30,6 +34,14 @@ export * from './product-gallery';
 
 export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
   const ctrl = useProductGalleryController(section);
+  // Keep mounted after first open so the Backdrop data-closed fade-out transition runs.
+  const [hasOpenedZoom, setHasOpenedZoom] = React.useState(false);
+
+  React.useEffect(() => {
+    if (ctrl.isZoomOpen) {
+      setHasOpenedZoom(true);
+    }
+  }, [ctrl.isZoomOpen]);
 
   if (ctrl.isGracefulGallery) {
     return (
@@ -363,30 +375,33 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
           discountPct={ctrl.galleryDiscountPct}
         />
       )}
-      {ctrl.variant === 'mirror-carousel' ||
-      ctrl.variant === 'fashion-counter-stage' ||
-      ctrl.variant === 'atelier-editorial-stage' ||
-      ctrl.variant === 'boutique-portrait-stage' ||
-      ctrl.variant === 'command-stage' ||
-      ctrl.variant === 'elessi-bag-gallery' ||
-      ctrl.variant === 'elessi-showroom' ||
-      ctrl.variant === 'elessi-organic-gallery' ||
-      ctrl.variant === 'elessi-digital-gallery' ||
-      ctrl.variant === 'elessi-mosaic-stage' ||
-      ctrl.variant === 'elessi-bike-gallery' ||
-      ctrl.variant === 'elessi-detail-column' ||
-      ctrl.variant === 'elessi-plant-gallery' ||
-      ctrl.variant === 'farmison-carousel' ||
-      ctrl.variant === 'woodmart-organic-gallery' ? (
-        <GalleryZoomDialog
-          open={ctrl.isZoomOpen}
-          onOpenChange={ctrl.setIsZoomOpen}
-          images={ctrl.images}
-          product={ctrl.product}
-          activeIndex={ctrl.activeIndex}
-          setActiveIndex={ctrl.setActiveIndex}
-          prefersArabicCopy={ctrl.prefersArabicCopy}
-        />
+      {(ctrl.isZoomOpen || hasOpenedZoom) &&
+      (ctrl.variant === 'mirror-carousel' ||
+        ctrl.variant === 'fashion-counter-stage' ||
+        ctrl.variant === 'atelier-editorial-stage' ||
+        ctrl.variant === 'boutique-portrait-stage' ||
+        ctrl.variant === 'command-stage' ||
+        ctrl.variant === 'elessi-bag-gallery' ||
+        ctrl.variant === 'elessi-showroom' ||
+        ctrl.variant === 'elessi-organic-gallery' ||
+        ctrl.variant === 'elessi-digital-gallery' ||
+        ctrl.variant === 'elessi-mosaic-stage' ||
+        ctrl.variant === 'elessi-bike-gallery' ||
+        ctrl.variant === 'elessi-detail-column' ||
+        ctrl.variant === 'elessi-plant-gallery' ||
+        ctrl.variant === 'farmison-carousel' ||
+        ctrl.variant === 'woodmart-organic-gallery') ? (
+        <React.Suspense fallback={null}>
+          <GalleryZoomDialog
+            open={ctrl.isZoomOpen}
+            onOpenChange={ctrl.setIsZoomOpen}
+            images={ctrl.images}
+            product={ctrl.product}
+            activeIndex={ctrl.activeIndex}
+            setActiveIndex={ctrl.setActiveIndex}
+            prefersArabicCopy={ctrl.prefersArabicCopy}
+          />
+        </React.Suspense>
       ) : null}
     </section>
   );
