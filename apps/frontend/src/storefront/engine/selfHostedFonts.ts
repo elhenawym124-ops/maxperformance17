@@ -7,4 +7,5 @@ export const SELF_HOSTED_FONT_STYLESHEETS: Readonly<Record<string, string>> = {
   "alexandria": "/fonts/alexandria.css",
   "readex pro": "/fonts/readex-pro.css",
   "manrope": "/fonts/manrope.css",
+  "noto naskh arabic": "/fonts/noto-naskh-arabic.css",
 };
