@@ -17,6 +17,7 @@ import { DiscountDialog, PaymentDialog, PendingDialog } from './SaleDialogs';
 import { STALE, type PageProps } from './SalePage';
 import { SearchBox } from './SearchBox';
 import { TopBar } from './TopBar';
+import { UnprintedBar } from './UnprintedBar';
 
 const REFRESH_MS = 10_000;
 
@@ -281,6 +282,7 @@ export function CafePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
               onUnknown={(code) => setNotice(`مفيش صنف بالكود ${code}`)} />
           : <h1 className="font-semibold">الطاولات</h1>}
       </TopBar>
+      <UnprintedBar unprinted={selling.unprinted} onRetry={selling.retryTickets} onDrop={selling.dropTickets} />
       {draft ? (
         <div className="flex min-h-0 flex-1">
           <main className="flex min-w-0 flex-1 flex-col">
@@ -295,7 +297,7 @@ export function CafePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
             onVoid={(line) => show({ name: 'void', line })} onCustomer={() => show({ name: 'customer' })}
             onSend={() => void save(draft, true)} onBill={printBill} onMove={() => show({ name: 'move' })} onSplit={() => void startSplit()}
             onDiscount={() => show({ name: 'discount' })} onPay={() => void startPayment()} onReprint={reprint}
-            onReprintTicket={() => lastTicket && void selling.printTicket(lastTicket.ticket)} />
+            onReprintTicket={() => lastTicket && void selling.printTicket({ ...lastTicket.ticket, copy: true })} />
         </div>
       ) : (
         <FloorView tables={settings.tableNames} tabs={tabs} notice={notice} lastReceipt={lastReceipt} onReprint={reprint}

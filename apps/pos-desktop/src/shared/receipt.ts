@@ -91,6 +91,7 @@ export function ticketHtml(ticket: KitchenTicket, width: 80 | 58, station: strin
   const cancelled = ticket.kind === 'VOID';
   return page(width, [
     cancelled ? '<div class="c big x">إلغاء</div>' : '',
+    ticket.copy ? '<div class="c k x">نسخة مكررة</div>' : '',
     `<div class="c big">${escape(ticket.serviceType === 'DINE_IN' ? ticket.tableName ?? '' : SERVICE_LABEL[ticket.serviceType])}</div>`,
     ticket.orderNo ? `<div class="c k n">${escape(ticket.orderNo)}</div>` : '',
     ticket.customerName ? `<div class="c">${escape(ticket.customerName)}</div>` : '',

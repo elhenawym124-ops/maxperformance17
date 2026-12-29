@@ -1,5 +1,5 @@
 # Opens the cash drawer wired to a receipt printer: ESC p 0 25 250, sent past the driver.
-# The printer name comes from the environment, never from the command line.
+# The printer and job names come from the environment, never from the command line.
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -19,11 +19,11 @@ public static class RawPrinter {
   [DllImport("winspool.drv")] static extern bool EndDocPrinter(IntPtr printer);
   [DllImport("winspool.drv")] static extern bool ClosePrinter(IntPtr printer);
 
-  public static void Send(string name, byte[] bytes) {
+  public static void Send(string name, string job, byte[] bytes) {
     IntPtr printer;
     if (!OpenPrinter(name, out printer, IntPtr.Zero)) throw new Win32Exception();
     try {
-      var info = new DocInfo { Name = "MaxP drawer", Type = "RAW" };
+      var info = new DocInfo { Name = job, Type = "RAW" };
       if (StartDocPrinter(printer, 1, ref info) == 0) throw new Win32Exception();
       int written = 0;
       bool sent = StartPagePrinter(printer) && WritePrinter(printer, bytes, bytes.Length, out written);
@@ -35,4 +35,4 @@ public static class RawPrinter {
   }
 }
 '@
-[RawPrinter]::Send($env:MAXP_PRINTER, [byte[]](27, 112, 0, 25, 250))
+[RawPrinter]::Send($env:MAXP_PRINTER, $env:MAXP_JOB, [byte[]](27, 112, 0, 25, 250))

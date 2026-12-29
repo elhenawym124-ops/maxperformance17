@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Payment } from '../../shared/contract';
 import { fromInputs, lastDay, PRESETS, toInput } from '../lib/period';
+import { cashMoves } from '../lib/useSelling';
 import { PaymentDialog } from './SaleDialogs';
 
 afterEach(cleanup);
@@ -31,6 +32,18 @@ test('when they were worth more, the difference goes back', () => {
 test('an ordinary sale is untouched', () => {
   expect(pay(60, 0)).toEqual({ payments: [{ method: 'CASH', amount: 60 }], cash: 60, change: '0.00' });
   expect(pay(0, 0)).toEqual({ payments: [], cash: 0, change: '0.00' });
+});
+
+test('the drawer opens only when cash moves', () => {
+  const cash = (amount: number) => ({ method: 'CASH' as const, amount });
+  const card = (amount: number) => ({ method: 'CARD' as const, amount });
+  expect(cashMoves({ payments: [cash(60)], total: 60, change: 0 })).toBe(true);
+  expect(cashMoves({ payments: [card(60)], total: 60, change: 0 })).toBe(false);
+  // Swaps: the same price, cheaper, the rest by card, the rest split.
+  expect(cashMoves({ payments: [cash(100)], credit: 100, total: 100, change: 0 })).toBe(false);
+  expect(cashMoves({ payments: [cash(60)], credit: 100, total: 60, change: 40 })).toBe(true);
+  expect(cashMoves({ payments: [cash(100), card(50)], credit: 100, total: 150, change: 0 })).toBe(false);
+  expect(cashMoves({ payments: [cash(120), card(30)], credit: 100, total: 150, change: 0 })).toBe(true);
 });
 
 test('periods', () => {

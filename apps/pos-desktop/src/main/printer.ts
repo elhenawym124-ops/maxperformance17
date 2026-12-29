@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
-import type { KitchenTicket } from '../shared/contract';
+import type { KitchenTicket, UnprintedTicket } from '../shared/contract';
 import { splitTicket, ticketHtml } from '../shared/receipt';
 import { ApiError } from './http';
 import { device } from './store';
@@ -37,6 +37,18 @@ export async function listPrinters(windowRef: BrowserWindow): Promise<string[]> 
   return (await windowRef.webContents.getPrintersAsync()).map((printer) => printer.name);
 }
 
+const newJob = () => `MaxP ${crypto.randomUUID().slice(0, 8)}`;
+
+/** Throws when the job is stuck at a printer that is off or out of paper. It is taken off the queue, so it does not come out later. */
+async function checkJob(printerName: string, jobName: string, message: string): Promise<void> {
+  try {
+    await runScript('print-check.ps1', { MAXP_PRINTER: printerName, MAXP_JOB: jobName });
+  } catch (err) {
+    if (printCheckResult(err as ScriptError) === 'not_printed') throw new ApiError(message, 0, 'NOT_PRINTED');
+    console.warn('[PrintCheck]', (err as Error).message);
+  }
+}
+
 /** Straight to the chosen printer, with no dialog, on a page as long as the receipt. */
 export async function print(html: string, target: { printerName: string | null; paperWidth: 80 | 58 } = device.get()): Promise<null> {
   const { printerName, paperWidth } = target;
@@ -61,7 +73,7 @@ export async function print(html: string, target: { printerName: string | null; 
     // Windows reports a missing printer as success and prints elsewhere, or nowhere.
     const known = await listPrinters(sheet);
     if (!known.includes(printerName as string)) throw new ApiError('الطابعة غير متصلة', 400, 'NO_PRINTER');
-    const jobName = `MaxP ${crypto.randomUUID().slice(0, 8)}`;
+    const jobName = newJob();
     await sheet.webContents.executeJavaScript(`document.title = ${JSON.stringify(jobName)}`);
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new ApiError('الطابعة لا ترد', 0)), PRINT_TIMEOUT_MS);
@@ -74,14 +86,7 @@ export async function print(html: string, target: { printerName: string | null; 
         },
       );
     });
-    try {
-      await runScript('print-check.ps1', { MAXP_PRINTER: printerName as string, MAXP_JOB: jobName });
-    } catch (err) {
-      if (printCheckResult(err as ScriptError) === 'not_printed') {
-        throw new ApiError('ما اتطبعش، راجع إن الطابعة شغالة وفيها ورق', 0, 'NOT_PRINTED');
-      }
-      console.warn('[PrintCheck]', (err as Error).message);
-    }
+    await checkJob(printerName as string, jobName, 'ما اتطبعش، راجع إن الطابعة شغالة وفيها ورق');
     return null;
   } finally {
     sheet.destroy();
@@ -89,20 +94,24 @@ export async function print(html: string, target: { printerName: string | null; 
 }
 
 /** One station being out of paper must not keep the others from printing theirs. */
-export async function printTicket(ticket: KitchenTicket): Promise<null> {
+export async function printTicket(ticket: KitchenTicket): Promise<UnprintedTicket | null> {
   const { printerName, paperWidth, stations } = device.get();
   const parts = splitTicket(ticket, stations.length ? stations : [{ name: '', printerName, paperWidth, categoryIds: [] }]);
-  const failed: string[] = [];
-  await Promise.all(parts.map(async ({ station, ticket: part }) => {
+  const failed: typeof parts = [];
+  await Promise.all(parts.map(async (target) => {
+    const { station, ticket: part } = target;
     try {
       await print(ticketHtml(part, station.paperWidth, station.name), station);
     } catch (err) {
       console.warn('[Kitchen]', station.name, (err as Error).message);
-      failed.push(station.name || 'المطبخ');
+      failed.push(target);
     }
   }));
-  if (failed.length) throw new ApiError(`التذكرة ما اتطبعتش: ${failed.join('، ')}`, 0, 'TICKET_NOT_PRINTED');
-  return null;
+  if (!failed.length) return null;
+  return {
+    ticket: { ...ticket, lines: failed.flatMap((part) => part.ticket.lines) },
+    stations: failed.map(({ station }) => station.name || 'المطبخ'),
+  };
 }
 
 /** The drawer hangs off the receipt printer and opens on a pulse the driver does not send. */
@@ -113,11 +122,14 @@ export async function openDrawer(): Promise<null> {
     return null;
   }
   if (!printerName) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
+  const jobName = newJob();
   try {
-    await runScript('drawer.ps1', { MAXP_PRINTER: printerName });
-    return null;
+    await runScript('drawer.ps1', { MAXP_PRINTER: printerName, MAXP_JOB: jobName });
   } catch (err) {
     console.warn('[Drawer]', (err as Error).message);
     throw new ApiError('الدرج ما فتحش، راجع الطابعة', 0);
   }
+  // Left waiting, it would open the drawer when the printer is switched on, with nobody there.
+  await checkJob(printerName, jobName, 'الدرج ما فتحش، راجع الطابعة');
+  return null;
 }

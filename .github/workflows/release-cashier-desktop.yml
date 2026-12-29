@@ -1,7 +1,7 @@
 name: Build and Release MaxP Cashier Desktop
 
-# A `cashier-v<version>` tag builds the installer and puts it on the update feed. The feed is
-# not linked from anywhere public: during the trial the link goes to the trial shop only.
+# A `cashier-v<version>` tag builds the installer and puts it on the update feed. The
+# downloads page of the site links to it as a beta; its version there is typed by hand (downloadsData.ts).
 # Manual runs only build the installer.
 on:
   push:

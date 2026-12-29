@@ -124,6 +124,14 @@ export interface KitchenTicket {
   by: string;
   at: string;
   lines: { name: string; qty: number; modifiers: string[]; notes: string; categoryId: string | null }[];
+  /** Printed again on request: the kitchen may have it already. */
+  copy?: boolean;
+}
+
+/** The part of a ticket that did not come out, and where it should have. */
+export interface UnprintedTicket {
+  ticket: KitchenTicket;
+  stations: string[];
 }
 
 export interface TabSave extends TabDetails {
@@ -437,7 +445,8 @@ export interface CashierApi {
 
   printReturn(slip: ReturnSlip): Promise<Result<null>>;
   printReceipt(receipt: Receipt): Promise<Result<null>>;
-  printTicket(ticket: KitchenTicket): Promise<Result<null>>;
+  /** What did not come out, if anything. */
+  printTicket(ticket: KitchenTicket): Promise<Result<UnprintedTicket | null>>;
   printShift(shift: Shift, company: string): Promise<Result<null>>;
   openDrawer(): Promise<Result<null>>;
 

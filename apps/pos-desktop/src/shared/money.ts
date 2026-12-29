@@ -50,7 +50,8 @@ export const money = (value: number): string => formatter.format(value);
 /** Reads what a cashier typed, Arabic digits included. NaN when it is not an amount. */
 export function parseAmount(text: string): number {
   const latin = latinDigits(text).replace(/٫/g, '.').replace(/[٬,\s]/g, '');
-  return /^\d+(\.\d{1,2})?$/.test(latin) ? Number(latin) : NaN;
+  // Longer than any amount: a barcode that landed in the box.
+  return /^\d{1,10}(\.\d{1,2})?$/.test(latin) ? Number(latin) : NaN;
 }
 
 export const latinDigits = (text: string): string =>

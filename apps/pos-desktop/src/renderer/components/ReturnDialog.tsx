@@ -63,7 +63,7 @@ export function ReturnDialog({ initial, company, cashier, canExchange, onDone, o
           event.preventDefault();
           void find(text);
         }}>
-          <div className="flex-1"><Field label="رقم الفاتورة" dir="ltr" autoFocus required className="font-mono uppercase" value={text} onChange={(event) => setText(event.target.value)} /></div>
+          <div className="flex-1"><Field label="رقم الفاتورة" data-scan="fill" dir="ltr" autoFocus required className="font-mono uppercase" value={text} onChange={(event) => setText(event.target.value)} /></div>
           <Button type="submit" disabled={busy}>بحث</Button>
         </form>
         <ErrorText>{error}</ErrorText>

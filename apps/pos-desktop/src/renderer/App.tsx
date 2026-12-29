@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { AuthState, Bootstrap, Shift } from '../shared/contract';
 import { call, messageOf } from './lib/bridge';
+import { guardScans } from './lib/scanGuard';
 import { LoginPage } from './components/LoginPage';
 import { SetupPage } from './components/SetupPage';
 import { OpenShiftPage } from './components/OpenShiftPage';
@@ -15,6 +17,14 @@ export function App() {
   const [shift, setShift] = useState<Shift | null>(null);
   const [error, setError] = useState('');
   const [refusal, setRefusal] = useState('');
+  const [stray, setStray] = useState(0);
+
+  useEffect(() => guardScans(() => setStray((count) => count + 1)), []);
+  useEffect(() => {
+    if (!stray) return undefined;
+    const timer = setTimeout(() => setStray(0), 5000);
+    return () => clearTimeout(timer);
+  }, [stray]);
 
   const load = useCallback(async () => {
     setError('');
@@ -81,6 +91,10 @@ export function App() {
           <p className="mb-4 text-sm">{refusal}</p>
           <Button className="w-full" autoFocus onClick={() => setRefusal('')}>تمام</Button>
         </Dialog>
+      )}
+      {stray > 0 && createPortal(
+        <div className="pointer-events-none fixed inset-x-0 top-4 z-60 mx-auto w-fit"><ErrorText>الباركود ما اتضافش. ارجع لخانة البحث واقراه تاني.</ErrorText></div>,
+        document.body,
       )}
     </div>
   );

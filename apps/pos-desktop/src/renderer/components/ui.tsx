@@ -21,7 +21,7 @@ ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANTS }) {
 
 export const inputClass = 'h-10 w-full rounded-lg border bg-card px-3 text-sm focus:border-petrol focus:outline-none';
 
-export function Field({ label, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+export function Field({ label, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; 'data-scan'?: 'fill' }) {
   return (
     <label className="block">
       <span className="mb-1 block text-[13px] font-medium">{label}</span>

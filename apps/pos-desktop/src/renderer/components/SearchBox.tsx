@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
 import type { Product, Variant } from '../../shared/contract';
 import { findByCode, physicalKey } from '../lib/catalog';
+import { SCAN } from '../lib/scanGuard';
 
 const RECEIPT = /^[A-Z0-9]{1,8}-\d{6}-\d{6}$/;
 
@@ -27,6 +28,32 @@ export function SearchBox({ products, loading, results, query, active, onQuery, 
     }
     return null;
   };
+
+  /** True when the code belongs to something, or may once the products arrive. */
+  const take = (codes: string[]): boolean => {
+    const match = find(codes);
+    const receipt = codes.map((code) => code.trim().toUpperCase()).find((code) => RECEIPT.test(code));
+    scanned.current = '';
+    if (match) onFound(match.product, match.variant);
+    else if (receipt) onReceipt(receipt);
+    else if (loading) setEarly((waiting) => [...waiting, codes]);
+    else return false;
+    onQuery('');
+    return true;
+  };
+
+  // A scan is a whole code: it never picks a product that only contains it, and never stays in the box to spoil the next one.
+  useEffect(() => {
+    const box = input.current;
+    const onScan = (event: Event) => {
+      const codes = (event as CustomEvent<string[]>).detail;
+      if (take(codes)) return;
+      onQuery('');
+      onUnknown(codes[0]);
+    };
+    box?.addEventListener(SCAN, onScan);
+    return () => box?.removeEventListener(SCAN, onScan);
+  });
 
   // What was scanned before the products arrived: one at a time, waiting for any dialog it opens.
   useEffect(() => {
@@ -63,23 +90,11 @@ export function SearchBox({ products, loading, results, query, active, onQuery, 
       // Otherwise this same key press also clicks the button of the dialog it opens.
       event.preventDefault();
       const text = event.currentTarget.value;
-      const codes = [text, scanned.current];
-      const match = find(codes);
-      const receipt = codes.map((code) => code.trim().toUpperCase()).find((code) => RECEIPT.test(code));
-      scanned.current = '';
-      if (match) {
-        onQuery('');
-        onFound(match.product, match.variant);
-      } else if (receipt) {
-        onQuery('');
-        onReceipt(receipt);
-      } else if (loading && text) {
-        setEarly((waiting) => [...waiting, codes]);
-        onQuery('');
-      } else if (results.length === 1) {
+      if (!text || take([text, scanned.current])) return;
+      if (results.length === 1) {
         onQuery('');
         onFound(results[0], null);
-      } else if (text) onUnknown(text);
+      } else onUnknown(text);
     } else if (event.key === 'Backspace') scanned.current = '';
     else if (!event.ctrlKey && !event.altKey) scanned.current += physicalKey(event.nativeEvent);
   };
@@ -87,7 +102,7 @@ export function SearchBox({ products, loading, results, query, active, onQuery, 
   return (
     <div className="relative w-full max-w-md">
       <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
-      <input ref={input} type="text" aria-label="بحث أو باركود" placeholder="اسم أو باركود" autoComplete="off" value={query}
+      <input ref={input} type="text" data-scan="own" aria-label="بحث أو باركود" placeholder="اسم أو باركود" autoComplete="off" value={query}
         onChange={(event) => {
           onQuery(event.target.value);
           if (!event.target.value) scanned.current = '';

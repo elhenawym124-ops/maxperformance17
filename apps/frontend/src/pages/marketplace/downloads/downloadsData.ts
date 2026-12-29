@@ -487,7 +487,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "كاشير",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v0.1.2",
+    version: "v0.1.3",
     releaseDate: "2026-12",
     icon: Store,
     summary: "بيع وإيصالات وورديات للمحل، وطاولات وتذاكر مطبخ للمطعم والكافيه، ويستمر البيع إذا انقطع الإنترنت.",
@@ -522,6 +522,15 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       recommendedSpecs: [],
       changelog: [
+        {
+          version: "v0.1.3",
+          date: "2026-12",
+          changes: [
+            "قراءة باركود أثناء الدفع لا تؤكد البيعة، ودعم قارئات الباركود التي تنتهي بـ Tab.",
+            "تذكرة المطبخ التي لم تُطبع تبقى ظاهرة حتى تُعاد طباعتها للقسم الذي لم تصله فقط.",
+            "أمر فتح الدرج لا ينتظر في الطابور إذا كانت الطابعة مغلقة.",
+          ],
+        },
         {
           version: "v0.1.2",
           date: "2026-12",
