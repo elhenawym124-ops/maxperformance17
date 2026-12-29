@@ -48,6 +48,12 @@ const ARG_LABELS: Record<string, string> = {
   quantity_delta: "تغيير الكمية",
   amount: "المبلغ",
   total: "الإجمالي",
+  app_name: "التطبيق",
+  app_slug: "معرف التطبيق",
+  billing_cycle: "دورة الفوترة",
+  subscription_cost: "قيمة الاشتراك",
+  wallet_balance_before: "رصيد المحفظة الحالي",
+  wallet_balance_after: "الرصيد بعد الخصم",
   budget: "الميزانية",
   daily_budget: "الميزانية اليومية",
   discount_value: "قيمة الخصم",
@@ -114,6 +120,7 @@ const TITLE_ARGS: Record<string, string[]> = {
   manage_agent_skill: ["name", "action"],
   update_agent_identity: ["name"],
   education_demo_lead_assign: ["plan_summary", "from_employee", "to_employees", "lead_ids", "count"],
+  workspace_app_manage: ["plan_summary", "approved_max_cost", "app_slug"],
   record_learned_rule: ["name", "rule_title"],
   report_platform_request: ["title"],
   update_agent_instructions: ["target", "mode"],
@@ -187,8 +194,33 @@ export function approvalToolLabel(tool: string, args: Args): string {
   return tool === BROADCAST_TOOL && isWhatsApp(args) ? "رسائل واتساب الجماعية" : getAgentToolLabel(tool);
 }
 
+const WORKSPACE_APP_ACTION_LABELS: Record<string, string> = {
+  activate: "تفعيل",
+  renew: "تجديد",
+  deactivate: "إلغاء تفعيل",
+};
+const WORKSPACE_APP_CYCLE_LABELS: Record<string, string> = {
+  monthly: "شهري",
+  yearly: "سنوي",
+};
+
+function workspaceAppDetails(args: Args): ApprovalDetail[] {
+  const actionKey = text(args["action"]).toLowerCase();
+  const cycleKey = text(args["billing_cycle"]).toLowerCase();
+  const base: ApprovalDetail[] = [
+    { label: "التطبيق", value: text(args["app_name"]) || text(args["app_slug"]) },
+    { label: "الإجراء", value: WORKSPACE_APP_ACTION_LABELS[actionKey] || text(args["action"]) },
+    { label: "دورة الفوترة", value: actionKey === "deactivate" ? "" : (WORKSPACE_APP_CYCLE_LABELS[cycleKey] || text(args["billing_cycle"])) },
+    { label: "قيمة الاشتراك", value: text(args["subscription_cost"]) },
+    { label: "رصيد المحفظة الحالي", value: text(args["wallet_balance_before"]) },
+    { label: "الرصيد بعد الخصم", value: text(args["wallet_balance_after"]) },
+  ];
+  return base.filter((row) => row.value);
+}
+
 /** Everything the approval will run with, except `shown`: the fields the card already renders. */
 export function approvalDetails(tool: string, args: Args, shown: string[]): ApprovalDetail[] {
   if (tool === BROADCAST_TOOL) return broadcastDetails(args);
+  if (tool === "workspace_app_manage") return workspaceAppDetails(args);
   return listArgs(args, [...ROUTING_ARGS, ...(TITLE_ARGS[tool] ?? []), ...shown]);
 }

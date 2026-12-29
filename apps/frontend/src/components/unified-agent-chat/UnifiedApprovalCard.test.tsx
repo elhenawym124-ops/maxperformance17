@@ -179,6 +179,25 @@ describe("what the card says before approval", () => {
     expect(screen.queryByText(/usr_|DEMO_REQUEST/)).toBeNull();
   });
 
+  it("shows paid workspace app renewal cost and wallet balance before and after without raw cap fields", () => {
+    show("workspace_app_manage", {
+      action: "renew",
+      app_slug: "marketing-agency-pro",
+      app_name: "إدارة وكالات التسويق",
+      billing_cycle: "monthly",
+      approved_max_cost: 149,
+      subscription_cost: "149 ج.م/شهر",
+      wallet_balance_before: "500 ج.م",
+      wallet_balance_after: "351 ج.م",
+      plan_summary: "تجديد تطبيق «إدارة وكالات التسويق» (اشتراك شهري) — خصم 149 ج.م من المحفظة (الرصيد: 500 ج.م ← 351 ج.م)",
+    });
+    expect(screen.getByText(/خصم 149 ج\.م من المحفظة/)).toBeTruthy();
+    expect(screen.getByText("149 ج.م/شهر")).toBeTruthy();
+    expect(screen.getByText("500 ج.م")).toBeTruthy();
+    expect(screen.getByText("351 ج.م")).toBeTruthy();
+    expect(screen.queryByText(/approved_max_cost/)).toBeNull();
+  });
+
   it("shows fields it has no name for, and never a password", () => {
     show("order_cancel", { order_number: "10482", customer_phone: "555-0100", odd_field: "قيمة", password: "s3cret" });
     for (const text of ["10482", "555-0100", "odd_field", "قيمة"]) expect(screen.getByText(text)).toBeTruthy();
