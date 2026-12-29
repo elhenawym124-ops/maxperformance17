@@ -64,6 +64,7 @@ export function CafePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
   };
 
   const selling = useSelling({
+    registerId: register.id,
     onSold: ({ request }: Sale) => {
       setOpen(null);
       if (request.tab) void afterPaying(request.tab.id);

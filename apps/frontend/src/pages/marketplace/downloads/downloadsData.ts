@@ -487,7 +487,7 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
     categoryLabel: "كاشير",
     platform: "ويندوز (Windows 10 / 11 x64)",
     platformEn: "Windows 64-bit",
-    version: "v0.1.3",
+    version: "v0.1.4",
     releaseDate: "2026-12",
     icon: Store,
     summary: "بيع وإيصالات وورديات للمحل، وطاولات وتذاكر مطبخ للمطعم والكافيه، ويستمر البيع إذا انقطع الإنترنت.",
@@ -522,6 +522,15 @@ export const DOWNLOAD_PACKAGES: DownloadPackage[] = [
       ],
       recommendedSpecs: [],
       changelog: [
+        {
+          version: "v0.1.4",
+          date: "2026-12",
+          changes: [
+            "اختيار في الإعدادات للطابعات التي تقص طرف الإيصال، وخط أوضح على الورق الحراري.",
+            "فتح الدرج يعمل مع منفذي التوصيل.",
+            "تذاكر المطبخ التي لم تُطبع تبقى محفوظة بعد إغلاق البرنامج.",
+          ],
+        },
         {
           version: "v0.1.3",
           date: "2026-12",

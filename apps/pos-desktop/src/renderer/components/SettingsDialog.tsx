@@ -31,6 +31,7 @@ function Stations({ stations, printers, categories, onChange, onAdd }: {
             <option value="">بدون طابعة</option>
             {printers.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
+          <Toggle label="الكلام بيطلع مقطوع من الطرف" checked={Boolean(station.narrow)} onChange={(narrow) => onChange(index, { narrow })} />
           <div className="flex flex-wrap gap-1">
             <Button variant={station.categoryIds.length ? 'outline' : 'primary'} aria-pressed={!station.categoryIds.length} className="h-8 px-3 text-[13px]" onClick={() => onChange(index, { categoryIds: [] })}>كل الباقي</Button>
             {categories.map(({ id, name }) => {
@@ -115,6 +116,7 @@ export function SettingsDialog({ boot, device, categories, onDevice, onSettings,
                 onClick={() => saveDevice({ paperWidth: width })}><span className="font-mono">{width}</span> مم</Button>
             ))}
           </div>
+          <Toggle label="الكلام بيطلع مقطوع من الطرف" checked={device.narrow} onChange={(narrow) => saveDevice({ narrow })} />
           <Toggle label="طباعة بعد كل بيعة" checked={device.autoPrint} onChange={(autoPrint) => saveDevice({ autoPrint })} />
           <Toggle label="فتح الدرج مع الكاش" checked={device.openDrawer} onChange={(openDrawer) => saveDevice({ openDrawer })} />
           <div className="flex gap-2">
@@ -124,7 +126,7 @@ export function SettingsDialog({ boot, device, categories, onDevice, onSettings,
               onClick={() => void run(async () => void await call(window.cashier.openDrawer()))}>تجربة الدرج</Button>
           </div>
           {cafe && <Stations stations={device.stations} printers={names} categories={categories} onChange={saveStation}
-            onAdd={() => saveDevice({ stations: [...device.stations, { name: device.stations.length ? 'البار' : 'المطبخ', printerName: device.printerName, paperWidth: device.paperWidth, categoryIds: [] }] })} />}
+            onAdd={() => saveDevice({ stations: [...device.stations, { name: device.stations.length ? 'البار' : 'المطبخ', printerName: device.printerName, paperWidth: device.paperWidth, narrow: device.narrow, categoryIds: [] }] })} />}
         </section>
         {boot.canManage && (
           <form onSubmit={save} aria-label="الشركة" className="space-y-3">

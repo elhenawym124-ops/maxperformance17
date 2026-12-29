@@ -3,6 +3,7 @@ import type { DeviceSettings, KitchenTicket, Receipt, SaleRequest, SaleResult, U
 import { DEFAULT_DEVICE } from '../../shared/contract';
 import { toCents } from '../../shared/money';
 import { call, CashierError, messageOf } from './bridge';
+import { useStored } from './useStored';
 
 /** Goods brought back count as cash already in the drawer: swapped for goods of the same price, it stays shut. */
 export function cashMoves({ payments, credit = 0, total, change }: Pick<Receipt, 'payments' | 'credit' | 'total' | 'change'>): boolean {
@@ -14,7 +15,8 @@ export type Sale = { request: SaleRequest; receipt: Receipt };
 const SHIFT_GONE = new Set(['SHIFT_CLOSED', 'SHIFT_REQUIRED']);
 
 /** Sending a sale, the one left in doubt, and what comes out of the printers. Shared by both modes. */
-export function useSelling({ onSold, onRefused, onShiftGone }: {
+export function useSelling({ registerId, onSold, onRefused, onShiftGone }: {
+  registerId: string;
   onSold: (sale: Sale, result: SaleResult) => void;
   /** The server said no, for good. True when the page has dealt with it. */
   onRefused: (error: CashierError, sale: Sale) => boolean;
@@ -26,7 +28,7 @@ export function useSelling({ onSold, onRefused, onShiftGone }: {
   const [payError, setPayError] = useState('');
   const [notice, setNotice] = useState('');
   const [lastReceipt, setLastReceipt] = useState<Receipt | null>(null);
-  const [unprinted, setUnprinted] = useState<UnprintedTicket[]>([]);
+  const [unprinted, setUnprinted] = useStored<UnprintedTicket[]>(`unprinted:${registerId}`, []);
 
   useEffect(() => {
     call(window.cashier.device()).then(setDevice, () => {});

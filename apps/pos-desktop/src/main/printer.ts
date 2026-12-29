@@ -4,8 +4,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
-import type { KitchenTicket, UnprintedTicket } from '../shared/contract';
-import { splitTicket, ticketHtml } from '../shared/receipt';
+import type { KitchenTicket, Station, UnprintedTicket } from '../shared/contract';
+import { PRINTABLE_MM, splitTicket, ticketHtml } from '../shared/receipt';
 import { ApiError } from './http';
 import { device } from './store';
 
@@ -50,8 +50,8 @@ async function checkJob(printerName: string, jobName: string, message: string): 
 }
 
 /** Straight to the chosen printer, with no dialog, on a page as long as the receipt. */
-export async function print(html: string, target: { printerName: string | null; paperWidth: 80 | 58 } = device.get()): Promise<null> {
-  const { printerName, paperWidth } = target;
+export async function print(html: string, target: Pick<Station, 'printerName' | 'paperWidth' | 'narrow'> = device.get()): Promise<null> {
+  const { printerName, paperWidth, narrow } = target;
   const folder = pdfFolder();
   if (!printerName && !folder) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
 
@@ -59,7 +59,7 @@ export async function print(html: string, target: { printerName: string | null; 
   try {
     await sheet.loadURL(`data:text/html;charset=utf-8;base64,${Buffer.from(html, 'utf8').toString('base64')}`);
     const heightPx: number = await sheet.webContents.executeJavaScript('document.body.offsetHeight');
-    const pageSize = { width: paperWidth * 1000, height: Math.ceil(heightPx * MICRONS_PER_CSS_PX) + 2000 };
+    const pageSize = { width: (narrow ? PRINTABLE_MM[paperWidth] : paperWidth) * 1000, height: Math.ceil(heightPx * MICRONS_PER_CSS_PX) + 2000 };
 
     if (folder) {
       const inches = (microns: number) => microns / 25_400;
@@ -95,8 +95,8 @@ export async function print(html: string, target: { printerName: string | null; 
 
 /** One station being out of paper must not keep the others from printing theirs. */
 export async function printTicket(ticket: KitchenTicket): Promise<UnprintedTicket | null> {
-  const { printerName, paperWidth, stations } = device.get();
-  const parts = splitTicket(ticket, stations.length ? stations : [{ name: '', printerName, paperWidth, categoryIds: [] }]);
+  const { printerName, paperWidth, narrow, stations } = device.get();
+  const parts = splitTicket(ticket, stations.length ? stations : [{ name: '', printerName, paperWidth, narrow, categoryIds: [] }]);
   const failed: typeof parts = [];
   await Promise.all(parts.map(async (target) => {
     const { station, ticket: part } = target;
