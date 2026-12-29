@@ -61,6 +61,34 @@ describe("facebookPageTokenUtils", () => {
     );
   });
 
+  describe("a token that may not read the page's name", () => {
+    const graphError = (code, message) => ({ response: { data: { error: { code, message } } } });
+    const answer = (subscribedApps) =>
+      axios.get.mockImplementation(async (url) => {
+        if (url.endsWith("/me")) throw graphError(100, "requires the 'pages_read_engagement' permission");
+        expect(url).toMatch(/\/page-123\/subscribed_apps$/);
+        return subscribedApps();
+      });
+    const check = () => validateFacebookPageAccessToken({ pageId: "page-123", pageAccessToken: "page-token" });
+
+    test("is valid when it still reaches its own page", async () => {
+      answer(() => ({ data: { data: [] } }));
+      expect(await check()).toEqual({ isValid: true, page: { id: "page-123" } });
+    });
+
+    test("is reported as dead when Meta refuses the token itself", async () => {
+      answer(() => { throw graphError(190, "Session has expired"); });
+      expect(await check()).toMatchObject({ isValid: false, reason: "INVALID_PAGE_ACCESS_TOKEN", error: { code: 190 } });
+    });
+
+    test("is not accepted for another page, nor called dead on a timeout", async () => {
+      answer(() => { throw graphError(200, "Provide valid app ID"); });
+      expect(await check()).toMatchObject({ isValid: false, reason: "FACEBOOK_API_ERROR" });
+      answer(() => { throw new Error("timeout"); });
+      expect(await check()).toMatchObject({ isValid: false, reason: "FACEBOOK_API_ERROR", error: { code: null } });
+    });
+  });
+
   test("refreshes a stale token from the stored company OAuth session", async () => {
     const mockPrisma = {
       company: {

@@ -80,7 +80,20 @@ async function validateFacebookPageAccessToken({
       page,
     };
   } catch (error) {
-    const graphError = getFacebookGraphError(error);
+    let graphError = getFacebookGraphError(error);
+    // Reading a Page's name needs pages_read_engagement, and some logins never get it.
+    // Such a token still sends and receives, so ask for something only this Page's own token may read.
+    if (graphError.code === 100 && pageId) {
+      try {
+        await axios.get(
+          `https://graph.facebook.com/${getMetaGraphApiVersion()}/${pageId}/subscribed_apps`,
+          { params: { access_token: pageAccessToken }, timeout: timeoutMs },
+        );
+        return { isValid: true, page: { id: pageId } };
+      } catch (fallbackError) {
+        graphError = getFacebookGraphError(fallbackError);
+      }
+    }
     const message = graphError.message || "";
     const isPermissionOrTokenProblem =
       graphError.code === 190 ||
