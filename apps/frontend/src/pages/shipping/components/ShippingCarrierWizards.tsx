@@ -99,56 +99,88 @@ export const QpExpressWizard: React.FC<CarrierWizardsProps> = ({
   </div>
 );
 
-export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
+export const BostaWizard: React.FC<
+  Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany"> & {
+    isAddAccountMode?: boolean;
+  }
+> = ({
   formData,
   setFormData,
   editingCompany,
-}) => (
-  <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-warning/10 to-warning/10 dark:from-warning/15 dark:to-warning/20 rounded-xl border border-warning dark:border-warning/60 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="font-bold text-sm text-warning dark:text-warning">
-          بوستا (Bosta Courier)
-        </span>
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
-          ربط مباشر حقيقي (LIVE)
-        </span>
+  isAddAccountMode = false,
+}) => {
+  const showAccountName = isAddAccountMode || Boolean(editingCompany?.accountRole);
+
+  return (
+    <div className="space-y-3.5">
+      {!isAddAccountMode && (
+        <div className="p-3.5 bg-gradient-to-r from-warning/10 to-warning/10 dark:from-warning/15 dark:to-warning/20 rounded-xl border border-warning dark:border-warning/60 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-sm text-warning dark:text-warning">
+              بوستا (Bosta Courier)
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
+              ربط مباشر حقيقي (LIVE)
+            </span>
+          </div>
+
+          <p className="text-xs text-warning dark:text-warning leading-relaxed">
+            <strong>متطلبات الربط:</strong> مفتاح الـ API الخاص بحسابك في بوستا. يمكنك نسخه من لوحة تحكم بوستا (الإعدادات ⇦ مفاتيح الـ API).
+          </p>
+        </div>
+      )}
+
+      {showAccountName && (
+        <div>
+          <label htmlFor="bosta-account-name" className="block text-xs font-semibold text-foreground mb-1">
+            اسم الحساب *
+          </label>
+          <input
+            id="bosta-account-name"
+            type="text"
+            required
+            value={formData.name}
+            onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="مثال: بوستا - فرع القاهرة"
+            className="w-full min-h-9 px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-warning"
+          />
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="bosta-api-key" className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+          مفتاح الـ API (Bosta API Key) *
+        </label>
+        <input
+          id="bosta-api-key"
+          type="text"
+          required={Boolean(isAddAccountMode || !editingCompany?.hasApiCredentials)}
+          value={formData.apiKey}
+          onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
+          placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "ألصق الـ API Key من لوحة تحكم حسابك في بوستا..."}
+          className="w-full min-h-9 px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-card text-foreground font-mono focus:ring-2 focus:ring-warning"
+        />
+        {!isAddAccountMode && (
+          <p className="text-[11px] text-muted-foreground mt-0.5">يمكنك نسخه من حسابك في بوستا: الإعدادات ⇦ مفاتيح API</p>
+        )}
       </div>
 
-      <p className="text-xs text-warning dark:text-warning leading-relaxed">
-        <strong>متطلبات الربط:</strong> مفتاح الـ API الخاص بحسابك في بوستا. يمكنك نسخه من لوحة تحكم بوستا (الإعدادات ⇦ مفاتيح الـ API).
-      </p>
+      <div>
+        <label htmlFor="bosta-pickup-address" className="block text-xs font-medium text-foreground mb-1">
+          عنوان أو كود نقطة الاستلام (Pickup Hub) - اختياري
+        </label>
+        <input
+          id="bosta-pickup-address"
+          type="text"
+          value={formData.pickupAddress}
+          onChange={(e) => setFormData((prev) => ({ ...prev, pickupAddress: e.target.value }))}
+          placeholder="اتركه فارغاً ليتم الاستلام من العنوان الافتراضي لحسابك"
+          className="w-full min-h-9 px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground"
+        />
+      </div>
     </div>
-
-    <div>
-      <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
-        مفتاح الـ API (Bosta API Key) *
-      </label>
-      <input
-        type="text"
-        required={!editingCompany?.hasApiCredentials}
-        value={formData.apiKey}
-        onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
-        placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "ألصق الـ API Key من لوحة تحكم حسابك في بوستا..."}
-        className="w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono focus:ring-2 focus:ring-warning"
-      />
-      <p className="text-[11px] text-muted-foreground mt-0.5">يمكنك نسخه من حسابك في بوستا: الإعدادات ⇦ مفاتيح API</p>
-    </div>
-
-    <div>
-      <label className="block text-xs font-medium text-foreground mb-1">
-        عنوان أو كود نقطة الاستلام (Pickup Hub) - اختياري
-      </label>
-      <input
-        type="text"
-        value={formData.pickupAddress}
-        onChange={(e) => setFormData((prev) => ({ ...prev, pickupAddress: e.target.value }))}
-        placeholder="اتركه فارغاً ليتم الاستلام من العنوان الافتراضي لحسابك"
-        className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-white dark:bg-muted text-foreground"
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 export const TurboWizard: React.FC<
   Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany"> & {
@@ -162,7 +194,7 @@ export const TurboWizard: React.FC<
   isAddAccountMode = false,
   requireClientCode = false,
 }) => {
-  const showAccountName = isAddAccountMode || Boolean(editingCompany?.turboAccount);
+  const showAccountName = isAddAccountMode || Boolean(editingCompany?.accountRole);
 
   return (
     <div className="space-y-3.5">
@@ -184,11 +216,11 @@ export const TurboWizard: React.FC<
 
       {showAccountName && (
         <div>
-          <label htmlFor="turboAccountName" className="block text-xs font-semibold text-foreground mb-1">
+          <label htmlFor="turbo-account-name" className="block text-xs font-semibold text-foreground mb-1">
             اسم الحساب *
           </label>
           <input
-            id="turboAccountName"
+            id="turbo-account-name"
             type="text"
             required
             value={formData.name}

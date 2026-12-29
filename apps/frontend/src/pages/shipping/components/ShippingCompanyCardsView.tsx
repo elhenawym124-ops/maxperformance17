@@ -6,33 +6,33 @@ import {
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
 import { ShippingCompanyLogo } from "./ShippingCompanyLogo";
-import { TurboAccountsList } from "./TurboAccountsList";
-import { isBuiltInShippingCompany, type ShippingCompany } from "../types";
+import { CarrierAccountsList } from "./CarrierAccountsList";
+import { MULTI_ACCOUNT_PROVIDERS, isBuiltInShippingCompany, type ShippingCompany } from "../types";
 
 export interface ShippingCompanyCardsViewProps {
   displayedCompanies: ShippingCompany[];
-  turboAccounts?: ShippingCompany[];
+  accountsByProvider?: Record<string, ShippingCompany[]>;
   togglingId: string | null;
   settingDefaultId?: string | null;
   testingConnection: boolean;
   handleToggleActive: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
   handleSetDefaultAccount?: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
   handleOpenSettings: (company: ShippingCompany, autoActivate?: boolean) => void;
-  handleOpenNewTurboAccount?: () => void;
+  handleOpenNewAccount?: (providerKey: string) => void;
   handleTestConnection: (companyId: string) => Promise<void>;
   handleDelete: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
 }
 
 export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> = ({
   displayedCompanies,
-  turboAccounts = [],
+  accountsByProvider = {},
   togglingId,
   settingDefaultId = null,
   testingConnection,
   handleToggleActive,
   handleSetDefaultAccount,
   handleOpenSettings,
-  handleOpenNewTurboAccount,
+  handleOpenNewAccount,
   handleTestConnection,
   handleDelete,
 }) => {
@@ -42,10 +42,14 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
         const hasApiKey = Boolean(company.hasApiCredentials);
         const isLive = company.integrationMode === "LIVE";
         const isDemo = company.integrationMode === "DEMO";
-        const isTurboCard = company.providerKey === "TURBO";
-        const showTurboAccountsList = isTurboCard && turboAccounts.length > 1;
-        const shown = showTurboAccountsList ? { ...company, name: "Turbo", slug: "turbo" } : company;
-        const canAddTurboAccount = isTurboCard && Boolean(company.hasApiCredentials && company.isActive);
+        const providerKey = company.providerKey || "";
+        const multiConfig = MULTI_ACCOUNT_PROVIDERS[providerKey];
+        const providerAccounts = multiConfig ? (accountsByProvider[providerKey] || []) : [];
+        const showAccountsList = Boolean(multiConfig && providerAccounts.length > 1);
+        const shown = showAccountsList && multiConfig
+          ? { ...company, name: multiConfig.title, slug: multiConfig.slug }
+          : company;
+        const canAddAccount = Boolean(multiConfig && company.hasApiCredentials && company.isActive);
 
         return (
           <div
@@ -68,7 +72,7 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
                 </div>
 
                 {/* Micro-LED Active Toggle */}
-                {!showTurboAccountsList && (
+                {!showAccountsList && (
                   <button
                     type="button"
                     onClick={(e) => handleToggleActive(company, e)}
@@ -124,7 +128,7 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
             </div>
 
             {/* Bottom Row Actions */}
-            {!showTurboAccountsList && (
+            {!showAccountsList && (
               <div className="pt-3 mt-3 border-t border-border/60 flex items-center gap-2">
                 <button
                   type="button"
@@ -165,10 +169,10 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
               </div>
             )}
 
-            {(showTurboAccountsList || canAddTurboAccount) && (
-              <TurboAccountsList
-                accounts={turboAccounts}
-                canAddAccount={canAddTurboAccount}
+            {(showAccountsList || canAddAccount) && (
+              <CarrierAccountsList
+                accounts={providerAccounts}
+                canAddAccount={canAddAccount}
                 togglingId={togglingId}
                 settingDefaultId={settingDefaultId}
                 onSetDefault={(acc, e) => {
@@ -181,7 +185,7 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
                 onDelete={(acc, e) => {
                   void handleDelete(acc, e);
                 }}
-                onAddAccount={() => handleOpenNewTurboAccount?.()}
+                onAddAccount={() => handleOpenNewAccount?.(providerKey)}
               />
             )}
           </div>

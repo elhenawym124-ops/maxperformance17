@@ -14,7 +14,7 @@ const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { addTurboWebhook } = require('../services/turboWebhookQueue');
-const { isAccountRow } = require('../services/turbo/turboAccounts');
+const { isAccountRow } = require('../services/shipping/carrierAccounts');
 
 const allowUntokenedWebhook = () =>
   String(process.env.TURBO_WEBHOOK_ALLOW_UNTOKENED || '').toLowerCase() === 'true';

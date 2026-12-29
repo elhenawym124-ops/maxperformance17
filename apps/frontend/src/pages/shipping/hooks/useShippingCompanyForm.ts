@@ -55,7 +55,7 @@ export const INITIAL_SHIPPING_FORM_DATA: ShippingCompanyFormData = {
 
 export const useShippingCompanyForm = (onSuccess: () => void) => {
   const [showModal, setShowModal] = useState(false);
-  const [isAddingTurboAccount, setIsAddingTurboAccount] = useState(false);
+  const [addingAccountFor, setAddingAccountFor] = useState<string | null>(null);
   const [editingCompany, setEditingCompany] = useState<ShippingCompany | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [testedProfile, setTestedProfile] = useState<TestedProfile | null>(null);
@@ -66,7 +66,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   const handleSetShowModal = (show: boolean) => {
     setShowModal(show);
     if (!show) {
-      setIsAddingTurboAccount(false);
+      setAddingAccountFor(null);
     }
   };
 
@@ -130,7 +130,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
     }
     if (requestId !== openRequestRef.current) return;
     setEditingCompany(company);
-    setIsAddingTurboAccount(false);
+    setAddingAccountFor(null);
     setShowAdvanced(false);
     setTestedProfile(null);
     const rawTrigger = String(settings.shipmentCreateTrigger || '').trim().toUpperCase();
@@ -212,22 +212,22 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   const handleOpenNewModal = () => {
     openRequestRef.current += 1;
     setEditingCompany(null);
-    setIsAddingTurboAccount(false);
+    setAddingAccountFor(null);
     setShowAdvanced(false);
     setTestedProfile(null);
     setFormData(INITIAL_SHIPPING_FORM_DATA);
     setShowModal(true);
   };
 
-  const handleOpenNewTurboAccount = () => {
+  const handleOpenNewAccount = (providerKey: string) => {
     openRequestRef.current += 1;
     setEditingCompany(null);
-    setIsAddingTurboAccount(true);
+    setAddingAccountFor(providerKey);
     setShowAdvanced(false);
     setTestedProfile(null);
     setFormData({
       ...INITIAL_SHIPPING_FORM_DATA,
-      providerKey: 'TURBO',
+      providerKey,
       integrationMode: 'LIVE',
       isActive: true,
     });
@@ -237,32 +237,48 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      if (isAddingTurboAccount && !editingCompany) {
+      if (addingAccountFor && !editingCompany) {
         const trimmedName = formData.name.trim();
         const trimmedApiKey = formData.apiKey.trim();
-        const trimmedClientCode = formData.mainClientCode.trim();
-        const trimmedSender = formData.senderNumber.trim();
-        const payload = {
-          name: trimmedName,
-          providerKey: 'TURBO',
-          integrationMode: 'LIVE',
-          apiKey: trimmedApiKey,
-          mainClientCode: trimmedClientCode,
-          senderNumber: trimmedSender || undefined,
-          settings: JSON.stringify({
+        let payload: Record<string, unknown>;
+        if (addingAccountFor === 'BOSTA') {
+          const trimmedPickup = formData.pickupAddress.trim();
+          payload = {
+            name: trimmedName,
+            providerKey: 'BOSTA',
+            integrationMode: 'LIVE',
+            apiKey: trimmedApiKey,
+            ...(trimmedPickup ? { pickupAddress: trimmedPickup } : {}),
+            settings: JSON.stringify({
+              apiKey: trimmedApiKey,
+              ...(trimmedPickup ? { pickupAddress: trimmedPickup } : {}),
+            }),
+          };
+        } else {
+          const trimmedClientCode = formData.mainClientCode.trim();
+          const trimmedSender = formData.senderNumber.trim();
+          payload = {
+            name: trimmedName,
+            providerKey: addingAccountFor,
+            integrationMode: 'LIVE',
+            apiKey: trimmedApiKey,
             mainClientCode: trimmedClientCode,
             senderNumber: trimmedSender || undefined,
-            apiKey: trimmedApiKey,
-          }),
-        };
+            settings: JSON.stringify({
+              mainClientCode: trimmedClientCode,
+              senderNumber: trimmedSender || undefined,
+              apiKey: trimmedApiKey,
+            }),
+          };
+        }
         const res = await (apiClient as any).post('/shipping-companies', payload);
         if (res.data?.success) {
-          toast.success(res.data?.message || 'تمت إضافة حساب تربو بنجاح');
+          toast.success(res.data?.message || 'تمت إضافة الحساب بنجاح');
           setShowModal(false);
-          setIsAddingTurboAccount(false);
+          setAddingAccountFor(null);
           onSuccess();
         } else {
-          toast.error(res.data?.error || res.data?.message || 'تعذر إضافة حساب تربو');
+          toast.error(res.data?.error || res.data?.message || 'تعذر إضافة الحساب');
         }
         return;
       }
@@ -365,7 +381,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   return {
     showModal,
     setShowModal: handleSetShowModal,
-    isAddingTurboAccount,
+    addingAccountFor,
     editingCompany,
     showAdvanced,
     setShowAdvanced,
@@ -396,7 +412,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       }
     },
     handleOpenNewModal,
-    handleOpenNewTurboAccount,
+    handleOpenNewAccount,
     handleSubmit,
   };
 };

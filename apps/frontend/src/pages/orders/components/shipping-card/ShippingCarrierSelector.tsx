@@ -85,107 +85,111 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
     });
   }, [companies, turboCompany, megaCompany, qpCompany, bostaCompany, customCompanies]);
 
+  const matchesTurbo = (c: ShippingCompany) => {
+    const k = (c.providerKey || "").toUpperCase();
+    const s = (c.slug || "").toLowerCase();
+    const n = (c.name || "").toLowerCase();
+    return k === "TURBO" || s === "turbo" || n.includes("turbo") || n.includes("تربو");
+  };
+
+  const matchesMega = (c: ShippingCompany) => {
+    const k = (c.providerKey || "").toUpperCase();
+    const s = (c.slug || "").toLowerCase();
+    const n = (c.name || "").toLowerCase();
+    return k === "MEGA" || s === "mega" || n.includes("mega") || n.includes("ميجا");
+  };
+
+  const matchesQp = (c: ShippingCompany) => {
+    const k = (c.providerKey || "").toUpperCase();
+    const s = (c.slug || "").toLowerCase();
+    const n = (c.name || "").toLowerCase();
+    return k === "QP_EXPRESS" || s === "qp" || n.includes("qp") || n.includes("كيو بي");
+  };
+
+  const matchesBosta = (c: ShippingCompany) => {
+    const k = (c.providerKey || "").toUpperCase();
+    const s = (c.slug || "").toLowerCase();
+    const n = (c.name || "").toLowerCase();
+    return k === "BOSTA" || s === "bosta" || n.includes("bosta") || n.includes("بوستا");
+  };
+
   const activeSelectedCompany = useMemo(() => {
-    if (selectedCompanyId) {
-      const found = allActiveCompanies.find((c) => c.id === selectedCompanyId);
-      if (found) return found;
-    }
+    if (courierMode === "manual") return undefined;
+
+    const selected = selectedCompanyId
+      ? allActiveCompanies.find((c) => c.id === selectedCompanyId)
+      : undefined;
+
     if (courierMode === "turbo") {
-      return (
-        turboCompany ||
-        allActiveCompanies.find((c) => {
-          const k = (c.providerKey || "").toUpperCase();
-          const s = (c.slug || "").toLowerCase();
-          const n = (c.name || "").toLowerCase();
-          return k === "TURBO" || s === "turbo" || n.includes("turbo") || n.includes("تربو");
-        })
-      );
+      if (selected && matchesTurbo(selected)) return selected;
+      return turboCompany || allActiveCompanies.find(matchesTurbo);
     }
     if (courierMode === "mega") {
-      return (
-        megaCompany ||
-        allActiveCompanies.find((c) => {
-          const k = (c.providerKey || "").toUpperCase();
-          const s = (c.slug || "").toLowerCase();
-          const n = (c.name || "").toLowerCase();
-          return k === "MEGA" || s === "mega" || n.includes("mega") || n.includes("ميجا");
-        })
-      );
+      if (selected && matchesMega(selected)) return selected;
+      return megaCompany || allActiveCompanies.find(matchesMega);
     }
     if (courierMode === "qp") {
-      return (
-        qpCompany ||
-        allActiveCompanies.find((c) => {
-          const k = (c.providerKey || "").toUpperCase();
-          const s = (c.slug || "").toLowerCase();
-          const n = (c.name || "").toLowerCase();
-          return k === "QP_EXPRESS" || s === "qp" || n.includes("qp") || n.includes("كيو بي");
-        })
-      );
+      if (selected && matchesQp(selected)) return selected;
+      return qpCompany || allActiveCompanies.find(matchesQp);
     }
     if (courierMode === "bosta") {
-      return (
-        bostaCompany ||
-        allActiveCompanies.find((c) => {
-          const k = (c.providerKey || "").toUpperCase();
-          const s = (c.slug || "").toLowerCase();
-          const n = (c.name || "").toLowerCase();
-          return k === "BOSTA" || s === "bosta" || n.includes("bosta") || n.includes("بوستا");
-        })
-      );
+      if (selected && matchesBosta(selected)) return selected;
+      return bostaCompany || allActiveCompanies.find(matchesBosta);
     }
-    return allActiveCompanies.find((c) => c.id === courierMode);
+    return selected || allActiveCompanies.find((c) => c.id === courierMode);
   }, [allActiveCompanies, selectedCompanyId, courierMode, turboCompany, megaCompany, qpCompany, bostaCompany]);
 
   const isTurboActive =
     courierMode === "turbo" ||
-    (activeSelectedCompany &&
-      ((activeSelectedCompany.providerKey || "").toUpperCase() === "TURBO" ||
-        (activeSelectedCompany.slug || "").toLowerCase() === "turbo" ||
-        (activeSelectedCompany.name || "").toLowerCase().includes("turbo") ||
-        (activeSelectedCompany.name || "").includes("تربو")));
+    (courierMode !== "manual" && activeSelectedCompany ? matchesTurbo(activeSelectedCompany) : false);
 
   const isMegaActive =
     courierMode === "mega" ||
-    (activeSelectedCompany &&
-      ((activeSelectedCompany.providerKey || "").toUpperCase() === "MEGA" ||
-        (activeSelectedCompany.slug || "").toLowerCase() === "mega" ||
-        (activeSelectedCompany.name || "").toLowerCase().includes("mega") ||
-        (activeSelectedCompany.name || "").includes("ميجا")));
+    (courierMode !== "manual" && activeSelectedCompany ? matchesMega(activeSelectedCompany) : false);
 
   const isQpActive =
     courierMode === "qp" ||
-    (activeSelectedCompany &&
-      ((activeSelectedCompany.providerKey || "").toUpperCase() === "QP_EXPRESS" ||
-        (activeSelectedCompany.slug || "").toLowerCase() === "qp" ||
-        (activeSelectedCompany.name || "").toLowerCase().includes("qp") ||
-        (activeSelectedCompany.name || "").includes("كيو بي")));
+    (courierMode !== "manual" && activeSelectedCompany ? matchesQp(activeSelectedCompany) : false);
 
   const isBostaActive =
     courierMode === "bosta" ||
-    (activeSelectedCompany &&
-      ((activeSelectedCompany.providerKey || "").toUpperCase() === "BOSTA" ||
-        (activeSelectedCompany.slug || "").toLowerCase() === "bosta" ||
-        (activeSelectedCompany.name || "").toLowerCase().includes("bosta") ||
-        (activeSelectedCompany.name || "").includes("بوستا")));
+    (courierMode !== "manual" && activeSelectedCompany ? matchesBosta(activeSelectedCompany) : false);
 
   const isManualActive = courierMode === "manual";
 
   const turboAccounts = useMemo(
     () =>
       allActiveCompanies.filter(
-        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
+        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.accountRole)
       ),
     [allActiveCompanies]
   );
 
-  const selectedTurboAccountId = useMemo(() => {
-    if (turboAccounts.length === 0) return "";
-    if (selectedCompanyId && turboAccounts.some((a) => a.id === selectedCompanyId)) {
+  const bostaAccounts = useMemo(
+    () =>
+      allActiveCompanies.filter(
+        (c) => (c.providerKey || "").toUpperCase() === "BOSTA" && Boolean(c.accountRole)
+      ),
+    [allActiveCompanies]
+  );
+
+  const resolveSelectedAccountId = (accounts: ShippingCompany[]) => {
+    if (accounts.length === 0) return "";
+    if (selectedCompanyId && accounts.some((a) => a.id === selectedCompanyId)) {
       return selectedCompanyId;
     }
-    return (turboAccounts.find((a) => a.isDefaultAccount) || turboAccounts[0])?.id || "";
-  }, [turboAccounts, selectedCompanyId]);
+    return (accounts.find((a) => a.isDefaultAccount) || accounts[0])?.id || "";
+  };
+
+  const selectedTurboAccountId = useMemo(
+    () => resolveSelectedAccountId(turboAccounts),
+    [turboAccounts, selectedCompanyId]
+  );
+
+  const selectedBostaAccountId = useMemo(
+    () => resolveSelectedAccountId(bostaAccounts),
+    [bostaAccounts, selectedCompanyId]
+  );
 
   return (
     <div className="space-y-3">
@@ -237,6 +241,9 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
         <BostaDirectShipmentCard
           loading={loading}
           onBostaDirectShipment={onBostaDirectShipment}
+          accounts={bostaAccounts}
+          selectedAccountId={selectedBostaAccountId}
+          onSelectAccount={setSelectedCompanyId}
         />
       )}
 

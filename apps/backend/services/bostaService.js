@@ -1,5 +1,6 @@
 const axios = require('axios');
 const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
+const { findDefaultCarrier } = require('./shipping/carrierAccounts');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
 const {
   cleanPhoneNumber,
@@ -56,7 +57,7 @@ class BostaService {
 
       // 1. Check ShippingCompany model first (SaaS per-carrier integration)
       const carrier = await safeQuery(() =>
-        prisma.shippingCompany.findFirst({
+        findDefaultCarrier(prisma, this.companyId, 'BOSTA', {
           where: {
             companyId: this.companyId,
             providerKey: 'BOSTA',

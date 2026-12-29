@@ -141,7 +141,7 @@ describe("ShippingCarrierSelector", () => {
         providerKey: "TURBO",
         integrationMode: "LIVE",
         isActive: true,
-        turboAccount: "primary" as const,
+        accountRole: "primary" as const,
         isDefaultAccount: true,
       },
       {
@@ -150,7 +150,7 @@ describe("ShippingCarrierSelector", () => {
         providerKey: "TURBO",
         integrationMode: "LIVE",
         isActive: true,
-        turboAccount: "extra" as const,
+        accountRole: "extra" as const,
         isDefaultAccount: false,
       },
       { id: "c-bosta", name: "Bosta", providerKey: "BOSTA", isActive: true },
@@ -184,7 +184,7 @@ describe("ShippingCarrierSelector", () => {
         providerKey: "TURBO",
         integrationMode: "LIVE",
         isActive: true,
-        turboAccount: "primary" as const,
+        accountRole: "primary" as const,
         isDefaultAccount: true,
       },
       {
@@ -193,7 +193,7 @@ describe("ShippingCarrierSelector", () => {
         providerKey: "TURBO",
         integrationMode: "LIVE",
         isActive: true,
-        turboAccount: "extra" as const,
+        accountRole: "extra" as const,
         isDefaultAccount: false,
       },
     ];
@@ -226,7 +226,7 @@ describe("ShippingCarrierSelector", () => {
         providerKey: "TURBO",
         integrationMode: "LIVE",
         isActive: true,
-        turboAccount: "primary" as const,
+        accountRole: "primary" as const,
         isDefaultAccount: true,
       },
     ];
@@ -252,5 +252,205 @@ describe("ShippingCarrierSelector", () => {
     );
 
     expect(screen.queryByLabelText("الحساب")).not.toBeInTheDocument();
+  });
+
+  it("renders one Bosta tab with two active Bosta accounts and keeps the selected account on tab click", () => {
+    const setSelectedCompanyId = vi.fn();
+    const setCourierMode = vi.fn();
+    const companies = [
+      {
+        id: "bosta-1",
+        name: "بوستا - الرئيسي",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "bosta-2",
+        name: "بوستا - فرع القاهرة",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "extra" as const,
+        isDefaultAccount: false,
+      },
+      { id: "c-turbo", name: "Turbo", providerKey: "TURBO", isActive: true },
+    ];
+
+    render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="bosta"
+        selectedCompanyId="bosta-2"
+        setSelectedCompanyId={setSelectedCompanyId}
+        setCourierMode={setCourierMode}
+      />
+    );
+
+    const bostaTabs = screen.getAllByRole("button", { name: "بوستا (Bosta)" });
+    expect(bostaTabs).toHaveLength(1);
+
+    fireEvent.click(bostaTabs[0]);
+    expect(setCourierMode).toHaveBeenCalledWith("bosta");
+    expect(setSelectedCompanyId).not.toHaveBeenCalled();
+  });
+
+  it("renders Bosta account selector with default label when two Bosta accounts exist and hides it with one", () => {
+    const setSelectedCompanyId = vi.fn();
+    const companies = [
+      {
+        id: "bosta-1",
+        name: "بوستا - الرئيسي",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "bosta-2",
+        name: "بوستا - فرع القاهرة",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "extra" as const,
+        isDefaultAccount: false,
+      },
+    ];
+
+    const { rerender } = render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="bosta"
+        selectedCompanyId="bosta-1"
+        setSelectedCompanyId={setSelectedCompanyId}
+      />
+    );
+
+    const select = screen.getByLabelText("الحساب") as HTMLSelectElement;
+    expect(select).toBeInTheDocument();
+    expect(select.id).toBe("bosta-account-select");
+    expect(select.value).toBe("bosta-1");
+    expect(screen.getByRole("option", { name: "بوستا - الرئيسي (افتراضي)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "بوستا - فرع القاهرة" })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: "bosta-2" } });
+    expect(setSelectedCompanyId).toHaveBeenCalledWith("bosta-2");
+
+    rerender(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={[companies[0]]}
+        courierMode="bosta"
+        selectedCompanyId="bosta-1"
+        setSelectedCompanyId={setSelectedCompanyId}
+      />
+    );
+
+    expect(screen.queryByLabelText("الحساب")).not.toBeInTheDocument();
+  });
+
+  it("handles both Turbo and Bosta with multiple accounts without leaking selected id across carriers", () => {
+    const setSelectedCompanyId = vi.fn();
+    const setCourierMode = vi.fn();
+    const companies = [
+      {
+        id: "turbo-1",
+        name: "تربو - الرئيسي",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "turbo-2",
+        name: "تربو - فرع القاهرة",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "extra" as const,
+        isDefaultAccount: false,
+      },
+      {
+        id: "bosta-1",
+        name: "بوستا - الرئيسي",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "bosta-2",
+        name: "بوستا - فرع الجيزة",
+        providerKey: "BOSTA",
+        integrationMode: "LIVE",
+        isActive: true,
+        accountRole: "extra" as const,
+        isDefaultAccount: false,
+      },
+    ];
+
+    const { rerender } = render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="turbo"
+        selectedCompanyId="bosta-2"
+        setSelectedCompanyId={setSelectedCompanyId}
+        setCourierMode={setCourierMode}
+      />
+    );
+
+    expect(screen.getAllByRole("button", { name: "تربو (Turbo)" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "بوستا (Bosta)" })).toHaveLength(1);
+    expect(screen.getByText("إرسال إلى تربو (Turbo)")).toBeInTheDocument();
+    expect(screen.queryByText("إرسال فوري إلى شركة بوستا (Bosta)")).not.toBeInTheDocument();
+
+    const turboSelect = screen.getByLabelText("الحساب") as HTMLSelectElement;
+    expect(turboSelect.id).toBe("turbo-account-select");
+    expect(turboSelect.value).toBe("turbo-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "بوستا (Bosta)" }));
+    expect(setCourierMode).toHaveBeenCalledWith("bosta");
+
+    rerender(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="bosta"
+        selectedCompanyId="turbo-2"
+        setSelectedCompanyId={setSelectedCompanyId}
+        setCourierMode={setCourierMode}
+      />
+    );
+
+    expect(screen.getByText("إرسال فوري إلى شركة بوستا (Bosta)")).toBeInTheDocument();
+    expect(screen.queryByText("إرسال إلى تربو (Turbo)")).not.toBeInTheDocument();
+
+    const bostaSelect = screen.getByLabelText("الحساب") as HTMLSelectElement;
+    expect(bostaSelect.id).toBe("bosta-account-select");
+    expect(bostaSelect.value).toBe("bosta-1");
+
+    setSelectedCompanyId.mockClear();
+    rerender(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="turbo"
+        selectedCompanyId="turbo-2"
+        setSelectedCompanyId={setSelectedCompanyId}
+        setCourierMode={setCourierMode}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "بوستا (Bosta)" }));
+    expect(setCourierMode).toHaveBeenCalledWith("bosta");
+    expect(setSelectedCompanyId).toHaveBeenCalledWith("bosta-1");
   });
 });

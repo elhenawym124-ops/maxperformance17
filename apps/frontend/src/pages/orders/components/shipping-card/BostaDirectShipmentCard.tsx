@@ -1,13 +1,18 @@
 import React from "react";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
+import type { ShippingCompany } from "./shippingCardTypes";
+import { AccountSelect } from "./AccountSelect";
 
 export interface BostaDirectShipmentCardProps {
   loading: boolean;
   onBostaDirectShipment: () => void;
+  accounts?: ShippingCompany[];
+  selectedAccountId?: string;
+  onSelectAccount?: (accountId: string) => void;
 }
 
 export const BostaDirectShipmentCard: React.FC<BostaDirectShipmentCardProps> = React.memo(
-  ({ loading, onBostaDirectShipment }) => {
+  ({ loading, onBostaDirectShipment, accounts, selectedAccountId, onSelectAccount }) => {
     return (
       <div className="p-3.5 rounded-lg border border-warning dark:border-warning/60 bg-warning/10 dark:bg-warning/20 space-y-3">
         <div className="flex items-center justify-between text-xs">
@@ -23,6 +28,14 @@ export const BostaDirectShipmentCard: React.FC<BostaDirectShipmentCardProps> = R
         <p className="text-xs text-foreground dark:dark:text-muted-foreground">
           سيتم إرسال عنوان العميل، المحافظة، والمنتجات، ومبلغ التحصيل فوراً لتوليد بوليصة بوستا الرسمية (AWB).
         </p>
+
+        <AccountSelect
+          id="bosta-account-select"
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          onSelectAccount={onSelectAccount}
+          disabled={loading}
+        />
 
         <div className="pt-1">
           <button

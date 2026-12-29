@@ -1,30 +1,30 @@
 import React from "react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { ShippingCompanyLogo } from "./ShippingCompanyLogo";
-import { TurboAccountsList } from "./TurboAccountsList";
-import { isBuiltInShippingCompany, type ShippingCompany } from "../types";
+import { CarrierAccountsList } from "./CarrierAccountsList";
+import { MULTI_ACCOUNT_PROVIDERS, isBuiltInShippingCompany, type ShippingCompany } from "../types";
 
 export interface ShippingCompanyTableViewProps {
   displayedCompanies: ShippingCompany[];
-  turboAccounts?: ShippingCompany[];
+  accountsByProvider?: Record<string, ShippingCompany[]>;
   togglingId: string | null;
   settingDefaultId?: string | null;
   handleToggleActive: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
   handleSetDefaultAccount?: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
   handleOpenSettings: (company: ShippingCompany, autoActivate?: boolean) => void;
-  handleOpenNewTurboAccount?: () => void;
+  handleOpenNewAccount?: (providerKey: string) => void;
   handleDelete: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
 }
 
 export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> = ({
   displayedCompanies,
-  turboAccounts = [],
+  accountsByProvider = {},
   togglingId,
   settingDefaultId = null,
   handleToggleActive,
   handleSetDefaultAccount,
   handleOpenSettings,
-  handleOpenNewTurboAccount,
+  handleOpenNewAccount,
   handleDelete,
 }) => {
   return (
@@ -41,10 +41,14 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
         </thead>
         <tbody className="divide-y divide-border/60 text-xs">
           {displayedCompanies.map((company) => {
-            const isTurboRow = company.providerKey === "TURBO";
-            const showTurboAccountsList = isTurboRow && turboAccounts.length > 1;
-            const shown = showTurboAccountsList ? { ...company, name: "Turbo", slug: "turbo" } : company;
-            const canAddTurboAccount = isTurboRow && Boolean(company.hasApiCredentials && company.isActive);
+            const providerKey = company.providerKey || "";
+            const multiConfig = MULTI_ACCOUNT_PROVIDERS[providerKey];
+            const providerAccounts = multiConfig ? (accountsByProvider[providerKey] || []) : [];
+            const showAccountsList = Boolean(multiConfig && providerAccounts.length > 1);
+            const shown = showAccountsList && multiConfig
+              ? { ...company, name: multiConfig.title, slug: multiConfig.slug }
+              : company;
+            const canAddAccount = Boolean(multiConfig && company.hasApiCredentials && company.isActive);
 
             return (
               <React.Fragment key={company.id}>
@@ -76,7 +80,7 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    {!showTurboAccountsList && (
+                    {!showAccountsList && (
                       <button
                         type="button"
                         onClick={(e) => handleToggleActive(company, e)}
@@ -94,7 +98,7 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
                     )}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    {!showTurboAccountsList && (
+                    {!showAccountsList && (
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
@@ -122,12 +126,12 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
                   </td>
                 </tr>
 
-                {(showTurboAccountsList || canAddTurboAccount) && (
+                {(showAccountsList || canAddAccount) && (
                   <tr className="bg-muted/10">
                     <td colSpan={5} className="px-4 py-2">
-                      <TurboAccountsList
-                        accounts={turboAccounts}
-                        canAddAccount={canAddTurboAccount}
+                      <CarrierAccountsList
+                        accounts={providerAccounts}
+                        canAddAccount={canAddAccount}
                         togglingId={togglingId}
                         settingDefaultId={settingDefaultId}
                         onSetDefault={(acc, e) => {
@@ -140,7 +144,7 @@ export const ShippingCompanyTableView: React.FC<ShippingCompanyTableViewProps> =
                         onDelete={(acc, e) => {
                           void handleDelete(acc, e);
                         }}
-                        onAddAccount={() => handleOpenNewTurboAccount?.()}
+                        onAddAccount={() => handleOpenNewAccount?.(providerKey)}
                         embedded
                       />
                     </td>

@@ -1,5 +1,6 @@
 /** Several Turbo accounts per company: which account ships, and which one answers for a parcel. */
 const turboAccounts = require('../../../services/turbo/turboAccounts');
+const carrierAccounts = require('../../../services/shipping/carrierAccounts');
 const TurboApiClient = require('../../../services/turbo/apiClient');
 
 const COMPANY = 'c1';
@@ -51,7 +52,7 @@ const TurboService = jest.fn(function TurboService(...args) {
   this.args = args;
 });
 const addB = (prisma) =>
-  turboAccounts.addTurboAccount(prisma, COMPANY, { name: 'B', apiKey: 'KEY-B', mainClientCode: '222' });
+  carrierAccounts.addCarrierAccount(prisma, COMPANY, 'TURBO', { name: 'B', apiKey: 'KEY-B', mainClientCode: '222' });
 
 describe('turboAccounts', () => {
   beforeEach(() => TurboService.mockClear());
@@ -72,11 +73,11 @@ describe('turboAccounts', () => {
     const prisma = fakePrisma(data);
     const added = await addB(prisma);
     expect(data.companies[0].turboApiKey).toBe('KEY-A');
-    expect(settingsOf(data.carriers[0])).toMatchObject({ turboAccount: 'primary', isDefaultAccount: true, mainClientCode: 111 });
-    expect(settingsOf(added)).toMatchObject({ turboAccount: 'extra', isDefaultAccount: false, autoCreateShipments: true });
+    expect(settingsOf(data.carriers[0])).toMatchObject({ accountRole: 'primary', isDefaultAccount: true, mainClientCode: 111 });
+    expect(settingsOf(added)).toMatchObject({ accountRole: 'extra', isDefaultAccount: false, autoCreateShipments: true });
     await expect(addB(prisma)).rejects.toMatchObject({ statusCode: 409 });
     await expect(
-      turboAccounts.addTurboAccount(prisma, COMPANY, { name: 'C', apiKey: 'KEY-C' }),
+      carrierAccounts.addCarrierAccount(prisma, COMPANY, 'TURBO', { name: 'C', apiKey: 'KEY-C' }),
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
@@ -84,7 +85,7 @@ describe('turboAccounts', () => {
     const data = { ...single(), shipments: [], guests: [] };
     const prisma = fakePrisma(data);
     const b = await addB(prisma);
-    await turboAccounts.setDefaultTurboAccount(prisma, COMPANY, b.id);
+    await carrierAccounts.setDefaultCarrierAccount(prisma, COMPANY, b.id);
     expect(data.companies[0]).toMatchObject({ turboApiKey: 'KEY-B', turboMainClientCode: 222, turboEnabled: true });
 
     const base = { companyId: COMPANY, carrierType: 'TURBO' };
@@ -111,8 +112,8 @@ describe('turboAccounts', () => {
     const { selectCarrierForOrder } = require('../../../services/shipping/carrierRoutingService');
     const row = (id, createdAt, settings, providerKey = 'TURBO') => ({ id, createdAt, providerKey, settings: JSON.stringify(settings) });
     const mega = row('M', '2026-02-01', {}, 'MEGA');
-    const old = row('A', '2026-01-01', { turboAccount: 'primary', isDefaultAccount: false });
-    const current = row('B', '2026-03-01', { turboAccount: 'extra', isDefaultAccount: true });
+    const old = row('A', '2026-01-01', { accountRole: 'primary', isDefaultAccount: false });
+    const current = row('B', '2026-03-01', { accountRole: 'extra', isDefaultAccount: true });
     const pick = (carriers) => selectCarrierForOrder({ order: { total: 100 }, carriers }).carrier.id;
     expect(pick([old, mega, current])).toBe('B');
     expect(pick([{ ...old, settings: JSON.stringify({ turboAccount: 'primary', routingPriority: 1 }) }, mega, current])).toBe('A');
@@ -126,8 +127,11 @@ describe('turboAccounts', () => {
   });
 
   test('saving the edit form does not turn an account back into a duplicate row', () => {
-    const kept = turboAccounts.keepAccountMark('{"a":1}', '{"turboAccount":"extra","isDefaultAccount":true}');
-    expect(JSON.parse(kept)).toEqual({ a: 1, turboAccount: 'extra', isDefaultAccount: true });
-    expect(turboAccounts.keepAccountMark('{"a":1}', '{}')).toBe('{"a":1}');
+    const row = (settings) => ({ providerKey: 'TURBO', settings });
+    const keep = (stored) => JSON.parse(carrierAccounts.keepAccountMark('{"a":1}', row(stored)));
+    expect(keep('{"accountRole":"extra","isDefaultAccount":true}')).toEqual({ a: 1, accountRole: 'extra', isDefaultAccount: true });
+    // Marked on 29 December 2026, before other carriers had accounts.
+    expect(keep('{"turboAccount":"primary"}')).toEqual({ a: 1, accountRole: 'primary', isDefaultAccount: false });
+    expect(keep('{}')).toEqual({ a: 1 });
   });
 });

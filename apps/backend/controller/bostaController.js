@@ -1,6 +1,8 @@
 const BostaService = require('../services/bostaService');
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
+const { findDefaultCarrier, resolveNewShipmentAccount } = require('../services/shipping/carrierAccounts');
+const { bostaServiceForShipped } = require('../services/shipping/bostaAccounts');
 const {
   buildOrderDispatchLockKeys,
   acquireDispatchLock,
@@ -8,6 +10,10 @@ const {
   findActiveShipmentConflict,
   resolvePostBookingOrderStatus,
 } = require('../services/shipping/shipmentDispatchLock');
+
+/** Client of the account that holds this parcel. */
+const getShippedService = (req, code) =>
+  bostaServiceForShipped(getSharedPrismaClient(), { companyId: req.user.companyId, code });
 
 const getService = async (req) => {
   const { companyId } = req.user;
@@ -18,9 +24,11 @@ const getService = async (req) => {
 exports.createShipment = async (req, res) => {
   let lock = null;
   try {
-    const { service, prisma } = await getService(req);
+    const prisma = getSharedPrismaClient();
     const { orderId } = req.params;
     const companyId = req.user.companyId;
+    const account = await resolveNewShipmentAccount(prisma, companyId, 'BOSTA', req.body?.shippingCompanyId);
+    const service = new BostaService(account?.apiKey || null, companyId);
 
     const orderRef = await safeQuery(() =>
       prisma.order.findFirst({
@@ -96,7 +104,7 @@ exports.createShipment = async (req, res) => {
         !s.externalShipmentId,
     ) || null;
 
-    const bostaCompany = await safeQuery(() =>
+    const bostaCompany = account || await safeQuery(() =>
       prisma.shippingCompany.findFirst({
         where: { companyId, providerKey: 'BOSTA' },
         select: { id: true },
@@ -182,7 +190,7 @@ exports.createShipment = async (req, res) => {
     res.json({ success: true, data: result, message: `تم إنشاء الشحنة بنجاح برقم تتبع ${result.trackingNumber}` });
   } catch (error) {
     console.error('[BOSTA] createShipment error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(error.statusCode || 500).json({ success: false, error: error.message });
   } finally {
     await releaseDispatchLock(lock);
   }
@@ -228,7 +236,7 @@ exports.bulkCreateShipments = async (req, res) => {
     const processedPhonesInBatch = new Set();
 
     const bostaCompany = await safeQuery(() =>
-      prisma.shippingCompany.findFirst({
+      findDefaultCarrier(prisma, req.user.companyId, 'BOSTA', {
         where: { companyId: req.user.companyId, providerKey: 'BOSTA' },
         select: { id: true },
       })
@@ -338,8 +346,8 @@ exports.bulkCreateShipments = async (req, res) => {
 
 exports.trackShipment = async (req, res) => {
   try {
-    const { service } = await getService(req);
     const { trackingNumber } = req.params;
+    const service = await getShippedService(req, trackingNumber);
     const result = await service.trackDelivery(trackingNumber);
     res.json({ success: true, data: result });
   } catch (error) {
@@ -349,8 +357,8 @@ exports.trackShipment = async (req, res) => {
 
 exports.cancelShipment = async (req, res) => {
   try {
-    const { service } = await getService(req);
     const { deliveryId } = req.params;
+    const service = await getShippedService(req, deliveryId);
     const result = await service.terminateDelivery(deliveryId);
     res.json({ success: true, data: result });
   } catch (error) {
@@ -360,8 +368,8 @@ exports.cancelShipment = async (req, res) => {
 
 exports.printAWB = async (req, res) => {
   try {
-    const { service } = await getService(req);
     const { deliveryId } = req.params;
+    const service = await getShippedService(req, deliveryId);
     const result = await service.printAWB(deliveryId);
     res.json({ success: true, data: result });
   } catch (error) {

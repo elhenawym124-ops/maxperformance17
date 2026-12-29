@@ -2,6 +2,7 @@ import React from "react";
 import { TruckIcon, PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { useCurrency } from "../../../../hooks/useCurrency";
 import type { ShippingCompany } from "./shippingCardTypes";
+import { AccountSelect } from "./AccountSelect";
 
 export interface TurboDirectShipmentCardProps {
   orderTotal: number;
@@ -22,7 +23,6 @@ export const TurboDirectShipmentCard: React.FC<TurboDirectShipmentCardProps> = R
     onSelectAccount,
   }) => {
     const { formatPrice } = useCurrency();
-    const showAccountSelector = Boolean(accounts && accounts.length > 1);
 
     return (
       <div
@@ -45,29 +45,13 @@ export const TurboDirectShipmentCard: React.FC<TurboDirectShipmentCardProps> = R
           </span>
         </div>
 
-        {showAccountSelector && (
-          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <label
-              htmlFor="turbo-account-select"
-              className="shrink-0 text-xs font-medium text-muted-foreground"
-            >
-              الحساب
-            </label>
-            <select
-              id="turbo-account-select"
-              value={selectedAccountId || ""}
-              onChange={(e) => onSelectAccount?.(e.target.value)}
-              disabled={loading}
-              className="min-h-9 w-full rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary/40 disabled:opacity-50 sm:max-w-xs"
-            >
-              {accounts!.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.isDefaultAccount ? `${account.name} (افتراضي)` : account.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <AccountSelect
+          id="turbo-account-select"
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          onSelectAccount={onSelectAccount}
+          disabled={loading}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">

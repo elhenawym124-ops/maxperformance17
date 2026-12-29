@@ -4,10 +4,11 @@ import {
   XMarkIcon,
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
-import type {
-  ShippingCompany,
-  ShippingCompanyFormData,
-  TestedProfile,
+import {
+  MULTI_ACCOUNT_PROVIDERS,
+  type ShippingCompany,
+  type ShippingCompanyFormData,
+  type TestedProfile,
 } from "../types";
 import {
   QpExpressWizard,
@@ -25,8 +26,8 @@ export interface ShippingCompanyModalProps {
   showModal: boolean;
   setShowModal: (show: boolean) => void;
   editingCompany: ShippingCompany | null;
-  isAddingTurboAccount?: boolean;
-  hasMultipleTurboAccounts?: boolean;
+  addingAccountFor?: string | null;
+  accountsByProvider?: Record<string, ShippingCompany[]>;
   formData: ShippingCompanyFormData;
   setFormData: React.Dispatch<React.SetStateAction<ShippingCompanyFormData>>;
   showAdvanced: boolean;
@@ -43,8 +44,8 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
   showModal,
   setShowModal,
   editingCompany,
-  isAddingTurboAccount = false,
-  hasMultipleTurboAccounts = false,
+  addingAccountFor = null,
+  accountsByProvider = {},
   formData,
   setFormData,
   showAdvanced,
@@ -58,6 +59,12 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
 }) => {
   if (!showModal) return null;
 
+  const isAddingAccount = Boolean(addingAccountFor);
+  const addAccountTitle =
+    (addingAccountFor && MULTI_ACCOUNT_PROVIDERS[addingAccountFor]?.addTitle) ||
+    "إضافة حساب جديد";
+  const hasMultipleTurboAccounts = (accountsByProvider.TURBO?.length || 0) > 1;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-card rounded-xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto space-y-4 p-6">
@@ -69,13 +76,13 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-foreground">
-                {isAddingTurboAccount
-                  ? "إضافة حساب تربو"
+                {isAddingAccount
+                  ? addAccountTitle
                   : editingCompany
                   ? `إعدادات ربط ${editingCompany.name}`
                   : "إضافة شركة شحن جديدة"}
               </h3>
-              {!isAddingTurboAccount && (
+              {!isAddingAccount && (
                 <p className="text-xs text-muted-foreground">
                   تهيئة مفاتيح الاتصال البرمجي وتدفق الشحنات
                 </p>
@@ -94,7 +101,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 text-right">
-          {!editingCompany && !isAddingTurboAccount && (
+          {!editingCompany && !isAddingAccount && (
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">
                 نوع مزوّد الشحن
@@ -173,6 +180,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
               formData={formData}
               setFormData={setFormData}
               editingCompany={editingCompany}
+              isAddAccountMode={addingAccountFor === "BOSTA"}
             />
           )}
 
@@ -181,11 +189,11 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
               formData={formData}
               setFormData={setFormData}
               editingCompany={editingCompany}
-              isAddAccountMode={isAddingTurboAccount}
+              isAddAccountMode={addingAccountFor === "TURBO"}
               requireClientCode={Boolean(
-                isAddingTurboAccount ||
+                addingAccountFor === "TURBO" ||
                   hasMultipleTurboAccounts ||
-                  editingCompany?.turboAccount === "extra"
+                  (editingCompany?.providerKey === "TURBO" && editingCompany?.accountRole === "extra")
               )}
             />
           )}
@@ -221,7 +229,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             />
           )}
 
-          {!isAddingTurboAccount && (
+          {!isAddingAccount && (
             <>
               {/* Collapsible Advanced Settings (For Developers/Integrators) */}
               <ShippingAdvancedSettings
@@ -438,7 +446,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
                 type="submit"
                 className="min-h-9 px-4 py-1.5 text-xs sm:text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-sm active:scale-[0.97]"
               >
-                {isAddingTurboAccount ? "إضافة الحساب" : "حفظ الإعدادات"}
+                {isAddingAccount ? "إضافة الحساب" : "حفظ الإعدادات"}
               </button>
             </div>
           </div>

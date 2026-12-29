@@ -62,7 +62,7 @@ export function useShippingCompanies(order?: any) {
             ? activeOnes.find(
                 (company) =>
                   String(company.providerKey || "").toUpperCase() === suggestedKey &&
-                  (suggestedKey !== "TURBO" || Boolean(company.isDefaultAccount))
+                  Boolean(company.isDefaultAccount)
               ) ||
               activeOnes.find(
                 (company) => String(company.providerKey || "").toUpperCase() === suggestedKey
@@ -97,17 +97,28 @@ export function useShippingCompanies(order?: any) {
     [companies]
   );
 
-  const bostaCompany = useMemo(
-    () => companies.find(
-      (c) => c.providerKey === "BOSTA" || c.name?.toLowerCase().includes("bosta") || c.name?.includes("بوستا")
-    ),
+  const bostaAccounts = useMemo(
+    () =>
+      companies.filter(
+        (c) => (c.providerKey || "").toUpperCase() === "BOSTA" && Boolean(c.accountRole)
+      ),
     [companies]
   );
+
+  const bostaCompany = useMemo(() => {
+    const bostaRows = companies.filter(
+      (c) =>
+        (c.providerKey || "").toUpperCase() === "BOSTA" ||
+        c.name?.toLowerCase().includes("bosta") ||
+        c.name?.includes("بوستا")
+    );
+    return bostaRows.find((c) => c.isDefaultAccount) || bostaRows[0];
+  }, [companies]);
 
   const turboAccounts = useMemo(
     () =>
       companies.filter(
-        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
+        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.accountRole)
       ),
     [companies]
   );
@@ -137,7 +148,8 @@ export function useShippingCompanies(order?: any) {
         c !== bostaCompany &&
         c !== turboCompany &&
         c !== megaCompany &&
-        (c.providerKey || "").toUpperCase() !== "TURBO"
+        (c.providerKey || "").toUpperCase() !== "TURBO" &&
+        (c.providerKey || "").toUpperCase() !== "BOSTA"
     ),
     [companies, qpCompany, bostaCompany, turboCompany, megaCompany]
   );
@@ -163,6 +175,7 @@ export function useShippingCompanies(order?: any) {
     setIsManualCourier,
     qpCompany,
     bostaCompany,
+    bostaAccounts,
     turboCompany,
     turboAccounts,
     megaCompany,

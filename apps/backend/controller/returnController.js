@@ -5,7 +5,8 @@ const { calculateCustomerScore } = require('../services/customerRatingService');
 const cashbackService = require('../services/cashbackService');
 const customerLoyaltyService = require('../services/hr/customerLoyaltyService');
 const { extractVerifiedAgentIdentity } = require('../utils/agentAttribution');
-const { isAccountRow, unmarkedOrderCarrierIds } = require('../services/turbo/turboAccounts');
+const { isAccountRow } = require('../services/shipping/carrierAccounts');
+const { unmarkedOrderCarrierIds } = require('../services/turbo/turboAccounts');
 const {
     PUBLIC_SHIPPING_COMPANY_SELECT,
     redactShippingCompany
@@ -1752,7 +1753,7 @@ exports.getReturnShippingCompanies = async (req, res) => {
         const usesTurbo = Boolean(company?.turboEnabled || company?.turboApiKey) || turboOrders > 0;
 
         // With several Turbo accounts the rows are the merchant's own: names and on/off stay as saved.
-        if (usesTurbo && !companies.some(isAccountRow)) {
+        if (usesTurbo && !companies.some((row) => row.providerKey === 'TURBO' && isAccountRow(row))) {
             const turbo = await prisma.shippingCompany.upsert({
                 where: { companyId_slug: { companyId, slug: 'turbo' } },
                 update: {

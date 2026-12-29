@@ -8,7 +8,7 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { normalizeGovernorateName } = require('../utils/orderLocationNormalizer');
 const { parseCourierGovernorates } = require('./shipping/autoAssignService');
-const { describeAccount } = require('./turbo/turboAccounts');
+const { describeAccount } = require('./shipping/carrierAccounts');
 const { RETURN_STATUSES } = require('./shipping/parcelStatuses');
 const { classifyCarrierShipmentStage } = require('../utils/statusNormalizer');
 const { calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
@@ -918,9 +918,10 @@ function deduplicateReportCarriers(list) {
   const carrierIdAlias = new Map();
   const providerKeyToCarrierId = new Map();
 
-  // Turbo orders that name no account were shipped before the second one: they count on the first.
-  const firstTurboAccount = sorted.find((item) => describeAccount(item).turboAccount === 'primary');
-  if (firstTurboAccount) providerKeyToCarrierId.set('TURBO', firstTurboAccount.id);
+  // Orders that name no account were shipped before the second one: they count on the first.
+  for (const item of sorted) {
+    if (describeAccount(item).accountRole === 'primary') providerKeyToCarrierId.set(item.providerKey, item.id);
+  }
 
   for (const item of sorted) {
     const normalizedKey = String(item.providerKey || 'MANUAL').trim().toUpperCase();
@@ -928,8 +929,8 @@ function deduplicateReportCarriers(list) {
     if (STANDARD_PROVIDER_KEYS.has(normalizedKey)) {
       if (providerKeyToCarrierId.has(normalizedKey)) {
         // Preserve distinct active accounts for multi-account carriers; collapse inactive duplicates into the primary account.
-        // A stopped Turbo account is still an account of its own, not a duplicate.
-        if (!isItemActive && !describeAccount(item).turboAccount) {
+        // A stopped account is still an account of its own, not a duplicate.
+        if (!isItemActive && !describeAccount(item).accountRole) {
           carrierIdAlias.set(item.id, providerKeyToCarrierId.get(normalizedKey));
           continue;
         }

@@ -2,7 +2,7 @@ import React from "react";
 import { PencilIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { parseSettings, type ShippingCompany } from "../types";
 
-export interface TurboAccountsListProps {
+export interface CarrierAccountsListProps {
   accounts: ShippingCompany[];
   canAddAccount: boolean;
   togglingId: string | null;
@@ -15,7 +15,7 @@ export interface TurboAccountsListProps {
   embedded?: boolean;
 }
 
-export const TurboAccountsList: React.FC<TurboAccountsListProps> = ({
+export const CarrierAccountsList: React.FC<CarrierAccountsListProps> = ({
   accounts,
   canAddAccount,
   togglingId,
@@ -41,7 +41,7 @@ export const TurboAccountsList: React.FC<TurboAccountsListProps> = ({
             const clientCode = parseSettings(account.settings)["mainClientCode"];
             const isDefault = Boolean(account.isDefaultAccount);
             const canSetDefault = !isDefault && account.isActive;
-            const canDelete = account.turboAccount === "extra" && !isDefault;
+            const canDelete = account.accountRole === "extra" && !isDefault;
 
             return (
               <div

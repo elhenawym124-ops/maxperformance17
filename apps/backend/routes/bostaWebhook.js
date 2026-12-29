@@ -3,6 +3,7 @@ const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const BostaService = require('../services/bostaService');
 const { applyCarrierStatus } = require('../services/shipping/carrierStatusSync');
+const { isReplacedBostaParcel } = require('../services/shipping/bostaAccounts');
 
 router.post('/webhook', async (req, res) => {
   try {
@@ -61,6 +62,11 @@ router.post('/webhook', async (req, res) => {
 
     if (!shipment) {
       console.warn(`[BOSTA-WEBHOOK] Shipment not found for tracking: ${trackingNumber}`);
+      return;
+    }
+
+    if (await isReplacedBostaParcel(prisma, shipment)) {
+      console.log(`[BOSTA-WEBHOOK] Ignored ${trackingNumber}: its order was shipped again on another account`);
       return;
     }
 

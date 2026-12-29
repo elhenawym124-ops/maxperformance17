@@ -7,7 +7,7 @@
 
 const { parseSettings, redactHashtagCompany } = require('../hashtag/hashtagCredentials');
 const { redactMegaCompany } = require('../mega/megaCredentials');
-const { describeAccount } = require('../turbo/turboAccounts');
+const { describeAccount } = require('./carrierAccounts');
 
 /** For queries whose result goes to the client: the secrets never leave the database. */
 const PUBLIC_SHIPPING_COMPANY_SELECT = Object.freeze({

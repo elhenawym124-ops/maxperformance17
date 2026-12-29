@@ -10,7 +10,7 @@
 
 const { normalizeGovernorateName } = require('../../utils/orderLocationNormalizer');
 const { calculateCollectableCodAmount } = require('../../utils/shippingFinancialUtils');
-const { describeAccount } = require('../turbo/turboAccounts');
+const { describeAccount } = require('./carrierAccounts');
 
 const DEFAULT_PRIORITY = 100;
 
@@ -150,12 +150,16 @@ function selectCarrierForOrder({ order = {}, carriers = [], todayCounts = null }
       String(a.carrier.id).localeCompare(String(b.carrier.id)),
     );
 
-  // Between Turbo accounts of equal priority the default one ships, not the oldest.
+  // Between accounts of one carrier with equal priority the default one ships, not the oldest.
   let chosen = eligible[0] || null;
-  if (chosen && describeAccount(chosen.carrier).turboAccount) {
+  if (chosen && describeAccount(chosen.carrier).accountRole) {
+    const { priority, carrier } = chosen;
     chosen =
       eligible.find(
-        (entry) => entry.priority === chosen.priority && describeAccount(entry.carrier).isDefaultAccount,
+        (entry) =>
+          entry.priority === priority &&
+          entry.carrier.providerKey === carrier.providerKey &&
+          describeAccount(entry.carrier).isDefaultAccount,
       ) || chosen;
   }
 

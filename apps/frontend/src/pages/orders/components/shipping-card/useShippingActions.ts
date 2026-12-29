@@ -20,6 +20,7 @@ interface UseShippingActionsProps {
   selectedCompanyId: string;
   isManualCourier: boolean;
   turboAccounts?: ShippingCompany[];
+  bostaAccounts?: ShippingCompany[];
 }
 
 export function useShippingActions({
@@ -37,6 +38,7 @@ export function useShippingActions({
   selectedCompanyId,
   isManualCourier,
   turboAccounts = [],
+  bostaAccounts = [],
 }: UseShippingActionsProps) {
   const [manualTracking, setManualTracking] = useState("");
   const [manualNotes, setManualNotes] = useState("");
@@ -154,7 +156,15 @@ export function useShippingActions({
 
     setLoading(true);
     try {
-      const res: any = await apiClient.post(`/bosta/orders/${order.id}/shipment`);
+      const hasMultipleBostaAccounts = bostaAccounts.length > 1;
+      const selectedBostaId = hasMultipleBostaAccounts
+        ? bostaAccounts.find((a) => a.id === selectedCompanyId)?.id
+        : undefined;
+      const res: any = selectedBostaId
+        ? await apiClient.post(`/bosta/orders/${order.id}/shipment`, {
+            shippingCompanyId: selectedBostaId,
+          })
+        : await apiClient.post(`/bosta/orders/${order.id}/shipment`);
 
       if (res.data?.success) {
         toast.success(res.data.message || "تم إنشاء بوليصة الشحن بنجاح لدى Bosta");
@@ -167,7 +177,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, onOrderUpdated]);
+  }, [canManageShipments, order, onOrderUpdated, bostaAccounts, selectedCompanyId]);
 
   const handlePrintBostaAWB = useCallback(async () => {
     const deliveryId =

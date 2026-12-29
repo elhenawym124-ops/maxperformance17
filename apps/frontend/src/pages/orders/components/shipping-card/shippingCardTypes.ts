@@ -8,7 +8,7 @@ export interface ShippingCompany {
   integrationMode?: string;
   isActive: boolean;
   settings?: any;
-  turboAccount?: "primary" | "extra";
+  accountRole?: "primary" | "extra";
   isDefaultAccount?: boolean;
 }
 

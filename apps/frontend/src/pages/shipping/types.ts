@@ -15,9 +15,20 @@ export interface ShippingCompany {
   createdAt: string;
   hasApiCredentials?: boolean;
   hasWebhookKey?: boolean;
-  turboAccount?: "primary" | "extra";
+  accountRole?: "primary" | "extra";
   isDefaultAccount?: boolean;
 }
+
+export interface MultiAccountProviderConfig {
+  title: string;
+  slug: string;
+  addTitle: string;
+}
+
+export const MULTI_ACCOUNT_PROVIDERS: Record<string, MultiAccountProviderConfig> = {
+  TURBO: { title: "Turbo", slug: "turbo", addTitle: "إضافة حساب تربو" },
+  BOSTA: { title: "بوستا (Bosta)", slug: "bosta", addTitle: "إضافة حساب بوستا" },
+};
 
 export interface ShippingCompanyFormData {
   name: string;

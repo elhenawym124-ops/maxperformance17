@@ -16,14 +16,16 @@ const {
 const { redactShippingCompany, keepStoredSecrets } = require('../services/shipping/shippingCompanySecrets');
 const { manageCarrierSettings } = require('../middleware/shippingFinanceAccess');
 const {
-  addTurboAccount,
+  ACCOUNT_PROVIDERS,
+  addCarrierAccount,
   describeAccount,
   isAccountRow,
+  isCarrierConnected,
   keepAccountMark,
-  loadTurboAccounts,
-  setDefaultTurboAccount,
-  shareTurboSettings,
-} = require('../services/turbo/turboAccounts');
+  loadCarrierAccounts,
+  setDefaultCarrierAccount,
+  shareAccountSettings,
+} = require('../services/shipping/carrierAccounts');
 
 const DEFAULT_API_URLS = Object.freeze({
   QP_EXPRESS: 'https://qpxpress.com:8001',
@@ -222,8 +224,8 @@ const buildProviderFields = (body, carrier = {}) => {
 const CHOOSE_DEFAULT_FIRST = 'ده الحساب الافتراضي. اختر حسابًا افتراضيًا تاني قبل ما توقفه';
 
 /** Stopping the default while others run would leave new orders with no account. */
-const otherActiveTurboAccount = async (prisma, companyId, id) =>
-  (await loadTurboAccounts(prisma, companyId)).accounts.find((account) => account.isActive && account.id !== id) || null;
+const mustChooseDefaultFirst = ({ multi, accounts, defaultAccount }, id) =>
+  multi && defaultAccount.id === id && accounts.some((account) => account.isActive && account.id !== id);
 
 const ensureDefaultShippingCompanies = async (prisma, companyId) => {
   if (!companyId) return;
@@ -376,10 +378,13 @@ const ensureDefaultShippingCompanies = async (prisma, companyId) => {
 };
 
 /** Screens preselect the first row of a carrier, so the default account leads the others. */
-const defaultAccountFirst = (list) => {
-  const first = list.findIndex(isAccountRow);
-  const current = list.findIndex((item) => describeAccount(item).isDefaultAccount);
-  if (current > first) list.splice(first, 0, ...list.splice(current, 1));
+const defaultAccountsFirst = (list) => {
+  for (const providerKey of new Set(list.filter(isAccountRow).map((item) => item.providerKey))) {
+    const isAccount = (item) => item.providerKey === providerKey && isAccountRow(item);
+    const first = list.findIndex(isAccount);
+    const current = list.findIndex((item) => isAccount(item) && describeAccount(item).isDefaultAccount);
+    if (current > first) list.splice(first, 0, ...list.splice(current, 1));
+  }
   return list;
 };
 
@@ -387,8 +392,8 @@ const deduplicateShippingCompanies = (list) => {
   if (!Array.isArray(list) || list.length === 0) return [];
   const seenStandardKeys = new Set();
   const deduped = [];
-  // Turbo accounts the merchant added are all real; only older duplicate rows stay hidden.
-  const hasTurboAccounts = list.some(isAccountRow);
+  // Accounts the merchant added are all real; only older duplicate rows stay hidden.
+  const withAccounts = new Set(list.filter(isAccountRow).map((item) => item.providerKey));
   const sorted = [...list].sort((a, b) => {
     if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
     const byCreatedAt = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
@@ -396,7 +401,7 @@ const deduplicateShippingCompanies = (list) => {
     return String(a.id || '').localeCompare(String(b.id || ''));
   });
   for (const item of sorted) {
-    if (hasTurboAccounts && item.providerKey === 'TURBO') {
+    if (withAccounts.has(item.providerKey)) {
       if (isAccountRow(item)) deduped.push(item);
       continue;
     }
@@ -406,7 +411,7 @@ const deduplicateShippingCompanies = (list) => {
     }
     deduped.push(item);
   }
-  return hasTurboAccounts ? defaultAccountFirst(deduped) : deduped;
+  return defaultAccountsFirst(deduped);
 };
 
 // Get only active shipping companies for current tenant (for dropdowns, order fulfillment, preparation queue)
@@ -684,18 +689,17 @@ router.post('/', verifyToken.authenticateToken, manageCarrierSettings, async (re
     const companySlug = slug || buildSlug(name);
     const providerFields = buildProviderFields({ ...req.body, slug: companySlug });
 
-    // Turbo is already connected: this is another account, it must not replace the first one's key.
-    if (providerFields.providerKey === 'TURBO') {
-      const owner = await prisma.company.findUnique({ where: { id: companyId }, select: { turboApiKey: true } });
-      if (owner?.turboApiKey) {
+    // The carrier is already connected: this is another account, it must not replace the first one's key.
+    if (ACCOUNT_PROVIDERS[providerFields.providerKey]) {
+      const { label } = ACCOUNT_PROVIDERS[providerFields.providerKey];
+      if (await isCarrierConnected(prisma, companyId, providerFields.providerKey)) {
         const incoming = shippingProviderService.safeJsonParse(providerFields.settings, {});
-        const account = await addTurboAccount(prisma, companyId, {
+        const account = await addCarrierAccount(prisma, companyId, providerFields.providerKey, {
+          ...incoming,
           name,
           apiKey: apiKey || incoming.apiKey,
-          mainClientCode: incoming.mainClientCode,
-          senderNumber: incoming.senderNumber,
         });
-        return res.json({ success: true, data: redactShippingCompany(account), message: 'تمت إضافة حساب تربو' });
+        return res.json({ success: true, data: redactShippingCompany(account), message: `تمت إضافة حساب ${label}` });
       }
     }
 
@@ -861,14 +865,13 @@ router.put('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (
     const nextApiKey = apiKey || existing.apiKey;
     providerFields.settings = keepAccountMark(
       keepStoredSecrets(providerFields.settings, existing.settings),
-      existing.settings,
+      existing,
     );
-    const { multi: hasTurboAccounts, defaultAccount } =
-      existing.providerKey === 'TURBO' ? await loadTurboAccounts(prisma, companyId) : {};
-    const isExtraTurbo = Boolean(hasTurboAccounts) && defaultAccount.id !== id;
-    if (hasTurboAccounts && isActive === false && defaultAccount.id === id) {
-      const blocked = await otherActiveTurboAccount(prisma, companyId, id);
-      if (blocked) return res.status(400).json({ success: false, error: CHOOSE_DEFAULT_FIRST });
+    const carrierAccounts = await loadCarrierAccounts(prisma, companyId, existing.providerKey);
+    // The company fields mirror the default account only.
+    const isOtherAccount = carrierAccounts.multi && carrierAccounts.defaultAccount.id !== id;
+    if (isActive === false && mustChooseDefaultFirst(carrierAccounts, id)) {
+      return res.status(400).json({ success: false, error: CHOOSE_DEFAULT_FIRST });
     }
 
     if (providerFields.providerKey === 'MAXP_NETWORK') {
@@ -955,7 +958,9 @@ router.put('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (
       },
     });
 
-    if (providerFields.providerKey === 'BOSTA') {
+    if (carrierAccounts.multi) await shareAccountSettings(prisma, companyId, updated);
+
+    if (providerFields.providerKey === 'BOSTA' && !isOtherAccount) {
       if (nextApiKey) {
         await prisma.company.update({
           where: { id: companyId },
@@ -964,10 +969,7 @@ router.put('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (
       }
     }
 
-    if (hasTurboAccounts) await shareTurboSettings(prisma, companyId, updated);
-
-    // The company fields mirror the default Turbo account only.
-    if (!isExtraTurbo && (providerFields.providerKey === 'TURBO' || existing.providerKey === 'TURBO')) {
+    if (!isOtherAccount && (providerFields.providerKey === 'TURBO' || existing.providerKey === 'TURBO')) {
       const activeStatus = isActive !== undefined ? isActive : existing.isActive;
       const parsedSettings = shippingProviderService.safeJsonParse(
         providerFields.settings !== undefined ? providerFields.settings : existing.settings,
@@ -1000,13 +1002,13 @@ router.put('/:id', verifyToken.authenticateToken, manageCarrierSettings, async (
   }
 });
 
-// Make a Turbo account the one new orders are shipped with
+// Make an account the one its carrier ships new orders with
 router.post('/:id/default-account', verifyToken.authenticateToken, manageCarrierSettings, async (req, res) => {
   try {
-    const row = await setDefaultTurboAccount(getSharedPrismaClient(), req.user.companyId, req.params.id);
+    const row = await setDefaultCarrierAccount(getSharedPrismaClient(), req.user.companyId, req.params.id);
     res.json({ success: true, data: redactShippingCompany(row), message: `بقى ${row.name} هو الحساب الافتراضي` });
   } catch (error) {
-    if (!error.statusCode) console.error('Error setting default Turbo account:', error);
+    if (!error.statusCode) console.error('Error setting default carrier account:', error);
     res.status(error.statusCode || 500).json({ success: false, error: error.message });
   }
 });
@@ -1028,9 +1030,9 @@ router.patch('/:id/toggle', verifyToken.authenticateToken, manageCarrierSettings
     }
 
     const newStatus = isActive !== undefined ? Boolean(isActive) : !existing.isActive;
-    const turboAccounts = existing.providerKey === 'TURBO' ? await loadTurboAccounts(prisma, companyId) : null;
-    const isExtraTurbo = Boolean(turboAccounts?.multi) && turboAccounts.defaultAccount.id !== id;
-    if (turboAccounts?.multi && !newStatus && !isExtraTurbo && (await otherActiveTurboAccount(prisma, companyId, id))) {
+    const carrierAccounts = await loadCarrierAccounts(prisma, companyId, existing.providerKey);
+    const isOtherAccount = carrierAccounts.multi && carrierAccounts.defaultAccount.id !== id;
+    if (!newStatus && mustChooseDefaultFirst(carrierAccounts, id)) {
       return res.status(400).json({ success: false, error: CHOOSE_DEFAULT_FIRST });
     }
 
@@ -1039,14 +1041,14 @@ router.patch('/:id/toggle', verifyToken.authenticateToken, manageCarrierSettings
       data: { isActive: newStatus },
     });
 
-    if (existing.providerKey === 'TURBO' && !isExtraTurbo) {
+    if (existing.providerKey === 'TURBO' && !isOtherAccount) {
       await prisma.company.update({
         where: { id: companyId },
         data: { turboEnabled: Boolean(newStatus && existing.apiKey) },
       }).catch(err => console.warn('Non-blocking turbo toggle sync error:', err.message));
     }
 
-    if (existing.providerKey === 'BOSTA') {
+    if (existing.providerKey === 'BOSTA' && !isOtherAccount) {
       await prisma.company.update({
         where: { id: companyId },
         data: { bostaEnabled: Boolean(newStatus && existing.apiKey) },
@@ -1442,8 +1444,8 @@ router.delete('/:id', verifyToken.authenticateToken, manageCarrierSettings, asyn
     const BUILTIN_SLUGS = new Set(['turbo', 'bosta', 'qp-express', 'qp_express', 'hashtag', 'hashtag-express', 'mega', 'lg-express']);
     const normKey = String(existing.providerKey || '').trim().toUpperCase();
     const normSlug = String(existing.slug || '').trim().toLowerCase();
-    const { turboAccount, isDefaultAccount } = shippingProviderService.safeJsonParse(existing.settings, {});
-    const isRemovableAccount = normKey === 'TURBO' && turboAccount === 'extra' && !isDefaultAccount;
+    const { accountRole, isDefaultAccount } = describeAccount(existing);
+    const isRemovableAccount = accountRole === 'extra' && !isDefaultAccount;
     if (isRemovableAccount) {
       const used = await prisma.shipment.count({ where: { companyId, shippingCompanyId: id } });
       if (used > 0) {

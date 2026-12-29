@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { apiClient } from '../../../services/apiClient';
 import { envConfig } from '../../../config/environment';
-import { isBuiltInShippingCompany, type ShippingCompany } from '../types';
+import { MULTI_ACCOUNT_PROVIDERS, isBuiltInShippingCompany, type ShippingCompany } from '../types';
 import { useShippingCompanyForm } from './useShippingCompanyForm';
 import { getCarrierWebhookPath } from '../utils/carrierWebhookPaths';
 
@@ -84,11 +84,11 @@ export const useShippingCompaniesData = () => {
 
   const handleDelete = async (company: ShippingCompany, e: React.MouseEvent) => {
     e.stopPropagation();
-    const isRemovableTurboExtra =
-      company.providerKey === 'TURBO' &&
-      company.turboAccount === 'extra' &&
+    const isRemovableExtra =
+      Boolean(company.providerKey && MULTI_ACCOUNT_PROVIDERS[company.providerKey]) &&
+      company.accountRole === 'extra' &&
       !company.isDefaultAccount;
-    if (isBuiltInShippingCompany(company) && !isRemovableTurboExtra) {
+    if (isBuiltInShippingCompany(company) && !isRemovableExtra) {
       toast.error('شركات الشحن المدمجة لا يمكن حذفها');
       return;
     }
@@ -125,8 +125,9 @@ export const useShippingCompaniesData = () => {
       const diff = priorityWeight(a) - priorityWeight(b);
       if (diff !== 0) return diff;
       if (
-        a.providerKey === 'TURBO' &&
-        b.providerKey === 'TURBO' &&
+        a.providerKey &&
+        a.providerKey === b.providerKey &&
+        MULTI_ACCOUNT_PROVIDERS[a.providerKey] &&
         Boolean(a.isDefaultAccount) !== Boolean(b.isDefaultAccount)
       ) {
         return a.isDefaultAccount ? -1 : 1;
@@ -146,13 +147,15 @@ export const useShippingCompaniesData = () => {
     return result;
   }, [companies]);
 
-  const turboAccounts = useMemo(
-    () =>
-      companies
-        .filter((c) => c.providerKey === 'TURBO' && Boolean(c.turboAccount))
-        .sort((a, b) => Number(Boolean(b.isDefaultAccount)) - Number(Boolean(a.isDefaultAccount))),
-    [companies]
-  );
+  const accountsByProvider = useMemo(() => {
+    const grouped: Record<string, ShippingCompany[]> = {};
+    for (const key of Object.keys(MULTI_ACCOUNT_PROVIDERS)) {
+      grouped[key] = companies
+        .filter((c) => c.providerKey === key && Boolean(c.accountRole))
+        .sort((a, b) => Number(Boolean(b.isDefaultAccount)) - Number(Boolean(a.isDefaultAccount)));
+    }
+    return grouped;
+  }, [companies]);
 
   const copyWebhookUrl = (providerKey?: string, companyId?: string) => {
     const path = getCarrierWebhookPath(providerKey, companyId);
@@ -178,7 +181,7 @@ export const useShippingCompaniesData = () => {
   return {
     companies,
     displayedCompanies,
-    turboAccounts,
+    accountsByProvider,
     loading,
     viewMode,
     setViewMode,
@@ -193,7 +196,7 @@ export const useShippingCompaniesData = () => {
     setModeFilter,
     showModal: formOps.showModal,
     setShowModal: formOps.setShowModal,
-    isAddingTurboAccount: formOps.isAddingTurboAccount,
+    addingAccountFor: formOps.addingAccountFor,
     editingCompany: formOps.editingCompany,
     showAdvanced: formOps.showAdvanced,
     setShowAdvanced: formOps.setShowAdvanced,
@@ -207,7 +210,7 @@ export const useShippingCompaniesData = () => {
     handleTestConnection: formOps.handleTestConnection,
     handleOpenSettings: formOps.handleOpenSettings,
     handleOpenNewModal: formOps.handleOpenNewModal,
-    handleOpenNewTurboAccount: formOps.handleOpenNewTurboAccount,
+    handleOpenNewAccount: formOps.handleOpenNewAccount,
     handleSubmit: formOps.handleSubmit,
     handleTriggerChange: formOps.handleTriggerChange,
     handleDelete,

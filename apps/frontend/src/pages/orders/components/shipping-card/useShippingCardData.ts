@@ -31,6 +31,7 @@ export function useShippingCardData({
     selectedCompanyId: companiesData.selectedCompanyId,
     isManualCourier: companiesData.isManualCourier,
     turboAccounts: companiesData.turboAccounts,
+    bostaAccounts: companiesData.bostaAccounts,
   });
 
   return {

@@ -3,7 +3,6 @@ const router = express.Router();
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const verifyToken = require('../utils/verifyToken');
 const shippingProviderService = require('../services/shippingProviderService');
-const BostaService = require('../services/bostaService');
 const QpExpressService = require('../services/qpExpressService');
 const { STATUS_FILTER_ALIASES } = require('../utils/turbo/constants');
 const {
@@ -22,10 +21,11 @@ const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippin
 const {
   fetchTurboStatuses,
   findDefaultTurboCarrier,
-  loadTurboAccounts,
   turboServiceForShipped,
   unmarkedOrderCarrierIds,
 } = require('../services/turbo/turboAccounts');
+const { loadCarrierAccounts } = require('../services/shipping/carrierAccounts');
+const { bostaServiceForShipped } = require('../services/shipping/bostaAccounts');
 
 // 🛡️ Courier mobile share-link tokens are scoped to the internal fleet module (/api/v1/couriers).
 // They must never reach external-carrier operations: creating, cancelling, or syncing shipments
@@ -167,13 +167,13 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
         where: { id: shippingCompanyId, companyId },
         select: { id: true, providerKey: true },
       });
-      const turboAccounts = selectedComp?.providerKey === 'TURBO' ? await loadTurboAccounts(prisma, companyId) : null;
-      if (turboAccounts?.multi) {
-        const others = turboAccounts.accounts.filter((account) => account.id !== shippingCompanyId).map((account) => account.id);
+      const carrierAccounts = await loadCarrierAccounts(prisma, companyId, selectedComp?.providerKey);
+      if (carrierAccounts.multi) {
+        const others = carrierAccounts.accounts.filter((account) => account.id !== shippingCompanyId).map((account) => account.id);
         andConditions.push(
-          turboAccounts.primaryAccount.id === shippingCompanyId
+          carrierAccounts.primaryAccount.id === shippingCompanyId
             // Parcels from before the second account may name no account, or an old duplicate row.
-            ? { carrierType: 'TURBO', OR: [{ shippingCompanyId: null }, { shippingCompanyId: { notIn: others } }] }
+            ? { carrierType: selectedComp.providerKey, OR: [{ shippingCompanyId: null }, { shippingCompanyId: { notIn: others } }] }
             : { shippingCompanyId },
         );
       } else if (selectedComp?.providerKey && selectedComp.providerKey !== 'MANUAL') {
@@ -876,7 +876,7 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
     // Bosta Live Sync
     if (providerKey === 'BOSTA' && shipment.trackingNumber) {
       const bostaApiKey = shipment.shippingCompany?.apiKey;
-      const bostaService = new BostaService(bostaApiKey, companyId);
+      const bostaService = await bostaServiceForShipped(prisma, { companyId, shipment, apiKey: bostaApiKey });
       const tracking = await bostaService.trackShipment(shipment.trackingNumber);
 
       if (tracking?.state) {

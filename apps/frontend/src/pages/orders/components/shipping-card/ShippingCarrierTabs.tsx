@@ -16,6 +16,11 @@ export interface ShippingCarrierTabsProps {
   setSelectedCompanyId?: (id: string) => void;
 }
 
+const MULTI_ACCOUNT_TAB_TITLES: Record<string, string> = {
+  TURBO: "تربو (Turbo)",
+  BOSTA: "بوستا (Bosta)",
+};
+
 export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.memo(
   ({
     courierMode,
@@ -30,7 +35,7 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
     selectedCompanyId,
     setSelectedCompanyId,
   }) => {
-    const { activeCompanies, turboAccountIds } = useMemo(() => {
+    const { activeCompanies, accountIdsByProvider, providerByAccountId } = useMemo(() => {
       let list: ShippingCompany[] = [];
       if (companies && companies.length > 0) {
         list = [...companies];
@@ -50,34 +55,43 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
         return c.isActive !== false;
       });
 
-      const turboAccountRows = filtered.filter(
-        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
-      );
-      const ids = new Set(turboAccountRows.map((c) => c.id));
+      const rowsByProvider: Record<string, ShippingCompany[]> = {};
+      const idsByProvider: Record<string, Set<string>> = {};
+      const provByAccountId = new Map<string, string>();
 
-      if (turboAccountRows.length <= 1) {
-        return { activeCompanies: filtered, turboAccountIds: ids };
+      for (const company of filtered) {
+        const key = (company.providerKey || "").toUpperCase();
+        if (!company.accountRole || !MULTI_ACCOUNT_TAB_TITLES[key]) continue;
+        (rowsByProvider[key] ??= []).push(company);
+        (idsByProvider[key] ??= new Set<string>()).add(company.id);
+        provByAccountId.set(company.id, key);
       }
 
-      const defaultTurbo = turboAccountRows.find((c) => c.isDefaultAccount) || turboAccountRows[0];
-      let inserted = false;
+      const insertedProviders = new Set<string>();
       const collapsed: ShippingCompany[] = [];
       for (const company of filtered) {
-        if (ids.has(company.id)) {
-          if (!inserted) {
-            collapsed.push(defaultTurbo ?? company);
-            inserted = true;
+        const key = provByAccountId.get(company.id);
+        if (key && (rowsByProvider[key]?.length || 0) > 1) {
+          if (!insertedProviders.has(key)) {
+            collapsed.push(rowsByProvider[key]?.find((c) => c.isDefaultAccount) ?? company);
+            insertedProviders.add(key);
           }
           continue;
         }
         collapsed.push(company);
       }
-      return { activeCompanies: collapsed, turboAccountIds: ids };
+
+      return {
+        activeCompanies: collapsed,
+        accountIdsByProvider: idsByProvider,
+        providerByAccountId: provByAccountId,
+      };
     }, [companies, turboCompany, megaCompany, qpCompany, bostaCompany, customCompanies]);
 
     const getTabTitle = (company: ShippingCompany) => {
-      if (turboAccountIds.size > 1 && turboAccountIds.has(company.id)) {
-        return "تربو (Turbo)";
+      const provider = providerByAccountId.get(company.id);
+      if (provider && (accountIdsByProvider[provider]?.size || 0) > 1) {
+        return MULTI_ACCOUNT_TAB_TITLES[provider];
       }
       const normKey = (company.providerKey || "").toUpperCase();
       const normSlug = (company.slug || "").toLowerCase();
@@ -100,10 +114,11 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
     const isCompanyActive = (company: ShippingCompany) => {
       if (courierMode === "manual") return false;
+      const provider = providerByAccountId.get(company.id);
       if (
-        turboAccountIds.has(company.id) &&
+        provider &&
         selectedCompanyId &&
-        turboAccountIds.has(selectedCompanyId)
+        providerByAccountId.get(selectedCompanyId) === provider
       ) {
         return true;
       }
@@ -131,10 +146,13 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
     const handleCompanyClick = (company: ShippingCompany) => {
       setIsManualCourier(false);
-      const isAlreadySelectedTurboAccount =
-        turboAccountIds.has(company.id) &&
-        Boolean(selectedCompanyId && turboAccountIds.has(selectedCompanyId));
-      if (setSelectedCompanyId && !isAlreadySelectedTurboAccount) {
+      const clickedProvider = providerByAccountId.get(company.id);
+      const isAlreadySelectedSameProvider = Boolean(
+        clickedProvider &&
+          selectedCompanyId &&
+          providerByAccountId.get(selectedCompanyId) === clickedProvider
+      );
+      if (setSelectedCompanyId && !isAlreadySelectedSameProvider) {
         setSelectedCompanyId(company.id);
       }
       const normKey = (company.providerKey || "").toUpperCase();
