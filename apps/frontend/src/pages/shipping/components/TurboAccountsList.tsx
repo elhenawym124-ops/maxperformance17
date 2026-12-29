@@ -70,7 +70,7 @@ export const TurboAccountsList: React.FC<TurboAccountsListProps> = ({
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex flex-wrap items-center justify-end gap-1">
                   {canSetDefault && (
                     <button
                       type="button"

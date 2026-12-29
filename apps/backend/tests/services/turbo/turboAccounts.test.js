@@ -107,6 +107,18 @@ describe('turboAccounts', () => {
     expect([...foreign]).toEqual(['1', '3']);
   });
 
+  test('the default account is suggested, not the oldest, unless a priority says otherwise', () => {
+    const { selectCarrierForOrder } = require('../../../services/shipping/carrierRoutingService');
+    const row = (id, createdAt, settings, providerKey = 'TURBO') => ({ id, createdAt, providerKey, settings: JSON.stringify(settings) });
+    const mega = row('M', '2026-02-01', {}, 'MEGA');
+    const old = row('A', '2026-01-01', { turboAccount: 'primary', isDefaultAccount: false });
+    const current = row('B', '2026-03-01', { turboAccount: 'extra', isDefaultAccount: true });
+    const pick = (carriers) => selectCarrierForOrder({ order: { total: 100 }, carriers }).carrier.id;
+    expect(pick([old, mega, current])).toBe('B');
+    expect(pick([{ ...old, settings: JSON.stringify({ turboAccount: 'primary', routingPriority: 1 }) }, mega, current])).toBe('A');
+    expect(pick([mega, { ...current, settings: '{}' }])).toBe('M');
+  });
+
   test('an extra account uses its own client code and sender, never the company ones', async () => {
     const client = new TurboApiClient('KEY-B', COMPANY, { id: 'B', mainClientCode: 222, senderNumber: null });
     expect(await client.getMainClientCode()).toBe(222);

@@ -17,6 +17,7 @@ const { redactShippingCompany, keepStoredSecrets } = require('../services/shippi
 const { manageCarrierSettings } = require('../middleware/shippingFinanceAccess');
 const {
   addTurboAccount,
+  describeAccount,
   isAccountRow,
   keepAccountMark,
   loadTurboAccounts,
@@ -374,17 +375,21 @@ const ensureDefaultShippingCompanies = async (prisma, companyId) => {
   }
 };
 
+/** Screens preselect the first row of a carrier, so the default account leads the others. */
+const defaultAccountFirst = (list) => {
+  const first = list.findIndex(isAccountRow);
+  const current = list.findIndex((item) => describeAccount(item).isDefaultAccount);
+  if (current > first) list.splice(first, 0, ...list.splice(current, 1));
+  return list;
+};
+
 const deduplicateShippingCompanies = (list) => {
   if (!Array.isArray(list) || list.length === 0) return [];
   const seenStandardKeys = new Set();
   const deduped = [];
   // Turbo accounts the merchant added are all real; only older duplicate rows stay hidden.
   const hasTurboAccounts = list.some(isAccountRow);
-  const isDefaultAccount = (item) =>
-    isAccountRow(item) && shippingProviderService.safeJsonParse(item.settings, {}).isDefaultAccount === true;
   const sorted = [...list].sort((a, b) => {
-    const byDefault = Number(isDefaultAccount(b)) - Number(isDefaultAccount(a));
-    if (byDefault !== 0 && isAccountRow(a) && isAccountRow(b)) return byDefault;
     if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
     const byCreatedAt = new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
     if (byCreatedAt !== 0) return byCreatedAt;
@@ -401,7 +406,7 @@ const deduplicateShippingCompanies = (list) => {
     }
     deduped.push(item);
   }
-  return deduped;
+  return hasTurboAccounts ? defaultAccountFirst(deduped) : deduped;
 };
 
 // Get only active shipping companies for current tenant (for dropdowns, order fulfillment, preparation queue)
