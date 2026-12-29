@@ -45,6 +45,10 @@ app.use(express.json());
 app.all('/auth', authenticateToken, whoAmI);
 app.all('/access', authenticateToken, requireCompanyAccess, whoAmI);
 app.all('/access-then-auth', authenticateToken, requireCompanyAccess, authenticateToken, whoAmI);
+// Outside roles only reach their own prefix.
+app.all('/shipping-client/auth', authenticateToken, whoAmI);
+app.all('/shipping-client/access', authenticateToken, requireCompanyAccess, whoAmI);
+app.all('/shipping-client/access-then-auth', authenticateToken, requireCompanyAccess, authenticateToken, whoAmI);
 app.use('/orders', require('../../routes/orders'));
 
 // c1 is the company in every token, c2 is another company.
@@ -84,22 +88,22 @@ beforeEach(() => {
 });
 
 describe('a shipping client works in the company of their account only', () => {
-  test.each(['/auth', '/access', '/access-then-auth'])('naming another company in the header changes nothing on %s', async (path) => {
+  test.each(['/shipping-client/auth', '/shipping-client/access', '/shipping-client/access-then-auth'])('naming another company in the header changes nothing on %s', async (path) => {
     const res = await call('get', path, token('shipper'), { 'x-company-id': 'c2' });
     expect(res.body).toMatchObject({ companyId: 'c1', tenant: 'c1', role: 'SHIPPING_CLIENT' });
   });
 
   test('nor does a company in the token, the query or the body', async () => {
-    expect((await call('get', '/auth', token('shipper', { companyId: 'c2' }))).body.companyId).toBe('c1');
-    expect((await call('get', '/auth?companyId=c2', token('shipper', { companyId: undefined }))).body.companyId).toBe('c1');
-    expect((await call('post', '/auth', token('shipper', { companyId: undefined })).send({ companyId: 'c2' })).body.companyId).toBe('c1');
+    expect((await call('get', '/shipping-client/auth', token('shipper', { companyId: 'c2' }))).body.companyId).toBe('c1');
+    expect((await call('get', '/shipping-client/auth?companyId=c2', token('shipper', { companyId: undefined }))).body.companyId).toBe('c1');
+    expect((await call('post', '/shipping-client/auth', token('shipper', { companyId: undefined })).send({ companyId: 'c2' })).body.companyId).toBe('c1');
   });
 
   test('an old staff membership row does not turn them into staff', async () => {
     memberships['shipper:c1'] = { role: 'AGENT', permissions: [] };
     memberships['shipper:c2'] = { role: 'AGENT', permissions: [] };
-    expect((await call('get', '/access', token('shipper'))).body.role).toBe('SHIPPING_CLIENT');
-    expect((await call('get', '/access?companyId=c2', token('shipper'))).status).toBe(403);
+    expect((await call('get', '/shipping-client/access', token('shipper'))).body.role).toBe('SHIPPING_CLIENT');
+    expect((await call('get', '/shipping-client/access?companyId=c2', token('shipper'))).status).toBe(403);
   });
 });
 

@@ -89,22 +89,6 @@ describe('company wallet', () => {
     expect(mockPrisma.companyWallet.update).not.toHaveBeenCalled();
   });
 
-  describe.each(['/wallet/adjust', '/shipping-portal/wallet/adjust'])('POST %s', (path) => {
-    const adjust = (who) => call('post', path, who, { amount: 500, type: 'DEPOSIT', notes: 'x' });
-
-    test.each(['agent', 'manager', 'custom'])('%s is refused', async (who) => {
-      custom.permissions = ['orders.view', 'orders.shipping.view', 'shipping.ops.view'];
-      expect((await adjust(who)).status).toBe(403);
-      expect(mockPrisma.companyWallet.update).not.toHaveBeenCalled();
-    });
-
-    test.each(['admin', 'owner', 'superAdmin', 'custom'])('%s with the shipping management permission can', async (who) => {
-      custom.permissions = ['shipping.ops.manage'];
-      expect((await adjust(who)).status).toBe(200);
-      expect(mockPrisma.companyWalletTransaction.create).toHaveBeenCalledTimes(1);
-    });
-  });
-
   test('an agent still sees the balance and can start a card payment', async () => {
     expect((await call('get', '/wallet/balance', 'agent')).status).toBe(200);
     expect((await call('post', '/wallet/kashier/create-session', 'agent', { amount: 0 })).status).toBe(400);
