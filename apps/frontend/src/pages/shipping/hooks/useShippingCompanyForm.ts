@@ -55,12 +55,20 @@ export const INITIAL_SHIPPING_FORM_DATA: ShippingCompanyFormData = {
 
 export const useShippingCompanyForm = (onSuccess: () => void) => {
   const [showModal, setShowModal] = useState(false);
+  const [isAddingTurboAccount, setIsAddingTurboAccount] = useState(false);
   const [editingCompany, setEditingCompany] = useState<ShippingCompany | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [testedProfile, setTestedProfile] = useState<TestedProfile | null>(null);
   const [testingConnection, setTestingConnection] = useState(false);
   const [formData, setFormData] = useState<ShippingCompanyFormData>(INITIAL_SHIPPING_FORM_DATA);
   const openRequestRef = React.useRef(0);
+
+  const handleSetShowModal = (show: boolean) => {
+    setShowModal(show);
+    if (!show) {
+      setIsAddingTurboAccount(false);
+    }
+  };
 
   const handleTestConnection = async (companyId?: string) => {
     const targetId = companyId || editingCompany?.id;
@@ -122,6 +130,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
     }
     if (requestId !== openRequestRef.current) return;
     setEditingCompany(company);
+    setIsAddingTurboAccount(false);
     setShowAdvanced(false);
     setTestedProfile(null);
     const rawTrigger = String(settings.shipmentCreateTrigger || '').trim().toUpperCase();
@@ -203,15 +212,61 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
   const handleOpenNewModal = () => {
     openRequestRef.current += 1;
     setEditingCompany(null);
+    setIsAddingTurboAccount(false);
     setShowAdvanced(false);
     setTestedProfile(null);
     setFormData(INITIAL_SHIPPING_FORM_DATA);
     setShowModal(true);
   };
 
+  const handleOpenNewTurboAccount = () => {
+    openRequestRef.current += 1;
+    setEditingCompany(null);
+    setIsAddingTurboAccount(true);
+    setShowAdvanced(false);
+    setTestedProfile(null);
+    setFormData({
+      ...INITIAL_SHIPPING_FORM_DATA,
+      providerKey: 'TURBO',
+      integrationMode: 'LIVE',
+      isActive: true,
+    });
+    setShowModal(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      if (isAddingTurboAccount && !editingCompany) {
+        const trimmedName = formData.name.trim();
+        const trimmedApiKey = formData.apiKey.trim();
+        const trimmedClientCode = formData.mainClientCode.trim();
+        const trimmedSender = formData.senderNumber.trim();
+        const payload = {
+          name: trimmedName,
+          providerKey: 'TURBO',
+          integrationMode: 'LIVE',
+          apiKey: trimmedApiKey,
+          mainClientCode: trimmedClientCode,
+          senderNumber: trimmedSender || undefined,
+          settings: JSON.stringify({
+            mainClientCode: trimmedClientCode,
+            senderNumber: trimmedSender || undefined,
+            apiKey: trimmedApiKey,
+          }),
+        };
+        const res = await (apiClient as any).post('/shipping-companies', payload);
+        if (res.data?.success) {
+          toast.success(res.data?.message || 'تمت إضافة حساب تربو بنجاح');
+          setShowModal(false);
+          setIsAddingTurboAccount(false);
+          onSuccess();
+        } else {
+          toast.error(res.data?.error || res.data?.message || 'تعذر إضافة حساب تربو');
+        }
+        return;
+      }
+
       const url = `/shipping-companies${editingCompany ? `/${editingCompany.id}` : ''}`;
       const method = editingCompany ? 'put' : 'post';
 
@@ -303,13 +358,14 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
         toast.error(res.data?.message || res.data?.error || 'تعذر حفظ إعدادات الشركة');
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.response?.data?.error || 'حدث خطأ أثناء الحفظ');
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'حدث خطأ أثناء الحفظ');
     }
   };
 
   return {
     showModal,
-    setShowModal,
+    setShowModal: handleSetShowModal,
+    isAddingTurboAccount,
     editingCompany,
     showAdvanced,
     setShowAdvanced,
@@ -340,6 +396,7 @@ export const useShippingCompanyForm = (onSuccess: () => void) => {
       }
     },
     handleOpenNewModal,
+    handleOpenNewTurboAccount,
     handleSubmit,
   };
 };

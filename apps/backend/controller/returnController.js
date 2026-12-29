@@ -5,6 +5,7 @@ const { calculateCustomerScore } = require('../services/customerRatingService');
 const cashbackService = require('../services/cashbackService');
 const customerLoyaltyService = require('../services/hr/customerLoyaltyService');
 const { extractVerifiedAgentIdentity } = require('../utils/agentAttribution');
+const { isAccountRow, unmarkedOrderCarrierIds } = require('../services/turbo/turboAccounts');
 const {
     PUBLIC_SHIPPING_COMPANY_SELECT,
     redactShippingCompany
@@ -487,13 +488,12 @@ async function syncShippingReturnRequests(companyId) {
         }
 
         const needsTurboCarrier = missingOrders.some(o => o.turboTrackingNumber && !orderShipmentMap.get(o.id)?.shippingCompanyId);
-        let turboCarrierId = null;
+        let turboCarrierIdFor = null;
         if (needsTurboCarrier) {
-            const turboCarrier = await prisma.shippingCompany.findFirst({
+            turboCarrierIdFor = await unmarkedOrderCarrierIds(prisma, companyId, {
                 where: { companyId, OR: [{ slug: 'turbo' }, { providerKey: 'TURBO' }] },
                 select: { id: true }
             });
-            turboCarrierId = turboCarrier?.id || null;
         }
 
         let globalFallbackCustomerId = null;
@@ -521,7 +521,7 @@ async function syncShippingReturnRequests(companyId) {
                     responsibleParty: null,
                     adminNotes: isPartial ? 'مرتجع جزئي تلقائي من شركة الشحن' : 'مرتجع تلقائي من شركة الشحن',
                     trackingNumber: o.turboTrackingNumber || shipment?.trackingNumber || null,
-                    shippingCompanyId: shipment?.shippingCompanyId || (o.turboTrackingNumber ? turboCarrierId : null),
+                    shippingCompanyId: shipment?.shippingCompanyId || (o.turboTrackingNumber ? turboCarrierIdFor?.(o) || null : null),
                     receivedStatus: isReceived ? 'RECEIVED' : 'IN_TRANSIT',
                     createdAt: new Date()
                 });
@@ -1751,7 +1751,8 @@ exports.getReturnShippingCompanies = async (req, res) => {
 
         const usesTurbo = Boolean(company?.turboEnabled || company?.turboApiKey) || turboOrders > 0;
 
-        if (usesTurbo) {
+        // With several Turbo accounts the rows are the merchant's own: names and on/off stay as saved.
+        if (usesTurbo && !companies.some(isAccountRow)) {
             const turbo = await prisma.shippingCompany.upsert({
                 where: { companyId_slug: { companyId, slug: 'turbo' } },
                 update: {

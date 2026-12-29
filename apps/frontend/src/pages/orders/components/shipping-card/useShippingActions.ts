@@ -3,6 +3,7 @@ import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { apiClient } from "../../../../services/apiClient";
 import { printBostaAWB, printQpWaybill } from "./shippingPrintHelpers";
+import { ShippingCompany } from "./shippingCardTypes";
 
 interface UseShippingActionsProps {
   order: any;
@@ -18,6 +19,7 @@ interface UseShippingActionsProps {
   shipmentMeta: any;
   selectedCompanyId: string;
   isManualCourier: boolean;
+  turboAccounts?: ShippingCompany[];
 }
 
 export function useShippingActions({
@@ -34,6 +36,7 @@ export function useShippingActions({
   shipmentMeta,
   selectedCompanyId,
   isManualCourier,
+  turboAccounts = [],
 }: UseShippingActionsProps) {
   const [manualTracking, setManualTracking] = useState("");
   const [manualNotes, setManualNotes] = useState("");
@@ -61,7 +64,15 @@ export function useShippingActions({
     setLoading(true);
     try {
       const orderIdentifier = order?.orderNumber || order?.id;
-      const res: any = await apiClient.post(`/turbo/orders/${orderIdentifier}/shipment`);
+      const hasMultipleTurboAccounts = turboAccounts.length > 1;
+      const selectedTurboId = hasMultipleTurboAccounts
+        ? turboAccounts.find((a) => a.id === selectedCompanyId)?.id
+        : undefined;
+      const res: any = selectedTurboId
+        ? await apiClient.post(`/turbo/orders/${orderIdentifier}/shipment`, {
+            shippingCompanyId: selectedTurboId,
+          })
+        : await apiClient.post(`/turbo/orders/${orderIdentifier}/shipment`);
 
       if (res.data?.success) {
         toast.success(res.data.message || "تم إنشاء بوليصة الشحن بنجاح لدى Turbo");
@@ -79,7 +90,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, onOrderUpdated]);
+  }, [canManageShipments, order, onOrderUpdated, turboAccounts, selectedCompanyId]);
 
   const handleMegaDirectShipment = useCallback(async () => {
     if (!canManageShipments) {

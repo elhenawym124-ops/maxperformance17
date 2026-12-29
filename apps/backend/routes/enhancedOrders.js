@@ -15,6 +15,7 @@ const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('../services/orderEventLo
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { staffOnly } = require('../middleware/staffOnly');
+const { findDefaultTurboCarrier } = require('../services/turbo/turboAccounts');
 
 const DEFAULT_MIGRATION_COMPANY_ID = 'cmdt8nrjq003vufuss47dqc45';
 const { EGYPT_TIMEZONE } = require('../utils/dateUtils');
@@ -1367,7 +1368,7 @@ router.patch('/:id/status', async (req, res) => {
     const upperStatus = String(status || '').trim().toUpperCase();
     if (upperStatus === 'CONFIRMED' || readyStatusCodes.includes(upperStatus)) {
       try {
-        const carrier = await enhancedOrderService.getPrisma().shippingCompany.findFirst({
+        const carrier = await findDefaultTurboCarrier(enhancedOrderService.getPrisma(), companyId, {
           where: { companyId, providerKey: 'TURBO', isActive: true },
           select: { settings: true }
         });

@@ -1,4 +1,4 @@
-const TurboService = require('../../services/turboService');
+const { turboServiceForShipped } = require('../../services/turbo/turboAccounts');
 const { getSharedPrismaClient, safeQuery } = require('../../services/sharedDatabase');
 const { findOrderByNumber } = require('./helpers');
 const { serializeTurboMetadata } = require('../../utils/turbo/turboMetadata');
@@ -42,7 +42,7 @@ const trackShipment = async (req, res) => {
     if (order && order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
     if (!key) return res.status(400).json({ success: false, error: 'No tracking number found for this order' });
 
-    const turboService = new TurboService(companyApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: companyApiKey, order, codes: [key] });
     let matched = null;
     const directRes = await turboService.trackShipment(key).catch(() => null);
     if (directRes?.success && directRes.data) {
@@ -140,7 +140,7 @@ const syncShipmentStatus = async (req, res) => {
     const shipmentCode = order.turboShipmentId || order.turboTrackingNumber;
     if (!shipmentCode) return res.status(400).json({ success: false, error: 'لم يتم إيجاد كود شحنة تربو لهذا الطلب' });
     if (!order.company?.turboApiKey) return res.status(400).json({ success: false, error: 'مفتاح API الخاص بشركة تربو غير مضبوط للشركة' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     let matched = null;
     try {
       const searchResult = await turboService.trackShipment(shipmentCode);

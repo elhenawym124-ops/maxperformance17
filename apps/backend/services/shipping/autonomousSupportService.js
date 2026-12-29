@@ -11,6 +11,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const aiServiceAdminClient = require('../aiServiceAdminClient');
 const ticketThreadService = require('./ticketThreadService');
+const { listTurboServices } = require('../turbo/turboAccounts');
 
 let _cachedShippingProvider = null;
 function supportsCarrierTicketReply(providerKey) {
@@ -303,9 +304,11 @@ async function collectPendingWork(companyId, settings = {}, deps = {}) {
 
       if (company && (company.turboApiKey || company.turboMainClientCode) && company.turboEnabled !== false) {
         const TurboSvc = deps.TurboService || getTurboServiceClass();
-        const turboService = new TurboSvc(null, companyId);
-        const convRes = await turboService.getConversations({ page: 1, isRead: 0 });
-        const rawList = Array.isArray(convRes?.conversations) ? convRes.conversations : [];
+        const rawList = [];
+        for (const { service } of await listTurboServices(prisma, { companyId, TurboService: TurboSvc })) {
+          const convRes = await service.getConversations({ page: 1, isRead: 0 });
+          if (Array.isArray(convRes?.conversations)) rawList.push(...convRes.conversations);
+        }
         for (const conv of rawList) {
           if (shipmentConversations.length >= MAX_SHIP_CONVS_PER_CYCLE) break;
           const code = String(conv.code || conv.shipment_code || conv.tracking_code || '').trim();

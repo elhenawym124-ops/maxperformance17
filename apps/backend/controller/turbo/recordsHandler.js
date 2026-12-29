@@ -42,13 +42,12 @@ const getRecords = async (req, res) => {
       const comp = await safeQuery(() => prisma.company.findUnique({ where: { id: companyId }, select: { turboEnabled: true, turboApiKey: true } }), 2).catch(() => null);
       if (comp?.turboApiKey) {
         try {
-          const TurboService = require('../../services/turboService');
+          const { fetchTurboStatuses, turboServiceForShipped } = require('../../services/turbo/turboAccounts');
           const turboStatusSyncService = require('../../services/turboStatusSyncService');
-          const svc = new TurboService(comp.turboApiKey, companyId);
           const now = new Date();
           const startDate = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]; // 180 days - captures all finalized orders
           const endDate = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-          const r = await svc.fetchAllStatuses(startDate, endDate);
+          const r = await fetchTurboStatuses(prisma, { companyId, apiKey: comp.turboApiKey, from: startDate, to: endDate });
           if (r.success && Array.isArray(r.shipments)) {
             turboStatuses = {};
             for (const s of r.shipments) {
@@ -81,6 +80,7 @@ const getRecords = async (req, res) => {
                 for (const o of missingOrders) {
                   try {
                     const shipmentCode = o.turboShipmentId || o.turboTrackingNumber;
+                    const svc = await turboServiceForShipped(prisma, { companyId, apiKey: comp.turboApiKey, order: o });
                     const searchResult = await svc.trackShipment(shipmentCode);
                     checked++;
                     if (searchResult?.success && searchResult.data) {

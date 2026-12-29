@@ -14,6 +14,7 @@ const { computeEffectiveOrderStatus } = require('../utils/orderEffectiveStatus')
 const { PAID_PAYMENT_STATUSES } = require('../utils/orderDiscountUtils');
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
 const turboAiAreaResolver = require('./turbo/turboAiAreaResolver');
+const { findDefaultTurboCarrier, openTurboService, resolveAccountForNewShipment } = require('./turbo/turboAccounts');
 
 const parseOrderMetadata = (raw) => {
   if (!raw) return {};
@@ -928,7 +929,7 @@ class OrderService {
           const { shouldCreateShipmentNow, autoCreateNonTurboShipmentsForOrder } = require('./shippingProviderService');
           const initialStatusUpper = String(order.status || '').trim().toUpperCase();
           const candidateStages = initialStatusUpper === 'CONFIRMED' ? ['ON_ORDER', 'ON_CONFIRM'] : ['ON_ORDER'];
-          const turboCarrier = await this.getPrisma().shippingCompany.findFirst({
+          const turboCarrier = await findDefaultTurboCarrier(this.getPrisma(), companyId, {
             where: { companyId, providerKey: 'TURBO', isActive: true },
             select: { settings: true, providerKey: true, integrationMode: true }
           });
@@ -4017,6 +4018,8 @@ class OrderService {
         }
       }
 
+      const turboAccount = await resolveAccountForNewShipment(prisma, companyId, options.turboAccountId);
+
       // Check Turbo configuration across Company and ShippingCompany tables
       let turboEnabled = Boolean(order.company?.turboEnabled);
       let turboAutoCreate = Boolean(order.company?.turboAutoCreate);
@@ -4024,7 +4027,7 @@ class OrderService {
 
       let turboCarrier = null;
       try {
-        turboCarrier = await prisma.shippingCompany.findFirst({
+        turboCarrier = await findDefaultTurboCarrier(prisma, companyId, {
           where: {
             companyId,
             providerKey: 'TURBO',
@@ -4108,7 +4111,7 @@ class OrderService {
 
       const TurboService = require('./turboService');
       const { resolveAndApplyTurboLocation, isGenericOrEmptyLocation } = turboAiAreaResolver;
-      const turboService = new TurboService(turboApiKey, companyId);
+      const turboService = openTurboService(turboAccount, { companyId, apiKey: turboApiKey, TurboService });
       const orderData = turboService.formatOrderForTurbo(order, order.customer, order.orderItems);
 
       // 🤖 AI Turbo Area Resolver: يخمن المنطقة من العنوان بناءً على خريطة تربو، يحدد المحافظة تلقائياً، ويراجعها
@@ -4216,7 +4219,8 @@ class OrderService {
         const trackingNumber = String(shipmentResult.trackingNumber || '');
         const shipmentStatus = shipmentResult.status || 'turbo_sent';
         const labelUrl = shipmentResult.labelUrl || null;
-        const serializedMeta = serializeTurboMetadata(order.turboMetadata, shipmentResult.data);
+        const accountMark = turboAccount ? { turboAccountId: turboAccount.id } : {};
+        const serializedMeta = serializeTurboMetadata(order.turboMetadata, { ...shipmentResult.data, ...accountMark });
         const cleanMeta = clearShippingErrorFromMetadata(order.metadata);
 
         await prisma.order.update({
@@ -4259,10 +4263,11 @@ class OrderService {
           status: shipmentStatus,
           labelUrl,
           metadata: shipmentResult.data || {},
+          shippingCompanyId: turboAccount?.id,
         });
 
         console.log(`✅ [TURBO-AUTO] Successfully created shipment for order ${order.orderNumber} (attempts: ${attempts}): shipmentId=${shipmentId}, trackingNumber=${trackingNumber}`);
-        return { success: true, shipmentId, trackingNumber, status: shipmentStatus, labelUrl, attempts };
+        return { success: true, shipmentId, trackingNumber, status: shipmentStatus, labelUrl, attempts, ...accountMark };
       } else {
         const errorMsg = lastCallError ? lastCallError.message : (shipmentResult?.error || shipmentResult?.message || 'استجابة غير صحيحة من سيرفر تربو');
         console.error(`❌ [TURBO-AUTO] Failed to create shipment for order ${order.orderNumber} after ${attempts} attempts:`, errorMsg);
@@ -4413,6 +4418,8 @@ class OrderService {
         return { skipped: true, reason: 'ALREADY_HAS_SHIPMENT', shipmentId: guest.turboShipmentId, trackingNumber: guest.turboTrackingNumber };
       }
 
+      const turboAccount = await resolveAccountForNewShipment(prisma, companyId, options.turboAccountId);
+
       const company = await prisma.company.findUnique({
         where: { id: companyId },
         select: { id: true, turboEnabled: true, turboAutoCreate: true, turboApiKey: true }
@@ -4424,7 +4431,7 @@ class OrderService {
 
       let turboCarrier = null;
       try {
-        turboCarrier = await prisma.shippingCompany.findFirst({
+        turboCarrier = await findDefaultTurboCarrier(prisma, companyId, {
           where: { companyId, providerKey: 'TURBO', isActive: true }
         });
       } catch (carrierErr) {
@@ -4492,7 +4499,7 @@ class OrderService {
 
       const TurboService = require('./turboService');
       const { resolveAndApplyTurboLocation, isGenericOrEmptyLocation } = turboAiAreaResolver;
-      const turboService = new TurboService(turboApiKey, companyId);
+      const turboService = openTurboService(turboAccount, { companyId, apiKey: turboApiKey, TurboService });
       const guestOrderData = turboService.formatOrderForTurbo({
         ...guest,
         customerName: guest.guestName,
@@ -4601,7 +4608,8 @@ class OrderService {
         const trackingNumber = String(result.trackingNumber || '');
         const shipmentStatus = result.status || 'turbo_sent';
         const labelUrl = result.labelUrl || null;
-        const serializedMeta = serializeTurboMetadata(guest.turboMetadata, result.data);
+        const accountMark = turboAccount ? { turboAccountId: turboAccount.id } : {};
+        const serializedMeta = serializeTurboMetadata(guest.turboMetadata, { ...result.data, ...accountMark });
         const cleanMeta = clearShippingErrorFromMetadata(guest.metadata);
 
         await prisma.guestOrder.update({
@@ -4651,13 +4659,14 @@ class OrderService {
                 status: shipmentStatus,
                 labelUrl,
                 metadata: result.data || {},
+                shippingCompanyId: turboAccount?.id,
               });
             }
           }
         }
 
         console.log(`✅ [TURBO-AUTO-GUEST] Successfully created shipment for guest ${guest.orderNumber} (attempts: ${attempts}): shipmentId=${shipmentId}, trackingNumber=${trackingNumber}`);
-        return { success: true, shipmentId, trackingNumber, status: shipmentStatus, labelUrl, attempts };
+        return { success: true, shipmentId, trackingNumber, status: shipmentStatus, labelUrl, attempts, ...accountMark };
       } else {
         const errorMsg = lastCallError ? lastCallError.message : (result?.error || result?.message || 'استجابة غير صحيحة من سيرفر تربو');
         console.error(`❌ [TURBO-AUTO-GUEST] Failed to create shipment for guest ${guest.orderNumber}:`, errorMsg);

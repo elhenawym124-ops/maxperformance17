@@ -3,7 +3,6 @@ const router = express.Router();
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const verifyToken = require('../utils/verifyToken');
 const shippingProviderService = require('../services/shippingProviderService');
-const TurboService = require('../services/turboService');
 const BostaService = require('../services/bostaService');
 const QpExpressService = require('../services/qpExpressService');
 const { STATUS_FILTER_ALIASES } = require('../utils/turbo/constants');
@@ -20,6 +19,13 @@ const policyService = require('../services/shipping/policyService');
 const shippingPortalController = require('../controller/shippingPortalController');
 const { manageShippingMoney } = require('../middleware/shippingFinanceAccess');
 const { PUBLIC_SHIPPING_COMPANY_SELECT } = require('../services/shipping/shippingCompanySecrets');
+const {
+  fetchTurboStatuses,
+  findDefaultTurboCarrier,
+  loadTurboAccounts,
+  turboServiceForShipped,
+  unmarkedOrderCarrierIds,
+} = require('../services/turbo/turboAccounts');
 
 // 🛡️ Courier mobile share-link tokens are scoped to the internal fleet module (/api/v1/couriers).
 // They must never reach external-carrier operations: creating, cancelling, or syncing shipments
@@ -73,7 +79,7 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
     });
 
     if (unsyncedOrders.length > 0) {
-      const turboCarrier = await prisma.shippingCompany.findFirst({
+      const carrierIdFor = await unmarkedOrderCarrierIds(prisma, companyId, {
         where: { companyId, providerKey: 'TURBO' },
         select: { id: true },
       });
@@ -89,7 +95,7 @@ async function syncTurboOrdersToShipments(prisma, companyId) {
         return {
           companyId,
           orderId: ord.id,
-          shippingCompanyId: turboCarrier?.id || null,
+          shippingCompanyId: carrierIdFor(ord) || null,
           carrierType: 'TURBO',
           status: ord.turboShipmentStatus || 'CREATED',
           trackingNumber: ord.turboTrackingNumber || null,
@@ -161,7 +167,16 @@ router.get('/', verifyToken.authenticateToken, blockCourierMobileToken, async (r
         where: { id: shippingCompanyId, companyId },
         select: { id: true, providerKey: true },
       });
-      if (selectedComp?.providerKey && selectedComp.providerKey !== 'MANUAL') {
+      const turboAccounts = selectedComp?.providerKey === 'TURBO' ? await loadTurboAccounts(prisma, companyId) : null;
+      if (turboAccounts?.multi) {
+        const others = turboAccounts.accounts.filter((account) => account.id !== shippingCompanyId).map((account) => account.id);
+        andConditions.push(
+          turboAccounts.primaryAccount.id === shippingCompanyId
+            // Parcels from before the second account may name no account, or an old duplicate row.
+            ? { carrierType: 'TURBO', OR: [{ shippingCompanyId: null }, { shippingCompanyId: { notIn: others } }] }
+            : { shippingCompanyId },
+        );
+      } else if (selectedComp?.providerKey && selectedComp.providerKey !== 'MANUAL') {
         andConditions.push({
           OR: [
             { shippingCompanyId },
@@ -810,7 +825,7 @@ router.post('/:id/sync', verifyToken.authenticateToken, blockCourierMobileToken,
     if (providerKey === 'TURBO' && shipment.trackingNumber) {
       const company = await prisma.company.findUnique({ where: { id: companyId } });
       const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-      const turboService = new TurboService(turboApiKey, companyId);
+      const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
       const tracking = await turboService.trackShipment(shipment.trackingNumber);
       const trackingData = tracking?.data || tracking;
 
@@ -1053,7 +1068,7 @@ router.post('/:id/cancel', verifyToken.authenticateToken, blockCourierMobileToke
     } else if (providerKey === 'TURBO' && shipment.trackingNumber) {
       const company = await prisma.company.findUnique({ where: { id: companyId } });
       const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-      const turboService = new TurboService(turboApiKey, companyId);
+      const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
       await turboService.cancelShipment(shipment.trackingNumber, reason || 'Cancelled by admin');
     } else if ((providerKey === 'QP_EXPRESS' || shipment.carrierType === 'QP_EXPRESS') && shipment.trackingNumber) {
       const qpService = new QpExpressService({}, companyId);
@@ -1119,7 +1134,7 @@ router.get('/:id/messages', verifyToken.authenticateToken, blockCourierMobileTok
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-    const turboService = new TurboService(turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
 
     const result = await turboService.getShipmentMessages(code);
     res.json({ success: true, code, ...result });
@@ -1162,7 +1177,7 @@ router.post('/:id/messages', verifyToken.authenticateToken, blockCourierMobileTo
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-    const turboService = new TurboService(turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
 
     const result = await turboService.sendShipmentMessage(code, String(message).trim());
     res.json({ success: true, ...result, message: 'تم إرسال الرسالة بنجاح' });
@@ -1200,7 +1215,7 @@ router.post('/:id/resend', verifyToken.authenticateToken, blockCourierMobileToke
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-    const turboService = new TurboService(turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
 
     const result = await turboService.resendRequest(code);
     await prisma.shipment.update({
@@ -1243,7 +1258,7 @@ router.post('/:id/cancel-request', verifyToken.authenticateToken, blockCourierMo
 
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     const turboApiKey = shipment.shippingCompany?.apiKey || company?.turboApiKey;
-    const turboService = new TurboService(turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: turboApiKey, shipment, order: shipment.order });
 
     const result = await turboService.cancelRequest(code);
     await prisma.shipment.update({
@@ -1272,7 +1287,7 @@ router.post('/sync-carrier', verifyToken.authenticateToken, blockCourierMobileTo
         select: { turboApiKey: true, turboMainClientCode: true, turboEnabled: true }
       });
 
-      const carrier = await prisma.shippingCompany.findFirst({
+      const carrier = await findDefaultTurboCarrier(prisma, companyId, {
         where: { companyId, providerKey: 'TURBO', isActive: true },
       });
 
@@ -1281,15 +1296,13 @@ router.post('/sync-carrier', verifyToken.authenticateToken, blockCourierMobileTo
         return res.status(400).json({ success: false, error: 'لم يتم العثور على مفتاح الربط لشركة Turbo' });
       }
 
-      const TurboService = require('../services/turboService');
       const turboStatusSyncService = require('../services/turboStatusSyncService');
-      const svc = new TurboService(apiKey, companyId);
 
       const now = new Date();
       const startDate = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       const endDate = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-      const r = await svc.fetchAllStatuses(startDate, endDate);
+      const r = await fetchTurboStatuses(prisma, { companyId, apiKey, from: startDate, to: endDate });
       if (!r.success || !Array.isArray(r.shipments)) {
         return res.status(400).json({ success: false, error: r.error || 'تعذر جلب بيانات الشحنات من Turbo' });
       }

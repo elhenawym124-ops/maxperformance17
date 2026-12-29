@@ -15,6 +15,8 @@ export interface ShippingCompany {
   createdAt: string;
   hasApiCredentials?: boolean;
   hasWebhookKey?: boolean;
+  turboAccount?: "primary" | "extra";
+  isDefaultAccount?: boolean;
 }
 
 export interface ShippingCompanyFormData {

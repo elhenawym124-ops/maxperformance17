@@ -14,8 +14,9 @@ const MessageService = require('./turbo/messageService');
 const { handleError } = require('../utils/turbo/errorHandler');
 
 class TurboService {
-  constructor(apiKey = null, companyId = null) {
-    this._client = new TurboApiClient(apiKey, companyId);
+  /** `account` is set only for an extra Turbo account, see services/turbo/turboAccounts.js */
+  constructor(apiKey = null, companyId = null, account = null) {
+    this._client = new TurboApiClient(apiKey, companyId, account);
     this._location = new LocationService(this._client);
     this._shipment = new ShipmentService(this._client, this._location);
     this._tracking = new TrackingService(this._client, companyId);

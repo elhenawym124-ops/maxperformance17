@@ -14,6 +14,7 @@ const { serializeTurboMetadata } = require('../utils/turbo/turboMetadata');
 const { isValidOrderStatusEnum } = require('../utils/orderStatusEnum');
 const exchangeChainGuard = require('./exchangeChainGuard');
 const exchangeService = require('./exchangeService');
+const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 const { normalizeOrderLocation } = require('../utils/orderLocationNormalizer');
 
 const VALID_ORDER_SOURCES = new Set([
@@ -557,7 +558,7 @@ class EnhancedOrderService {
             const { shouldCreateShipmentNow, autoCreateNonTurboShipmentsForOrder } = require('./shippingProviderService');
             const orderStatusUpper = String(order.status || '').trim().toUpperCase();
             const candidateStages = orderStatusUpper === 'CONFIRMED' ? ['ON_ORDER', 'ON_CONFIRM'] : ['ON_ORDER'];
-            const turboCarrier = await this.prisma.shippingCompany.findFirst({
+            const turboCarrier = await findDefaultTurboCarrier(this.prisma, data.companyId, {
               where: { companyId: data.companyId, providerKey: 'TURBO', isActive: true },
               select: { settings: true, providerKey: true, integrationMode: true }
             });

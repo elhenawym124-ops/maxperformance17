@@ -12,6 +12,7 @@
 
 const { logOrderEvent, ORDER_EVENT_ACTIONS } = require('./orderEventLogger');
 const exchangeChainGuard = require('./exchangeChainGuard');
+const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 
 function parseMetadata(raw) {
   if (!raw) return {};
@@ -98,7 +99,7 @@ function validateExchangeEligibility({
 async function resolveDefaultShippingCompanyId(prisma, companyId) {
   if (!prisma?.shippingCompany?.findFirst || !companyId) return null;
   try {
-    const turbo = await prisma.shippingCompany.findFirst({
+    const turbo = await findDefaultTurboCarrier(prisma, companyId, {
       where: {
         companyId,
         isActive: true,

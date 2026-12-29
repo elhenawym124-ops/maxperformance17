@@ -13,6 +13,7 @@ const shippingProviderService = require('../shippingProviderService');
 const { recordShipmentEvent } = require('./shipmentEventService');
 const { acquireDispatchLock, releaseDispatchLock } = require('./shipmentDispatchLock');
 const { getCarrierLabel } = require('../../utils/carrierLabels');
+const { turboServiceForShipped } = require('../turbo/turboAccounts');
 
 const BLOCKED_ORDER_STATUSES = new Set([
   'DUPLICATE_ORDER',
@@ -137,7 +138,7 @@ async function cancelShipmentForSwitch(prisma, { companyId, shipment, reason }) 
       const company = await prisma.company.findUnique({ where: { id: companyId }, select: { turboApiKey: true } });
       const apiKey = settings.apiKey || carrier?.apiKey || company?.turboApiKey;
       if (!apiKey) return { ok: false, code: 'MISSING_CREDENTIALS', error: `مفتاح API الخاص بـ ${carrierName} غير مضبوط، تعذر إلغاء الشحنة الحالية.` };
-      const service = new TurboService(apiKey, companyId);
+      const service = await turboServiceForShipped(prisma, { companyId, apiKey, TurboService, shipment, order });
       const result = await service.cancelShipment(shipment.trackingNumber || shipment.externalShipmentId, reason || 'تحويل الطلب لشركة شحن أخرى');
       if (result && result.success === false) {
         return { ok: false, code: 'PROVIDER_CANCEL_FAILED', error: `رفضت ${carrierName} إلغاء الشحنة: ${result.message || result.error || result.error_msg || ''}` };

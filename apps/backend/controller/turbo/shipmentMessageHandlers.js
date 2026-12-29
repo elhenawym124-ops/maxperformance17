@@ -10,6 +10,8 @@ const {
   buildMatchedOrderSummaryMap,
   findMatchedOrderDetail,
 } = require('./ticketOrderMatcher');
+const { getSharedPrismaClient } = require('../../services/sharedDatabase');
+const { openTurboService, turboServiceForShipped } = require('../../services/turbo/turboAccounts');
 const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../../utils/agentAttribution');
 
 const extractUnreadCount = (conv = {}) => {
@@ -122,16 +124,36 @@ const getShipmentConversations = async (req, res) => {
     }
 
     const comp = accessibleCompanies[0];
-    const turboService = new TurboService(null, comp.id);
-    const result = await turboService.getConversations({
-      page: p,
-      perPage: pp,
-      code: searchCode || undefined,
-      isRead: isReadOption,
-    });
-
-    const rawList = Array.isArray(result?.conversations) ? result.conversations : [];
-    const normalized = rawList.map((item) => normalizeConversationItem(item, comp));
+    const query = { page: p, perPage: pp, code: searchCode || undefined, isRead: isReadOption };
+    const pages = await Promise.all(
+      accessibleCompanies.map(async (entry) => {
+        const service = openTurboService(entry.account, { companyId: entry.id, TurboService });
+        try {
+          return { entry, result: await service.getConversations(query) };
+        } catch (error) {
+          // One account failing must not hide the conversations of the others.
+          if (accessibleCompanies.length === 1) throw error;
+          console.warn(`⚠️ [TURBO-SHIPMENT-CHAT] conversations failed for ${entry.name}:`, error.message);
+          return { entry, result: null };
+        }
+      }),
+    );
+    const normalized = pages.flatMap(({ entry, result: found }) =>
+      (Array.isArray(found?.conversations) ? found.conversations : []).map((item) => normalizeConversationItem(item, entry)),
+    );
+    let result = pages[0].result;
+    if (pages.length > 1) {
+      normalized.sort((a, b) => new Date(b.last_message_at || 0) - new Date(a.last_message_at || 0));
+      const paginations = pages.map(({ result: found }) => found?.pagination || {});
+      result = {
+        pagination: {
+          total: paginations.reduce((sum, item) => sum + Number(item.total || 0), 0),
+          page: p,
+          perPage: pp * pages.length,
+          lastPage: Math.max(1, ...paginations.map((item) => Number(item.lastPage || 1))),
+        },
+      };
+    }
 
     // Match shipment codes against MaxP orders
     try {
@@ -212,7 +234,7 @@ const getShipmentConversationMessages = async (req, res) => {
     }
 
     const comp = accessibleCompanies[0];
-    const turboService = new TurboService(null, comp.id);
+    const turboService = await turboServiceForShipped(getSharedPrismaClient(), { companyId: comp.id, TurboService, codes: [code] });
 
     const [result, matchedOrder] = await Promise.all([
       turboService.getShipmentMessages(code),
@@ -289,7 +311,7 @@ const sendShipmentConversationMessage = async (req, res) => {
       agentAttr.isAiAgent && agentAttr.agentName
         ? appendAgentSignature(messageText, agentAttr.agentName)
         : messageText;
-    const turboService = new TurboService(null, comp.id);
+    const turboService = await turboServiceForShipped(getSharedPrismaClient(), { companyId: comp.id, TurboService, codes: [code] });
     const result = await turboService.sendShipmentMessage(code, finalMessage);
 
     res.json({

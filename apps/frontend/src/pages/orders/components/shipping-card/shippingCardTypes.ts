@@ -8,6 +8,8 @@ export interface ShippingCompany {
   integrationMode?: string;
   isActive: boolean;
   settings?: any;
+  turboAccount?: "primary" | "extra";
+  isDefaultAccount?: boolean;
 }
 
 export interface ShippingAutoError {

@@ -6,6 +6,7 @@ const { isPlaceholderPhone } = require('../utils/placeholderContact');
 const tenantContext = require('../services/tenantContext');
 const shippingZoneController = require('./shippingZoneController');
 const orderStatusController = require('./orderStatusController');
+const { findDefaultTurboCarrier } = require('../services/turbo/turboAccounts');
 
 /**
  * Store Settings Controller
@@ -588,7 +589,7 @@ exports.updateTurboSettings = async (req, res) => {
     // 🔄 مزامنة شاملة مع سجل TURBO في ShippingCompany حتى تتطابق شاشتا الإعدادات وشركات الشحن
     if (prisma.shippingCompany?.findFirst) {
       try {
-        const existingCarrier = await prisma.shippingCompany.findFirst({
+        const existingCarrier = await findDefaultTurboCarrier(prisma, companyId, {
           where: { companyId, providerKey: 'TURBO', isActive: true },
           orderBy: { updatedAt: 'desc' }
         });

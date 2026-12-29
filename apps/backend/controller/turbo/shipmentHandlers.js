@@ -6,6 +6,16 @@ const { findOrderByNumber, parseTurboMetadata, buildTurboShipmentSearchKeys, bui
 const { serializeTurboMetadata } = require('../../utils/turbo/turboMetadata');
 const { resolveAndApplyTurboLocation } = require('../../services/turbo/turboAiAreaResolver');
 const { syncTurboShipmentRecord } = require('../../services/shipping/shipmentDispatchLock');
+const {
+  findDefaultTurboCarrier,
+  openTurboService,
+  resolveAccountForNewShipment,
+  shippedTurboAccountId,
+  turboServiceForShipped,
+} = require('../../services/turbo/turboAccounts');
+
+const withAccountMark = (result) =>
+  result.turboAccountId ? { ...result.data, turboAccountId: result.turboAccountId } : result.data;
 
 const createShipment = async (req, res) => {
   try {
@@ -21,7 +31,7 @@ const createShipment = async (req, res) => {
     let turboApiKey = order.company?.turboApiKey;
     let turboEnabled = order.company?.turboEnabled;
     if (!turboEnabled || !turboApiKey) {
-      const turboCarrier = await prisma.shippingCompany.findFirst({
+      const turboCarrier = await findDefaultTurboCarrier(prisma, companyId, {
         where: { companyId, providerKey: 'TURBO', isActive: true },
       });
       if (turboCarrier && turboCarrier.apiKey) {
@@ -77,7 +87,10 @@ const createShipment = async (req, res) => {
     if (existingTurboShipment && !replaceExisting) return res.status(400).json({ success: false, error: 'Shipment already exists for this order', shipmentId: order.turboShipmentId, trackingNumber: order.turboTrackingNumber });
     if (existingTurboShipment && replaceExisting && isDeliveredTurboShipment) return res.status(400).json({ success: false, error: 'Cannot recreate Turbo shipment after delivery or completion', shipmentId: order.turboShipmentId, trackingNumber: order.turboTrackingNumber, status: order.turboShipmentStatus });
     const previousTurboShipment = existingTurboShipment && replaceExisting ? { shipmentId: order.turboShipmentId || null, trackingNumber: order.turboTrackingNumber || null, status: order.turboShipmentStatus || null, labelUrl: order.turboLabelUrl || null, metadata: parseTurboMetadata(order.turboMetadata), replacedAt: new Date().toISOString() } : null;
-    const turboService = new TurboService(turboApiKey, companyId);
+    // Re-sending keeps the parcel on the account that already holds it, unless another one was chosen.
+    const turboAccountId = req.body?.shippingCompanyId || (existingTurboShipment ? await shippedTurboAccountId(prisma, companyId, order) : null);
+    const turboAccount = await resolveAccountForNewShipment(prisma, companyId, turboAccountId);
+    const turboService = openTurboService(turboAccount, { companyId, apiKey: turboApiKey, TurboService });
     const orderData = turboService.formatOrderForTurbo(order, order.customer, order.orderItems || order.items);
     await resolveAndApplyTurboLocation({ prisma, turboService, companyId, order, orderData }).catch(() => {});
     const validation = validateOrderForTurbo(order, orderData);
@@ -90,8 +103,8 @@ const createShipment = async (req, res) => {
       orderData.governorate = validation.resolvedGovernorate;
     }
     const result = await (order.tableType === 'GuestOrder'
-      ? orderService.autoCreateTurboShipmentForGuestOrder(order, companyId, { force: true, replaceExisting })
-      : orderService.autoCreateTurboShipmentForOrder(order, companyId, { force: true, replaceExisting }));
+      ? orderService.autoCreateTurboShipmentForGuestOrder(order, companyId, { force: true, replaceExisting, ...(turboAccount ? { turboAccountId: turboAccount.id } : {}) })
+      : orderService.autoCreateTurboShipmentForOrder(order, companyId, { force: true, replaceExisting, ...(turboAccount ? { turboAccountId: turboAccount.id } : {}) }));
 
     if (!result || !result.success) {
       if (result?.skipped && result?.reason === 'ALREADY_HAS_SHIPMENT') {
@@ -103,6 +116,7 @@ const createShipment = async (req, res) => {
       return res.status(400).json({ success: false, error: result?.error || 'Failed to create shipment' });
     }
     const baseTurboMetadata = result.data && typeof result.data === 'object' ? { ...result.data } : (result.data ? { result: result.data } : {});
+    if (result.turboAccountId) baseTurboMetadata.turboAccountId = result.turboAccountId;
     if (previousTurboShipment) { baseTurboMetadata.previousTurboShipment = previousTurboShipment; baseTurboMetadata.replacedExistingTurboShipment = true; }
     const updateData = { turboShipmentId: String(result.shipmentId || ''), turboTrackingNumber: String(result.trackingNumber || ''), turboShipmentStatus: result.status, turboLabelUrl: result.labelUrl, turboMetadata: Object.keys(baseTurboMetadata).length > 0 ? serializeTurboMetadata(order.turboMetadata, baseTurboMetadata) : serializeTurboMetadata(order.turboMetadata, {}) };
 
@@ -168,6 +182,7 @@ const createShipment = async (req, res) => {
         status: result.status || 'turbo_sent',
         labelUrl: result.labelUrl || null,
         metadata: baseTurboMetadata,
+        shippingCompanyId: result.turboAccountId,
       });
     }
     try {
@@ -197,7 +212,7 @@ const createShipment = async (req, res) => {
     });
   } catch (error) {
     console.error('❌ [TURBO-CONTROLLER] Error creating shipment:', error);
-    res.status(500).json({ success: false, error: error.message || 'Failed to create shipment' });
+    res.status(error.statusCode || 500).json({ success: false, error: error.message || 'Failed to create shipment' });
   }
 };
 
@@ -212,7 +227,7 @@ const bulkCreateShipments = async (req, res) => {
     let turboApiKey = company?.turboApiKey;
     let turboEnabled = company?.turboEnabled;
     if (!turboEnabled || !turboApiKey) {
-      const turboCarrier = await prisma.shippingCompany.findFirst({
+      const turboCarrier = await findDefaultTurboCarrier(prisma, companyId, {
         where: { companyId, providerKey: 'TURBO', isActive: true },
       });
       if (turboCarrier && turboCarrier.apiKey) {
@@ -364,7 +379,7 @@ const bulkCreateShipments = async (req, res) => {
           turboTrackingNumber: String(result.trackingNumber || ''),
           turboShipmentStatus: result.status,
           turboLabelUrl: result.labelUrl,
-          turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data)
+          turboMetadata: serializeTurboMetadata(order.turboMetadata, withAccountMark(result))
         };
 
         let orderMeta = {};
@@ -425,6 +440,7 @@ const bulkCreateShipments = async (req, res) => {
             status: result.status || 'turbo_sent',
             labelUrl: result.labelUrl || null,
             metadata: result.data || {},
+            shippingCompanyId: result.turboAccountId,
           });
         }
 
@@ -553,7 +569,7 @@ const bulkCreateShipments = async (req, res) => {
           turboTrackingNumber: String(result.trackingNumber || ''),
           turboShipmentStatus: result.status,
           turboLabelUrl: result.labelUrl,
-          turboMetadata: serializeTurboMetadata(guest.turboMetadata, result.data)
+          turboMetadata: serializeTurboMetadata(guest.turboMetadata, withAccountMark(result))
         };
 
         let guestMeta = {};
@@ -655,7 +671,7 @@ const cancelShipment = async (req, res) => {
     const shipmentSearchKeys = buildTurboShipmentSearchKeys(order);
     if (shipmentSearchKeys.length === 0) return res.status(400).json({ success: false, error: 'No shipment found for this order' });
     if (!order.company?.turboApiKey) return res.status(400).json({ success: false, error: 'Turbo API key is not configured for this company' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     const result = await turboService.cancelShipment(shipmentSearchKeys, reason);
     if (order.tableType === 'GuestOrder') {
       await safeQuery(() => prisma.guestOrder.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboShipmentStatus: 'cancelled', turboMetadata: serializeTurboMetadata(order.turboMetadata, result.data) } }), 3);
@@ -724,7 +740,7 @@ const updateShipment = async (req, res) => {
     if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
     const shipmentCode = order.turboShipmentId || order.turboTrackingNumber;
     if (!shipmentCode) return res.status(400).json({ success: false, error: 'لم يتم إيجاد كود شحنة تربو لهذا الطلب' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     const orderData = turboService.formatOrderForTurbo(order, order.customer, order.orderItems || order.items);
     const result = await turboService.updateShipment(shipmentCode, orderData);
     res.json({ success: true, data: result, message: 'تم تحديث بيانات الشحنة في تربو بنجاح' });
@@ -748,7 +764,7 @@ const updateShipmentLegacy = async (req, res) => {
     if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
     if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
     if (!order.turboShipmentId) return res.status(400).json({ success: false, error: 'No shipment found for this order' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     const result = await turboService.updateShipment(order.turboShipmentId, updateData);
     const orderUpdateData = {};
     if (updateData.address) orderUpdateData.shippingAddress = updateData.address;

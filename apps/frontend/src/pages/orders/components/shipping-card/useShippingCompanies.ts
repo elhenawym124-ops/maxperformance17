@@ -55,12 +55,20 @@ export function useShippingCompanies(order?: any) {
         if (activeOnes.length > 0) {
           const suggestedId = String(initialOrderRef.current?.suggestedCarrierId || "");
           const suggestedKey = String(initialOrderRef.current?.suggestedCarrierProviderKey || "").toUpperCase();
-          const preferred =
-            activeOnes.find(
-              (company) =>
-                (suggestedId && company.id === suggestedId) ||
-                (suggestedKey && String(company.providerKey || "").toUpperCase() === suggestedKey),
-            ) || activeOnes[0];
+          const byId = suggestedId
+            ? activeOnes.find((company) => company.id === suggestedId)
+            : undefined;
+          const byKey = !byId && suggestedKey
+            ? activeOnes.find(
+                (company) =>
+                  String(company.providerKey || "").toUpperCase() === suggestedKey &&
+                  (suggestedKey !== "TURBO" || Boolean(company.isDefaultAccount))
+              ) ||
+              activeOnes.find(
+                (company) => String(company.providerKey || "").toUpperCase() === suggestedKey
+              )
+            : undefined;
+          const preferred = byId || byKey || activeOnes[0];
           if (preferred) {
             setSelectedCompanyId(preferred.id);
             setIsManualCourier(false);
@@ -96,12 +104,24 @@ export function useShippingCompanies(order?: any) {
     [companies]
   );
 
-  const turboCompany = useMemo(
-    () => companies.find(
-      (c) => c.providerKey === "TURBO" || c.slug === "turbo" || c.name?.toLowerCase().includes("turbo") || c.name?.includes("تربو")
-    ),
+  const turboAccounts = useMemo(
+    () =>
+      companies.filter(
+        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
+      ),
     [companies]
   );
+
+  const turboCompany = useMemo(() => {
+    const turboRows = companies.filter(
+      (c) =>
+        (c.providerKey || "").toUpperCase() === "TURBO" ||
+        c.slug === "turbo" ||
+        c.name?.toLowerCase().includes("turbo") ||
+        c.name?.includes("تربو")
+    );
+    return turboRows.find((c) => c.isDefaultAccount) || turboRows[0];
+  }, [companies]);
 
   const megaCompany = useMemo(
     () => companies.find(
@@ -112,7 +132,12 @@ export function useShippingCompanies(order?: any) {
 
   const customCompanies = useMemo(
     () => companies.filter(
-      (c) => c !== qpCompany && c !== bostaCompany && c !== turboCompany && c !== megaCompany
+      (c) =>
+        c !== qpCompany &&
+        c !== bostaCompany &&
+        c !== turboCompany &&
+        c !== megaCompany &&
+        (c.providerKey || "").toUpperCase() !== "TURBO"
     ),
     [companies, qpCompany, bostaCompany, turboCompany, megaCompany]
   );
@@ -139,6 +164,7 @@ export function useShippingCompanies(order?: any) {
     qpCompany,
     bostaCompany,
     turboCompany,
+    turboAccounts,
     megaCompany,
     customCompanies,
     qpSettings,

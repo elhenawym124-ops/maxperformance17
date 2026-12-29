@@ -3,6 +3,7 @@
  * tenant-isolated company resolution and MaxP order matching.
  */
 const { getSharedPrismaClient, safeQuery } = require('../../services/sharedDatabase');
+const { loadTurboAccounts } = require('../../services/turbo/turboAccounts');
 
 const isTurboConfigError = (error) => {
   const msg = String(error?.message || '');
@@ -52,8 +53,24 @@ const resolveAccessibleTurboCompanies = async (req) => {
     2
   ).catch(() => []);
 
-  return Array.isArray(companies) ? companies : [];
+  if (!Array.isArray(companies) || companies.length === 0) return [];
+
+  // Several Turbo accounts in one company: one entry each, `id` stays the company.
+  const { multi, accounts } = await loadTurboAccounts(prisma, activeCompanyId);
+  if (!multi) return companies;
+  return [...accounts]
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+    .map((account) => ({
+      id: activeCompanyId,
+      name: account.name,
+      turboMainClientCode: account.mainClientCode,
+      account,
+    }));
 };
+
+/** Id shown to the client for an entry: the company, or the account when there are several. */
+const entryId = (entry) => entry.account?.id || entry.id;
+const isCurrentEntry = (entry, companyId) => (entry.account ? entry.account.isDefault : entry.id === companyId);
 
 /**
  * Batch-match Turbo shipment/ticket codes to MaxP orders for list rows.
@@ -190,6 +207,8 @@ module.exports = {
   isTurboConfigError,
   resolveCompanyId,
   resolveAccessibleTurboCompanies,
+  entryId,
+  isCurrentEntry,
   buildMatchedOrderSummaryMap,
   findMatchedOrderDetail,
 };

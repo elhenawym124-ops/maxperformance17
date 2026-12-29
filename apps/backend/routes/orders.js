@@ -198,6 +198,7 @@ router.use((req, res, next) => {
 // Merchants keep their dedicated simple-order surface. Mutating endpoints
 // below additionally require their specific permission.
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
+const { findDefaultTurboCarrier } = require('../services/turbo/turboAccounts');
 router.use((req, res, next) => {
   if (isMerchantUser(req.user)) return next();
   if (isBadgeCountRoute(req.path)) return next();
@@ -6494,7 +6495,7 @@ router.post('/simple/:orderNumber/status', verifyToken.authenticateToken, requir
             const isConfirm = mappedStatus === 'CONFIRMED' || statusUpper === 'CONFIRMED';
             if (isReady || isConfirm) {
               const targetStage = isReady ? 'ON_READY' : 'ON_CONFIRM';
-              const carrier = await getSharedPrismaClient().shippingCompany.findFirst({
+              const carrier = await findDefaultTurboCarrier(getSharedPrismaClient(), companyId, {
                 where: { companyId, providerKey: 'TURBO', isActive: true },
                 select: { settings: true }
               });

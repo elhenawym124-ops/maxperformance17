@@ -16,6 +16,8 @@ const orderService = require('./orderService');
 const { calculateCollectableCodAmount, calculateDeliveredOrderCodAmount } = require('../utils/shippingFinancialUtils');
 const { recordShipmentEvent } = require('./shipping/shipmentEventService');
 const { sanitizeTurboTrackingNumber, isPhoneLikeTrackingValue } = require('./shipping/shipmentDispatchLock');
+const { isSupersededAccountEvent, unmarkedOrderCarrierIds } = require('./turbo/turboAccounts');
+const { parseTurboMetadata } = require('../utils/turbo/turboMetadata');
 
 function getTurboCodes(payload = {}) {
   return [
@@ -349,8 +351,10 @@ async function syncTurboStatusToOrder({
       rawStatusStr.includes('incomplet') ||
       locationText.includes('غير مكتمل');
 
+    const turboAccountId = parseTurboMetadata(existingGuestOrder.turboMetadata).turboAccountId;
     const updatedMetadata = {
       ...existingMeta,
+      ...(turboAccountId ? { turboAccountId } : {}),
       turboWebhook: payload,
       turboStatus: canonicalTurboStatus,
       turboStatusCode: rawStatus,
@@ -575,6 +579,11 @@ async function syncTurboStatusToOrder({
       isGuestOrder: true
     });
     return guestFallback;
+  }
+
+  if (await isSupersededAccountEvent(prisma, existingOrder, getTurboCodes(payload))) {
+    console.log(`ℹ️ [TURBO-SYNC] ${existingOrder.orderNumber}: ignoring a status of its cancelled parcel on another Turbo account`);
+    return { success: true, skipped: true, reason: 'SUPERSEDED_ACCOUNT_SHIPMENT', turboStatus: null, orderStatus: null };
   }
 
   let turboMetaObj = {};
@@ -949,10 +958,12 @@ async function syncTurboStatusToOrder({
         (!existingShipment && Boolean(trackingToSet || shipmentIdToSet)) ||
         (Boolean(existingShipment) && canUpdateExistingShipment && !existingShipment.shippingCompanyId);
       const turboCarrier = (needsTurboCarrier && typeof tx.shippingCompany?.findFirst === 'function')
-        ? await tx.shippingCompany.findFirst({
-            where: { companyId: existingOrder.companyId, providerKey: 'TURBO' },
-            select: { id: true }
-          })
+        ? {
+            id: (await unmarkedOrderCarrierIds(tx, existingOrder.companyId, {
+              where: { companyId: existingOrder.companyId, providerKey: 'TURBO' },
+              select: { id: true }
+            }))(existingOrder)
+          }
         : null;
 
       const deliveredCodAmount = isDeliveredFromTurbo

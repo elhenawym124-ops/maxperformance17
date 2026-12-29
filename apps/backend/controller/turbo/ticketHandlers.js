@@ -5,20 +5,28 @@ const {
   isTurboConfigError,
   resolveCompanyId,
   resolveAccessibleTurboCompanies,
+  entryId,
+  isCurrentEntry,
   buildMatchedOrderSummaryMap,
   findMatchedOrderDetail,
 } = require('./ticketOrderMatcher');
 const { extractVerifiedAgentIdentity, appendAgentSignature } = require('../../utils/agentAttribution');
+const {
+  loadTurboAccounts,
+  openTurboService,
+  turboServiceForShipped,
+  turboServiceForTicket,
+} = require('../../services/turbo/turboAccounts');
 
 const getTurboAccounts = async (req, res) => {
   try {
     const currentCompanyId = resolveCompanyId(req);
     const companies = await resolveAccessibleTurboCompanies(req);
     const accounts = companies.map(c => ({
-      id: c.id,
+      id: entryId(c),
       name: c.name,
       clientCode: c.turboMainClientCode,
-      isCurrent: c.id === currentCompanyId
+      isCurrent: isCurrentEntry(c, currentCompanyId)
     }));
     res.json({ success: true, accounts });
   } catch (error) {
@@ -31,10 +39,12 @@ const addTicket = async (req, res) => {
   try {
     const { description, content, type, categoryId, category_id, inquiryTypeId, inquiry_type_id, complaintTypeId, complaint_type_id, code, media, priority, relatedTo, related_to, targetCompanyId } = req.body;
     const activeCompanyId = resolveCompanyId(req);
-    if (targetCompanyId && targetCompanyId !== activeCompanyId) {
+    const { accounts } = await loadTurboAccounts(getSharedPrismaClient(), activeCompanyId);
+    const chosenAccount = accounts.find((account) => account.id === targetCompanyId) || null;
+    if (targetCompanyId && targetCompanyId !== activeCompanyId && !chosenAccount) {
       return res.status(403).json({ success: false, error: 'Cross-company ticket creation is not allowed', message: 'لا يمكن إنشاء تذكرة باسم شركة أخرى' });
     }
-    const companyId = targetCompanyId || activeCompanyId;
+    const companyId = activeCompanyId;
     if (!companyId) return res.status(400).json({ success: false, error: 'Company ID is required', message: 'يرجى اختيار شركة أولاً' });
     const ticketContent = content || description || '';
     if (!ticketContent.trim()) return res.status(400).json({ success: false, error: 'Content/Description is required', message: 'يرجى كتابة تفاصيل التذكرة' });
@@ -47,7 +57,10 @@ const addTicket = async (req, res) => {
     if (!finalCategoryId) return res.status(400).json({ success: false, error: 'Category ID is required', message: 'يرجى اختيار تصنيف التذكرة' });
 
     const imageFile = req.file || (Array.isArray(req.files) ? (req.files.find(f => /image|media|file|attachment|screenshot/i.test(f.fieldname)) || req.files[0]) : null);
-    const turboService = new TurboService(null, companyId);
+    // A ticket about a parcel goes to the account that shipped it, whatever was picked.
+    const turboService = code
+      ? await turboServiceForShipped(getSharedPrismaClient(), { companyId, TurboService, codes: [code] })
+      : openTurboService(chosenAccount, { companyId, TurboService });
     const result = await turboService.addTicket(ticketContent.trim(), finalCategoryId, code, media, priority, relatedTo || related_to, imageFile);
     if (!result.success) return res.status(400).json({ success: false, error: result.error, message: result.message || result.error });
 
@@ -117,7 +130,7 @@ const getTickets = async (req, res) => {
     // Determine target companies to fetch tickets from
     let targetCompanies = [];
     if (account && account !== 'all') {
-      targetCompanies = accessibleCompanies.filter(c => c.id === account || String(c.turboMainClientCode) === String(account));
+      targetCompanies = accessibleCompanies.filter(c => entryId(c) === account || String(c.turboMainClientCode) === String(account));
       if (targetCompanies.length === 0 && currentCompanyId) {
         targetCompanies = accessibleCompanies.filter(c => c.id === currentCompanyId);
       }
@@ -138,7 +151,7 @@ const getTickets = async (req, res) => {
 
     const fetchPromises = targetCompanies.map(async (comp) => {
       try {
-        const turboService = new TurboService(null, comp.id);
+        const turboService = openTurboService(comp.account, { companyId: comp.id, TurboService });
         const result = await turboService.getTickets(p, pp, { status, search, category_id: targetCategoryId });
         if (result && Array.isArray(result.tickets)) {
           const tagged = result.tickets.map(t => ({
@@ -233,10 +246,10 @@ const getTickets = async (req, res) => {
     }
 
     const accountsSummary = accessibleCompanies.map(c => ({
-      id: c.id,
+      id: entryId(c),
       name: c.name,
       clientCode: c.turboMainClientCode,
-      isCurrent: c.id === currentCompanyId
+      isCurrent: isCurrentEntry(c, currentCompanyId)
     }));
 
     res.json({
@@ -297,7 +310,7 @@ const getTicket = async (req, res) => {
       companiesToTry.push(found);
     }
     accessibleCompanies.forEach(c => {
-      if (!companiesToTry.some(t => t.id === c.id)) companiesToTry.push(c);
+      if (!companiesToTry.some(t => entryId(t) === entryId(c))) companiesToTry.push(c);
     });
 
     let foundResult = null;
@@ -311,7 +324,7 @@ const getTicket = async (req, res) => {
           return res.json({ success: true, data: cachedData, cached: true });
         }
 
-        const turboService = new TurboService(null, comp.id);
+        const turboService = openTurboService(comp.account, { companyId: comp.id, TurboService });
         const result = await turboService.getTicket(id);
         if (result && result.success && result.ticket) {
           foundResult = result;
@@ -403,12 +416,12 @@ const getTicketLog = async (req, res) => {
       companiesToTry.push(found);
     }
     accessibleCompanies.forEach(c => {
-      if (!companiesToTry.some(t => t.id === c.id)) companiesToTry.push(c);
+      if (!companiesToTry.some(t => entryId(t) === entryId(c))) companiesToTry.push(c);
     });
 
     for (const comp of companiesToTry) {
       try {
-        const turboService = new TurboService(null, comp.id);
+        const turboService = openTurboService(comp.account, { companyId: comp.id, TurboService });
         const result = await turboService.getTicketLog(id);
         if (result && result.success && (result.logs?.length > 0 || result.ticket)) {
           return res.json({ success: true, data: result });
@@ -455,7 +468,7 @@ const replyToTicket = async (req, res) => {
       companiesToTry.push(found);
     }
     accessibleCompanies.forEach(c => {
-      if (!companiesToTry.some(t => t.id === c.id)) companiesToTry.push(c);
+      if (!companiesToTry.some(t => entryId(t) === entryId(c))) companiesToTry.push(c);
     });
 
     let imageData = null;
@@ -474,7 +487,7 @@ const replyToTicket = async (req, res) => {
 
     for (const comp of companiesToTry) {
       try {
-        const turboService = new TurboService(null, comp.id);
+        const turboService = openTurboService(comp.account, { companyId: comp.id, TurboService });
         const result = await turboService.replyToTicket(id, finalMessage, imageData);
         if (result && result.success) {
           successResult = result;
@@ -585,7 +598,7 @@ const getUnreadTicketsCount = async (req, res) => {
 
     await Promise.all(targetCompanies.map(async (comp) => {
       try {
-        const turboService = new TurboService(null, comp.id);
+        const turboService = openTurboService(comp.account, { companyId: comp.id, TurboService });
         const result = await turboService.getUnreadTicketsCount();
         if (result?.success && result.counts) {
           totalUnread += Number(result.counts.tickets || result.counts.unread || 0);
@@ -692,7 +705,7 @@ const rateTicket = async (req, res) => {
     if (!rate || Number(rate) < 1 || Number(rate) > 5) {
       return res.status(400).json({ success: false, error: 'Rate must be a number between 1 and 5' });
     }
-    const turboService = new TurboService(null, companyId);
+    const turboService = await turboServiceForTicket(getSharedPrismaClient(), { companyId, TurboService, ticketId: id });
     const result = await turboService.rateTicket(id, Number(rate));
     res.json(result);
   } catch (error) {

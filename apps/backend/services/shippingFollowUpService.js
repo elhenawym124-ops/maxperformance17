@@ -1,6 +1,7 @@
 const sharedDb = require('./sharedDatabase');
 const WhatsAppNotificationService = require('./whatsapp/WhatsAppNotificationService');
 const TurboService = require('./turboService');
+const { turboServiceForShipped } = require('./turbo/turboAccounts');
 
 const DEFAULTS = {
   enabled: false,
@@ -375,7 +376,7 @@ class ShippingFollowUpService {
         const ticketClaimed = await this.claimAlert(companyId, ticketKey, { orderId: order.id, type: 'autoTicket' });
         if (ticketClaimed) {
           try {
-            const turbo = new TurboService(null, companyId);
+            const turbo = await turboServiceForShipped(sharedDb.getSharedPrismaClient(), { companyId, TurboService, order });
             await turbo.addTicket(
               `متابعة تأخير تسليم الطلب #${order.orderNumber}. مر عليه ${order.daysInStatus} يوم في حالة ${order.status}.`,
               null,

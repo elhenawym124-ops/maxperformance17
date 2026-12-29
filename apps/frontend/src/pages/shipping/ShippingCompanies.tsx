@@ -17,10 +17,12 @@ import { ShippingCompanyModal } from "./components/ShippingCompanyModal";
 const ShippingCompanies: React.FC = () => {
   const {
     displayedCompanies,
+    turboAccounts,
     loading,
     viewMode,
     setViewMode,
     togglingId,
+    settingDefaultId,
     testingConnection,
     search,
     setSearch,
@@ -30,6 +32,7 @@ const ShippingCompanies: React.FC = () => {
     setModeFilter,
     showModal,
     setShowModal,
+    isAddingTurboAccount,
     editingCompany,
     showAdvanced,
     setShowAdvanced,
@@ -39,9 +42,11 @@ const ShippingCompanies: React.FC = () => {
     stats,
     fetchCompanies,
     handleToggleActive,
+    handleSetDefaultAccount,
     handleTestConnection,
     handleOpenSettings,
     handleOpenNewModal,
+    handleOpenNewTurboAccount,
     handleSubmit,
     handleDelete,
     handleTriggerChange,
@@ -241,19 +246,27 @@ const ShippingCompanies: React.FC = () => {
         ) : viewMode === "cards" ? (
           <ShippingCompanyCardsView
             displayedCompanies={displayedCompanies}
+            turboAccounts={turboAccounts}
             togglingId={togglingId}
+            settingDefaultId={settingDefaultId}
             testingConnection={testingConnection}
             handleToggleActive={handleToggleActive}
+            handleSetDefaultAccount={handleSetDefaultAccount}
             handleOpenSettings={handleOpenSettings}
+            handleOpenNewTurboAccount={handleOpenNewTurboAccount}
             handleTestConnection={handleTestConnection}
             handleDelete={handleDelete}
           />
         ) : (
           <ShippingCompanyTableView
             displayedCompanies={displayedCompanies}
+            turboAccounts={turboAccounts}
             togglingId={togglingId}
+            settingDefaultId={settingDefaultId}
             handleToggleActive={handleToggleActive}
+            handleSetDefaultAccount={handleSetDefaultAccount}
             handleOpenSettings={handleOpenSettings}
+            handleOpenNewTurboAccount={handleOpenNewTurboAccount}
             handleDelete={handleDelete}
           />
         )}
@@ -264,6 +277,8 @@ const ShippingCompanies: React.FC = () => {
         showModal={showModal}
         setShowModal={setShowModal}
         editingCompany={editingCompany}
+        isAddingTurboAccount={isAddingTurboAccount}
+        hasMultipleTurboAccounts={turboAccounts.length > 1}
         formData={formData}
         setFormData={setFormData}
         showAdvanced={showAdvanced}

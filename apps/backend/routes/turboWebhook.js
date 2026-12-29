@@ -14,6 +14,7 @@ const express = require('express');
 const router = express.Router();
 const { getSharedPrismaClient, safeQuery } = require('../services/sharedDatabase');
 const { addTurboWebhook } = require('../services/turboWebhookQueue');
+const { isAccountRow } = require('../services/turbo/turboAccounts');
 
 const allowUntokenedWebhook = () =>
   String(process.env.TURBO_WEBHOOK_ALLOW_UNTOKENED || '').toLowerCase() === 'true';
@@ -29,6 +30,20 @@ const extractWebhookToken = (req) => {
     req.query?.secret ||
     null
   );
+};
+
+/** Companies whose extra Turbo account signs with this token. */
+const findCompaniesByAccountKey = async (prisma, token) => {
+  if (typeof prisma.shippingCompany?.findMany !== 'function') return [];
+  const rows = await safeQuery(
+    () =>
+      prisma.shippingCompany.findMany({
+        where: { providerKey: 'TURBO', apiKey: token },
+        select: { providerKey: true, settings: true, company: { select: { id: true, name: true } } },
+      }),
+    3
+  );
+  return (rows || []).filter(isAccountRow).map((row) => row.company);
 };
 
 const collectOrderRefs = (webhookData) => {
@@ -122,7 +137,7 @@ router.post(['/webhook', '/'], async (req, res) => {
     const prisma = getSharedPrismaClient();
 
     // 1️⃣ إثبات هوية الشركات المصرح لها من التوكن (يدعم الحسابات المشتركة بأمان)
-    const authorizedCompanies = token
+    const companiesByToken = token
       ? await safeQuery(
           () =>
             prisma.company.findMany({
@@ -131,6 +146,10 @@ router.post(['/webhook', '/'], async (req, res) => {
             }),
           3
         )
+      : [];
+
+    const authorizedCompanies = token
+      ? [...companiesByToken, ...(await findCompaniesByAccountKey(prisma, token))]
       : [];
 
     if (!authorizedCompanies.length) {

@@ -6,6 +6,7 @@
 const { getSharedPrismaClient, executeWithRetry } = require('./sharedDatabase');
 const WhatsAppNotificationService = require('./whatsapp/WhatsAppNotificationService');
 const { VALID_ORDER_STATUSES } = require('../utils/constants');
+const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 
 const READY_STATUS_CODES = Object.freeze([
     'READY',
@@ -391,7 +392,7 @@ class OrderWorkflowService {
 
             if (isConfirmedWf || isReadyWf) {
                 try {
-                    const carrier = await this.prisma.shippingCompany.findFirst({
+                    const carrier = await findDefaultTurboCarrier(this.prisma, companyId, {
                         where: { companyId, providerKey: 'TURBO', isActive: true },
                         select: { settings: true }
                     });
@@ -570,7 +571,7 @@ class OrderWorkflowService {
 
             if (isConfirmedApproval || isReadyApproval) {
                 try {
-                    const carrier = await this.prisma.shippingCompany.findFirst({
+                    const carrier = await findDefaultTurboCarrier(this.prisma, companyId, {
                         where: { companyId, providerKey: 'TURBO', isActive: true },
                         select: { settings: true }
                     });

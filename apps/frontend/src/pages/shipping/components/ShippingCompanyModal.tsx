@@ -25,6 +25,8 @@ export interface ShippingCompanyModalProps {
   showModal: boolean;
   setShowModal: (show: boolean) => void;
   editingCompany: ShippingCompany | null;
+  isAddingTurboAccount?: boolean;
+  hasMultipleTurboAccounts?: boolean;
   formData: ShippingCompanyFormData;
   setFormData: React.Dispatch<React.SetStateAction<ShippingCompanyFormData>>;
   showAdvanced: boolean;
@@ -41,6 +43,8 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
   showModal,
   setShowModal,
   editingCompany,
+  isAddingTurboAccount = false,
+  hasMultipleTurboAccounts = false,
   formData,
   setFormData,
   showAdvanced,
@@ -65,18 +69,24 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-foreground">
-                {editingCompany ? `إعدادات ربط ${editingCompany.name}` : "إضافة شركة شحن جديدة"}
+                {isAddingTurboAccount
+                  ? "إضافة حساب تربو"
+                  : editingCompany
+                  ? `إعدادات ربط ${editingCompany.name}`
+                  : "إضافة شركة شحن جديدة"}
               </h3>
-              <p className="text-xs text-muted-foreground">
-                تهيئة مفاتيح الاتصال البرمجي وتدفق الشحنات
-              </p>
+              {!isAddingTurboAccount && (
+                <p className="text-xs text-muted-foreground">
+                  تهيئة مفاتيح الاتصال البرمجي وتدفق الشحنات
+                </p>
+              )}
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setShowModal(false)}
-            className="text-muted-foreground hover:text-foreground p-1"
+            className="text-muted-foreground hover:text-foreground p-1 active:scale-[0.97]"
           >
             <XMarkIcon className="h-5 w-5" />
           </button>
@@ -84,7 +94,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 text-right">
-          {!editingCompany && (
+          {!editingCompany && !isAddingTurboAccount && (
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1.5">
                 نوع مزوّد الشحن
@@ -171,6 +181,12 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
               formData={formData}
               setFormData={setFormData}
               editingCompany={editingCompany}
+              isAddAccountMode={isAddingTurboAccount}
+              requireClientCode={Boolean(
+                isAddingTurboAccount ||
+                  hasMultipleTurboAccounts ||
+                  editingCompany?.turboAccount === "extra"
+              )}
             />
           )}
 
@@ -205,191 +221,195 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
             />
           )}
 
-          {/* Collapsible Advanced Settings (For Developers/Integrators) */}
-          <ShippingAdvancedSettings
-            showAdvanced={showAdvanced}
-            setShowAdvanced={setShowAdvanced}
-            formData={formData}
-            setFormData={setFormData}
-            copyWebhookUrl={copyWebhookUrl}
-          />
-
-          {/* Active Status Checkbox */}
-          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/40">
-            <input
-              type="checkbox"
-              id="modalIsActive"
-              checked={formData.isActive}
-              onChange={(e) => setFormData((prev) => ({ ...prev, isActive: e.target.checked }))}
-              className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary"
-            />
-            <label htmlFor="modalIsActive" className="text-xs text-foreground cursor-pointer">
-              <span className="font-bold text-foreground">تفعيل شركة الشحن للعمل بالمتجر فوراً</span>
-              <span className="block text-[11px] text-muted-foreground">
-                عند التفعيل تظهر الشركة مباشرة في شحن الطلبات الفردية والجماعية وتوليد البوالص
-              </span>
-            </label>
-          </div>
-
-          {/* Auto Create Shipments & Trigger Timing */}
-          <div className="space-y-3 p-3 rounded-xl border border-border dark:border-border bg-muted dark:bg-muted">
-            <div className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                id="modalAutoCreate"
-                checked={formData.autoCreateShipments}
-                onChange={(e) => setFormData((prev) => ({ ...prev, autoCreateShipments: e.target.checked }))}
-                className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary"
+          {!isAddingTurboAccount && (
+            <>
+              {/* Collapsible Advanced Settings (For Developers/Integrators) */}
+              <ShippingAdvancedSettings
+                showAdvanced={showAdvanced}
+                setShowAdvanced={setShowAdvanced}
+                formData={formData}
+                setFormData={setFormData}
+                copyWebhookUrl={copyWebhookUrl}
               />
-              <label htmlFor="modalAutoCreate" className="text-xs text-foreground cursor-pointer">
-                <span className="font-semibold text-foreground">إنشاء الشحنات تلقائياً</span>
-                <span className="block text-[11px] text-muted-foreground">
-                  توليد بوليصة الشحن آلياً عند وصول الطلب للمرحلة المحددة أدناه
-                </span>
-              </label>
-            </div>
 
-            {formData.autoCreateShipments && (
-              <div className="pt-2 border-t border-border dark:border-border space-y-1.5">
-                <label htmlFor="modalShipmentTrigger" className="block text-xs font-semibold text-foreground dark:text-muted-foreground">
-                  توقيت إنشاء بوليصة الشحن
-                </label>
-                <select
-                  id="modalShipmentTrigger"
-                  value={formData.shipmentCreateTrigger || 'ON_ORDER'}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (handleTriggerChange) {
-                      handleTriggerChange(val);
-                    } else {
-                      setFormData((prev) => ({ ...prev, shipmentCreateTrigger: val }));
-                    }
-                  }}
-                  className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
-                >
-                  <option value="ON_ORDER">عند إنشاء الطلب - إنشاء البوليصة فور تسجيل الطلب بالمتجر</option>
-                  <option value="ON_CONFIRM">عند تأكيد الطلب - إنشاء البوليصة بعد مراجعة وتأكيد الطلب</option>
-                  <option value="ON_READY">عند الجاهز للشحن - إنشاء البوليصة بعد اكتمال التجهيز</option>
-                </select>
-                <p className="text-[11px] text-muted-foreground">
-                  {formData.shipmentCreateTrigger === 'ON_CONFIRM'
-                    ? '⚡ يتم تأجيل البوليصة حتى يتحول الطلب إلى حالة "مؤكد" (CONFIRMED).'
-                    : formData.shipmentCreateTrigger === 'ON_READY'
-                    ? '📦 يتم تأجيل البوليصة حتى يدخل الطلب مرحلة "جاهز للشحن" (READY TO SHIP).'
-                    : '🚀 يتم إرسال البوليصة فوراً بمجرد إنشاء الطلب لأول مرة بالمتجر.'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Auto-dispatch routing rules (used when multiple carriers are eligible) */}
-          <div className="space-y-3 p-3 rounded-xl border border-border bg-muted/30">
-            <div>
-              <h4 className="text-xs font-bold text-foreground">قواعد الاختيار في الشحن التلقائي</h4>
-              <p className="text-[11px] text-muted-foreground">
-                عند تفعيل «إنشاء الشحنات تلقائياً» لأكتر من شركة، النظام يختار الشركة الأعلى أولوية والمطابقة للتغطية وحدود التحصيل.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor="modalRoutingPriority" className="block text-[11px] font-semibold text-foreground mb-1">
-                  الأولوية (الرقم الأقل يتقدم)
-                </label>
-                <input
-                  id="modalRoutingPriority"
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  value={formData.routingPriority ?? ''}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, routingPriority: e.target.value }))}
-                  placeholder="100"
-                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label htmlFor="modalDailyLimit" className="block text-[11px] font-semibold text-foreground mb-1">
-                  الحد اليومي لعدد الشحنات
-                </label>
-                <input
-                  id="modalDailyLimit"
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  value={formData.dailyLimit ?? ''}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, dailyLimit: e.target.value }))}
-                  placeholder="بدون حد"
-                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label htmlFor="modalMaxCodAmount" className="block text-[11px] font-semibold text-foreground mb-1">
-                  أقصى مبلغ تحصيل COD (ج.م)
-                </label>
-                <input
-                  id="modalMaxCodAmount"
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  value={formData.maxCodAmount ?? ''}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, maxCodAmount: e.target.value }))}
-                  placeholder="بدون حد"
-                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <label htmlFor="modalCoverageGovernorates" className="block text-[11px] font-semibold text-foreground mb-1">
-                  المحافظات المغطاة
-                </label>
-                <input
-                  id="modalCoverageGovernorates"
-                  type="text"
-                  value={formData.coverageGovernorates ?? ''}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, coverageGovernorates: e.target.value }))}
-                  placeholder="فارغ = كل المحافظات"
-                  className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Standalone AI Area Resolver Service Toggle (Turbo only) */}
-          {formData.providerKey === 'TURBO' && (
-            <div className="space-y-2 p-3 rounded-xl border border-border bg-muted/40">
-              <div className="flex items-start gap-2">
+              {/* Active Status Checkbox */}
+              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-primary/10 dark:bg-primary/15 border border-primary dark:border-primary/40">
                 <input
                   type="checkbox"
-                  id="modalTurboAiArea"
-                  checked={formData.aiAreaResolverEnabled !== false}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, aiAreaResolverEnabled: e.target.checked }))}
+                  id="modalIsActive"
+                  checked={formData.isActive}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, isActive: e.target.checked }))}
                   className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary"
                 />
-                <label htmlFor="modalTurboAiArea" className="text-xs text-foreground cursor-pointer">
-                  <span className="font-semibold text-foreground">خدمة تحديد منطقة تربو بالذكاء الاصطناعي (مستقلة)</span>
+                <label htmlFor="modalIsActive" className="text-xs text-foreground cursor-pointer">
+                  <span className="font-bold text-foreground">تفعيل شركة الشحن للعمل بالمتجر فوراً</span>
                   <span className="block text-[11px] text-muted-foreground">
-                    تخمين المدينة من عنوان العميل على خريطة تربو، تحديد المحافظة تلقائياً، ومراجعتها قبل الإرسال لتجنب حالة غير مكتمل
+                    عند التفعيل تظهر الشركة مباشرة في شحن الطلبات الفردية والجماعية وتوليد البوالص
                   </span>
                 </label>
               </div>
-              <div className="flex items-start gap-2 ps-6 pt-1 border-t border-border/60">
-                <input
-                  type="checkbox"
-                  id="modalTurboAiAreaOnCreate"
-                  checked={Boolean(formData.aiAreaResolverOnCreate)}
-                  disabled={formData.aiAreaResolverEnabled === false}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, aiAreaResolverOnCreate: e.target.checked }))}
-                  className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary disabled:opacity-50"
-                />
-                <label
-                  htmlFor="modalTurboAiAreaOnCreate"
-                  className={`text-xs cursor-pointer ${formData.aiAreaResolverEnabled === false ? 'text-muted-foreground opacity-60' : 'text-foreground'}`}
-                >
-                  <span className="font-medium">توسيع التشغيل على الطلبات الجديدة فور وصولها (قبل التأكيد)</span>
-                </label>
+
+              {/* Auto Create Shipments & Trigger Timing */}
+              <div className="space-y-3 p-3 rounded-xl border border-border dark:border-border bg-muted dark:bg-muted">
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="modalAutoCreate"
+                    checked={formData.autoCreateShipments}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, autoCreateShipments: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary"
+                  />
+                  <label htmlFor="modalAutoCreate" className="text-xs text-foreground cursor-pointer">
+                    <span className="font-semibold text-foreground">إنشاء الشحنات تلقائياً</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      توليد بوليصة الشحن آلياً عند وصول الطلب للمرحلة المحددة أدناه
+                    </span>
+                  </label>
+                </div>
+
+                {formData.autoCreateShipments && (
+                  <div className="pt-2 border-t border-border dark:border-border space-y-1.5">
+                    <label htmlFor="modalShipmentTrigger" className="block text-xs font-semibold text-foreground dark:text-muted-foreground">
+                      توقيت إنشاء بوليصة الشحن
+                    </label>
+                    <select
+                      id="modalShipmentTrigger"
+                      value={formData.shipmentCreateTrigger || 'ON_ORDER'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (handleTriggerChange) {
+                          handleTriggerChange(val);
+                        } else {
+                          setFormData((prev) => ({ ...prev, shipmentCreateTrigger: val }));
+                        }
+                      }}
+                      className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                    >
+                      <option value="ON_ORDER">عند إنشاء الطلب - إنشاء البوليصة فور تسجيل الطلب بالمتجر</option>
+                      <option value="ON_CONFIRM">عند تأكيد الطلب - إنشاء البوليصة بعد مراجعة وتأكيد الطلب</option>
+                      <option value="ON_READY">عند الجاهز للشحن - إنشاء البوليصة بعد اكتمال التجهيز</option>
+                    </select>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formData.shipmentCreateTrigger === 'ON_CONFIRM'
+                        ? '⚡ يتم تأجيل البوليصة حتى يتحول الطلب إلى حالة "مؤكد" (CONFIRMED).'
+                        : formData.shipmentCreateTrigger === 'ON_READY'
+                        ? '📦 يتم تأجيل البوليصة حتى يدخل الطلب مرحلة "جاهز للشحن" (READY TO SHIP).'
+                        : '🚀 يتم إرسال البوليصة فوراً بمجرد إنشاء الطلب لأول مرة بالمتجر.'}
+                    </p>
+                  </div>
+                )}
               </div>
-            </div>
+
+              {/* Auto-dispatch routing rules (used when multiple carriers are eligible) */}
+              <div className="space-y-3 p-3 rounded-xl border border-border bg-muted/30">
+                <div>
+                  <h4 className="text-xs font-bold text-foreground">قواعد الاختيار في الشحن التلقائي</h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    عند تفعيل «إنشاء الشحنات تلقائياً» لأكتر من شركة، النظام يختار الشركة الأعلى أولوية والمطابقة للتغطية وحدود التحصيل.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label htmlFor="modalRoutingPriority" className="block text-[11px] font-semibold text-foreground mb-1">
+                      الأولوية (الرقم الأقل يتقدم)
+                    </label>
+                    <input
+                      id="modalRoutingPriority"
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={formData.routingPriority ?? ''}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, routingPriority: e.target.value }))}
+                      placeholder="100"
+                      className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="modalDailyLimit" className="block text-[11px] font-semibold text-foreground mb-1">
+                      الحد اليومي لعدد الشحنات
+                    </label>
+                    <input
+                      id="modalDailyLimit"
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={formData.dailyLimit ?? ''}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, dailyLimit: e.target.value }))}
+                      placeholder="بدون حد"
+                      className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="modalMaxCodAmount" className="block text-[11px] font-semibold text-foreground mb-1">
+                      أقصى مبلغ تحصيل COD (ج.م)
+                    </label>
+                    <input
+                      id="modalMaxCodAmount"
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={formData.maxCodAmount ?? ''}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, maxCodAmount: e.target.value }))}
+                      placeholder="بدون حد"
+                      className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="modalCoverageGovernorates" className="block text-[11px] font-semibold text-foreground mb-1">
+                      المحافظات المغطاة
+                    </label>
+                    <input
+                      id="modalCoverageGovernorates"
+                      type="text"
+                      value={formData.coverageGovernorates ?? ''}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, coverageGovernorates: e.target.value }))}
+                      placeholder="فارغ = كل المحافظات"
+                      className="w-full h-9 px-2.5 text-xs border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Standalone AI Area Resolver Service Toggle (Turbo only) */}
+              {formData.providerKey === 'TURBO' && (
+                <div className="space-y-2 p-3 rounded-xl border border-border bg-muted/40">
+                  <div className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      id="modalTurboAiArea"
+                      checked={formData.aiAreaResolverEnabled !== false}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, aiAreaResolverEnabled: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary"
+                    />
+                    <label htmlFor="modalTurboAiArea" className="text-xs text-foreground cursor-pointer">
+                      <span className="font-semibold text-foreground">خدمة تحديد منطقة تربو بالذكاء الاصطناعي (مستقلة)</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        تخمين المدينة من عنوان العميل على خريطة تربو، تحديد المحافظة تلقائياً، ومراجعتها قبل الإرسال لتجنب حالة غير مكتمل
+                      </span>
+                    </label>
+                  </div>
+                  <div className="flex items-start gap-2 ps-6 pt-1 border-t border-border/60">
+                    <input
+                      type="checkbox"
+                      id="modalTurboAiAreaOnCreate"
+                      checked={Boolean(formData.aiAreaResolverOnCreate)}
+                      disabled={formData.aiAreaResolverEnabled === false}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, aiAreaResolverOnCreate: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 text-primary rounded border-border focus:ring-primary disabled:opacity-50"
+                    />
+                    <label
+                      htmlFor="modalTurboAiAreaOnCreate"
+                      className={`text-xs cursor-pointer ${formData.aiAreaResolverEnabled === false ? 'text-muted-foreground opacity-60' : 'text-foreground'}`}
+                    >
+                      <span className="font-medium">توسيع التشغيل على الطلبات الجديدة فور وصولها (قبل التأكيد)</span>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Action Buttons & Test Connection */}
@@ -399,7 +419,7 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
                 type="button"
                 onClick={() => handleTestConnection(editingCompany.id)}
                 disabled={testingConnection}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-muted text-foreground hover:bg-muted transition"
+                className="inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-muted text-foreground hover:bg-muted transition active:scale-[0.97]"
               >
                 <ArrowPathIcon className={`h-3.5 w-3.5 ${testingConnection ? "animate-spin" : ""}`} />
                 <span>فحص واختبار الاتصال</span>
@@ -410,15 +430,15 @@ export const ShippingCompanyModal: React.FC<ShippingCompanyModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted rounded-lg"
+                className="min-h-9 px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted rounded-lg active:scale-[0.97]"
               >
                 إلغاء
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 text-xs sm:text-sm font-semibold text-white bg-primary hover:bg-primary/90 rounded-lg shadow-sm"
+                className="min-h-9 px-4 py-1.5 text-xs sm:text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg shadow-sm active:scale-[0.97]"
               >
-                حفظ الإعدادات
+                {isAddingTurboAccount ? "إضافة الحساب" : "حفظ الإعدادات"}
               </button>
             </div>
           </div>

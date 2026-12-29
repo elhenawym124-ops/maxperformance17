@@ -53,6 +53,7 @@ const {
   resolveDiscountApproval,
 } = require('../utils/orderDiscountUtils');
 const customerBlocklistService = require('../services/customerBlocklistService');
+const { findDefaultTurboCarrier } = require('../services/turbo/turboAccounts');
 const {
   normalizeCustomerLocation,
   resolveLocationLink,
@@ -3118,7 +3119,7 @@ router.post('/', async (req, res) => {
           // 🚚 Turbo Auto-Create shipment if trigger is ON_ORDER
           try {
             const { shouldCreateShipmentNow, autoCreateNonTurboShipmentsForOrder } = require('../services/shippingProviderService');
-            const turboCarrier = await prisma.shippingCompany.findFirst({
+            const turboCarrier = await findDefaultTurboCarrier(prisma, company.id, {
               where: { companyId: company.id, providerKey: 'TURBO', isActive: true },
               select: { settings: true, providerKey: true, integrationMode: true }
             });

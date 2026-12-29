@@ -8,9 +8,11 @@ const { getSharedPrismaClient, safeQuery } = require('../sharedDatabase');
 const { isTurboConfigurationError } = require('../../utils/turbo/errorHandler');
 
 class TurboApiClient {
-  constructor(apiKey = null, companyId = null) {
+  constructor(apiKey = null, companyId = null, account = null) {
     this.apiKey = apiKey;
     this.companyId = companyId;
+    // An extra account answers for itself: the company fields belong to the default one.
+    this.account = account;
     this.baseUrl = process.env.TURBO_API_URL || 'https://platform.turbo.info/external-api';
     // 2026 hardening: 20s timeout to allow Turbo external API adequate processing time
     this.timeout = 20000;
@@ -97,6 +99,7 @@ class TurboApiClient {
   }
 
   async getMainClientCode() {
+    if (this.account) return this.account.mainClientCode;
     if (!this.companyId) {
       throw new Error('Company ID is required to fetch main_client_code');
     }
@@ -142,6 +145,7 @@ class TurboApiClient {
   }
 
   async getSenderNumber() {
+    if (this.account) return this.account.senderNumber;
     if (!this.companyId) {
       throw new Error('Company ID is required to fetch sender_number');
     }

@@ -171,6 +171,22 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
 
   const isManualActive = courierMode === "manual";
 
+  const turboAccounts = useMemo(
+    () =>
+      allActiveCompanies.filter(
+        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
+      ),
+    [allActiveCompanies]
+  );
+
+  const selectedTurboAccountId = useMemo(() => {
+    if (turboAccounts.length === 0) return "";
+    if (selectedCompanyId && turboAccounts.some((a) => a.id === selectedCompanyId)) {
+      return selectedCompanyId;
+    }
+    return (turboAccounts.find((a) => a.isDefaultAccount) || turboAccounts[0])?.id || "";
+  }, [turboAccounts, selectedCompanyId]);
+
   return (
     <div className="space-y-3">
       <ShippingCarrierTabs
@@ -192,6 +208,9 @@ export const ShippingCarrierSelector: React.FC<ShippingCarrierSelectorProps> = (
           orderTotal={order?.total || 0}
           loading={loading}
           onTurboDirectShipment={onTurboDirectShipment}
+          accounts={turboAccounts}
+          selectedAccountId={selectedTurboAccountId}
+          onSelectAccount={setSelectedCompanyId}
         />
       )}
 

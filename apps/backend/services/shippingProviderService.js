@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const TurboService = require('./turboService');
+const { turboServiceForShipped } = require('./turbo/turboAccounts');
 const BostaService = require('./bostaService');
 const QpExpressService = require('./qpExpressService');
 const { calculateCollectableCodAmount } = require('../utils/shippingFinancialUtils');
@@ -255,7 +256,7 @@ const buildTurboOrderPayload = (shipment) => {
   return turboService.formatOrderForTurbo(order, customer, items);
 };
 
-const createTurboShipment = async (shipment, options = {}) => {
+const createTurboShipment = async (prisma, shipment, options = {}) => {
   const settings = normalizeSettings(
     shipment.shippingCompany?.settings,
     PROVIDER_KEYS.TURBO,
@@ -280,7 +281,12 @@ const createTurboShipment = async (shipment, options = {}) => {
     };
   }
 
-  const turboService = new TurboService(turboApiKey || null, shipment.companyId);
+  const turboService = await turboServiceForShipped(prisma, {
+    companyId: shipment.companyId,
+    apiKey: turboApiKey || null,
+    TurboService,
+    shipment,
+  });
   const orderData = buildTurboOrderPayload(shipment);
   if (shipment.order) {
     try {
@@ -560,7 +566,7 @@ const createProviderShipment = async (prisma, shipmentOrId, options = {}) => {
       });
     }
 
-    const result = await createTurboShipment(shipment, options);
+    const result = await createTurboShipment(prisma, shipment, options);
     return updateShipmentFromProviderResult(prisma, shipment, provider, result);
   }
 

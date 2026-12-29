@@ -1,4 +1,6 @@
 const TurboService = require('../../turboService');
+const { getSharedPrismaClient } = require('../../sharedDatabase');
+const { listTurboServices, turboServiceForShipped, turboServiceForTicket } = require('../../turbo/turboAccounts');
 const { isTicketClosed, mapTurboTicketMessage } = require('./turboTicketMessageMapper');
 
 class TurboTicketAdapter {
@@ -6,23 +8,36 @@ class TurboTicketAdapter {
     this._service = turboService;
   }
 
-  _getService(companyId, apiKey = null) {
+  async _getService(companyId, apiKey = null, { ticketId = null, code = null } = {}) {
     if (this._service) return this._service;
-    return new TurboService(apiKey, companyId);
+    if (apiKey) return new TurboService(apiKey, companyId);
+    const prisma = getSharedPrismaClient();
+    if (ticketId) return turboServiceForTicket(prisma, { companyId, TurboService, ticketId });
+    return turboServiceForShipped(prisma, { companyId, TurboService, codes: [code] });
   }
 
   async listTickets({ companyId, page = 1, perPage = 10, options = {}, apiKey = null } = {}) {
-    const service = this._getService(companyId, apiKey);
-    return service.getTickets(page, perPage, options);
+    if (this._service || apiKey) {
+      return (await this._getService(companyId, apiKey)).getTickets(page, perPage, options);
+    }
+    const services = await listTurboServices(getSharedPrismaClient(), { companyId, TurboService });
+    const lists = [];
+    for (const { service } of services) {
+      if (services.length === 1) return service.getTickets(page, perPage, options);
+      lists.push(await service.getTickets(page, perPage, options).catch((error) => ({ success: false, error: error.message })));
+    }
+    const answered = lists.filter((list) => list?.success && Array.isArray(list.tickets));
+    if (answered.length === 0) return lists[0];
+    return { ...answered[0], tickets: answered.flatMap((list) => list.tickets) };
   }
 
   async getTicket({ companyId, ticketId, apiKey = null } = {}) {
-    const service = this._getService(companyId, apiKey);
+    const service = await this._getService(companyId, apiKey, { ticketId });
     return service.getTicket(ticketId);
   }
 
   async getMessages({ companyId, ticketId, apiKey = null } = {}) {
-    const service = this._getService(companyId, apiKey);
+    const service = await this._getService(companyId, apiKey, { ticketId });
 
     const result = await service.getTicketLog(ticketId).catch(() => null);
 
@@ -68,12 +83,12 @@ class TurboTicketAdapter {
   }
 
   async reply({ companyId, ticketId, message, apiKey = null } = {}) {
-    const service = this._getService(companyId, apiKey);
+    const service = await this._getService(companyId, apiKey, { ticketId });
     return service.replyToTicket(ticketId, message);
   }
 
   async create({ companyId, content, categoryId = 1, code = null, priority = 'medium', relatedTo = 'others', apiKey = null } = {}) {
-    const service = this._getService(companyId, apiKey);
+    const service = await this._getService(companyId, apiKey, { code });
     return service.addTicket(content, categoryId, code, [], priority, relatedTo);
   }
 }

@@ -6,24 +6,33 @@ import {
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
 import { ShippingCompanyLogo } from "./ShippingCompanyLogo";
+import { TurboAccountsList } from "./TurboAccountsList";
 import { isBuiltInShippingCompany, type ShippingCompany } from "../types";
 
 export interface ShippingCompanyCardsViewProps {
   displayedCompanies: ShippingCompany[];
+  turboAccounts?: ShippingCompany[];
   togglingId: string | null;
+  settingDefaultId?: string | null;
   testingConnection: boolean;
   handleToggleActive: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
+  handleSetDefaultAccount?: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
   handleOpenSettings: (company: ShippingCompany, autoActivate?: boolean) => void;
+  handleOpenNewTurboAccount?: () => void;
   handleTestConnection: (companyId: string) => Promise<void>;
   handleDelete: (company: ShippingCompany, e: React.MouseEvent) => Promise<void>;
 }
 
 export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> = ({
   displayedCompanies,
+  turboAccounts = [],
   togglingId,
+  settingDefaultId = null,
   testingConnection,
   handleToggleActive,
+  handleSetDefaultAccount,
   handleOpenSettings,
+  handleOpenNewTurboAccount,
   handleTestConnection,
   handleDelete,
 }) => {
@@ -33,6 +42,10 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
         const hasApiKey = Boolean(company.hasApiCredentials);
         const isLive = company.integrationMode === "LIVE";
         const isDemo = company.integrationMode === "DEMO";
+        const isTurboCard = company.providerKey === "TURBO";
+        const showTurboAccountsList = isTurboCard && turboAccounts.length > 1;
+        const shown = showTurboAccountsList ? { ...company, name: "Turbo", slug: "turbo" } : company;
+        const canAddTurboAccount = isTurboCard && Boolean(company.hasApiCredentials && company.isActive);
 
         return (
           <div
@@ -43,33 +56,35 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
               {/* Top Row: Name, Slug & Active Switch */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <ShippingCompanyLogo company={company} />
+                  <ShippingCompanyLogo company={shown} />
                   <div>
                     <h3 className="text-sm font-bold text-foreground">
-                      {company.name}
+                      {shown.name}
                     </h3>
                     <p className="text-[11px] font-mono text-muted-foreground">
-                      /{company.slug || company.id.slice(0, 8)}
+                      /{shown.slug || shown.id.slice(0, 8)}
                     </p>
                   </div>
                 </div>
 
                 {/* Micro-LED Active Toggle */}
-                <button
-                  type="button"
-                  onClick={(e) => handleToggleActive(company, e)}
-                  disabled={togglingId === company.id}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-hidden ${
-                    company.isActive ? "bg-emerald-500" : "bg-muted-foreground/30"
-                  }`}
-                  title={company.isActive ? "إيقاف العمل بالشركة" : "تفعيل العمل بالشركة"}
-                >
-                  <span
-                    className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-2xs transition duration-200 ${
-                      company.isActive ? "translate-x-0" : "-translate-x-4"
+                {!showTurboAccountsList && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleToggleActive(company, e)}
+                    disabled={togglingId === company.id}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-hidden ${
+                      company.isActive ? "bg-emerald-500" : "bg-muted-foreground/30"
                     }`}
-                  />
-                </button>
+                    title={company.isActive ? "إيقاف العمل بالشركة" : "تفعيل العمل بالشركة"}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-2xs transition duration-200 ${
+                        company.isActive ? "translate-x-0" : "-translate-x-4"
+                      }`}
+                    />
+                  </button>
+                )}
               </div>
 
               {/* Telemetry Chips */}
@@ -109,44 +124,66 @@ export const ShippingCompanyCardsView: React.FC<ShippingCompanyCardsViewProps> =
             </div>
 
             {/* Bottom Row Actions */}
-            <div className="pt-3 mt-3 border-t border-border/60 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleOpenSettings(company, !company.isActive)}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-border/80 bg-background/80 hover:bg-muted text-foreground transition active:scale-[0.98]"
-              >
-                <PencilIcon className="size-3.5 text-muted-foreground" />
-                <span>{company.isActive ? "إعدادات الربط والـ API" : "تفعيل وإعدادات الربط"}</span>
-              </button>
-
-              {isLive && company.isActive && (
+            {!showTurboAccountsList && (
+              <div className="pt-3 mt-3 border-t border-border/60 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleTestConnection(company.id)}
-                  disabled={testingConnection}
-                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border border-border/80 bg-background/80 hover:bg-muted text-foreground transition active:scale-[0.98]"
-                  title="فحص واختبار الاتصال"
+                  onClick={() => handleOpenSettings(company, !company.isActive)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-border/80 bg-background/80 hover:bg-muted text-foreground transition active:scale-[0.98]"
                 >
-                  <ArrowPathIcon className={`size-3 text-muted-foreground ${testingConnection ? "animate-spin" : ""}`} />
-                  <span>فحص</span>
+                  <PencilIcon className="size-3.5 text-muted-foreground" />
+                  <span>{company.isActive ? "إعدادات الربط والـ API" : "تفعيل وإعدادات الربط"}</span>
                 </button>
-              )}
 
-              {isBuiltInShippingCompany(company) ? (
-                <span className="text-[11px] text-muted-foreground bg-muted/30 border border-border/40 px-2 py-1 rounded-md shrink-0">
-                  شركة مدمجة - استخدم إيقاف العمل
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => handleDelete(company, e)}
-                  className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition active:scale-[0.98]"
-                  title="حذف الشركة"
-                >
-                  <TrashIcon className="size-3.5" />
-                </button>
-              )}
-            </div>
+                {isLive && company.isActive && (
+                  <button
+                    type="button"
+                    onClick={() => handleTestConnection(company.id)}
+                    disabled={testingConnection}
+                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border border-border/80 bg-background/80 hover:bg-muted text-foreground transition active:scale-[0.98]"
+                    title="فحص واختبار الاتصال"
+                  >
+                    <ArrowPathIcon className={`size-3 text-muted-foreground ${testingConnection ? "animate-spin" : ""}`} />
+                    <span>فحص</span>
+                  </button>
+                )}
+
+                {isBuiltInShippingCompany(company) ? (
+                  <span className="text-[11px] text-muted-foreground bg-muted/30 border border-border/40 px-2 py-1 rounded-md shrink-0">
+                    شركة مدمجة - استخدم إيقاف العمل
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(company, e)}
+                    className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10 transition active:scale-[0.98]"
+                    title="حذف الشركة"
+                  >
+                    <TrashIcon className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(showTurboAccountsList || canAddTurboAccount) && (
+              <TurboAccountsList
+                accounts={turboAccounts}
+                canAddAccount={canAddTurboAccount}
+                togglingId={togglingId}
+                settingDefaultId={settingDefaultId}
+                onSetDefault={(acc, e) => {
+                  if (handleSetDefaultAccount) void handleSetDefaultAccount(acc, e);
+                }}
+                onOpenSettings={(acc) => handleOpenSettings(acc)}
+                onToggleActive={(acc, e) => {
+                  void handleToggleActive(acc, e);
+                }}
+                onDelete={(acc, e) => {
+                  void handleDelete(acc, e);
+                }}
+                onAddAccount={() => handleOpenNewTurboAccount?.()}
+              />
+            )}
           </div>
         );
       })}

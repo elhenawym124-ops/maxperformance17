@@ -2,6 +2,7 @@ const axios = require('axios');
 const { handleError, getTurboErrorMessage } = require('../../utils/turbo/errorHandler');
 const { TURBO_STATUS_CODE_MAP } = require('../../utils/turbo/constants');
 const { getSharedPrismaClient, safeQuery } = require('../sharedDatabase');
+const { codesHeldByOtherAccounts } = require('./turboAccounts');
 
 // Round-robin memory cursor per company so unchanged orders (e.g. awaiting pickup)
 // never starve active in-transit orders on the 60-order Cloudflare-throttled quota.
@@ -421,6 +422,14 @@ class TrackingService {
             ).catch(() => []);
             for (const o of fallbackOrders || []) registerCandidate(o.turboShipmentId || o.turboTrackingNumber, o.updatedAt, 4);
           }
+
+          const foreignCodes = await codesHeldByOtherAccounts(
+            prisma,
+            this.companyId,
+            this._client.account?.id || null,
+            [...candidateByCode.keys()],
+          );
+          for (const code of foreignCodes) candidateByCode.delete(code);
 
           // ☁️ Cloudflare WAF على backoffice.turbo-eg.com بيحظر بـ 429 عند الطلبات
           // المتلاحقة — قللنا حجم الجولة (60 بدل 100) والتزامن (2 بدل 5) مع

@@ -130,4 +130,127 @@ describe("ShippingCarrierSelector", () => {
 
     expect(defaultProps.onCreateShipment).toHaveBeenCalled();
   });
+
+  it("renders one Turbo tab when there are two active Turbo accounts and keeps the selected account on tab click", () => {
+    const setSelectedCompanyId = vi.fn();
+    const setCourierMode = vi.fn();
+    const companies = [
+      {
+        id: "turbo-1",
+        name: "تربو - الرئيسي",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        turboAccount: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "turbo-2",
+        name: "تربو - فرع القاهرة",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        turboAccount: "extra" as const,
+        isDefaultAccount: false,
+      },
+      { id: "c-bosta", name: "Bosta", providerKey: "BOSTA", isActive: true },
+    ];
+
+    render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="turbo"
+        selectedCompanyId="turbo-2"
+        setSelectedCompanyId={setSelectedCompanyId}
+        setCourierMode={setCourierMode}
+      />
+    );
+
+    const turboTabs = screen.getAllByRole("button", { name: "تربو (Turbo)" });
+    expect(turboTabs).toHaveLength(1);
+
+    fireEvent.click(turboTabs[0]);
+    expect(setCourierMode).toHaveBeenCalledWith("turbo");
+    expect(setSelectedCompanyId).not.toHaveBeenCalled();
+  });
+
+  it("renders account selector with default label when two Turbo accounts exist and updates selected account", () => {
+    const setSelectedCompanyId = vi.fn();
+    const companies = [
+      {
+        id: "turbo-1",
+        name: "تربو - الرئيسي",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        turboAccount: "primary" as const,
+        isDefaultAccount: true,
+      },
+      {
+        id: "turbo-2",
+        name: "تربو - فرع القاهرة",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        turboAccount: "extra" as const,
+        isDefaultAccount: false,
+      },
+    ];
+
+    render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="turbo"
+        selectedCompanyId="turbo-1"
+        setSelectedCompanyId={setSelectedCompanyId}
+      />
+    );
+
+    const select = screen.getByLabelText("الحساب") as HTMLSelectElement;
+    expect(select).toBeInTheDocument();
+    expect(select.value).toBe("turbo-1");
+    expect(screen.getByRole("option", { name: "تربو - الرئيسي (افتراضي)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "تربو - فرع القاهرة" })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: "turbo-2" } });
+    expect(setSelectedCompanyId).toHaveBeenCalledWith("turbo-2");
+  });
+
+  it("does not render account selector when only one Turbo account exists", () => {
+    const companies = [
+      {
+        id: "turbo-1",
+        name: "تربو - الرئيسي",
+        providerKey: "TURBO",
+        integrationMode: "LIVE",
+        isActive: true,
+        turboAccount: "primary" as const,
+        isDefaultAccount: true,
+      },
+    ];
+
+    const { rerender } = render(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={companies}
+        courierMode="turbo"
+        selectedCompanyId="turbo-1"
+      />
+    );
+
+    expect(screen.queryByLabelText("الحساب")).not.toBeInTheDocument();
+
+    rerender(
+      <ShippingCarrierSelector
+        {...defaultProps}
+        companies={[{ id: "turbo-1", name: "Turbo", providerKey: "TURBO", isActive: true }]}
+        courierMode="turbo"
+        selectedCompanyId="turbo-1"
+      />
+    );
+
+    expect(screen.queryByLabelText("الحساب")).not.toBeInTheDocument();
+  });
 });

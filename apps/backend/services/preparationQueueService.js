@@ -14,6 +14,7 @@ const {
   requireMerchantAccountForUser
 } = require('../utils/merchantAccountScope');
 const { getCarrierLabel } = require('../utils/carrierLabels');
+const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 
 const PREPARATION_STATUS_METADATA_KEY = 'preparationStatus';
 const PREPARATION_SHORTAGE_HOLD_METADATA_KEY = 'preparationShortageHold';
@@ -335,7 +336,7 @@ const updatePreparationOrderStatus = async ({
       setImmediate(async () => {
         try {
           const targetStage = isReadyTransition ? 'ON_READY' : 'ON_CONFIRM';
-          const carrier = prisma?.shippingCompany ? await prisma.shippingCompany.findFirst({
+          const carrier = prisma?.shippingCompany ? await findDefaultTurboCarrier(prisma, companyId, {
             where: { companyId, providerKey: 'TURBO', isActive: true },
             select: { settings: true }
           }) : null;
@@ -444,7 +445,7 @@ const updatePreparationOrderStatus = async ({
       setImmediate(async () => {
         try {
           const targetStage = isGuestReadyTransition ? 'ON_READY' : 'ON_CONFIRM';
-          const carrier = prisma?.shippingCompany ? await prisma.shippingCompany.findFirst({
+          const carrier = prisma?.shippingCompany ? await findDefaultTurboCarrier(prisma, companyId, {
             where: { companyId, providerKey: 'TURBO', isActive: true },
             select: { settings: true }
           }) : null;

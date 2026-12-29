@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const redisCacheService = require('../redisCacheService');
+const { findDefaultTurboCarrier } = require('../turbo/turboAccounts');
 
 const _localInFlightLocks = new Map();
 
@@ -257,6 +258,7 @@ async function syncTurboShipmentRecord(prisma, {
   status,
   labelUrl,
   metadata,
+  shippingCompanyId = null,
 } = {}) {
   try {
     if (!prisma?.shipment || !companyId || !order?.id) return null;
@@ -268,12 +270,12 @@ async function syncTurboShipmentRecord(prisma, {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${String(order.id)}))`.catch(() => {});
       }
 
-      const turboCarrier = tx.shippingCompany?.findFirst
-        ? await tx.shippingCompany.findFirst({
-            where: { companyId, providerKey: 'TURBO' },
-            select: { id: true },
-          }).catch(() => null)
-        : null;
+      const legacyQuery = { where: { companyId, providerKey: 'TURBO' }, select: { id: true } };
+      const turboCarrier = shippingCompanyId
+        ? { id: shippingCompanyId }
+        : tx.shippingCompany?.findFirst
+          ? await findDefaultTurboCarrier(tx, companyId, legacyQuery).catch(() => null)
+          : null;
 
       // Ignore historical CANCELLED/FAILED rows so Turbo never mutates an old failed/cancelled
       // shipment from another carrier in place.

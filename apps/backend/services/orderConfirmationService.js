@@ -7,6 +7,7 @@ try {
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const redisCacheService = require('./redisCacheService');
 const orderWorkflowService = require('./orderWorkflowService');
+const { findDefaultTurboCarrier } = require('./turbo/turboAccounts');
 const { effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 // circular dependency - require inside methods
 // const orderService = require('./orderService');
@@ -1614,7 +1615,7 @@ class OrderConfirmationService {
         } catch (_) {}
 
         try {
-          const carrier = await this.prisma.shippingCompany.findFirst({
+          const carrier = await findDefaultTurboCarrier(this.prisma, companyId, {
             where: { companyId, providerKey: 'TURBO', isActive: true },
             select: { settings: true }
           });

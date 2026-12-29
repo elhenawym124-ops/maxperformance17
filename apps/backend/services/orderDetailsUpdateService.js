@@ -1,5 +1,6 @@
 const { validateEgyptianPhone } = require('../utils/orderValidation');
 const { computeCustomerDetailsDiff } = require('../utils/orderDiffHelper');
+const { turboServiceForShipped } = require('./turbo/turboAccounts');
 
 function getSharedDatabase() {
   return require('./sharedDatabase');
@@ -254,7 +255,12 @@ class OrderDetailsUpdateService {
 
     try {
       const TurboService = this.getTurboServiceClass();
-      const turboService = new TurboService(updatedOrder.company.turboApiKey, companyId);
+      const turboService = await turboServiceForShipped(this.getPrismaClient(), {
+        companyId,
+        apiKey: updatedOrder.company.turboApiKey,
+        TurboService,
+        order: updatedOrder,
+      });
       const orderData = turboService.formatOrderForTurbo(
         updatedOrder,
         updatedOrder.customer,
@@ -338,7 +344,12 @@ class OrderDetailsUpdateService {
       }
 
       const TurboService = this.getTurboServiceClass();
-      const turboService = new TurboService(company.turboApiKey, companyId);
+      const turboService = await turboServiceForShipped(prisma, {
+        companyId,
+        apiKey: company.turboApiKey,
+        TurboService,
+        order: { ...updatedOrder, tableType: 'GuestOrder' },
+      });
       const { normalizeGuestShippingAddress } = require('../utils/turbo/addressParser');
       const shippingAddressDetails = normalizeGuestShippingAddress(updatedOrder.shippingAddress);
 

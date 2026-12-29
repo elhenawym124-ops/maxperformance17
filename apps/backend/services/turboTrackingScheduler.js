@@ -5,7 +5,7 @@
 
 const cron = require('node-cron');
 const { getSharedPrismaClient, safeQuery } = require('./sharedDatabase');
-const TurboService = require('./turboService');
+const { fetchTurboStatuses, turboServiceForShipped } = require('./turbo/turboAccounts');
 const { syncTurboStatusToOrder } = require('./turboStatusSyncService');
 const { isShipmentNotFoundError } = require('../utils/turbo/errorHandler');
 
@@ -90,8 +90,7 @@ class TurboTrackingScheduler {
       let totalChecked = 0, totalUpdated = 0, totalErrors = 0;
       for (const company of companies) {
         try {
-          const turboService = new TurboService(company.turboApiKey, company.id);
-          const statusResult = await turboService.fetchAllStatuses();
+          const statusResult = await fetchTurboStatuses(prisma, { companyId: company.id, apiKey: company.turboApiKey });
           if (!statusResult?.success || !statusResult.shipments?.length) continue;
 
           const statusByCode = {};
@@ -241,7 +240,11 @@ class TurboTrackingScheduler {
 
       if (!company?.turboEnabled || !company?.turboApiKey) throw new Error('Turbo not enabled');
       
-      const turboService = new TurboService(company.turboApiKey, companyId);
+      const turboService = await turboServiceForShipped(prisma, {
+        companyId,
+        apiKey: company.turboApiKey,
+        order: isGuest ? { ...order, tableType: 'GuestOrder' } : order,
+      });
       const statusResult = await turboService.fetchAllStatuses();
 
       if (statusResult?.success && statusResult.shipments?.length > 0) {

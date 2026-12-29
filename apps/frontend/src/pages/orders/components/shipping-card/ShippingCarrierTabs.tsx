@@ -30,7 +30,7 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
     selectedCompanyId,
     setSelectedCompanyId,
   }) => {
-    const activeCompanies = useMemo(() => {
+    const { activeCompanies, turboAccountIds } = useMemo(() => {
       let list: ShippingCompany[] = [];
       if (companies && companies.length > 0) {
         list = [...companies];
@@ -44,14 +44,41 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
         }
       }
       const seen = new Set<string>();
-      return list.filter((c) => {
+      const filtered = list.filter((c) => {
         if (!c || !c.id || seen.has(c.id)) return false;
         seen.add(c.id);
         return c.isActive !== false;
       });
+
+      const turboAccountRows = filtered.filter(
+        (c) => (c.providerKey || "").toUpperCase() === "TURBO" && Boolean(c.turboAccount)
+      );
+      const ids = new Set(turboAccountRows.map((c) => c.id));
+
+      if (turboAccountRows.length <= 1) {
+        return { activeCompanies: filtered, turboAccountIds: ids };
+      }
+
+      const defaultTurbo = turboAccountRows.find((c) => c.isDefaultAccount) || turboAccountRows[0];
+      let inserted = false;
+      const collapsed: ShippingCompany[] = [];
+      for (const company of filtered) {
+        if (ids.has(company.id)) {
+          if (!inserted) {
+            collapsed.push(defaultTurbo ?? company);
+            inserted = true;
+          }
+          continue;
+        }
+        collapsed.push(company);
+      }
+      return { activeCompanies: collapsed, turboAccountIds: ids };
     }, [companies, turboCompany, megaCompany, qpCompany, bostaCompany, customCompanies]);
 
     const getTabTitle = (company: ShippingCompany) => {
+      if (turboAccountIds.size > 1 && turboAccountIds.has(company.id)) {
+        return "تربو (Turbo)";
+      }
       const normKey = (company.providerKey || "").toUpperCase();
       const normSlug = (company.slug || "").toLowerCase();
       const normName = (company.name || "").toLowerCase();
@@ -73,6 +100,13 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
     const isCompanyActive = (company: ShippingCompany) => {
       if (courierMode === "manual") return false;
+      if (
+        turboAccountIds.has(company.id) &&
+        selectedCompanyId &&
+        turboAccountIds.has(selectedCompanyId)
+      ) {
+        return true;
+      }
       if (selectedCompanyId && selectedCompanyId === company.id) return true;
       if (courierMode === company.id) return true;
 
@@ -97,7 +131,10 @@ export const ShippingCarrierTabs: React.FC<ShippingCarrierTabsProps> = React.mem
 
     const handleCompanyClick = (company: ShippingCompany) => {
       setIsManualCourier(false);
-      if (setSelectedCompanyId) {
+      const isAlreadySelectedTurboAccount =
+        turboAccountIds.has(company.id) &&
+        Boolean(selectedCompanyId && turboAccountIds.has(selectedCompanyId));
+      if (setSelectedCompanyId && !isAlreadySelectedTurboAccount) {
         setSelectedCompanyId(company.id);
       }
       const normKey = (company.providerKey || "").toUpperCase();

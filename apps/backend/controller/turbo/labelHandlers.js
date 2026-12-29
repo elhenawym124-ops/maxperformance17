@@ -1,4 +1,4 @@
-const TurboService = require('../../services/turboService');
+const { turboServiceForShipped } = require('../../services/turbo/turboAccounts');
 const { getSharedPrismaClient, safeQuery } = require('../../services/sharedDatabase');
 const { findOrderByNumber } = require('./helpers');
 const { normalizeGuestShippingAddress } = require('../../utils/turbo/addressParser');
@@ -15,7 +15,7 @@ const printLabel = async (req, res) => {
     if (!order) return res.status(404).json({ success: false, error: 'Order not found', searchedValue: orderId });
     if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
     if (!order.turboShipmentId) return res.status(400).json({ success: false, error: 'No shipment found for this order' });
-    const turboService = new TurboService(order.company.turboApiKey, companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId, apiKey: order.company.turboApiKey, order });
     const result = await turboService.printLabel(order.turboShipmentId);
     if (result.labelUrl) {
       if (order.orderNumber) await safeQuery(() => prisma.order.updateMany({ where: { orderNumber: order.orderNumber, companyId }, data: { turboLabelUrl: result.labelUrl } }), 3);
@@ -54,7 +54,7 @@ const printWaybill = async (req, res) => {
     }
     if (!order) return res.status(404).json({ success: false, error: 'Order not found', searchedValue: orderId });
     if (order.companyId !== companyId) return res.status(403).json({ success: false, error: 'Unauthorized access to this order' });
-    const turboService = new TurboService(order.company?.turboApiKey || null, order.companyId);
+    const turboService = await turboServiceForShipped(prisma, { companyId: order.companyId, apiKey: order.company?.turboApiKey || null, order });
     const orderData = { ...turboService.formatOrderForTurbo(order, order.customer, order.orderItems || order.items || []), codDepositPaid: order.codDepositPaid, codDepositAmount: order.codDepositAmount };
     const shipmentId = order.turboShipmentId || order.turboTrackingNumber || order.orderNumber;
     const result = await turboService.printWaybill(shipmentId, orderData);

@@ -11,6 +11,7 @@ export const useShippingCompaniesData = () => {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [settingDefaultId, setSettingDefaultId] = useState<string | null>(null);
 
   // Search & Filters
   const [search, setSearch] = useState('');
@@ -63,9 +64,31 @@ export const useShippingCompaniesData = () => {
     }
   };
 
+  const handleSetDefaultAccount = async (company: ShippingCompany, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setSettingDefaultId(company.id);
+    try {
+      const res: any = await apiClient.post(`/shipping-companies/${company.id}/default-account`);
+      if (res.data?.success) {
+        toast.success(res.data?.message || `تم تعيين ${company.name} كحساب افتراضي`);
+        await fetchCompanies();
+      } else {
+        toast.error(res.data?.error || res.data?.message || 'تعذر تعيين الحساب الافتراضي');
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'تعذر تعيين الحساب الافتراضي');
+    } finally {
+      setSettingDefaultId(null);
+    }
+  };
+
   const handleDelete = async (company: ShippingCompany, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isBuiltInShippingCompany(company)) {
+    const isRemovableTurboExtra =
+      company.providerKey === 'TURBO' &&
+      company.turboAccount === 'extra' &&
+      !company.isDefaultAccount;
+    if (isBuiltInShippingCompany(company) && !isRemovableTurboExtra) {
       toast.error('شركات الشحن المدمجة لا يمكن حذفها');
       return;
     }
@@ -101,6 +124,13 @@ export const useShippingCompaniesData = () => {
     const sorted = [...companies].sort((a, b) => {
       const diff = priorityWeight(a) - priorityWeight(b);
       if (diff !== 0) return diff;
+      if (
+        a.providerKey === 'TURBO' &&
+        b.providerKey === 'TURBO' &&
+        Boolean(a.isDefaultAccount) !== Boolean(b.isDefaultAccount)
+      ) {
+        return a.isDefaultAccount ? -1 : 1;
+      }
       if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
@@ -115,6 +145,14 @@ export const useShippingCompaniesData = () => {
 
     return result;
   }, [companies]);
+
+  const turboAccounts = useMemo(
+    () =>
+      companies
+        .filter((c) => c.providerKey === 'TURBO' && Boolean(c.turboAccount))
+        .sort((a, b) => Number(Boolean(b.isDefaultAccount)) - Number(Boolean(a.isDefaultAccount))),
+    [companies]
+  );
 
   const copyWebhookUrl = (providerKey?: string, companyId?: string) => {
     const path = getCarrierWebhookPath(providerKey, companyId);
@@ -140,10 +178,12 @@ export const useShippingCompaniesData = () => {
   return {
     companies,
     displayedCompanies,
+    turboAccounts,
     loading,
     viewMode,
     setViewMode,
     togglingId,
+    settingDefaultId,
     testingConnection: formOps.testingConnection,
     search,
     setSearch,
@@ -153,6 +193,7 @@ export const useShippingCompaniesData = () => {
     setModeFilter,
     showModal: formOps.showModal,
     setShowModal: formOps.setShowModal,
+    isAddingTurboAccount: formOps.isAddingTurboAccount,
     editingCompany: formOps.editingCompany,
     showAdvanced: formOps.showAdvanced,
     setShowAdvanced: formOps.setShowAdvanced,
@@ -162,9 +203,11 @@ export const useShippingCompaniesData = () => {
     stats,
     fetchCompanies,
     handleToggleActive,
+    handleSetDefaultAccount,
     handleTestConnection: formOps.handleTestConnection,
     handleOpenSettings: formOps.handleOpenSettings,
     handleOpenNewModal: formOps.handleOpenNewModal,
+    handleOpenNewTurboAccount: formOps.handleOpenNewTurboAccount,
     handleSubmit: formOps.handleSubmit,
     handleTriggerChange: formOps.handleTriggerChange,
     handleDelete,

@@ -7,6 +7,7 @@
 
 const { parseSettings, redactHashtagCompany } = require('../hashtag/hashtagCredentials');
 const { redactMegaCompany } = require('../mega/megaCredentials');
+const { describeAccount } = require('../turbo/turboAccounts');
 
 /** For queries whose result goes to the client: the secrets never leave the database. */
 const PUBLIC_SHIPPING_COMPANY_SELECT = Object.freeze({
@@ -31,6 +32,7 @@ const redactShippingCompany = (company) => {
   const settings = parseSettings(row.settings);
   return {
     ...row,
+    ...describeAccount(row),
     apiKey: null,
     settings: row.settings
       ? JSON.stringify(settings, (key, value) => (isSecretKey(key) ? undefined : value))

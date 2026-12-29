@@ -150,69 +150,103 @@ export const BostaWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFo
   </div>
 );
 
-export const TurboWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
+export const TurboWizard: React.FC<
+  Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany"> & {
+    isAddAccountMode?: boolean;
+    requireClientCode?: boolean;
+  }
+> = ({
   formData,
   setFormData,
   editingCompany,
-}) => (
-  <div className="space-y-3.5">
-    <div className="p-3.5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="font-bold text-sm text-primary dark:text-primary">
-          تربو (Turbo Courier)
-        </span>
-        <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
-          ربط مباشر حقيقي (LIVE)
-        </span>
-      </div>
-      <p className="text-xs text-primary dark:text-primary leading-relaxed">
-        أدخل مفتاح الـ API الخاص بحسابك لدى شركة تربو.
-      </p>
-    </div>
+  isAddAccountMode = false,
+  requireClientCode = false,
+}) => {
+  const showAccountName = isAddAccountMode || Boolean(editingCompany?.turboAccount);
 
-    <div>
-      <label className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
-        مفتاح الـ API (Turbo API Key) *
-      </label>
-      <input
-        type="password"
-        autoComplete="new-password"
-        required={!editingCompany?.hasApiCredentials}
-        value={formData.apiKey}
-        onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
-        placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "مفتاح الـ API الخاص بحساب تربو..."}
-        className="w-full px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono focus:ring-2 focus:ring-primary"
-      />
-    </div>
+  return (
+    <div className="space-y-3.5">
+      {!isAddAccountMode && (
+        <div className="p-3.5 bg-gradient-to-r from-primary/10 to-primary/10 dark:from-primary/15 dark:to-primary/20 rounded-xl border border-primary dark:border-primary/60 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-sm text-primary dark:text-primary">
+              تربو (Turbo Courier)
+            </span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-success/10 text-success dark:bg-success/15 dark:text-success font-bold">
+              ربط مباشر حقيقي (LIVE)
+            </span>
+          </div>
+          <p className="text-xs text-primary dark:text-primary leading-relaxed">
+            أدخل مفتاح الـ API الخاص بحسابك لدى شركة تربو.
+          </p>
+        </div>
+      )}
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {showAccountName && (
+        <div>
+          <label htmlFor="turboAccountName" className="block text-xs font-semibold text-foreground mb-1">
+            اسم الحساب *
+          </label>
+          <input
+            id="turboAccountName"
+            type="text"
+            required
+            value={formData.name}
+            onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="مثال: تربو - فرع القاهرة"
+            className="w-full min-h-9 px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-card text-foreground focus:ring-2 focus:ring-primary"
+          />
+        </div>
+      )}
+
       <div>
-        <label className="block text-xs font-medium text-foreground mb-1">
-          كود العميل الرئيسي (اختياري)
+        <label htmlFor="turboApiKey" className="block text-xs font-semibold text-foreground dark:text-muted-foreground mb-1">
+          مفتاح الـ API (Turbo API Key) *
         </label>
         <input
-          type="text"
-          value={formData.mainClientCode}
-          onChange={(e) => setFormData((prev) => ({ ...prev, mainClientCode: e.target.value }))}
-          placeholder="كود العميل في تربو..."
-          className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-white dark:bg-muted text-foreground font-mono"
+          id="turboApiKey"
+          type="password"
+          autoComplete="new-password"
+          required={Boolean(isAddAccountMode || !editingCompany?.hasApiCredentials)}
+          value={formData.apiKey}
+          onChange={(e) => setFormData((prev) => ({ ...prev, apiKey: e.target.value }))}
+          placeholder={editingCompany?.hasApiCredentials ? "•••••••• (اتركها للإبقاء على الحالية)" : "مفتاح الـ API الخاص بحساب تربو..."}
+          className="w-full min-h-9 px-3 py-2 text-xs sm:text-sm border border-border rounded-lg bg-card text-foreground font-mono focus:ring-2 focus:ring-primary"
         />
       </div>
-      <div>
-        <label className="block text-xs font-medium text-foreground mb-1">
-          هاتف الراسل (اختياري)
-        </label>
-        <input
-          type="text"
-          value={formData.senderNumber}
-          onChange={(e) => setFormData((prev) => ({ ...prev, senderNumber: e.target.value }))}
-          placeholder="رقم الهاتف المسجل..."
-          className="w-full px-3 py-2 text-xs border border-border rounded-lg bg-white dark:bg-muted text-foreground"
-        />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="turboClientCode" className="block text-xs font-medium text-foreground mb-1">
+            {requireClientCode ? "كود العميل الرئيسي *" : "كود العميل الرئيسي (اختياري)"}
+          </label>
+          <input
+            id="turboClientCode"
+            type="text"
+            required={Boolean(requireClientCode)}
+            value={formData.mainClientCode}
+            onChange={(e) => setFormData((prev) => ({ ...prev, mainClientCode: e.target.value }))}
+            placeholder="كود العميل في تربو..."
+            className="w-full min-h-9 px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground font-mono tabular-nums"
+          />
+        </div>
+        <div>
+          <label htmlFor="turboSenderNumber" className="block text-xs font-medium text-foreground mb-1">
+            هاتف الراسل (اختياري)
+          </label>
+          <input
+            id="turboSenderNumber"
+            type="text"
+            value={formData.senderNumber}
+            onChange={(e) => setFormData((prev) => ({ ...prev, senderNumber: e.target.value }))}
+            placeholder="رقم الهاتف المسجل..."
+            className="w-full min-h-9 px-3 py-2 text-xs border border-border rounded-lg bg-card text-foreground"
+          />
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const HashtagWizard: React.FC<Pick<CarrierWizardsProps, "formData" | "setFormData" | "editingCompany">> = ({
   formData,
