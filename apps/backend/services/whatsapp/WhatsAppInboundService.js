@@ -581,7 +581,7 @@ async function saveIncomingMessage(payload) {
           sessionId,
           normalizedJid,
           quotedMessageId: quotedMessageId || metadata?.context?.id || null,
-        }, async (entries) => {
+        }, async (entries, run) => {
           if (entries.length === 0) return;
 
           const first = entries[0];
@@ -762,6 +762,11 @@ async function saveIncomingMessage(payload) {
             return;
           }
 
+          // The customer wrote again while this reply was written: the next reply answers both.
+          if (replyText && !(result?.tool_calls || []).length && await run?.isSuperseded?.()) {
+            console.log(`🟡 [WA-DEBOUNCE] Newer customer message arrived; dropped this reply for conversation ${first.conversationId}`);
+            return;
+          }
           const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
           const inboxText = askingUserId ? assistantLink.PRIVATE_REPLY_TEXT : replyText;
           if (replyText) {

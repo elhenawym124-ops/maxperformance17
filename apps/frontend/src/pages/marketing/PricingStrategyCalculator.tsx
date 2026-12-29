@@ -77,13 +77,14 @@ const STORAGE_KEY = "maxp_pricing_strategy_saved";
 const fmt = (n: number) => Math.round(n).toLocaleString();
 const fmt1 = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export function compute(inputs: Inputs): Results {
+/** `price` keeps the selling price fixed instead of recommending a new one. */
+export function compute(inputs: Inputs, price?: number): Results {
   const { cogs, shipping, packing, adCost, commissionPct, desiredMarginPct, competitorPrice } = inputs;
   const com = commissionPct / 100;
   const margin = desiredMarginPct / 100;
   const directCost = cogs + shipping + packing + adCost;
   const breakEven = directCost / (1 - com);
-  const recommended = directCost / ((1 - com) * (1 - margin));
+  const recommended = price ?? directCost / ((1 - com) * (1 - margin));
   const actualProfit = recommended * (1 - com) - directCost;
   const totalCostPerUnit = directCost + competitorPrice * com;
   const markup = directCost > 0 ? (actualProfit / directCost) * 100 : 0;
@@ -146,17 +147,21 @@ export default function PricingStrategyCalculator() {
   const whatIfAll = useMemo(() => {
     const make = (action: WhatIfAction) => {
       const mod = { ...inputs };
-      if (action === "marginUp") mod.desiredMarginPct = Math.min(80, inputs.desiredMarginPct + 10);
-      else if (action === "cogsDown10") mod.cogs = inputs.cogs * 0.9;
+      if (action === "marginUp") {
+        mod.desiredMarginPct = Math.min(80, inputs.desiredMarginPct + 10);
+        return compute(mod);
+      }
+      if (action === "cogsDown10") mod.cogs = inputs.cogs * 0.9;
       else if (action === "adEfficiency") mod.adCost = inputs.adCost * 0.75;
-      return compute(mod);
+      // A cost saving raises the profit only while the selling price stays.
+      return compute(mod, r.recommendedPrice);
     };
     return {
       marginUp: { result: make("marginUp"), impact: make("marginUp").profitPerUnit - r.profitPerUnit },
       cogsDown10: { result: make("cogsDown10"), impact: make("cogsDown10").profitPerUnit - r.profitPerUnit },
       adEfficiency: { result: make("adEfficiency"), impact: make("adEfficiency").profitPerUnit - r.profitPerUnit },
     };
-  }, [inputs, r.profitPerUnit]);
+  }, [inputs, r.profitPerUnit, r.recommendedPrice]);
 
   const alerts = useMemo(() => {
     const M: { type: "success" | "warn" | "error"; title: string; msg: string }[] = [];
@@ -183,7 +188,7 @@ export default function PricingStrategyCalculator() {
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
+    <div className="w-full p-4 sm:p-6 space-y-6 max-w-7xl mx-auto" dir={i18n.dir()}>
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-1">
         <div className="flex items-center gap-3">

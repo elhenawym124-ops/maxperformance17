@@ -13481,6 +13481,7 @@ declare module 'react-i18next' {
         perUnit: string;
         alerts: string;
         alertLiftNotEnough: string;
+        alertEveryOrderLosesMsg: string;
         alertLiftNotEnoughMsg: string;
         alertProfitDown: string;
         alertProfitDownMsg: string;

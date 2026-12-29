@@ -3415,7 +3415,7 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                             companyId: syncedCustomer.companyId,
                             sessionId,
                             remoteJid,
-                        }, async (entries) => {
+                        }, async (entries, run) => {
                             if (entries.length === 0) return;
 
                             const first = entries[0];
@@ -3597,6 +3597,11 @@ async function handleIncomingMessages(sessionId, companyId, m, sock, options = {
                                 return;
                             }
 
+                            // The customer wrote again while this reply was written: the next reply answers both.
+                            if (replyText && !(result?.tool_calls || []).length && await run?.isSuperseded?.()) {
+                              console.log(`🟡 [BAILEYS-DEBOUNCE] Newer customer message arrived; dropped this reply for conversation ${first.conversationId}`);
+                              return;
+                            }
                             const attributedAgentId = result?.agent_id || result?.agentId || sessionAgentId || null;
                             if (replyText) {
                                 const WhatsAppMessageHandler = require('./WhatsAppMessageHandler');

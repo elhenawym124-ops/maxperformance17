@@ -3,6 +3,7 @@ const {
   accumulate,
   accumulateChannel,
   flushSessionKeys,
+  supersededBy,
   DEBOUNCE_MS,
   __setRedisClientForTesting,
   __resetForTesting,
@@ -21,6 +22,9 @@ function createMockRedis() {
     },
     async llen(key) {
       return (lists.get(key) || []).length;
+    },
+    async lrange(key) {
+      return [...(lists.get(key) || [])];
     },
     async expire() {
       return 1;
@@ -324,5 +328,63 @@ describe('facebookDebounceService — max-wait cap, single-flight collect & Redi
       ['r-1', 'r-2'],
       ['r-3', 'r-4'],
     ]);
+  });
+});
+
+describe('facebookDebounceService — outdated replies', () => {
+  afterEach(() => {
+    __resetForTesting();
+    jest.useRealTimers();
+  });
+
+  test('only a message the batch does not hold makes the reply outdated', () => {
+    const batch = [{ messageId: 'a' }, { fbMessageId: 'b' }];
+    expect(supersededBy(batch, [])).toBe(false);
+    expect(supersededBy(batch, [{ messageId: 'a' }, { fbMessageId: 'b' }])).toBe(false);
+    expect(supersededBy(batch, [{ messageId: 'c' }])).toBe(true);
+    expect(supersededBy(batch, [{ message: 'no id' }])).toBe(true);
+  });
+
+  test('a run learns that the customer wrote again while it was running', async () => {
+    jest.useFakeTimers();
+    let release;
+    const answers = [];
+    const onFire = jest.fn(async (entries, run) => {
+      if (answers.length === 0) await new Promise((r) => { release = r; });
+      answers.push(await run.isSuperseded());
+    });
+
+    const key = 'co:test:superseded';
+    accumulate(key, { message: 'one', messageId: 'm1' }, onFire, undefined, undefined, 1);
+    jest.advanceTimersByTime(1000);
+    await Promise.resolve();
+    accumulate(key, { message: 'replay', messageId: 'm1' }, onFire, undefined, undefined, 1);
+    accumulate(key, { message: 'two', messageId: 'm2' }, onFire, undefined, undefined, 1);
+    release();
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+    jest.advanceTimersByTime(1000);
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+
+    expect(answers).toEqual([true, false]);
+  });
+
+  test('the same check works through Redis', async () => {
+    __setRedisClientForTesting(createMockRedis());
+    let release;
+    const answers = [];
+    const onFire = jest.fn(async (entries, run) => {
+      if (answers.length === 0) await new Promise((r) => { release = r; });
+      answers.push(await run.isSuperseded());
+    });
+
+    const key = 'co:redis:superseded';
+    accumulate(key, { message: 'one', messageId: 'm1' }, onFire, undefined, undefined, 0.05);
+    await new Promise((r) => setTimeout(r, 120));
+    accumulate(key, { message: 'two', messageId: 'm2' }, onFire, undefined, undefined, 0.05);
+    await new Promise((r) => setTimeout(r, 120));
+    release();
+    await new Promise((r) => setTimeout(r, 200));
+
+    expect(answers).toEqual([true, false]);
   });
 });

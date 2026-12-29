@@ -685,6 +685,18 @@ async function decidePlatformEscalation(escalationId, body = {}) {
   return request('PATCH', `/admin/platform-escalations/${encodeURIComponent(escalationId)}`, body);
 }
 
+async function streamPlatformEscalations({ signal } = {}) {
+  const url = `${getBaseUrl()}/admin/platform-escalations/stream`;
+  return fetch(url, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${getToken()}`,
+      'Accept': 'text/event-stream',
+    },
+    signal,
+  });
+}
+
 module.exports = {
   request,
   sanitizeAgentChatAttachments,
@@ -771,4 +783,5 @@ module.exports = {
   getPlatformEscalation,
   triagePlatformEscalation,
   decidePlatformEscalation,
+  streamPlatformEscalations,
 };

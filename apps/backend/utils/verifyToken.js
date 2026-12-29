@@ -68,13 +68,15 @@ function getManagerApiToken() {
 // SHA-256 hash of permanent Manager API Token for max-p company (cmopgxu3a07i4jujj6f1oh32h)
 const MANAGER_TOKEN_HASH = 'e32fc847dc0842f5eef0e8204230f38cb333edc8febef7f8c7c9846bfd5be4bb';
 
+// A company id is always text.
+const companyIdText = (value) => (typeof value === 'string' && value.trim() ? value : null);
+
 function resolveRequestCompanyId(req) {
   return (
-    req.headers['x-company-id'] ||
-    req.headers['X-Company-Id'] ||
-    req.query?.companyId ||
-    req.body?.companyId ||
-    null
+    companyIdText(req.headers['x-company-id']) ||
+    companyIdText(req.headers['X-Company-Id']) ||
+    companyIdText(req.query?.companyId) ||
+    companyIdText(req.body?.companyId)
   );
 }
 
@@ -525,7 +527,16 @@ const identifyToken = async (req, res, next) => {
       effectiveCompanyId = process.env.PLATFORM_COMPANY_ID || 'cmopgxu3a07i4jujj6f1oh32h';
     }
 
-    if (user.role !== 'SUPER_ADMIN' && user.role !== 'SHIPPING_CLIENT' && effectiveCompanyId && typeof effectiveCompanyId === 'string') {
+    // ?companyId[]=x or a JSON body can carry a list or an object, which no membership can match.
+    if (effectiveCompanyId && !companyIdText(effectiveCompanyId)) {
+      return res.status(403).json({
+        success: false,
+        message: 'ليس لديك صلاحية للوصول لهذه الشركة',
+        code: 'ACCESS_REVOKED'
+      });
+    }
+
+    if (user.role !== 'SUPER_ADMIN' && user.role !== 'SHIPPING_CLIENT' && effectiveCompanyId) {
       const membership = await executeWithRetry(async () =>
         prisma.userCompany.findUnique({
           where: {
@@ -735,7 +746,7 @@ const requireCompanyAccess = async (req, res, next) => {
         : rawQueryCompanyId;
     const targetCompanyId = paramCompanyId || req.body?.companyId || queryCompanyId || user.companyId;
 
-    if (!targetCompanyId) {
+    if (!companyIdText(targetCompanyId)) {
       return res.status(400).json({ success: false, message: 'معرف الشركة مطلوب' });
     }
 

@@ -2719,7 +2719,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
               senderId,
               fbMessageId,
               attachments: attachmentsData,
-            }, async (entries) => {
+            }, async (entries, run) => {
               if (entries.length === 0) return;
 
               const first = entries[0];
@@ -2932,6 +2932,12 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                 );
 
                 console.log(`🤖 [AI-AUTOREPLY] AI response cleaned: "${(replyText || '').substring(0, 50)}..." [attachments: ${attachments.length}]`);
+
+                // The customer wrote again while this reply was written: the next reply answers both.
+                if (replyText && !(result?.tool_calls || []).length && await run?.isSuperseded?.()) {
+                  console.log(`🟡 [AI-AUTOREPLY] Newer customer message arrived; dropped this reply for conversation ${first.conversationId}`);
+                  return;
+                }
 
                 // 4. Save the AI reply to database (cleaned text without ugly raw image links)
                 const replyId = require('crypto').randomUUID();
