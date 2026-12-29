@@ -1,7 +1,8 @@
-import { INPUT_CLS } from "../types";
-
-export const FIELD_CLS = INPUT_CLS;
-export const TEXTAREA_CLS = `${INPUT_CLS} resize-none`;
+// Same look as INPUT_CLS in ../types. Written out here: a value read from there while
+// this file loads can come from a chunk that is not ready yet, and the build refuses it.
+export const FIELD_CLS =
+  "w-full bg-background border border-input rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
+export const TEXTAREA_CLS = `${FIELD_CLS} resize-none`;
 export const LABEL_CLS = "block text-xs font-medium text-foreground";
 export const ERROR_CLS = "mt-1 text-xs text-destructive";
 
