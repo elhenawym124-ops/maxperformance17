@@ -3,6 +3,7 @@ import type { BrowserWindowConstructorOptions } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { bus } from './bus';
+import { logWindowErrors } from './log';
 import { session, settings, windowPlace } from './store';
 import { IPC_EVENTS } from '../shared/contract';
 
@@ -60,6 +61,7 @@ export function loadInterface(windowRef: BrowserWindow, view = 'main'): Promise<
 /** The interface is our own bundled code: it may not open windows, navigate away or use the device, except to record a dictation. */
 export function lockDown(windowRef: BrowserWindow): void {
   const { webContents } = windowRef;
+  logWindowErrors(webContents);
   webContents.setWindowOpenHandler(({ url }) => {
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
     return { action: 'deny' };

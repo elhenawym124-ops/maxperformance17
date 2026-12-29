@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
-import { api, client, toApiError } from './api';
+import { api, ApiError, client, toApiError } from './api';
 import { scopeOf, session, settings } from './store';
 import { getAppVersion } from './version';
 import { getPlatform } from './device';
@@ -25,6 +25,7 @@ import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, open
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
+import { showLogFile } from './log';
 import type { NotifyPayload } from '../shared/bridge';
 import { IPC, IPC_EVENTS } from '../shared/contract';
 import type {
@@ -54,6 +55,10 @@ function handle<A extends unknown[]>(channel: string, fn: (...args: A) => unknow
     try {
       return await fn(...(args as A));
     } catch (err) {
+      // A bug of ours is logged whole; a refusal of this app (no folder, a closed browser window) in one line.
+      // The server refusing and the network failing are not logged here: they reach the user as a message.
+      if (err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError) console.error('[Ipc]', channel, err);
+      else if (err instanceof Error && !(err instanceof ApiError) && !('response' in err) && !('code' in err)) console.warn('[Ipc]', channel, err.message);
       const apiError = toApiError(err);
       return { success: false, error: apiError.message, code: apiError.code } satisfies Failure;
     }
@@ -215,6 +220,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
   ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());
+  handle(IPC.APP_SHOW_LOG, () => (showLogFile() ? { success: true } : { success: false, error: 'لا يوجد سجل على هذا الجهاز' }));
 
   handle(IPC.SETTINGS_GET, () => shownSettings());
   handle(IPC.SETTINGS_SET, async (patch: Partial<AppSettings>) => {

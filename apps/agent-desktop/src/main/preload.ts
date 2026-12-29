@@ -16,6 +16,7 @@ const electronAPI: ElectronAPI = {
     getVersion: () => invoke(IPC.APP_GET_VERSION),
     getPlatform: () => invoke(IPC.APP_GET_PLATFORM),
     isShortcutActive: () => invoke(IPC.APP_SHORTCUT_ACTIVE),
+    showLog: () => invoke(IPC.APP_SHOW_LOG),
     onServerReachable: (callback) => subscribe(IPC_EVENTS.SERVER_REACHABLE, callback),
   },
   settings: {

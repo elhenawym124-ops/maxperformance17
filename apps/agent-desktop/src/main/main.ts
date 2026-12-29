@@ -16,6 +16,7 @@ import { startApprovalWatcher } from './watcher';
 import { startRealtimeClient, stopRealtimeClient } from './realtime';
 import { disposeLocalMcpPool } from './localMcp';
 import { closeAllBrowserProfiles, deleteOldProfiles } from './browserEngine';
+import { initLog } from './log';
 
 app.setName('MaxP Agent Studio');
 app.setAppUserModelId('online.maxp.agent');
@@ -24,6 +25,7 @@ const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
+  initLog();
   app.on('second-instance', () => focusMainWindow());
 
   app.whenReady().then(() => {
