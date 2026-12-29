@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2, X } from 'lucide-react';
 
 import { apiClient } from '@/services/apiClient';
@@ -183,7 +184,8 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
   const running = starting || run?.status === 'running';
   const openCount = items.filter((item) => item.windowOpen).length;
 
-  return (
+  // On the page body: inside a chat header the thread list was painted over it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true">
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xl">
         <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
@@ -315,7 +317,8 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
