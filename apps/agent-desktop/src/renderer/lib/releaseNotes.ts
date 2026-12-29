@@ -17,6 +17,23 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.14',
+    title: 'سجل أخطاء على جهازك',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'جديد',
+        title: 'سجل الأخطاء',
+        description: 'التطبيق يحفظ أخطاءه وأعطاله في ملف على جهازك. افتحه من الإعدادات ← حول.',
+      },
+      {
+        tag: 'أمان',
+        title: 'بدون بيانات حساسة',
+        description: 'تُحذف رموز الدخول وكلمات السر والإيميلات والأرقام قبل الكتابة، والملف لا يُرسل لأي مكان.',
+      },
+    ],
+  },
+  {
     version: '3.6.13',
     title: 'تحكم كامل في المهام المجدولة',
     date: 'ديسمبر 2026',
