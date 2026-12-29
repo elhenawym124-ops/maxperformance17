@@ -71,12 +71,6 @@
   <meta name="theme-color" content="#2F6BFF" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#071120" media="(prefers-color-scheme: dark)" />
 
-  <!-- Preconnect to critical origins for faster first request -->
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-
   <!-- Security Headers -->
   <meta http-equiv="X-Content-Type-Options" content="nosniff" />
   <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
@@ -247,16 +241,31 @@
        which was too late for that check and swapped the loader style late. -->
   <script src="/js/storefront-detection.js"></script>
 
-  <!-- Core application font. It must stay below the script above: a stylesheet
-       holds back every script after it, so a slow Google Fonts answer delayed all
-       of a store's files. Stores also apply it only once it has arrived. -->
-  <link id="core-font" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@300;400;500;700&family=Playfair+Display:wght@700;800;900&display=swap" />
+  <!-- Core application font. Store pages load the self-hosted stylesheet with
+       no Google connection; platform pages keep the Google preconnects and
+       stylesheet. Must stay after storefront-detection.js so __MAXP_IS_STOREFRONT__
+       is already set. -->
   <script>
     (function () {
-      var font = document.getElementById("core-font");
-      function apply() { font.media = "all"; }
-      if (!window.__MAXP_IS_STOREFRONT__ || font.sheet) apply();
-      else font.addEventListener("load", apply);
+      var head = document.head;
+      function addLink(attrs) {
+        var el = document.createElement("link");
+        for (var k in attrs) el.setAttribute(k, attrs[k]);
+        head.appendChild(el);
+      }
+      if (window.__MAXP_IS_STOREFRONT__) {
+        addLink({ id: "core-font", rel: "stylesheet", href: "/fonts/ibm-plex-sans-arabic.css" });
+      } else {
+        addLink({ rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" });
+        addLink({ rel: "preconnect", href: "https://fonts.googleapis.com", crossorigin: "" });
+        addLink({ rel: "dns-prefetch", href: "https://fonts.gstatic.com" });
+        addLink({ rel: "dns-prefetch", href: "https://fonts.googleapis.com" });
+        addLink({
+          id: "core-font",
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@300;400;500;700&family=Playfair+Display:wght@700;800;900&display=swap",
+        });
+      }
     })();
   </script>
 

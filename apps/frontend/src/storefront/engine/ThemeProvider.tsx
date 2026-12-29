@@ -13,6 +13,7 @@ import { getStorefrontLocale } from '../i18n/storefrontLocale';
 import { localizeThemeShell } from '../i18n/shellLocale';
 import type { StorefrontLocale } from '../i18n/types';
 import { ensureDocumentFontAvailable } from '../utils/arabicTypography';
+import { splitThemeFontFamilies } from './themeFonts';
 
 interface ThemeContextType {
   theme: StorefrontTheme;
@@ -461,18 +462,73 @@ export const StorefrontThemeProvider: React.FC<{
 
     if (fontsToLoad.size === 0) return;
 
-    // Build Google Fonts URL for only the needed fonts (capped strictly at 4)
-    const families = Array.from(fontsToLoad)
-      .slice(0, MAX_STOREFRONT_THEME_FONTS)
-      .map(
-        (f) =>
-          `family=${encodeURIComponent(f).replace(/%20/g, '+')}:wght@${STOREFRONT_THEME_FONT_WEIGHTS}`,
-      )
-      .join('&');
-    const href = `https://fonts.googleapis.com/css2?${families}&display=${STOREFRONT_THEME_FONT_DISPLAY}`;
+    const { selfHosted, google } = splitThemeFontFamilies(Array.from(fontsToLoad));
+
+    const buildGoogleFontsHref = (families: string[]) => {
+      const query = families
+        .slice(0, MAX_STOREFRONT_THEME_FONTS)
+        .map(
+          (f) =>
+            `family=${encodeURIComponent(f).replace(/%20/g, '+')}:wght@${STOREFRONT_THEME_FONT_WEIGHTS}`,
+        )
+        .join('&');
+      return `https://fonts.googleapis.com/css2?${query}&display=${STOREFRONT_THEME_FONT_DISPLAY}`;
+    };
+
+    const ensureGooglePreconnects = () => {
+      const origins = [
+        { href: 'https://fonts.googleapis.com', crossOrigin: false },
+        { href: 'https://fonts.gstatic.com', crossOrigin: true },
+      ];
+      for (const origin of origins) {
+        if (document.head.querySelector(`link[rel="preconnect"][href="${origin.href}"]`)) {
+          continue;
+        }
+        const preconnect = document.createElement('link');
+        preconnect.rel = 'preconnect';
+        preconnect.href = origin.href;
+        if (origin.crossOrigin) {
+          preconnect.crossOrigin = '';
+        }
+        document.head.appendChild(preconnect);
+      }
+    };
+
+    for (const { family, href } of selfHosted) {
+      const slug = family.toLowerCase().trim().replace(/\s+/g, '-');
+      if (document.head.querySelector(`link[data-storefront-font="${slug}"]`)) {
+        continue;
+      }
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute('data-storefront-font', slug);
+      // Fall back to Google Fonts if a host does not serve /fonts/.
+      link.addEventListener(
+        'error',
+        () => {
+          ensureGooglePreconnects();
+          const fallback = document.createElement('link');
+          fallback.rel = 'stylesheet';
+          fallback.href = buildGoogleFontsHref([family]);
+          fallback.setAttribute('data-storefront-font-fallback', slug);
+          document.head.appendChild(fallback);
+        },
+        { once: true },
+      );
+      document.head.appendChild(link);
+    }
 
     const LINK_ID = 'storefront-theme-fonts';
     let linkEl = document.getElementById(LINK_ID) as HTMLLinkElement | null;
+
+    if (google.length === 0) {
+      if (linkEl) linkEl.remove();
+      return;
+    }
+
+    ensureGooglePreconnects();
+    const href = buildGoogleFontsHref(google);
 
     if (linkEl) {
       if (linkEl.href === href) return; // same fonts, skip
