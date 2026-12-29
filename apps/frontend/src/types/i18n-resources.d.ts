@@ -16020,6 +16020,15 @@ declare module 'react-i18next' {
           print: string;
           email: string;
           downloadPdf: string;
+          reprint: {
+            titleOne: string;
+            titleMany: string;
+            times: string;
+            again: string;
+            all: string;
+            onlyNew: string;
+            cancel: string;
+          };
           issueDate: string;
           dueDate: string;
           phone: string;

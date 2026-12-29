@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../../services/apiClient";
@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Mail, Printer } from "lucide-react";
 import InvoiceContent from "./InvoiceContent";
 import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
-import { printClean } from "../../utils/printClean";
+import { useInvoicePrint } from "./useInvoicePrint";
 import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
 interface InvoiceData {
@@ -88,7 +88,8 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
   const printedAt = useMemo(() => new Date(), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [printing, setPrinting] = useState(false);
+  const { printing, requestPrint, reprintDialog } = useInvoicePrint(invoice?.id);
+  const autoPrintedRef = useRef(false);
 
   const finalOrderId = orderId || params["orderId"];
   const finalInvoiceId = invoiceId || params["invoiceId"];
@@ -123,25 +124,13 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const shouldPrint = urlParams.get("print") === "true";
-    if (shouldPrint && invoice && !loading) {
-      setTimeout(() => {
-        printClean();
-      }, 1200);
-    }
-  }, [invoice, loading]);
-
-  const handlePrint = async () => {
-    if (!invoice) return;
-    try {
-      setPrinting(true);
-      await apiClient.post(`/order-invoices/${invoice.id}/print`);
-      printClean();
-    } catch (err: unknown) {
-      console.error("Error printing invoice:", err);
-    } finally {
-      setPrinting(false);
-    }
-  };
+    if (!shouldPrint || !invoice || loading || autoPrintedRef.current) return undefined;
+    const timer = setTimeout(() => {
+      autoPrintedRef.current = true;
+      void requestPrint();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [invoice, loading, requestPrint]);
 
   const handleEmail = async () => {
     if (!invoice) return;
@@ -177,6 +166,7 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
 
   return (
     <div className="invoice-wrapper">
+      {reprintDialog}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
         
@@ -210,13 +200,13 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
           <Button variant="outline" onClick={() => navigate(-1)}>
             <ArrowLeft className="size-4" /> {t("orders.invoice.back")}
           </Button>
-          <Button onClick={handlePrint} disabled={printing}>
+          <Button onClick={() => void requestPrint()} disabled={printing}>
             <Printer className="size-4" /> {t("orders.invoice.print")}
           </Button>
           <Button variant="outline" onClick={handleEmail}>
             <Mail className="size-4" /> {t("orders.invoice.email")}
           </Button>
-          <Button variant="outline" onClick={handlePrint}>
+          <Button variant="outline" onClick={() => void requestPrint()} disabled={printing}>
             <Download className="size-4" /> {t("orders.invoice.downloadPdf")}
           </Button>
         </div>

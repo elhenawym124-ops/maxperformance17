@@ -473,6 +473,15 @@
     "print": "طباعة",
     "email": "إرسال بالبريد",
     "downloadPdf": "تحميل PDF",
+    "reprint": {
+      "titleOne": "هذه الفاتورة مطبوعة من قبل",
+      "titleMany": "{{printed}} من {{total}} فاتورة مطبوعة من قبل",
+      "times": "مرات الطباعة: {{times}}",
+      "again": "طباعة مرة أخرى",
+      "all": "طباعة الكل ({{total}})",
+      "onlyNew": "طباعة الجديدة فقط ({{fresh}})",
+      "cancel": "إلغاء"
+    },
     "issueDate": "تاريخ الإصدار:",
     "dueDate": "تاريخ الاستحقاق:",
     "phone": "هاتف:",

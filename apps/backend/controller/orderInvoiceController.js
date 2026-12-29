@@ -171,7 +171,7 @@ const markAsPrinted = async (req, res) => {
   try {
     const { invoiceId } = req.params;
 
-    const invoice = await orderInvoiceService.incrementPrintCount(invoiceId);
+    const invoice = await orderInvoiceService.incrementPrintCount(invoiceId, req.user?.id);
 
     res.json({
       success: true,

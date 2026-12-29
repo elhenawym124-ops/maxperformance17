@@ -16178,6 +16178,15 @@
       "print": "Print",
       "email": "Email Invoice",
       "downloadPdf": "Download PDF",
+      "reprint": {
+        "titleOne": "This invoice was already printed",
+        "titleMany": "{{printed}} of {{total}} invoices were already printed",
+        "times": "Times printed: {{times}}",
+        "again": "Print again",
+        "all": "Print all ({{total}})",
+        "onlyNew": "Print new only ({{fresh}})",
+        "cancel": "Cancel"
+      },
       "issueDate": "Issue Date:",
       "dueDate": "Due Date:",
       "phone": "Phone:",

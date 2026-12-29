@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import InvoiceContent from "../../components/orders/InvoiceContent";
+import { ReprintWarningDialog } from "../../components/orders/ReprintWarningDialog";
 import {
   usePrintMultipleInvoicesData,
 } from "./invoices/usePrintMultipleInvoicesData";
@@ -40,6 +41,10 @@ const PrintMultipleInvoices: React.FC = () => {
     batchPrintedAt,
     handleLayoutChange,
     handleDisplayOptionsChange,
+    printedBefore,
+    reprintDialogOpen,
+    confirmReprint,
+    cancelReprint,
     triggerPrint,
   } = usePrintMultipleInvoicesData(labelFit);
 
@@ -121,6 +126,15 @@ const PrintMultipleInvoices: React.FC = () => {
           ${screenCSS}
         }
       `}</style>
+
+      <ReprintWarningDialog
+        open={reprintDialogOpen}
+        printed={printedBefore}
+        total={invoiceCount}
+        onPrintAll={() => confirmReprint("all")}
+        onPrintNew={() => confirmReprint("new")}
+        onCancel={cancelReprint}
+      />
 
       {/* Floating Chassis Controls */}
       <PrintMultipleControls

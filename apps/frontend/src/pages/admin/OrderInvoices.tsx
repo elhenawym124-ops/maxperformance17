@@ -339,14 +339,8 @@ const OrderInvoices: React.FC = () => {
     navigate(`/orders/invoice/${invoiceId}`);
   };
 
-  const handlePrintInvoice = async (invoiceId: string) => {
-    try {
-      await apiClient.post(`/order-invoices/${invoiceId}/print`);
-      window.open(`/orders/invoice/${invoiceId}`, "_blank");
-    } catch (err) {
-      console.error("Error printing invoice:", err);
-      setError(t("orders.orderInvoices_printErrorMessage"));
-    }
+  const handlePrintInvoice = (invoiceId: string) => {
+    window.open(`/orders/invoice/${invoiceId}?print=true`, "_blank");
   };
 
   const handleRowsPerPageChange = (value: string | null) => {

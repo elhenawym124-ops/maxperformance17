@@ -3,7 +3,7 @@ import { X, Printer, FileText } from "lucide-react";
 import InvoiceContent from "./InvoiceContent";
 import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
-import { printClean } from "../../utils/printClean";
+import { useInvoicePrint } from "./useInvoicePrint";
 import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
 interface InvoiceModalProps {
@@ -20,11 +20,11 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
   );
   const printedAt = useMemo(() => new Date(), []);
 
-  const handlePrint = () => {
-    printClean();
-  };
+  const { printing, requestPrint, reprintDialog } = useInvoicePrint(invoice["id"] as string | undefined);
 
   return (
+    <>
+    {reprintDialog}
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 backdrop-blur-sm p-0 sm:items-center sm:p-4 overscroll-contain animate-in fade-in duration-150"
       onClick={onClose}
@@ -62,7 +62,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
             />
             <button
               type="button"
-              onClick={handlePrint}
+              onClick={() => void requestPrint()}
+              disabled={printing}
               className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-all active:scale-[0.97] shadow-xs cursor-pointer"
             >
               <Printer className="size-3.5" />
@@ -144,6 +145,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ invoice, onClose }) => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

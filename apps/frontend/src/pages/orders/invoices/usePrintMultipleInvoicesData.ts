@@ -4,6 +4,7 @@ import { apiClient } from "../../../services/apiClient";
 import { getInvoicePages, type InvoiceData } from "../../../components/orders/InvoiceContent";
 import { useInvoiceSettings } from "../../../hooks/useInvoiceSettings";
 import { printClean } from "../../../utils/printClean";
+import { wasPrinted } from "../../../components/orders/ReprintWarningDialog";
 import type { OrderDocumentDisplayOptions } from "../../../utils/orderDocumentFormatting";
 import {
   GuestPrintPayload,
@@ -32,6 +33,9 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
   const [autoLayout, setAutoLayout] = useState(true);
   const [displayOverrides, setDisplayOverrides] = useState<OrderDocumentDisplayOptions>({});
   const batchPrintedAt = useMemo(() => new Date(), []);
+  const [reprintAnswer, setReprintAnswer] = useState<"ask" | "cancelled" | "confirmed">("ask");
+  const printedBefore = useMemo(() => invoices.filter(wasPrinted), [invoices]);
+  const reprintBlocked = printedBefore.length > 0 && reprintAnswer !== "confirmed";
 
   const effectiveSettings = useMemo(
     () => ({
@@ -150,28 +154,31 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
   // Increment print count for DB invoices only
   const printedRef = useRef(false);
   useEffect(() => {
-    if (!loading && !settingsLoading && invoices.length > 0 && !printedRef.current) {
+    if (!loading && !settingsLoading && !reprintBlocked && invoices.length > 0 && !printedRef.current) {
       printedRef.current = true;
       invoices.forEach((inv) => {
         apiClient.post(`/order-invoices/${inv.id}/print`).catch(() => {});
       });
     }
-  }, [invoices, loading, settingsLoading]);
+  }, [invoices, loading, settingsLoading, reprintBlocked]);
 
   // Trigger print once after data + layout are ready (never again on layout change).
   // Waits for the measuring pass, otherwise the first printout would be the
   // clipped pre-pagination render.
   const autoPrintedRef = useRef(false);
   useEffect(() => {
-    if (!fitReady || allSlots.length === 0 || loading || settingsLoading || autoPrintedRef.current) {
+    if (
+      !fitReady || allSlots.length === 0 || loading || settingsLoading || reprintBlocked || autoPrintedRef.current
+    ) {
       return undefined;
     }
-    autoPrintedRef.current = true;
     const timer = setTimeout(() => {
+      // Marked here, not before the wait: dropping printed invoices can change the layout meanwhile.
+      autoPrintedRef.current = true;
       printClean();
     }, 1200);
     return () => clearTimeout(timer);
-  }, [fitReady, allSlots, loading, settingsLoading]);
+  }, [fitReady, allSlots, loading, settingsLoading, reprintBlocked]);
 
   // Group slots into sheets
   const sheets = useMemo(() => {
@@ -182,6 +189,11 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
     }
     return grouped;
   }, [allSlots, printLayout]);
+
+  const confirmReprint = (scope: "all" | "new") => {
+    if (scope === "new") setInvoices((prev) => prev.filter((inv) => !wasPrinted(inv)));
+    setReprintAnswer("confirmed");
+  };
 
   const handleLayoutChange = (layout: PrintLayout) => {
     setPrintLayout(layout);
@@ -205,6 +217,10 @@ export function usePrintMultipleInvoicesData(labelFit: LabelFitMap = {}) {
     batchPrintedAt,
     handleLayoutChange,
     handleDisplayOptionsChange,
-    triggerPrint: () => printClean(),
+    printedBefore,
+    reprintDialogOpen: reprintBlocked && reprintAnswer === "ask",
+    confirmReprint,
+    cancelReprint: () => setReprintAnswer("cancelled"),
+    triggerPrint: () => (reprintBlocked ? setReprintAnswer("ask") : printClean()),
   };
 }

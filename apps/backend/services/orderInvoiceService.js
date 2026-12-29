@@ -391,6 +391,30 @@ async function getInvoiceByOrderId(orderId) {
   }
 }
 
+const PRINT_ACTION = 'order.invoice.printed';
+
+// The print is logged right after printedAt is saved, so a one-minute window finds it by index.
+async function getLastPrinterName(invoice, prisma) {
+  if (!invoice.printCount || !invoice.printedAt) return null;
+  try {
+    const printedAt = new Date(invoice.printedAt).getTime();
+    const log = await prisma.activityLog.findFirst({
+      where: {
+        companyId: invoice.companyId,
+        action: PRINT_ACTION,
+        targetId: invoice.id,
+        createdAt: { gte: new Date(printedAt - 1000), lte: new Date(printedAt + 60000) }
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { user: { select: { firstName: true, lastName: true } } }
+    });
+    return [log?.user?.firstName, log?.user?.lastName].filter(Boolean).join(' ') || null;
+  } catch (error) {
+    console.error('Error reading last invoice printer:', error.message);
+    return null;
+  }
+}
+
 async function getInvoiceById(invoiceId) {
   try {
     const prisma = getSharedPrismaClient();
@@ -433,6 +457,7 @@ async function getInvoiceById(invoiceId) {
 
     if (invoice) {
       await syncInvoiceWithOrder(invoice, prisma);
+      invoice.lastPrintedBy = await getLastPrinterName(invoice, prisma);
     }
 
     return invoice;
@@ -631,7 +656,7 @@ async function updateInvoicePaymentStatus(invoiceId, paymentStatus, paidAt = nul
   }
 }
 
-async function incrementPrintCount(invoiceId) {
+async function incrementPrintCount(invoiceId, userId = null) {
   try {
     const prisma = getSharedPrismaClient();
     
@@ -651,6 +676,22 @@ async function incrementPrintCount(invoiceId) {
         where: { id: invoice.orderId },
         select: { id: true, orderNumber: true, companyId: true, status: true }
       });
+
+      await prisma.activityLog.create({
+        data: {
+          userId,
+          companyId: invoice.companyId,
+          category: 'orders',
+          action: PRINT_ACTION,
+          description: `طباعة فاتورة الطلب ${order?.orderNumber || invoice.invoiceNumber}`,
+          severity: 'INFO',
+          targetType: 'order_invoice',
+          targetId: invoice.id,
+          targetName: order?.orderNumber || invoice.invoiceNumber,
+          metadata: JSON.stringify({ orderId: invoice.orderId, printCount: invoice.printCount })
+        }
+      }).catch((logErr) => console.warn('Failed to log invoice print:', logErr.message));
+
       if (order && order.companyId) {
         const company = await prisma.company.findUnique({
           where: { id: order.companyId },
