@@ -26,9 +26,18 @@ export const CreateCatalog: React.FC = () => {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [adAccounts, setAdAccounts] = useState<any[]>([]);
+  const [businesses, setBusinesses] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     loadAdAccounts();
+    facebookAdsService
+      .getBusinesses()
+      .then((list) => {
+        setBusinesses(list);
+        const firstId = list[0]?.id;
+        if (firstId) setFormData((prev) => ({ ...prev, businessId: prev.businessId || firstId }));
+      })
+      .catch(() => toast.error("تعذر جلب حسابات الأعمال من فيسبوك"));
   }, []);
 
   const loadAdAccounts = async () => {
@@ -44,7 +53,7 @@ export const CreateCatalog: React.FC = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name.trim()) newErrors["name"] = "اسم كتالوج المنتجات مطلوب";
     if (!formData.businessId.trim())
-      newErrors["businessId"] = "معرف الحساب التجاري Facebook Business ID مطلوب";
+      newErrors["businessId"] = "اختر حساب الأعمال";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -174,28 +183,26 @@ export const CreateCatalog: React.FC = () => {
               {/* Business ID */}
               <div className="space-y-1.5">
                 <label htmlFor="businessId" className="text-xs font-semibold text-foreground flex items-center justify-between">
-                  <span>Facebook Business ID *</span>
+                  <span>حساب الأعمال على فيسبوك *</span>
                 </label>
-                <input
-                  type="text"
+                <select
                   id="businessId"
                   name="businessId"
-                  dir="ltr"
                   value={formData.businessId}
                   onChange={handleChange}
-                  placeholder="مثال: 102938475612345"
-                  className={`w-full px-3 py-1.5 text-xs font-mono rounded-md border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary ${
+                  className={`w-full px-3 py-1.5 text-xs rounded-md border bg-background text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary ${
                     errors["businessId"] ? "border-destructive" : "border-border/80"
                   }`}
-                />
-                {errors["businessId"] ? (
+                >
+                  <option value="">اختر حساب الأعمال</option>
+                  {businesses.map((business) => (
+                    <option key={business.id} value={business.id}>{business.name}</option>
+                  ))}
+                </select>
+                {errors["businessId"] && (
                   <p className="text-[10px] text-destructive flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     <span>{errors["businessId"]}</span>
-                  </p>
-                ) : (
-                  <p className="text-[10px] text-muted-foreground">
-                    يمكنك استخراجه من إعدادات Meta Business Manager
                   </p>
                 )}
               </div>

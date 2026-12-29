@@ -98,7 +98,7 @@ const CatalogDetails: React.FC = () => {
 
   const handleDelete = async () => {
     if (!id) return;
-    if (!confirm("هل أنت متأكد من حذف هذا Catalog؟")) return;
+    if (!confirm("سيُحذف الكتالوج وكل منتجاته من فيسبوك نهائيًا. متأكد؟")) return;
 
     try {
       await facebookAdsService.deleteCatalog(id);

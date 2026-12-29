@@ -5,6 +5,7 @@
  */
 
 const FacebookCatalogService = require("../services/facebookCatalogService");
+const FacebookAdsService = require("../services/facebookAdsService");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const { resolveSystemUserDirectToken } = require("../services/facebookSystemUserTokenService");
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
@@ -131,22 +132,24 @@ async function syncProductsToFacebook(catalog, companyId, productIds = null, syn
       const originalImages = product.images ? JSON.parse(product.images) : [];
       const framedImage = overlayMap.get(product.id);
       const baseUrl = process.env.FRONTEND_URL || 'https://maxp.online';
-      const imageUrl = framedImage
-        ? `${baseUrl}${framedImage}`
-        : (originalImages[0] || null);
+      const toAbsolute = (url) => (url ? new URL(url, baseUrl).href : null);
+      const imageUrl = toAbsolute(framedImage || originalImages[0]);
+      // Same id and link as the automatic feed, so both update one item instead of making two.
+      const storeUrl = product.company?.slug ? `https://${product.company.slug}.maxp.online` : baseUrl;
+      const linkUrl = `${storeUrl}/product/${product.slug || product.id}`;
 
       const productData = {
         name: product.name,
-        description: product.description || "",
+        description: product.description || product.name,
         imageUrl,
-        linkUrl: `${baseUrl}/shop/${product.slug || product.id}`,
+        linkUrl,
         brand: product.company?.name || "",
         category: product.category?.name || "",
         price: parseFloat(product.price),
         currency: product.company?.currency || "EGP",
         availability: product.stock > 0 ? "in stock" : "out of stock",
-        retailerId: product.sku || product.id,
-        additionalImages: originalImages.slice(1, 4),
+        retailerId: product.id,
+        additionalImages: originalImages.slice(1, 4).map(toAbsolute),
       };
 
       const result = await catalogService.uploadProduct(
@@ -190,8 +193,8 @@ async function syncProductsToFacebook(catalog, companyId, productIds = null, syn
               currency: product.company?.currency || "EGP",
               availability: product.stock > 0 ? "in stock" : "out of stock",
               inventory: product.stock,
-              imageUrl: product.images ? JSON.parse(product.images)[0] : null,
-              linkUrl: `${process.env.FRONTEND_URL || "https://yourstore.com"}/shop/${product.slug || product.id}`,
+              imageUrl,
+              linkUrl,
               facebookProductId: result.productId,
               syncStatus: "SYNCED",
               lastSyncedAt: new Date(),
@@ -268,7 +271,12 @@ exports.getCatalogs = async (req, res) => {
       });
     }
 
+    let businessIds = businessId ? [String(businessId)] : [];
     if (!businessId) {
+      const businesses = await new FacebookAdsService(accessToken).getBusinesses();
+      if (businesses.success) businessIds = businesses.data.slice(0, 10).map((business) => business.id);
+    }
+    if (businessIds.length === 0) {
       return res.json({
         success: true,
         data: [],
@@ -280,7 +288,11 @@ exports.getCatalogs = async (req, res) => {
     }
 
     const catalogService = new FacebookCatalogService(accessToken);
-    const result = await catalogService.getCatalogs(businessId);
+    const results = await Promise.all(businessIds.map((id) => catalogService.getCatalogs(id)));
+    const loaded = results.filter((entry) => entry.success);
+    const result = loaded.length > 0
+      ? { success: true, data: loaded.flatMap((entry) => entry.data) }
+      : results[0];
 
     if (!result.success) {
       return res.json({

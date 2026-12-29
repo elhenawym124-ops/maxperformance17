@@ -2400,9 +2400,6 @@ export const getCatalogs = async (
   businessId?: string,
 ): Promise<FacebookProductCatalog[]> => {
   try {
-    if (!businessId) {
-      return [];
-    }
     const params = businessId ? `?businessId=${businessId}` : "";
     const response = await apiClient.get(`/facebook-ads/catalogs${params}`);
     return response.data.data || [];
@@ -2412,6 +2409,12 @@ export const getCatalogs = async (
     }
     throw error;
   }
+};
+
+/** Business portfolios the connected Facebook account can manage. */
+export const getBusinesses = async (): Promise<{ id: string; name: string }[]> => {
+  const response = await apiClient.get("/facebook-ads/business-managers");
+  return response.data.businesses || [];
 };
 
 /**
@@ -3913,6 +3916,7 @@ export const facebookAdsService = {
 
   // Catalogs
   getCatalogs,
+  getBusinesses,
   createCatalog,
   getCatalog,
   deleteCatalog,

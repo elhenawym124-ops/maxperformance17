@@ -60,9 +60,10 @@ class FacebookCatalogService {
       };
     } catch (error) {
       console.error('❌ Error creating Facebook catalog:', error.response?.data || error.message);
+      const graphError = error.response?.data?.error;
       return {
         success: false,
-        error: error.response?.data || error.message
+        error: graphError?.error_user_msg || graphError?.message || error.message
       };
     }
   }
@@ -289,7 +290,8 @@ class FacebookCatalogService {
         image_url: imageUrl,
         url: linkUrl,
         availability: availability,
-        price: `${price} ${currency}`,
+        // Meta takes whole minor units here (499 EGP = 49900) and refuses text.
+        price: Math.round(Number(price) * 100),
         currency: currency,
         retailer_id: retailerId || crypto.randomUUID(),
         ...(brand && { brand }),

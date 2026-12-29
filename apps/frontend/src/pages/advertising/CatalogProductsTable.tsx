@@ -17,7 +17,7 @@ export const CatalogProductsTable: React.FC<CatalogProductsTableProps> = ({
 }) => {
   const getSyncStatusBadge = (status?: string) => {
     switch (status) {
-      case "SUCCESS":
+      case "SYNCED":
         return (
           <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success dark:text-success border border-success/20">
             <CheckCircle2 className="w-3 h-3" />
@@ -71,7 +71,7 @@ export const CatalogProductsTable: React.FC<CatalogProductsTableProps> = ({
         </thead>
         <tbody className="divide-y divide-border/60">
           {products.map((product) => {
-            const isSelected = selectedProducts.includes(product.id);
+            const isSelected = selectedProducts.includes(product.productId || "");
 
             return (
               <tr
@@ -83,16 +83,16 @@ export const CatalogProductsTable: React.FC<CatalogProductsTableProps> = ({
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() => onToggleProduct(product.id)}
+                      onChange={() => product.productId && onToggleProduct(product.productId)}
                       className="rounded border-border/80 text-primary focus:ring-0 cursor-pointer"
                     />
                   </td>
                 )}
                 <td className="px-4 py-3">
                   <div className="font-semibold text-foreground text-xs">{product.name}</div>
-                  {product.id && (
+                  {product.facebookProductId && (
                     <div className="font-mono text-[10px] text-muted-foreground mt-0.5" dir="ltr">
-                      ID: {product.id}
+                      Meta ID: {product.facebookProductId}
                     </div>
                   )}
                 </td>

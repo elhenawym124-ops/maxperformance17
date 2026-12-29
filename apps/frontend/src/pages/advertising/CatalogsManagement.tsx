@@ -28,34 +28,24 @@ const CatalogsManagement: React.FC = () => {
   const [catalogs, setCatalogs] = useState<FacebookProductCatalog[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [businessId, setBusinessId] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [includeHidden, setIncludeHidden] = useState(false);
 
   const loadCatalogs = async () => {
     try {
       setLoading(true);
-      setErrors({});
-      if (!businessId) {
-        setErrors({ businessId: "أدخل معرف الأعمال Business ID لجلب الكتالوجات" });
-        setLoading(false);
-        return;
-      }
-      const data = await facebookAdsService.getCatalogs(businessId);
+      const data = await facebookAdsService.getCatalogs();
       setCatalogs(data || []);
     } catch (error: any) {
       console.error("Error loading catalogs:", error);
       const errorMsg = error?.response?.data?.error || "فشل في تحميل الكتالوجات";
       toast.error(errorMsg);
-      if (errorMsg.includes("Business ID")) setErrors({ businessId: errorMsg });
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (businessId) loadCatalogs();
-    else setLoading(false);
+    void loadCatalogs();
   }, []);
 
   const handleRefresh = async () => {
@@ -67,7 +57,7 @@ const CatalogsManagement: React.FC = () => {
 
   const handleDeleteCatalog = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm("هل أنت متأكد من حذف هذا الكتالوج؟ سيتم إلغاء ربط جميع المنتجات.")) return;
+    if (!confirm("سيُحذف الكتالوج وكل منتجاته من فيسبوك نهائيًا. متأكد؟")) return;
     try {
       await facebookAdsService.deleteCatalog(id);
       tToast.success("CatalogsManagement.success_delete_47bf");
@@ -79,8 +69,8 @@ const CatalogsManagement: React.FC = () => {
 
   const stats = useMemo(() => {
     const total = catalogs.length;
-    const totalProducts = catalogs.reduce((acc, c) => acc + (c.product_count || 0), 0);
-    const totalFeeds = catalogs.reduce((acc, c) => acc + (c.feed_count || 0), 0);
+    const totalProducts = catalogs.reduce((acc, c) => acc + (c.totalProducts || 0), 0);
+    const totalFeeds = catalogs.reduce((acc, c) => acc + (c.feeds?.length || 0), 0);
     return { total, totalProducts, totalFeeds };
   }, [catalogs]);
 
@@ -110,7 +100,7 @@ const CatalogsManagement: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing || !businessId} className="h-8 gap-1.5 text-xs border-border/70">
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="h-8 gap-1.5 text-xs border-border/70">
             <RotateCcw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> تحديث
           </Button>
           <Button size="sm" onClick={() => navigate("/advertising/facebook-ads/catalogs/create")} className="h-8 gap-1.5 text-xs font-medium">
@@ -191,31 +181,6 @@ const CatalogsManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Business ID Sync Bar */}
-      <div className="p-3.5 rounded-lg border border-border/70 bg-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <label className="text-xs font-medium text-foreground">
-            استيراد من حساب أعمال فيسبوك (Business ID)
-          </label>
-          <p className="text-[11px] text-muted-foreground">أدخل معرف حساب الأعمال في ميتا لجلب الكتالوجات الرسمية</p>
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Input
-            value={businessId}
-            onChange={(e) => {
-              setBusinessId(e.target.value);
-              if (errors.businessId) setErrors({ ...errors, businessId: "" });
-            }}
-            placeholder="مثال: 1234567890"
-            className="h-8 text-xs font-mono border-border/70 w-full sm:w-48"
-          />
-          <Button size="sm" onClick={loadCatalogs} className="h-8 text-xs font-medium shrink-0">
-            استيراد
-          </Button>
-        </div>
-      </div>
-      {errors.businessId && <p className="text-xs text-destructive font-mono -mt-2">{errors.businessId}</p>}
-
       {/* Catalogs Single Surface Table */}
       <div className="rounded-lg border border-border/70 bg-card overflow-hidden">
         <div className="p-3 px-4 bg-muted/20 border-b border-border/70 flex items-center justify-between">
@@ -228,8 +193,7 @@ const CatalogsManagement: React.FC = () => {
         ) : catalogs.length === 0 ? (
           <div className="p-12 text-center text-xs text-muted-foreground space-y-2">
             <ShoppingBag className="h-8 w-8 mx-auto text-muted-foreground/30" />
-            <p className="font-semibold text-foreground">لا توجد كتالوجات مستوردة</p>
-            <p className="text-muted-foreground">أدخل Business ID أو استخدم رابط Feed أعلاه للربط المباشر مع ميتا</p>
+            <p className="font-semibold text-foreground">لا توجد كتالوجات</p>
           </div>
         ) : (
           <div className="divide-y divide-border/60">
@@ -241,23 +205,19 @@ const CatalogsManagement: React.FC = () => {
               >
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 rounded-lg border border-border/70 bg-muted/20 p-1 flex items-center justify-center overflow-hidden shrink-0">
-                    {cat.default_image_url ? (
-                      <img src={cat.default_image_url} alt="" className="h-full w-full object-cover rounded" />
-                    ) : (
-                      <ShoppingBag className="h-5 w-5 text-muted-foreground" />
-                    )}
+                    <ShoppingBag className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-foreground">{cat.name}</h3>
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-medium bg-muted text-muted-foreground border-border/60">
-                        {cat.vertical || "تجارة إلكترونية"}
+                        تجارة إلكترونية
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="font-mono tabular-nums">{cat.product_count || 0} منتج</span>
+                      <span className="font-mono tabular-nums">{cat.totalProducts || 0} منتج</span>
                       <span>•</span>
-                      <span className="font-mono">{cat.feed_count || 0} تغذية نشطة</span>
+                      <span className="font-mono">{cat.feeds?.length || 0} تغذية نشطة</span>
                     </div>
                   </div>
                 </div>
