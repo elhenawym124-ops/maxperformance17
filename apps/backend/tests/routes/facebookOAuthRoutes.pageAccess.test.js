@@ -85,3 +85,25 @@ test("status reports a refused page as access lost", async () => {
   expect(res.body.unhealthyPagesCount).toBe(1);
   expect(JSON.stringify(res.body)).not.toContain("secret");
 });
+
+test.each([["growth", "growth-app-id"], ["primary", "primary-app-id"]])(
+  "a re-consent of a %s company logs in through its own Meta app",
+  async (facebookAppKey, expectedAppId) => {
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      FACEBOOK_APP_ID: "primary-app-id", FACEBOOK_APP_SECRET: "primary-secret",
+      FACEBOOK_GROWTH_APP_ID: "growth-app-id", FACEBOOK_GROWTH_APP_SECRET: "growth-secret",
+    });
+    try {
+      mockList.mockResolvedValue([]);
+      mockPrisma.company.findUnique.mockResolvedValue({ facebookUserAccessToken: "user-token", facebookAppKey });
+      const res = await request(app).post("/fb/reauthorize-consent?companyId=company-1&force=true").send({ force: true }).expect(200);
+      const url = new URL(res.body.authUrl);
+      expect(url.searchParams.get("client_id")).toBe(expectedAppId);
+      const { decodeFacebookOAuthState } = require("../../routes/facebookOAuthRoutes");
+      expect(JSON.stringify(decodeFacebookOAuthState(url.searchParams.get("state")))).toContain(`"appKey":"${facebookAppKey}"`);
+    } finally {
+      process.env = saved;
+    }
+  },
+);
