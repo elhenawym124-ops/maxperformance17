@@ -317,7 +317,7 @@ export function MarketingWhatIfButton({
             }`}
           >
             {isNegativeBest ? "" : isPositive ? "+" : ""}
-            {curr(Math.round(impact))}
+            {curr(impact)}
           </span>
         )}
       </div>

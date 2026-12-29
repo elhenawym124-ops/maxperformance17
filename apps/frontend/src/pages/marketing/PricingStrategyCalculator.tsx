@@ -29,7 +29,7 @@ import {
 } from "./MarketingCalculatorComponents";
 import {
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -131,12 +131,7 @@ export default function PricingStrategyCalculator() {
     setInputs({ ...TIER_PRESETS[tTier] });
   };
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) =>
-      `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const T = useCallback(
     (k: string, vars?: Record<string, string | number>) => {
@@ -152,8 +147,8 @@ export default function PricingStrategyCalculator() {
     const make = (action: WhatIfAction) => {
       const mod = { ...inputs };
       if (action === "marginUp") mod.desiredMarginPct = Math.min(80, inputs.desiredMarginPct + 10);
-      else if (action === "cogsDown10") mod.cogs = Math.round(inputs.cogs * 0.9);
-      else if (action === "adEfficiency") mod.adCost = Math.round(inputs.adCost * 0.75);
+      else if (action === "cogsDown10") mod.cogs = inputs.cogs * 0.9;
+      else if (action === "adEfficiency") mod.adCost = inputs.adCost * 0.75;
       return compute(mod);
     };
     return {
@@ -281,13 +276,13 @@ export default function PricingStrategyCalculator() {
               مدخلات التكاليف والهامش المستهدف
             </span>
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={10} max={10000} step={10} onChange={set("cogs")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={1000} step={5} onChange={set("shipping")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("packing")} value={inputs.packing} min={0} max={500} step={5} onChange={set("packing")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={3000} step={10} onChange={set("adCost")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={10000} step={1} onChange={set("cogs")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={1000} step={1} onChange={set("shipping")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("packing")} value={inputs.packing} min={0} max={500} step={1} onChange={set("packing")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={3000} step={1} onChange={set("adCost")} />
             <SliderInput currencySymbol={mktSym(currency)} label={T("commissionPct")} value={inputs.commissionPct} min={0} max={30} step={0.5} isPercent onChange={set("commissionPct")} />
             <SliderInput currencySymbol={mktSym(currency)} label={T("desiredMarginPct")} value={inputs.desiredMarginPct} min={5} max={80} step={1} isPercent onChange={set("desiredMarginPct")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("competitorPrice")} value={inputs.competitorPrice} min={10} max={20000} step={10} onChange={set("competitorPrice")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("competitorPrice")} value={inputs.competitorPrice} min={0} max={20000} step={1} onChange={set("competitorPrice")} />
           </div>
 
           {/* Results Column */}
@@ -334,34 +329,31 @@ export default function PricingStrategyCalculator() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <MarketingWhatIfButton
-                  label={T("whatIfMarginUp", { target: Math.min(80, inputs.desiredMarginPct + 10) })}
+                  label={T("whatIfMargin")}
                   icon={TrendingUp}
-                  desc={T("whatIfMarginUpDesc")}
+                  desc={T("whatIfMarginDesc")}
                   active={activeAction === "marginUp"}
                   impact={whatIfAll.marginUp.impact}
                   curr={fmtCurr}
                   onClick={() => setActiveAction(activeAction === "marginUp" ? null : "marginUp")}
-                  suffix={T("whatIfMarginUpImpact")}
                 />
                 <MarketingWhatIfButton
-                  label={T("whatIfCogsDown10")}
+                  label={T("whatIfCOGS")}
                   icon={Package}
-                  desc={T("whatIfCogsDown10Desc")}
+                  desc={T("whatIfCOGSDesc")}
                   active={activeAction === "cogsDown10"}
                   impact={whatIfAll.cogsDown10.impact}
                   curr={fmtCurr}
                   onClick={() => setActiveAction(activeAction === "cogsDown10" ? null : "cogsDown10")}
-                  suffix={T("whatIfCogsDown10Impact")}
                 />
                 <MarketingWhatIfButton
-                  label={T("whatIfAdEfficiency")}
+                  label={T("whatIfAd")}
                   icon={DollarSign}
-                  desc={T("whatIfAdEfficiencyDesc")}
+                  desc={T("whatIfAdDesc")}
                   active={activeAction === "adEfficiency"}
                   impact={whatIfAll.adEfficiency.impact}
                   curr={fmtCurr}
                   onClick={() => setActiveAction(activeAction === "adEfficiency" ? null : "adEfficiency")}
-                  suffix={T("whatIfAdEfficiencyImpact")}
                 />
               </div>
 

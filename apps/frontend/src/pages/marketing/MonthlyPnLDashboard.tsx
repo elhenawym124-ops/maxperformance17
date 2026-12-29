@@ -25,7 +25,7 @@ import {
 } from "./MarketingCalculatorComponents";
 import {
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -128,12 +128,7 @@ export default function MonthlyPnLDashboard() {
     if (p) setInputs((prev) => ({ ...prev, ...p }));
   };
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) =>
-      `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const r = useMemo(() => compute(inputs), [inputs]);
   const T = useCallback((k: string) => t(`monthlyPnL.${k}`), [t]);
@@ -258,14 +253,15 @@ export default function MonthlyPnLDashboard() {
               الإيرادات والتكاليف الشهرية
             </span>
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("monthlyRevenue")} value={inputs.revenue} min={10_000} max={2_000_000} step={10_000} onChange={set("revenue")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={1_000} max={1_000_000} step={5_000} onChange={set("cogs")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={500} max={200_000} step={1_000} onChange={set("shipping")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("adSpend")} value={inputs.adSpend} min={1_000} max={500_000} step={5_000} onChange={set("adSpend")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("platformFees")} value={inputs.platformFees} min={500} max={100_000} step={1_000} onChange={set("platformFees")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("salaries")} value={inputs.salaries} min={1_000} max={500_000} step={5_000} onChange={set("salaries")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("rent")} value={inputs.rent} min={500} max={200_000} step={1_000} onChange={set("rent")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("otherFixed")} value={inputs.otherFixed} min={0} max={200_000} step={1_000} onChange={set("otherFixed")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("monthlyRevenue")} value={inputs.revenue} min={0} max={2_000_000} step={500} onChange={set("revenue")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={1_000_000} step={100} onChange={set("cogs")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={200_000} step={50} onChange={set("shipping")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("adSpend")} value={inputs.adSpend} min={0} max={500_000} step={100} onChange={set("adSpend")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("platformFees")} value={inputs.platformFees} min={0} max={100_000} step={50} onChange={set("platformFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("otherVariable")} value={inputs.otherVariable} min={0} max={200_000} step={50} onChange={set("otherVariable")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("salaries")} value={inputs.salaries} min={0} max={500_000} step={100} onChange={set("salaries")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("rent")} value={inputs.rent} min={0} max={200_000} step={50} onChange={set("rent")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("otherFixed")} value={inputs.otherFixed} min={0} max={200_000} step={50} onChange={set("otherFixed")} />
           </div>
 
           {/* Results Column */}

@@ -9,13 +9,11 @@ import {
   ArrowUpIcon, ArrowDownIcon,
 } from "@heroicons/react/24/outline";
 import SliderInput from "@/components/common/SliderInput";
+import { mktMoney, mktSym } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
 import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
-const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
-const CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
-const sym = (code: string) => CURRENCY_SYMBOLS[code] || code;
 
 type Preset = "small" | "mid" | "growth";
 
@@ -179,8 +177,7 @@ export default function UpsellPlanner() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   }, []);
 
-  const conversionRate = CURRENCY_RATES[currency] || 1;
-  const fmtCurr = (v: number) => `${(v * conversionRate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${sym(currency)}`;
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const set = (field: keyof Inputs) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setInputs((p) => ({ ...p, [field]: parseFloat(e.target.value) || 0 }));
@@ -283,7 +280,7 @@ export default function UpsellPlanner() {
             {tab === "calculator" && (
               <select value={currency} onChange={(e) => setCurrency(e.target.value)}
                 className="w-full sm:w-auto border border-border bg-card rounded-lg px-3 py-1.5 text-sm text-foreground">
-                {CURRENCIES.map((c) => <option key={c} value={c}>{c} - {sym(c)}</option>)}
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} - {mktSym(c)}</option>)}
               </select>
             )}
           </div>
@@ -344,12 +341,12 @@ export default function UpsellPlanner() {
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Cog6ToothIcon className="w-5 h-5" /> {T("calculate")}
               </h2>
-              <SliderInput label={T("inputAov")} value={inputs.aov} min={50} max={10000} step={10} onChange={set("aov")} suffix={` ${sym(currency)}`} />
+              <SliderInput label={T("inputAov")} value={inputs.aov} min={0} max={10000} step={1} onChange={set("aov")} suffix={` ${mktSym(currency)}`} />
               <SliderInput label={T("inputOrders")} value={inputs.orders} min={10} max={10000} step={10} onChange={set("orders")} suffix="" />
               <SliderInput label={T("inputUpsellRate")} value={inputs.upsellRate} min={1} max={60} step={1} onChange={set("upsellRate")} isPercent />
-              <SliderInput label={T("inputUpsellValue")} value={inputs.upsellValue} min={10} max={5000} step={10} onChange={set("upsellValue")} suffix={` ${sym(currency)}`} />
+              <SliderInput label={T("inputUpsellValue")} value={inputs.upsellValue} min={0} max={5000} step={1} onChange={set("upsellValue")} suffix={` ${mktSym(currency)}`} />
               <SliderInput label={T("inputCrossRate")} value={inputs.crossRate} min={1} max={50} step={1} onChange={set("crossRate")} isPercent />
-              <SliderInput label={T("inputCrossValue")} value={inputs.crossValue} min={10} max={3000} step={10} onChange={set("crossValue")} suffix={` ${sym(currency)}`} />
+              <SliderInput label={T("inputCrossValue")} value={inputs.crossValue} min={0} max={3000} step={1} onChange={set("crossValue")} suffix={` ${mktSym(currency)}`} />
               <SliderInput label={T("inputDiscount")} value={inputs.discount} min={0} max={40} step={1} onChange={set("discount")} isPercent />
               <SliderInput label={T("inputMargin")} value={inputs.margin} min={5} max={80} step={1} onChange={set("margin")} isPercent />
               <button onClick={() => { setInputs({ ...DEFAULTS }); setActiveAction(null); }}

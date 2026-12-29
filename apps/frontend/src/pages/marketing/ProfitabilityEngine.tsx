@@ -29,7 +29,7 @@ import {
 } from "./MarketingCalculatorComponents";
 import {
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -174,20 +174,15 @@ export default function ProfitabilityEngine() {
   const set = (field: keyof Inputs) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setInputs((p) => ({ ...p, [field]: parseFloat(e.target.value) || 0 }));
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) =>
-      `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const results = useMemo(() => computeProfitability(inputs), [inputs]);
   const T = useCallback((k: string) => t(`profitabilityEngine.${k}`), [t]);
 
   const whatIfSimulations = useMemo(() => {
     return {
-      boostAov: { label: "+15% متوسط الطلب", res: computeProfitability({ ...inputs, aov: Math.round(inputs.aov * 1.15) }) },
-      cutCpp: { label: "-20% تكلفة الشراء (CPP)", res: computeProfitability({ ...inputs, cpp: Math.round(inputs.cpp * 0.8) }) },
+      boostAov: { label: "+15% متوسط الطلب", res: computeProfitability({ ...inputs, aov: inputs.aov * 1.15 }) },
+      cutCpp: { label: "-20% تكلفة الشراء (CPP)", res: computeProfitability({ ...inputs, cpp: inputs.cpp * 0.8 }) },
       improveDelivery: { label: "+10% نسبة التسليم", res: computeProfitability({ ...inputs, deliveryRate: Math.min(100, inputs.deliveryRate + 10) }) },
     };
   }, [inputs]);
@@ -315,13 +310,16 @@ export default function ProfitabilityEngine() {
               مدخلات التشغيل والإعلانات
             </span>
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={50} max={5000} step={10} onChange={set("aov")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={0} max={5000} step={1} onChange={set("aov")} />
             <SliderInput label={T("ordersPerDay")} value={inputs.ordersPerDay} min={1} max={500} step={1} onChange={set("ordersPerDay")} suffix=" طلب/يوم" />
             <SliderInput currencySymbol={mktSym(currency)} label={T("confirmationRate")} value={inputs.confirmationRate} min={30} max={100} step={5} isPercent onChange={set("confirmationRate")} />
             <SliderInput currencySymbol={mktSym(currency)} label={T("deliveryRate")} value={inputs.deliveryRate} min={20} max={100} step={5} isPercent onChange={set("deliveryRate")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={10} max={2000} step={10} onChange={set("cogs")} />
-            <SliderInput currencySymbol={mktSym(currency)} label="تكلفة الإعلان لكل طلب (CPP)" value={inputs.cpp} min={10} max={1000} step={5} onChange={set("cpp")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("fixedCosts")} value={inputs.fixedCosts} min={0} max={1000000} step={5000} onChange={set("fixedCosts")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={2000} step={1} onChange={set("cogs")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("packingFees")} value={inputs.packingFees} min={0} max={500} step={1} onChange={set("packingFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("shippingFees")} value={inputs.shippingFees} min={0} max={500} step={1} onChange={set("shippingFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("rtoFees")} value={inputs.rtoFees} min={0} max={500} step={1} onChange={set("rtoFees")} />
+            <SliderInput currencySymbol={mktSym(currency)} label="تكلفة الإعلان لكل طلب (CPP)" value={inputs.cpp} min={0} max={1000} step={1} onChange={set("cpp")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("fixedCosts")} value={inputs.fixedCosts} min={0} max={1000000} step={100} onChange={set("fixedCosts")} />
           </div>
 
           {/* Results Column */}

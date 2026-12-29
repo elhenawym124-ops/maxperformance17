@@ -31,7 +31,8 @@ import {
   computeAdBudget as compute,
   AD_BUDGET_PRESETS,
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
+  mktAmount,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -88,11 +89,7 @@ export default function AdBudgetPlanner() {
     setInputs({ ...AD_BUDGET_PRESETS[p] });
   };
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) => `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const T = useCallback(
     (k: string, vars?: Record<string, string | number>) => {
@@ -133,13 +130,13 @@ export default function AdBudgetPlanner() {
     }
 
     if (cppDiff <= -10) {
-      M.push({ type: "success", title: T("healthyCpp"), msg: T("healthyCppMsg", { cpp: fmt(inputs.cpp * rate), sym: mktSym(currency), pct: Math.round(Math.abs(cppDiff)), allowable: fmt(allowableCpo * rate) }) });
+      M.push({ type: "success", title: T("healthyCpp"), msg: T("healthyCppMsg", { cpp: mktAmount(inputs.cpp), sym: mktSym(currency), pct: Math.round(Math.abs(cppDiff)), allowable: mktAmount(allowableCpo) }) });
     } else if (cppDiff > 10) {
-      M.push({ type: "error", title: T("criticalCpp"), msg: T("criticalCppMsg", { actual: fmt(r.costPerOrder * rate), sym: mktSym(currency), target: fmt(inputs.cpp * rate) }) });
+      M.push({ type: "error", title: T("criticalCpp"), msg: T("criticalCppMsg", { actual: mktAmount(r.costPerOrder), sym: mktSym(currency), target: mktAmount(inputs.cpp) }) });
     }
 
     return M;
-  }, [r, inputs, currency, rate, T]);
+  }, [r, inputs, currency, T]);
 
   const saveScenario = () => {
     if (saved.length >= 3) return;
@@ -265,18 +262,18 @@ export default function AdBudgetPlanner() {
               </div>
             </div>
 
-            <SliderInput currencySymbol={mktSym(currency)} label={T("targetRevenue")} value={inputs.targetRevenue} min={10000} max={10000000} step={5000} onChange={set("targetRevenue")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={100} max={5000} step={10} onChange={set("aov")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("targetRevenue")} value={inputs.targetRevenue} min={0} max={10000000} step={500} onChange={set("targetRevenue")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={1} max={5000} step={1} onChange={set("aov")} />
             <SliderInput currencySymbol={mktSym(currency)} label={T("targetRoas")} value={inputs.targetRoas} min={1} max={15} step={0.5} onChange={set("targetRoas")} suffix="x" />
 
             {inputMode === "cpp" ? (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("cpp")} value={inputs.cpp} min={10} max={1000} step={5} onChange={set("cpp")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("cpp")} value={inputs.cpp} min={0} max={1000} step={1} onChange={set("cpp")} />
             ) : (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("totalBudget")} value={inputs.totalBudget} min={1000} max={1000000} step={1000} onChange={set("totalBudget")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("totalBudget")} value={inputs.totalBudget} min={0} max={1000000} step={100} onChange={set("totalBudget")} />
             )}
 
             <SliderInput currencySymbol={mktSym(currency)} label={T("convRate")} value={inputs.convRate} min={0.5} max={15} step={0.5} isPercent onChange={set("convRate")} />
-            <SliderInput currencySymbol={mktSym(currency)} label={T("dailyCap")} value={inputs.dailyCap} min={500} max={100000} step={500} onChange={set("dailyCap")} />
+            <SliderInput currencySymbol={mktSym(currency)} label={T("dailyCap")} value={inputs.dailyCap} min={0} max={100000} step={10} onChange={set("dailyCap")} />
           </div>
 
           {/* Results Column */}

@@ -36,7 +36,8 @@ import {
   computeDetailedDiscount as compute,
   DISCOUNT_DEFAULTS as DEFAULTS,
   MKT_CURRENCIES,
-  MKT_CURRENCY_RATES,
+  mktAmount,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -109,12 +110,7 @@ export default function DiscountImpactCalculator() {
     setInputs((prev) => ({ ...prev, ...pMap[p] }));
   };
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) =>
-      `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const T = useCallback(
     (k: string, vars?: Record<string, string | number>) => {
@@ -132,8 +128,8 @@ export default function DiscountImpactCalculator() {
       if (action === "halfDiscount") mod.discountPct = Math.round(inputs.discountPct / 2);
       else if (action === "doubleLift") mod.expectedLift = Math.min(300, inputs.expectedLift * 2);
       else if (action === "reduceCosts") {
-        if (tab === "order") mod.cogsPerItem = Math.round(inputs.cogsPerItem * 0.9);
-        else mod.cogs = Math.round(inputs.cogs * 0.9);
+        if (tab === "order") mod.cogsPerItem = inputs.cogsPerItem * 0.9;
+        else mod.cogs = inputs.cogs * 0.9;
       }
       return compute(mod, tab);
     };
@@ -152,16 +148,16 @@ export default function DiscountImpactCalculator() {
     if (!r.isLiftAchievable) {
       M.push({ type: "warn", title: T("alertLiftNotEnough"), msg: T("alertLiftNotEnoughMsg", { required: fmt(r.requiredLiftPct), expected: inputs.expectedLift }) });
     } else {
-      M.push({ type: "success", title: T("alertProfitUp"), msg: T("alertProfitUpMsg", { before: fmt(r.totalProfitBefore * rate), sym: mktSym(currency), after: fmt(r.totalProfitAfter * rate), pct: fmt(r.profitChangePct) }) });
+      M.push({ type: "success", title: T("alertProfitUp"), msg: T("alertProfitUpMsg", { before: mktAmount(r.totalProfitBefore), sym: mktSym(currency), after: mktAmount(r.totalProfitAfter), pct: fmt(r.profitChangePct) }) });
     }
     if (r.profitChange < 0) {
-      M.push({ type: "error", title: T("alertProfitDown"), msg: T("alertProfitDownMsg", { before: fmt(r.totalProfitBefore * rate), sym: mktSym(currency), after: fmt(r.totalProfitAfter * rate), pct: fmt(Math.abs(r.profitChangePct)) }) });
+      M.push({ type: "error", title: T("alertProfitDown"), msg: T("alertProfitDownMsg", { before: mktAmount(r.totalProfitBefore), sym: mktSym(currency), after: mktAmount(r.totalProfitAfter), pct: fmt(Math.abs(r.profitChangePct)) }) });
     }
     if (r.marginAfterPct < 10 && r.marginAfterPct > 0) {
       M.push({ type: "warn", title: T("alertMarginTooLow"), msg: T("alertMarginTooLowMsg", { margin: fmt1(r.marginAfterPct) }) });
     }
     return M;
-  }, [r, inputs, currency, rate, T]);
+  }, [r, inputs, currency, T]);
 
   const saveScenario = () => {
     if (saved.length >= 3) return;
@@ -289,23 +285,23 @@ export default function DiscountImpactCalculator() {
             </span>
 
             {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("originalPrice")} value={inputs.originalPrice} min={50} max={10000} step={10} onChange={set("originalPrice")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("originalPrice")} value={inputs.originalPrice} min={0} max={10000} step={1} onChange={set("originalPrice")} />
             )}
             {tab === "order" && (
               <>
-                <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={100} max={20000} step={50} onChange={set("aov")} />
-                <SliderInput currencySymbol={mktSym(currency)} label={T("cogsPerItem")} value={inputs.cogsPerItem} min={10} max={5000} step={10} onChange={set("cogsPerItem")} />
+                <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={inputs.aov} min={0} max={20000} step={1} onChange={set("aov")} />
+                <SliderInput currencySymbol={mktSym(currency)} label={T("cogsPerItem")} value={inputs.cogsPerItem} min={0} max={5000} step={1} onChange={set("cogsPerItem")} />
                 <SliderInput currencySymbol={mktSym(currency)} label={T("itemsPerOrder")} value={inputs.itemsPerOrder} min={1} max={20} step={1} onChange={set("itemsPerOrder")} />
               </>
             )}
             {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={10} max={5000} step={10} onChange={set("cogs")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("cogs")} value={inputs.cogs} min={0} max={5000} step={1} onChange={set("cogs")} />
             )}
             {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={500} step={5} onChange={set("shipping")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("shipping")} value={inputs.shipping} min={0} max={500} step={1} onChange={set("shipping")} />
             )}
             {tab !== "order" && (
-              <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={1000} step={10} onChange={set("adCost")} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("adCost")} value={inputs.adCost} min={0} max={1000} step={1} onChange={set("adCost")} />
             )}
             {tab !== "bogo" && tab !== "freeShipping" && (
               <SliderInput currencySymbol={mktSym(currency)} label={T("discountPct")} value={inputs.discountPct} min={1} max={70} step={1} isPercent onChange={set("discountPct")} />

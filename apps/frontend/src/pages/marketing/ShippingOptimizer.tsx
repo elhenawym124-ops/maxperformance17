@@ -13,6 +13,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import SliderInput from "@/components/common/SliderInput";
+import { mktMoney, mktSym } from "./marketingMath";
 import {
   MarketingTelemetryRibbon,
   MarketingChassisCard,
@@ -23,9 +24,6 @@ import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
 import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
-const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
-const CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
-const sym = (code: string) => CURRENCY_SYMBOLS[code] || code;
 const MAX_COURIERS = 5;
 const MIN_COURIERS = 2;
 
@@ -82,8 +80,7 @@ export default function ShippingOptimizer() {
   ]);
   const [tab, setTab] = useState<PlanTab>("calculator");
 
-  const conversionRate = CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback((v: number) => `${(v * conversionRate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${sym(currency)}`, [conversionRate, currency]);
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
   const fmt = (n: number) => Math.round(n).toLocaleString();
 
   const T = useCallback((k: string, vars?: Record<string, string | number>) => {
@@ -122,8 +119,8 @@ export default function ShippingOptimizer() {
     },
     {
       label: T("totalPerMonth"),
-      value: best ? fmtCurr(Math.round(best.total)) : "…",
-      sub: best ? `${fmtCurr(Math.round(best.costPerDelivered))} / order` : undefined,
+      value: best ? fmtCurr(best.total) : "…",
+      sub: best ? `${fmtCurr(best.costPerDelivered)} / order` : undefined,
       color: "primary",
     },
     {
@@ -160,7 +157,7 @@ export default function ShippingOptimizer() {
                 onChange={(e) => setCurrency(e.target.value)}
                 className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               >
-                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({mktSym(c)})</option>)}
               </select>
             )}
           </div>
@@ -193,7 +190,7 @@ export default function ShippingOptimizer() {
           {/* Settings & Couriers */}
           <div className="xl:col-span-2 space-y-4">
             <MarketingChassisCard title={T("storeSettings")} icon={<DollarSign className="w-4 h-4 text-primary" />}>
-              <SliderInput currencySymbol={sym(currency)} label={T("aov")} value={aov} min={100} max={10000} step={100} onChange={(e) => setAov(parseFloat(e.target.value))} />
+              <SliderInput currencySymbol={mktSym(currency)} label={T("aov")} value={aov} min={0} max={10000} step={1} onChange={(e) => setAov(parseFloat(e.target.value))} />
               <SliderInput currencySymbol="" label={T("ordersPerMonth")} value={orders} min={10} max={10000} step={10} onChange={(e) => setOrders(parseFloat(e.target.value))} suffix=" orders" />
             </MarketingChassisCard>
 
@@ -223,10 +220,10 @@ export default function ShippingOptimizer() {
                         </button>
                       )}
                     </div>
-                    <SliderInput currencySymbol={sym(currency)} label={T("deliveryCost")} value={c.deliveryCost} min={0} max={500} step={5} onChange={(e) => updateCourier(idx, "deliveryCost", parseFloat(e.target.value))} />
-                    <SliderInput currencySymbol={sym(currency)} label={T("rtoCost")} value={c.rtoCost} min={0} max={500} step={5} onChange={(e) => updateCourier(idx, "rtoCost", parseFloat(e.target.value))} />
+                    <SliderInput currencySymbol={mktSym(currency)} label={T("deliveryCost")} value={c.deliveryCost} min={0} max={500} step={1} onChange={(e) => updateCourier(idx, "deliveryCost", parseFloat(e.target.value))} />
+                    <SliderInput currencySymbol={mktSym(currency)} label={T("rtoCost")} value={c.rtoCost} min={0} max={500} step={1} onChange={(e) => updateCourier(idx, "rtoCost", parseFloat(e.target.value))} />
                     <SliderInput currencySymbol="" label={T("deliveryRate")} value={c.deliveryRate} min={30} max={100} step={1} isPercent onChange={(e) => updateCourier(idx, "deliveryRate", parseFloat(e.target.value))} />
-                    <SliderInput currencySymbol={sym(currency)} label={T("extraFees")} value={c.extraFees} min={0} max={200} step={5} onChange={(e) => updateCourier(idx, "extraFees", parseFloat(e.target.value))} />
+                    <SliderInput currencySymbol={mktSym(currency)} label={T("extraFees")} value={c.extraFees} min={0} max={200} step={1} onChange={(e) => updateCourier(idx, "extraFees", parseFloat(e.target.value))} />
                     <SliderInput currencySymbol="" label={T("codCommission")} value={c.codPct} min={0} max={10} step={0.5} isPercent onChange={(e) => updateCourier(idx, "codPct", parseFloat(e.target.value))} />
                   </div>
                 ))}
@@ -280,12 +277,12 @@ export default function ShippingOptimizer() {
                         <tr key={r.name} className={`hover:bg-muted/20 ${isBest ? "bg-success/5" : isWorst ? "bg-destructive/5" : ""}`}>
                           <td className="py-2 px-2 font-bold font-sans text-foreground">{T("courier")} {r.name}</td>
                           <td className="py-2 px-2 text-muted-foreground">{fmt(r.deliveryRate)}%</td>
-                          <td className="py-2 px-2 font-bold text-foreground">{fmtCurr(Math.round(r.costPerDelivered))}</td>
-                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.shippingCost))}</td>
-                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.rtoCostTotal))}</td>
-                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(Math.round(r.codCost))}</td>
+                          <td className="py-2 px-2 font-bold text-foreground">{fmtCurr(r.costPerDelivered)}</td>
+                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(r.shippingCost)}</td>
+                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(r.rtoCostTotal)}</td>
+                          <td className="py-2 px-2 text-muted-foreground">{fmtCurr(r.codCost)}</td>
                           <td className={`py-2 px-2 font-bold ${isBest ? "text-success" : isWorst ? "text-destructive" : "text-foreground"} ${isRtl ? "text-left" : "text-right"}`}>
-                            {fmtCurr(Math.round(r.total))}
+                            {fmtCurr(r.total)}
                           </td>
                           <td className={`py-2 px-2 ${isRtl ? "text-left" : "text-right"}`}>
                             {isBest && <span className="text-[10px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-full">{T("best")}</span>}
@@ -309,24 +306,24 @@ export default function ShippingOptimizer() {
                     <div key={r.name} className="space-y-1.5 p-3 rounded-lg border border-border/60 bg-muted/10">
                       <div className="flex justify-between text-xs font-bold text-foreground">
                         <span>{T("courier")} {r.name}</span>
-                        <span className="font-mono text-primary">{fmtCurr(Math.round(r.total))}</span>
+                        <span className="font-mono text-primary">{fmtCurr(r.total)}</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px] font-mono">
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("shipping")}</span>
-                          <span className="text-foreground">{fmtCurr(Math.round(r.shippingCost))}</span>
+                          <span className="text-foreground">{fmtCurr(r.shippingCost)}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("rto")}</span>
-                          <span className="text-destructive">{fmtCurr(Math.round(r.rtoCostTotal))}</span>
+                          <span className="text-destructive">{fmtCurr(r.rtoCostTotal)}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("cod")}</span>
-                          <span className="text-warning">{fmtCurr(Math.round(r.codCost))}</span>
+                          <span className="text-warning">{fmtCurr(r.codCost)}</span>
                         </div>
                         <div>
                           <span className="text-muted-foreground text-[10px] block font-sans">{T("extra")}</span>
-                          <span className="text-foreground">{fmtCurr(Math.round(r.extraFeesTotal))}</span>
+                          <span className="text-foreground">{fmtCurr(r.extraFeesTotal)}</span>
                         </div>
                       </div>
                     </div>

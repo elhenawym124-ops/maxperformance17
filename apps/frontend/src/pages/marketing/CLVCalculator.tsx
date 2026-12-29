@@ -30,6 +30,7 @@ import {
   CLV_PRESETS,
   MKT_CURRENCIES,
   MKT_CURRENCY_RATES,
+  mktMoney,
   mktSym,
 } from "./marketingMath";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
@@ -84,11 +85,7 @@ export default function CLVCalculator() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   }, []);
 
-  const rate = MKT_CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback(
-    (v: number) => `${(v * rate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${mktSym(currency)}`,
-    [rate, currency],
-  );
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
 
   const T = useCallback(
     (k: string, vars?: Record<string, string | number>) => {
@@ -133,7 +130,8 @@ export default function CLVCalculator() {
     setScenarioName("");
   };
 
-  const userClv = r.grossClv * rate;
+  const rate = MKT_CURRENCY_RATES[currency] || 1; // the benchmarks are in EGP
+  const userClv = r.grossClv;
   const maxBenchmark = Math.max(...INDUSTRY_BENCHMARKS.map((b) => b.value * rate), 1);
 
   return (
@@ -197,7 +195,7 @@ export default function CLVCalculator() {
             basic: T("presetBasic"),
             subscription: T("presetSubscription"),
             luxury: T("presetLuxury"),
-            saas: T("presetSaas"),
+            saas: T("presetSaaS"),
             quick: T("presetQuick"),
           }}
         />
@@ -245,11 +243,11 @@ export default function CLVCalculator() {
               </button>
             </div>
 
-            <SliderInput label={T("inputAov")} value={inputs.aov} min={10} max={10000} step={10} onChange={set("aov")} suffix={` ${mktSym(currency)}`} />
+            <SliderInput label={T("inputAov")} value={inputs.aov} min={0} max={10000} step={1} onChange={set("aov")} suffix={` ${mktSym(currency)}`} />
             <SliderInput label={T("inputFrequency")} value={inputs.frequency} min={0.5} max={24} step={0.5} onChange={set("frequency")} suffix=" /سنة" />
             <SliderInput label={T("inputLifespan")} value={inputs.lifespan} min={0.5} max={10} step={0.5} onChange={set("lifespan")} suffix=" سنوات" />
             <SliderInput label={T("inputMargin")} value={inputs.margin} min={1} max={90} step={1} onChange={set("margin")} isPercent />
-            <SliderInput label={T("inputCac")} value={inputs.cac} min={0} max={10000} step={10} onChange={set("cac")} suffix={` ${mktSym(currency)}`} />
+            <SliderInput label={T("inputCac")} value={inputs.cac} min={0} max={10000} step={1} onChange={set("cac")} suffix={` ${mktSym(currency)}`} />
           </div>
 
           {/* Results Column */}

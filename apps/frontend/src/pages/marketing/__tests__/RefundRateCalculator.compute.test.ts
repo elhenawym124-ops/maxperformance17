@@ -1,5 +1,8 @@
 import { compute } from "../RefundRateCalculator";
 
+// Pulls in the API client, which jest cannot load.
+jest.mock("../plans/CalculatorPlansPanel", () => ({ __esModule: true, default: () => null }));
+
 const base = {
   revenue: 100000,
   orders: 200,

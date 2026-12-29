@@ -5,9 +5,14 @@
  */
 
 export const MKT_CURRENCIES = ["EGP", "SAR", "USD"] as const;
+/** Only for our own EGP reference figures. What the user types is already in the selected currency. */
 export const MKT_CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
 export const MKT_CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
 export const mktSym = (code: string) => MKT_CURRENCY_SYMBOLS[code] || code;
+/** Small amounts keep their decimals: a cost of 3.40 $ must not read as 3 $. */
+export const mktAmount = (v: number) =>
+  v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) < 100 ? 2 : 0 });
+export const mktMoney = (v: number, code: string) => `${mktAmount(v)} ${mktSym(code)}`;
 
 /* =========================================================================
    1. Ad Budget Planner
@@ -47,15 +52,15 @@ export function computeAdBudget(
   inputs: AdBudgetInputs,
   mode: "cpp" | "budget" = "cpp",
 ): AdBudgetResults {
-  const budget = mode === "budget" ? inputs.totalBudget : inputs.targetRevenue / inputs.targetRoas;
+  const budget = mode === "budget" ? inputs.totalBudget : inputs.targetRoas > 0 ? inputs.targetRevenue / inputs.targetRoas : 0;
   const expectedRevenue = mode === "budget" ? budget * inputs.targetRoas : inputs.targetRevenue;
-  const orders = Math.round(expectedRevenue / inputs.aov);
+  const orders = inputs.aov > 0 ? Math.round(expectedRevenue / inputs.aov) : 0;
   const dailySpend = budget / 30;
   const costPerOrder = orders > 0 ? budget / orders : 0;
   const profit = expectedRevenue - budget;
   const roas = budget > 0 ? expectedRevenue / budget : 0;
   const days = inputs.dailyCap > 0 ? Math.ceil(budget / inputs.dailyCap) : 0;
-  const clicks = Math.round(orders / (inputs.convRate / 100));
+  const clicks = inputs.convRate > 0 ? Math.round(orders / (inputs.convRate / 100)) : 0;
   const dailyClicks = Math.round(clicks / 30);
   const cpc = clicks > 0 ? budget / clicks : 0;
   const gap = cpc > 0 ? Math.round(inputs.cpp / cpc) : 0;

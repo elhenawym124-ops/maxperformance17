@@ -2,14 +2,12 @@ import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ShieldAlert, Sliders, DollarSign, TrendingDown, RotateCcw, Sparkles, Bookmark, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import SliderInput from "@/components/common/SliderInput";
+import { MKT_CURRENCY_RATES, mktMoney, mktSym } from "./marketingMath";
 import { MarketingTelemetryRibbon, MarketingChassisCard, MarketingPresetBar, MarketingMetricTile, MarketingAlertBanner, TelemetryItem } from "./MarketingCalculatorComponents";
 import CalculatorPlansPanel from "./plans/CalculatorPlansPanel";
 import CalculatorPlanSwitch, { type PlanTab } from "./plans/CalculatorPlanSwitch";
 
 const CURRENCIES = ["EGP", "SAR", "USD"] as const;
-const CURRENCY_RATES: Record<string, number> = { EGP: 1, SAR: 0.12, USD: 0.02 };
-const CURRENCY_SYMBOLS: Record<string, string> = { EGP: "ج.م", SAR: "ر.س", USD: "$" };
-const sym = (code: string) => CURRENCY_SYMBOLS[code] || code;
 
 type Preset = "low" | "average" | "high";
 type WhatIfAction = "reduceRefundRate" | "raiseRestocking" | "reduceShipping" | "improveMargin";
@@ -82,8 +80,7 @@ export default function RefundRateCalculator() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   }, []);
 
-  const conversionRate = CURRENCY_RATES[currency] || 1;
-  const fmtCurr = useCallback((v: number) => `${(v * conversionRate).toLocaleString("en-US", { maximumFractionDigits: 0 })} ${sym(currency)}`, [conversionRate, currency]);
+  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
   const set = (field: keyof Inputs) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setInputs((p) => ({ ...p, [field]: parseFloat(e.target.value) || 0 }));
 
@@ -93,7 +90,7 @@ export default function RefundRateCalculator() {
     return {
       reduceRefundRate: { labelKey: "reduceRefundRate", results: compute({ ...inputs, refundRate: 5 }) },
       raiseRestocking: { labelKey: "raiseRestocking", results: compute({ ...inputs, restocking: 15 }) },
-      reduceShipping: { labelKey: "reduceShipping", results: compute({ ...inputs, shipping: 25 }) },
+      reduceShipping: { labelKey: "reduceShipping", results: compute({ ...inputs, shipping: inputs.shipping / 2 }) },
       improveMargin: { labelKey: "improveMargin", results: compute({ ...inputs, margin: 50 }) },
     };
   }, [inputs]);
@@ -105,7 +102,7 @@ export default function RefundRateCalculator() {
     } else if (inputs.refundRate <= 5) {
       a.push({ type: "success", title: T("lowRefundRate"), msg: T("lowRefundRateMsg", { rate: inputs.refundRate }) });
     }
-    if (inputs.shipping > 50) {
+    if (inputs.shipping > 50 * (MKT_CURRENCY_RATES[currency] || 1)) {
       const pct = r.netRefundLoss > 0 ? Math.round((inputs.shipping * r.refundedOrders / r.netRefundLoss) * 100) : 0;
       a.push({ type: "warn", title: T("highShippingCost"), msg: T("highShippingCostMsg", { cost: fmtCurr(inputs.shipping), pct }) });
     }
@@ -115,7 +112,7 @@ export default function RefundRateCalculator() {
       a.push({ type: "warn", title: T("healthyBusiness"), msg: T("healthyBusinessMsg", { loss: fmtCurr(r.netRefundLoss) }) });
     }
     return a;
-  }, [inputs, r, T, fmtCurr]);
+  }, [inputs, r, T, fmtCurr, currency]);
 
   const loadPreset = (p: Preset) => {
     setPreset(p);
@@ -185,7 +182,7 @@ export default function RefundRateCalculator() {
                 onChange={(e) => setCurrency(e.target.value)}
                 className="w-full sm:w-auto border border-border/70 bg-background rounded-lg px-3 py-1.5 text-xs font-medium text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               >
-                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({sym(c)})</option>)}
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c} ({mktSym(c)})</option>)}
               </select>
             )}
           </div>
@@ -250,11 +247,11 @@ export default function RefundRateCalculator() {
           {/* Inputs Column */}
           <div className="xl:col-span-2 space-y-4">
             <MarketingChassisCard title={T("calculate")} icon={<Sliders className="w-4 h-4 text-primary" />}>
-              <SliderInput label={T("inputRevenue")} value={inputs.revenue} min={10000} max={5000000} step={1000} onChange={set("revenue")} suffix={` ${sym(currency)}`} />
+              <SliderInput label={T("inputRevenue")} value={inputs.revenue} min={0} max={5000000} step={500} onChange={set("revenue")} suffix={` ${mktSym(currency)}`} />
               <SliderInput label={T("inputOrders")} value={inputs.orders} min={10} max={10000} step={10} onChange={set("orders")} suffix="" />
               <SliderInput label={T("inputRefundRate")} value={inputs.refundRate} min={1} max={40} step={1} onChange={set("refundRate")} isPercent />
-              <SliderInput label={T("inputRefundAmount")} value={inputs.refundAmount} min={10} max={5000} step={10} onChange={set("refundAmount")} suffix={` ${sym(currency)}`} />
-              <SliderInput label={T("inputShipping")} value={inputs.shipping} min={0} max={200} step={5} onChange={set("shipping")} suffix={` ${sym(currency)}`} />
+              <SliderInput label={T("inputRefundAmount")} value={inputs.refundAmount} min={0} max={5000} step={1} onChange={set("refundAmount")} suffix={` ${mktSym(currency)}`} />
+              <SliderInput label={T("inputShipping")} value={inputs.shipping} min={0} max={200} step={1} onChange={set("shipping")} suffix={` ${mktSym(currency)}`} />
               <SliderInput label={T("inputRestocking")} value={inputs.restocking} min={0} max={30} step={1} onChange={set("restocking")} isPercent />
               <SliderInput label={T("inputMargin")} value={inputs.margin} min={5} max={80} step={1} onChange={set("margin")} isPercent />
 
