@@ -525,7 +525,16 @@ const identifyToken = async (req, res, next) => {
       effectiveCompanyId = process.env.PLATFORM_COMPANY_ID || 'cmopgxu3a07i4jujj6f1oh32h';
     }
 
-    if (user.role !== 'SUPER_ADMIN' && user.role !== 'SHIPPING_CLIENT' && effectiveCompanyId && typeof effectiveCompanyId === 'string') {
+    if (user.role !== 'SUPER_ADMIN' && user.role !== 'SHIPPING_CLIENT' && effectiveCompanyId) {
+      // ?companyId[]=x or a JSON body can carry a list or an object, which no membership can match.
+      if (typeof effectiveCompanyId !== 'string') {
+        return res.status(403).json({
+          success: false,
+          message: 'ليس لديك صلاحية للوصول لهذه الشركة',
+          code: 'ACCESS_REVOKED'
+        });
+      }
+
       const membership = await executeWithRetry(async () =>
         prisma.userCompany.findUnique({
           where: {

@@ -50,6 +50,10 @@ app.all('/shipping-client/auth', authenticateToken, whoAmI);
 app.all('/shipping-client/access', authenticateToken, requireCompanyAccess, whoAmI);
 app.all('/shipping-client/access-then-auth', authenticateToken, requireCompanyAccess, authenticateToken, whoAmI);
 app.use('/orders', require('../../routes/orders'));
+// Mounted behind the global guard, as in server.js.
+const { globalAuthentication, globalCompanyIsolation } = require('../../middleware/globalSecurity');
+app.use(globalAuthentication, globalCompanyIsolation);
+app.use('/api/v1/settings', require('../../routes/settingsRoutes'));
 
 // c1 is the company in every token, c2 is another company.
 const USERS = {
@@ -58,6 +62,7 @@ const USERS = {
   staff: { role: 'AGENT', companyId: 'c1' },
   legacy: { role: 'OWNER', companyId: 'c1' }, // no membership row
   admin: { role: 'SUPER_ADMIN', companyId: 'c1' },
+  loner: { role: 'COMPANY_ADMIN', companyId: null }, // belongs to no company
 };
 let memberships; // `${user}:${company}` -> { role, permissions }
 const token = (userId, claims = {}) => `Bearer ${jwt.sign({ userId, role: USERS[userId].role, companyId: 'c1', ...claims }, getJwtSecret())}`;
@@ -221,5 +226,45 @@ describe('callers that must keep working', () => {
   test('a personal device still loses the high risk permissions on a second check', async () => {
     memberships['staff:c1'].permissions = ['orders.view', 'users.manage'];
     expect((await call('get', '/access-then-auth', token('staff'))).body.permissions).toEqual(['orders.view']);
+  });
+});
+
+describe('an account without a company', () => {
+  const auth = () => token('loner', { companyId: undefined });
+  const SETTINGS = '/api/v1/settings/company';
+  const ways = [
+    ['header', '', { 'x-company-id': 'c2' }, undefined],
+    ['query', '?companyId=c2', {}, undefined],
+    ['body', '', {}, { companyId: 'c2' }],
+    ['list in the query', '?companyId[]=c2', {}, undefined],
+    ['filter in the query', '?companyId[not]=x', {}, undefined],
+    ['filter in the body', '', {}, { companyId: { not: 'x' } }],
+  ];
+
+  test.each(ways)('cannot enter one by naming it: %s', async (_n, query, headers, body) => {
+    for (const path of ['/auth', '/access']) {
+      const res = await call('post', path + query, auth(), headers).send(body);
+      expect([null, undefined]).toContain(res.body.companyId);
+      expect([null, undefined]).toContain(res.body.tenant);
+    }
+  });
+
+  test.each(ways)('nor read or change its settings: %s', async (_n, query, headers, body) => {
+    mockPrisma.company.findUnique.mockResolvedValue({ id: 'c2', name: 'Other', settings: '{}' });
+    expect((await call('get', SETTINGS + query, auth(), headers).send(body)).status).toBe(403);
+    expect((await call('put', SETTINGS + query, auth(), headers).send({ ...body, settings: { a: 1 } })).status).toBe(403);
+    expect(mockPrisma.company.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.company.update).not.toHaveBeenCalled();
+  });
+
+  test('still works in a company they are a member of', async () => {
+    memberships['loner:c2'] = { role: 'MANAGER', permissions: ['orders.view'] };
+    mockPrisma.company.findUnique.mockResolvedValue({ id: 'c2', name: 'Theirs', settings: '{}' });
+    expect((await call('get', '/access?companyId=c2', auth())).body).toMatchObject({ companyId: 'c2', tenant: 'c2', role: 'MANAGER' });
+    expect((await call('get', SETTINGS, auth(), { 'x-company-id': 'c2' })).status).toBe(200);
+  });
+
+  test('still reads what needs no company', async () => {
+    expect((await call('get', '/auth', auth())).status).toBe(200);
   });
 });
