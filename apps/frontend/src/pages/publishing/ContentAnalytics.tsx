@@ -183,7 +183,7 @@ export default function ContentAnalytics() {
                   تحليلات فيسبوك التفصيلية
                 </Link>
                 <Link
-                  to="/publishing/library?platform=instagram"
+                  to="/instagram-studio/media"
                   className="inline-flex items-center gap-1 rounded border border-border/70 px-2 py-1 text-muted-foreground hover:text-foreground"
                 >
                   <ExternalLink className="h-3 w-3" />

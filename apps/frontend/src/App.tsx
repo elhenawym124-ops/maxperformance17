@@ -118,6 +118,9 @@ const CommentSettings = React.lazy(
 const PostsManagement = React.lazy(
   () => import("./pages/comments/PostsManagement"),
 );
+const InstagramMedia = React.lazy(
+  () => import("./pages/instagram-studio/InstagramMedia"),
+);
 const CommentsHub = React.lazy(
   () => import("./pages/comments/CommentsHub"),
 );
@@ -4700,7 +4703,11 @@ const AppContent = () => {
                 />
                 <Route
                   path="/instagram-studio/media"
-                  element={<Navigate to="/publishing/library?platform=instagram" replace />}
+                  element={
+                    <Layout>
+                      <InstagramMedia />
+                    </Layout>
+                  }
                 />
                 <Route
                   path="/instagram-studio/comments"

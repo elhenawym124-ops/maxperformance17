@@ -515,7 +515,7 @@ const runPostImportTasks = async (savedPages, companyId = null) => {
           },
           timeout: 10000,
         });
-        igAccountName = igNameResponse.data?.name || igNameResponse.data?.username || null;
+        igAccountName = igNameResponse.data?.username || igNameResponse.data?.name || null; // screens show it as @handle
       } catch (_) {
         /* ignore */
       }
