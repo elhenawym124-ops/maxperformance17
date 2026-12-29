@@ -475,6 +475,47 @@ async function isAutomaticPageReply({ companyId, content, prisma = null }) {
   }
 }
 
+const MASS_MESSAGE_MIN_CHATS = 20;
+
+/**
+ * Is this page message one copy of a mass message sent from Facebook's own inbox,
+ * rather than a teammate answering this customer? It reaches many chats at once, nearly
+ * all of them silent, while a saved reply goes to people who just wrote.
+ * Only the end of the text is compared: mass messages may open with the customer's name.
+ * Measured on production 2026-12-29 over 7 days: mass texts reach 93-1512 chats in 30
+ * minutes, 99-100% silent; busy saved replies reach at most 42 and 25% of those are silent.
+ * The first copies, and a customer who wrote within the hour, still count as a teammate.
+ */
+async function isMassPageMessage({ companyId, conversationId, content, prisma = null }) {
+  const text = String(content || '');
+  if (!companyId || !conversationId || text.trim().length < AUTO_REPLY_MIN_LENGTH) return false;
+  try {
+    const client = prisma || getSharedPrismaClient();
+    const [row] = await client.$queryRaw`
+      SELECT count(*)::int AS sent,
+             (count(*) FILTER (WHERE s.silent))::int AS silent,
+             COALESCE(bool_and(s.silent) FILTER (WHERE s."conversationId" = ${conversationId}), false) AS "silentHere"
+      FROM (
+        SELECT r."conversationId", NOT EXISTS (
+                 SELECT 1 FROM messages c
+                 WHERE c."conversationId" = r."conversationId" AND c."isFromCustomer"
+                   AND c."createdAt" BETWEEN r."createdAt" - interval '1 hour' AND r."createdAt"
+               ) AS silent
+        FROM (
+          SELECT DISTINCT ON (m."conversationId") m."conversationId", m."createdAt"
+          FROM messages m JOIN conversations v ON v.id = m."conversationId"
+          WHERE m."createdAt" > now() - interval '30 minutes' AND m."isFromCustomer" = false
+            AND v."companyId" = ${companyId} AND right(m.content, 40) = right(${text}::text, 40)
+          ORDER BY m."conversationId", m."createdAt" DESC
+        ) r
+      ) s`;
+    return !!row && row.sent >= MASS_MESSAGE_MIN_CHATS && row.silent >= row.sent * 0.8 && row.silentHere === true;
+  } catch (error) {
+    console.warn('⚠️ [AI-REPLY-POLICY] mass message check failed, treating it as staff:', error.message);
+    return false;
+  }
+}
+
 module.exports = {
   DEFAULT_REPLY_DELAY_SECONDS,
   DEFAULT_HUMAN_PAUSE_MINUTES,
@@ -499,6 +540,7 @@ module.exports = {
   getHumanPauseMinutes,
   buildHumanReplyMetadata,
   isAutomaticPageReply,
+  isMassPageMessage,
   sanitizePolicyInput,
   sanitizeChannelPolicyInput,
 };

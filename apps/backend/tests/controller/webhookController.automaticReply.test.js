@@ -77,6 +77,13 @@ describe('handlePageReply — who silences the agent', () => {
     expect(paused()).toBe(false);
   });
 
+  test('one copy of a mass message sent from Business Suite leaves the agent on', async () => {
+    prisma.$queryRaw.mockResolvedValue([{ sent: 50, instant: 0, silent: 50, silentHere: true }]);
+    await echo('Winter camp is open for booking now');
+    expect(prisma.message.create).toHaveBeenCalledTimes(1);
+    expect(paused()).toBe(false);
+  });
+
   test('a teammate answering from Business Suite still pauses the agent', async () => {
     prisma.$queryRaw.mockResolvedValue([{ sent: 50, instant: 14 }]);
     await echo('أهلا بحضرتك، ممكن رقم حضرتك وحد من التيم هيتواصل معاك');

@@ -1309,6 +1309,7 @@ async function handlePageReply(webhookEvent, pageId = null) {
     // 3. The message metadata indicates source: 'ai_reply'
     // 4. The message contains an image URL recently sent by our AI
     // 5. Meta's own automation sent it (welcome text, address, opening hours)
+    // 6. It is one copy of a mass message sent from Facebook's own inbox
     const isAiReply = isAiMessage ||
       isRecentAiSentImageUrl(messageContent) ||
       (hasAttachments && webhookEvent.message?.attachments?.some(a => a.payload?.url && isRecentAiSentImageUrl(a.payload.url))) ||
@@ -1337,6 +1338,12 @@ async function handlePageReply(webhookEvent, pageId = null) {
       content: messageContent,
     })) {
       console.log(`🤖 [HUMAN-HANDOVER] Skipped handover pause for msg ${messageId}: Meta automatic reply`);
+    } else if (await require('../services/aiReplyPolicy').isMassPageMessage({
+      companyId: facebookPage?.companyId || conversation.companyId,
+      conversationId: conversation.id,
+      content: messageContent,
+    })) {
+      console.log(`🤖 [HUMAN-HANDOVER] Skipped handover pause for msg ${messageId}: mass message`);
     } else {
       // 🩺 Blind-thread guard: an echo sent from outside our app on a thread where
       // we never stored ANY customer message means the customer's inbound webhook

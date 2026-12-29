@@ -8,6 +8,7 @@ const {
   getHumanPauseMinutes,
   buildHumanReplyMetadata,
   isAutomaticPageReply,
+  isMassPageMessage,
   sanitizePolicyInput,
   normalizeChannelKey,
   resolveChannelPolicy,
@@ -190,6 +191,35 @@ describe('aiReplyPolicy', () => {
       expect(await isAutomaticPageReply({ companyId: null, content: WELCOME, prisma })).toBe(false);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
       expect(await check(WELCOME, { $queryRaw: jest.fn().mockRejectedValue(new Error('timeout')) })).toBe(false);
+    });
+  });
+
+  describe('isMassPageMessage', () => {
+    const sends = (sent, silent, silentHere = true) => ({ $queryRaw: jest.fn().mockResolvedValue([{ sent, silent, silentHere }]) });
+    const check = (prisma, content = 'Winter camp is open for booking now') =>
+      isMassPageMessage({ companyId: 'c1', conversationId: 'v1', content, prisma });
+
+    test('one text to many silent chats is a mass message', async () => {
+      expect(await check(sends(20, 20))).toBe(true);
+      expect(await check(sends(561, 555))).toBe(true);
+    });
+
+    test('a saved reply to customers who just wrote is a teammate, however often it is sent', async () => {
+      expect(await check(sends(42, 10))).toBe(false);
+      expect(await check(sends(200, 60))).toBe(false);
+    });
+
+    test('few copies, or a customer who wrote within the hour, still count as a teammate', async () => {
+      expect(await check(sends(19, 19))).toBe(false);
+      expect(await check(sends(561, 555, false))).toBe(false);
+    });
+
+    test('unknown means a teammate: short text, missing ids, failed lookup', async () => {
+      const prisma = sends(500, 500);
+      expect(await check(prisma, 'تمام يا فندم')).toBe(false);
+      expect(await isMassPageMessage({ companyId: 'c1', conversationId: null, content: 'Winter camp is open for booking', prisma })).toBe(false);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(await check({ $queryRaw: jest.fn().mockRejectedValue(new Error('timeout')) })).toBe(false);
     });
   });
 
