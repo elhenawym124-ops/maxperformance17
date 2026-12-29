@@ -103,6 +103,7 @@
     "facebook_ad_create_full_draft",
     "facebook_ad_publish_draft",
     "facebook_ad_get_decision",
+    "facebook_ad_daily_insights",
     "order_confirm",
     "order_cancel",
     "order_update_details",

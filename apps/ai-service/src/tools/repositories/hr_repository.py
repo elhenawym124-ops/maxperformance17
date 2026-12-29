@@ -13,6 +13,17 @@ from src.tools.repositories.base import BaseRepository
 # casual/emergency leave at 6 days per year, so that is the entitlement.
 EMERGENCY_LEAVE_DEFAULT_DAYS = 6
 
+COMPANY_ATTENDANCE_ADMIN_ROLES = (
+    "OWNER",
+    "COMPANY_ADMIN",
+    "SUPER_ADMIN",
+    "ADMIN",
+    "MANAGER",
+    "HR_MANAGER",
+    "HR_ADMIN",
+)
+COMPANY_ATTENDANCE_PERMISSIONS = ("hr.attendance", "hr.employees", "hr.*", "*")
+
 
 class HrRepository(BaseRepository):
     async def get_employee(
@@ -361,7 +372,14 @@ class HrRepository(BaseRepository):
         )
         row = res.mappings().first()
         if not row:
-            return {"date": str(date.today()), "total": 0, "present": 0, "late": 0, "absent": 0}
+            return {
+                "date": str(date.today()),
+                "total_records": 0,
+                "present": 0,
+                "late": 0,
+                "absent": 0,
+                "on_leave": 0,
+            }
 
         return {
             "date": str(date.today()),
@@ -371,6 +389,68 @@ class HrRepository(BaseRepository):
             "absent": int(row["absent_count"] or 0),
             "on_leave": int(row["leave_count"] or 0),
         }
+
+    async def is_company_attendance_admin(self, company_id: str, user_id: str) -> bool:
+        """Check whether user holds a company admin/manager/HR role, HR permission, or department-head role."""
+        if not company_id or not user_id:
+            return False
+
+        res = await self._session.execute(
+            text("""
+                SELECT (
+                    EXISTS (
+                        SELECT 1
+                        FROM public.user_companies uc
+                        LEFT JOIN public.roles r ON r.id = uc."roleId"
+                        WHERE uc."userId" = :uid
+                          AND uc."companyId" = :cid
+                          AND uc."isActive" = TRUE
+                          AND (
+                              UPPER(COALESCE(r.key, uc.role::text)) = ANY(CAST(:admin_roles AS text[]))
+                              OR EXISTS (
+                                  SELECT 1
+                                  FROM public.role_permissions rp
+                                  JOIN public.permissions p ON p.id = rp."permissionId"
+                                  WHERE rp."roleId" = uc."roleId"
+                                    AND p."isActive" = TRUE
+                                    AND p.key = ANY(CAST(:hr_perms AS text[]))
+                              )
+                          )
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM public.users u
+                        WHERE u.id = :uid
+                          AND u."isActive" = TRUE
+                          AND (
+                              UPPER(u.role::text) = 'SUPER_ADMIN'
+                              OR (
+                                  u."companyId" = :cid
+                                  AND UPPER(u.role::text) = ANY(CAST(:admin_roles AS text[]))
+                              )
+                          )
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM public.hr_departments d
+                        JOIN public.hr_employees e ON e.id = d."managerId"
+                        WHERE d."companyId" = :cid
+                          AND d."isActive" = TRUE
+                          AND e."companyId" = :cid
+                          AND e."userId" = :uid
+                          AND e.status = 'ACTIVE'
+                    )
+                ) AS is_authorized
+            """),
+            {
+                "cid": company_id,
+                "uid": user_id,
+                "admin_roles": list(COMPANY_ATTENDANCE_ADMIN_ROLES),
+                "hr_perms": list(COMPANY_ATTENDANCE_PERMISSIONS),
+            },
+        )
+        row = res.mappings().first()
+        return bool(row and row["is_authorized"])
 
     async def is_people_manager(self, company_id: str, employee_id: str) -> bool:
         """Check if an employee is a people manager (has active subordinates)."""

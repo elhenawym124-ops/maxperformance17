@@ -90,8 +90,12 @@ def test_agent_manifest_mcp_servers_auto_expose_mcp_tools():
 async def test_multi_platform_ads_tools_and_cross_platform_summary():
     mock_client = AsyncMock()
     mock_client._request = AsyncMock(return_value={"success": True, "data": {"ok": True}})
+    meta_mock = AsyncMock(return_value={"success": True, "totals": {"spend": 150.0}, "rows": []})
 
-    with patch("src.tools.definitions.ad_platforms.get_backend_client", return_value=mock_client):
+    with (
+        patch("src.tools.definitions.ad_platforms.get_backend_client", return_value=mock_client),
+        patch("src.tools.definitions.facebook_ads.facebook_ad_daily_insights", meta_mock),
+    ):
         tt = await tiktok_ads_mcp_execute(
             TikTokAdsMcpExecuteInput(company_id="comp_1", tool_name="campaign_get", params={"page_size": 10})
         )
@@ -113,4 +117,8 @@ async def test_multi_platform_ads_tools_and_cross_platform_summary():
             AdsCrossPlatformSummaryInput(company_id="comp_1", date_from="2026-12-01", date_to="2026-12-20")
         )
         assert summary["success"] is True
-        assert "tiktok" in summary and "google" in summary
+        assert "meta" in summary and "tiktok" in summary and "google" in summary
+        assert summary["meta"]["totals"]["spend"] == 150.0
+        called_input = meta_mock.await_args.args[0]
+        assert called_input.date_from == "2026-12-01"
+        assert called_input.date_to == "2026-12-20"

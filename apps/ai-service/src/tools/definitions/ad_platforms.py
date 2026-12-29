@@ -278,10 +278,24 @@ async def ads_cross_platform_summary(input_data: AdsCrossPlatformSummaryInput) -
     if not cid:
         return {"success": False, "error": "company_id is required"}
 
+    from src.tools.definitions.facebook_ads import (
+        FacebookAdDailyInsightsInput,
+        facebook_ad_daily_insights,
+    )
+
     tt_params = {k: v for k, v in (("date", input_data.date_from), ("to", input_data.date_to)) if v}
     g_params = {k: v for k, v in (("from", input_data.date_from), ("to", input_data.date_to)) if v}
+    meta_input = FacebookAdDailyInsightsInput(
+        company_id=cid,
+        period=None if (input_data.date_from or input_data.date_to) else "today",
+        date_from=input_data.date_from,
+        date_to=input_data.date_to,
+        level="campaign",
+        limit=25,
+    )
 
-    tt_status, tt_report, g_status, g_report = await asyncio.gather(
+    meta_res, tt_status, tt_report, g_status, g_report = await asyncio.gather(
+        facebook_ad_daily_insights(meta_input),
         _call_backend("GET", "/api/v1/tiktok-ads/status", cid),
         _call_backend("GET", "/api/v1/tiktok-ads/report", cid, params=tt_params or None),
         _call_backend("GET", "/api/v1/google-ads/status", cid),
@@ -294,9 +308,10 @@ async def ads_cross_platform_summary(input_data: AdsCrossPlatformSummaryInput) -
 
     return {
         "success": True,
+        "meta": _safe(meta_res),
         "tiktok": {"status": _safe(tt_status), "report": _safe(tt_report)},
         "google": {"status": _safe(g_status), "report": _safe(g_report)},
-        "note": "لتحليل وإدارة حملات Meta Ads استخدم أدوات Meta Graph API المباشرة (facebook_ad_get_decision / facebook_ad_sync / facebook_ad_connection_health / facebook_ad_accounts_discover / facebook_ad_bulk_action)، ولملخص عملاء الوكالة استخدم agency_portfolio_ads_digest.",
+        "note": "للتفاصيل أو التقييم الاستراتيجي لحملات Meta استخدم facebook_ad_daily_insights أو facebook_ad_get_decision، ولملخص عملاء الوكالة استخدم agency_portfolio_ads_digest.",
     }
 
 
@@ -404,7 +419,7 @@ meta_ads_mcp_call_tool = FunctionTool(
 
 ads_cross_platform_summary_tool = FunctionTool(
     name="ads_cross_platform_summary",
-    description="Get a unified cross-platform advertising summary across TikTok Ads and Google Ads (pair with Meta tools for full portfolio view).",
+    description="Get a unified cross-platform advertising summary across Meta Ads, TikTok Ads, and Google Ads over an optional date_from/date_to range (defaults to today).",
     func=ads_cross_platform_summary,
     input_model=AdsCrossPlatformSummaryInput,
 )

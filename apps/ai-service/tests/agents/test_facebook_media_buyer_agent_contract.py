@@ -201,6 +201,7 @@ def test_resolved_tools_include_ads_stack():
         "facebook_ad_create_full_draft",
         "facebook_ad_publish_draft",
         "facebook_ad_get_decision",
+        "facebook_ad_daily_insights",
         "facebook_ad_update_status",
         "facebook_ad_update_budget",
         "facebook_ad_search_targeting",
