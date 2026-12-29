@@ -53,6 +53,12 @@ describe('with the payment dialog open', () => {
     expect(screen.getByLabelText<HTMLInputElement>('المستلم').value).toBe('100');
   });
 
+  test('nor one with a short code', () => {
+    type(digits('200'), 8);
+    expect(onPay).not.toHaveBeenCalled();
+    expect(stray).toHaveBeenCalledTimes(1);
+  });
+
   test('nor by card, where the button has the focus', () => {
     fireEvent.click(screen.getByText('فيزا'));
     screen.getByText('تأكيد الدفع').focus();
@@ -64,6 +70,11 @@ describe('with the payment dialog open', () => {
     type(digits('200'), 90);
     expect(onPay).toHaveBeenCalledWith([{ method: 'CASH', amount: 60 }], 200);
     expect(stray).not.toHaveBeenCalled();
+  });
+
+  test('even typed very fast', () => {
+    type(digits('200'), 40);
+    expect(onPay).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -115,6 +126,15 @@ describe('the search box', () => {
     type(digits('6221033101234'), 8, end);
     expect(onFound.mock.calls).toEqual([['a']]);
     expect(box().value).toBe('');
+  });
+
+  test('a scanner that pauses half way still sells the right thing', () => {
+    for (const split of [4, 9]) {
+      type(digits('6221033101234').slice(0, split), 8, 'Shift');
+      type(digits('6221033101234').slice(split), 8);
+    }
+    expect(onFound.mock.calls).toEqual([['a'], ['a']]);
+    expect(onUnknown).not.toHaveBeenCalled();
   });
 
   test('part of a code sells nothing and does not spoil the next scan', () => {

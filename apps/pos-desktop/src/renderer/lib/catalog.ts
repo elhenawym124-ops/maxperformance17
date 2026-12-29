@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Product, Variant } from '../../shared/contract';
 import { latinDigits } from '../../shared/money';
+import { isShopCode, shopCode } from '../../shared/labels';
 import { call, messageOf } from './bridge';
 
 const REFRESH_MS = 60_000;
@@ -73,8 +74,9 @@ export interface Match {
   variant: Variant | null;
 }
 
-/** The product, or the exact size, a barcode or SKU belongs to. A size's own code wins. */
-export function findByCode(products: Iterable<Product>, code: string): Match | null {
+/** The product, or the exact size, a barcode or SKU belongs to, or the code we printed on its label. A size's own code wins. */
+export function findByCode(all: Iterable<Product>, code: string): Match | null {
+  const products = [...all];
   const wanted = normalize(code);
   if (!wanted) return null;
   const is = (value: string | null) => Boolean(value) && normalize(value as string) === wanted;
@@ -84,7 +86,12 @@ export function findByCode(products: Iterable<Product>, code: string): Match | n
     if (variant) return { product, variant };
     if (!byProduct && (is(product.barcode) || is(product.sku))) byProduct = { product, variant: null };
   }
-  return byProduct;
+  if (byProduct || !isShopCode(wanted)) return byProduct;
+  for (const product of products) {
+    const variant = product.variants.find((row) => shopCode(row.id) === wanted);
+    if (variant || shopCode(product.id) === wanted) return { product, variant: variant ?? null };
+  }
+  return null;
 }
 
 export function searchProducts(products: Iterable<Product>, query: string, categoryId: string | null): Product[] {

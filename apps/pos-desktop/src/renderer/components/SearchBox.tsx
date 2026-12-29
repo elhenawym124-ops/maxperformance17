@@ -46,7 +46,7 @@ export function SearchBox({ products, loading, results, query, active, onQuery, 
   useEffect(() => {
     const box = input.current;
     const onScan = (event: Event) => {
-      const codes = (event as CustomEvent<string[]>).detail;
+      const codes = [...(event as CustomEvent<string[]>).detail, scanned.current];
       if (take(codes)) return;
       onQuery('');
       onUnknown(codes[0]);

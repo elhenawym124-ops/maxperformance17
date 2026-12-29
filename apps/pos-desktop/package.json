@@ -1,6 +1,6 @@
 {
   "name": "maxp-cashier",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "MaxP Cashier — point of sale for shops",
   "main": "dist/main/main/main.js",
   "author": "MaxP",

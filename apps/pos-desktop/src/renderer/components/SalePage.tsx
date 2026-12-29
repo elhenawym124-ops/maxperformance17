@@ -154,7 +154,7 @@ export function SalePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
               }} />
           ) : open?.name === 'payment' ? <PaymentDialog total={totals.total} credit={credit} busy={selling.busy} error={selling.payError} onPay={pay} onClose={close} />
             : isCommon(open) ? (
-              <CommonDialogs open={open} boot={boot} user={user} shift={shift} selling={selling} sync={sync} onExchange={credit ? undefined : setCredit}
+              <CommonDialogs open={open} boot={boot} user={user} shift={shift} selling={selling} sync={sync} products={catalog.products} onExchange={credit ? undefined : setCredit}
                 warnings={[...(held.length ? [`فواتير معلقة: ${held.length}`] : []), ...(credit ? ['رصيد استبدال لسه ما اترّدش'] : [])]}
                 onSettings={onSettings} onShiftClosed={onShiftClosed} onClose={close} />
             ) : null}

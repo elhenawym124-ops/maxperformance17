@@ -307,7 +307,7 @@ export function CafePage({ boot, user, serverUrl, shift, onSettings, onShiftClos
 
       {pending ? <PendingDialog total={pending.request.total} busy={selling.busy} error={selling.payError} onRetry={() => void selling.send(pending)} />
         : isCommon(open) ? (
-          <CommonDialogs open={open} boot={boot} user={user} shift={shift} selling={selling} sync={sync} categories={categories}
+          <CommonDialogs open={open} boot={boot} user={user} shift={shift} selling={selling} sync={sync} products={catalog.products} categories={categories}
             warnings={tabs.length ? [`طلبات مفتوحة: ${tabs.length}`] : []} onSettings={onSettings} onShiftClosed={onShiftClosed} onClose={close} />
         ) : !draft || !open ? null
           : open.name === 'item' ? (

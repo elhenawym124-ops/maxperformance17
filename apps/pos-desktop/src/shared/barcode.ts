@@ -43,12 +43,12 @@ export function barcodePath(text: string): { path: string; width: number } {
 }
 
 /** Two printer dots per module at 203 dpi: the narrowest a thermal head prints cleanly. */
-const MODULE_MM = 0.25;
+export const MODULE_MM = 0.25;
 
-export function barcodeSvg(text: string, maxWidthMm: number): string {
+export function barcodeSvg(text: string, maxWidthMm: number, heightMm = 10): string {
   if (!/^[\x20-\x7e]+$/.test(text)) return '';
   const { path, width } = barcodePath(text);
   const mm = width * MODULE_MM;
   if (mm > maxWidthMm) return '';
-  return `<svg width="${mm}mm" height="10mm" viewBox="0 0 ${width} 1" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
+  return `<svg width="${mm}mm" height="${heightMm}mm" viewBox="0 0 ${width} 1" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
 }
