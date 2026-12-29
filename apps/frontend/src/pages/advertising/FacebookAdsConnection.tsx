@@ -27,9 +27,11 @@ import {
   StatusPill,
   MetricTile,
 } from "./facebook-ads-connection/FacebookAdsConnectionWidgets";
+import { useFacebookLoginWarning } from "../settings/facebook-oauth/useFacebookLoginWarning";
 
 const FacebookAdsConnection: React.FC = () => {
   const { user } = useAuth();
+  const { guardLogin, loginWarningDialog } = useFacebookLoginWarning(user?.companyId);
   const { i18n } = useTranslation();
   const isEn = Boolean(i18n.language && i18n.language.startsWith("en"));
   const t = isEn ? i18nTexts.en : i18nTexts.ar;
@@ -141,7 +143,7 @@ const FacebookAdsConnection: React.FC = () => {
     setSearchParams(nextParams, { replace: true });
   }, [getOAuthErrorMessage, loadStatus, searchParams, setSearchParams, t]);
 
-  const handleConnectAds = async () => {
+  const startConnectAds = async () => {
     if (!user?.companyId) {
       toast.error(t.companyNotFound);
       return;
@@ -167,6 +169,12 @@ const FacebookAdsConnection: React.FC = () => {
     } finally {
       setConnecting(false);
     }
+  };
+
+  const handleConnectAds = () => {
+    void guardLogin(() => {
+      void startConnectAds();
+    });
   };
 
   const handleDisconnectSource = async (sourceId: string) => {
@@ -458,6 +466,7 @@ const FacebookAdsConnection: React.FC = () => {
           </aside>
         </main>
       </div>
+      {loginWarningDialog}
     </div>
   );
 };

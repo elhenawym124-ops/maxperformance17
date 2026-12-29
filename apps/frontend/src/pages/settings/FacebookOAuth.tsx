@@ -46,6 +46,7 @@ const FacebookOAuth: React.FC = () => {
     forceDisconnectPage,
     handleConnectFacebook,
     handleFullReconsent,
+    loginWarningDialog,
     handleDisconnectPages,
     handleHardDeletePages,
     handleReconnectPages,
@@ -70,6 +71,7 @@ const FacebookOAuth: React.FC = () => {
   }
 
   const hasPages = pages.length > 0;
+  const lostPages = pages.filter((page) => page.tokenHealth === "access_lost");
 
   return (
     <div
@@ -109,6 +111,8 @@ const FacebookOAuth: React.FC = () => {
       <FacebookOAuthAlerts
         success={success}
         error={error}
+        lostPages={lostPages}
+        loading={loading}
         skippedPages={skippedPages}
         noPageGrants={noPageGrants}
         affectedCompanies={affectedCompanies}
@@ -117,6 +121,7 @@ const FacebookOAuth: React.FC = () => {
         userRole={user?.role}
         onDismissSuccess={() => setSuccess(null)}
         onDismissError={() => setError(null)}
+        onReconnectLost={() => handleConnectFacebook(true)}
         onResolveSkipped={() => void resolveSkippedPages()}
         onForceDisconnectPage={(pageId) => void forceDisconnectPage(pageId)}
         onFullReconsent={() => void handleFullReconsent()}
@@ -164,6 +169,7 @@ const FacebookOAuth: React.FC = () => {
 
       {/* 5. System User Token (advanced, collapsed by default) */}
       <FacebookSystemUserTokenCard companyId={user?.companyId} userRole={user?.role} />
+      {loginWarningDialog}
     </div>
   );
 };

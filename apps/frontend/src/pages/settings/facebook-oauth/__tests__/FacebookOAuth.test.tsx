@@ -43,6 +43,9 @@ vi.mock("react-i18next", async (importOriginal) => {
   const translation = {
     t: (key: string, defaultVal?: string | Record<string, unknown>) => {
       if (typeof defaultVal === "string") return defaultVal;
+      if (defaultVal && typeof defaultVal.companies === "string") {
+        return `${key}: ${defaultVal.companies}`;
+      }
       return key;
     },
     i18n: {
@@ -320,5 +323,190 @@ describe("FacebookOAuth (Batch 422)", () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(screen.getByText("facebookOAuth.connectError")).toBeInTheDocument();
     expect(polls).toBe(4);
+  });
+
+  it("shows access-lost alert with a single reconnect button when a page lost access", async () => {
+    const lostStatus = {
+      ...mockStatusConnected,
+      pages: [
+        {
+          ...mockStatusConnected.pages[0],
+          tokenHealth: "access_lost",
+          needsReconnect: true,
+          accessLostAt: "2026-12-28T10:00:00.000Z",
+        },
+        mockStatusConnected.pages[1],
+      ],
+    };
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/facebook-oauth/status")) return json(lostStatus);
+      if (url.includes("/facebook-oauth/login-impact")) {
+        return json({ success: true, affectedCompanies: [] });
+      }
+      return json({ success: true, skippedPages: [] });
+    }) as any;
+
+    renderPage();
+
+    const alertTitle = await screen.findByText(
+      "فيسبوك أوقف الوصول إلى صفحة «MaxP Fashion Store»",
+    );
+    expect(alertTitle).toBeInTheDocument();
+    const alertBox = alertTitle.closest("div.rounded-lg") as HTMLElement;
+    expect(within(alertBox).getAllByRole("button", { name: "إعادة الربط" })).toHaveLength(1);
+  });
+
+  it("warns before connecting when another company shares the Facebook account and delays window.open until confirm", async () => {
+    const popup = { location: { href: "" }, close: vi.fn(), closed: false };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window);
+    const authorizeCalls: string[] = [];
+
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/facebook-oauth/status")) return json(mockStatusEmpty);
+      if (url.includes("/facebook-oauth/login-impact")) {
+        return json({
+          success: true,
+          affectedCompanies: [
+            { companyName: "متجر آخر", pages: ["صفحة 1", "صفحة 2", "صفحة 3", "صفحة 4"] },
+          ],
+        });
+      }
+      if (url.includes("/facebook-oauth/authorize")) {
+        authorizeCalls.push(url);
+        return json({ success: true, authUrl: "https://facebook.com/dialog/oauth" });
+      }
+      return json({ success: true, skippedPages: [] });
+    }) as any;
+
+    try {
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getAllByRole("button", { name: /ربط مع/i }).length).toBeGreaterThan(0);
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: /ربط مع/i })[0]);
+
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("لا تُلغِ تحديد صفحات الشركات الأخرى");
+      expect(dialog).toHaveTextContent("متجر آخر (صفحة 1، صفحة 2، صفحة 3 و1 أخرى)");
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(authorizeCalls).toHaveLength(0);
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "متابعة إلى فيسبوك" }));
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(authorizeCalls).toHaveLength(1);
+      });
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it("calls window.open immediately when no other companies are affected", async () => {
+    const popup = { location: { href: "" }, close: vi.fn(), closed: false };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window);
+
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/facebook-oauth/status")) return json(mockStatusEmpty);
+      if (url.includes("/facebook-oauth/login-impact")) {
+        return json({ success: true, affectedCompanies: [] });
+      }
+      if (url.includes("/facebook-oauth/authorize")) {
+        return json({ success: true, authUrl: "https://facebook.com/dialog/oauth" });
+      }
+      return json({ success: true, skippedPages: [] });
+    }) as any;
+
+    try {
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getAllByRole("button", { name: /ربط مع/i }).length).toBeGreaterThan(0);
+      });
+
+      // Wait for login-impact fetch to complete before clicking
+      await waitFor(() => {
+        expect(global.fetch).toHaveBeenCalledWith(
+          expect.stringContaining("/facebook-oauth/login-impact"),
+          expect.anything(),
+        );
+      });
+
+      fireEvent.click(screen.getAllByRole("button", { name: /ربط مع/i })[0]);
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  it("handles 409 affects_other_companies on full re-consent and sends acknowledgeAffected on second click", async () => {
+    const popup = { location: { href: "" }, close: vi.fn(), closed: false };
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window);
+    const bodies: Array<Record<string, unknown>> = [];
+
+    global.fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url.includes("/facebook-oauth/status")) return json(mockStatusEmpty);
+      if (url.includes("/facebook-oauth/login-impact")) {
+        return json({ success: true, affectedCompanies: [] });
+      }
+      if (url.includes("/facebook-oauth/reauthorize-consent/check")) {
+        return json({ success: true, affectedCompanies: [] });
+      }
+      if (url.includes("/facebook-oauth/reauthorize-consent?")) {
+        const body = JSON.parse(String(init?.body || "{}"));
+        bodies.push(body);
+        if (bodies.length === 1) {
+          return Promise.resolve({
+            ok: false,
+            status: 409,
+            headers: { get: () => "application/json" },
+            json: () =>
+              Promise.resolve({
+                success: false,
+                reason: "affects_other_companies",
+                affectedCompanies: [{ companyName: "شركة شريكة", pages: ["صفحة أ"] }],
+              }),
+          });
+        }
+        return json({ success: true, authUrl: "https://facebook.com/dialog/reconsent" });
+      }
+      return json({ success: true, skippedPages: [] });
+    }) as any;
+
+    try {
+      renderPage();
+      await waitFor(() => {
+        expect(screen.getAllByRole("button", { name: /ربط مع/i }).length).toBeGreaterThan(0);
+      });
+
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { type: "facebook-oauth-callback", success: true, pages: "0" },
+        }),
+      );
+
+      const reconsentBtn = await screen.findByRole("button", {
+        name: "facebookOAuth.reconsentButton",
+      });
+      fireEvent.click(reconsentBtn);
+
+      await waitFor(() => {
+        expect(bodies).toHaveLength(1);
+        expect(bodies[0]).toMatchObject({ force: true, acknowledgeAffected: false });
+        expect(popup.close).toHaveBeenCalledTimes(1);
+      });
+      expect(screen.getByText(/شركة شريكة/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "facebookOAuth.reconsentButton" }));
+
+      await waitFor(() => {
+        expect(bodies).toHaveLength(2);
+        expect(bodies[1]).toMatchObject({ force: true, acknowledgeAffected: true });
+      });
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });

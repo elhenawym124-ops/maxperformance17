@@ -28,6 +28,8 @@
 const axios = require("axios");
 const { v4: uuidv4 } = require("uuid");
 const { getSharedPrismaClient } = require("./sharedDatabase");
+const tenantContext = require("./tenantContext");
+const { checkPagesOfFacebookUser } = require("./facebookPageAccessService");
 const pageTokenCache = require("../utils/pageTokenCache");
 const { invalidateFacebookPageCache } = require("../controller/webhookController");
 const { validateFacebookPageAccessToken } = require("../utils/facebookPageTokenUtils");
@@ -636,9 +638,11 @@ const executePageImportJob = async (job) => {
   });
 
   let savedPages = [];
+  let facebookUserId = job.facebookUserId;
 
   try {
     const { accessToken, identity, accountConnectionId } = await resolveImportContext(job);
+    facebookUserId = identity.id;
     console.log(
       `🚀 [PAGE-IMPORT] Starting Page import for company ${companyId} (app=${appKey}, concurrency=${PAGE_IMPORT_CONCURRENCY})`,
     );
@@ -766,6 +770,10 @@ const executePageImportJob = async (job) => {
       console.error("❌ [BG-OAuth] Fatal error in background processing:", fatalBgError.message);
     }
     activeJobs.delete(jobKey);
+    // This login may have replaced a grant that other pages lived on.
+    await checkPagesOfFacebookUser(facebookUserId, {
+      exceptPageIds: savedPages.map((page) => page.pageId),
+    });
   }
 };
 
@@ -823,8 +831,10 @@ const queueFacebookPageImport = (params = {}) => {
   });
 
   // setImmediate: let the HTTP response / redirect flush first.
+  // The bypass matters for the retry route: under its tenant filter a page that belongs
+  // to another company looks new, and the upsert would move it to this one.
   setImmediate(() => {
-    executePageImportJob(job).catch((error) => {
+    tenantContext.bypass(() => executePageImportJob(job)).catch((error) => {
       console.error("❌ [PAGE-IMPORT] Unhandled job error:", error.message);
       updateProgress(jobKey, {
         status: PROGRESS.FAILED,

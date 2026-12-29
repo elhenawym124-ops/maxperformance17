@@ -5,6 +5,7 @@ import { socketService } from "../../../services/socketService";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { envConfig } from "../../../config/environment";
 import tokenManager from "../../../utils/tokenManager";
+import { useFacebookLoginWarning } from "../../settings/facebook-oauth/useFacebookLoginWarning";
 import { QRCodeSVG } from "qrcode.react";
 import {
   CheckCircleIcon,
@@ -83,6 +84,7 @@ const PlatformConnections: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === "rtl";
   const { user } = useAuth();
+  const { guardLogin, loginWarningDialog } = useFacebookLoginWarning(user?.companyId);
 
   const [statuses, setStatuses] = useState<ConnectionsStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -144,6 +146,12 @@ const PlatformConnections: React.FC = () => {
       else popup?.close();
     } catch { popup?.close(); }
   }, [user]);
+
+  const handleFacebookConnect = useCallback(() => {
+    void guardLogin(() => {
+      void fbOAuth();
+    });
+  }, [guardLogin, fbOAuth]);
 
   useEffect(() => {
     const h = (e: MessageEvent) => { if (e.data?.type === "facebook-oauth-callback") load(); };
@@ -340,14 +348,14 @@ const PlatformConnections: React.FC = () => {
           {/* Action buttons */}
           <div className="flex gap-2">
             {pid === "facebook" && (
-              <button type="button" onClick={fbOAuth}
+              <button type="button" onClick={handleFacebookConnect}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98]"
                 style={{ background: c.color, color: "#fff" }}>
                 {connected ? "إضافة صفحة" : t("unifiedInbox.connections.connect")}
               </button>
             )}
             {pid === "instagram" && (
-              <button type="button" onClick={fbOAuth}
+              <button type="button" onClick={handleFacebookConnect}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98]"
                 style={{ background: c.color, color: "#fff" }}>
                 {connected ? "إضافة حساب" : t("unifiedInbox.connections.connect")}
@@ -575,6 +583,7 @@ const PlatformConnections: React.FC = () => {
           </div>
         </Overlay>
       )}
+      {loginWarningDialog}
     </div>
   );
 };

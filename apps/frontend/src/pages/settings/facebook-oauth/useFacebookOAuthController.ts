@@ -14,6 +14,7 @@ import {
   publishFacebookImportProgress,
   type FacebookImportProgress,
 } from "./FacebookOAuthImportProgress";
+import { useFacebookLoginWarning } from "./useFacebookLoginWarning";
 import type {
   OAuthStatus,
   SkippedPage,
@@ -78,6 +79,7 @@ export function useFacebookOAuthController() {
   const popupRef = useRef<Window | null>(null);
   /** Server time of the import being followed; an older result belongs to a previous attempt. */
   const importQueuedAtRef = useRef("");
+  const { guardLogin, loginWarningDialog } = useFacebookLoginWarning(user?.companyId);
 
   const applyImportProgress = useCallback(
     (progress: FacebookImportProgress | null) => {
@@ -529,7 +531,7 @@ export function useFacebookOAuthController() {
     };
   }, [noPageGrants, user?.companyId]);
 
-  const handleConnectFacebook = async (reauthorize = true) => {
+  const startConnectFacebook = async (reauthorize = true) => {
     if (!user?.companyId) {
       setError(t("facebookOAuth.companyIdMissing"));
       return;
@@ -577,6 +579,12 @@ export function useFacebookOAuthController() {
     }
   };
 
+  const handleConnectFacebook = (reauthorize = true) => {
+    void guardLogin(() => {
+      void startConnectFacebook(reauthorize);
+    });
+  };
+
   const handleFullReconsent = async () => {
     if (!user?.companyId) return;
 
@@ -600,13 +608,25 @@ export function useFacebookOAuthController() {
         {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ force: true }),
+          body: JSON.stringify({
+            force: true,
+            acknowledgeAffected: affectedCompanies.length > 0,
+          }),
         },
       );
 
       const data = await response.json();
+      if (data.reason === "affects_other_companies") {
+        popup.close();
+        popupRef.current = null;
+        if (Array.isArray(data.affectedCompanies)) {
+          setAffectedCompanies(data.affectedCompanies);
+        }
+        return;
+      }
       if (data.success && data.authUrl) {
         setNoPageGrants(false);
+        setAffectedCompanies([]);
         popup.location.href = data.authUrl;
       } else {
         popup.close();
@@ -1020,6 +1040,7 @@ export function useFacebookOAuthController() {
     forceDisconnectPage,
     handleConnectFacebook,
     handleFullReconsent,
+    loginWarningDialog,
     handleDisconnectPages,
     handleHardDeletePages,
     handleReconnectPages,

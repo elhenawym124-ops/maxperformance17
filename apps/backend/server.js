@@ -1780,6 +1780,14 @@ try {
   );
 }
 
+// Start Facebook page access check (pages Meta stopped serving)
+try {
+  require("./cron/facebookPageAccessCron").start();
+  console.log("✅ [FB-PAGE-ACCESS] Facebook page access check started");
+} catch (error) {
+  console.error("❌ [FB-PAGE-ACCESS] Failed to start:", error);
+}
+
 // Start Stock and Target Alert Cron Service
 try {
   const stockAndTargetAlertCron = require("./cron/stockAndTargetAlertCron");

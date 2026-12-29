@@ -9,11 +9,13 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import type { SkippedPage, AffectedCompany } from "./types";
+import type { SkippedPage, AffectedCompany, FacebookPage } from "./types";
 
 interface FacebookOAuthAlertsProps {
   success: string | null;
   error: string | null;
+  lostPages: FacebookPage[];
+  loading: boolean;
   skippedPages: SkippedPage[];
   noPageGrants: boolean;
   affectedCompanies: AffectedCompany[];
@@ -22,6 +24,7 @@ interface FacebookOAuthAlertsProps {
   userRole?: string;
   onDismissSuccess: () => void;
   onDismissError: () => void;
+  onReconnectLost: () => void;
   onResolveSkipped: () => void;
   onForceDisconnectPage: (pageId: string) => void;
   onFullReconsent: () => void;
@@ -30,6 +33,8 @@ interface FacebookOAuthAlertsProps {
 export const FacebookOAuthAlerts: React.FC<FacebookOAuthAlertsProps> = ({
   success,
   error,
+  lostPages,
+  loading,
   skippedPages,
   noPageGrants,
   affectedCompanies,
@@ -38,6 +43,7 @@ export const FacebookOAuthAlerts: React.FC<FacebookOAuthAlertsProps> = ({
   userRole,
   onDismissSuccess,
   onDismissError,
+  onReconnectLost,
   onResolveSkipped,
   onForceDisconnectPage,
   onFullReconsent,
@@ -84,6 +90,43 @@ export const FacebookOAuthAlerts: React.FC<FacebookOAuthAlertsProps> = ({
           >
             <X className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      {/* Access Lost Pages Alert */}
+      {lostPages.length > 0 && !noPageGrants && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-destructive mt-0.5" />
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <h4 className="text-sm font-semibold text-destructive">
+                {lostPages.length === 1
+                  ? `فيسبوك أوقف الوصول إلى صفحة «${lostPages[0]?.pageName}»`
+                  : `فيسبوك أوقف الوصول إلى ${lostPages.length} من صفحاتك`}
+              </h4>
+              {lostPages.length > 1 && (
+                <p className="text-xs text-destructive leading-relaxed">
+                  {lostPages
+                    .slice(0, 5)
+                    .map((page) => page.pageName)
+                    .join("، ")}
+                  {lostPages.length > 5 ? ` و${lostPages.length - 5} أخرى` : ""}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={onReconnectLost}
+                  disabled={loading}
+                  className="h-8 gap-1.5 text-xs font-medium"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  إعادة الربط
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

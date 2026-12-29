@@ -18,6 +18,7 @@ export interface FacebookPage {
   tokenSource?: string | null;
   needsReconnect?: boolean;
   canReconnect?: boolean;
+  accessLostAt?: string | null;
   healthMessage?: string | null;
   attribution?: "ok" | "stale" | "unattributed";
   account?: FacebookPageAccount | null;

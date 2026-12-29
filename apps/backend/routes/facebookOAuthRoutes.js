@@ -68,6 +68,10 @@ const {
   getFacebookPageImportProgress,
   PAGE_IMPORT_CONCURRENCY,
 } = require("../services/facebookPageImportQueue");
+const {
+  checkPagesOfFacebookUser,
+  listCompaniesSharingLogin,
+} = require("../services/facebookPageAccessService");
 
 // Facebook OAuth Configuration — single source of truth: facebook-oauth-config.json (managed via /super-admin/facebook-oauth)
 function getFacebookAppConfig() {
@@ -1212,9 +1216,11 @@ const loadCompanyFacebookPages = async (
       if (!validateTokens) {
         return {
           ...basePage,
-          tokenHealth: "stored",
+          // Set on a connected page by facebookPageAccessService when Meta refuses it.
+          accessLostAt: page.disconnectedAt,
+          tokenHealth: page.disconnectedAt ? "access_lost" : "stored",
           tokenSource: "stored_page_token",
-          needsReconnect: false,
+          needsReconnect: Boolean(page.disconnectedAt),
           canReconnect: true,
           healthMessage: null,
         };
@@ -1728,6 +1734,28 @@ router.get("/authorize", verifyToken.authenticateToken, async (req, res) => {
 });
 
 /**
+ * Other companies that a new Facebook login from this company can cut off.
+ * GET /api/v1/facebook-oauth/login-impact?companyId=
+ * ✅ REQUIRES AUTHENTICATION
+ */
+router.get("/login-impact", verifyToken.authenticateToken, async (req, res) => {
+  try {
+    const { companyId } = req.query;
+    if (!companyId) {
+      return res.status(400).json({ success: false, message: "معرف الشركة مطلوب" });
+    }
+    if (req.user.companyId !== companyId) {
+      return res.status(403).json({ success: false, message: "غير مصرح لك بالوصول لهذه الشركة" });
+    }
+    const affectedCompanies = await listCompaniesSharingLogin({ companyId, userId: req.user.id });
+    return res.json({ success: true, affectedCompanies });
+  } catch (error) {
+    console.error("❌ Error listing companies that share the Facebook login:", error.message);
+    return res.status(500).json({ success: false, message: "تعذّر فحص الشركات المربوطة بنفس الحساب" });
+  }
+});
+
+/**
  * Step 0b: Re-consent eligibility check (New Pages Experience page-grant drift)
  * GET /api/v1/facebook-oauth/reauthorize-consent/check?companyId=
  * ✅ REQUIRES AUTHENTICATION
@@ -1783,6 +1811,13 @@ router.get("/reauthorize-consent/check", verifyToken.authenticateToken, async (r
       pagesVisible = 0;
     }
 
+    const affectedCompanies = await listCompaniesSharingLogin({
+      companyId,
+      facebookUserId: identity.id,
+      includeAds: true,
+    });
+
+    // The screen can still force a full re-consent here, so it needs the names too.
     if (pagesVisible > 0) {
       return res.json({
         success: true,
@@ -1790,39 +1825,8 @@ router.get("/reauthorize-consent/check", verifyToken.authenticateToken, async (r
         reason: "pages_visible",
         pagesVisible,
         facebookUserName: identity.name,
+        affectedCompanies,
       });
-    }
-
-    let affectedCompanies = [];
-    try {
-      const otherConnections =
-        await getSharedPrismaClient().facebookAccountConnection.findMany({
-          where: {
-            facebookUserId: identity.id,
-            companyId: { not: companyId },
-            status: "connected",
-          },
-          select: { id: true, companyId: true },
-        });
-      for (const connection of otherConnections) {
-        const pages = await getSharedPrismaClient().facebookPage.findMany({
-          where: { facebookAccountId: connection.id, status: "connected" },
-          select: { pageName: true },
-        });
-        const linkedCompany = await getSharedPrismaClient().company.findUnique({
-          where: { id: connection.companyId },
-          select: { name: true },
-        });
-        affectedCompanies.push({
-          companyName: linkedCompany?.name || connection.companyId,
-          pages: pages.map((page) => page.pageName),
-        });
-      }
-    } catch (affectedError) {
-      console.warn(
-        "⚠️ [FACEBOOK-OAUTH] reauthorize check: could not list affected companies:",
-        affectedError.message,
-      );
     }
 
     return res.json({
@@ -1915,6 +1919,23 @@ router.post("/reauthorize-consent", verifyToken.authenticateToken, async (req, r
         pagesVisible,
         message: "الحساب يرى صفحات بالفعل — استخدم إعادة الربط العادية أو أرسل force=true لإعادة الموافقة الكاملة واختيار الصفحات",
       });
+    }
+
+    // Revoking stops every company behind this person, so the caller must have seen their names.
+    if (req.body?.acknowledgeAffected !== true) {
+      const affectedCompanies = await listCompaniesSharingLogin({
+        companyId,
+        facebookUserId: identity.id,
+        includeAds: true,
+      });
+      if (affectedCompanies.length > 0) {
+        return res.status(409).json({
+          success: false,
+          reason: "affects_other_companies",
+          affectedCompanies,
+          message: `هتتوقف كمان: ${affectedCompanies.map((c) => c.companyName).join("، ")}`,
+        });
+      }
     }
 
     try {
@@ -2513,6 +2534,12 @@ router.get("/callback", async (req, res) => {
       return sendCallbackRedirect(res, isPopup, callbackRedirectBaseUrl, type, {
         error: "account_identity_failed",
       });
+    }
+
+    // An ads or pixel login replaces the same grant that pages live on. Page logins are
+    // checked at the end of their import.
+    if (!isPageOAuthFlow) {
+      setImmediate(() => checkPagesOfFacebookUser(facebookUserId));
     }
 
     // 🔍 تسجيل معلومات Token (خاصة للـ Pixels)
