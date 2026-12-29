@@ -308,3 +308,53 @@ describe('distributionEngine.resolveCarrierForOrder carrier fallback policy', ()
     expect(result.allowCarrierFallback).toBe(true);
   });
 });
+
+describe('distributionEngine.resolveCarrierForOrder outside every group', () => {
+  const turbo = (id, settings, extra = {}) => ({
+    id, name: id, providerKey: 'TURBO', integrationMode: 'LIVE', isActive: true, settings: JSON.stringify(settings), ...extra,
+  });
+  const accounts = [
+    turbo('first', { accountRole: 'primary', isDefaultAccount: false }),
+    turbo('second', { accountRole: 'extra', isDefaultAccount: true }),
+  ];
+  const cairoOnly = (members) => ({
+    id: 'g', name: 'Cairo', isActive: true, priority: 1, strategy: 'PRIORITY', scope: JSON.stringify({ governorates: ['القاهرة'] }),
+    members: members.map((id) => ({ id: `m-${id}`, shippingCompanyId: id, isActive: true, priority: 100, weight: 1, batchOrder: 0 })),
+  });
+  const resolve = (carriers, governorate, extra = {}) => {
+    const active = carriers.filter((carrier) => carrier.isActive);
+    return resolveCarrierForOrder({
+      companyId: 'c1',
+      order: { id: 'o', governorate, total: 300 },
+      dryRun: true,
+      prisma: {
+        shippingDistributionGroup: { findMany: async () => [cairoOnly(['first'])] },
+        shippingCompany: { findMany: async ({ where }) => (where.isActive ? active : carriers.filter((c) => c.providerKey === where.providerKey)) },
+        shippingDistributionGroupState: { findUnique: async () => null },
+        shippingDistributionMemberState: { findMany: async () => [] },
+        shipment: { groupBy: async () => [] },
+      },
+      ...extra,
+    });
+  };
+
+  test('goes to the default Turbo account, inside a group the group decides', async () => {
+    expect(await resolve(accounts, 'أسيوط')).toMatchObject({ found: true, carrier: { id: 'second' }, reason: 'DEFAULT_ACCOUNT' });
+    expect(await resolve(accounts, 'القاهرة')).toMatchObject({ found: true, carrier: { id: 'first' } });
+  });
+
+  test('a company with one account is not affected', async () => {
+    expect(await resolve([turbo('only', {})], 'أسيوط')).toMatchObject({ found: false, reason: 'NO_ELIGIBLE_CARRIER_IN_GROUPS' });
+  });
+
+  test('a group that covers the order but cannot ship it is not overruled', async () => {
+    const stopped = [{ ...accounts[0], isActive: false }, accounts[1]];
+    expect(await resolve(stopped, 'القاهرة')).toMatchObject({ found: false });
+  });
+
+  test('respects the limits of the account and the automatic shipping switch', async () => {
+    const limited = [accounts[0], turbo('second', { accountRole: 'extra', isDefaultAccount: true, coverageGovernorates: ['القاهرة'] })];
+    expect((await resolve(limited, 'أسيوط')).found).toBe(false);
+    expect((await resolve(accounts, 'أسيوط', { stage: 'ON_CONFIRM' })).found).toBe(false);
+  });
+});

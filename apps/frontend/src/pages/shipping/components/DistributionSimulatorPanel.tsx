@@ -53,6 +53,7 @@ const STRATEGY_LABELS: Record<string, string> = {
   CHEAPEST: "الأقل تكلفة",
   FASTEST: "الأسرع توصيلاً",
   LEGACY_PRIORITY: "الترتيب القديم",
+  DEFAULT_ACCOUNT: "الحساب الافتراضي",
 };
 const REASON_LABELS: Record<string, string> = {
   ROUND_ROBIN_TURN: "دور التبادل",
@@ -64,6 +65,7 @@ const REASON_LABELS: Record<string, string> = {
   FASTEST_ETA: "أسرع مدة توصيل",
   FALLBACK_CARRIER: "شركة بديلة",
   LEGACY_RULES: "قواعد الشركة القديمة",
+  DEFAULT_ACCOUNT: "خارج كل المجموعات",
   OUT_OF_COVERAGE: "خارج التغطية",
   ABOVE_MAX_COD: "أعلى من حد COD",
   DAILY_LIMIT_REACHED: "انتهى الحد اليومي",

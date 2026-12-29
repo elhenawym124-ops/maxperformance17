@@ -17,6 +17,7 @@ const {
 } = require('./carrierRoutingService');
 const { normalizeGovernorateName } = require('../../utils/orderLocationNormalizer');
 const { calculateCollectableCodAmount } = require('../../utils/shippingFinancialUtils');
+const { loadCarrierAccounts } = require('./carrierAccounts');
 
 const STRATEGIES = Object.freeze([
   'PRIORITY',
@@ -616,6 +617,14 @@ function decisionDetails({ group, carrier, member, selection, periodKey, quotaBe
   });
 }
 
+/** The default Turbo account of a company that has several, else null. Read once per batch. */
+async function findDefaultTurboAccount(prisma, companyId, preloaded) {
+  const cache = preloaded || {};
+  cache.turboAccounts ??= loadCarrierAccounts(prisma, companyId, 'TURBO');
+  const { multi, defaultAccount } = await cache.turboAccounts;
+  return multi ? defaultAccount : null;
+}
+
 /**
  * Resolve the carrier for an order across active distribution groups.
  *
@@ -687,10 +696,12 @@ async function resolveCarrierForOrder({
   }
   const ctx = buildOrderContext(order);
   const excludeSet = new Set((excludeCarrierIds || []).filter(Boolean));
+  let insideSomeGroup = false;
 
   for (const group of groups) {
     if (String(group.isActive) !== 'true' && group.isActive !== true) continue;
     if (!groupMatchesScope(group.scope, order, ctx, { now, timeZone })) continue;
+    insideSomeGroup = true;
 
     const periodKey = getPeriodKey(group.resetPeriod, timeZone, now);
     const strategy = normalizeStrategy(group.strategy);
@@ -1004,6 +1015,16 @@ async function resolveCarrierForOrder({
       return { ...result, dryRun };
     }
     // Only groups that explicitly allow carrier fallback continue to lower groups.
+  }
+
+  // An order outside every group goes to the default Turbo account, when there are several. A
+  // group that covers the order but is exhausted or stopped keeps its own decision.
+  if (!insideSomeGroup) {
+    const carrier = await findDefaultTurboAccount(prisma, companyId, preloaded);
+    const active = carrier && carrierById.get(carrier.id);
+    if (active && checkCarrierEligibility({ carrier: active, order, ctx, stage, todayCounts, excludeSet, allowManual }).eligible) {
+      return { found: true, carrier: active, group: null, strategy: 'DEFAULT_ACCOUNT', reason: 'DEFAULT_ACCOUNT', dryRun, fallback: false };
+    }
   }
 
   return {
