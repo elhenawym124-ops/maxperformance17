@@ -126,7 +126,7 @@ const reachedBy = async (auth, headers = {}) => {
 };
 const outside = (reached, ...prefixes) => reached.filter((route) => !prefixes.some((prefix) => route.split(' ')[1].startsWith(prefix))).sort();
 
-const STAFF_PERMISSIONS = ['orders.view', 'customers.view', 'products.view', 'inventory.view'];
+const STAFF_PERMISSIONS = ['orders.view', 'orders.status.change', 'customers.view', 'products.view', 'inventory.view'];
 let memberships;
 
 beforeAll((done) => {
@@ -281,7 +281,7 @@ describe('a merchant is not staff', () => {
 
   test('someone given another role in the company keeps it', async () => {
     expect(await getUserPermissions('hiredMerchant', 'c1')).toEqual(STAFF_PERMISSIONS);
-    expect(await reachedBy(as.hiredMerchant)).toEqual(expect.arrayContaining(['GET /shipments', 'POST /wallet/adjust']));
+    expect(await reachedBy(as.hiredMerchant)).toEqual(expect.arrayContaining(['GET /shipments', 'GET /wallet/transactions']));
   });
 });
 

@@ -11,6 +11,14 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const verifyToken = require("../utils/verifyToken");
 const { VALID_ORDER_STATUSES } = require('../utils/constants');
 const { withoutOrderCompanySecrets } = require('../utils/companySecrets');
+const { requireDbPermission } = require('../middleware/rbacMiddleware');
+
+const canManageWorkflow = requireDbPermission('orders.workflow.manage');
+// The quick status page saves through /change-status and has its own permission.
+const canChangeStatus = requireDbPermission(['orders.status.change', 'orders.quickstatus.manage']);
+// Approvals wait for a manager: someone who can open the workflow page and change statuses.
+// handleApproval also checks that their role is manager or above.
+const canReviewApprovals = [requireDbPermission('orders.workflow.view'), requireDbPermission('orders.status.change')];
 
 // Apply authentication to all routes
 router.use(verifyToken.authenticateToken);
@@ -36,7 +44,7 @@ router.get('/config', async (req, res) => {
     }
 });
 
-router.put('/config', async (req, res) => {
+router.put('/config', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         console.log(`[ORDER-WORKFLOW-DEBUG] PUT /config | CompanyId: ${companyId} | Body:`, req.body);
@@ -103,7 +111,7 @@ router.get('/statuses', async (req, res) => {
     }
 });
 
-router.post('/statuses', async (req, res) => {
+router.post('/statuses', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -115,7 +123,7 @@ router.post('/statuses', async (req, res) => {
     }
 });
 
-router.delete('/statuses/:id', async (req, res) => {
+router.delete('/statuses/:id', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -128,7 +136,7 @@ router.delete('/statuses/:id', async (req, res) => {
 });
 
 // Seed default system statuses for a company
-router.post('/statuses/seed-defaults', async (req, res) => {
+router.post('/statuses/seed-defaults', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -155,7 +163,7 @@ router.get('/transitions', async (req, res) => {
     }
 });
 
-router.post('/transitions', async (req, res) => {
+router.post('/transitions', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -167,7 +175,7 @@ router.post('/transitions', async (req, res) => {
     }
 });
 
-router.delete('/transitions/:id', async (req, res) => {
+router.delete('/transitions/:id', canManageWorkflow, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -205,7 +213,7 @@ router.get('/allowed-transitions', async (req, res) => {
 /**
  * ✅ Status Change Execution
  */
-router.post('/change-status', async (req, res) => {
+router.post('/change-status', canChangeStatus, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });
@@ -277,7 +285,7 @@ router.get('/approvals/pending', async (req, res) => {
     }
 });
 
-router.post('/approvals/:id/review', async (req, res) => {
+router.post('/approvals/:id/review', canReviewApprovals, async (req, res) => {
     try {
         const companyId = getCompanyId(req);
         if (!companyId) return res.status(400).json({ success: false, message: 'معرف الشركة مفقود' });

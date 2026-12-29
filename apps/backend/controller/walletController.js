@@ -1,6 +1,5 @@
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 const WalletService = require('../services/walletService');
-const pendingBillingService = require('../services/pendingBillingService');
 
 class WalletController {
   // --- Company Wallet & Billing Logic ---
