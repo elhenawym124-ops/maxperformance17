@@ -5281,8 +5281,11 @@ const getDoctorStatement = async (req, res) => {
               caseNumber: true,
               patientName: true,
               patientPhone: true,
+              doctorName: true,
+              receivedDate: true,
               workTypeName: true,
               unitsCount: true,
+              unitPrice: true,
               teeth: true,
               shade: true,
               status: true,
@@ -5307,7 +5310,7 @@ const getDoctorStatement = async (req, res) => {
       prisma.dentalCreditNote.aggregate({ where: creditWhere, _sum: { amount: true } }),
     ]);
 
-    const enrichedInvoices = (invoices || []).map((inv) => {
+    const enrichedInvoices = (await attachInvoiceCaseDates(prisma, companyId, invoices || [])).map((inv) => {
       let unitsCount = inv.case?.unitsCount ?? 1;
       let patientName = inv.case?.patientName || inv.patientName || null;
       let workTypeName = inv.case?.workTypeName || null;

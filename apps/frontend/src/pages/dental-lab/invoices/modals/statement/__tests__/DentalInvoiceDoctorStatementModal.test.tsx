@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import DentalInvoiceDoctorStatementModal from "../../DentalInvoiceDoctorStatementModal";
 import * as shared from "../../../../shared";
 import * as invoicesTypes from "../../../types/dentalInvoicesTypes";
-import * as exportHelpers from "@/utils/exportHelpers";
+import * as invoicesSheet from "../../../utils/exportInvoicesSheet";
 
 // Mock sonner
 vi.mock("sonner", () => ({
@@ -18,9 +18,10 @@ vi.mock("sonner", () => ({
   },
 }));
 
-// Mock exportToExcel
-vi.mock("@/utils/exportHelpers", () => ({
-  exportToExcel: vi.fn(),
+// Mock only the download, the rows are the real ones
+vi.mock("../../../utils/exportInvoicesSheet", async (importOriginal) => ({
+  ...(await importOriginal<typeof invoicesSheet>()),
+  downloadInvoicesSheet: vi.fn(),
 }));
 
 // Mock shareStatementWhatsApp
@@ -186,7 +187,30 @@ describe("DentalInvoiceDoctorStatementModal (Batch 348 Modular Deconstruction)",
     });
   });
 
-  it("5. calls exportToExcel when clicking Excel button", async () => {
+  it("5. exports the invoice sheet, one row per case, when clicking Excel button", async () => {
+    const doctor = { id: "doc-123", name: "د. طارق الحكيم", clinicName: "عيادة سمايل" };
+    vi.spyOn(shared, "fetchDoctorStatement").mockResolvedValue({
+      ...mockStatement,
+      invoices: [
+        {
+          ...mockStatement.invoices[0],
+          doctor,
+          caseDates: { "c-1": "2026-10-14T10:00:00.000Z", "c-2": "2026-10-10T10:00:00.000Z" },
+          notes: JSON.stringify({
+            isConsolidated: true,
+            items: [
+              { caseId: "c-1", patientName: "أحمد كمال", doctorName: "د. رحاب", workTypeName: "PFM", unitsCount: 14, unitPrice: 300, discount: 2100, total: 2100 },
+              { caseId: "c-2", patientName: "منى", doctorName: "د. طارق الحكيم", workTypeName: "PFM", unitsCount: 2, unitPrice: 300, discount: 0, total: 600 },
+            ],
+          }),
+        },
+        {
+          ...mockStatement.invoices[1],
+          doctor,
+          case: { id: "c-3", patientName: "سارة محمود", doctorName: "د. طارق الحكيم", receivedDate: "2026-10-12T10:00:00.000Z", workTypeName: "E-max", unitsCount: 4, unitPrice: 2000 },
+        },
+      ],
+    });
     renderModal();
 
     await waitFor(() => {
@@ -196,11 +220,13 @@ describe("DentalInvoiceDoctorStatementModal (Batch 348 Modular Deconstruction)",
     const excelBtn = screen.getByTitle("تصدير كشف الحساب كملف Excel (.xlsx)");
     fireEvent.click(excelBtn);
 
-    expect(exportHelpers.exportToExcel).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.any(Array),
-      expect.stringContaining("كشف_حساب_د._طارق_الحكيم"),
-      "كشف الحساب"
+    expect(invoicesSheet.downloadInvoicesSheet).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({ date: "2026-10-10T10:00:00.000Z", clinic: "عيادة سمايل", patient: "منى", units: 2, price: 300, total: 600 }),
+        expect.objectContaining({ date: "2026-10-12T10:00:00.000Z", patient: "سارة محمود", type: "E-max", units: 4, price: 2000, total: 8000 }),
+        expect.objectContaining({ date: "2026-10-14T10:00:00.000Z", doctor: "د. رحاب", patient: "أحمد كمال", units: 14, total: 2100, discountPercent: 50 }),
+      ],
+      expect.stringContaining("كشف_حساب_د._طارق_الحكيم")
     );
   });
 
