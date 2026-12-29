@@ -632,6 +632,8 @@ const PUBLIC_ROUTES = [
   'GET /api/v1/education/demo-days/public/*',
   'POST /api/v1/education/demo-days/public/*',
   'POST /api/v1/education/demo-days/public/*/register',
+  // Education partner private page (read-only, opened by a long random token)
+  'GET /api/v1/education/partner-portal/*',
 
   // Teacher Portal (public login endpoint)
   'POST /api/v1/education/teacher-portal/login',
