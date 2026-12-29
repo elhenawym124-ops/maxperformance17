@@ -11900,7 +11900,7 @@
       "openOrders": "{{count}} open orders"
     },
     "widgets": {
-      "sectionTitle": "Active Apps",
+      "sectionTitle": "Company sections",
       "active": "active",
       "moreModules": "More Apps",
       "viewAll": "View All",
@@ -12010,6 +12010,52 @@
         "title": "Telegram",
         "groups": "Groups"
       }
+    },
+    "overview": {
+      "otherPeriod": "Other period",
+      "sales": "Sales",
+      "chartTitle": "Sales over time",
+      "thisPeriod": "This period",
+      "previousPeriod": "Previous period",
+      "noOrders": "No orders in this period",
+      "recentOrders": "Latest orders",
+      "allOrders": "All orders",
+      "noOrdersYet": "No orders yet",
+      "recentOrdersFailed": "Could not load the orders",
+      "profitCoverage": "From the {{percent}}% of sales with a recorded cost",
+      "conversionNote": "{{percent}}% became orders"
+    },
+    "attention": {
+      "title": "Needs you now",
+      "empty": "Nothing is waiting",
+      "conversations": "Conversations waiting for a reply",
+      "pendingOrders": "Orders waiting for confirmation",
+      "lateToShip": "Confirmed orders not shipped for two days",
+      "lateTasks": "Tasks that need you",
+      "outOfStock": "Products out of stock",
+      "lowStock": "Products running low",
+      "oldestHours_one": "Oldest: 1 hour ago",
+      "oldestHours_other": "Oldest: {{count}} hours ago",
+      "oldestDays_other": "Oldest: {{count}} days ago"
+    },
+    "stages": {
+      "title": "Where the orders are",
+      "waiting": "Waiting for confirmation",
+      "preparing": "Being prepared",
+      "shipping": "On the way",
+      "delivered": "Delivered",
+      "lost": "Cancelled and returned"
+    },
+    "specialty": {
+      "sessionsToday": "Sessions today",
+      "activeStudents": "Active students",
+      "newStudents": "New students",
+      "appointmentsToday": "Appointments today",
+      "waitingConfirmation": "Appointments to confirm",
+      "activeCases": "Open cases",
+      "lateCases": "Late cases",
+      "newCustomers": "New customers",
+      "newConversations": "New conversations"
     }
   },
   "companyLinks": {

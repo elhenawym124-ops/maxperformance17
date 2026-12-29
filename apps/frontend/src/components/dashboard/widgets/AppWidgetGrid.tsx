@@ -2,10 +2,7 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, Check } from "lucide-react";
 import type { WidgetDefinition, WidgetData } from "./types";
-import { AppWidgetCard } from "./AppWidgetCard";
-import { AppWidgetMini } from "./AppWidgetMini";
-
-const MAX_LARGE = 8;
+import { AppWidgetRow } from "./AppWidgetRow";
 
 type Props = {
   widgets: WidgetDefinition[];
@@ -63,24 +60,18 @@ export function AppWidgetGrid({ widgets, getData, companyId }: Props) {
       if (aScore !== bScore) return bScore - aScore;
       return a.widget.priority - b.widget.priority;
     });
-    return { large: sorted.slice(0, MAX_LARGE), mini: sorted.slice(MAX_LARGE) };
+    return sorted;
   }, [widgets, getData, hidden]);
 
   if (widgets.length === 0) return null;
 
-  const totalVisible = visible.large.length + visible.mini.length;
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 relative" ref={ref}>
-        <div className="flex items-center gap-2">
-          <h2 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-            {t("companyDashboard.widgets.sectionTitle")}
-          </h2>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground text-[11px] font-mono tabular-nums border border-border/60">
-            {totalVisible} {t("companyDashboard.widgets.active")}
-          </span>
-        </div>
+        <h2 className="text-sm font-semibold text-foreground">
+          {t("companyDashboard.widgets.sectionTitle")}
+        </h2>
 
         <button
           type="button"
@@ -104,7 +95,7 @@ export function AppWidgetGrid({ widgets, getData, companyId }: Props) {
                 {t("companyDashboard.widgets.customize")}
               </span>
               <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
-                {visible.large.length + visible.mini.length} / {widgets.length}
+                {visible.length} / {widgets.length}
               </span>
             </div>
             {widgets.map((w) => {
@@ -143,24 +134,16 @@ export function AppWidgetGrid({ widgets, getData, companyId }: Props) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 grid-flow-row-dense gap-3 sm:gap-4">
-        {visible.large.map(({ widget, data }) => (
-          <div key={widget.id} className={widget.colSpan === 2 ? "sm:col-span-2 xl:col-span-2" : ""}>
-            <AppWidgetCard widget={widget} data={data} />
-          </div>
-        ))}
-      </div>
-
-      {visible.mini.length > 0 && (
-        <div className="pt-2 border-t border-border/60 space-y-2.5">
-          <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            {t("companyDashboard.widgets.moreModules")}
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2">
-            {visible.mini.map(({ widget, data }) => (
-              <AppWidgetMini key={widget.id} widget={widget} data={data} />
-            ))}
-          </div>
+      {visible.length > 0 && (
+        <div className="grid gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 shadow-2xs sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map(({ widget, data }) => (
+            <AppWidgetRow key={widget.id} widget={widget} data={data!} />
+          ))}
+          {/* Keeps the last line of the grid the colour of the surface. */}
+          {visible.length % 2 === 1 && <div className="hidden bg-card sm:block xl:hidden" />}
+          {Array.from({ length: (3 - (visible.length % 3)) % 3 }, (_, index) => (
+            <div key={index} className="hidden bg-card xl:block" />
+          ))}
         </div>
       )}
     </div>

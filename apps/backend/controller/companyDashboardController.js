@@ -1,6 +1,6 @@
 const { getSharedPrismaClient, initializeSharedDatabase, executeWithRetry } = require('../services/sharedDatabase');
-const { fromZonedTime } = require('date-fns-tz');
-const { startOfDay, endOfDay, subDays, differenceInCalendarDays } = require('date-fns');
+const { formatInTimeZone } = require('date-fns-tz');
+const metrics = require('../services/companyDashboardMetrics');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 const { encrypt, decrypt } = require('../utils/encryption');
@@ -25,8 +25,6 @@ const safeJsonParse = (value) => {
 };
 
 const getCompanyIdFromRequest = (req) => req?.user?.effectiveCompanyId || req?.user?.companyId;
-const DASHBOARD_EXCLUDED_ORDER_STATUSES = ['DRAFT', 'TRASH', 'DUPLICATE_ORDER'];
-const DASHBOARD_OPEN_ORDER_STATUSES = ['PENDING', 'SCHEDULED', 'READY_FOR_PROCESSING', 'PROCESSING', 'SHIPPED'];
 const COMPANY_DASHBOARD_OVERVIEW_SELECT = {
     id: true,
     name: true,
@@ -88,7 +86,17 @@ const withDashboardFallback = async (label, operation, fallbackValue) => {
     }
 };
 
-const fetchCompanySpecialtyAndApps = async (companyId, prisma) => {
+/** Date columns without a time are stored at UTC midnight of the company's own day. */
+const todayRange = (timeZone) => {
+    const { from, start, end } = metrics.resolvePeriod({
+        startDate: formatInTimeZone(new Date(), timeZone, 'yyyy-MM-dd'),
+        endDate: formatInTimeZone(new Date(), timeZone, 'yyyy-MM-dd'),
+        timeZone
+    });
+    return { dateOnly: new Date(`${from}T00:00:00.000Z`), start, end };
+};
+
+const fetchCompanySpecialtyAndApps = async (companyId, prisma, period, timeZone) => {
     let businessSpecialty = null;
     let installedApps = [];
     let specialtyMetrics = {};
@@ -158,7 +166,6 @@ const fetchCompanySpecialtyAndApps = async (companyId, prisma) => {
                 description: item.app?.description || null,
                 trialEndsAt: item.trialEndsAt,
                 daysRemainingInTrial: daysLeft,
-                settings: item.settings,
                 installedAt: item.createdAt
             };
         });
@@ -166,66 +173,54 @@ const fetchCompanySpecialtyAndApps = async (companyId, prisma) => {
         console.warn('[DASHBOARD] Could not fetch installedApps:', e.message);
     }
 
-    try {
-        const isEducationSpecialty = businessSpecialty?.slug?.includes('education');
-        const hasMedical = !isEducationSpecialty && (
-            businessSpecialty?.slug?.includes('medical') ||
-            businessSpecialty?.slug === 'medical-clinics' ||
-            installedApps.some(a => a.slug === 'medical-system')
-        );
-        if (hasMedical && prisma.appointment) {
-            const [appointmentsCount, todayAppointments] = await Promise.all([
-                prisma.appointment.count({ where: { companyId } }).catch(() => 0),
-                prisma.appointment.count({
-                    where: {
-                        companyId,
-                        date: { gte: startOfDay(new Date()), lte: endOfDay(new Date()) }
-                    }
-                }).catch(() => 0)
-            ]);
-            specialtyMetrics.medical = {
-                appointmentsCount,
-                todayAppointments
-            };
-        }
-    } catch (_) {}
+    const isActiveApp = (...slugs) => installedApps.some(
+        (app) => slugs.includes(app.slug) && String(app.status).toUpperCase() !== 'EXPIRED'
+    );
+    const today = todayRange(timeZone);
+    const inPeriod = { gte: period.start, lt: period.end };
+    const count = (label, operation) => withDashboardFallback(label, operation, 0);
+    const specialty = businessSpecialty?.slug || '';
 
-    try {
-        const hasDental = installedApps.some(a => a.slug === 'dental-lab-app') || businessSpecialty?.slug === 'dental-lab';
-        if (hasDental && prisma.dentalLabCase) {
-            const [activeCases, totalDoctors] = await Promise.all([
-                prisma.dentalLabCase.count({ where: { companyId, status: { notIn: ['DELIVERED', 'CANCELLED'] } } }).catch(() => 0),
-                prisma.dentalLabDoctor ? prisma.dentalLabDoctor.count({ where: { companyId } }).catch(() => 0) : 0
-            ]);
-            specialtyMetrics.dentalLab = {
-                activeCases,
-                totalDoctors
-            };
-        }
-    } catch (_) {}
+    if (specialty.includes('education') || isActiveApp('education-app')) {
+        const [sessionsToday, activeStudents, newStudents] = await Promise.all([
+            count('sessionsToday', () => prisma.educationSession.count({
+                where: { companyId, scheduledAt: { gte: today.start, lt: today.end }, status: { not: 'CANCELLED' } }
+            })),
+            count('activeStudents', () => prisma.educationStudent.count({ where: { companyId, isActive: true } })),
+            count('newStudents', () => prisma.educationStudent.count({ where: { companyId, createdAt: inPeriod } }))
+        ]);
+        specialtyMetrics.education = { sessionsToday, activeStudents, newStudents };
+    }
 
-    try {
-        const hasEducation = businessSpecialty?.slug?.includes('education') || installedApps.some(a => a.slug === 'education-app');
-        if (hasEducation && prisma.educationSession) {
-            const today = startOfDay(new Date());
-            const tomorrow = endOfDay(new Date());
-            const todayClasses = await prisma.educationSession.count({
-                where: { companyId, scheduledAt: { gte: today, lte: tomorrow } }
-            }).catch(() => 0);
-            specialtyMetrics.education = {
-                todayClasses
-            };
-        }
-    } catch (_) {}
+    if (specialty.includes('medical') || isActiveApp('medical-system', 'booking-app')) {
+        const [appointmentsToday, waitingConfirmation] = await Promise.all([
+            count('appointmentsToday', () => prisma.appointment.count({
+                where: { companyId, appointmentDate: today.dateOnly, status: { in: ['pending', 'confirmed'] } }
+            })),
+            count('waitingConfirmation', () => prisma.appointment.count({
+                where: { companyId, appointmentDate: { gte: today.dateOnly }, status: 'pending' }
+            }))
+        ]);
+        specialtyMetrics.medical = { appointmentsToday, waitingConfirmation };
+    }
+
+    if (specialty.includes('dental') || isActiveApp('dental-lab-app')) {
+        const openCase = { companyId, status: { notIn: ['DELIVERED', 'CLOSED', 'CANCELLED'] } };
+        const [activeCases, lateCases] = await Promise.all([
+            count('activeCases', () => prisma.dentalLabCase.count({ where: openCase })),
+            count('lateCases', () => prisma.dentalLabCase.count({ where: { ...openCase, dueDate: { lt: today.start } } }))
+        ]);
+        specialtyMetrics.dentalLab = { activeCases, lateCases };
+    }
 
     return { businessSpecialty, installedApps, specialtyMetrics };
 };
 
-const withoutFinancials = ({ financials, previousPeriod, topProducts, revenueHistory, ...rest }) => ({
+const withoutFinancials = ({ financials, previousPeriod, topProducts, timeline, ...rest }) => ({
     ...rest,
     previousPeriod: previousPeriod && (({ revenue, aov, ...others }) => others)(previousPeriod),
     topProducts: (topProducts || []).map(({ revenue, ...product }) => product),
-    revenueHistory: []
+    timeline: (timeline || []).map(({ sales, previousSales, ...point }) => point)
 });
 
 const companyDashboardOverview = async (req, res) => {
@@ -246,296 +241,54 @@ const companyDashboardOverview = async (req, res) => {
             });
         }
 
-        // Map User to users for frontend compatibility
-        const userCount = company._count.users || 0;
-
-        const { startDate, endDate } = req.query;
+        const prisma = getSharedPrismaClient();
         const timeZone = company.timezone || 'Africa/Cairo';
-        const start = startDate
-            ? startOfDay(fromZonedTime(startDate, timeZone))
-            : subDays(new Date(), 7);
-        const end = endDate
-            ? endOfDay(fromZonedTime(endDate, timeZone))
-            : new Date();
-        const ordersWhereClause = {
-            companyId,
-            createdAt: { gte: start, lte: end }
-        };
-        const trackedOrdersWhereClause = {
-            ...ordersWhereClause,
-            status: {
-                notIn: DASHBOARD_EXCLUDED_ORDER_STATUSES
-            }
-        };
-
-        // ponytail: previous period = same length before `start`. One extra query batch, no caching layer needed yet.
-        const periodDays = Math.max(differenceInCalendarDays(end, start), 1);
-        const prevStart = subDays(start, periodDays);
-        const prevEnd = subDays(start, 1);
-        const prevOrdersWhereClause = {
-            companyId,
-            createdAt: { gte: prevStart, lte: prevEnd }
-        };
-        const prevTrackedOrdersWhereClause = {
-            ...prevOrdersWhereClause,
-            status: { notIn: DASHBOARD_EXCLUDED_ORDER_STATUSES }
-        };
+        const period = metrics.resolvePeriod({
+            startDate: req.query.startDate,
+            endDate: req.query.endDate,
+            timeZone
+        });
+        const inPeriod = { gte: period.start, lt: period.end };
+        const inPrevious = { gte: period.previousStart, lt: period.previousEnd };
+        const count = (label, operation) => withDashboardFallback(label, operation, 0);
+        const scope = { companyId, unit: period.unit, timeZone };
 
         const [
-            newUsersCount,
-            newCustomersCount,
-            newConversationsCount,
-            totalOrdersCount,
-            trackedOrdersCount,
-            confirmedOrdersCount,
-            orderStatuses,
-            orderItems,
-            storeVisits,
-            totalStoreVisits,
-            lowStockCount,
-            outOfStockCount,
-            newOrdersCount,
-            viewedOrdersCount,
-            prevTrackedOrdersCount,
-            prevOrderItems,
-            prevStoreVisits,
-            prevNewCustomersCount,
-            revenueHistory
+            currentRows,
+            previousRows,
+            topProducts,
+            attention,
+            newCustomers,
+            newConversations,
+            visits,
+            previousCustomers,
+            previousConversations,
+            previousVisits,
+            firstVisit,
+            { businessSpecialty, installedApps, specialtyMetrics }
         ] = await Promise.all([
-            withDashboardFallback('newUsersCount', () => getSharedPrismaClient().user.count({
-                where: {
-                    companyId,
-                    createdAt: { gte: start, lte: end }
-                }
-            }), 0),
-            withDashboardFallback('newCustomersCount', () => getSharedPrismaClient().customer.count({
-                where: {
-                    companyId,
-                    createdAt: { gte: start, lte: end }
-                }
-            }), 0),
-            withDashboardFallback('newConversationsCount', () => getSharedPrismaClient().conversation.count({
-                where: {
-                    companyId,
-                    createdAt: { gte: start, lte: end }
-                }
-            }), 0),
-            withDashboardFallback('totalOrdersCount', () => getSharedPrismaClient().order.count({
-                where: ordersWhereClause
-            }), 0),
-            withDashboardFallback('trackedOrdersCount', () => getSharedPrismaClient().order.count({
-                where: trackedOrdersWhereClause
+            metrics.loadOrderRows(prisma, { ...scope, start: period.start, end: period.end }),
+            metrics.loadOrderRows(prisma, { ...scope, start: period.previousStart, end: period.previousEnd }),
+            metrics.loadTopProducts(prisma, { companyId, start: period.start, end: period.end }),
+            metrics.loadAttention(prisma, { companyId }),
+            count('newCustomers', () => prisma.customer.count({ where: { companyId, createdAt: inPeriod } })),
+            count('newConversations', () => prisma.conversation.count({ where: { companyId, createdAt: inPeriod } })),
+            count('visits', () => prisma.storeVisit.count({ where: { companyId, visitedAt: inPeriod } })),
+            count('previousCustomers', () => prisma.customer.count({ where: { companyId, createdAt: inPrevious } })),
+            count('previousConversations', () => prisma.conversation.count({ where: { companyId, createdAt: inPrevious } })),
+            count('previousVisits', () => prisma.storeVisit.count({ where: { companyId, visitedAt: inPrevious } })),
+            withDashboardFallback('firstVisit', () => prisma.storeVisit.findFirst({
+                where: { companyId }, select: { id: true }
             }), null),
-            withDashboardFallback('confirmedOrdersCount', () => getSharedPrismaClient().order.count({
-                where: {
-                    ...trackedOrdersWhereClause,
-                    confirmedAt: { not: null }
-                }
-            }), null),
-            withDashboardFallback('orderStatuses', () => getSharedPrismaClient().order.findMany({
-                where: trackedOrdersWhereClause,
-                select: { status: true, customStatusCode: true, metadata: true }
-            }).then(rows => {
-                // 🛡️ PRODUCTION-FIX (custom-status-persist): عدّ بالحالة الفعلية (كود مخصص ←
-                // تجهيز محوّلة ← enum) — بدل groupBy على الـ enum اللي بيخفي الحالات المخصصة.
-                const { computeEffectiveOrderStatus } = require('../utils/orderEffectiveStatus');
-                const counts = {};
-                for (const row of rows) {
-                    const key = computeEffectiveOrderStatus(row);
-                    counts[key] = (counts[key] || 0) + 1;
-                }
-                return Object.entries(counts).map(([status, count]) => ({ status, _count: count }));
-            }), []),
-            withDashboardFallback('orderItems', () => getSharedPrismaClient().orderItem.findMany({
-                where: {
-                    order: {
-                        is: trackedOrdersWhereClause
-                    }
-                },
-                select: {
-                    quantity: true,
-                    total: true,
-                    productName: true,
-                    product: {
-                        select: { name: true, cost: true }
-                    }
-                }
-            }), []),
-            withDashboardFallback('storeVisits', () => getSharedPrismaClient().storeVisit.count({
-                where: {
-                    companyId,
-                    visitedAt: { gte: start, lte: end }
-                }
-            }), 0),
-            withDashboardFallback('totalStoreVisits', () => getSharedPrismaClient().storeVisit.count({
-                where: {
-                    companyId
-                }
-            }), 0),
-            withDashboardFallback('lowStockCount', () => getSharedPrismaClient().product.count({
-                where: {
-                    companyId,
-                    trackInventory: true,
-                    stock: { lte: 5 }
-                }
-            }), 0),
-            withDashboardFallback('outOfStockCount', () => getSharedPrismaClient().product.count({
-                where: {
-                    companyId,
-                    trackInventory: true,
-                    stock: { lte: 0 }
-                }
-            }), 0),
-            withDashboardFallback('newOrdersCount', () => Promise.all([
-                getSharedPrismaClient().order.count({
-                    where: {
-                        companyId,
-                        isViewed: false,
-                        status: { notIn: DASHBOARD_EXCLUDED_ORDER_STATUSES }
-                    }
-                }),
-                getSharedPrismaClient().guestOrder.count({
-                    where: { companyId, isViewed: false }
-                })
-            ]).then(([orderCount, guestCount]) => orderCount + guestCount), 0),
-            withDashboardFallback('viewedOrdersCount', () => Promise.all([
-                getSharedPrismaClient().order.count({
-                    where: {
-                        companyId,
-                        isViewed: true,
-                        status: { notIn: DASHBOARD_EXCLUDED_ORDER_STATUSES }
-                    }
-                }),
-                getSharedPrismaClient().guestOrder.count({
-                    where: { companyId, isViewed: true }
-                })
-            ]).then(([orderCount, guestCount]) => orderCount + guestCount), 0),
-            withDashboardFallback('prevTrackedOrdersCount', () => getSharedPrismaClient().order.count({
-                where: prevTrackedOrdersWhereClause
-            }), 0),
-            withDashboardFallback('prevOrderItems', () => getSharedPrismaClient().orderItem.findMany({
-                where: {
-                    order: {
-                        is: prevTrackedOrdersWhereClause
-                    }
-                },
-                select: {
-                    quantity: true,
-                    total: true,
-                    product: { select: { cost: true } }
-                }
-            }), []),
-            withDashboardFallback('prevStoreVisits', () => getSharedPrismaClient().storeVisit.count({
-                where: {
-                    companyId,
-                    visitedAt: { gte: prevStart, lte: prevEnd }
-                }
-            }), 0),
-            withDashboardFallback('prevNewCustomersCount', () => getSharedPrismaClient().customer.count({
-                where: {
-                    companyId,
-                    createdAt: { gte: prevStart, lte: prevEnd }
-                }
-            }), 0),
-            withDashboardFallback('revenueHistory', () => getSharedPrismaClient().order.findMany({
-                where: {
-                    ...trackedOrdersWhereClause,
-                    createdAt: { gte: start, lte: end }
-                },
-                select: {
-                    createdAt: true,
-                    total: true
-                },
-                orderBy: { createdAt: 'asc' }
-            }).then(orders => {
-                const byDate = {};
-                orders.forEach(o => {
-                    const date = o.createdAt.toISOString().slice(0, 10);
-                    if (!byDate[date]) byDate[date] = { date, revenue: 0, orders: 0 };
-                    byDate[date].revenue += parseFloat(o.total || 0);
-                    byDate[date].orders += 1;
-                });
-                return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
-            }), []),
+            fetchCompanySpecialtyAndApps(companyId, prisma, period, timeZone)
         ]);
 
-        const safeTrackedOrdersCount = trackedOrdersCount ?? totalOrdersCount;
-        const safeConfirmedOrdersCount = confirmedOrdersCount ?? 0;
-
-        const orderStatusCounts = orderStatuses.reduce((acc, item) => {
-            acc[item.status] = Number(item?._count?._all ?? item?._count ?? 0);
-            return acc;
-        }, {});
-
-        const cancelledOrders = orderStatusCounts.CANCELLED || 0;
-        const returnedOrders = orderStatusCounts.RETURNED || 0;
-        const deliveredOrders = orderStatusCounts.DELIVERED || 0;
-        const openOrders = DASHBOARD_OPEN_ORDER_STATUSES.reduce(
-            (sum, status) => sum + (orderStatusCounts[status] || 0),
-            0
-        );
-        const excludedOrders = Math.max(totalOrdersCount - safeTrackedOrdersCount, 0);
-
-        const productMap = {};
-        let itemsCount = 0;
-        let totalRevenue = 0;
-        let totalCOGS = 0;
-        orderItems.forEach(item => {
-            const lineTotal = parseFloat(item.total || 0);
-            const lineQuantity = item.quantity || 0;
-            const lineCost = (item.product?.cost || 0);
-
-            itemsCount += lineQuantity;
-            totalRevenue += lineTotal;
-            totalCOGS += (lineQuantity * lineCost);
-
-            const name = item.product?.name || item.productName || 'منتج غير معروف';
-            if (!productMap[name]) {
-                productMap[name] = {
-                    name,
-                    quantity: 0,
-                    revenue: 0
-                };
-            }
-            productMap[name].quantity += lineQuantity;
-            productMap[name].revenue += lineTotal;
-        });
-
-        const topProducts = Object.values(productMap)
-            .sort((a, b) => b.quantity - a.quantity)
-            .slice(0, 5);
-
-        // Previous period summary for delta comparison
-        let prevRevenue = 0;
-        prevOrderItems.forEach(item => {
-            prevRevenue += parseFloat(item.total || 0);
-        });
-        const prevItemsCount = prevOrderItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
-        const prevConversionRate = (prevStoreVisits > 0 && prevTrackedOrdersCount > 0)
-            ? parseFloat(((prevTrackedOrdersCount / prevStoreVisits) * 100).toFixed(2))
-            : 0;
-        const previousPeriod = {
-            trackedOrders: prevTrackedOrdersCount,
-            revenue: prevRevenue,
-            items: prevItemsCount,
-            visits: prevStoreVisits,
-            newCustomers: prevNewCustomersCount,
-            conversionRate: prevConversionRate,
-            aov: prevTrackedOrdersCount > 0 ? (prevRevenue / prevTrackedOrdersCount) : 0
-        };
-
-        const visitsAvailable = totalStoreVisits > 0;
-        const conversionRate = visitsAvailable
-            ? (storeVisits > 0
-                ? parseFloat(((safeTrackedOrdersCount / storeVisits) * 100).toFixed(2))
-                : 0)
-            : null;
-        const confirmedRate = toRoundedRate(safeConfirmedOrdersCount, safeTrackedOrdersCount);
-        const cancellationRate = toRoundedRate(cancelledOrders, safeTrackedOrdersCount);
-        const returnRate = toRoundedRate(returnedOrders, safeTrackedOrdersCount);
-        const piecesPerOrder = safeTrackedOrdersCount > 0
-            ? parseFloat((itemsCount / safeTrackedOrdersCount).toFixed(2))
-            : 0;
+        const current = metrics.summarizeOrders(currentRows);
+        const previous = metrics.summarizeOrders(previousRows);
+        const now = current.totals;
+        const before = previous.totals;
+        const conversionRate = (orders, views) => (views > 0 ? toRoundedRate(orders, views) : 0);
+        const tracksVisits = Boolean(firstVisit);
 
         const dashboardData = {
             company: {
@@ -544,71 +297,59 @@ const companyDashboardOverview = async (req, res) => {
                 slug: company.slug,
                 currency: company.currency,
                 phone: company.phone,
-                isActive: company.isActive,
+                isActive: company.isActive
             },
             dateRange: {
-                start: start.toISOString(),
-                end: end.toISOString()
+                start: period.start.toISOString(),
+                end: period.end.toISOString(),
+                from: period.from,
+                to: period.to,
+                unit: period.unit
             },
-            counts: {
-                users: userCount,
-                customers: company._count.customers,
-                products: company._count.products,
-                orders: company._count.orders,
-                conversations: company._count.conversations
-            },
+            counts: company._count,
             financials: {
-                totalRevenue,
-                grossProfit: totalRevenue - totalCOGS,
-                aov: safeTrackedOrdersCount > 0 ? (totalRevenue / safeTrackedOrdersCount) : 0
+                totalRevenue: now.sales,
+                // Only lines whose product has a cost: the rest would count as pure profit.
+                grossProfit: now.costedSales > 0 ? now.costedSales - now.cost : null,
+                costCoverage: toRoundedRate(now.costedSales, now.sales),
+                aov: now.soldOrders > 0 ? now.sales / now.soldOrders : 0
             },
-            inventory: {
-                lowStockCount,
-                outOfStockCount
-            },
-            recentActivity: {
-                newUsers: newUsersCount,
-                newCustomers: newCustomersCount,
-                newConversations: newConversationsCount
-            },
+            inventory: { lowStockCount: attention.lowStock, outOfStockCount: attention.outOfStock },
+            recentActivity: { newCustomers, newConversations },
             metrics: {
-                orders: trackedOrdersCount,
-                items: itemsCount,
-                visits: visitsAvailable ? storeVisits : null,
-                conversionRate,
-                confirmedOrders: confirmedOrdersCount,
-                confirmedRate,
-                cancelledOrders,
-                cancellationRate,
-                returnedOrders,
-                returnRate,
-                piecesPerOrder
+                orders: now.orders,
+                items: now.items,
+                visits: tracksVisits ? visits : null,
+                conversionRate: tracksVisits ? conversionRate(now.orders, visits) : null,
+                piecesPerOrder: now.orders > 0 ? Number((now.items / now.orders).toFixed(2)) : 0
             },
             orderHealth: {
-                trackedOrders: trackedOrdersCount,
-                excludedOrders,
-                confirmedOrders: confirmedOrdersCount,
-                confirmedRate,
-                cancelledOrders,
-                cancellationRate,
-                returnedOrders,
-                returnRate,
-                deliveredOrders,
-                openOrders,
-                newOrders: newOrdersCount,
-                viewedOrders: viewedOrdersCount,
-                totalItems: itemsCount,
-                piecesPerOrder
+                trackedOrders: now.orders,
+                confirmedOrders: now.confirmed,
+                confirmedRate: toRoundedRate(now.confirmed, now.orders),
+                cancelledOrders: now.cancelled,
+                cancellationRate: toRoundedRate(now.cancelled, now.orders),
+                returnedOrders: now.returned,
+                returnRate: toRoundedRate(now.returned, now.orders)
             },
+            orderStages: current.stages,
+            timeline: metrics.buildTimeline(period, current, previous),
+            attention,
             topProducts,
-            previousPeriod,
-            revenueHistory
+            previousPeriod: {
+                trackedOrders: before.orders,
+                confirmedRate: toRoundedRate(before.confirmed, before.orders),
+                revenue: before.sales,
+                aov: before.soldOrders > 0 ? before.sales / before.soldOrders : 0,
+                visits: previousVisits,
+                conversionRate: conversionRate(before.orders, previousVisits),
+                newCustomers: previousCustomers,
+                newConversations: previousConversations
+            },
+            businessSpecialty,
+            installedApps,
+            specialtyMetrics
         };
-
-        const { businessSpecialty, installedApps, specialtyMetrics } = await fetchCompanySpecialtyAndApps(companyId, getSharedPrismaClient());
-        dashboardData.businessSpecialty = businessSpecialty;
-        dashboardData.installedApps = installedApps;
-        dashboardData.specialtyMetrics = specialtyMetrics;
 
         res.json({
             success: true,
@@ -1073,8 +814,25 @@ const getWidgetData = async (req, res) => {
         const slugs = new Set(activeInstalls.map(i => i.app.slug));
         const hasAll = slugs.size === 0;
 
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+        // The marketplace names of the apps behind each section.
+        const APP_FAMILIES = {
+            hr: ['hr-basic', 'hr-core', 'hr-pro', 'hr-attendance', 'hr-attendance-pro', 'hr-payroll'],
+            medical: ['medical-system'],
+            education: ['education-app'],
+            hotel: ['hotel-app'],
+            booking: ['booking-app', 'appointments-pro'],
+            procurement: ['procurement-pro'],
+            wholesale: ['wholesale-pro'],
+            affiliate: ['affiliate-pro', 'affiliate-program'],
+            competitors: ['competitor-analysis'],
+            tasks: ['business-tools'],
+            telegram: ['telegram-business', 'telegram-integration']
+        };
+        for (const [family, apps] of Object.entries(APP_FAMILIES)) {
+            if (apps.some((slug) => slugs.has(slug))) slugs.add(family);
+        }
+
+        const { dateOnly, start: today, end: tomorrow } = todayRange('Africa/Cairo');
         const weekAgo = new Date(today); weekAgo.setDate(weekAgo.getDate() - 7);
 
         const data = {};
@@ -1111,8 +869,8 @@ const getWidgetData = async (req, res) => {
                 try {
                     const [active, present, onLeave] = await Promise.all([
                         prisma.employee.count({ where: { companyId, status: 'ACTIVE' } }),
-                        prisma.attendance.count({ where: { companyId, date: today, checkIn: { not: null } } }),
-                        prisma.leaveRequest.count({ where: { companyId, status: 'APPROVED', startDate: { lte: today }, endDate: { gte: today } } }),
+                        prisma.attendance.count({ where: { companyId, date: dateOnly, checkIn: { not: null } } }),
+                        prisma.leaveRequest.count({ where: { companyId, status: 'APPROVED', startDate: { lte: dateOnly }, endDate: { gte: dateOnly } } }),
                     ]);
                     data.hr = { activeEmployees: active, presentToday: present, onLeave };
                 } catch (_) {}
@@ -1135,7 +893,7 @@ const getWidgetData = async (req, res) => {
             tasks.push((async () => {
                 try {
                     const todayAppts = await prisma.appointment.count({
-                        where: { companyId, appointmentDate: today, status: { in: ['pending', 'confirmed'] } }
+                        where: { companyId, appointmentDate: dateOnly, status: { in: ['pending', 'confirmed'] } }
                     });
                     data.medical = { appointmentsToday: todayAppts };
                 } catch (_) {}
@@ -1171,7 +929,7 @@ const getWidgetData = async (req, res) => {
             tasks.push((async () => {
                 try {
                     const todayAppts = await prisma.appointment.count({
-                        where: { companyId, appointmentDate: today, status: { in: ['pending', 'confirmed'] } }
+                        where: { companyId, appointmentDate: dateOnly, status: { in: ['pending', 'confirmed'] } }
                     });
                     data.booking = { appointmentsToday: todayAppts };
                 } catch (_) {}

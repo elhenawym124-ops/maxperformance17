@@ -9,8 +9,8 @@ jest.mock('../../utils/verifyToken', () => ({
   requireCompanyAccess: (req, res, next) => next(),
   requireRole: () => (req, res, next) => next(),
 }));
-jest.mock('date-fns-tz', () => ({ fromZonedTime: (date) => new Date(date) }));
-jest.mock('date-fns', () => new Proxy({}, { get: () => (date) => date }));
+jest.mock('../../services/companyDashboardMetrics', () => ({}));
+jest.mock('date-fns-tz', () => ({}));
 jest.mock('../../controller/companyLinksController', () => new Proxy({}, { get: () => (req, res) => res.end() }));
 
 const permissionService = require('../../services/permissionService');
@@ -54,7 +54,7 @@ describe('GET /company-dashboard', () => {
     financials: { totalRevenue: 900, grossProfit: 300, aov: 180 },
     previousPeriod: { trackedOrders: 4, revenue: 700, aov: 175 },
     topProducts: [{ name: 'A', quantity: 3, revenue: 500 }],
-    revenueHistory: [{ date: '2026-12-01', revenue: 900 }],
+    timeline: [{ key: '2026-12-01', orders: 5, sales: 900, previousOrders: 4, previousSales: 700 }],
   };
   let app;
 
@@ -77,7 +77,7 @@ describe('GET /company-dashboard', () => {
       counts: { orders: 5 },
       previousPeriod: { trackedOrders: 4 },
       topProducts: [{ name: 'A', quantity: 3 }],
-      revenueHistory: [],
+      timeline: [{ key: '2026-12-01', orders: 5, previousOrders: 4 }],
     });
     expect(JSON.stringify(result)).not.toMatch(/900|700|500|300|18\d|175/);
   });

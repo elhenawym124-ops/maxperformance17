@@ -279,7 +279,7 @@
     "openOrders": "{{count}} طلب معلق"
   },
   "widgets": {
-    "sectionTitle": "التطبيقات النشطة",
+    "sectionTitle": "أقسام الشركة",
     "active": "نشط",
     "moreModules": "المزيد من التطبيقات",
     "viewAll": "عرض الكل",
@@ -389,5 +389,56 @@
       "title": "تيليجرام",
       "groups": "المجموعات"
     }
+  },
+  "overview": {
+    "otherPeriod": "فترة أخرى",
+    "sales": "المبيعات",
+    "chartTitle": "حركة المبيعات",
+    "thisPeriod": "الفترة الحالية",
+    "previousPeriod": "الفترة السابقة",
+    "noOrders": "لا توجد طلبات في هذه الفترة",
+    "recentOrders": "أحدث الطلبات",
+    "allOrders": "كل الطلبات",
+    "noOrdersYet": "لا توجد طلبات بعد",
+    "recentOrdersFailed": "تعذر تحميل الطلبات",
+    "profitCoverage": "من {{percent}}% من المبيعات المسجل تكلفتها",
+    "conversionNote": "{{percent}}% منها تحولت لطلبات"
+  },
+  "attention": {
+    "title": "يحتاج تدخلك الآن",
+    "empty": "لا يوجد شيء معلق",
+    "conversations": "محادثات تنتظر الرد",
+    "pendingOrders": "طلبات تنتظر التأكيد",
+    "lateToShip": "طلبات مؤكدة لم تُشحن منذ يومين",
+    "lateTasks": "مهام تحتاج تدخلك",
+    "outOfStock": "منتجات نفدت",
+    "lowStock": "منتجات أوشكت على النفاد",
+    "oldestHours_one": "أقدمها منذ ساعة",
+    "oldestHours_two": "أقدمها منذ ساعتين",
+    "oldestHours_few": "أقدمها منذ {{count}} ساعات",
+    "oldestHours_many": "أقدمها منذ {{count}} ساعة",
+    "oldestHours_other": "أقدمها منذ {{count}} ساعة",
+    "oldestDays_two": "أقدمها منذ يومين",
+    "oldestDays_few": "أقدمها منذ {{count}} أيام",
+    "oldestDays_other": "أقدمها منذ {{count}} يوم"
+  },
+  "stages": {
+    "title": "أين وصلت الطلبات",
+    "waiting": "بانتظار التأكيد",
+    "preparing": "قيد التجهيز",
+    "shipping": "في الشحن",
+    "delivered": "تم التسليم",
+    "lost": "ملغي ومرتجع"
+  },
+  "specialty": {
+    "sessionsToday": "حصص اليوم",
+    "activeStudents": "الطلاب النشطون",
+    "newStudents": "طلاب جدد",
+    "appointmentsToday": "مواعيد اليوم",
+    "waitingConfirmation": "مواعيد تنتظر التأكيد",
+    "activeCases": "الحالات الجارية",
+    "lateCases": "حالات متأخرة",
+    "newCustomers": "عملاء جدد",
+    "newConversations": "محادثات جديدة"
   }
 }

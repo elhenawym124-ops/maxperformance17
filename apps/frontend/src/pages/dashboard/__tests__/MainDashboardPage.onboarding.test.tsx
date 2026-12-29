@@ -53,22 +53,10 @@ jest.mock("../../../hooks/useWidgetData", () => ({
   useWidgetData: () => ({ data: {} }),
 }));
 
-jest.mock("../../../components/dashboard/QuickActions", () => ({
-  QuickActions: () => <div data-testid="quick-actions">Quick Actions</div>,
-}));
-
 jest.mock("..", () => ({
   DashboardSkeleton: () => <div data-testid="skeleton">Skeleton</div>,
   OnboardingChecklist: () => <div data-testid="onboarding-checklist">Onboarding Checklist</div>,
   DashboardExportMenu: () => <div data-testid="export-menu">Export</div>,
-}));
-
-jest.mock("../../../components/dashboard/SpecialtyDashboardHeader", () => ({
-  SpecialtyDashboardHeader: ({ dashboard }: any) => (
-    <div data-testid="specialty-header">
-      لوحة إدارة معمل الأسنان والحالات - {dashboard?.company?.name}
-    </div>
-  ),
 }));
 
 jest.mock("../../../components/dashboard/InstalledAppsDashboard", () => ({
@@ -80,26 +68,19 @@ jest.mock("../../../components/dashboard/widgets", () => ({
   getWidgetsForApps: () => [],
 }));
 
-jest.mock("../../../components/dashboard/DashboardActivityFeed", () => ({
-  DashboardActivityFeed: () => <div data-testid="activity-feed">Activity Feed</div>,
-}));
-
-jest.mock("../../../components/dashboard/DashboardAlertsHub", () => ({
-  DashboardAlertsHub: () => <div data-testid="alerts-hub">Alerts Hub</div>,
+jest.mock("../../../utils/storeShortcut", () => ({
+  STORE_APP_SLUGS: ["store"],
+  hasStoreApp: (apps: string[]) => apps.includes("store"),
 }));
 
 jest.mock("../SetupProgressBanner", () => ({
   SetupProgressBanner: () => <div data-testid="setup-progress">Setup Progress</div>,
 }));
 
-jest.mock("../DateRangeToolbar", () => ({
-  __esModule: true,
-  default: () => <div data-testid="date-range-toolbar">Toolbar</div>,
-}));
-
-jest.mock("../../../components/dashboard/DashboardStatusBar", () => ({
-  DashboardStatusBar: () => <div data-testid="dashboard-status-bar">Status Bar</div>,
-}));
+jest.mock("../DashboardExportMenu", () => ({ DashboardExportMenu: () => null }));
+jest.mock("../AttentionList", () => ({ AttentionList: () => <div data-testid="attention">Attention</div> }));
+jest.mock("../RecentOrders", () => ({ RecentOrders: () => null }));
+jest.mock("../SalesChart", () => ({ __esModule: true, default: ({ showSales }: { showSales: boolean }) => <div data-testid="chart">{String(showSales)}</div> }));
 
 describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
   beforeEach(() => {
@@ -120,6 +101,7 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
       company: { id: "dental-lab-123", name: "Harmoney Dental Lab", slug: "harmoney-dental-lab" },
       businessSpecialty: { slug: "dental-lab", nameAr: "معمل أسنان" },
       installedApps: [{ slug: "dental-lab-app", name: "Dental Lab App" }],
+      specialtyMetrics: { dentalLab: { activeCases: 4, lateCases: 1 } },
       counts: { orders: 0, products: 0, customers: 0 },
       financials: { totalRevenue: 0 },
     };
@@ -129,11 +111,10 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
     // Welcome title should be rendered
     expect(screen.getByText("أهلًا Harmoney Dental Lab")).toBeInTheDocument();
 
-    // The specialty header MUST be rendered
-    expect(screen.getByTestId("specialty-header")).toBeInTheDocument();
-
-    // Mode switcher buttons must be present
-    expect(screen.getByText("companyDashboard.tabs.specialty")).toBeInTheDocument();
+    // The lab's own figures, and none of the store's
+    expect(screen.getByText("companyDashboard.specialty.activeCases")).toBeInTheDocument();
+    expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
+    expect(screen.queryByText("companyDashboard.overview.sales")).not.toBeInTheDocument();
 
     // The store onboarding checklist MUST NOT be displayed!
     expect(screen.queryByTestId("onboarding-checklist")).not.toBeInTheDocument();
@@ -159,9 +140,9 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
 
     render(<MainDashboardPage />);
 
-    // Welcome title & switcher must still exist (not blocked out of dashboard)
+    // The dashboard itself must still be there
     expect(screen.getByText("أهلًا My Fashion Store")).toBeInTheDocument();
-    expect(screen.getByText("companyDashboard.tabs.specialty")).toBeInTheDocument();
+    expect(screen.getByText("companyDashboard.overview.sales")).toBeInTheDocument();
 
     // Store onboarding checklist SHOULD be shown embedded
     expect(screen.getByTestId("onboarding-checklist")).toBeInTheDocument();
@@ -178,5 +159,21 @@ describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
     render(<MainDashboardPage />);
 
     expect(screen.queryByTestId("onboarding-checklist")).not.toBeInTheDocument();
+  });
+
+  it("shows staff without access to revenue the orders only", async () => {
+    mockUser = { role: "AGENT", company: { name: "My Fashion Store", activeApps: ["store"] }, companyId: "store-456" };
+    mockDashboardData = {
+      company: { id: "store-456", name: "My Fashion Store", slug: "my-fashion-store" },
+      counts: { orders: 9, products: 3, customers: 4 },
+      orderHealth: { trackedOrders: 9, confirmedRate: 50 },
+      timeline: [{ key: "2026-12-29", orders: 9, previousOrders: 3 }],
+    };
+
+    render(<MainDashboardPage />);
+
+    expect(await screen.findByText("false")).toBeInTheDocument();
+    expect(screen.queryByText("companyDashboard.overview.sales")).not.toBeInTheDocument();
+    expect(screen.queryByText("companyDashboard.financials.aov")).not.toBeInTheDocument();
   });
 });

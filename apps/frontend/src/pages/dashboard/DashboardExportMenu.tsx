@@ -40,7 +40,7 @@ export function DashboardExportMenu({ dashboard, periodLabel, disabled }: Props)
       ...(f
         ? [
             mk(t("companyDashboard.financials.revenue"), f.totalRevenue),
-            mk(t("companyDashboard.financials.profit"), f.grossProfit),
+            ...(f.grossProfit != null ? [mk(t("companyDashboard.financials.profit"), f.grossProfit)] : []),
             mk(t("companyDashboard.financials.aov"), f.aov),
           ]
         : []),

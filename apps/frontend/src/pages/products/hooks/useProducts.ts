@@ -124,7 +124,10 @@ export const useProducts = () => {
   const [editSku, setEditSku] = useState<string>("");
 
   // Filters
-  const [filters, setFilters] = useState<FiltersState>(initialFilters);
+  const [filters, setFilters] = useState<FiltersState>(() => {
+    const stock = new URLSearchParams(window.location.search).get("stock");
+    return stock === "low-stock" || stock === "out-of-stock" ? { ...initialFilters, stockFilter: stock } : initialFilters;
+  });
 
   const transformProduct = useCallback(
     (p: any, fallback?: Product): Product => {

@@ -2445,6 +2445,11 @@ declare module 'react-i18next' {
           statusAbsent: string;
           statusLate: string;
           statusOnLeave: string;
+          statusEarlyLeave: string;
+          statusHalfDay: string;
+          statusHoliday: string;
+          statusWeekend: string;
+          statusRemote: string;
           openInMap: string;
           checkinFailed: string;
           dataErrorDesc: string;
@@ -7374,6 +7379,11 @@ declare module 'react-i18next' {
           edit: string;
           personaLabel: string;
           personaOverrideHint: string;
+          merchantRulesLabel: string;
+          merchantRulesPreservedBadge: string;
+          merchantRulesHint: string;
+          merchantRulesPlaceholder: string;
+          merchantRulesNone: string;
           reasoningTitle: string;
           reasoningHint: string;
           reasoningNone: string;
@@ -11852,6 +11862,52 @@ declare module 'react-i18next' {
             title: string;
             groups: string;
           };
+        };
+        overview: {
+          otherPeriod: string;
+          sales: string;
+          chartTitle: string;
+          thisPeriod: string;
+          previousPeriod: string;
+          noOrders: string;
+          recentOrders: string;
+          allOrders: string;
+          noOrdersYet: string;
+          recentOrdersFailed: string;
+          profitCoverage: string;
+          conversionNote: string;
+        };
+        attention: {
+          title: string;
+          empty: string;
+          conversations: string;
+          pendingOrders: string;
+          lateToShip: string;
+          lateTasks: string;
+          outOfStock: string;
+          lowStock: string;
+          oldestHours_one: string;
+          oldestHours_other: string;
+          oldestDays_other: string;
+        };
+        stages: {
+          title: string;
+          waiting: string;
+          preparing: string;
+          shipping: string;
+          delivered: string;
+          lost: string;
+        };
+        specialty: {
+          sessionsToday: string;
+          activeStudents: string;
+          newStudents: string;
+          appointmentsToday: string;
+          waitingConfirmation: string;
+          activeCases: string;
+          lateCases: string;
+          newCustomers: string;
+          newConversations: string;
         };
       };
       companyLinks: {
@@ -19063,6 +19119,9 @@ declare module 'react-i18next' {
         educationCalendar: string;
         educationBranches: string;
         educationDemoDay: string;
+        educationExams: string;
+        educationCoupons: string;
+        educationPartners: string;
         educationFlows: string;
         educationFunnel: string;
         educationReports: string;

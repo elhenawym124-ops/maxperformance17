@@ -66,24 +66,44 @@ export type DashboardOrderHealth = {
 };
 
 export type DashboardTopProduct = {
+  id?: string | null;
+  revenue?: number | null;
   name: string;
   quantity?: number | null;
 };
 
-export type RevenueHistoryPoint = {
-  date: string;
-  revenue: number;
-  orders?: number;
+/** Sales are missing for users who may not see them; hours still ahead are null. */
+export type DashboardTimelinePoint = {
+  key: string;
+  orders: number | null;
+  previousOrders: number | null;
+  sales?: number | null;
+  previousSales?: number | null;
+};
+
+export type DashboardOrderStage = {
+  stage: "waiting" | "preparing" | "shipping" | "delivered" | "lost";
+  orders: number;
+  statuses: string[];
+};
+
+export type DashboardAttention = {
+  pendingOrders: number;
+  lateToShip: number;
+  outOfStock: number;
+  lowStock: number;
+  conversations: { count: number; oldestAt: string | null };
 };
 
 export type PreviousPeriod = {
   trackedOrders: number;
-  revenue: number;
-  items: number;
+  confirmedRate: number;
+  revenue?: number;
+  aov?: number;
   visits: number;
-  newCustomers: number;
   conversionRate: number;
-  aov: number;
+  newCustomers: number;
+  newConversations: number;
 };
 
 export type DashboardInstalledApp = {
@@ -113,32 +133,26 @@ export type DashboardBusinessSpecialty = {
 };
 
 export type DashboardSpecialtyMetrics = {
-  medical?: {
-    appointmentsCount?: number;
-    todayAppointments?: number;
-  };
-  dentalLab?: {
-    activeCases?: number;
-    totalDoctors?: number;
-  };
-  education?: {
-    sessionsCount?: number;
-    studentsCount?: number;
-  };
+  medical?: { appointmentsToday: number; waitingConfirmation: number };
+  dentalLab?: { activeCases: number; lateCases: number };
+  education?: { sessionsToday: number; activeStudents: number; newStudents: number };
 };
 
 export type DashboardData = {
   company: DashboardCompany;
-  dateRange?: { start?: string; end?: string };
+  dateRange?: { start?: string; end?: string; from?: string; to?: string; unit?: "hour" | "day" | "month" };
   counts?: DashboardCounts;
   usage?: DashboardUsage;
-  financials?: { totalRevenue: number; grossProfit: number; aov: number };
+  /** Left out by the server for users who may not see company revenue. */
+  financials?: { totalRevenue: number; grossProfit: number | null; costCoverage?: number; aov: number };
   recentActivity?: DashboardRecentActivity;
   metrics?: DashboardMetrics;
   orderHealth?: DashboardOrderHealth;
   inventory?: { lowStockCount: number; outOfStockCount: number };
   topProducts?: DashboardTopProduct[];
-  revenueHistory?: RevenueHistoryPoint[];
+  timeline?: DashboardTimelinePoint[];
+  orderStages?: DashboardOrderStage[];
+  attention?: DashboardAttention;
   previousPeriod?: PreviousPeriod;
   businessSpecialty?: DashboardBusinessSpecialty | null;
   installedApps?: DashboardInstalledApp[];

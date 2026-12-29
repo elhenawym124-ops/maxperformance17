@@ -1,180 +1,87 @@
-import { useMemo, useState, useCallback } from "react";
+import { Suspense, lazy, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Eye, BarChart3, Box, RotateCcw } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
 import { useDashboardData } from "../../hooks/useDashboardData";
 import { useDashboardLiveSync } from "../../hooks/useDashboardLiveSync";
 import { useWidgetData } from "../../hooks/useWidgetData";
-import { QuickActions } from "../../components/dashboard/QuickActions";
-import {
-  AppWidgetGrid,
-  getWidgetsForApps,
-  type WidgetDefinition,
-} from "../../components/dashboard/widgets";
-import { DashboardStatusBar } from "../../components/dashboard/DashboardStatusBar";
-import { DashboardActivityFeed } from "../../components/dashboard/DashboardActivityFeed";
-import { DashboardAlertsHub } from "../../components/dashboard/DashboardAlertsHub";
-import { DashboardSkeleton, OnboardingChecklist, DashboardExportMenu } from ".";
-import { SetupProgressBanner } from "./SetupProgressBanner";
-import DateRangeToolbar from "./DateRangeToolbar";
+import { AppWidgetGrid, getWidgetsForApps, type WidgetDefinition } from "../../components/dashboard/widgets";
 import { InstalledAppsDashboard } from "../../components/dashboard/InstalledAppsDashboard";
-import { SpecialtyDashboardHeader } from "../../components/dashboard/SpecialtyDashboardHeader";
-import { hasStoreApp as checkStoreApp } from "../../utils/storeShortcut";
+import { STORE_APP_SLUGS, hasStoreApp } from "../../utils/storeShortcut";
 import { filterAssignedApps } from "../../utils/roleLanding";
+import { DashboardSkeleton, OnboardingChecklist } from ".";
+import { AttentionList } from "./AttentionList";
+import { DashboardHeader } from "./DashboardHeader";
+import { KpiStrip } from "./KpiStrip";
+import { OrderStages } from "./OrderStages";
+import { RecentOrders } from "./RecentOrders";
+import { SetupProgressBanner } from "./SetupProgressBanner";
+import { TopProducts } from "./TopProducts";
+import { buildCommerceKpis, buildSpecialtyKpis } from "./buildKpis";
+import { loadPeriod, resolvePeriodDates, savePeriod, type PeriodPreset } from "./period";
 
-type PeriodPreset = "today" | "yesterday" | "7d" | "30d" | "90d" | "thisWeek" | "thisMonth" | "thisYear" | "custom";
+const SalesChart = lazy(() => import("./SalesChart"));
 
-const PERIOD_LABEL_MAP: Record<string, string> = {
-  "today": "companyDashboard.presets.today",
-  "yesterday": "companyDashboard.presets.yesterday",
-  "7d": "companyDashboard.presets.last7Days",
-  "30d": "companyDashboard.presets.last30Days",
-  "90d": "companyDashboard.presets.last90Days",
-  "thisWeek": "companyDashboard.presets.thisWeek",
-  "thisMonth": "companyDashboard.presets.thisMonth",
-  "thisYear": "companyDashboard.presets.thisYear",
-};
-
-function isNewCompany(dashboard: { company?: unknown; counts?: { orders?: number | null; products?: number | null; customers?: number | null } | null; financials?: { totalRevenue?: number | null } | null } | undefined): boolean {
-  if (!dashboard || !("counts" in dashboard)) return true;
-  const { counts, financials } = dashboard as { counts?: { orders?: number | null; products?: number | null; customers?: number | null } | null; financials?: { totalRevenue?: number | null } | null };
-  const hasOrders = (counts?.orders ?? 0) > 0;
-  const hasProducts = (counts?.products ?? 0) > 0;
-  const hasCustomers = (counts?.customers ?? 0) > 0;
-  const hasRevenue = (financials?.totalRevenue ?? 0) > 0;
-  return !hasOrders && !hasProducts && !hasCustomers && !hasRevenue;
-}
-
-function toISODate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
+const COMMERCE_APPS: string[] = [...STORE_APP_SLUGS, "order-core", "pos-pro", "cafe-restaurant-pro"];
+/** Already covered by the figures and lists above the sections. */
+const COMMERCE_WIDGETS = ["ecommerce", "products", "analytics"];
+const INBOXES: Array<[app: string, path: string]> = [
+  ["unified-inbox", "/unified-inbox"],
+  ["whatsapp-business", "/whatsapp"],
+  ["whatsapp-cloud-api", "/whatsapp"],
+  ["facebook-pages-connect", "/facebook-inbox"],
+  ["instagram-business", "/instagram-inbox"],
+];
+const SURFACE = "overflow-hidden rounded-xl border border-border/70 bg-card shadow-2xs";
 
 export default function MainDashboardPage() {
-  const { t, i18n } = useTranslation();
+  const { t: translate } = useTranslation();
+  const t = translate as (key: string, options?: Record<string, unknown>) => string;
   const navigate = useNavigate();
   const { user } = useAuth();
-  const activeApps = useMemo(
-    () => filterAssignedApps(user, user?.company?.activeApps ?? [], (slug) => slug),
-    [user],
-  );
   // Store setup is the owner's job; staff have no use for it on their home screen.
   const canSetUpStore = ["OWNER", "COMPANY_ADMIN", "SUPER_ADMIN", "MANAGER"].includes(user?.role ?? "");
-  const locale = i18n.language?.startsWith("ar") ? "ar-EG" : "en-US";
 
-  const [period, setPeriod] = useState<PeriodPreset>("today");
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
+  const [period, setPeriod] = useState<PeriodPreset>(loadPeriod);
+  const [custom, setCustom] = useState({ start: "", end: "" });
+  const [showApps, setShowApps] = useState(false);
 
-  const dateParams = useMemo(() => {
-    if (period === "custom") {
-      return { startDate: customStart || undefined, endDate: customEnd || undefined };
-    }
-    const end = new Date();
-    let start: Date;
-    switch (period) {
-      case "today":
-        start = new Date(end);
-        break;
-      case "yesterday":
-        start = new Date(end);
-        start.setDate(start.getDate() - 1);
-        end.setDate(end.getDate() - 1);
-        break;
-      case "thisWeek": {
-        start = new Date(end);
-        const dayOfWeek = start.getDay();
-        const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-        start.setDate(start.getDate() - diff);
-        break;
-      }
-      case "thisMonth":
-        start = new Date(end.getFullYear(), end.getMonth(), 1);
-        break;
-      case "thisYear":
-        start = new Date(end.getFullYear(), 0, 1);
-        break;
-      default: {
-        const dayMap: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
-        const days = dayMap[period] ?? 30;
-        start = new Date(end);
-        start.setDate(start.getDate() - days);
-      }
-    }
-    return { startDate: toISODate(start), endDate: toISODate(end) };
-  }, [period, customStart, customEnd]);
-
-  const { data, isLoading, isError, error, refetch, isFetching } = useDashboardData(dateParams);
-  const live = useDashboardLiveSync(!isError);
+  const dates = useMemo(() => resolvePeriodDates(period, custom), [period, custom]);
+  const { data, isLoading, isError, error, refetch, isFetching } = useDashboardData(dates);
+  useDashboardLiveSync(!isError);
   const { data: widgetAppData } = useWidgetData(!isError);
-
   const dashboard = data?.data;
-  const isEmpty = !isLoading && !isError && isNewCompany(dashboard);
-  const isRtl = i18n.language === "ar";
-  const activeWidgets = useMemo(() => getWidgetsForApps(activeApps), [activeApps]);
 
-  type DashboardTab = "specialty" | "installed-apps";
-  const [activeTab, setActiveTab] = useState<DashboardTab>("specialty");
-
-  const installedApps = useMemo(() => {
-    if (dashboard?.installedApps && dashboard.installedApps.length > 0) {
-      return filterAssignedApps(user, dashboard.installedApps, (app) => app.slug);
-    }
-    return activeApps.map((slug) => ({
-      id: slug,
-      appId: slug,
-      slug,
-      name: slug,
-      category: "general",
-      status: "ACTIVE",
-      pricingModel: "SUBSCRIPTION",
-    }));
-  }, [dashboard?.installedApps, activeApps, user]);
-
-  const hasStoreApp = useMemo(() => {
-    return checkStoreApp(activeApps);
-  }, [activeApps]);
-
+  const activeApps = useMemo(
+    () => filterAssignedApps(user, user?.company?.activeApps ?? [], (slug) => slug).map((slug) => slug.toLowerCase()),
+    [user],
+  );
+  const hasCommerce = activeApps.some((slug) => COMMERCE_APPS.includes(slug));
+  const inboxPath = INBOXES.find(([app]) => activeApps.includes(app))?.[1] ?? null;
+  const widgets = useMemo(
+    () => getWidgetsForApps(activeApps).filter((widget) => !hasCommerce || !COMMERCE_WIDGETS.includes(widget.id)),
+    [activeApps, hasCommerce],
+  );
   const getWidgetData = useCallback(
     (widget: WidgetDefinition) => widget.fetchData(dashboard, widgetAppData?.[widget.id]),
     [dashboard, widgetAppData],
   );
 
-  const _t = t as (key: string) => string;
-  const presetsList = useMemo(() => [
-    { id: "today", label: _t("companyDashboard.presets.today") },
-    { id: "yesterday", label: _t("companyDashboard.presets.yesterday") },
-    { id: "7d", label: _t("companyDashboard.presets.last7Days") },
-    { id: "30d", label: _t("companyDashboard.presets.last30Days") },
-    { id: "90d", label: _t("companyDashboard.presets.last90Days") },
-    { id: "thisWeek", label: _t("companyDashboard.presets.thisWeek") },
-    { id: "thisMonth", label: _t("companyDashboard.presets.thisMonth") },
-    { id: "thisYear", label: _t("companyDashboard.presets.thisYear") },
-    { id: "custom", label: _t("companyDashboard.presets.custom") },
-  ], [t]);
+  if (isLoading) return <DashboardSkeleton />;
 
-  const now = useMemo(() => new Date(), []);
-
-  if (isLoading) {
-    return <DashboardSkeleton />;
-  }
-
-  if (isError) {
+  if (isError || !dashboard) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="p-4 rounded-xl bg-destructive/10 mb-4">
-          <Eye className="w-8 h-8 text-destructive" />
-        </div>
-        <h2 className="text-lg font-bold text-foreground mb-2">
-          {t("companyDashboard.errors.fetchFailed")}
-        </h2>
-        <p className="text-sm text-muted-foreground max-w-md">
+        <AlertCircle className="mb-3 size-8 text-destructive" aria-hidden />
+        <h2 className="mb-1 text-lg font-bold text-foreground">{t("companyDashboard.errors.fetchFailed")}</h2>
+        <p className="max-w-md text-sm text-muted-foreground">
           {error instanceof Error ? error.message : t("common.error")}
         </p>
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-4 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+          className="mt-4 h-9 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97]"
         >
           {t("common.retry")}
         </button>
@@ -182,139 +89,79 @@ export default function MainDashboardPage() {
     );
   }
 
+  const { counts } = dashboard;
+  const isNewStore = !counts?.orders && !counts?.products && !counts?.customers;
+  const specialtyKpis = buildSpecialtyKpis(dashboard, t, hasCommerce);
+  const currency = dashboard.company?.currency;
+
+  const attention = (
+    <AttentionList attention={dashboard.attention} showCommerce={hasCommerce} inboxPath={inboxPath} />
+  );
+
   return (
-    <div className="space-y-4 w-full pt-2 pb-12" style={{ viewTransitionName: "main-dashboard" }}>
-      {/* Top Welcome Bar with View Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border/70">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-            {dashboard?.company?.name
-              ? t("companyDashboard.welcome", { name: dashboard.company.name })
-              : t("companyDashboard.title")}
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {now.toLocaleDateString(locale, {
-              weekday: "long", year: "numeric", month: "long", day: "numeric",
-            })}
-          </p>
-        </div>
+    <div className="w-full space-y-4 pb-12 pt-2" style={{ viewTransitionName: "main-dashboard" }}>
+      <DashboardHeader
+        dashboard={dashboard}
+        period={period}
+        custom={custom}
+        isRefreshing={isFetching}
+        showApps={showApps}
+        onPeriodChange={(next) => { setPeriod(next); savePeriod(next); }}
+        onCustomChange={setCustom}
+        onRefresh={() => refetch()}
+        onToggleApps={() => setShowApps((open) => !open)}
+      />
 
-        {/* Dashboard Mode Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-muted/30 rounded-xl border border-border/70 w-fit shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("specialty")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold active:scale-[0.97] transition-all ${
-              activeTab === "specialty"
-                ? "bg-card text-foreground shadow-2xs border border-border/70"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>{t("companyDashboard.tabs.specialty")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("installed-apps")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold active:scale-[0.97] transition-all ${
-              activeTab === "installed-apps"
-                ? "bg-card text-foreground shadow-2xs border border-border/70"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>{t("companyDashboard.tabs.installedApps")} <span className="tabular-nums font-mono">({installedApps.length})</span></span>
-          </button>
-        </div>
-      </div>
-
-      {activeTab === "installed-apps" ? (
+      {showApps ? (
         <InstalledAppsDashboard
-          installedApps={installedApps}
-          businessSpecialty={dashboard?.businessSpecialty}
+          installedApps={filterAssignedApps(user, dashboard.installedApps ?? [], (app) => app.slug)}
+          businessSpecialty={dashboard.businessSpecialty}
           onRefresh={() => refetch()}
           isRefreshing={isFetching}
         />
       ) : (
         <>
-          {dashboard && <SpecialtyDashboardHeader dashboard={dashboard} />}
-
-          {/* Date range toolbar & actions bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-card border border-border/70 shadow-2xs">
-            <DateRangeToolbar
-              start={customStart}
-              end={customEnd}
-              presets={presetsList}
-              selectedFilterId={period}
-              currentRangeLabel={PERIOD_LABEL_MAP[period] ? _t(PERIOD_LABEL_MAP[period]!) : _t("companyDashboard.presets.custom")}
-              currentRangeMeta=""
-              customPresetLabel={_t("companyDashboard.presets.custom")}
-              showCustomRangeInputs={period === "custom"}
-              isRefreshing={isFetching}
-              fromLabel={_t("companyDashboard.from")}
-              toLabel={_t("companyDashboard.to")}
-              rangeLabel={_t("companyDashboard.dateRangeLabel")}
-              refreshLabel={_t("companyDashboard.refresh")}
-              onStartChange={setCustomStart}
-              onEndChange={setCustomEnd}
-              onSelectFilter={(v: string) => setPeriod(v as PeriodPreset)}
-              onRefresh={() => refetch()}
-            />
-            {dashboard && (
-              <DashboardExportMenu
-                dashboard={dashboard}
-                periodLabel={PERIOD_LABEL_MAP[period] ? _t(PERIOD_LABEL_MAP[period]!) : _t("companyDashboard.presets.custom")}
-                disabled={isFetching}
-              />
-            )}
-          </div>
-
-          {dashboard && (
-            <DashboardStatusBar dashboard={dashboard} isRtl={isRtl} activeApps={activeApps} />
+          {hasStoreApp(activeApps) && canSetUpStore && (
+            isNewStore
+              ? <OnboardingChecklist dashboard={dashboard} activeApps={activeApps} onNavigate={(href) => navigate(href)} />
+              : <SetupProgressBanner dashboard={dashboard} />
           )}
 
-          {dashboard && hasStoreApp && canSetUpStore && (
-            isEmpty ? (
-              <OnboardingChecklist
-                dashboard={dashboard}
-                activeApps={activeApps}
-                onNavigate={(href) => navigate(href)}
-              />
-            ) : (
-              <SetupProgressBanner dashboard={dashboard} />
-            )
-          )}
+          {hasCommerce ? (
+            <>
+              <div className={SURFACE}>
+                <KpiStrip items={buildCommerceKpis(dashboard, t)} />
+                <div className="grid border-t border-border/70 lg:grid-cols-3">
+                  <div className="min-w-0 border-border/70 lg:order-2 lg:border-s">{attention}</div>
+                  <div className="min-w-0 border-t border-border/70 lg:order-1 lg:col-span-2 lg:border-t-0">
+                    <Suspense fallback={<div className="h-80" />}>
+                      <SalesChart
+                        points={dashboard.timeline ?? []}
+                        unit={dashboard.dateRange?.unit}
+                        currency={currency}
+                        showSales={Boolean(dashboard.financials)}
+                      />
+                    </Suspense>
+                  </div>
+                </div>
+              </div>
 
-          {hasStoreApp && (
-            <QuickActions
-              activeApps={activeApps}
-              badges={{
-                orders: dashboard?.orderHealth?.openOrders ?? 0,
-                inbox: dashboard?.recentActivity?.newConversations ?? 0,
-                products: (dashboard?.inventory?.lowStockCount ?? 0) + (dashboard?.inventory?.outOfStockCount ?? 0),
-              }}
-            />
-          )}
+              {specialtyKpis.length > 0 && <div className={SURFACE}><KpiStrip items={specialtyKpis} /></div>}
 
-          <AppWidgetGrid
-            widgets={activeWidgets}
-            getData={getWidgetData}
-            companyId={user?.companyId}
-          />
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {dashboard && (
-              <DashboardActivityFeed
-                dashboard={dashboard}
-                liveActivities={live.activities}
-                liveCount={live.liveCount}
-              />
-            )}
-            <div className="lg:col-span-2">
-              <DashboardAlertsHub dashboard={dashboard} />
+              <div className={`${SURFACE} grid lg:grid-cols-3 [&>*+*]:border-t [&>*+*]:border-border/70 lg:[&>*+*]:border-s lg:[&>*+*]:border-t-0`}>
+                <OrderStages stages={dashboard.orderStages ?? []} from={dashboard.dateRange?.from} to={dashboard.dateRange?.to} />
+                <TopProducts products={dashboard.topProducts ?? []} currency={currency} />
+                <RecentOrders companyId={user?.companyId} currency={currency} />
+              </div>
+            </>
+          ) : (
+            <div className={SURFACE}>
+              <KpiStrip items={specialtyKpis} />
+              <div className="border-t border-border/70">{attention}</div>
             </div>
-          </div>
+          )}
+
+          <AppWidgetGrid widgets={widgets} getData={getWidgetData} companyId={user?.companyId ?? undefined} />
         </>
       )}
     </div>

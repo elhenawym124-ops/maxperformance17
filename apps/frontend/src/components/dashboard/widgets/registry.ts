@@ -33,8 +33,7 @@ function fmt(n: number | null | undefined): string {
 function pctDelta(current: number | null | undefined, prev: number | null | undefined): { value: string; positive: boolean } | undefined {
   const c = current ?? 0;
   const p = prev ?? 0;
-  if (p === 0 && c === 0) return undefined;
-  if (p === 0) return c > 0 ? { value: "+100%", positive: true } : undefined;
+  if (p === 0) return undefined;
   const pct = ((c - p) / p) * 100;
   if (Math.abs(pct) < 0.5) return undefined;
   return { value: `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`, positive: pct > 0 };
@@ -53,7 +52,7 @@ export const widgetRegistry: WidgetDefinition[] = [
     href: "/orders",
     fetchData: (d): WidgetData | null => {
       if (!d) return null;
-      const orders = d.orderHealth?.newOrders ?? d.counts?.orders ?? 0;
+      const orders = d.orderHealth?.trackedOrders ?? 0;
       const customers = d.counts?.customers ?? 0;
       return {
         status: "active",
