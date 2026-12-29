@@ -29,6 +29,14 @@ class TenantContext {
     }
 
     /**
+     * Wraps a handler that reads several companies and limits itself to the caller's own ones.
+     * The automatic filter would put the open company in place of each of them.
+     */
+    acrossCompanies(handler) {
+        return (req, res) => this.bypass(() => handler(req, res));
+    }
+
+    /**
      * Check if the current context is explicitly bypassed
      */
     isBypassed() {

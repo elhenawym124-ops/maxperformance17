@@ -7,6 +7,7 @@ const express = require('express');
 const router = express.Router();
 const ownerController = require('../controller/ownerController');
 const verifyToken = require("../utils/verifyToken");
+const tenantContext = require('../services/tenantContext');
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
 
 // Middleware to ensure user is OWNER of at least one company
@@ -49,17 +50,17 @@ const requireOwnerRole = async (req, res, next) => {
 router.use(verifyToken.authenticateToken);
 
 // Dashboard & Companies - Require OWNER role
-router.get('/companies', requireOwnerRole, ownerController.getOwnerCompanies);
-router.get('/dashboard', requireOwnerRole, cacheMiddleware(60000), ownerController.getOwnerDashboard);
+router.get('/companies', requireOwnerRole, tenantContext.acrossCompanies(ownerController.getOwnerCompanies));
+router.get('/dashboard', requireOwnerRole, cacheMiddleware(60000), tenantContext.acrossCompanies(ownerController.getOwnerDashboard));
 router.post('/companies', requireOwnerRole, ownerController.createOwnerCompany);
 
 // Users Management - Require OWNER role
-router.get('/users', requireOwnerRole, ownerController.getOwnerUsers);
+router.get('/users', requireOwnerRole, tenantContext.acrossCompanies(ownerController.getOwnerUsers));
 
 // Reports - Require OWNER role
-router.get('/reports/sales', requireOwnerRole, ownerController.getOwnerSalesReport);
-router.get('/reports/attendance', requireOwnerRole, ownerController.getOwnerAttendanceReport);
-router.get('/reports/today-attendance', requireOwnerRole, ownerController.getOwnerTodayAttendance);
+router.get('/reports/sales', requireOwnerRole, tenantContext.acrossCompanies(ownerController.getOwnerSalesReport));
+router.get('/reports/attendance', requireOwnerRole, tenantContext.acrossCompanies(ownerController.getOwnerAttendanceReport));
+router.get('/reports/today-attendance', requireOwnerRole, tenantContext.acrossCompanies(ownerController.getOwnerTodayAttendance));
 
 // Company Orders Details - ⚠️ CHANGED: Relaxed restriction to allow employees
 // Uses requireCompanyAccess to ensure user belongs to the company, but doesn't need to be OWNER
