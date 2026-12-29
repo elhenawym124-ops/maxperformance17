@@ -3,12 +3,11 @@ import { toast } from "sonner";
 import {
   fetchDoctorStatement,
   fetchDoctorStatementPdf,
-  fmtDate,
   type DentalLabDoctor,
   type DoctorStatement,
 } from "../../../../shared";
 import { shareStatementWhatsApp } from "../../../types/dentalInvoicesTypes";
-import { exportToExcel } from "@/utils/exportHelpers";
+import { downloadInvoicesSheet, getInvoicesSheetRows } from "../../../utils/exportInvoicesSheet";
 
 interface UseDoctorStatementOptions {
   doctor: DentalLabDoctor;
@@ -72,88 +71,17 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
   }, [doctor.id, doctor.name, from, to]);
 
   const handleExportStatementExcel = useCallback(() => {
-    if (!statement?.invoices || statement.invoices.length === 0) {
+    const sheetRows = getInvoicesSheetRows(statement?.invoices || []);
+    if (sheetRows.length === 0) {
       toast.error("لا توجد فواتير لتصديرها في هذه الفترة");
       return;
     }
-    const columns = [
-      { key: "doctorName", label: "اسم الطبيب" },
-      { key: "clinicName", label: "العيادة" },
-      { key: "caseNumber", label: "رقم الحالة / أمر الشغل" },
-      { key: "patientName", label: "اسم المريض" },
-      { key: "workTypeName", label: "نوع الشغل / التركيبة" },
-      { key: "unitsCount", label: "عدد الوحدات" },
-      { key: "invoiceNumber", label: "رقم الفاتورة" },
-      { key: "createdAt", label: "تاريخ الفاتورة" },
-      { key: "total", label: "القيمة الإجمالية (ج.م)" },
-      { key: "paid", label: "المدفوع (ج.م)" },
-      { key: "remaining", label: "المتبقي (ج.م)" },
-      { key: "statusLabel", label: "حالة الفاتورة" },
-    ];
-    const data: any[] = statement.invoices.map((inv) => ({
-      doctorName: inv.doctorName || inv.doctor?.name || doctor.name || "…",
-      clinicName: inv.clinicName || inv.doctor?.clinicName || doctor.clinicName || "…",
-      caseNumber: inv.caseNumber || inv.case?.caseNumber || "…",
-      patientName: inv.patientName || inv.case?.patientName || "…",
-      workTypeName: inv.workTypeName || inv.case?.workTypeName || "…",
-      unitsCount: inv.unitsCount ?? inv.case?.unitsCount ?? 1,
-      invoiceNumber: inv.invoiceNumber || inv.id?.slice(0, 8),
-      createdAt: fmtDate(inv.createdAt),
-      total: inv.total ?? 0,
-      paid: inv.paid ?? 0,
-      remaining: inv.remaining ?? 0,
-      statusLabel:
-        inv.status === "PAID"
-          ? "مدفوعة بالكامل"
-          : inv.status === "PARTIAL"
-          ? "سداد جزئي"
-          : inv.status === "VOID"
-          ? "ملغاة"
-          : "غير مسددة",
-    }));
-
-    const totalUnits = data.reduce(
-      (acc, r) => acc + (typeof r.unitsCount === "number" ? r.unitsCount : 1),
-      0
+    downloadInvoicesSheet(
+      sheetRows,
+      `كشف_حساب_${(doctor.name || "doctor").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`
     );
-    const totalInvoiced = data.reduce(
-      (acc, r) => acc + (typeof r.total === "number" ? r.total : 0),
-      0
-    );
-    const totalPaid = data.reduce(
-      (acc, r) => acc + (typeof r.paid === "number" ? r.paid : 0),
-      0
-    );
-    const totalRemaining = data.reduce(
-      (acc, r) => acc + (typeof r.remaining === "number" ? r.remaining : 0),
-      0
-    );
-
-    data.push({
-      doctorName: `الإجمالي (${data.length} كارتة)`,
-      clinicName: "",
-      caseNumber: "",
-      patientName: "",
-      workTypeName: "",
-      unitsCount: totalUnits,
-      invoiceNumber: "",
-      createdAt: "",
-      total: totalInvoiced,
-      paid: totalPaid,
-      remaining: totalRemaining,
-      statusLabel: "",
-    });
-
-    exportToExcel(
-      data,
-      columns,
-      `كشف_حساب_${(doctor.name || "doctor").replace(/\s+/g, "_")}_${
-        new Date().toISOString().split("T")[0]
-      }.xlsx`,
-      "كشف الحساب"
-    );
-    toast.success("تم تصدير كشف الحساب إلى Excel بنجاح مع كافة تفاصيل الحالات والمرضى");
-  }, [statement?.invoices, doctor.name, doctor.clinicName]);
+    toast.success("تم تصدير كشف الحساب إلى Excel بنجاح");
+  }, [statement?.invoices, doctor.name]);
 
   const handleShareWhatsApp = useCallback(() => {
     shareStatementWhatsApp(doctor.name, doctor.phone, statement?.totals || {});
