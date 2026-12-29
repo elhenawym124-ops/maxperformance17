@@ -51,7 +51,7 @@ export interface EducationDashboardTabProps {
   // Handlers
   handleConfirmSession?: (id: string, actualDuration?: number) => Promise<void>;
   handleCancelSession?: (id: string) => Promise<void>;
-  handleSaveStudent?: (d: Partial<EducationStudent>) => Promise<void>;
+  handleSaveStudent?: (d: Partial<EducationStudent>) => Promise<EducationStudent | null | void>;
   handleSaveTeacher?: (d: Partial<EducationTeacher>) => Promise<void>;
   handleSaveSession?: (d: Partial<EducationSession>) => Promise<void>;
   handleSaveEnrollment?: (d: Partial<EducationEnrollment>) => Promise<void>;

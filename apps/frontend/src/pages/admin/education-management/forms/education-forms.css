@@ -1,0 +1,52 @@
+/* Scoped to StudentModal and EnrollmentModal via [data-edu-form].
+ * Overrides index.css !important font sizes so inputs, selects, and textareas
+ * share identical height and text size on phones (>= 16px to prevent iOS zoom). */
+
+[data-edu-form] input:not([type="checkbox"]):not([type="radio"]):not([aria-hidden="true"]),
+[data-edu-form] select,
+[data-edu-form] textarea {
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+[data-edu-form] input:not([type="checkbox"]):not([type="radio"]):not([aria-hidden="true"]),
+[data-edu-form] select {
+  height: 2.75rem !important;
+  min-height: 2.75rem !important;
+  padding-block: 0.5rem !important;
+}
+
+[data-edu-form] [role="group"] button {
+  min-height: 2.5rem;
+}
+
+@media (min-width: 640px) {
+  [data-edu-form] input:not([type="checkbox"]):not([type="radio"]):not([aria-hidden="true"]),
+  [data-edu-form] select,
+  [data-edu-form] textarea {
+    font-size: 0.875rem !important;
+  }
+
+  [data-edu-form] input:not([type="checkbox"]):not([type="radio"]):not([aria-hidden="true"]),
+  [data-edu-form] select {
+    height: 2.25rem !important;
+    min-height: 2.25rem !important;
+    padding-block: 0.375rem !important;
+  }
+
+  [data-edu-form] [role="group"] button {
+    min-height: 2rem;
+  }
+}
+
+[data-edu-form] summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-edu-form] summary::marker {
+  content: "";
+}

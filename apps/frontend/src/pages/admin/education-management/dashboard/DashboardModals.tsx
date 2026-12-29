@@ -31,7 +31,7 @@ export interface DashboardModalsProps {
   setEnrollmentModal?: (e: Partial<EducationEnrollment> | null | undefined) => void;
   teacherModal?: Partial<EducationTeacher> | null;
   setTeacherModal?: (t: Partial<EducationTeacher> | null | undefined) => void;
-  handleSaveStudent?: (d: Partial<EducationStudent>) => Promise<void>;
+  handleSaveStudent?: (d: Partial<EducationStudent>) => Promise<EducationStudent | null | void>;
   handleSaveTeacher?: (d: Partial<EducationTeacher>) => Promise<void>;
   handleSaveSession?: (d: Partial<EducationSession>) => Promise<void>;
   handleSaveEnrollment?: (d: Partial<EducationEnrollment>) => Promise<void>;
@@ -105,10 +105,8 @@ export const DashboardModals: React.FC<DashboardModalsProps> = ({
             if (handleSaveEnrollment) await handleSaveEnrollment(d);
           }}
           onAddNewStudent={async (stData) => {
-            if (handleSaveStudent) {
-              await handleSaveStudent(stData);
-            }
-            return null;
+            if (!handleSaveStudent) return null;
+            return (await handleSaveStudent(stData)) ?? null;
           }}
         />
       )}
