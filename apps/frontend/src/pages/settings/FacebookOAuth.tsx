@@ -88,8 +88,8 @@ const FacebookOAuth: React.FC = () => {
 
       {/* 2. Telemetry Strip KPIs */}
       <FacebookOAuthKPIs
-        connectedPagesCount={connectedPagesCount}
-        disconnectedPagesCount={disconnectedPagesCount}
+        connectedPagesCount={connectedPagesCount - lostPages.length}
+        disconnectedPagesCount={disconnectedPagesCount + lostPages.length}
         accountsCount={oauthStatus?.accounts?.length || 0}
         facebookUser={oauthStatus?.facebookUser}
       />

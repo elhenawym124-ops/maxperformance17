@@ -1313,10 +1313,11 @@ const loadCompanyFacebookPages = async (
     if (!page.account) {
       continue;
     }
+    const isWorking = page.status === "connected" && !page.accessLostAt;
     const existing = accountMap.get(page.account.id);
     if (existing) {
       existing.pagesCount += 1;
-      existing.connectedPagesCount += page.status === "connected" ? 1 : 0;
+      existing.connectedPagesCount += isWorking ? 1 : 0;
     } else {
       accountMap.set(page.account.id, {
         id: page.account.id,
@@ -1331,7 +1332,7 @@ const loadCompanyFacebookPages = async (
         isPrimary: false,
         connectedByUser: null,
         pagesCount: 1,
-        connectedPagesCount: page.status === "connected" ? 1 : 0,
+        connectedPagesCount: isWorking ? 1 : 0,
       });
     }
   }
