@@ -30,6 +30,8 @@ beforeEach(() => {
   mockPending.mockReturnValue([
     { draft_id: 'budget', action_type: 'facebook_ad.update_budget' },
     { draft_id: 'bulk', action_type: 'facebook_ad.bulk_action' },
+    { draft_id: 'account', action_type: 'facebook_ad_account_connect' },
+    { draft_id: 'pixel', action_type: 'storefront_pixel_configure' },
     { draft_id: 'refund', action_type: 'order_refund' },
     { draft_id: 'note', action_type: 'knowledge_create_faq' },
     { draft_id: 'leadassign', action_type: 'education_demo_lead_assign' },
@@ -42,11 +44,11 @@ it.each([
   ['MANAGER', [], 200],
   ['MARKETER', ['marketing.campaigns'], 200],
   ['AGENT', ['orders.view'], 403],
-])('%s with %j approving a budget change gets %i', async (role, permissions, expected) => {
+])('%s with %j approving an ad action gets %i', async (role, permissions, expected) => {
   as(role, permissions);
-  expect((await approve('budget')).status).toBe(expected);
-  expect((await approve('bulk')).status).toBe(expected);
-  expect(mockResume).toHaveBeenCalledTimes(expected === 200 ? 2 : 0);
+  const ids = ['budget', 'bulk', 'account', 'pixel'];
+  for (const id of ids) expect((await approve(id)).status).toBe(expected);
+  expect(mockResume).toHaveBeenCalledTimes(expected === 200 ? ids.length : 0);
 });
 
 it('a bulk change done in part is told as such, neither as a success nor as a failure', async () => {

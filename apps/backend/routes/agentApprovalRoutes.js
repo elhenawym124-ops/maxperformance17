@@ -47,6 +47,8 @@ const AD_TOOLS = new Set([
   'facebook_ad_update_status',
   'facebook_ad_update_budget',
   'facebook_ad_bulk_action',
+  'facebook_ad_account_connect',
+  'storefront_pixel_configure',
 ]);
 
 // Demo Day lead distribution is decided by the supervisor who holds the Demo Day permission.
@@ -503,6 +505,7 @@ const APPROVAL_ACTION_LABELS = {
   facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
   facebook_ad_update_budget: 'تعديل ميزانية حملة',
   facebook_ad_bulk_action: 'إجراء جماعي على الإعلانات',
+  facebook_ad_account_connect: 'ربط حساب إعلاني',
   facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
   facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
   storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',
