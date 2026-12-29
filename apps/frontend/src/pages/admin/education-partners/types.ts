@@ -1,0 +1,121 @@
+export type PartnerKind = "MARKETER" | "SCHOOL";
+export type SchoolType = "GOVERNMENT" | "PRIVATE" | "INTERNATIONAL";
+export type CommissionType = "PERCENTAGE" | "FIXED";
+export type ContractStatus = "DRAFT" | "ACTIVE" | "ENDED";
+export type PayoutMethod = "CASH" | "TRANSFER" | "INSTAPAY" | "WALLET" | "OTHER";
+export type AttributionChannel = "LINK" | "COUPON" | "MANUAL" | "DEMO";
+export type CommissionEntryType = "EARNING" | "ADJUSTMENT";
+export type CommissionStatus = "OPEN" | "PAID" | "CANCELLED";
+
+export interface PartnerBalance {
+  due: number;
+  pending: number;
+  earned: number;
+  paid: number;
+  students: number;
+}
+
+export interface Partner {
+  id: string;
+  kind: PartnerKind;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  contactName: string | null;
+  schoolType: SchoolType | null;
+  area: string | null;
+  code: string;
+  commissionType: CommissionType;
+  commissionValue: number;
+  contractStatus: ContractStatus;
+  contractStart: string | null;
+  contractEnd: string | null;
+  contractFileUrl: string | null;
+  isActive: boolean;
+  notes: string | null;
+  createdAt: string;
+  balance?: PartnerBalance;
+}
+
+export interface PartnerWithBalance extends Partner {
+  balance: PartnerBalance;
+}
+
+export interface PartnerStudent {
+  id: string;
+  code: string | null;
+  firstName: string;
+  lastName: string;
+  isActive: boolean;
+  partnerAttributedAt: string | null;
+  partnerChannel: AttributionChannel | null;
+}
+
+export interface CommissionPaymentRef {
+  paymentNumber: string | null;
+  studentName: string | null;
+  paidAt: string | null;
+  status: string;
+}
+
+export interface CommissionEntry {
+  id: string;
+  entryType: CommissionEntryType;
+  baseAmount: number;
+  commissionType: CommissionType;
+  commissionValue: number;
+  amount: number;
+  status: CommissionStatus;
+  availableAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  payment: CommissionPaymentRef | null;
+}
+
+export interface PartnerPayout {
+  id: string;
+  amount: number;
+  method: PayoutMethod;
+  reference: string | null;
+  notes: string | null;
+  paidAt: string;
+}
+
+export interface PartnerDetail {
+  partner: Partner;
+  balance: PartnerBalance;
+  students: PartnerStudent[];
+  commissions: CommissionEntry[];
+  payouts: PartnerPayout[];
+}
+
+export interface PartnerPayload {
+  kind: PartnerKind;
+  name: string;
+  phone?: string;
+  email?: string;
+  contactName?: string;
+  schoolType?: SchoolType | "";
+  area?: string;
+  code?: string;
+  commissionType: CommissionType;
+  commissionValue?: number;
+  contractStatus: ContractStatus;
+  contractStart?: string;
+  contractEnd?: string;
+  notes?: string;
+}
+
+export interface CreatePayoutPayload {
+  method: PayoutMethod;
+  reference?: string;
+  notes?: string;
+}
+
+export interface StudentPickerItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  code?: string | null;
+  phone?: string | null;
+}

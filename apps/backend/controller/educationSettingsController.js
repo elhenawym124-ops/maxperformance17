@@ -175,6 +175,18 @@ const DEFAULT_EDUCATION_TABS = [
     iconName: "Tag"
   },
   {
+    id: "partners",
+    key: "/admin/education/partners",
+    defaultLabelAr: "الشركاء",
+    defaultLabelEn: "Partners",
+    labelAr: "الشركاء",
+    labelEn: "Partners",
+    order: 9.65,
+    visible: true,
+    locked: false,
+    iconName: "HeartHandshake"
+  },
+  {
     id: "branches",
     key: "/admin/education/branches",
     defaultLabelAr: "الفروع والقاعات",

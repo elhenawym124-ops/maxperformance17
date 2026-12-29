@@ -1,0 +1,67 @@
+import { api, fetchJson, getAuthHeaders } from "../education-management/api";
+import type {
+  AttributionChannel,
+  CreatePayoutPayload,
+  Partner,
+  PartnerDetail,
+  PartnerKind,
+  PartnerPayload,
+  PartnerPayout,
+  PartnerWithBalance,
+  StudentPickerItem,
+} from "./types";
+
+export const listPartners = async (kind?: PartnerKind): Promise<PartnerWithBalance[]> => {
+  const path = kind ? `partners?kind=${encodeURIComponent(kind)}` : "partners";
+  const data = await fetchJson(api(path));
+  return Array.isArray(data) ? (data as PartnerWithBalance[]) : [];
+};
+
+export const getPartner = async (id: string): Promise<PartnerDetail> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}`))) as PartnerDetail;
+
+export const createPartner = async (payload: PartnerPayload): Promise<Partner> =>
+  (await fetchJson(api("partners"), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })) as Partner;
+
+export const updatePartner = async (id: string, payload: Partial<PartnerPayload>): Promise<Partner> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })) as Partner;
+
+export const togglePartner = async (id: string): Promise<Partner> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}/toggle`), {
+    method: "PATCH",
+    headers: getAuthHeaders(),
+  })) as Partner;
+
+export const createPayout = async (id: string, payload: CreatePayoutPayload): Promise<PartnerPayout> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}/payouts`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })) as PartnerPayout;
+
+export const setStudentPartner = async (
+  studentId: string,
+  payload: { partnerId: string | null; channel?: AttributionChannel; reason?: string },
+): Promise<unknown> =>
+  fetchJson(api(`partners/students/${encodeURIComponent(studentId)}`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+
+export const searchStudents = async (search: string): Promise<StudentPickerItem[]> => {
+  const data = await fetchJson(api(`students?search=${encodeURIComponent(search)}&limit=20`));
+  if (Array.isArray(data)) return data as StudentPickerItem[];
+  if (data && Array.isArray((data as { students?: unknown }).students)) {
+    return (data as { students: StudentPickerItem[] }).students;
+  }
+  return [];
+};
