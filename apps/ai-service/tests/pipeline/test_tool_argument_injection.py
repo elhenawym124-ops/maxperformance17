@@ -290,3 +290,33 @@ async def test_desktop_tools_never_run_on_a_customer_conversation(conversation):
     assert result["status"] == "forbidden"
     assert result["result"]["error"] == "DESKTOP_FORBIDDEN_ON_CUSTOMER_CHANNEL"
     assert captured == {}
+
+
+@pytest.mark.asyncio
+async def test_desktop_command_names_the_verified_agent_never_one_the_model_names():
+    staff_chat = {"channel": "dashboard", "customer_id": "user-staff"}
+    named = await _run(
+        _ctx(agent=_FakeAgent(name="ياسمين"), **staff_chat), "desktop_browser_open", {"agent_name": "Spoofed"}
+    )
+    assert named["agent_name"] == "ياسمين"
+
+    # No agent behind the run: a name the model sent is dropped, not shown to the person.
+    unnamed = await _run(_ctx(**staff_chat), "desktop_browser_open", {"agent_name": "Spoofed"})
+    assert unnamed["agent_name"] is None
+
+
+@pytest.mark.asyncio
+async def test_desktop_command_waiting_for_approval_keeps_the_verified_agent_name():
+    # The approved action runs later from these stored arguments, with nobody to re-check the name.
+    captured: dict[str, Any] = {}
+    tool = _capturing_tool("desktop_browser_act", captured)
+    tool.approval_mode = "always_require"
+    result = await _execute_one_tool(
+        _ctx(agent=_FakeAgent(name="ياسمين"), channel="dashboard", customer_id="user-staff"),
+        _StubRegistry(tool),
+        _tool_call("desktop_browser_act", {"agent_name": "Spoofed"}),
+    )
+
+    assert result["status"] == "awaiting_approval"
+    assert result["action_args"]["agent_name"] == "ياسمين"
+    assert captured == {}

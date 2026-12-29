@@ -314,6 +314,7 @@ async def init_registry_from_db(session_factory) -> None:
                         company_id=company_id,
                         agent_role=db_agent.role,
                         allowed_tools=tool_names,
+                        agent_name=db_agent.name,
                     )
 
                     _agent_config_json = db_agent.config or {}

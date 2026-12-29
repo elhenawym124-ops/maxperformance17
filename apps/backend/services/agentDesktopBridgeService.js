@@ -293,11 +293,14 @@ function dispatchCommand({
   action,
   payload = {},
   userId = null,
+  agentName = null,
   targetDeviceId = null,
   timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
   publishFn = agentRealtimeBus.publish,
 }) {
   const cid = String(companyId || '').trim();
+  // A label for the person's own record of what ran on their computer, nothing more.
+  const agentLabel = typeof agentName === 'string' ? agentName.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80) : '';
   const normalizedKind = String(kind || '').trim().toLowerCase();
   const normalizedAction = String(action || '').trim();
 
@@ -378,6 +381,7 @@ function dispatchCommand({
           commandId,
           targetDeviceId: selected.deviceId,
           targetUserId: selected.userId,
+          ...(agentLabel ? { agentName: agentLabel } : {}),
           kind: normalizedKind,
           action: normalizedAction,
           payload: payload && typeof payload === 'object' ? payload : {},

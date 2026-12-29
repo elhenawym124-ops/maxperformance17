@@ -619,6 +619,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
         if agent_display:
             arguments = {**arguments, "agent_name": agent_display}
 
+    # Desktop commands only: the person sees, on their own computer, which agent
+    # did what there. The name comes from the verified agent of this run; one the
+    # model sent is dropped.
+    if _canonical_name(func_name).startswith("desktop_"):
+        agent_display = str(getattr(getattr(ctx, "agent", None), "name", "") or "").strip()
+        arguments = {k: v for k, v in arguments.items() if k != "agent_name"}
+        if agent_display:
+            arguments = {**arguments, "agent_name": agent_display}
+
     # Approval gate: write tools (approval_mode='always_require') must NEVER
     # execute directly in the chat pipeline. Return the structured awaiting
     # payload — the chat endpoint turns it into an approval draft the merchant

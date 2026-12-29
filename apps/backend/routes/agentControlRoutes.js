@@ -1707,6 +1707,8 @@ router.post('/desktop/commands', requireServiceOrOwnerAdmin, async (req, res) =>
       payload: req.body?.payload || {},
       // The agent service names whoever is talking to the agent; anyone else acts for themselves.
       userId: (req.user?.service ? req.body?.userId : req.user?.id) || null,
+      // Only the agent service knows which agent is asking.
+      agentName: req.user?.service ? req.body?.agentName : null,
       targetDeviceId: req.body?.deviceId || null,
       timeoutMs: req.body?.timeoutMs,
     });

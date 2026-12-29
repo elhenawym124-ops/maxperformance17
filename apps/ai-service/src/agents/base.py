@@ -646,6 +646,7 @@ class BaseAgent:
                     company_id=self.company_id,
                     agent_role=self.role,
                     allowed_tools=[_tool_name(t) for t in scoped],
+                    agent_name=self.name,
                 )
             if not effective_allowed:
                 return wrap_tools_for_gateway(
@@ -653,6 +654,7 @@ class BaseAgent:
                     company_id=self.company_id,
                     agent_role=self.role,
                     allowed_tools=[_tool_name(tool) for tool in base_set],
+                    agent_name=self.name,
                 )
 
         allowed = {name.lower() for name in effective_allowed}
@@ -797,6 +799,7 @@ class BaseAgent:
             company_id=self.company_id,
             agent_role=self.role,
             allowed_tools=[_tool_name(tool) for tool in scoped],
+            agent_name=self.name,
         )
 
 

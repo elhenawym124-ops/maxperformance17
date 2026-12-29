@@ -104,6 +104,11 @@ export const ActivityView: React.FC<{ companies: CompanyOption[] }> = ({ compani
                               {entry.target}
                             </span>
                           )}
+                          {entry.agent && (
+                            <span className="min-w-0 break-words text-[13px] font-medium text-foreground">
+                              · <bdi>{entry.agent}</bdi>
+                            </span>
+                          )}
                           {companyName && <span className="text-[13px] text-muted-foreground">· {companyName}</span>}
                         </div>
                         {entry.kind === 'browser' && entry.where && (

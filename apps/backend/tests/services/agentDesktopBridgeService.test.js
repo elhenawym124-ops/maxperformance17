@@ -72,6 +72,34 @@ describe('agentDesktopBridgeService', () => {
     expect(resolved.data.title).toBe('Ads Manager');
   });
 
+  test('tells the computer which agent is asking, as a short clean label', () => {
+    bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1', userId: 'u1' });
+    const frames = [];
+    const send = (agentName) =>
+      bridge
+        .dispatchCommand({
+          companyId: 'comp_a',
+          kind: 'browser',
+          action: 'snapshot',
+          agentName,
+          timeoutMs: 2_000,
+          publishFn: (cid, type, data) => frames.push(data),
+        })
+        .catch(() => {});
+
+    send('  ياسمين\nالمبيعات  ');
+    send('ن'.repeat(200));
+    send(undefined);
+    send('   ');
+    send({ name: 'not a label' });
+
+    expect(frames).toHaveLength(5);
+    expect(frames[0].agentName).toBe('ياسمين المبيعات');
+    expect(frames[1].agentName).toBe('ن'.repeat(80));
+    for (const frame of frames.slice(2)) expect(frame).not.toHaveProperty('agentName');
+    for (const frame of frames) bridge.resolveCommand({ companyId: 'comp_a', commandId: frame.commandId, ok: true });
+  });
+
   test('rejects unsupported command kinds and oversized results', async () => {
     bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1', userId: 'u1' });
 

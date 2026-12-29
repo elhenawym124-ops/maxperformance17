@@ -167,6 +167,18 @@ describe('desktopBridge command handler', () => {
     expect(postResult.mock.calls[0][2]).toMatchObject({ ok: true, data: { url: 'https://example.com' } });
   });
 
+  it('records which agent asked, as the server said it', async () => {
+    const record = vi.fn();
+    const deps = { deviceId: 'dev_me', scope: 's1', execBrowser: vi.fn(async () => ({})), postResult: vi.fn(async () => ({})), record };
+    const frame = { companyId: 'comp_1', targetDeviceId: 'dev_me', kind: 'browser', action: 'snapshot', payload: {} };
+
+    await handleDesktopCommand({ ...frame, commandId: 'c_named', agentName: 'ياسمين' }, deps);
+    expect(record.mock.calls[0][0].agentName).toBe('ياسمين');
+
+    await handleDesktopCommand({ ...frame, commandId: 'c_unnamed' }, deps);
+    expect(record.mock.calls[1][0].agentName).toBeUndefined();
+  });
+
   it('records each executed command once for success, failure, and postResult error, and skips other devices', async () => {
     const record = vi.fn();
     const postResult = vi.fn(async () => ({}));

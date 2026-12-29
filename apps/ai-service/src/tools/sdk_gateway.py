@@ -43,6 +43,7 @@ def wrap_tool_for_gateway(
     company_id: str | None,
     agent_role: str | None,
     allowed_tools: Iterable[str] | None = None,
+    agent_name: str | None = None,
 ) -> FunctionTool:
     """Return an SDK FunctionTool whose execution goes through ToolGateway.
 
@@ -98,6 +99,10 @@ def wrap_tool_for_gateway(
         # behind it unless the gateway finds one, so the model may not name one to aim it at.
         if canonical_tool_name(tool.name).lower().startswith("desktop_"):
             payload.pop("user_id", None)
+            # Which agent asked is shown to that person: the wrapped agent's own name, never one the model sent.
+            payload.pop("agent_name", None)
+            if agent_name and str(agent_name).strip():
+                payload["agent_name"] = str(agent_name).strip()
         # Tools that need approval have NOT been approved yet in the SDK flow.
         # The approval happens via the /resume endpoint, not through this wrapper.
         approval_granted = not needs_approval
@@ -126,6 +131,7 @@ def wrap_tools_for_gateway(
     company_id: str | None,
     agent_role: str | None,
     allowed_tools: Iterable[str] | None = None,
+    agent_name: str | None = None,
 ) -> list[FunctionTool]:
     return [
         wrap_tool_for_gateway(
@@ -133,6 +139,7 @@ def wrap_tools_for_gateway(
             company_id=company_id,
             agent_role=agent_role,
             allowed_tools=allowed_tools,
+            agent_name=agent_name,
         )
         for tool in tools
     ]

@@ -27,6 +27,7 @@ export interface DesktopCommandFrame {
   companyId?: string;
   targetDeviceId?: string;
   targetUserId?: string;
+  agentName?: string;
   kind?: string;
   action?: string;
   payload?: Record<string, unknown>;
@@ -162,7 +163,7 @@ export async function handleDesktopCommand(
   /** The record never changes what the server is told about the command. */
   const note = (result: { data?: unknown; error?: string }) => {
     try {
-      record({ scope, companyId, kind, action, payload, ...result });
+      record({ scope, companyId, kind, action, payload, agentName: frame.agentName, ...result });
     } catch {
       /* not recorded */
     }

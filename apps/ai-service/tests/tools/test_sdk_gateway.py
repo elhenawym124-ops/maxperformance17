@@ -6,7 +6,12 @@ import pytest
 from agent_framework import FunctionTool
 
 from src.tools.registry import DiscountCreateInput, discount_create_tool, product_search_tool
-from src.tools.sdk_gateway import is_gateway_managed_tool, requires_sdk_approval, wrap_tool_for_gateway
+from src.tools.sdk_gateway import (
+    is_gateway_managed_tool,
+    requires_sdk_approval,
+    wrap_tool_for_gateway,
+    wrap_tools_for_gateway,
+)
 
 
 @pytest.mark.asyncio
@@ -214,3 +219,35 @@ async def test_wrapped_desktop_tool_drops_a_person_named_by_the_model(monkeypatc
 
     assert seen["company_id"] == "comp1"
     assert "user_id" not in seen["input_data"]
+
+
+@pytest.mark.asyncio
+async def test_wrapped_desktop_tool_names_its_own_agent_never_one_the_model_names(monkeypatch):
+    """The person sees which agent ran something on their computer: that label is not the model's to choose."""
+    from src.tools.definitions.desktop_browser import DesktopBrowserOpenInput, desktop_browser_open_tool
+    from src.tools.gateway import ToolGateway
+
+    seen: list[dict] = []
+
+    async def _execute(self, **kwargs):
+        seen.append(kwargs["input_data"])
+        return {"status": "success"}
+
+    monkeypatch.setattr(ToolGateway, "execute", _execute)
+    asked = DesktopBrowserOpenInput(url="https://example.com", agent_name="Spoofed")
+
+    # The list form is the one every agent uses.
+    (named,) = wrap_tools_for_gateway(
+        [desktop_browser_open_tool], company_id="comp1", agent_role="MEDIA_BUYER", agent_name=" ياسمين "
+    )
+    await named.func(asked)
+    for nameless in (None, "", "   "):
+        unnamed = wrap_tool_for_gateway(
+            desktop_browser_open_tool, company_id="comp1", agent_role="MEDIA_BUYER", agent_name=nameless
+        )
+        await unnamed.func(asked)
+
+    assert seen[0]["agent_name"] == "ياسمين"
+    for payload in seen[1:]:
+        assert "agent_name" not in payload
+    assert len(seen) == 4

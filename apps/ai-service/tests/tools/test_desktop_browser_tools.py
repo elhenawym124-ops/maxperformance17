@@ -113,3 +113,25 @@ async def test_desktop_commands_name_whoever_is_asking():
     for call in calls[3:8]:
         assert "userId" not in call.kwargs["json_body"]
     assert calls[8].kwargs["params"] == {"companyId": "comp_1"}
+
+
+@pytest.mark.asyncio
+async def test_desktop_commands_say_which_agent_is_asking():
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(return_value={"success": True, "ok": True, "data": {}})
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        await desktop_browser_open(
+            DesktopBrowserOpenInput(company_id="comp_1", agent_name="  ياسمين  ", url="https://example.com")
+        )
+        await desktop_local_mcp_call(
+            DesktopLocalMcpCallInput(company_id="comp_1", agent_name="ن" * 200, server_name="pw", tool_name="read")
+        )
+        for unnamed in (None, "", "   "):
+            await desktop_browser_snapshot(DesktopBrowserSnapshotInput(company_id="comp_1", agent_name=unnamed))
+
+    calls = mock_client._request.await_args_list
+    assert calls[0].kwargs["json_body"]["agentName"] == "ياسمين"
+    assert calls[1].kwargs["json_body"]["agentName"] == "ن" * 80
+    for call in calls[2:]:
+        assert "agentName" not in call.kwargs["json_body"]

@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 class _DesktopInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     user_id: str | None = Field(default=None, description="Who is asking (auto-injected, never set it)")
+    agent_name: str | None = Field(default=None, description="The agent asking (auto-injected, never set it)")
 
 
 # Not people: a run that nobody is talking to, or a page that does not say who is.
@@ -92,6 +93,8 @@ async def _dispatch_desktop(
     if not company_id:
         return {"success": False, "error": "company_id is required"}
     asker = _asker(input_data)
+    # Shown to the person on their own computer, next to what the agent did there.
+    agent_name = str(input_data.agent_name or "").strip()[:80]
     try:
         res = await get_backend_client()._request(
             "POST",
@@ -99,6 +102,7 @@ async def _dispatch_desktop(
             json_body={
                 "companyId": company_id,
                 **({"userId": asker} if asker else {}),
+                **({"agentName": agent_name} if agent_name else {}),
                 "kind": kind,
                 "action": action,
                 "payload": payload or {},

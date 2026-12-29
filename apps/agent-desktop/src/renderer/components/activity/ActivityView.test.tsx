@@ -153,3 +153,16 @@ it('never puts a field name with Arabic letters in the Latin code font', async (
   await screen.findByText('كتب نصًا بطول 3 في حقل');
   expect(container.textContent).not.toContain('ابحث في الطلبات');
 });
+
+it('names the agent on the rows that have one, in the Arabic font', async () => {
+  list.mockResolvedValue({ success: true, entries: [{ ...sampleEntries[2], agent: 'ياسمين' }, sampleEntries[3]] });
+  render(<ActivityView companies={[c1]} />);
+
+  // Apart from the dot before it, so a Latin name does not pull the dot to its other side.
+  const name = await screen.findByText('ياسمين');
+  expect(name.tagName).toBe('BDI');
+  expect(name.parentElement).toHaveTextContent('· ياسمين');
+  expect(name.closest('li')).toHaveTextContent('ضغط على «حفظ»');
+  expect(name.closest('.font-mono')).toBeNull();
+  expect(document.querySelectorAll('bdi')).toHaveLength(1);
+});
