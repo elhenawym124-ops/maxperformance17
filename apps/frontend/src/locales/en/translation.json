@@ -12022,8 +12022,7 @@
       "allOrders": "All orders",
       "noOrdersYet": "No orders yet",
       "recentOrdersFailed": "Could not load the orders",
-      "profitCoverage": "From the {{percent}}% of sales with a recorded cost",
-      "conversionNote": "{{percent}}% became orders"
+      "profitCoverage": "From the {{percent}}% of sales with a recorded cost"
     },
     "attention": {
       "title": "Needs you now",

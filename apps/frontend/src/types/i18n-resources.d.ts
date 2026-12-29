@@ -11875,8 +11875,7 @@ declare module 'react-i18next' {
           noOrdersYet: string;
           recentOrdersFailed: string;
           profitCoverage: string;
-          conversionNote: string;
-        };
+          };
         attention: {
           title: string;
           empty: string;

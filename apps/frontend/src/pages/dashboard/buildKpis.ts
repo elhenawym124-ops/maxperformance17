@@ -41,7 +41,6 @@ export const buildCommerceKpis = (dashboard: DashboardData, t: Translate): Kpi[]
     items.push({
       id: "visits", label: t("companyDashboard.rangeStats.storeVisits"), value: formatCount(metrics.visits),
       change: percentChange(metrics.visits, before?.visits),
-      note: t("companyDashboard.overview.conversionNote", { percent: formatCount(metrics.conversionRate) }),
       href: "/analytics/store",
     });
   } else {

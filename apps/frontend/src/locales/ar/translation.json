@@ -12022,8 +12022,7 @@
       "allOrders": "كل الطلبات",
       "noOrdersYet": "لا توجد طلبات بعد",
       "recentOrdersFailed": "تعذر تحميل الطلبات",
-      "profitCoverage": "من {{percent}}% من المبيعات المسجل تكلفتها",
-      "conversionNote": "{{percent}}% منها تحولت لطلبات"
+      "profitCoverage": "من {{percent}}% من المبيعات المسجل تكلفتها"
     },
     "attention": {
       "title": "يحتاج تدخلك الآن",
