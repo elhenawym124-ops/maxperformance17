@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChartNoAxesColumn, Clock, LogOut, Settings, Undo2 } from 'lucide-react';
+import { ChartNoAxesColumn, Clock, LogOut, Settings, Tag, Undo2 } from 'lucide-react';
 import type { Sync } from '../lib/useSync';
 import type { CommonOpen } from './CommonDialogs';
 import { SyncBadge } from './SyncDialog';
@@ -16,6 +16,7 @@ export function TopBar({ who, sync, canManage, onOpen, onLogout, children }: {
         <span className="mx-2 truncate text-muted-foreground">{who}</span>
         <Button variant="ghost" className="px-3" onClick={() => onOpen({ name: 'return' })}><Undo2 className="size-4" />مرتجع</Button>
         <Button variant="ghost" className="px-3" onClick={() => onOpen({ name: 'shift' })}><Clock className="size-4" />الوردية</Button>
+        <Button variant="ghost" className="px-2.5" aria-label="ملصقات المنتجات" title="ملصقات المنتجات" onClick={() => onOpen({ name: 'labels' })}><Tag className="size-4" /></Button>
         {canManage && <Button variant="ghost" className="px-2.5" aria-label="التقارير" onClick={() => onOpen({ name: 'reports' })}><ChartNoAxesColumn className="size-4" /></Button>}
         <Button variant="ghost" className="px-2.5" aria-label="الإعدادات" onClick={() => onOpen({ name: 'settings' })}><Settings className="size-4" /></Button>
         <Button variant="ghost" className="px-2.5" aria-label="خروج" onClick={onLogout}><LogOut className="size-4" /></Button>

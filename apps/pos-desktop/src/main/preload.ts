@@ -5,7 +5,7 @@ import type { CashierApi, SyncStatus } from '../shared/contract';
 const names: Exclude<keyof CashierApi, 'onSignedOut' | 'onStatus' | 'onUpdate'>[] = [
   'version', 'authState', 'login', 'logout', 'companies', 'switchCompany', 'device', 'saveDevice', 'printers',
   'bootstrap', 'catalog', 'createRegister', 'saveSettings', 'currentShift', 'openShift', 'moveCash', 'closeShift',
-  'tabs', 'saveTab', 'voidLine', 'pendingSale', 'sell', 'printReceipt', 'printTicket', 'printShift', 'openDrawer',
+  'tabs', 'saveTab', 'voidLine', 'pendingSale', 'sell', 'printReceipt', 'printTicket', 'printShift', 'printLabels', 'openDrawer',
   'findSale', 'recentSales', 'createReturn', 'report', 'printReturn',
   'update', 'installUpdate', 'status', 'syncNow', 'salesToReview', 'markReviewed',
 ];

@@ -21,7 +21,7 @@ vi.mock('electron', () => ({
 vi.mock('./store', () => ({
   device: {
     get: () => ({
-      printerName: 'KITCHEN', paperWidth: 80,
+      printerName: 'KITCHEN', paperWidth: 80, labelPrinterName: 'BAR', labelSize: '50x25',
       stations: [{ name: 'المطبخ', printerName: 'KITCHEN', paperWidth: 80, categoryIds: [] }, { name: 'البار', printerName: 'BAR', paperWidth: 80, categoryIds: ['drinks'] }],
     }),
   },
@@ -35,7 +35,7 @@ vi.mock('child_process', () => ({
 }));
 
 import type { KitchenTicket } from '../shared/contract';
-import { openDrawer, print, printCheckResult, printTicket } from './printer';
+import { openDrawer, print, printCheckResult, printLabels, printTicket } from './printer';
 
 beforeEach(() => {
   scripts.length = 0;
@@ -65,6 +65,14 @@ test('only what did not come out is printed again', async () => {
 test('the page is as wide as the paper, or as the head when the edge gets cut', async () => {
   for (const paperWidth of [80, 58] as const) for (const narrow of [false, true]) await print('', { printerName: 'BAR', paperWidth, narrow });
   expect(widths).toEqual([80_000, 72_000, 58_000, 48_000]);
+});
+
+test('labels go to their own printer, one to a page of their size', async () => {
+  const label = { name: 'قميص', detail: 'M', code: '6221033101234', price: 250 };
+  await printLabels([label, label]);
+  expect(widths).toEqual([50_000]);
+  expect(pages[0].match(/<section>/g)).toHaveLength(2);
+  expect(scripts).toMatchObject([{ script: 'print-check.ps1', printer: 'BAR' }]);
 });
 
 test('a drawer that did not open is taken off the queue, and said', async () => {

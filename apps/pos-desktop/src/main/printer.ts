@@ -4,7 +4,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
-import type { KitchenTicket, Station, UnprintedTicket } from '../shared/contract';
+import type { KitchenTicket, Label, Station, UnprintedTicket } from '../shared/contract';
+import { LABEL_MM, labelsHtml } from '../shared/labels';
 import { PRINTABLE_MM, splitTicket, ticketHtml } from '../shared/receipt';
 import { ApiError } from './http';
 import { device } from './store';
@@ -49,8 +50,8 @@ async function checkJob(printerName: string, jobName: string, message: string): 
   }
 }
 
-/** Straight to the chosen printer, with no dialog, on a page as long as the receipt. */
-export async function print(html: string, target: Pick<Station, 'printerName' | 'paperWidth' | 'narrow'> = device.get()): Promise<null> {
+/** Straight to the chosen printer, with no dialog, on a page as long as the receipt, or of the size given in millimetres. */
+export async function print(html: string, target: Pick<Station, 'printerName' | 'paperWidth' | 'narrow'> = device.get(), size?: [number, number]): Promise<null> {
   const { printerName, paperWidth, narrow } = target;
   const folder = pdfFolder();
   if (!printerName && !folder) throw new ApiError('اختار الطابعة من الإعدادات', 400, 'NO_PRINTER');
@@ -59,7 +60,7 @@ export async function print(html: string, target: Pick<Station, 'printerName' | 
   try {
     await sheet.loadURL(`data:text/html;charset=utf-8;base64,${Buffer.from(html, 'utf8').toString('base64')}`);
     const heightPx: number = await sheet.webContents.executeJavaScript('document.body.offsetHeight');
-    const pageSize = { width: (narrow ? PRINTABLE_MM[paperWidth] : paperWidth) * 1000, height: Math.ceil(heightPx * MICRONS_PER_CSS_PX) + 2000 };
+    const pageSize = size ? { width: size[0] * 1000, height: size[1] * 1000 } : { width: (narrow ? PRINTABLE_MM[paperWidth] : paperWidth) * 1000, height: Math.ceil(heightPx * MICRONS_PER_CSS_PX) + 2000 };
 
     if (folder) {
       const inches = (microns: number) => microns / 25_400;
@@ -91,6 +92,11 @@ export async function print(html: string, target: Pick<Station, 'printerName' | 
   } finally {
     sheet.destroy();
   }
+}
+
+export function printLabels(labels: Label[]): Promise<null> {
+  const { labelPrinterName, labelSize, paperWidth } = device.get();
+  return print(labelsHtml(labels, labelSize), { printerName: labelPrinterName, paperWidth }, LABEL_MM[labelSize]);
 }
 
 /** One station being out of paper must not keep the others from printing theirs. */

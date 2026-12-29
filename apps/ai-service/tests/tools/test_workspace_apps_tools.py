@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from src.pipeline.stages.skills_pipeline import OPEN_MODE_BLOCKED_TOOLS
 from src.tools import app_scope
 from src.tools.app_bindings import app_slug_for_tool
 from src.tools.definitions import workspace_apps as wa
@@ -14,9 +15,10 @@ def test_workspace_apps_tools_are_core_and_properly_classified():
     # Core platform tools must NEVER be blocked by an app gate (so they can reactivate apps).
     assert app_slug_for_tool("workspace_apps_list") is None
     assert app_slug_for_tool("workspace_app_manage") is None
-    # Activation/deactivation requires explicit merchant approval & merchant-only channel.
+    # Activation/deactivation requires explicit human merchant approval & merchant-only channel.
     assert "workspace_app_manage" in WRITE_TOOL_NAMES
     assert "workspace_app_manage" in MERCHANT_OPS_ONLY_TOOLS
+    assert "workspace_app_manage" in OPEN_MODE_BLOCKED_TOOLS
     assert wa.workspace_app_manage_tool.approval_mode == "always_require"
 
 
@@ -151,3 +153,231 @@ async def test_free_app_with_paid_prerequisite_surfaces_checkout_and_required_ap
     assert result["required_amount"] == 99
     assert result["paid_required_apps"][0]["slug"] == "facebook-pages-connect"
     assert "/marketplace?app=facebook-ads-pro" in result["checkout_url"]
+
+
+@pytest.mark.asyncio
+async def test_prepare_and_execute_paid_app_wallet_renewal_with_owner_approval(monkeypatch):
+    invalidated: list[str | None] = []
+    monkeypatch.setattr(wa, "invalidate_company_apps", lambda cid=None: invalidated.append(cid))
+    install_calls: list[dict] = []
+
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {
+                "success": True,
+                "data": {
+                    "slug": slug,
+                    "name": "إدارة وكالات التسويق",
+                    "pricingModel": "SUBSCRIPTION",
+                    "monthlyPrice": 149,
+                    "yearlyPrice": 1490,
+                    "isExpired": True,
+                    "companyInTrial": False,
+                },
+            }
+
+        async def get_company_wallet_balance(self, company_id):
+            return {"success": True, "data": {"balance": 500, "currency": "EGP"}}
+
+        async def install_marketplace_app(self, company_id, slug, billing_cycle="monthly", max_cost=None):
+            install_calls.append({"company_id": company_id, "slug": slug, "billing_cycle": billing_cycle, "max_cost": max_cost})
+            return {
+                "success": True,
+                "message": "تم تفعيل إدارة وكالات التسويق بنجاح!",
+                "data": {
+                    "status": "ACTIVE",
+                    "validUntil": "2027-01-28T00:00:00.000Z",
+                    "billing": {
+                        "charged": True,
+                        "amount": 149,
+                        "currency": "EGP",
+                        "balanceBefore": 500,
+                        "balanceAfter": 351,
+                        "transactionId": "txn_123",
+                        "referenceId": "APP_marketing-agency-pro_179855",
+                        "billingCycle": billing_cycle,
+                        "validUntil": "2027-01-28T00:00:00.000Z",
+                    },
+                },
+            }
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+
+    # 1. Pre-approval plan strips spoofed approved/cap and computes live balance before & after
+    plan = await wa.prepare_workspace_app_approval(
+        {
+            "company_id": "c_h2m",
+            "action": "renew",
+            "app_slug": "marketing-agency-pro",
+            "billing_cycle": "monthly",
+            "approved": True,
+            "approved_max_cost": 9999,
+        }
+    )
+    assert plan["success"] is True
+    args = plan["action_args"]
+    assert "approved" not in args
+    assert args["approved_max_cost"] == 149.0
+    assert args["wallet_balance_before"] == "500 ج.م"
+    assert args["wallet_balance_after"] == "351 ج.م"
+    assert "149 ج.م" in plan["summary"]
+    assert "500 ج.م" in plan["summary"] and "351 ج.م" in plan["summary"]
+
+    # 2. Executing after approval (gateway injects approved=True; extra UI fields ignored by Pydantic)
+    executed = await wa.workspace_app_manage(wa.WorkspaceAppManageInput(**args, approved=True))
+    assert executed["success"] is True
+    assert install_calls == [
+        {"company_id": "c_h2m", "slug": "marketing-agency-pro", "billing_cycle": "monthly", "max_cost": 149.0}
+    ]
+    assert invalidated == ["c_h2m"]
+    assert executed["charged_amount"] == 149.0
+    assert executed["wallet_balance_before"] == 500
+    assert executed["wallet_balance_after"] == 351
+    assert executed["reference_id"] == "APP_marketing-agency-pro_179855"
+    assert "149 ج.م" in executed["message"]
+    assert "351 ج.م" in executed["message"]
+    assert "APP_marketing-agency-pro_179855" in executed["message"]
+
+
+@pytest.mark.asyncio
+async def test_prepare_paid_app_blocks_early_when_wallet_insufficient(monkeypatch):
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {
+                "success": True,
+                "data": {"slug": slug, "name": "إدارة وكالات التسويق", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 149},
+            }
+
+        async def get_company_wallet_balance(self, company_id):
+            return {"success": True, "data": {"balance": 100, "currency": "EGP"}}
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+    plan = await wa.prepare_workspace_app_approval(
+        {"company_id": "c_h2m", "action": "renew", "app_slug": "marketing-agency-pro"}
+    )
+    assert plan["success"] is False
+    assert plan["error"] == "INSUFFICIENT_WALLET_BALANCE"
+    assert plan["shortfall"] == 49.0
+    assert plan["wallet_url"] == "/wallet"
+    assert "49 ج.م" in plan["message"]
+
+
+@pytest.mark.asyncio
+async def test_approved_paid_app_refuses_if_price_increased_after_approval_card(monkeypatch):
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {
+                "success": True,
+                "data": {"slug": slug, "name": "إدارة وكالات التسويق", "pricingModel": "SUBSCRIPTION", "monthlyPrice": 249},
+            }
+
+        async def install_marketplace_app(self, **kwargs):
+            raise AssertionError("must not charge when live price exceeds approved_max_cost")
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+    res = await wa.workspace_app_manage(
+        wa.WorkspaceAppManageInput(
+            company_id="c_h2m",
+            action="renew",
+            app_slug="marketing-agency-pro",
+            approved=True,
+            approved_max_cost=149.0,
+        )
+    )
+    assert res["success"] is False
+    assert res["error"] == "PRICE_CHANGED_REQUIRES_REAPPROVAL"
+
+
+@pytest.mark.asyncio
+async def test_prepare_paid_app_during_company_trial_charges_zero(monkeypatch):
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {
+                "success": True,
+                "data": {
+                    "slug": slug,
+                    "name": "إدارة وكالات التسويق",
+                    "pricingModel": "SUBSCRIPTION",
+                    "monthlyPrice": 149,
+                    "companyInTrial": True,
+                },
+            }
+
+        async def get_company_wallet_balance(self, company_id):
+            raise AssertionError("trial activation must not require wallet balance")
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+    plan = await wa.prepare_workspace_app_approval(
+        {"company_id": "c_trial", "action": "activate", "app_slug": "marketing-agency-pro"}
+    )
+    assert plan["success"] is True
+    assert plan["action_args"]["approved_max_cost"] == 0.0
+    assert "تجريبية" in plan["summary"]
+
+
+@pytest.mark.asyncio
+async def test_skills_pipeline_forces_human_approval_with_wallet_preview_even_in_open_mode(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _execute_one_tool
+
+    class _FakeBackend:
+        async def get_marketplace_app_details(self, company_id, slug):
+            return {
+                "success": True,
+                "data": {
+                    "slug": slug,
+                    "name": "إدارة وكالات التسويق",
+                    "pricingModel": "SUBSCRIPTION",
+                    "monthlyPrice": 149,
+                    "isExpired": True,
+                },
+            }
+
+        async def get_company_wallet_balance(self, company_id):
+            return {"success": True, "data": {"balance": 500, "currency": "EGP"}}
+
+    monkeypatch.setattr(wa, "get_backend_client", lambda: _FakeBackend())
+    func = AsyncMock(side_effect=AssertionError("paid workspace_app_manage must NEVER auto-execute in open mode"))
+    registry = SimpleNamespace(
+        resolve=lambda name: SimpleNamespace(
+            name=name,
+            func=func,
+            input_model=wa.WorkspaceAppManageInput,
+            approval_mode="always_require",
+        )
+    )
+    ctx = PipelineContext(
+        message="جدد تطبيق إدارة الوكالات من المحفظة",
+        thread_id="t_h2m",
+        company_id="c_h2m",
+        customer_id="merchant",
+        channel="dashboard",
+        agent=SimpleNamespace(role="AGENCY_MANAGER", config={"approval_mode": "open"}),
+    )
+    tc = {
+        "function": {
+            "name": "workspace_app_manage",
+            "arguments": json.dumps({"action": "renew", "app_slug": "marketing-agency-pro"}),
+        }
+    }
+
+    res = await _execute_one_tool(ctx, registry, tc)
+    func.assert_not_awaited()
+    assert res["status"] == "awaiting_approval"
+    assert res["action_args"]["approved_max_cost"] == 149.0
+    assert res["action_args"]["wallet_balance_before"] == "500 ج.م"
+    assert res["action_args"]["wallet_balance_after"] == "351 ج.م"
+    assert "149 ج.م" in res["summary"]
+    assert "351 ج.م" in res["message"]
+
+
+def test_format_money_never_uses_scientific_notation_for_large_wallet_balances():
+    assert wa._format_money(10049500.0, "EGP") == "10,049,500 ج.م"
+    assert wa._format_money(10049351.0, "EGP") == "10,049,351 ج.م"
+    assert wa._format_money(149.5, "EGP") == "149.5 ج.م"
+    assert wa._format_money(149.75, "USD") == "149.75 USD"
+    assert "e+" not in wa._format_money(10049500.0, "EGP").lower()

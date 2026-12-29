@@ -11,7 +11,7 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
 export const SERVICE_LABEL: Record<ServiceType, string> = { DINE_IN: 'صالة', TAKEAWAY: 'تيك أواي', DELIVERY: 'دليفري' };
 const methodLabel = (method: string) => METHOD_LABEL[method as PaymentMethod] ?? method;
 
-const escape = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const dateTime = (iso: string) =>
@@ -43,20 +43,20 @@ const row = (label: string, value: string, className = '') =>
 
 export function receiptHtml(receipt: Receipt, width: 80 | 58): string {
   const lines = receipt.lines.map((line) =>
-    `<div class="i"><div>${escape(line.name)}</div>${(line.modifiers ?? []).map((name) => `<div>+ ${escape(name)}</div>`).join('')}${row(`<span class="n">${line.qty} × ${money(line.price)}</span>`, money(line.qty * line.price))}</div>`);
+    `<div class="i"><div>${escapeHtml(line.name)}</div>${(line.modifiers ?? []).map((name) => `<div>+ ${escapeHtml(name)}</div>`).join('')}${row(`<span class="n">${line.qty} × ${money(line.price)}</span>`, money(line.qty * line.price))}</div>`);
   const taxLabel = receipt.pricesIncludeTax ? `شامل ضريبة ${receipt.taxRate}%` : `ضريبة ${receipt.taxRate}%`;
   const split = receipt.payments.length > 1;
   return page(width, [
-    `<h1 class="c">${escape(receipt.company)}</h1>`,
-    receipt.header ? `<div class="c pre">${escape(receipt.header)}</div>` : '',
+    `<h1 class="c">${escapeHtml(receipt.company)}</h1>`,
+    receipt.header ? `<div class="c pre">${escapeHtml(receipt.header)}</div>` : '',
     receipt.unpaid ? '<div class="c b">شيك غير مدفوع</div>' : '',
-    receipt.orderNo ? `<div class="c big n">${escape(receipt.orderNo)}</div>` : '',
-    receipt.serviceType ? `<div class="c b">${escape(receipt.serviceType === 'DINE_IN' ? receipt.tableName ?? '' : SERVICE_LABEL[receipt.serviceType])}</div>` : '',
+    receipt.orderNo ? `<div class="c big n">${escapeHtml(receipt.orderNo)}</div>` : '',
+    receipt.serviceType ? `<div class="c b">${escapeHtml(receipt.serviceType === 'DINE_IN' ? receipt.tableName ?? '' : SERVICE_LABEL[receipt.serviceType])}</div>` : '',
     '<hr>',
-    receipt.unpaid ? '' : row('فاتورة', escape(receipt.receiptNumber), 'b'),
+    receipt.unpaid ? '' : row('فاتورة', escapeHtml(receipt.receiptNumber), 'b'),
     row('التاريخ', dateTime(receipt.soldAt)),
-    row('الكاشير', escape(receipt.cashier)),
-    ...[receipt.customer?.name, receipt.customer?.phone, receipt.customer?.address].map((value) => (value ? `<div>${escape(value)}</div>` : '')),
+    row('الكاشير', escapeHtml(receipt.cashier)),
+    ...[receipt.customer?.name, receipt.customer?.phone, receipt.customer?.address].map((value) => (value ? `<div>${escapeHtml(value)}</div>` : '')),
     '<hr>', ...lines, '<hr>',
     receipt.discount || receipt.serviceCharge || (receipt.tax && !receipt.pricesIncludeTax) ? row('المجموع', money(receipt.subtotal)) : '',
     receipt.discount ? row('خصم', `-${money(receipt.discount)}`) : '',
@@ -68,22 +68,22 @@ export function receiptHtml(receipt: Receipt, width: 80 | 58): string {
     receipt.credit ? row('رصيد استبدال', money(receipt.credit)) : '',
     receipt.cashReceived != null ? row('المدفوع', money(receipt.cashReceived)) : '',
     receipt.cashReceived != null ? row('الباقي', money(receipt.change), 'b') : '',
-    receipt.footer ? `<hr><div class="c pre">${escape(receipt.footer)}</div>` : '',
+    receipt.footer ? `<hr><div class="c pre">${escapeHtml(receipt.footer)}</div>` : '',
     receipt.unpaid ? '' : barcodeSvg(receipt.receiptNumber, PRINTABLE_MM[width]),
   ].join(''));
 }
 
 export function returnHtml(slip: ReturnSlip, width: 80 | 58): string {
   return page(width, [
-    `<h1 class="c">${escape(slip.company)}</h1><div class="c b">${slip.exchange ? 'استبدال' : 'مرتجع'}</div><hr>`,
-    row('فاتورة', escape(slip.receiptNumber), 'b'),
+    `<h1 class="c">${escapeHtml(slip.company)}</h1><div class="c b">${slip.exchange ? 'استبدال' : 'مرتجع'}</div><hr>`,
+    row('فاتورة', escapeHtml(slip.receiptNumber), 'b'),
     row('التاريخ', dateTime(slip.at)),
-    row('الكاشير', escape(slip.cashier)),
+    row('الكاشير', escapeHtml(slip.cashier)),
     '<hr>',
-    ...slip.lines.map((line) => `<div class="i">${line.qty} × ${escape(line.name)}</div>`),
+    ...slip.lines.map((line) => `<div class="i">${line.qty} × ${escapeHtml(line.name)}</div>`),
     '<hr>',
     row(slip.exchange ? 'رصيد استبدال' : `رُد ${METHOD_LABEL[slip.method]}`, money(slip.amount), 't'),
-    slip.reason ? `<div>${escape(slip.reason)}</div>` : '',
+    slip.reason ? `<div>${escapeHtml(slip.reason)}</div>` : '',
   ].join(''));
 }
 
@@ -92,15 +92,15 @@ export function ticketHtml(ticket: KitchenTicket, width: 80 | 58, station: strin
   return page(width, [
     cancelled ? '<div class="c big x">إلغاء</div>' : '',
     ticket.copy ? '<div class="c k x">نسخة مكررة</div>' : '',
-    `<div class="c big">${escape(ticket.serviceType === 'DINE_IN' ? ticket.tableName ?? '' : SERVICE_LABEL[ticket.serviceType])}</div>`,
-    ticket.orderNo ? `<div class="c k n">${escape(ticket.orderNo)}</div>` : '',
-    ticket.customerName ? `<div class="c">${escape(ticket.customerName)}</div>` : '',
-    row(escape([station, ticket.by].filter(Boolean).join(' · ')), new Date(ticket.at).toLocaleTimeString('en-GB', { timeStyle: 'short' })),
+    `<div class="c big">${escapeHtml(ticket.serviceType === 'DINE_IN' ? ticket.tableName ?? '' : SERVICE_LABEL[ticket.serviceType])}</div>`,
+    ticket.orderNo ? `<div class="c k n">${escapeHtml(ticket.orderNo)}</div>` : '',
+    ticket.customerName ? `<div class="c">${escapeHtml(ticket.customerName)}</div>` : '',
+    row(escapeHtml([station, ticket.by].filter(Boolean).join(' · ')), new Date(ticket.at).toLocaleTimeString('en-GB', { timeStyle: 'short' })),
     '<hr>',
     ...ticket.lines.map((line) => [
-      `<div class="i"><div class="k">${line.qty} × ${escape(line.name)}</div>`,
-      ...line.modifiers.map((name) => `<div class="b">+ ${escape(name)}</div>`),
-      line.notes ? `<div class="b">* ${escape(line.notes)}</div>` : '',
+      `<div class="i"><div class="k">${line.qty} × ${escapeHtml(line.name)}</div>`,
+      ...line.modifiers.map((name) => `<div class="b">+ ${escapeHtml(name)}</div>`),
+      line.notes ? `<div class="b">* ${escapeHtml(line.notes)}</div>` : '',
       '</div>',
     ].join('')),
   ].join(''));
@@ -121,8 +121,8 @@ export function shiftHtml(shift: Shift, company: string, width: 80 | 58): string
   const methods = (title: string, amounts: Partial<Record<string, number>>) =>
     Object.entries(amounts).map(([method, value]) => row(`${title} ${methodLabel(method)}`, money(value ?? 0)));
   return page(width, [
-    `<h1 class="c">${escape(company)}</h1><div class="c b">تقرير الوردية</div><hr>`,
-    row('الكاشير', escape(shift.cashierName)),
+    `<h1 class="c">${escapeHtml(company)}</h1><div class="c b">تقرير الوردية</div><hr>`,
+    row('الكاشير', escapeHtml(shift.cashierName)),
     row('من', dateTime(shift.openedAt)),
     shift.closedAt ? row('إلى', dateTime(shift.closedAt)) : '',
     '<hr>',

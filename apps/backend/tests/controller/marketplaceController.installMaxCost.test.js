@@ -12,14 +12,15 @@ const { installApp } = require('../../controller/marketplaceController');
 
 const baseApp = { category: 'MESSAGING', isActive: true, isPublic: true, pricingModel: 'SUBSCRIPTION', yearlyPrice: null, requiredApps: [] };
 
-async function install({ body, monthlyPrice = 299, pricingModel = 'SUBSCRIPTION', requires = null, trial = false }) {
+async function install({ body, monthlyPrice = 299, pricingModel = 'SUBSCRIPTION', requires = null, trial = false, walletBalance = 1000 }) {
   const app = { ...baseApp, id: 'app-1', slug: 'whatsapp-business', name: 'واتساب للأعمال', pricingModel, monthlyPrice, requiredApps: requires ? ['needed'] : [] };
   const needed = { ...baseApp, id: 'app-2', slug: 'needed', name: 'مطلوب', monthlyPrice: 0, ...requires };
   const tx = {
     companyApp: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue({}), update: jest.fn(), upsert: jest.fn().mockResolvedValue({}) },
-    companyWallet: { findUnique: jest.fn().mockResolvedValue({ id: 'w1', balance: 1000, currency: 'EGP' }), update: jest.fn() },
+    companyWallet: { findUnique: jest.fn().mockResolvedValue({ id: 'w1', balance: walletBalance, currency: 'EGP' }), update: jest.fn() },
     marketplaceApp: { update: jest.fn() },
     transaction: { create: jest.fn() },
+    companyWalletTransaction: { create: jest.fn() },
   };
   mockPrisma = {
     marketplaceApp: { findUnique: jest.fn(async ({ where }) => (where.slug === 'needed' ? needed : app)) },
@@ -28,7 +29,11 @@ async function install({ body, monthlyPrice = 299, pricingModel = 'SUBSCRIPTION'
   };
   const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(payload) { this.body = payload; return this; } };
   await installApp({ params: { slug: app.slug }, body, user: { id: 'u1', companyId: 'co-1' } }, res);
-  return { res, walletDebits: tx.companyWallet.update.mock.calls.length };
+  return {
+    res,
+    walletDebits: tx.companyWallet.update.mock.calls.length,
+    ledgerCalls: tx.companyWalletTransaction.create.mock.calls,
+  };
 }
 
 describe('installApp maxCost', () => {
@@ -83,5 +88,61 @@ describe('installApp maxCost', () => {
     const { res, walletDebits } = await install({ body: { billingCycle: 'monthly' } });
     expect(res.statusCode).toBe(200);
     expect(walletDebits).toBe(1);
+  });
+
+  it('charges exact owner-approved maxCost, records wallet ledger entry, and returns billing receipt', async () => {
+    const { res, walletDebits, ledgerCalls } = await install({
+      body: { billingCycle: 'monthly', maxCost: 149 },
+      monthlyPrice: 149,
+      walletBalance: 500,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(walletDebits).toBe(1);
+    expect(res.body.data.billing).toMatchObject({
+      charged: true,
+      amount: 149,
+      currency: 'EGP',
+      balanceBefore: 500,
+      balanceAfter: 351,
+      billingCycle: 'monthly',
+    });
+    expect(res.body.data.billing.transactionId).toBe('test-uuid');
+    expect(res.body.data.billing.referenceId).toMatch(/^APP_whatsapp-business_/);
+    expect(ledgerCalls).toHaveLength(1);
+    expect(ledgerCalls[0][0].data).toMatchObject({
+      companyId: 'co-1',
+      walletId: 'w1',
+      type: 'WITHDRAW',
+      reason: 'MARKETPLACE_APP_SUBSCRIPTION',
+      amount: 149,
+      balanceAfter: 351,
+    });
+  });
+
+  it('refuses when live price exceeds the owner-approved maxCost ceiling', async () => {
+    const { res, walletDebits } = await install({
+      body: { billingCycle: 'monthly', maxCost: 149 },
+      monthlyPrice: 199,
+      walletBalance: 500,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.code).toBe('PRICE_CONFIRMATION_REQUIRED');
+    expect(walletDebits).toBe(0);
+  });
+
+  it('refuses with INSUFFICIENT_WALLET_BALANCE when wallet drops below approved maxCost', async () => {
+    const { res, walletDebits } = await install({
+      body: { billingCycle: 'monthly', maxCost: 149 },
+      monthlyPrice: 149,
+      walletBalance: 100,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({
+      success: false,
+      code: 'INSUFFICIENT_WALLET_BALANCE',
+      requiredAmount: 149,
+      currentBalance: 100,
+    });
+    expect(walletDebits).toBe(0);
   });
 });

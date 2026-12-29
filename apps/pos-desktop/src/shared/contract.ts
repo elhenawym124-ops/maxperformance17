@@ -352,6 +352,17 @@ export interface Station {
   categoryIds: string[];
 }
 
+export type LabelSize = '38x25' | '50x25' | '50x30' | '58x40';
+
+export interface Label {
+  name: string;
+  /** The size or colour. */
+  detail: string | null;
+  code: string;
+  /** null = not printed. */
+  price: number | null;
+}
+
 /** Kept on this machine only. */
 export interface DeviceSettings {
   registerId: string | null;
@@ -361,6 +372,8 @@ export interface DeviceSettings {
   narrow: boolean;
   autoPrint: boolean;
   openDrawer: boolean;
+  labelPrinterName: string | null;
+  labelSize: LabelSize;
   /** None = kitchen tickets come out of the receipt printer. */
   stations: Station[];
 }
@@ -372,6 +385,8 @@ export const DEFAULT_DEVICE: DeviceSettings = {
   narrow: false,
   autoPrint: true,
   openDrawer: true,
+  labelPrinterName: null,
+  labelSize: '38x25',
   stations: [],
 };
 
@@ -452,6 +467,8 @@ export interface CashierApi {
   /** What did not come out, if anything. */
   printTicket(ticket: KitchenTicket): Promise<Result<UnprintedTicket | null>>;
   printShift(shift: Shift, company: string): Promise<Result<null>>;
+  /** To the label printer, one after the other. */
+  printLabels(labels: Label[]): Promise<Result<null>>;
   openDrawer(): Promise<Result<null>>;
 
   /** The version waiting to be installed, if any. */

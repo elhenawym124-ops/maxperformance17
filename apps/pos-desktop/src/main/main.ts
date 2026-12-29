@@ -6,7 +6,7 @@ import { receiptHtml, returnHtml, shiftHtml } from '../shared/receipt';
 import * as api from './api';
 import * as desk from './desk';
 import { setReachableHandler, setSignedOutHandler, toApiError } from './http';
-import { listPrinters, openDrawer, print, printTicket } from './printer';
+import { listPrinters, openDrawer, print, printLabels, printTicket } from './printer';
 import { initUpdater, installUpdate, readyVersion } from './updater';
 import { device, initStore, pendingSale, session } from './store';
 
@@ -64,6 +64,7 @@ const handlers: Handlers = {
   printReceipt: (receipt: Receipt) => print(receiptHtml(receipt, device.get().paperWidth)),
   printTicket,
   printShift: (shift: Shift, company: string) => print(shiftHtml(shift, company, device.get().paperWidth)),
+  printLabels,
   openDrawer,
 };
 
