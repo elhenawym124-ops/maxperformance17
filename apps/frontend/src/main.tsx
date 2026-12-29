@@ -161,6 +161,8 @@ const removeLoadingScreen = (instant = false): void => {
 
 const renderBootstrapError = (error: unknown): void => {
   console.error("[bootstrap] Failed to start frontend application.", error);
+  // The server's first view of a product page lies over the app: never over an error.
+  document.querySelector("[data-sf-first-view]")?.remove();
   removeLoadingScreen();
 
   const details =

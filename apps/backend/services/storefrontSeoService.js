@@ -534,6 +534,37 @@ const resolvePdpResponsiveImagePreload = (metadata) => {
   };
 };
 
+// First view of a product page: its photo and name, in the HTML itself, so the
+// visitor sees the product while the store's scripts are still loading. It lies
+// over the page; the store removes it once the real page has drawn
+// (apps/frontend/src/storefront/utils/serverFirstView.ts). If no script ever
+// runs, the CSS below takes it away after 12 seconds, so it can never stay on top.
+const PRODUCT_FIRST_VIEW_STYLE = [
+  "[data-sf-first-view]{position:absolute;top:0;left:0;right:0;z-index:9998;min-height:100vh;background:#fff;color:#111827;animation:sf-first-view-off 0s linear 12s forwards}",
+  "@keyframes sf-first-view-off{to{visibility:hidden}}",
+  "#initial-loading{display:none!important}",
+  ".sf-fv-bar{height:118px;border-bottom:1px solid #f1f1f1}",
+  ".sf-fv-body{max-width:1280px;margin:0 auto}",
+  ".sf-fv-body img{display:block;width:100%;aspect-ratio:1/1.08;object-fit:cover;background:#f6f6f6}",
+  ".sf-fv-body h1{margin:24px 16px 0;font-size:24px;line-height:1.4;font-weight:700}",
+  "@media(min-width:1024px){.sf-fv-bar{height:80px}.sf-fv-body{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:32px 24px}.sf-fv-body h1{margin:64px 0 0;font-size:36px}}",
+].join("");
+
+const injectProductFirstView = (html, metadata, { name, dir = "rtl" } = {}) => {
+  const productName = trimToNull(name);
+  const image = metadata?.type === "product" ? resolvePdpResponsiveImagePreload(metadata) : null;
+  if (!productName || !image || !html.includes('<div id="root">')) {
+    return html;
+  }
+
+  const firstView =
+    `<div data-sf-first-view dir="${dir === "ltr" ? "ltr" : "rtl"}"><style>${PRODUCT_FIRST_VIEW_STYLE}</style>` +
+    `<div class="sf-fv-bar"></div><div class="sf-fv-body">` +
+    `<img alt="${escapeHtml(productName)}" src="${escapeHtml(image.src)}" srcset="${escapeHtml(image.srcSet)}" sizes="${escapeHtml(image.sizes)}" fetchpriority="high" />` +
+    `<h1>${escapeHtml(productName)}</h1></div></div>`;
+  return html.replace('<div id="root">', `${firstView}<div id="root">`);
+};
+
 const resolveProductImage = (product, currentUrl) => {
   const candidates = [
     product?.mainImage,
@@ -1938,6 +1969,7 @@ module.exports = {
   cleanCanonicalUrl,
   extractPortalThemeColor,
   hasStaticFileExtension,
+  injectProductFirstView,
   injectStorefrontSeoTags,
   isHtmlRouteRequest,
   isReservedPageSegment,

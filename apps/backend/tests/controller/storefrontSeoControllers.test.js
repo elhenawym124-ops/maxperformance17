@@ -375,6 +375,47 @@ describe("Storefront SEO Controllers", () => {
       return res;
     };
 
+    describe("product first view", () => {
+      const product = {
+        id: "p1",
+        name: "Swan Boot",
+        slug: "swan-boot",
+        price: 650,
+        mainImage: "/uploads/products/boot.jpg",
+        images: '["/uploads/products/boot.jpg"]',
+        productVariants: [],
+        productReviews: [],
+      };
+      const render = async (path, query = {}) => {
+        clearStorefrontHtmlCache();
+        mockPrisma.product.findFirst.mockResolvedValue(product);
+        const res = buildShellResponse();
+        await handleStorefrontShell({ ...buildShellRequest(path), query }, res, jest.fn());
+        return res;
+      };
+
+      it("sends the photo and name on a plain product page", async () => {
+        const res = await render("/product/swan-boot");
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toContain("data-sf-first-view");
+        expect(res.body).toContain("<h1>Swan Boot</h1>");
+      });
+
+      it("sends none in previews, on admin product addresses and when the product is missing", async () => {
+        expect((await render("/product/swan-boot", { previewTheme: "modern-minimal" })).body || "").not.toContain("data-sf-first-view");
+        expect((await render("/product/swan-boot", { preview: "1" })).body || "").not.toContain("data-sf-first-view");
+        expect((await render("/products/new")).body || "").not.toContain("data-sf-first-view");
+        expect((await render("/products/swan-boot/edit")).body || "").not.toContain("data-sf-first-view");
+
+        clearStorefrontHtmlCache();
+        mockPrisma.product.findFirst.mockResolvedValue(null);
+        const missing = buildShellResponse();
+        await handleStorefrontShell(buildShellRequest("/product/gone"), missing, jest.fn());
+        expect(missing.body || "").not.toContain("data-sf-first-view");
+      });
+    });
+
     beforeEach(() => {
       clearStorefrontHtmlCache();
     });

@@ -39,6 +39,7 @@ import { getStorefrontScope } from "../utils/storefrontApi";
 import { useIpGovernorateDetection } from "./hooks/useIpGovernorateDetection";
 import { preloadRuntimeStorefrontTheme } from "./engine/runtimeThemeResolver";
 import { Toaster } from "sonner";
+import { releaseServerFirstViewWhenReady } from "./utils/serverFirstView";
 
 
 const StorefrontShell = React.lazy(() => import("./StorefrontShell"));
@@ -497,6 +498,8 @@ const StorefrontOrPlatform: React.FC = () => {
 const StorefrontBootstrap: React.FC = () => {
   // Defer IP governorate pre-detection until idle so boot doesn't compete with critical requests.
   useIpGovernorateDetection({ deferUntilIdle: true });
+
+  React.useEffect(() => releaseServerFirstViewWhenReady(), []);
 
   // Real-user performance monitoring (LCP/CLS/INP/TTFB) — storefront only.
   React.useEffect(() => {

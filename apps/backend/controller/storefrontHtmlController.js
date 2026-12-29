@@ -9,6 +9,7 @@ const {
 const {
   buildStorefrontSeoMetadata,
   extractPortalThemeColor,
+  injectProductFirstView,
   injectStorefrontSeoTags,
   isHtmlRouteRequest,
   resolveRouteContext,
@@ -86,10 +87,18 @@ const { getPublicProductSlug } = require("../utils/productSlugValidation");
 
 const INDEX_HTML_CANDIDATES = [
   process.env.STOREFRONT_INDEX_HTML,
+  // The build deployed beside this backend. Without it the development copy
+  // answered store pages with the live site's index.html and file names.
+  path.resolve(__dirname, "../../frontend2/dist/index.html"),
   "/var/www/frontend2/dist/index.html",
   path.resolve(__dirname, "../../frontend/dist/index.html"),
   "/var/www/frontend/dist/index.html",
 ].filter(Boolean);
+
+// A plain product address of the store. /products/new, /products/trash and the
+// like on a store host open the admin app (apps/frontend/public/js/storefront-detection.js).
+const PRODUCT_FIRST_VIEW_PATH = /^(?:\/store)?\/products?\/[^/]+\/?$/i;
+const ADMIN_PRODUCT_KEY = /^(?:new|trash|reviews|settings|import-.*)$/i;
 
 let cachedIndexHtml = null;
 let cachedIndexHtmlPath = null;
@@ -879,6 +888,20 @@ exports.handleStorefrontShell = async (req, res, next) => {
 
     const indexHtml = await loadIndexHtml();
     let html = injectStorefrontSeoTags(indexHtml, metadata);
+
+    if (
+      product &&
+      !isNotFound &&
+      !previewKey &&
+      !req.query?.preview &&
+      PRODUCT_FIRST_VIEW_PATH.test(req.path) &&
+      !ADMIN_PRODUCT_KEY.test(routeContext.productKey)
+    ) {
+      html = injectProductFirstView(html, metadata, {
+        name: product.name,
+        dir: langKey === "en" ? "ltr" : "rtl",
+      });
+    }
 
     // Semantic body snippet for non-JS crawlers
     let semanticSnippet = "";

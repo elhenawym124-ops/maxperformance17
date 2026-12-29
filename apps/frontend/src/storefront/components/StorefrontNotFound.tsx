@@ -4,6 +4,7 @@ import { Search, Home, ShoppingBag } from 'lucide-react';
 import { useStorefrontTheme } from '../engine/ThemeProvider';
 import { useCategories } from '../hooks/useCategories';
 import { buildStorefrontPath } from '../utils/paths';
+import { removeServerFirstView } from '../utils/serverFirstView';
 
 interface StorefrontNotFoundProps {
   title?: string;
@@ -21,6 +22,8 @@ export const StorefrontNotFound: React.FC<StorefrontNotFoundProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
 
   const isRtl = theme.direction === 'rtl';
+
+  useEffect(removeServerFirstView, []);
 
   useEffect(() => {
     // 1. Guard against Soft 404: Set document title

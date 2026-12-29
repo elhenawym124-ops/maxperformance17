@@ -1,5 +1,6 @@
 const {
   buildStorefrontSeoMetadata,
+  injectProductFirstView,
   injectStorefrontSeoTags,
   isHtmlRouteRequest,
   resolveProductSeoOverrides,
@@ -247,6 +248,48 @@ describe("storefrontSeoService", () => {
 
     expect(preload).toContain(encodeURIComponent(`/uploads/products/${file}`));
     expect(html).toContain('property="og:image" content="https://shop.maxp.online/uploads/products/main.jpg"');
+  });
+
+  describe("product first view", () => {
+    const shell = '<html><head></head><body><div id="initial-loading"></div><div id="root"><p>app</p></div></body></html>';
+    const productMetadata = (product = {}) =>
+      buildStorefrontSeoMetadata({
+        pathname: "/product/boot",
+        currentUrl: "https://shop.maxp.online/product/boot",
+        company: { id: "c1", name: "Shop", slug: "shop" },
+        product: { id: "p1", name: "Boot", slug: "boot", price: 100, mainImage: "/uploads/products/main.jpg", ...product },
+      });
+
+    test("puts the photo and the name before the app root, with the photo the page preloads", () => {
+      const metadata = productMetadata();
+      const html = injectProductFirstView(injectStorefrontSeoTags(shell, metadata), metadata, {
+        name: 'Boot <b>"2in1"</b>',
+      });
+      const firstView = html.match(/<div data-sf-first-view[\s\S]*?<\/h1><\/div><\/div>/)[0];
+      const preloadSrcset = html.match(/imagesrcset="([^"]+)"/)[1];
+
+      expect(html.indexOf("data-sf-first-view")).toBeLessThan(html.indexOf('<div id="root">'));
+      expect(html).toContain('<div id="root"><p>app</p></div>');
+      expect(firstView).toContain(`srcset="${preloadSrcset}"`);
+      expect(firstView).toContain("<h1>Boot &lt;b&gt;&quot;2in1&quot;&lt;/b&gt;</h1>");
+      expect(firstView).toContain('dir="rtl"');
+      // never stays on top by itself, and replaces the spinner
+      expect(firstView).toContain("12s forwards");
+      expect(firstView).toContain("#initial-loading{display:none!important}");
+    });
+
+    test("is left out when there is no photo it can resize, no name, or the page is not a product", () => {
+      const external = productMetadata({ mainImage: "https://cdn.example.com/a.jpg" });
+      const home = buildStorefrontSeoMetadata({
+        pathname: "/",
+        currentUrl: "https://shop.maxp.online/",
+        company: { id: "c1", name: "Shop", slug: "shop" },
+      });
+
+      expect(injectProductFirstView(shell, external, { name: "Boot" })).toBe(shell);
+      expect(injectProductFirstView(shell, productMetadata(), { name: " " })).toBe(shell);
+      expect(injectProductFirstView(shell, home, { name: "Boot" })).toBe(shell);
+    });
   });
 
   test("injects product JSON-LD schema and hero image preload for product routes", () => {
