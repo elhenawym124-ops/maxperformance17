@@ -909,6 +909,20 @@ model EducationPartnerPayout {
   @@map("education_partner_payouts")
 }
 
+/// Private link a partner opens without signing in to see their students, commissions and payouts.
+model EducationPartnerAccess {
+  id        String    @id @default(cuid())
+  companyId String
+  partnerId String
+  token     String    @unique
+  revokedAt DateTime?
+  createdById String?
+  createdAt DateTime  @default(now())
+
+  @@index([companyId, partnerId])
+  @@map("education_partner_access")
+}
+
 /// Who changed a student's partner link, and why.
 model EducationPartnerAttributionLog {
   id            String   @id @default(cuid())
