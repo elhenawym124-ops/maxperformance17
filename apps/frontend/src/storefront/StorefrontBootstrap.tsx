@@ -37,7 +37,13 @@ import {
 } from "./utils/productImages";
 import { getStorefrontScope } from "../utils/storefrontApi";
 import { useIpGovernorateDetection } from "./hooks/useIpGovernorateDetection";
-import { preloadRuntimeStorefrontTheme } from "./engine/runtimeThemeResolver";
+import {
+  getCachedRuntimeStorefrontTheme,
+  preloadRuntimeStorefrontTheme,
+  type StorefrontThemeInput,
+} from "./engine/runtimeThemeResolver";
+import { loadThemeStylesheets } from "./engine/themeStylesheets";
+import { preloadBuyboxForVariant } from "./sections/product-info/buyboxLoaders";
 import { Toaster } from "sonner";
 import { releaseServerFirstViewWhenReady } from "./utils/serverFirstView";
 
@@ -332,7 +338,34 @@ export const prefetchStorefrontBootstrapData = async (): Promise<void> => {
       const themeId =
         resolveThemeIdFromSettings(prefetchedSettings) || previewThemeId;
       if (themeId) {
-        void preloadRuntimeStorefrontTheme(themeId);
+        // Once the theme is known, start what only it needs (its own stylesheet,
+        // its buy box) while the app code is still downloading.
+        void preloadRuntimeStorefrontTheme(themeId)
+          .then(() => {
+            const resolvedTheme = getCachedRuntimeStorefrontTheme(
+              prefetchedSettings?.storefront as StorefrontThemeInput | undefined,
+            );
+            if (!resolvedTheme) {
+              return;
+            }
+            void loadThemeStylesheets(resolvedTheme);
+            if (!productPathKey) {
+              return;
+            }
+            const productInfoSection = resolvedTheme.pages?.pdp?.sections?.find(
+              (entry) =>
+                (typeof entry === "string" ? entry : entry?.type) ===
+                "product-info",
+            );
+            if (productInfoSection) {
+              preloadBuyboxForVariant(
+                typeof productInfoSection === "string"
+                  ? undefined
+                  : productInfoSection.variant,
+              );
+            }
+          })
+          .catch(() => undefined);
       }
     });
 

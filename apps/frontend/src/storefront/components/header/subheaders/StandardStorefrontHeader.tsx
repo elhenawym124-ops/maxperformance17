@@ -4,8 +4,12 @@ import { StorefrontHead } from "../../../engine/StorefrontHead";
 import LanguageSwitcher from "../../LanguageSwitcher";
 import { StorefrontHomeLink } from "../storefrontHeaderHelpers";
 import { StorefrontSearchOverlay } from "./StorefrontSearchOverlay";
-import { CraftHeader } from "../CraftHeader";
-import { DawnHeader } from "../DawnHeader";
+const CraftHeader = React.lazy(() =>
+  import("../CraftHeader").then((module) => ({ default: module.CraftHeader })),
+);
+const DawnHeader = React.lazy(() =>
+  import("../DawnHeader").then((module) => ({ default: module.DawnHeader })),
+);
 import type { StorefrontHeaderController } from "../storefrontHeaderTypes";
 
 interface StandardStorefrontHeaderProps {

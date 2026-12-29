@@ -1,14 +1,17 @@
 @import "tailwindcss" source(none);
 /* @import "tw-animate-css"; */
 
+/* Only what the public store can load. The admin's pages, providers and UI kit used
+   to be scanned too and added about 130KB of rules no store uses.
+   src/storefront/__tests__/storefrontCssSources.test.ts fails when the store starts
+   importing a file that no line here covers. */
 @source "../storefront";
 @source not "../storefront/**/__tests__/**";
 @source not "../storefront/**/scripts/**";
-@source "../components/ui";
-@source "../components/storefront";
-@source "../components/common";
-@source "../providers";
-@source "../contexts";
+/* The studio folder stays in whole: the store loads part of it (studio/utils and a
+   few more files), and leaving out the editor's own screens saves only 3KB compressed. */
+@source "../components/ui/DateInput.tsx";
+@source "../components/VolumeDiscountBadge.tsx";
 @source "../config/shopPatterns.ts";
 @source "../config/storefrontSystemRoutes.ts";
 @source "../utils/countdownStyle.ts";
@@ -16,6 +19,7 @@
 @source "../utils/productPageCheckout.ts";
 @source "../utils/quantityOffers.ts";
 @source "../utils/shopPageStudioConfig.ts";
+@source "../utils/statusRegistry.ts";
 @source "../utils/storefrontApi.ts";
 @source "../utils/storefrontLinks.ts";
 @source "../utils/storefrontSettingsHelpers.ts";

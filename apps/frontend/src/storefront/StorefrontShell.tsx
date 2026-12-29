@@ -27,8 +27,6 @@ import {
 import './styles/conversion-animations.css';
 import './styles/storefront-layout.css';
 import './styles/impact-sound.css';
-import './styles/sense-haven.css';
-import './styles/woodmart-electronics.css';
 
 export const shouldStorefrontHeaderForceDocumentNavigation =
   shouldStorefrontForceDocumentNavigation;

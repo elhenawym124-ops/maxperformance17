@@ -30,6 +30,7 @@ import {
   TruckIcon,
   ZoomIcon,
 } from './icons';
+import '../../styles/woodmart-electronics.css';
 
 const FALLBACK_IMAGE =
   'data:image/svg+xml;utf8,' +

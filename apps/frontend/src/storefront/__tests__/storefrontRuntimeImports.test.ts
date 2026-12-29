@@ -346,4 +346,20 @@ describe("storefront runtime imports", () => {
     expect(arabicTypographySource).toContain("isJsdomOrTestEnv");
     expect(viteConfigSource).toContain("storefront-studio-runtime");
   });
+
+  it("loads buy boxes and theme-only stylesheets with their own theme, not with every store", () => {
+    const productInfoSource = readSource("src/storefront/sections/ProductInfo.tsx");
+    const shellSource = readSource("src/storefront/StorefrontShell.tsx");
+    const standardHeaderSource = readSource(
+      "src/storefront/components/header/subheaders/StandardStorefrontHeader.tsx",
+    );
+    const standardFooterSource = readSource(
+      "src/storefront/components/footer/storefrontFooter/StandardStorefrontFooter.tsx",
+    );
+
+    expect(productInfoSource).not.toMatch(/from\s+["']\.\/product-info\/buyboxes\//);
+    expect(shellSource).not.toMatch(/styles\/(sense-haven|woodmart-electronics)\.css/);
+    expect(standardHeaderSource).not.toMatch(/^import\s+\{[^}]*\b(Craft|Dawn)Header\b/m);
+    expect(standardFooterSource).not.toMatch(/^import\s+\{[^}]*\b(Craft|Dawn)Footer\b/m);
+  });
 });

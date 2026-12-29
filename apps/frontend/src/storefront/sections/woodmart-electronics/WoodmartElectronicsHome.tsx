@@ -30,6 +30,7 @@ import {
   ScreenIcon,
   WatchIcon,
 } from './icons';
+import '../../styles/woodmart-electronics.css';
 
 const SIDEBAR_ICONS: Record<WoodmartSidebarItem['icon'], React.FC<{ size?: number }>> = {
   laptop: LaptopIcon,

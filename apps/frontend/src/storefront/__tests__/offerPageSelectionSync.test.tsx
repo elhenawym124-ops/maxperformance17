@@ -282,6 +282,7 @@ const waitForInitialPageSelection = async () => {
   await waitFor(() => {
     expect(usePdpSelectionStore.getState().selection?.productId).toBe(syncProduct.id);
     expect(usePdpSelectionStore.getState().selection?.variantId).toBe('v-black');
+    expect(document.getElementById('storefront-buy-actions')).toBeTruthy();
   });
 };
 

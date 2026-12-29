@@ -7,6 +7,7 @@ import {
   PhoneCallIcon,
   PinIcon,
 } from '../../../sections/woodmart-electronics/icons';
+import '../../../styles/woodmart-electronics.css';
 
 const PAYMENT_BADGES = ['VISA', 'Mastercard', 'PayPal', 'AMEX', 'Meeza'];
 

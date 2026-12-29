@@ -14,6 +14,7 @@ import { localizeThemeShell } from '../i18n/shellLocale';
 import type { StorefrontLocale } from '../i18n/types';
 import { ensureDocumentFontAvailable } from '../utils/arabicTypography';
 import { splitThemeFontFamilies } from './themeFonts';
+import { isThemeStylesheetReady, loadThemeStylesheets } from './themeStylesheets';
 
 interface ThemeContextType {
   theme: StorefrontTheme;
@@ -254,7 +255,7 @@ export const StorefrontThemeProvider: React.FC<{
   }, [propActivePageKey]);
   const [theme, setTheme] = useState<StorefrontTheme | null>(() => {
     const syncCached = getCachedRuntimeStorefrontTheme(initialTheme);
-    if (syncCached) return syncCached;
+    if (syncCached && isThemeStylesheetReady(syncCached)) return syncCached;
     return blockUntilResolved ? null : createStorefrontThemeFallback(initialTheme);
   });
 
@@ -296,7 +297,7 @@ export const StorefrontThemeProvider: React.FC<{
     let isActive = true;
 
     const syncCached = getCachedRuntimeStorefrontTheme(initialTheme);
-    if (syncCached) {
+    if (syncCached && isThemeStylesheetReady(syncCached)) {
       setTheme(syncCached);
       return () => {
         isActive = false;
@@ -310,7 +311,8 @@ export const StorefrontThemeProvider: React.FC<{
     }
 
     resolveRuntimeStorefrontTheme(initialTheme)
-      .then((resolvedTheme) => {
+      .then(async (resolvedTheme) => {
+        await loadThemeStylesheets(resolvedTheme);
         if (isActive) {
           setTheme(resolvedTheme);
         }
@@ -325,6 +327,13 @@ export const StorefrontThemeProvider: React.FC<{
       isActive = false;
     };
   }, [initialTheme, blockUntilResolved]);
+
+  // A theme set after the first load (studio, live preview) gets its stylesheet too.
+  useEffect(() => {
+    if (theme) {
+      void loadThemeStylesheets(theme);
+    }
+  }, [theme]);
 
   useEffect(() => {
     const isTrustedPreviewOrigin = (origin: string): boolean => {

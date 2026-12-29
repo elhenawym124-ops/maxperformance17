@@ -2,8 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { StorefrontFooterController } from './useStorefrontFooterController';
 import { renderStorefrontSocialBrandIcon } from './FooterSocialIcons';
-import { CraftFooter } from './CraftFooter';
-import { DawnFooter } from './DawnFooter';
+const CraftFooter = React.lazy(() =>
+  import('./CraftFooter').then((module) => ({ default: module.CraftFooter })),
+);
+const DawnFooter = React.lazy(() =>
+  import('./DawnFooter').then((module) => ({ default: module.DawnFooter })),
+);
 
 export const StandardStorefrontFooter: React.FC<{ controller: StorefrontFooterController }> = ({
   controller,

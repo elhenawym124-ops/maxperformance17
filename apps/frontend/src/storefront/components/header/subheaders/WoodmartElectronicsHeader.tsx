@@ -21,6 +21,7 @@ import {
   XIcon,
   YoutubeIcon,
 } from '../../../sections/woodmart-electronics/icons';
+import '../../../styles/woodmart-electronics.css';
 
 interface WoodmartElectronicsHeaderProps {
   controller: StorefrontHeaderController;
