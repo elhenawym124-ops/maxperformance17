@@ -658,6 +658,24 @@ describe("SuperAdminCompanyDetails Acceptance Criteria", () => {
     expect(screen.queryByTestId("team-load-more-bar")).not.toBeInTheDocument();
   });
 
+  it("asks before it detaches a page from the company", async () => {
+    setupApiMocks();
+    renderDetailsPage("/super-admin/companies-v2/cmp-1?tab=team");
+
+    fireEvent.click(await screen.findByRole("button", { name: "فصل صفحة صفحة النور" }));
+    expect(mockedApi.post).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "فصل الصفحة" }));
+
+    await waitFor(() => {
+      expect(mockedApi.post).toHaveBeenCalledWith(
+        "/facebook-oauth/force-disconnect-page",
+        { pageId: "123456" },
+        expect.anything(),
+      );
+    });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "فصل الصفحة" })).not.toBeInTheDocument());
+  });
+
   it("opens warning confirmation modal with mandatory reason for company suspend and logs reason in activity", async () => {
     setupApiMocks();
     renderDetailsPage();

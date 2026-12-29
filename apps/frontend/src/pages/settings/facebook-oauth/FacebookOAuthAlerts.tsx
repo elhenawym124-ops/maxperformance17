@@ -50,12 +50,7 @@ export const FacebookOAuthAlerts: React.FC<FacebookOAuthAlertsProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const canForceClaim =
-    userRole === "SUPER_ADMIN" ||
-    userRole === "OWNER" ||
-    userRole === "MANAGER" ||
-    userRole === "COMPANY_ADMIN" ||
-    userRole === "ADMIN";
+  const canForceClaim = userRole === "SUPER_ADMIN";
 
   return (
     <div className="space-y-3">

@@ -1,12 +1,13 @@
 import { useState, useMemo } from "react";
 import type { CompanyData, CompanyUser, FacebookPage } from "./companyDetailsTypes";
-import { MoreVertical, Globe, Mail, Phone, Shield, Trash2, UserPlus, UserRoundX, Users, Search, Bot, AlertCircle, Loader2 } from "lucide-react";
+import { MoreVertical, Mail, Phone, Shield, Trash2, UserPlus, UserRoundX, Users, Search, Bot, AlertCircle, Loader2 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Skeleton } from "../../../components/ui/skeleton";
+import { CompanyPagesCard } from "./CompanyPagesCard";
 import { InfoLine } from "./InfoLine";
 import { EmptyState } from "./EmptyState";
 import { formatDate, formatNumber, getStatusMeta, isSystemAccount, isUserDormant } from "./helpers";
@@ -54,7 +55,7 @@ function getTimestamp(dateValue?: string | null): number | null {
 
 export function CompanyTeamSection({
   companyUsers, usersLoading, company, facebookPages, pagesLoading, openAddEmployeeModal,
-  handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser,
+  handleDetachPage, handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser,
   deleteConfirmUserId, setDeleteConfirmUserId, deleteUserLoading,
   unifiedUsersCount,
   directUsersCount,
@@ -68,6 +69,7 @@ export function CompanyTeamSection({
   facebookPages: FacebookPage[];
   pagesLoading: boolean;
   openAddEmployeeModal: () => void;
+  handleDetachPage: (pageId: string) => Promise<boolean>;
   handleUpdateUserRole: (userId: string, role: string) => Promise<void>;
   handleToggleUserStatus: (userId: string) => Promise<void>;
   handleDeleteUser: (userId: string) => Promise<void>;
@@ -428,45 +430,7 @@ export function CompanyTeamSection({
           </CardContent>
         </Card>
 
-        {/* Channels Card */}
-        <Card className="rounded-xl border">
-          <CardHeader className="space-y-1 pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg font-black">قنوات الربط</CardTitle>
-              <Badge variant="outline" className="rounded-full px-2.5 py-0.5 text-xs font-mono">
-                {formatNumber(facebookPages.length)} صفحة
-              </Badge>
-            </div>
-            <CardDescription>صفحات فيسبوك المرتبطة بالنظام والرد الآلي.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {pagesLoading ? (
-              [...Array(2)].map((_, index) => <Skeleton key={index} className="h-16 rounded-lg" />)
-            ) : facebookPages.length ? (
-              <div className="divide-y divide-border/20">
-                {facebookPages.map((page) => {
-                  const channelMeta = getStatusMeta("channel", page.status === "DISCONNECTED" ? "DISCONNECTED" : "CONNECTED");
-                  return (
-                    <div key={page.id} className="py-3 space-y-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-0.5 min-w-0">
-                          <p className="text-sm font-bold text-foreground truncate">{page.pageName || page.pageId}</p>
-                          <p className="text-xs text-muted-foreground font-mono">معرف الصفحة: {page.pageId}</p>
-                          <p className="text-[11px] text-muted-foreground">متصلة منذ: {formatDate(page.connectedAt || page.createdAt)}</p>
-                        </div>
-                        <Badge variant="outline" className={`rounded-full px-2 py-0.5 text-[11px] ${channelMeta.className}`}>
-                          {channelMeta.label}
-                        </Badge>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <EmptyState message="لا توجد صفحات فيسبوك مربوطة بهذه الشركة." icon={Globe} />
-            )}
-          </CardContent>
-        </Card>
+        <CompanyPagesCard pages={facebookPages} loading={pagesLoading} onDetach={handleDetachPage} />
       </div>
 
       <AlertDialog open={deleteConfirmUserId !== null} onOpenChange={(open) => { if (!open) setDeleteConfirmUserId(null); }}>

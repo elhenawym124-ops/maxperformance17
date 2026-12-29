@@ -105,6 +105,7 @@ interface UseCompanyDetailsReturn {
   handleUpdateUserRole: (userId: string, role: string) => Promise<void>;
   handleToggleUserStatus: (userId: string) => Promise<void>;
   handleDeleteUser: (userId: string) => Promise<void>;
+  handleDetachPage: (pageId: string) => Promise<boolean>;
   deleteConfirmUserId: string | null; setDeleteConfirmUserId: (id: string | null) => void; deleteUserLoading: boolean;
   companyTickets: TicketListItem[]; ticketsLoading: boolean;
   companyActivities: ActivityEntry[]; activitiesLoading: boolean;
@@ -491,6 +492,19 @@ export function useCompanyDetails(): UseCompanyDetailsReturn {
     finally { setDeleteUserLoading(false); }
   };
 
+  const handleDetachPage = async (pageId: string): Promise<boolean> => {
+    try {
+      const response: any = await apiClient.post("/facebook-oauth/force-disconnect-page", { pageId }, getCompanyScopedRequestConfig());
+      if (!response.data?.success) throw new Error(response.data?.message);
+      toast.success("تم فصل الصفحة عن الشركة");
+      void refreshCompanyWorkspace({ background: true });
+      return true;
+    } catch (nextError) {
+      toast.error(extractErrorMessage(nextError, "تعذّر فصل الصفحة"));
+      return false;
+    }
+  };
+
   const handleTransferOwnership = async (): Promise<void> => {
     if (!companyId || !changeOwnerTargetUserId) return;
     try {
@@ -788,7 +802,7 @@ export function useCompanyDetails(): UseCompanyDetailsReturn {
   trialOpen, setTrialOpen, trialDuration, setTrialDuration, trialSaving, trialDeactivating,
   openTrialModal, handleActivateTrial, handleDeactivateTrial,
   trialActive, trialEndsAt, trialStartedAt, trialDaysRemaining,
-  handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser,
+  handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser, handleDetachPage,
     deleteConfirmUserId, setDeleteConfirmUserId, deleteUserLoading,
     companyTickets, ticketsLoading,
     companyActivities: mergedCompanyActivities, activitiesLoading,

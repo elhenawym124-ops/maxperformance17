@@ -106,7 +106,7 @@ const SuperAdminCompanyDetails = () => {
     handleInstallApp, handleSubscribeBundle, handleActivateAllTools,
     companyUsers, usersLoading, usersPagination, loadingMoreUsers, handleLoadMoreUsers,
     facebookPages, pagesLoading, openAddEmployeeModal, setTransferOpen,
-    handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser,
+    handleDetachPage, handleUpdateUserRole, handleToggleUserStatus, handleDeleteUser,
     deleteConfirmUserId, setDeleteConfirmUserId, deleteUserLoading,
     companyTickets, ticketsLoading,
     companyActivities, activitiesLoading,
@@ -683,6 +683,7 @@ const SuperAdminCompanyDetails = () => {
                   handleUpdateUserRole={handleUpdateUserRole}
                   handleToggleUserStatus={handleToggleUserStatus}
                   handleDeleteUser={handleDeleteUser}
+                  handleDetachPage={handleDetachPage}
                   deleteConfirmUserId={deleteConfirmUserId}
                   setDeleteConfirmUserId={setDeleteConfirmUserId}
                   deleteUserLoading={deleteUserLoading}

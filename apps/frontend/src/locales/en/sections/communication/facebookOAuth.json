@@ -96,7 +96,7 @@
   "skippedPagesTitle": "Pages not connected ({{count}})",
   "skippedPagesDesc": "The following pages are already connected to another company and cannot be connected:",
   "skippedPageBoundToOther": "Connected to another account",
-  "skippedPagesNote": "Note: To connect these pages, you must first disconnect them from the other company currently using them.",
+  "skippedPagesNote": "Note: To connect these pages, first disconnect them from the other company. If you cannot, contact support.",
   "skippedPagesAcknowledge": "Acknowledged - Hide this alert",
   "forceDisconnect": "Disconnect from previous company",
   "forceDisconnecting": "Disconnecting...",

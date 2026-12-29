@@ -52,6 +52,8 @@ export interface FacebookPage {
   pageId: string;
   status: string;
   connectedAt?: string;
+  /** Set while status is still connected: Meta refused the page, it needs a new login. */
+  disconnectedAt?: string | null;
   createdAt?: string;
 }
 

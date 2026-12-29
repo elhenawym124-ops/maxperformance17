@@ -72,6 +72,7 @@ const {
   checkPagesOfFacebookUser,
   listCompaniesSharingLogin,
 } = require("../services/facebookPageAccessService");
+const tenantContext = require("../services/tenantContext");
 
 // Facebook OAuth Configuration — single source of truth: facebook-oauth-config.json (managed via /super-admin/facebook-oauth)
 function getFacebookAppConfig() {
@@ -821,16 +822,26 @@ router.post(
         });
       }
 
-      const page = await getSharedPrismaClient().facebookPage.findUnique({
-        where: { pageId },
-        select: {
-          id: true,
-          pageId: true,
-          pageName: true,
-          companyId: true,
-          status: true,
-        },
-      });
+      if (req.user.role !== "SUPER_ADMIN") {
+        return res.status(403).json({
+          success: false,
+          message: "الصفحة مربوطة بشركة أخرى. افصلها من هناك أولاً، أو تواصل مع الدعم.",
+        });
+      }
+
+      // The tenant filter hides a page of any company but the caller's own.
+      const page = await tenantContext.bypass(() =>
+        getSharedPrismaClient().facebookPage.findUnique({
+          where: { pageId },
+          select: {
+            id: true,
+            pageId: true,
+            pageName: true,
+            companyId: true,
+            status: true,
+          },
+        }),
+      );
 
       if (!page) {
         return res.status(404).json({
@@ -839,68 +850,12 @@ router.post(
         });
       }
 
-      // 🔐 التحقق من الصلاحيات: سوبر أدمن، أو مستخدم مصادق تم رصد محاولته لربط هذه الصفحة ومعه إثبات ملكية
-      const isSuperAdmin = req.user.role === "SUPER_ADMIN";
-      let isVerifiedOwner = false;
-
-      if (!isSuperAdmin) {
-        const userCompanyId = req.user.companyId;
-        if (!userCompanyId) {
-          return res.status(403).json({
-            success: false,
-            message: "معرف الشركة غير متوفر",
-          });
-        }
-
-        // 1. هل الصفحة مسجلة في قائمة التخطي لنفس شركة المستخدم الحالي؟
-        const skippedRecord = await getSharedPrismaClient().skippedFacebookPage.findFirst({
-          where: {
-            pageId,
-            attemptedCompanyId: userCompanyId,
-            isResolved: false,
-          },
-        });
-
-        if (skippedRecord) {
-          isVerifiedOwner = true;
-        } else {
-          // 2. هل توكن الشركة الحالي يرى الصفحة على فيسبوك؟
-          const userCompany = await getSharedPrismaClient().company.findUnique({
-            where: { id: userCompanyId },
-            select: { facebookUserAccessToken: true },
-          });
-
-          if (userCompany?.facebookUserAccessToken) {
-            try {
-              const checkRes = await axios.get(
-                `${FACEBOOK_GRAPH_API_BASE_URL}/${pageId}`,
-                {
-                  params: {
-                    access_token: userCompany.facebookUserAccessToken,
-                    fields: "id",
-                  },
-                  timeout: 5000,
-                },
-              );
-              if (checkRes.data?.id === pageId) {
-                isVerifiedOwner = true;
-              }
-            } catch (_) {}
-          }
-        }
-
-        if (!isVerifiedOwner) {
-          return res.status(403).json({
-            success: false,
-            message: "غير مصرح لك بفك ربط هذه الصفحة — يجب أن تكون سوبر أدمن أو مالك الصفحة الموثق في فيسبوك",
-          });
-        }
-      }
-
-      const { disconnectedPages } = await disconnectCompanyFacebookPages({
-        companyId: page.companyId,
-        pageIds: [page.id],
-      });
+      const { disconnectedPages } = await tenantContext.bypass(() =>
+        disconnectCompanyFacebookPages({
+          companyId: page.companyId,
+          pageIds: [page.id],
+        }),
+      );
 
       await getSharedPrismaClient().skippedFacebookPage.updateMany({
         where: { pageId, isResolved: false },
@@ -911,7 +866,7 @@ router.post(
       pageTokenCache.delete(page.pageId);
 
       await recordFacebookAuditEvent({
-        companyId: req.user.companyId || page.companyId,
+        companyId: page.companyId,
         userId: req.user.id,
         action: "FACEBOOK_PAGE_FORCE_DISCONNECTED",
         description: `فك ربط صفحة "${page.pageName || page.pageId}" قسرياً من الشركة السابقة`,
@@ -3730,16 +3685,19 @@ router.get("/skipped-pages", verifyToken.authenticateToken, async (req, res) => 
 
     // لا نعرض التنبيه إلا إذا كانت الصفحة ما تزال connected فعلياً
     // لدى شركة أخرى الآن. هذا يمنع ظهور تحذيرات قديمة بعد فك الربط.
-    const currentPages = await getSharedPrismaClient().facebookPage.findMany({
-      where: {
-        pageId: { in: skippedPages.map((page) => page.pageId) },
-      },
-      select: {
-        pageId: true,
-        companyId: true,
-        status: true,
-      },
-    });
+    // The tenant filter would hide the other company's page and close every notice at once.
+    const currentPages = await tenantContext.bypass(() =>
+      getSharedPrismaClient().facebookPage.findMany({
+        where: {
+          pageId: { in: skippedPages.map((page) => page.pageId) },
+        },
+        select: {
+          pageId: true,
+          companyId: true,
+          status: true,
+        },
+      }),
+    );
 
     const currentPageMap = new Map(
       currentPages.map((page) => [page.pageId, page]),
@@ -3753,7 +3711,7 @@ router.get("/skipped-pages", verifyToken.authenticateToken, async (req, res) => 
         currentPage &&
         currentPage.companyId &&
         currentPage.companyId !== companyId &&
-        currentPage.status === "connected",
+        currentPage.status !== "disconnected",
       );
 
       if (isStillConnectedElsewhere) {

@@ -19,7 +19,7 @@
  * Behaviour preserved from the old inline path:
  *  - same Prisma writes (facebookPage upsert/update, skippedFacebookPage)
  *  - same `facebookAppKey` / `fbAppKey` stamping
- *  - same cross-company ownership rules (dead old token => auto transfer)
+ *  - a Page linked to another company is skipped, also when its token is dead
  *  - same webhook subscription fields (full list, core-messaging fallback)
  *  - same Instagram Business Account linking
  *  - same log prefixes
@@ -32,7 +32,6 @@ const tenantContext = require("./tenantContext");
 const { checkPagesOfFacebookUser } = require("./facebookPageAccessService");
 const pageTokenCache = require("../utils/pageTokenCache");
 const { invalidateFacebookPageCache } = require("../controller/webhookController");
-const { validateFacebookPageAccessToken } = require("../utils/facebookPageTokenUtils");
 const { getMetaGraphApiBaseUrl } = require("../config/metaApi");
 
 const FACEBOOK_GRAPH_API_BASE_URL = getMetaGraphApiBaseUrl();
@@ -407,50 +406,23 @@ const fetchAllAccountPages = async (userAccessToken) => {
 // ---- Job execution ------------------------------------------------------
 
 const processSinglePage = async ({ page, existingPageInDB, companyId, appKey, accountConnectionId }) => {
-  // 🚫 Only block when the Page is actually `connected` inside another company.
-  const isConnectedToAnotherCompany = Boolean(
+  // A Page stays with its company until that company (or a super admin) unlinks it.
+  // A refused token is not consent: Meta cuts Pages off without their company knowing.
+  if (
     existingPageInDB &&
-      existingPageInDB.companyId &&
-      existingPageInDB.companyId !== companyId &&
-      existingPageInDB.status === "connected",
-  );
-
-  if (isConnectedToAnotherCompany) {
-    let oldTokenStillValid = false;
-    try {
-      const oldTokenCheck = await validateFacebookPageAccessToken({
+    existingPageInDB.companyId &&
+    existingPageInDB.companyId !== companyId &&
+    existingPageInDB.status !== "disconnected"
+  ) {
+    return {
+      outcome: "skipped",
+      skipped: {
         pageId: page.id,
-        pageAccessToken: existingPageInDB.pageAccessToken,
-        timeoutMs: 3500,
-      });
-      oldTokenStillValid = oldTokenCheck.isValid;
-    } catch (_) {
-      oldTokenStillValid = false;
-    }
-
-    if (oldTokenStillValid) {
-      return {
-        outcome: "skipped",
-        skipped: {
-          pageId: page.id,
-          pageName: page.name,
-          reason: "already_connected_to_another_company",
-          connectedCompanyId: existingPageInDB.companyId,
-        },
-      };
-    }
-
-    console.log(
-      `🔄 [OAUTH] Page ${page.name} had dead token in previous company (${existingPageInDB.companyId}). Auto-transferring to current company ${companyId}...`,
-    );
-    try {
-      await axios.delete(`${FACEBOOK_GRAPH_API_BASE_URL}/${page.id}/subscribed_apps`, {
-        params: { access_token: existingPageInDB.pageAccessToken },
-        timeout: 5000,
-      });
-    } catch (_) {}
-    invalidateFacebookPageCache(page.id);
-    pageTokenCache.delete(page.id);
+        pageName: page.name,
+        reason: "already_connected_to_another_company",
+        connectedCompanyId: existingPageInDB.companyId,
+      },
+    };
   }
 
   const pageDataToUpdate = {
@@ -853,6 +825,7 @@ const queueFacebookPageImport = (params = {}) => {
 };
 
 module.exports = {
+  processSinglePage,
   queueFacebookPageImport,
   getFacebookPageImportProgress,
   isFacebookPageImportActive,
