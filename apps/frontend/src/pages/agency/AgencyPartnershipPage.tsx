@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CheckCircle2,
-  ShieldAlert,
-  ShieldCheck,
+  Clock,
   History,
-  XCircle,
+  Info,
   Loader2,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
 } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
 import { useAuth } from "../../hooks/useAuthSimple";
@@ -44,13 +46,16 @@ const LEVEL_OPTIONS: { value: LevelKey; label: string }[] = [
 
 export default function AgencyPartnershipPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
-  const token = searchParams.get("token");
+  const token = searchParams.get("token")?.trim() || null;
+  const isDirectInvitePath = location.pathname === "/agency-partnership";
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [inviteData, setInviteData] = useState<any>(null);
@@ -63,6 +68,9 @@ export default function AgencyPartnershipPage() {
 
   const [managedByAgency, setManagedByAgency] = useState<any>(null);
   const [incomingList, setIncomingList] = useState<any[]>([]);
+  const [requestModuleDrafts, setRequestModuleDrafts] = useState<
+    Record<string, Record<ModuleKey, LevelKey>>
+  >({});
   const [activeModules, setActiveModules] = useState<Record<ModuleKey, LevelKey>>({
     ads: "NONE",
     orders_inventory: "NONE",
@@ -74,8 +82,10 @@ export default function AgencyPartnershipPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      if (token) {
+    setInviteError(null);
+
+    if (token) {
+      try {
         const res = await apiClient.get<{ success: boolean; data: any }>(
           `/agency-partnership/invite/${encodeURIComponent(token)}`,
         );
@@ -84,13 +94,33 @@ export default function AgencyPartnershipPage() {
         if (d?.requestedModules) {
           setInviteModules(d.requestedModules);
         }
+      } catch (err: any) {
+        setInviteData(null);
+        setInviteError(
+          err?.response?.data?.message || "رابط دعوة الشراكة غير صالح أو منتهي الصلاحية",
+        );
       }
+    } else {
+      setInviteData(null);
+    }
+
+    try {
       const inc = await apiClient.get<{ success: boolean; data: any }>(
         "/agency-partnership/incoming",
       );
       const incData = inc.data?.data || {};
       setManagedByAgency(incData.managedByAgency || null);
-      setIncomingList(Array.isArray(incData.partnerships) ? incData.partnerships : []);
+      const list = Array.isArray(incData.partnerships) ? incData.partnerships : [];
+      setIncomingList(list);
+      setRequestModuleDrafts((prev) => {
+        const next = { ...prev };
+        for (const item of list) {
+          if (item?.id && !next[item.id] && item?.requestedModules) {
+            next[item.id] = item.requestedModules;
+          }
+        }
+        return next;
+      });
       if (incData.managedByAgency?.approvedModules) {
         setActiveModules(incData.managedByAgency.approvedModules);
       }
@@ -138,9 +168,10 @@ export default function AgencyPartnershipPage() {
     setError(null);
     setSuccessMsg(null);
     try {
+      const chosenModules = requestModuleDrafts[reqItem.id] || reqItem.requestedModules;
       await apiClient.post(`/agency-partnership/${reqItem.id}/approve`, {
         agencyCompanyId: reqItem.agencyCompanyId,
-        approvedModules: reqItem.requestedModules,
+        approvedModules: chosenModules,
       });
       await refreshUser();
       setSuccessMsg(`تمت الموافقة على شراكة وكالة ${reqItem.agencyName}`);
@@ -220,6 +251,30 @@ export default function AgencyPartnershipPage() {
       {successMsg && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300">
           {successMsg}
+        </div>
+      )}
+
+      {isDirectInvitePath && !token && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/50 bg-amber-50/70 px-4 py-3.5 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          <Info className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="space-y-1">
+            <div className="font-bold">رابط الدعوة لا يحتوي على رمز الدعوة (Token)</div>
+            <p className="text-xs leading-relaxed">
+              إذا كنت تحاول فتح رابط دعوة من وكالة، يرجى فتح رابط الدعوة الكامل المتضمن لرمز التفعيل
+              (<span className="font-mono" dir="ltr">?token=...</span>)، أو مراجعة طلبات الشراكة
+              الواردة لشركتك في القائمة أدناه للموافقة أو الرفض مباشرة.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {token && inviteError && (
+        <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3.5 text-sm text-destructive">
+          <XCircle className="mt-0.5 size-5 shrink-0" />
+          <div className="space-y-1">
+            <div className="font-bold">تعذر فتح رابط دعوة الشراكة</div>
+            <p className="text-xs leading-relaxed">{inviteError}</p>
+          </div>
         </div>
       )}
 
@@ -344,45 +399,133 @@ export default function AgencyPartnershipPage() {
         </div>
       )}
 
-      {incomingList.filter((r) => r.status === "PENDING").length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
+      <div className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <ShieldAlert className="size-4 text-amber-500" />
-            طلبات شراكة معلّقة بانتظار موافقتك
+            طلبات الشراكة الواردة
           </h2>
-          <div className="divide-y divide-border/70">
-            {incomingList
-              .filter((r) => r.status === "PENDING")
-              .map((reqItem) => (
-                <div key={reqItem.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div>
-                    <div className="text-sm font-bold text-foreground">{reqItem.agencyName}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {Object.entries(reqItem.requestedModules || {})
-                        .filter(([, v]) => v !== "NONE")
-                        .map(([k, v]) => `${MODULE_LABELS[k as ModuleKey]?.title || k}: ${LEVEL_OPTIONS.find((o) => o.value === v)?.label || v}`)
-                        .join(" · ")}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" size="sm" onClick={() => handleApproveRequest(reqItem)} disabled={saving}>
-                      موافقة وتفعيل
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleRevoke(reqItem.id, reqItem.agencyCompanyId)}
-                      disabled={saving}
-                    >
-                      رفض
-                    </Button>
-                  </div>
-                </div>
-              ))}
-          </div>
+          {incomingList.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
+                معلّقة: {incomingList.filter((r) => r.status === "PENDING").length}
+              </span>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 font-semibold text-muted-foreground">
+                منتهية/ملغاة: {incomingList.filter((r) => r.status === "EXPIRED" || r.status === "REVOKED").length}
+              </span>
+            </div>
+          )}
         </div>
-      )}
+
+        {incomingList.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            لا توجد طلبات شراكة واردة لهذه الشركة حتى الآن.
+          </p>
+        ) : (
+          <div className="divide-y divide-border/70">
+            {incomingList.map((reqItem) => {
+              const isPending = reqItem.status === "PENDING";
+              const isExpired = reqItem.status === "EXPIRED" || reqItem.isExpired;
+              const isActive = reqItem.status === "ACTIVE";
+              const draftModules = requestModuleDrafts[reqItem.id] || reqItem.requestedModules || {};
+              const statusBadge = isPending
+                ? { label: "بانتظار موافقتك", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" }
+                : isActive
+                  ? { label: "مفعّلة", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" }
+                  : isExpired
+                    ? { label: "منتهية الصلاحية", cls: "bg-slate-500/15 text-slate-700 dark:text-slate-300" }
+                    : { label: "مرفوضة / مسحوبة", cls: "bg-destructive/15 text-destructive" };
+
+              return (
+                <div key={reqItem.id} className="space-y-3 py-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-foreground">{reqItem.agencyName}</span>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusBadge.cls}`}>
+                          {statusBadge.label}
+                        </span>
+                      </div>
+                      {reqItem.note && (
+                        <p className="text-xs text-muted-foreground">{reqItem.note}</p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+                        {reqItem.createdAt && (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="size-3" />
+                            أُرسل في {new Date(reqItem.createdAt).toLocaleDateString("ar-EG")}
+                          </span>
+                        )}
+                        {reqItem.expiresAt && (isPending || isExpired) && (
+                          <span>
+                            {isExpired ? "انتهت الصلاحية في" : "صالح حتى"}{" "}
+                            {new Date(reqItem.expiresAt).toLocaleDateString("ar-EG")}
+                          </span>
+                        )}
+                      </div>
+                      {!isPending && (
+                        <div className="text-xs text-muted-foreground">
+                          {Object.entries(reqItem.approvedModules || reqItem.requestedModules || {})
+                            .filter(([, v]) => v !== "NONE")
+                            .map(([k, v]) => `${MODULE_LABELS[k as ModuleKey]?.title || k}: ${LEVEL_OPTIONS.find((o) => o.value === v)?.label || v}`)
+                            .join(" · ")}
+                        </div>
+                      )}
+                    </div>
+
+                    {isPending && (
+                      <div className="flex items-center gap-2">
+                        <Button type="button" size="sm" onClick={() => handleApproveRequest(reqItem)} disabled={saving}>
+                          موافقة وتفعيل
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleRevoke(reqItem.id, reqItem.agencyCompanyId)}
+                          disabled={saving}
+                        >
+                          رفض
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isPending && (
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                      {(Object.keys(MODULE_LABELS) as ModuleKey[]).map((modKey) => (
+                        <label key={modKey} className="rounded-xl border border-border/70 p-2.5 space-y-1.5 block">
+                          <div className="text-xs font-bold text-foreground">{MODULE_LABELS[modKey].title}</div>
+                          <select
+                            aria-label={`${reqItem.agencyName} - ${MODULE_LABELS[modKey].title}`}
+                            value={draftModules[modKey] || "NONE"}
+                            onChange={(e) =>
+                              setRequestModuleDrafts((prev) => ({
+                                ...prev,
+                                [reqItem.id]: {
+                                  ...(prev[reqItem.id] || reqItem.requestedModules || {}),
+                                  [modKey]: e.target.value as LevelKey,
+                                },
+                              }))
+                            }
+                            className="h-8 w-full rounded-lg border border-border bg-background px-2 text-xs font-semibold"
+                          >
+                            {LEVEL_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="space-y-3 rounded-2xl border border-border bg-card p-5">
         <h2 className="text-sm font-bold text-foreground flex items-center gap-2">

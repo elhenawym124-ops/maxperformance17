@@ -301,48 +301,191 @@ async function writePartnerAuditLog(prisma, {
   }
 }
 
-async function notifyClientAdmins(prisma, targetCompanyId, payload) {
-  try {
-    if (!prisma.notification?.create) return;
-    const admins = await prisma.userCompany.findMany({
-      where: {
-        companyId: targetCompanyId,
-        isActive: true,
-        role: { in: ['OWNER', 'COMPANY_ADMIN'] },
-      },
-      select: { userId: true },
-      take: 10,
-    });
-    const recipientIds = admins.map((a) => a.userId).filter(Boolean);
-    if (recipientIds.length === 0) {
-      await prisma.notification.create({
-        data: {
+function escapeHtml(raw) {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getFrontendBaseUrl() {
+  return String(process.env.FRONTEND_URL || 'https://maxp.online').replace(/\/+$/, '');
+}
+
+async function resolveTargetCompanyAdmins(prisma, targetCompanyId) {
+  const adminRoles = ['OWNER', 'COMPANY_ADMIN', 'ADMIN'];
+  const userIds = new Set();
+  const emails = new Set();
+
+  if (prisma.userCompany?.findMany) {
+    const memberships = await prisma.userCompany
+      .findMany({
+        where: {
           companyId: targetCompanyId,
-          title: payload.title,
-          message: payload.message,
-          type: 'AGENCY_PARTNERSHIP_REQUEST',
-          data: payload.data || {},
+          isActive: true,
+          OR: [
+            { role: { in: adminRoles } },
+            { roleRef: { key: { in: adminRoles } } },
+          ],
         },
-      });
-      return;
+        select: {
+          userId: true,
+          user: { select: { id: true, email: true, isActive: true } },
+        },
+        take: 15,
+      })
+      .catch(() => []);
+
+    for (const m of memberships || []) {
+      if (m.userId) userIds.add(m.userId);
+      if (m.user?.isActive !== false && m.user?.email) {
+        emails.add(String(m.user.email).trim());
+      }
     }
-    await Promise.all(
-      recipientIds.map((uid) =>
-        prisma.notification.create({
-          data: {
-            companyId: targetCompanyId,
-            userId: uid,
-            title: payload.title,
-            message: payload.message,
-            type: 'AGENCY_PARTNERSHIP_REQUEST',
-            data: payload.data || {},
-          },
-        }),
-      ),
-    );
+  }
+
+  if (prisma.user?.findMany) {
+    const directUsers = await prisma.user
+      .findMany({
+        where: {
+          companyId: targetCompanyId,
+          isActive: true,
+          role: { in: adminRoles },
+        },
+        select: { id: true, email: true },
+        take: 15,
+      })
+      .catch(() => []);
+
+    for (const u of directUsers || []) {
+      if (u.id) userIds.add(u.id);
+      if (u.email) emails.add(String(u.email).trim());
+    }
+  }
+
+  return {
+    recipientIds: Array.from(userIds),
+    recipientEmails: Array.from(emails).filter(Boolean),
+  };
+}
+
+function buildPartnershipEmailHtml({ agencyName, clientName, modulesSummary, inviteUrl, settingsUrl, note }) {
+  const safeAgency = escapeHtml(agencyName);
+  const safeClient = escapeHtml(clientName || 'شركتك');
+  const safeModules = escapeHtml(modulesSummary || '');
+  const safeNote = note ? `<p style="margin:12px 0;padding:12px;background:#f8fafc;border-radius:8px;color:#334155;"><strong>ملاحظة الوكالة:</strong> ${escapeHtml(note)}</p>` : '';
+  return `
+    <div dir="rtl" style="font-family:'Segoe UI',Tahoma,Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+      <div style="background:linear-gradient(135deg,#4f46e5,#6366f1);padding:24px;color:#ffffff;">
+        <h1 style="margin:0;font-size:20px;">طلب شراكة وكالة جديد</h1>
+        <p style="margin:8px 0 0 0;font-size:13px;opacity:0.9;">منصة MaxP لإدارة الأعمال</p>
+      </div>
+      <div style="padding:24px;color:#0f172a;font-size:14px;line-height:1.7;">
+        <p>مرحباً،</p>
+        <p>أرسلت وكالة <strong>${safeAgency}</strong> طلب شراكة لربط شركة <strong>${safeClient}</strong> تحت إدارتها.</p>
+        ${safeModules ? `<p><strong>الصلاحيات المطلوبة:</strong> ${safeModules}</p>` : ''}
+        ${safeNote}
+        <div style="margin:24px 0;text-align:center;">
+          <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:bold;">مراجعة والموافقة على الطلب</a>
+        </div>
+        <p style="font-size:12px;color:#64748b;">يمكنك أيضاً استعراض كل طلبات الشراكة الواردة في أي وقت من خلال: <a href="${escapeHtml(settingsUrl)}">${escapeHtml(settingsUrl)}</a></p>
+      </div>
+    </div>
+  `;
+}
+
+async function notifyClientAdmins(prisma, targetCompanyId, payload) {
+  let inAppCount = 0;
+  let emailsSent = 0;
+  try {
+    const { recipientIds, recipientEmails } = await resolveTargetCompanyAdmins(prisma, targetCompanyId);
+    const notifData = payload.data || {};
+
+    if (prisma.notification?.create) {
+      let socketService = null;
+      try {
+        socketService = require('./socketService');
+      } catch {
+        socketService = null;
+      }
+
+      const targets = recipientIds.length > 0 ? recipientIds : [null];
+      const createdList = await Promise.all(
+        targets.map((uid) =>
+          prisma.notification.create({
+            data: {
+              companyId: targetCompanyId,
+              ...(uid ? { userId: uid } : {}),
+              title: payload.title,
+              message: payload.message,
+              type: 'AGENCY_PARTNERSHIP_REQUEST',
+              data: notifData,
+            },
+          }),
+        ),
+      );
+      inAppCount = createdList.length;
+
+      if (socketService) {
+        createdList.forEach((created, idx) => {
+          const uid = targets[idx];
+          try {
+            if (uid && typeof socketService.sendToUser === 'function') {
+              socketService.sendToUser(uid, 'notification:new', created);
+            } else if (typeof socketService.sendToCompany === 'function') {
+              socketService.sendToCompany(targetCompanyId, 'notification:new', created);
+            }
+          } catch {
+            // real-time push is best-effort
+          }
+        });
+      }
+    }
+
+    const emailTargets = new Set(recipientEmails);
+    if (emailTargets.size === 0 && payload.targetCompanyEmail) {
+      emailTargets.add(String(payload.targetCompanyEmail).trim());
+    }
+    if (emailTargets.size > 0) {
+      let emailService = null;
+      try {
+        emailService = require('./email/EmailService');
+      } catch {
+        emailService = null;
+      }
+      if (emailService?.sendHtmlEmail) {
+        const baseUrl = getFrontendBaseUrl();
+        const invitePath = notifData.url || '/settings/agency-partnership';
+        const inviteUrl = /^https?:\/\//i.test(invitePath) ? invitePath : `${baseUrl}${invitePath}`;
+        const settingsUrl = `${baseUrl}/settings/agency-partnership`;
+        const html = buildPartnershipEmailHtml({
+          agencyName: notifData.agencyName || 'وكالة',
+          clientName: notifData.clientName || '',
+          modulesSummary: payload.modulesSummary || payload.message,
+          inviteUrl,
+          settingsUrl,
+          note: notifData.note || null,
+        });
+        const results = await Promise.all(
+          Array.from(emailTargets).map((to) =>
+            emailService
+              .sendHtmlEmail({
+                to,
+                subject: payload.title,
+                html,
+              })
+              .catch(() => ({ success: false })),
+          ),
+        );
+        emailsSent = results.filter((r) => r?.success).length;
+      }
+    }
   } catch (err) {
     console.warn('[AGENCY-PARTNERSHIP] notification skipped:', err.message);
   }
+  return { inAppCount, emailsSent };
 }
 
 function summarizeModulesAr(modules) {
@@ -483,15 +626,21 @@ async function createPartnershipRequest({
       });
     });
 
+    const modulesSummary = summarizeModulesAr(normalizedRequested).join('، ');
     await notifyClientAdmins(prisma, targetCompany.id, {
       title: `طلب شراكة إدارة من وكالة ${agencyCompany.name}`,
-      message: `تطلب وكالة "${agencyCompany.name}" صلاحية إدارة: ${summarizeModulesAr(normalizedRequested).join('، ')}`,
+      message: `تطلب وكالة "${agencyCompany.name}" صلاحية إدارة: ${modulesSummary}`,
+      modulesSummary,
+      targetCompanyEmail: targetCompany.email || null,
       data: {
         partnershipId,
         token,
         agencyCompanyId,
         agencyName: agencyCompany.name,
+        clientName: targetCompany.name,
+        note: partnership.note,
         url: `/agency-partnership?token=${encodeURIComponent(token)}`,
+        settingsUrl: '/settings/agency-partnership',
       },
     });
   }
@@ -583,9 +732,20 @@ async function listClientIncomingPartnerships({ clientCompanyId, prisma = getSha
   });
   if (!company) throw buildStatusError('الشركة غير موجودة', 404);
   const settings = parseCompanySettings(company.settings);
-  const requests = Array.isArray(settings.agencyPartnershipRequests)
+  const now = new Date();
+  const requests = (Array.isArray(settings.agencyPartnershipRequests)
     ? settings.agencyPartnershipRequests
-    : [];
+    : []
+  ).map((reqItem) => {
+    const isExpired =
+      reqItem.status === 'EXPIRED' ||
+      (reqItem.status === 'PENDING' && Boolean(reqItem.expiresAt) && new Date(reqItem.expiresAt) < now);
+    return {
+      ...reqItem,
+      status: isExpired ? 'EXPIRED' : reqItem.status,
+      isExpired,
+    };
+  });
   const managedByAgency =
     settings.managedByAgency && settings.managedByAgency.status === 'ACTIVE'
       ? settings.managedByAgency
@@ -729,6 +889,9 @@ async function approvePartnership({
   }
   if (partnership.status === 'REVOKED') {
     throw buildStatusError('تم إلغاء طلب الشراكة هذا مسبقاً', 400, 'PARTNERSHIP_REVOKED');
+  }
+  if (partnership.expiresAt && partnership.status === 'PENDING' && new Date(partnership.expiresAt) < new Date()) {
+    throw buildStatusError('انتهت صلاحية طلب الشراكة هذا', 410, 'PARTNERSHIP_EXPIRED');
   }
 
   const finalModules = normalizeModules(
