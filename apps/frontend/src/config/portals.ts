@@ -1,6 +1,7 @@
 export const PORTAL_PREFIXES = [
   "/parent",
   "/teacher",
+  "/education/partner",
   "/portal",
   "/academy/portal",
   "/academy/course",
@@ -46,6 +47,7 @@ const PORTAL_STOREFRONT_EXCLUSION_PREFIXES = [
 export type PortalRole =
   | "parent"
   | "teacher"
+  | "partner"
   | "doctor"
   | "patient"
   | "dental"
@@ -112,6 +114,7 @@ export const getPortalRoleFromPath = (pathname: string): PortalRole | null => {
 
   if (matchesPathPrefix(normalized, "/parent")) return "parent";
   if (matchesPathPrefix(normalized, "/teacher")) return "teacher";
+  if (matchesPathPrefix(normalized, "/education/partner")) return "partner";
   if (matchesPathPrefix(normalized, "/doctor")) return "doctor";
   if (matchesPathPrefix(normalized, "/patient")) return "patient";
   if (matchesPathPrefix(normalized, "/dental-portal")) return "dental";
@@ -183,6 +186,7 @@ const PORTAL_SW_SCOPES: ReadonlyArray<readonly [string, string]> = [
   ["/agency/client-portal", "/agency/client-portal/"],
   ["/parent", "/parent/"],
   ["/teacher", "/teacher/"],
+  ["/education/partner", "/education/partner/"],
   ["/doctor", "/doctor/"],
   ["/patient", "/patient/"],
   ["/dental-portal", "/dental-portal/"],
@@ -239,6 +243,8 @@ export const getPortalEntryPath = (
       return authenticated ? "/parent/dashboard" : "/parent/login";
     case "teacher":
       return authenticated ? "/teacher/dashboard" : "/teacher/login";
+    case "partner":
+      return authenticated ? "/education/partner" : "/education/partner/login";
     case "student":
     case "academy":
       return authenticated ? "/portal/my-courses" : "/portal/login";

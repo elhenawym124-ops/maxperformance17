@@ -54,6 +54,7 @@ const FLAVORS = {
       { key: 'parent', label: 'ولي الأمر', loginPath: '/parent/login' },
       { key: 'teacher', label: 'المدرس', loginPath: '/teacher/login' },
       { key: 'student', label: 'الطالب', loginPath: '/portal/login' },
+      { key: 'partner', label: 'الشريك', loginPath: '/education/partner/login' },
       { key: 'academy', label: 'الأكاديمية', loginPath: '/academy/login' },
       { key: 'doctor', label: 'الطبيب', loginPath: '/doctor/login' },
       { key: 'patient', label: 'المريض', loginPath: '/patient/login' },

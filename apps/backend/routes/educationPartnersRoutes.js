@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const controller = require('../controller/educationPartnersController');
 const reports = require('../controller/educationPartnerReportsController');
+const auth = require('../controller/educationPartnerAuthController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -25,5 +26,6 @@ router.put('/:id', requireDbPermission(CAN_MANAGE), controller.updatePartner);
 router.patch('/:id/toggle', requireDbPermission(CAN_MANAGE), controller.togglePartner);
 router.post('/:id/payouts', requireDbPermission(CAN_MANAGE), controller.createPayout);
 router.post('/:id/access', requireDbPermission(CAN_MANAGE), controller.getAccessLink);
+router.put('/:id/login', requireDbPermission(CAN_MANAGE), auth.saveLogin);
 
 module.exports = router;

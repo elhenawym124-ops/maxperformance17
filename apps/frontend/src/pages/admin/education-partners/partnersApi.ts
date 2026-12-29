@@ -7,6 +7,8 @@ import type {
   PartnerAccessLink,
   PartnerDetail,
   PartnerKind,
+  PartnerLogin,
+  PartnerLoginPayload,
   PartnerPayload,
   PartnerPayout,
   PartnerReport,
@@ -81,6 +83,13 @@ export const getPartnerAccess = async (id: string, rotate = false): Promise<Part
     headers: getAuthHeaders(),
     body: JSON.stringify(rotate ? { rotate: true } : {}),
   })) as PartnerAccessLink;
+
+export const savePartnerLogin = async (id: string, payload: PartnerLoginPayload): Promise<PartnerLogin> =>
+  (await fetchJson(api(`partners/${encodeURIComponent(id)}/login`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })) as PartnerLogin;
 
 export const getPartnerSettings = async (): Promise<PartnerSettings> =>
   (await fetchJson(api("partners/settings"))) as PartnerSettings;

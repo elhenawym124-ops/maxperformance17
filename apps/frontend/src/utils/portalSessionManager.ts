@@ -3,6 +3,7 @@ export const PORTAL_SESSIONS_VAULT_KEY = "maxp_portal_sessions_v1";
 export type PortalSessionRole =
   | "parent"
   | "teacher"
+  | "partner"
   | "doctor"
   | "patient"
   | "dental"
@@ -46,6 +47,10 @@ export const PORTAL_ROLE_STORAGE_MAP: Record<
   teacher: {
     tokenKey: "teacherToken",
     profileKey: "teacher",
+  },
+  partner: {
+    tokenKey: "educationPartnerToken",
+    profileKey: "educationPartner",
   },
   doctor: {
     tokenKey: "doctorToken",

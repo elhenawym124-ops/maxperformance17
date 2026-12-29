@@ -28,6 +28,7 @@ export interface PortalDirectoryCompany {
 
 const PORTAL_META: Record<string, { label: string; shortLabel: string }> = {
   parent: { label: "بوابة ولي الأمر", shortLabel: "ولي أمر" }, teacher: { label: "بوابة المدرس", shortLabel: "مدرس" },
+  partner: { label: "بوابة الشريك", shortLabel: "شريك" },
   student: { label: "بوابة الطالب والأكاديمية", shortLabel: "طالب" }, academy: { label: "بوابة الأكاديمية", shortLabel: "أكاديمية" },
   doctor: { label: "بوابة الطبيب", shortLabel: "طبيب" }, patient: { label: "بوابة المريض", shortLabel: "مريض" },
   dental: { label: "بوابة معامل الأسنان", shortLabel: "معمل أسنان" }, courier: { label: "بوابة المندوب", shortLabel: "مندوب" },
@@ -35,7 +36,7 @@ const PORTAL_META: Record<string, { label: string; shortLabel: string }> = {
   account: { label: "حساب العميل", shortLabel: "عميل" }, client: { label: "بوابة العميل", shortLabel: "شحن وتجارة" },
 };
 
-const QUICK_PORTAL_KEYS = ["parent", "teacher", "student", "doctor", "patient", "dental", "courier", "customer"] as const;
+const QUICK_PORTAL_KEYS = ["parent", "teacher", "student", "partner", "doctor", "patient", "dental", "courier", "customer"] as const;
 const APEX_HOSTS = new Set(["maxp.online", "www.maxp.online", "mokhtarelhenawy.online", "www.mokhtarelhenawy.online"]);
 const normalizePortalKey = (raw?: string | null): string => { const c = String(raw || "").trim().toLowerCase(); return c && c in PORTAL_META ? c : "parent"; };
 const asObj = (val: unknown): Record<string, unknown> => val && typeof val === "object" && !Array.isArray(val) ? (val as Record<string, unknown>) : {};

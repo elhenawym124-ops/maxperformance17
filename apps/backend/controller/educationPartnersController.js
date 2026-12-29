@@ -3,6 +3,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const ledger = require('../services/educationPartners/partnerLedger');
 const { contractDaysLeft } = require('../services/educationPartners/contractAlerts');
+const { publicLogin } = require('../services/educationPartners/partnerLogin');
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
@@ -122,7 +123,8 @@ const getPartner = async (req, res) => {
     if (!partner) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
     await syncQuietly(prisma, companyId);
 
-    const [links, commissions, payouts, balances, demoDays] = await Promise.all([
+    const [login, links, commissions, payouts, balances, demoDays] = await Promise.all([
+      prisma.educationPartnerLogin.findFirst({ where: { companyId, partnerId: partner.id } }),
       prisma.educationPartnerStudent.findMany({
         where: { companyId, partnerId: partner.id },
         orderBy: { attributedAt: 'desc' },
@@ -176,6 +178,7 @@ const getPartner = async (req, res) => {
         commissions: commissions.map((c) => ({ ...c, payment: paymentById.get(c.paymentId) || null })),
         payouts,
         demoDays,
+        login: publicLogin(login),
       },
     });
   } catch (error) {

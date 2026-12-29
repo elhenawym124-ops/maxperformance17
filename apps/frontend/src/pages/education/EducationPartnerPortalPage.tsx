@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Check, Copy, MessageCircle, RefreshCw } from "lucide-react";
-import { buildApiUrl } from "../../utils/urlHelper";
+import { PortalInstallBanner } from "../../components/common/PortalInstallBanner";
 import { EducationStatStrip } from "../admin/education-management/EducationStatStrip";
 import { EducationSegments } from "../admin/education-management/EducationSegments";
 import {
@@ -14,7 +14,8 @@ import {
   partnerBookingUrl,
   whatsappShareUrl,
 } from "../admin/education-partners/format";
-import type { PortalData } from "./partnerPortalTypes";
+import { PartnerAccountMenu } from "./PartnerAccountMenu";
+import { usePartnerPortal } from "./usePartnerPortal";
 
 type PortalTab = "students" | "commissions" | "payouts";
 
@@ -23,10 +24,7 @@ const ICON_BTN =
 
 export default function EducationPartnerPortalPage() {
   const { token } = useParams<{ token: string }>();
-  const [data, setData] = useState<PortalData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [error, setError] = useState(false);
+  const { data, loading, notFound, error, load, signOut } = usePartnerPortal(token);
   const [tab, setTab] = useState<PortalTab>("students");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
@@ -38,41 +36,6 @@ export default function EducationPartnerPortalPage() {
       }
     };
   }, []);
-
-  const load = useCallback(async () => {
-    if (!token) {
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setNotFound(false);
-    setError(false);
-    try {
-      const res = await fetch(buildApiUrl(`education/partner-portal/${encodeURIComponent(token)}`));
-      if (res.status === 404) {
-        setNotFound(true);
-        setData(null);
-        return;
-      }
-      const json = (await res.json().catch(() => null)) as
-        | { success?: boolean; data?: PortalData }
-        | null;
-      if (!res.ok || !json?.success || !json.data) {
-        setError(true);
-        return;
-      }
-      setData(json.data);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const handleCopy = async (key: string, value: string) => {
     try {
@@ -128,11 +91,13 @@ export default function EducationPartnerPortalPage() {
     );
   }
 
-  const { companyName, partner, balance, students, commissions, payouts, demoDays } = data;
+  const { companyName, partner, balance, students, commissions, payouts, demoDays, account } = data;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground" dir="rtl">
       <div className="mx-auto w-full max-w-3xl space-y-4 px-3.5 py-5 pb-12 sm:px-6 sm:py-8">
+        {account ? <PartnerAccountMenu username={account.username} onSignOut={signOut} /> : null}
+        {account ? <PortalInstallBanner portal="partner" companyName={companyName} /> : null}
         <header className="space-y-1">
           {companyName ? <p className="text-xs text-muted-foreground">{companyName}</p> : null}
           <h1 className="text-xl font-bold text-foreground sm:text-2xl">{partner.name}</h1>

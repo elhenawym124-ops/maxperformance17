@@ -20,6 +20,7 @@ const PORTAL_SSR_ROUTES = [
   { prefix: "/client-portal", portalType: "client", portalTitle: "بوابة العميل" },
   { prefix: "/parent", portalType: "parent", portalTitle: "بوابة ولي الأمر" },
   { prefix: "/teacher", portalType: "teacher", portalTitle: "بوابة المدرس" },
+  { prefix: "/education/partner", portalType: "partner", portalTitle: "بوابة الشريك" },
   { prefix: "/doctor", portalType: "doctor", portalTitle: "بوابة الطبيب" },
   { prefix: "/patient", portalType: "patient", portalTitle: "بوابة المريض" },
   { prefix: "/dental-portal", portalType: "dental", portalTitle: "بوابة معامل الأسنان" },

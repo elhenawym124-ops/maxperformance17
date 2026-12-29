@@ -67,6 +67,12 @@ const PORTAL_MANIFEST_CONFIG = {
     scope: '/teacher/',
     startUrl: '/teacher/dashboard',
   },
+  partner: {
+    title: 'بوابة الشريك',
+    prefix: '/education/partner/',
+    scope: '/education/partner',
+    startUrl: '/education/partner',
+  },
   student: {
     title: 'الأكاديمية',
     prefix: '/portal/',

@@ -41,6 +41,8 @@ describe("portals config & routing helpers", () => {
     expect(getPortalRoleFromPath("/doctor/dashboard")).toBe("doctor");
     expect(getPortalRoleFromPath("/patient/appointments")).toBe("patient");
     expect(getPortalRoleFromPath("/dental-portal/cases")).toBe("dental");
+    expect(getPortalRoleFromPath("/education/partner/login")).toBe("partner");
+    expect(getPortalRoleFromPath("/admin/education/partners")).toBeNull();
     expect(getPortalRoleFromPath("/courier-portal")).toBe("courier");
     expect(getPortalRoleFromPath("/portal/my-courses")).toBe("student");
     expect(getPortalRoleFromPath("/academy/portal")).toBe("student");
@@ -101,6 +103,8 @@ describe("portals config & routing helpers", () => {
     expect(getPortalEntryPath("parent", false)).toBe("/parent/login");
     expect(getPortalEntryPath("parent", true)).toBe("/parent/dashboard");
     expect(getPortalEntryPath("teacher", false)).toBe("/teacher/login");
+    expect(getPortalEntryPath("partner", false)).toBe("/education/partner/login");
+    expect(getPortalEntryPath("partner", true)).toBe("/education/partner");
     expect(getPortalEntryPath("teacher", true)).toBe("/teacher/dashboard");
     expect(getPortalEntryPath("student", false)).toBe("/portal/login");
     expect(getPortalEntryPath("student", true)).toBe("/portal/my-courses");

@@ -55,4 +55,6 @@ export interface PortalData {
   commissions: PortalCommission[];
   payouts: PortalPayout[];
   demoDays: PartnerDemoDay[];
+  /** Only when the partner signed in, not on the private link. */
+  account?: { username: string };
 }

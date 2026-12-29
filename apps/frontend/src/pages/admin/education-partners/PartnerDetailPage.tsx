@@ -12,6 +12,7 @@ import { PayoutModal } from "./PayoutModal";
 import { LinkStudentModal } from "./LinkStudentModal";
 import { PartnerDetailTabs, type DetailTab } from "./PartnerDetailTabs";
 import { PartnerLinksSection } from "./PartnerLinksSection";
+import { PartnerLoginSection } from "./PartnerLoginSection";
 import { contractEndingLabel, contractStatusLabel, currencyUnit, formatDate, kindLabel, money, schoolTypeLabel } from "./format";
 import type { PartnerDetail } from "./types";
 
@@ -216,6 +217,7 @@ const PartnerDetailPage = () => {
           </div>
 
           <PartnerLinksSection partner={partner} demoDays={detail.demoDays ?? []} isEn={isEn} />
+          <PartnerLoginSection key={partner.id} partner={partner} login={detail.login ?? null} isEn={isEn} onChanged={() => load()} />
 
           <div className="border-t border-border/70">
             <EducationStatStrip

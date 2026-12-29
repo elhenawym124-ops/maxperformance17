@@ -102,6 +102,14 @@ export interface PartnerAccessLink {
   createdAt: string;
 }
 
+export interface PartnerLogin {
+  username: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+}
+
+export type PartnerLoginPayload = Partial<{ username: string; password: string; isActive: boolean }>;
+
 export interface PartnerDetail {
   partner: Partner;
   balance: PartnerBalance;
@@ -109,6 +117,7 @@ export interface PartnerDetail {
   commissions: CommissionEntry[];
   payouts: PartnerPayout[];
   demoDays?: PartnerDemoDay[];
+  login?: PartnerLogin | null;
 }
 
 export interface PartnerPayload {
