@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useTransition, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   MagnifyingGlassIcon,
   ArrowPathIcon,
@@ -39,6 +39,8 @@ const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
   RETURNED: { label: "مرتجع", color: "bg-destructive/10 text-destructive dark:bg-destructive/15 dark:text-destructive" },
 };
 
+const STATUS_FILTERS = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
+
 export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ companies }) => {
   const navigate = useNavigate();
   const { switchCompany } = useAuth();
@@ -48,6 +50,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
   const [orders, setOrders] = useState<MyCompaniesOrder[]>([]);
   const [totalsByCompany, setTotalsByCompany] = useState<TotalsByCompany[]>([]);
   const [totalOrders, setTotalOrders] = useState<number>(0);
+  const [canView, setCanView] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -55,7 +58,11 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
 
   // Filters State
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("ALL");
-  const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [searchParams] = useSearchParams();
+  const [selectedStatus, setSelectedStatus] = useState<string>(() => {
+    const asked = searchParams.get("status") ?? "";
+    return STATUS_FILTERS.includes(asked) ? asked : "ALL";
+  });
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
@@ -126,6 +133,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
         const response = await apiClient.get<{
           success: boolean;
           data: {
+            canView?: boolean;
             totalsByCompany: TotalsByCompany[];
             totalOrders: number;
             orders: MyCompaniesOrder[];
@@ -147,6 +155,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
             setOrders((prev) => [...prev, ...(newOrders || [])]);
           }
 
+          setCanView(response.data.data.canView !== false);
           setTotalsByCompany(newTotals || []);
           setTotalOrders(newTotal || 0);
           setHasNextPage(Boolean(pageInfo?.hasNextPage));
@@ -207,6 +216,8 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
       const response = await apiClient.post(
         `/orders/${statusModalOrder.id}/status`,
         payload,
+        // Without its company the server looks for the order in the open one.
+        { _companyId: statusModalOrder.companyId },
       );
 
       if (response.data && response.data.success) {
@@ -245,6 +256,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
       const response = await apiClient.post(
         `/orders/${cancelModalOrder.id}/status`,
         payload,
+        { _companyId: cancelModalOrder.companyId },
       );
 
       if (response.data && response.data.success) {
@@ -268,10 +280,124 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
     }
   };
 
+  /** What this person may do with the order, by their role in its company. */
+  const renderActions = (order: MyCompaniesOrder) => {
+    const perms = order.permissions;
+    return (
+      <div className="flex items-center justify-center gap-1.5">
+        {/* زر تغيير الحالة */}
+        <div className="relative group inline-block">
+          <button
+            type="button"
+            onClick={() => {
+              if (perms.canChangeStatus && !order.isGuest) {
+                setStatusModalOrder(order);
+                setModalTargetStatus("CONFIRMED");
+                setModalNotes("");
+              }
+            }}
+            disabled={!perms.canChangeStatus || order.isGuest}
+            className={`p-1.5 rounded-md transition-colors ${
+              perms.canChangeStatus && !order.isGuest
+                ? "text-info hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/20"
+                : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
+            }`}
+            title={
+              order.isGuest
+                ? "أوردر ضيف … افتحه من صفحة الشركة"
+                : !perms.canChangeStatus
+                ? `مالكش صلاحية في شركة ${order.companyName}`
+                : "تغيير الحالة"
+            }
+          >
+            <CheckCircleIcon className="w-5 h-5" />
+          </button>
+          {(order.isGuest || !perms.canChangeStatus) && (
+            <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
+              {order.isGuest
+                ? "أوردر ضيف … افتحه من صفحة الشركة"
+                : `مالكش صلاحية في شركة ${order.companyName}`}
+            </div>
+          )}
+        </div>
+
+        {/* زر إلغاء */}
+        <div className="relative group inline-block">
+          <button
+            type="button"
+            onClick={() => {
+              if (perms.canCancel && !order.isGuest) {
+                setCancelModalOrder(order);
+                setCancelReason("");
+              }
+            }}
+            disabled={!perms.canCancel || order.status === "CANCELLED" || order.isGuest}
+            className={`p-1.5 rounded-md transition-colors ${
+              perms.canCancel && order.status !== "CANCELLED" && !order.isGuest
+                ? "text-destructive hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/20"
+                : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
+            }`}
+            title={
+              order.isGuest
+                ? "أوردر ضيف … افتحه من صفحة الشركة"
+                : !perms.canCancel
+                ? `مالكش صلاحية في شركة ${order.companyName}`
+                : "إلغاء الطلب"
+            }
+          >
+            <XCircleIcon className="w-5 h-5" />
+          </button>
+          {(order.isGuest || !perms.canCancel) && (
+            <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
+              {order.isGuest
+                ? "أوردر ضيف … افتحه من صفحة الشركة"
+                : `مالكش صلاحية في شركة ${order.companyName}`}
+            </div>
+          )}
+        </div>
+
+        {/* زر «افتح» … يبدل السياق ويفتح الأوردر في شاشته الأصلية */}
+        <div className="relative group inline-block">
+          <button
+            type="button"
+            onClick={() => {
+              if (!order.isGuest) {
+                handleOpenOrder(order);
+              }
+            }}
+            disabled={order.isGuest}
+            className={`p-1.5 rounded-md transition-colors flex items-center gap-1 text-xs font-medium ${
+              order.isGuest
+                ? "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
+                : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
+            }`}
+            title={
+              order.isGuest
+                ? "أوردر ضيف … افتحه من صفحة الشركة"
+                : `فتح الطلب داخل سياق شركة ${order.companyName}`
+            }
+          >
+            <ArrowTopRightOnSquareIcon className="w-4 h-4" />
+            <span className="hidden sm:inline">افتح</span>
+          </button>
+          {order.isGuest && (
+            <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
+              أوردر ضيف … افتحه من صفحة الشركة
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  if (!canView) {
+    return <p className="px-3 py-12 text-center text-sm text-muted-foreground">مالكش صلاحية على الطلبات في شركاتك</p>;
+  }
+
   return (
-    <div className="space-y-4">
+    <div className="sm:space-y-4">
       {/* ── 1. عدادات كل شركة + الإجمالي ── */}
-      <div className="bg-card p-4 rounded-xl shadow-xs border border-border dark:border-border">
+      <div className="border-b border-border/70 bg-card p-3 sm:rounded-xl sm:border sm:p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <BuildingOfficeIcon className="w-5 h-5 text-primary dark:text-primary" />
@@ -279,7 +405,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
               إحصائيات الطلبات عبر شركاتك
             </h2>
           </div>
-          <span className="text-xs text-muted-foreground font-mono">
+          <span className="text-xs text-muted-foreground">
             {totalsByCompany.length} شركات مسجلة
           </span>
         </div>
@@ -336,7 +462,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
       </div>
 
       {/* ── 2. شريط الفلاتر والبحث ── */}
-      <div className="bg-card p-4 rounded-xl shadow-xs border border-border dark:border-border space-y-3">
+      <div className="border-b border-border/70 bg-card p-3 sm:rounded-xl sm:border sm:p-4 space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           {/* بحث */}
           <div className="flex-1 relative">
@@ -430,7 +556,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
       </div>
 
       {/* ── 3. الجدول الموحد للطلبات ── */}
-      <div className="bg-card rounded-xl shadow-xs border border-border dark:border-border overflow-hidden">
+      <div className="overflow-hidden bg-card sm:rounded-xl sm:border sm:border-border/70">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
             <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
@@ -447,7 +573,34 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-border/70 sm:hidden">
+            {orders.map((order) => {
+              const statusInfo = ORDER_STATUS_LABELS[order.status] || { label: order.status, color: "bg-muted text-foreground" };
+              return (
+                <li key={`${order.companyId}_${order.id}`} className="space-y-1.5 px-3 py-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-semibold text-foreground">{order.customerName}</span>
+                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${statusInfo.color}`}>{statusInfo.label}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">
+                      {order.companyName} · <span className="font-mono">{order.orderNumber}</span>
+                      {order.isGuest && " · ضيف"}
+                    </span>
+                    <span className="shrink-0">{order.createdAt ? new Date(order.createdAt).toLocaleDateString("ar-EG") : "-"}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">
+                      <span className="font-mono tabular-nums">{order.total.toLocaleString("ar-EG")}</span> {order.currency}
+                    </span>
+                    {renderActions(order)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-right text-xs sm:text-sm">
               <thead className="bg-muted/30 dark:bg-muted text-muted-foreground border-b border-border dark:border-border">
                 <tr>
@@ -466,8 +619,6 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
                     label: order.status,
                     color: "bg-muted text-foreground dark:bg-muted dark:text-muted-foreground",
                   };
-                  const perms = order.permissions;
-
                   return (
                     <tr
                       key={`${order.companyId}_${order.id}`}
@@ -530,109 +681,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
 
                       {/* الإجراءات مع التحقق والصلاحية لكل شركة */}
                       <td className="py-3 px-3 sm:px-4 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {/* زر تغيير الحالة */}
-                          <div className="relative group inline-block">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (perms.canChangeStatus && !order.isGuest) {
-                                  setStatusModalOrder(order);
-                                  setModalTargetStatus("CONFIRMED");
-                                  setModalNotes("");
-                                }
-                              }}
-                              disabled={!perms.canChangeStatus || order.isGuest}
-                              className={`p-1.5 rounded-md transition-colors ${
-                                perms.canChangeStatus && !order.isGuest
-                                  ? "text-info hover:bg-primary/10 dark:text-primary dark:hover:bg-primary/20"
-                                  : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
-                              }`}
-                              title={
-                                order.isGuest
-                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
-                                  : !perms.canChangeStatus
-                                  ? `مالكش صلاحية في شركة ${order.companyName}`
-                                  : "تغيير الحالة"
-                              }
-                            >
-                              <CheckCircleIcon className="w-5 h-5" />
-                            </button>
-                            {(order.isGuest || !perms.canChangeStatus) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
-                                {order.isGuest
-                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
-                                  : `مالكش صلاحية في شركة ${order.companyName}`}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* زر إلغاء */}
-                          <div className="relative group inline-block">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (perms.canCancel && !order.isGuest) {
-                                  setCancelModalOrder(order);
-                                  setCancelReason("");
-                                }
-                              }}
-                              disabled={!perms.canCancel || order.status === "CANCELLED" || order.isGuest}
-                              className={`p-1.5 rounded-md transition-colors ${
-                                perms.canCancel && order.status !== "CANCELLED" && !order.isGuest
-                                  ? "text-destructive hover:bg-destructive/10 dark:text-destructive dark:hover:bg-destructive/20"
-                                  : "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
-                              }`}
-                              title={
-                                order.isGuest
-                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
-                                  : !perms.canCancel
-                                  ? `مالكش صلاحية في شركة ${order.companyName}`
-                                  : "إلغاء الطلب"
-                              }
-                            >
-                              <XCircleIcon className="w-5 h-5" />
-                            </button>
-                            {(order.isGuest || !perms.canCancel) && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
-                                {order.isGuest
-                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
-                                  : `مالكش صلاحية في شركة ${order.companyName}`}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* زر «افتح» … يبدل السياق ويفتح الأوردر في شاشته الأصلية */}
-                          <div className="relative group inline-block">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!order.isGuest) {
-                                  handleOpenOrder(order);
-                                }
-                              }}
-                              disabled={order.isGuest}
-                              className={`p-1.5 rounded-md transition-colors flex items-center gap-1 text-xs font-medium ${
-                                order.isGuest
-                                  ? "text-muted-foreground dark:text-foreground opacity-40 cursor-not-allowed"
-                                  : "text-muted-foreground hover:bg-muted dark:text-muted-foreground dark:hover:bg-muted"
-                              }`}
-                              title={
-                                order.isGuest
-                                  ? "أوردر ضيف … افتحه من صفحة الشركة"
-                                  : `فتح الطلب داخل سياق شركة ${order.companyName}`
-                              }
-                            >
-                              <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-                              <span className="hidden sm:inline">افتح</span>
-                            </button>
-                            {order.isGuest && (
-                              <div className="hidden group-hover:block absolute bottom-full mb-1 z-30 px-2 py-1 text-xs text-background bg-foreground rounded shadow-md whitespace-nowrap pointer-events-none">
-                                أوردر ضيف … افتحه من صفحة الشركة
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                        {renderActions(order)}
                       </td>
                     </tr>
                   );
@@ -640,6 +689,7 @@ export const MyCompaniesOrdersTab: React.FC<MyCompaniesOrdersTabProps> = ({ comp
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* ── 4. الترقيم عبر Keyset Pagination ── */}

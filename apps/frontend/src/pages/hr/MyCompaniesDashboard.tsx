@@ -1,23 +1,15 @@
-import React, { useEffect } from "react";
+import React from "react";
 import CreateCompanyModal from "../../components/CreateCompanyModal";
-import { useAuth } from "../../hooks/useAuthSimple";
 import {
   useMyCompaniesDashboardController,
   MyCompaniesHeader,
   MyCompaniesOverviewTab,
   MyCompaniesAttendanceTab,
   MyCompaniesReportsTab,
-  MyCompaniesOrdersTab,
   DashboardSkeleton,
-  DashboardTab,
 } from "./my-companies-dashboard/index";
 
-interface MyCompaniesDashboardProps {
-  defaultTab?: DashboardTab;
-}
-
-const MyCompaniesDashboard: React.FC<MyCompaniesDashboardProps> = ({ defaultTab }) => {
-  const { user } = useAuth();
+const MyCompaniesDashboard: React.FC = () => {
   const {
     activeTab,
     setActiveTab,
@@ -38,12 +30,6 @@ const MyCompaniesDashboard: React.FC<MyCompaniesDashboardProps> = ({ defaultTab 
     goToReports,
   } = useMyCompaniesDashboardController();
 
-  useEffect(() => {
-    if (defaultTab) {
-      setActiveTab(defaultTab);
-    }
-  }, [defaultTab, setActiveTab]);
-
   if (isLoading && !dashboardData) {
     return <DashboardSkeleton />;
   }
@@ -58,8 +44,6 @@ const MyCompaniesDashboard: React.FC<MyCompaniesDashboardProps> = ({ defaultTab 
 
   const overview = dashboardData?.overview;
   const companies = dashboardData?.byCompany || [];
-  const userCompaniesCount = user?.companies?.length ?? companies.length ?? 0;
-  const hasMultipleCompanies = userCompaniesCount > 1;
 
   return (
     <div
@@ -72,7 +56,6 @@ const MyCompaniesDashboard: React.FC<MyCompaniesDashboardProps> = ({ defaultTab 
         onOpenCreateModal={() => setIsCreateModalOpen(true)}
         onExport={handleExport}
         isExporting={isExporting}
-        hasMultipleCompanies={hasMultipleCompanies}
       />
 
       {activeTab === "overview" && overview && (
@@ -97,10 +80,6 @@ const MyCompaniesDashboard: React.FC<MyCompaniesDashboardProps> = ({ defaultTab 
 
       {activeTab === "reports" && (
         <MyCompaniesReportsTab onGoToReports={goToReports} />
-      )}
-
-      {activeTab === "orders" && hasMultipleCompanies && (
-        <MyCompaniesOrdersTab companies={companies} />
       )}
 
       <CreateCompanyModal

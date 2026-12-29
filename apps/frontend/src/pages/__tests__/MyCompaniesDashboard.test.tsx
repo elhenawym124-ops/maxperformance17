@@ -7,12 +7,14 @@ import MyCompaniesDashboard from "../hr/MyCompaniesDashboard";
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockDownload = vi.fn();
 const mockSwitchCompany = vi.fn();
 
 vi.mock("../../services/apiClient", () => ({
   apiClient: {
     get: (...args: any[]) => mockGet(...args),
     post: (...args: any[]) => mockPost(...args),
+    download: (...args: any[]) => mockDownload(...args),
   },
 }));
 
@@ -155,5 +157,19 @@ describe("MyCompaniesDashboard (Batch 508)", () => {
 
     fireEvent.click(screen.getByText("إضافة شركة"));
     expect(screen.getByTestId("create-company-modal")).toBeDefined();
+  });
+
+  it("downloads the attendance file of the chosen month", async () => {
+    mockDownload.mockResolvedValue(undefined);
+    render(
+      <MemoryRouter>
+        <MyCompaniesDashboard />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByText("تصدير"));
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    await waitFor(() => expect(mockDownload).toHaveBeenCalledTimes(1));
+    expect(mockDownload.mock.calls[0][0]).toMatch(new RegExp(`^/hr/my-companies/export\\?startDate=${month}-01&endDate=${month}-(28|29|30|31)$`));
   });
 });

@@ -14345,6 +14345,9 @@
       "myAccount": {
         "description": "My profile and attendance"
       },
+      "myWork": {
+        "description": "What waits for you in every company"
+      },
       "myCompanies": {
         "description": "My companies management"
       },
@@ -19370,6 +19373,7 @@
     "myAccountSection": "My Account",
     "myActivity": "My Activities",
     "myAdvances": "Advances",
+    "myWorkSection": "My Work",
     "myCompaniesSection": "My Companies",
     "myCustody": "My Custody",
     "myDashboard": "Dashboard",
@@ -19578,6 +19582,7 @@
     "messagingAutomationSection": "Messaging Automation",
     "botStudio": "Bot Studio",
     "myAccountSectionRail": "Account",
+    "myWorkSectionRail": "My work",
     "myCompaniesSectionRail": "Companies",
     "hrSectionRail": "HR",
     "businessSectionRail": "Business",

@@ -207,6 +207,7 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
     inventory: "sidebar.inventorySectionRail",
     marketing: "sidebar.marketingSectionRail",
     "my-account": "sidebar.myAccountSectionRail",
+    "my-work": "sidebar.myWorkSectionRail",
     "my-companies": "sidebar.myCompaniesSectionRail",
     hr: "sidebar.hrSectionRail",
     business: "sidebar.businessSectionRail",

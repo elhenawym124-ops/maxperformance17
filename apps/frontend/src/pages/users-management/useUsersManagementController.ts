@@ -53,6 +53,8 @@ export function useUsersManagementController() {
         result.push({ slug: normalized, label: normalized });
       }
     }
+    // Not installed from the marketplace: anyone who works in several companies has it.
+    result.push({ slug: "my-work", label: t?.("sidebar.myWorkSection") ?? "my-work" });
     return result;
   }, [user, t]);
 

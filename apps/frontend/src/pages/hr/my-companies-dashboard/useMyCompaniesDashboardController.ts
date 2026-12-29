@@ -108,6 +108,12 @@ export const useMyCompaniesDashboardController = () => {
   const handleExport = async () => {
     try {
       setIsExporting(true);
+      const month = `${selectedYear}-${String(selectedMonth).padStart(2, "0")}`;
+      const lastDay = new Date(selectedYear, selectedMonth, 0).getDate();
+      await apiClient.download(
+        `/hr/my-companies/export?startDate=${month}-01&endDate=${month}-${lastDay}`,
+        `attendance-${month}.xlsx`,
+      );
       tToast.success("MyCompaniesDashboard.msg_e43b");
     } catch {
       tToast.error("MyCompaniesDashboard.msg_0952");

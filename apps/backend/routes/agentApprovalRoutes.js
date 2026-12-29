@@ -199,35 +199,33 @@ async function mirrorApprovalOutcome(companyId, threadId, note, drafts = null) {
 // An approved draft is executed right away, so it is stored under its outcome, never as "approved".
 const APPROVED_STATUSES = ['approved', 'executing', 'completed', 'executed', 'failed', 'blocked'];
 
+async function listCompanyApprovals(companyId, requested) {
+  const statuses = requested === 'approved' ? APPROVED_STATUSES : [requested];
+  const status = statuses.join(',');
+  if (isAiServiceEnabled(companyId)) return (await aiSdkClient.listApprovals({ companyId, status })).approvals;
+
+  // Agent drafts live in the AI service for every company; the env allowlist is only a rollout switch.
+  const drafts = await aiSdkClient.listApprovals({ companyId, status }).catch((err) => {
+    console.error('[AgentApprovals] AI service drafts unavailable:', err.message);
+    return { approvals: [] };
+  });
+  const rows = await getSharedPrismaClient().aiToolApprovalRequest.findMany({
+    where: {
+      companyId,
+      status: { in: statuses.flatMap((s) => [s, s.toUpperCase()]) },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+  return [...drafts.approvals, ...rows.map(mapApprovalRow)];
+}
+
 router.get('/', async (req, res) => {
   try {
     const companyId = resolveTenantCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
-    const requested = String(req.query.status || 'pending').toLowerCase();
-    const statuses = requested === 'approved' ? APPROVED_STATUSES : [requested];
-    const status = statuses.join(',');
-
-    if (!isAiServiceEnabled(companyId)) {
-      // Agent drafts live in the AI service for every company; the env allowlist is only a rollout switch.
-      const drafts = await aiSdkClient.listApprovals({ companyId, status }).catch((err) => {
-        console.error('[AgentApprovals] AI service drafts unavailable:', err.message);
-        return { approvals: [] };
-      });
-      const prisma = getSharedPrismaClient();
-      const rows = await prisma.aiToolApprovalRequest.findMany({
-        where: {
-          companyId,
-          status: { in: statuses.flatMap((s) => [s, s.toUpperCase()]) },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-      });
-      const approvals = [...drafts.approvals, ...rows.map(mapApprovalRow)];
-      return res.json({ success: true, approvals, count: approvals.length });
-    }
-
-    const result = await aiSdkClient.listApprovals({ companyId, status });
-    return res.json({ success: true, approvals: result.approvals, count: result.count });
+    const approvals = await listCompanyApprovals(companyId, String(req.query.status || 'pending').toLowerCase());
+    return res.json({ success: true, approvals, count: approvals.length });
   } catch (error) {
     console.error('[AgentApprovals] Error listing approvals:', error.message);
     res.status(500).json({ error: 'Failed to list approvals' });
@@ -662,3 +660,5 @@ router.post('/internal/notify', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.listCompanyApprovals = listCompanyApprovals;
+module.exports.mayApprove = mayApprove;

@@ -14350,6 +14350,9 @@
       "myAccount": {
         "description": "حسابي الشخصي والحضور"
       },
+      "myWork": {
+        "description": "اللي مستني منك في كل شركاتك"
+      },
       "myCompanies": {
         "description": "إدارة شركاتي"
       },
@@ -19376,6 +19379,7 @@
     "myAccountSection": "حسابي",
     "myActivity": "نشاطاتي",
     "myAdvances": "السلف والعهد",
+    "myWorkSection": "شغلي في كل الشركات",
     "myCompaniesSection": "شركاتي",
     "myCustody": "عهدتي",
     "myDashboard": "لوحة التحكم",
@@ -19585,6 +19589,7 @@
     "messagingAutomationSection": "أتمتة المحادثات",
     "botStudio": "البوت الآلي",
     "myAccountSectionRail": "حسابي",
+    "myWorkSectionRail": "شغلي",
     "myCompaniesSectionRail": "شركاتي",
     "hrSectionRail": "الموارد",
     "businessSectionRail": "الأعمال",

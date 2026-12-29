@@ -653,10 +653,12 @@ router.delete('/policies/:id', verifyToken.authenticateToken, verifyToken.requir
 // 🌐 Unified Dashboard - لوحة التحكم الموحدة
 // ═══════════════════════════════════════════════════════════════════════════════
 
-router.get('/my-companies/today', verifyToken.authenticateToken, hrController.getMyCompaniesToday);
+// These read every company the caller owns; the automatic company filter would answer all of them from the open one.
+const acrossCompanies = (handler) => (req, res) => require('../services/tenantContext').bypass(() => handler(req, res));
+router.get('/my-companies/today', verifyToken.authenticateToken, acrossCompanies(hrController.getMyCompaniesToday));
 router.get('/my-companies/orders', verifyToken.authenticateToken, hrController.getMyCompaniesOrders);
-router.get('/my-companies/attendance-report', verifyToken.authenticateToken, hrController.getMyCompaniesAttendanceReport);
-router.get('/my-companies/export', verifyToken.authenticateToken, hrController.exportMyCompaniesReport);
+router.get('/my-companies/attendance-report', verifyToken.authenticateToken, acrossCompanies(hrController.getMyCompaniesAttendanceReport));
+router.get('/my-companies/export', verifyToken.authenticateToken, acrossCompanies(hrController.exportMyCompaniesReport));
 
 // Central error handler for all HR routes - MUST be last
 router.use(handleHRError);

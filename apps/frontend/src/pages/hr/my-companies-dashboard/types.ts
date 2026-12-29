@@ -1,4 +1,4 @@
-export type DashboardTab = "overview" | "reports" | "attendance" | "orders";
+export type DashboardTab = "overview" | "reports" | "attendance";
 
 export interface CompanyOrderPermissions {
   canView: boolean;
@@ -33,6 +33,8 @@ export interface TotalsByCompany {
 }
 
 export interface MyCompaniesOrdersData {
+  /** False when the person may see orders in none of their companies. */
+  canView?: boolean;
   totalsByCompany: TotalsByCompany[];
   totalOrders: number;
   orders: MyCompaniesOrder[];

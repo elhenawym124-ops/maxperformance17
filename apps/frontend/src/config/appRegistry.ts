@@ -279,6 +279,17 @@ export const APP_REGISTRY: AppDefinition[] = [
     category: 'main',
   },
   {
+    id: 'my-work',
+    nameKey: 'sidebar.myWorkSection',
+    descriptionKey: 'appDashboard.app.myWork.description',
+    icon: ClipboardDocumentCheckIcon,
+    color: 'teal',
+    bgGradient: 'from-teal-500 to-teal-600',
+    sectionIds: ['my-work'],
+    category: 'main',
+    route: '/my-work',
+  },
+  {
     id: 'my-companies',
     nameKey: 'sidebar.myCompaniesSection',
     descriptionKey: 'appDashboard.app.myCompanies.description',

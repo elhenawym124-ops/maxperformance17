@@ -14197,6 +14197,9 @@ declare module 'react-i18next' {
           myAccount: {
             description: string;
           };
+          myWork: {
+            description: string;
+          };
           myCompanies: {
             description: string;
           };
@@ -19222,6 +19225,7 @@ declare module 'react-i18next' {
         myAccountSection: string;
         myActivity: string;
         myAdvances: string;
+        myWorkSection: string;
         myCompaniesSection: string;
         myCustody: string;
         myDashboard: string;
@@ -19430,6 +19434,7 @@ declare module 'react-i18next' {
         messagingAutomationSection: string;
         botStudio: string;
         myAccountSectionRail: string;
+        myWorkSectionRail: string;
         myCompaniesSectionRail: string;
         hrSectionRail: string;
         businessSectionRail: string;

@@ -1972,6 +1972,7 @@ const HRDashboard = React.lazy(() =>
 const MonitorDashboard = React.lazy(() => import("./pages/hr/monitor/MonitorDashboard"));
 const EmployeeMonitorDetails = React.lazy(() => import("./pages/hr/monitor/EmployeeMonitorDetails"));
 const OnlineTeam = React.lazy(() => import("./pages/hr/OnlineTeam"));
+const MyWorkPage = React.lazy(() => import("./pages/my-work/MyWorkPage"));
 const MyCompaniesDashboard = React.lazy(
   () => import("./pages/hr/MyCompaniesDashboard"),
 );
@@ -9120,9 +9121,21 @@ const AppContent = () => {
                 />
                 <Route
                   path="/my-companies/orders"
+                  element={<Navigate to="/my-work/orders" replace />}
+                />
+                <Route
+                  path="/my-work"
                   element={
                     <Layout>
-                      <MyCompaniesDashboard defaultTab="orders" />
+                      <MyWorkPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/my-work/orders"
+                  element={
+                    <Layout>
+                      <MyWorkPage tab="orders" />
                     </Layout>
                   }
                 />

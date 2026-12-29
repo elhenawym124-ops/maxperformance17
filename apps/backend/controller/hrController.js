@@ -7350,7 +7350,7 @@ async function exportMyCompaniesReport(req, res) {
     const endDate = endStr ? new Date(endStr) : new Date();
 
     const userCompanies = await prisma.userCompany.findMany({
-      where: { userId, isActive: true },
+      where: { userId, isActive: true, role: "OWNER" }, // as in the other my-companies reports
       include: { company: true },
     });
 
@@ -7693,6 +7693,7 @@ async function getMyCompaniesOrders(req, res) {
         return res.json({
           success: true,
           data: {
+            canView: false,
             totalsByCompany: emptyTotals,
             totalOrders: 0,
             orders: [],

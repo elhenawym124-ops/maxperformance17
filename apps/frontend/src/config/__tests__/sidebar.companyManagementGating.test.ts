@@ -97,3 +97,19 @@ describe('Company Management Sidebar Gating (إدارة شركاتي)', () => {
         expect(link([store, { ...store, isCurrent: false, name: 'B' }])?.hidden).toBe(false);
     });
 });
+
+describe('My work in all companies', () => {
+    const one = { isCurrent: true, name: 'A', activeApps: [] };
+    const section = (role: string, companies: Array<typeof one>) =>
+        createSidebarForUser({ role, companies }).find((s) => s.id === 'my-work');
+
+    it('is open to every staff member of several companies, without permissions in the open one', () => {
+        for (const role of ['OWNER', 'MANAGER', 'AGENT', 'CUSTOM_MODERATOR']) {
+            expect(section(role, [one, { ...one, isCurrent: false, name: 'B' }])?.hidden).toBe(false);
+        }
+    });
+
+    it('is hidden from someone who works in one company', () => {
+        expect(section('OWNER', [one])?.hidden).toBe(true);
+    });
+});

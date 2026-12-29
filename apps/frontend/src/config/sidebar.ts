@@ -205,6 +205,9 @@ const hasPermissionAccessForSection = (user: SidebarUser | undefined, sectionId:
         return user.role === 'SUPER_ADMIN';
     }
 
+    // Each company decides there what the person sees, so a role without permissions in the open one still gets in.
+    if (sectionId === 'my-work') return true;
+
     const userPerms = user.permissions || [];
     
     // Built-in roles with no explicit permissions assigned:
@@ -1162,6 +1165,18 @@ export const getSidebarConfig = (
             hidden: user?.role === 'AFFILIATE'
         },
         
+        // One place for what waits in every company the person works in
+        {
+            id: 'my-work',
+            title: isEn ? 'My Work' : 'شغلي في كل الشركات',
+            icon: Layers,
+            items: [
+                { to: '/my-work', icon: ListChecks, label: isEn ? 'Needs Action' : 'محتاج تصرّف' },
+                { to: '/my-work/orders', icon: Archive, label: isEn ? 'Orders of All Companies' : 'طلبات كل الشركات' },
+            ],
+            hidden: !hasMultipleCompanies
+        },
+
         // 1️⃣.1 أقسام إدارة المنصة (للسوبر أدمن - الشل الموحد ARCH-1B)
         ...(user?.role === 'SUPER_ADMIN'
             ? mapSuperAdminGroupsToSidebarSections(getSuperAdminMenuGroups(t))
@@ -1906,7 +1921,6 @@ export const getSidebarConfig = (
             icon: Building,
             items: [
                 { to: '/my-companies/hr', icon: BarChart3, label: t('sidebar.companiesDashboard'), hidden: !hasMultipleCompanies },
-                { to: '/my-companies/orders', icon: Archive, label: isEn ? 'Shared Workspace (Orders)' : 'مساحة العمل المشتركة (الطلبات)', hidden: !hasMultipleCompanies },
                 { to: '/my-companies/reports', icon: LineChart, label: t('sidebar.unifiedReports'), hidden: !hasMultipleCompanies || !isAnyAppActive(['pos', ...STORE_APP_SLUGS]) },
                 { to: '/my-companies/attendance', icon: CheckCircle2, label: t('sidebar.attendanceReport'), hidden: !hasMultipleCompanies || !isAnyAppActive(['hr-basic', 'hr-core', 'hr-attendance-pro', 'hr-payroll', 'hr-assets', 'hr-recruitment']) },
                 { to: '/my-companies/links', icon: Building, label: t('sidebar.companyLinks') },
