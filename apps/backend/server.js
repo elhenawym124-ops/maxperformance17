@@ -1899,6 +1899,17 @@ try {
   );
 }
 
+// Start daily storefront speed regression report
+try {
+  const { startStorefrontSpeedReportCron } = require("./cron/storefrontSpeedReportCron");
+  startStorefrontSpeedReportCron();
+} catch (error) {
+  console.error(
+    "❌ [STOREFRONT-SPEED] Failed to start storefront speed report:",
+    error,
+  );
+}
+
 // Start Manufacturing WhatsApp Notification Overdue Scan Cron Service (T01)
 try {
   const { startManufacturingNotificationCron } = require("./cron/manufacturingNotificationCron");

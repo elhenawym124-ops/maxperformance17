@@ -993,6 +993,13 @@ const trackWebVitals = async (req, res) => {
     while (buffer.length > WEB_VITALS_BUFFER_LIMIT) buffer.shift();
     webVitalsBuffer.set(companyId, buffer);
 
+    const { saveWebVital } = require('../services/storefrontSpeedService');
+    saveWebVital(getSharedPrismaClient(), {
+      companyId,
+      path: entry.path,
+      metrics: cleanMetrics,
+    });
+
     console.log(
       `📈 [WebVitals] ${companyId} ${entry.path} :: ${cleanMetrics
         .map((m) => `${m.name}=${m.value}${m.rating ? `(${m.rating})` : ''}`)
@@ -1036,6 +1043,53 @@ const getWebVitalsSummary = async (req, res) => {
   } catch (error) {
     console.error('Error in getWebVitalsSummary:', error);
     res.status(500).json({ success: false, message: 'خطأ في قراءة مقاييس الأداء' });
+  }
+};
+
+const getWebVitalsDaily = async (req, res) => {
+  try {
+    const {
+      PAGE_KINDS,
+      getDailySpeed,
+    } = require('../services/storefrontSpeedService');
+
+    const parsedDays = Number(req.query.days);
+    const days = Number.isFinite(parsedDays)
+      ? Math.min(60, Math.max(1, Math.floor(parsedDays)))
+      : 14;
+    const rawPageKind = String(req.query.pageKind || 'product').toLowerCase();
+    const pageKind = PAGE_KINDS.includes(rawPageKind) ? rawPageKind : 'product';
+
+    const prisma = getSharedPrismaClient();
+    const speedRows = await getDailySpeed(prisma, { days, pageKind });
+
+    const companyIds = [...new Set(speedRows.map((r) => r.companyId))];
+    const companies =
+      companyIds.length > 0
+        ? await prisma.company.findMany({
+            where: { id: { in: companyIds } },
+            select: { id: true, name: true },
+          })
+        : [];
+    const nameById = new Map(companies.map((c) => [c.id, c.name]));
+
+    const rows = speedRows.map((r) => ({
+      companyId: r.companyId,
+      companyName: nameById.get(r.companyId) || r.companyId,
+      day: r.day,
+      samples: r.samples,
+      fvpP50: r.fvpP50,
+      fvpP75: r.fvpP75,
+      lcpP50: r.lcpP50,
+      lcpP75: r.lcpP75,
+      inpP75: r.inpP75,
+      ttfbP75: r.ttfbP75,
+    }));
+
+    res.json({ success: true, days, pageKind, rows });
+  } catch (error) {
+    console.error('Error in getWebVitalsDaily:', error);
+    res.status(500).json({ success: false, message: 'خطأ في قراءة تقرير سرعة المتاجر اليومي' });
   }
 };
 
@@ -6259,6 +6313,7 @@ module.exports = {
   trackProductView,
   trackWebVitals,
   getWebVitalsSummary,
+  getWebVitalsDaily,
   trackStoreVisit,
   trackConversion,
   getDailyAnalytics,

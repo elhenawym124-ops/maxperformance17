@@ -4,7 +4,7 @@ const analyticsController = require('../controller/analyticsController');
 const retentionAnalyticsController = require('../controller/retentionAnalyticsController');
 const productDeliveryReturnsController = require('../controller/productDeliveryReturnsController');
 const fulfillmentVelocityController = require('../controller/fulfillmentVelocityController');
-const { authenticateToken } = require('../utils/verifyToken');
+const { authenticateToken, requireSuperAdmin } = require('../utils/verifyToken');
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 
@@ -139,6 +139,9 @@ router.post('/track/web-vitals', analyticsController.trackWebVitals);
 
 // ملخص مقاييس الأداء لآخر ساعة (لللوحة)
 router.get('/web-vitals/summary', authenticateToken, analyticsController.getWebVitalsSummary);
+
+// تقرير سرعة المتاجر اليومي (للسوبر أدمن فقط)
+router.get('/web-vitals/daily', authenticateToken, requireSuperAdmin, analyticsController.getWebVitalsDaily);
 
 // ==================== Public Analytics Routes (للعرض من Dashboard) ====================
 
