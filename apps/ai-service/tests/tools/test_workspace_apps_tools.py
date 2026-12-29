@@ -373,3 +373,11 @@ async def test_skills_pipeline_forces_human_approval_with_wallet_preview_even_in
     assert res["action_args"]["wallet_balance_after"] == "351 ج.م"
     assert "149 ج.م" in res["summary"]
     assert "351 ج.م" in res["message"]
+
+
+def test_format_money_never_uses_scientific_notation_for_large_wallet_balances():
+    assert wa._format_money(10049500.0, "EGP") == "10,049,500 ج.م"
+    assert wa._format_money(10049351.0, "EGP") == "10,049,351 ج.م"
+    assert wa._format_money(149.5, "EGP") == "149.5 ج.م"
+    assert wa._format_money(149.75, "USD") == "149.75 USD"
+    assert "e+" not in wa._format_money(10049500.0, "EGP").lower()

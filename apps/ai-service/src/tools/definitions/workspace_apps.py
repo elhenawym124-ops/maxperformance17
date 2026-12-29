@@ -63,7 +63,9 @@ class WorkspaceAppManageInput(BaseModel):
 def _format_money(amount: float, currency: str = "EGP") -> str:
     cur = str(currency or "EGP").strip().upper()
     label = "ج.م" if cur == "EGP" else cur
-    return f"{round(float(amount), 2):g} {label}"
+    val = round(float(amount), 2)
+    formatted = f"{val:,.0f}" if val == int(val) else f"{val:,.2f}".rstrip("0").rstrip(".")
+    return f"{formatted} {label}"
 
 
 def _resolve_subscription_cost(app_meta: dict[str, Any], billing_cycle: str) -> tuple[str, float, float, float, bool]:
@@ -163,7 +165,7 @@ async def prepare_workspace_app_approval(arguments: dict[str, Any]) -> dict[str,
 
     if pricing_model == "PAY_PER_USE":
         unit_price = float(app_meta.get("unitPrice") or 0)
-        price_text = f"بالدفع حسب الاستخدام ({unit_price:g} ج.م لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
+        price_text = f"بالدفع حسب الاستخدام ({_format_money(unit_price)} لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
         return {
             "success": False,
             "requires_checkout": True,
@@ -411,7 +413,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
 
     if pricing_model == "PAY_PER_USE":
         unit_price = float(app_meta.get("unitPrice") or 0)
-        price_text = f"بالدفع حسب الاستخدام ({unit_price:g} ج.م لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
+        price_text = f"بالدفع حسب الاستخدام ({_format_money(unit_price)} لكل عملية)" if unit_price else "بالدفع حسب الاستخدام"
         return {
             "success": False,
             "requires_checkout": True,
@@ -448,7 +450,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
                 "checkout_url": f"/marketplace?app={slug}",
                 "my_apps_url": "/my-apps",
                 "message": (
-                    f"تطبيق «{app_name}» اشتراك مدفوع ({expected_cost:g} ج.م/{cycle_unit}) "
+                    f"تطبيق «{app_name}» اشتراك مدفوع ({_format_money(expected_cost)}/{cycle_unit}) "
                     "ولا يُخصم بدون موافقة بشرية صريحة من المالك على التكلفة ورصيد المحفظة."
                 ),
             }
@@ -465,7 +467,7 @@ async def workspace_app_manage(input_data: WorkspaceAppManageInput) -> dict[str,
                 "checkout_url": f"/marketplace?app={slug}",
                 "my_apps_url": "/my-apps",
                 "message": (
-                    f"سعر تطبيق «{app_name}» الحالي ({expected_cost:g} ج.م) يختلف عن الحد المعتمد في بطاقة الموافقة، "
+                    f"سعر تطبيق «{app_name}» الحالي ({_format_money(expected_cost)}) يختلف عن الحد المعتمد في بطاقة الموافقة، "
                     "لذلك لم يُخصم أي مبلغ. أعد الطلب من جديد لعرض السعر المحدّث وتأكيده."
                 ),
             }
