@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.session import get_session
 from src.services.platform_escalation_service import (
     get_escalation_by_id,
+    iter_escalation_events,
     list_escalations,
     list_grouped_escalations,
     triage_existing_escalation,
@@ -49,6 +51,19 @@ async def get_platform_escalations(
     if grouped:
         data["grouped"] = await list_grouped_escalations(session, limit=limit)
     return data
+
+
+@router.get("/platform-escalations/stream")
+async def stream_platform_escalations(request: Request):
+    return StreamingResponse(
+        iter_escalation_events(request.is_disconnected),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @router.get("/platform-escalations/{escalation_id}")

@@ -110,9 +110,83 @@ async function getEscalationById(req, res) {
   }
 }
 
+async function streamEscalations(req, res) {
+  if (typeof req.setTimeout === 'function') req.setTimeout(0);
+  if (typeof res.setTimeout === 'function') res.setTimeout(0);
+
+  const ac = new AbortController();
+  let closed = false;
+  const closeStream = () => {
+    if (closed) return;
+    closed = true;
+    ac.abort();
+    if (!res.writableEnded) {
+      try { res.end(); } catch (_) {}
+    }
+  };
+
+  req.on('close', closeStream);
+  process.once('SIGTERM', closeStream);
+  process.once('SIGINT', closeStream);
+
+  let reader = null;
+  try {
+    const upstream = await aiServiceAdminClient.streamPlatformEscalations({ signal: ac.signal });
+    if (!upstream || !upstream.ok || !upstream.body) {
+      const status = upstream?.status || 502;
+      const errText = upstream && typeof upstream.text === 'function'
+        ? await upstream.text().catch(() => '')
+        : '';
+      if (!res.headersSent) {
+        return res.status(status).json({
+          success: false,
+          error: errText.slice(0, 300) || 'تعذر فتح البث الحي لتصعيدات المنصة',
+        });
+      }
+      return closeStream();
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    reader = upstream.body.getReader();
+    while (!closed && !res.writableEnded) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && !closed && !res.writableEnded) {
+        res.write(Buffer.from(value));
+      }
+    }
+  } catch (err) {
+    if (!closed && err?.name !== 'AbortError') {
+      console.error('[PLATFORM-ESCALATIONS] streamEscalations error:', err.message);
+      if (!res.headersSent) {
+        return res.status(err.statusCode || 502).json({
+          success: false,
+          error: err.message || 'تعذر فتح البث الحي لتصعيدات المنصة',
+        });
+      }
+    }
+  } finally {
+    if (reader) {
+      try { await reader.cancel(); } catch (_) {}
+    }
+    req.off?.('close', closeStream);
+    process.off?.('SIGTERM', closeStream);
+    process.off?.('SIGINT', closeStream);
+    if (!res.writableEnded) {
+      try { res.end(); } catch (_) {}
+    }
+  }
+}
+
 module.exports = {
   listEscalations,
   getEscalationById,
   triageEscalation,
   decideEscalation,
+  streamEscalations,
 };
