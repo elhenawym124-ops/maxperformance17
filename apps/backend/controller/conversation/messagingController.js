@@ -742,7 +742,8 @@ const postMessageConverstation = async (req, res) => {
     }
 
     if (isFacebook && !facebookSent) {
-      const statusCode = (facebookErrorDetails?.error === 'WINDOW_EXPIRED' || facebookErrorDetails?.code === 'WINDOW_EXPIRED') ? 409 : 502;
+      // Never a 502: Cloudflare swaps its body for its own page and the reason is lost.
+      const statusCode = (facebookErrorDetails?.error === 'WINDOW_EXPIRED' || facebookErrorDetails?.code === 'WINDOW_EXPIRED') ? 409 : 422;
       return res.status(statusCode).json({
         success: false,
         error: facebookErrorDetails?.error || 'FACEBOOK_SEND_FAILED',
@@ -1249,7 +1250,7 @@ const uploadFile = async (req, res) => {
                 }
 
                 if (isFacebook) {
-                  const statusCode = (result.error === 'WINDOW_EXPIRED' || result.code === 'WINDOW_EXPIRED') ? 409 : 502;
+                  const statusCode = (result.error === 'WINDOW_EXPIRED' || result.code === 'WINDOW_EXPIRED') ? 409 : 422;
                   return res.status(statusCode).json({
                     success: false,
                     error: result.error || 'FACEBOOK_SEND_FAILED',
@@ -1302,7 +1303,7 @@ const uploadFile = async (req, res) => {
               }
 
               if (isFacebook) {
-                return res.status(502).json({
+                return res.status(422).json({
                   success: false,
                   error: 'FACEBOOK_SEND_ERROR',
                   message: failureReason,
@@ -1887,7 +1888,7 @@ const postReply = async (req, res) => {
       //console.log(`✅ Manual reply sent to Facebook - waiting for echo`);
 
       if (!facebookSent) {
-        const statusCode = (facebookErrorDetails?.error === 'WINDOW_EXPIRED' || facebookErrorDetails?.code === 'WINDOW_EXPIRED') ? 409 : 502;
+        const statusCode = (facebookErrorDetails?.error === 'WINDOW_EXPIRED' || facebookErrorDetails?.code === 'WINDOW_EXPIRED') ? 409 : 422;
         return res.status(statusCode).json({
           success: false,
           error: facebookErrorDetails?.error || 'FACEBOOK_SEND_FAILED',
@@ -2778,7 +2779,7 @@ const retryMessage = async (req, res) => {
           })
         }
       });
-      return res.status(502).json({
+      return res.status(422).json({
         success: false,
         code: 'NO_PAGE_TOKEN',
         error: 'NO_PAGE_TOKEN',
@@ -2900,7 +2901,7 @@ const retryMessage = async (req, res) => {
         }
       } catch (_) {}
 
-      const statusCode = (sendResult?.error === 'WINDOW_EXPIRED' || sendResult?.code === 'WINDOW_EXPIRED') ? 409 : 502;
+      const statusCode = (sendResult?.error === 'WINDOW_EXPIRED' || sendResult?.code === 'WINDOW_EXPIRED') ? 409 : 422;
       return res.status(statusCode).json({
         success: false,
         code: sendResult?.code || sendResult?.error || 'RETRY_FAILED',

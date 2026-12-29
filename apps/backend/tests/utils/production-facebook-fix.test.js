@@ -221,4 +221,15 @@ describe('production-facebook-fix', () => {
     });
     expect(axios.post).toHaveBeenCalledTimes(1);
   });
+
+  test('says who holds the chat when another app controls the thread', () => {
+    const result = handleProductionFacebookError({
+      code: 10,
+      error_subcode: 2018300,
+      message: '(#10) Message failed to send because another app is controlling this thread now.',
+    });
+
+    expect(result).toMatchObject({ success: false, error: 'THREAD_HELD_BY_OTHER_APP', canRetry: false });
+    expect(result.message).toContain('Meta Business Agent');
+  });
 });

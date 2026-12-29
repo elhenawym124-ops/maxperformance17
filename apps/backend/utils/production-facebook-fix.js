@@ -797,6 +797,16 @@ function handleProductionFacebookError(fbError, recipientId, pageId) {
       ],
       canRetry: false
     };
+  } else if (errorSubcode === 2018300 || /another app is controlling this thread/i.test(errorMessage)) {
+    // Another app holds the chat, in practice Meta's own Business Agent. Facebook keeps the hold for
+    // 24 hours after the customer's last message, also after that agent is switched off.
+    return {
+      success: false,
+      error: 'THREAD_HELD_BY_OTHER_APP',
+      message: 'فيسبوك حاجز المحادثة دي لتطبيق تاني، غالبًا وكيل Meta Business Agent. رد عليها من صندوق Meta Business Suite، واقفل الوكيل من إعداداته عشان ترجع ترد من هنا.',
+      details: errorMessage,
+      canRetry: false
+    };
   } else if (errorCode === 100) {
     // General parameter error
     return {
