@@ -1358,13 +1358,14 @@ const sendUnifiedMessage = async (req, res) => {
         }
         convMeta = humanPause.meta;
 
+        const sentAt = new Date();
         await prisma.conversation.update({
             where: { id },
             data: {
                 ...(humanPause.disableAi ? { aiEnabled: false } : {}),
                 ...(humanPause.resumeAi ? { aiEnabled: true } : {}),
                 metadata: JSON.stringify(convMeta),
-                lastMessageAt: new Date(),
+                lastMessageAt: sentAt,
                 lastMessagePreview: !isMedia ? content.substring(0, 100) : (type.toLowerCase() === 'image' ? '📷 صورة' : `📎 ${mediaFileName || 'ملف'}`),
                 lastMessageIsFromCustomer: false,
                 updatedAt: new Date()
@@ -1412,13 +1413,19 @@ const sendUnifiedMessage = async (req, res) => {
                 if (pageAccessToken && conversation.customer?.facebookId) {
                     const { sendProductionFacebookMessage } = require('../utils/production-facebook-fix');
                     const payload = !isMedia ? content : mediaUrl;
-                    await sendProductionFacebookMessage(
+                    // It reports a refusal in its result, it does not throw.
+                    const fbResult = await sendProductionFacebookMessage(
                         conversation.customer.facebookId,
                         payload,
                         type.toUpperCase(),
                         actualPageId,
                         pageAccessToken
                     );
+                    if (fbResult?.success === false) {
+                        sendErrors.push(fbResult.message || fbResult.error || 'فيسبوك رفض الرسالة');
+                    }
+                } else {
+                    sendErrors.push('الصفحة مش مربوطة بفيسبوك، أعد الربط وجرّب تاني');
                 }
             } catch (fbErr) {
                 console.error('⚠️ [UNIFIED] Facebook send error:', fbErr.message);
@@ -1473,10 +1480,39 @@ const sendUnifiedMessage = async (req, res) => {
                         message: messagePayload,
                         access_token: igPage.pageAccessToken
                     }, { timeout: 15000 });
+                } else {
+                    sendErrors.push('حساب إنستجرام مش مربوط، أعد الربط وجرّب تاني');
                 }
             } catch (igErr) {
                 console.error('⚠️ [UNIFIED] Instagram send error:', igErr.message);
                 sendErrors.push(igErr.message);
+            }
+        } else if (conversation.channel === 'TIKTOK' && isAiReply) {
+            sendErrors.push('الإرسال من هنا مش متاح على تيك توك');
+        }
+
+        if (sendErrors.length) {
+            // The customer never got it: say so on the message, and for an agent reply put the
+            // thread back among the unanswered ones (unless something newer arrived meanwhile).
+            const failureReason = String(sendErrors[0]).slice(0, 500);
+            console.warn(`⚠️ [UNIFIED] Message ${message.id} not delivered on ${conversation.channel}: ${failureReason}`);
+            try {
+                await prisma.message.update({
+                    where: { id: message.id },
+                    data: { deliveryStatus: 'FAILED', failureReason }
+                });
+                if (isAiReply) {
+                    await prisma.conversation.updateMany({
+                        where: { id, companyId, lastMessageAt: sentAt },
+                        data: {
+                            lastMessageAt: conversation.lastMessageAt,
+                            lastMessagePreview: conversation.lastMessagePreview,
+                            lastMessageIsFromCustomer: conversation.lastMessageIsFromCustomer
+                        }
+                    });
+                }
+            } catch (markErr) {
+                console.warn('⚠️ [UNIFIED] Could not record the failed delivery:', markErr.message);
             }
         }
 

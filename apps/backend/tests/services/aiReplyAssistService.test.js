@@ -1,6 +1,19 @@
 jest.mock('../../services/aiSdkClient', () => ({ sendChatMessage: jest.fn() }));
 jest.mock('../../controller/unifiedInboxController', () => ({ sendUnifiedMessage: jest.fn() }));
 
+// Stands in for Redis: one store shared by every copy of the service, like the real one.
+const mockStore = new Map();
+jest.mock('../../services/redisCacheService', () => ({
+  get: jest.fn(async (key) => (mockStore.has(key) ? JSON.parse(mockStore.get(key)) : null)),
+  set: jest.fn(async (key, value) => { mockStore.set(key, JSON.stringify(value)); return true; }),
+  setIfAbsent: jest.fn(async (key, value) => {
+    if (mockStore.has(key)) return false;
+    mockStore.set(key, JSON.stringify(value));
+    return true;
+  }),
+  del: jest.fn(async (key) => { mockStore.delete(key); return true; }),
+}));
+
 const aiSdkClient = require('../../services/aiSdkClient');
 const unifiedInboxController = require('../../controller/unifiedInboxController');
 const {
@@ -32,6 +45,7 @@ describe('aiReplyAssistService', () => {
   beforeEach(() => {
     aiSdkClient.sendChatMessage.mockReset();
     unifiedInboxController.sendUnifiedMessage.mockReset();
+    mockStore.clear();
   });
 
   test('buildCustomerTurn merges unanswered customer messages oldest first', () => {
@@ -313,10 +327,10 @@ describe('aiReplyAssistService', () => {
     const started = await startCatchUp({ companyId: 'co-preview', windowHours: 24, mode: 'preview', prisma });
     expect(started.ok).toBe(true);
 
-    let run = getCatchUpRun({ companyId: 'co-preview', runId: started.runId }).run;
+    let run = (await getCatchUpRun({ companyId: 'co-preview', runId: started.runId })).run;
     for (let i = 0; i < 40 && run.status === 'running'; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 25));
-      run = getCatchUpRun({ companyId: 'co-preview', runId: started.runId }).run;
+      run = (await getCatchUpRun({ companyId: 'co-preview', runId: started.runId })).run;
     }
 
     expect(run.status).toBe('done');
@@ -324,5 +338,99 @@ describe('aiReplyAssistService', () => {
     expect(run.sent).toBe(0);
     expect(run.items[0]).toMatchObject({ status: 'preview', text: 'رد مقترح' });
     expect(unifiedInboxController.sendUnifiedMessage).not.toHaveBeenCalled();
+  });
+
+  // Threads the way the inbox stores them, each waiting for an answer.
+  function waitingThreads(count) {
+    const at = new Date(Date.now() - 5 * 60 * 1000);
+    const rows = Array.from({ length: count }, (_, i) => ({
+      id: `conv-${i}`,
+      channel: 'FACEBOOK',
+      customerId: `cust-${i}`,
+      lastMessageIsFromCustomer: true,
+      lastMessageAt: at,
+      lastMessagePreview: 'سؤال',
+      customer: { id: `cust-${i}`, firstName: 'Sara' },
+      messages: [{ content: 'سؤال', isFromCustomer: true, createdAt: at }],
+    }));
+    const prisma = fakePrisma({ conversations: rows });
+    prisma.conversation.findFirst = jest.fn(async ({ where }) => rows.find((row) => row.id === where.id) || null);
+    return { prisma, rows };
+  }
+
+  async function finished(companyId, runId, read = getCatchUpRun) {
+    for (let i = 0; i < 400; i += 1) {
+      const { run } = await read({ companyId, runId });
+      if (run?.status === 'done') return run;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    throw new Error('run did not finish');
+  }
+
+  function skipPauses() {
+    const real = global.setTimeout;
+    return jest.spyOn(global, 'setTimeout').mockImplementation((fn, ms, ...args) => real(fn, ms === 4000 ? 0 : ms, ...args));
+  }
+
+  test('another server process can follow a run and refuses a second one', async () => {
+    let release;
+    aiSdkClient.sendChatMessage.mockImplementation(() => new Promise((resolve) => { release = () => resolve({ reply: 'رد' }); }));
+    const { prisma } = waitingThreads(1);
+    let other;
+    jest.isolateModules(() => { other = require('../../services/aiReplyAssistService'); });
+
+    const started = await startCatchUp({ companyId: 'co-two', mode: 'preview', prisma });
+    const seen = await other.getCatchUpRun({ companyId: 'co-two', runId: started.runId });
+    expect(seen).toMatchObject({ ok: true, run: { status: 'running', total: 1 } });
+    expect(await other.getCatchUpRun({ companyId: 'co-else', runId: started.runId })).toMatchObject({ ok: false });
+    expect(await other.startCatchUp({ companyId: 'co-two', mode: 'send', prisma }))
+      .toEqual({ ok: false, reason: 'ALREADY_RUNNING', runId: started.runId });
+
+    while (!release) await new Promise((resolve) => setImmediate(resolve));
+    release();
+    expect(await finished('co-two', started.runId, other.getCatchUpRun)).toMatchObject({ previewed: 1 });
+    expect((await other.startCatchUp({ companyId: 'co-two', mode: 'preview', prisma })).ok).toBe(true);
+  });
+
+  test('a send run answers every selected thread, not only the first ten', async () => {
+    const pauses = skipPauses();
+    aiSdkClient.sendChatMessage.mockResolvedValue({ reply: 'رد' });
+    unifiedInboxController.sendUnifiedMessage.mockImplementation(async (_req, res) => { res.json({ success: true, data: {} }); });
+    const { prisma, rows } = waitingThreads(13);
+    const started = await startCatchUp({ companyId: 'co-13', mode: 'send', ids: rows.map((row) => row.id), prisma });
+    const run = await finished('co-13', started.runId);
+    pauses.mockRestore();
+    expect(run).toMatchObject({ total: 13, sent: 13, failed: 0 });
+  });
+
+  test('a reply Facebook refused counts as failed, with the reason', async () => {
+    aiSdkClient.sendChatMessage.mockResolvedValue({ reply: 'رد' });
+    unifiedInboxController.sendUnifiedMessage.mockImplementation(async (_req, res) => {
+      res.json({ success: true, warnings: ['الشخص غير متاح'], data: {} });
+    });
+    const { prisma } = waitingThreads(1);
+    const started = await startCatchUp({ companyId: 'co-refused', mode: 'send', prisma });
+    const run = await finished('co-refused', started.runId);
+    expect(run).toMatchObject({ sent: 0, failed: 1 });
+    expect(run.items[0]).toMatchObject({ status: 'failed', error: 'الشخص غير متاح' });
+  });
+
+  test('a thread answered while the reply was being written is left alone', async () => {
+    const { prisma, rows } = waitingThreads(1);
+    aiSdkClient.sendChatMessage.mockImplementation(async () => {
+      rows[0].lastMessageIsFromCustomer = false;
+      return { reply: 'رد' };
+    });
+    const started = await startCatchUp({ companyId: 'co-answered', mode: 'send', prisma });
+    const run = await finished('co-answered', started.runId);
+    expect(run).toMatchObject({ sent: 0, skipped: 1 });
+    expect(unifiedInboxController.sendUnifiedMessage).not.toHaveBeenCalled();
+  });
+
+  test('a run cut by a restart is reported as interrupted', async () => {
+    mockStore.set('ai_catchup_run:old', JSON.stringify({
+      id: 'old', companyId: 'co-old', status: 'running', updatedAt: Date.now() - 6 * 60 * 1000, items: [],
+    }));
+    expect((await getCatchUpRun({ companyId: 'co-old', runId: 'old' })).run).toMatchObject({ status: 'done', interrupted: true });
   });
 });

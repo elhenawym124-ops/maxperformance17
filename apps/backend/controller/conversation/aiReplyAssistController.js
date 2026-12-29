@@ -210,7 +210,7 @@ const getCatchUpRun = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Company ID required' });
     }
 
-    const result = aiReplyAssistService.getCatchUpRun({ companyId, runId: req.params.runId });
+    const result = await aiReplyAssistService.getCatchUpRun({ companyId, runId: req.params.runId });
     if (!result.ok) {
       return res.status(404).json({ success: false, code: result.reason });
     }

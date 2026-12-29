@@ -16,6 +16,7 @@
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const aiSdkClient = require('./aiSdkClient');
+const redisCacheService = require('./redisCacheService');
 const { computeFacebookWindow } = require('../utils/facebookWindow');
 const { computeWindowStatus } = require('./whatsapp/WhatsAppWindowService');
 
@@ -367,11 +368,14 @@ async function sendAiReply({ companyId, userId = null, userName = null, conversa
     return { ok: false, reason: 'SEND_FAILED', message: result.payload?.message || result.payload?.error || 'فشل الإرسال' };
   }
 
-  return {
-    ok: true,
-    message: result.payload.data,
-    warnings: result.payload.warnings || [],
-  };
+  // The outbound path answers success with warnings when the platform refused the
+  // message. That is not a sent reply: the customer never saw it.
+  const warnings = result.payload.warnings || [];
+  if (warnings.length > 0) {
+    return { ok: false, reason: 'SEND_FAILED', message: String(warnings[0]) };
+  }
+
+  return { ok: true, message: result.payload.data, warnings };
 }
 
 /**
@@ -473,13 +477,46 @@ async function listMissedThreads({ companyId, windowHours = 24, limit = 50, pris
   };
 }
 
-// ── Catch-up runs (in-process; one active run per company) ───────────────────
+/** True while the customer still has the last word (nobody replied meanwhile). */
+async function isStillUnanswered({ prisma, companyId, conversationId }) {
+  if (isWhatsAppThreadId(conversationId)) {
+    const contact = await prisma.whatsAppContact.findFirst({
+      where: { id: String(conversationId).slice(3), whatsAppSession: { companyId } },
+      select: { lastMessageIsFromMe: true },
+    });
+    return contact?.lastMessageIsFromMe !== true;
+  }
+  const conversation = await prisma.conversation.findFirst({
+    where: { id: conversationId, companyId },
+    select: { lastMessageIsFromCustomer: true },
+  });
+  return conversation?.lastMessageIsFromCustomer !== false;
+}
+
+// ── Catch-up runs (one active run per company) ───────────────────────────────
+// The backend runs as several processes and the progress polls land on any of
+// them, so the run state and the "already running" lock live in Redis. The map
+// only holds the runs this process is executing.
 
 const CATCHUP_TTL_MS = 30 * 60 * 1000;
-const CATCHUP_MAX_PREVIEW = 20;
-const CATCHUP_MAX_SEND = 10;
+const CATCHUP_MAX = 50;
 const CATCHUP_SEND_DELAY_MS = 4000;
+// Longer than one compose + send + pause; renewed after every item, so a run
+// killed by a restart frees the company by itself.
+const CATCHUP_STALE_MS = 5 * 60 * 1000;
 const catchUpRuns = new Map();
+
+const runKey = (runId) => `ai_catchup_run:${runId}`;
+const activeKey = (companyId) => `ai_catchup_active:${companyId}`;
+
+async function saveRun(run) {
+  await redisCacheService.set(runKey(run.id), run, CATCHUP_TTL_MS / 1000);
+  if (run.status === 'running') {
+    await redisCacheService.set(activeKey(run.companyId), run.id, CATCHUP_STALE_MS / 1000);
+  } else {
+    await redisCacheService.del(activeKey(run.companyId));
+  }
+}
 
 function pruneRuns(now = Date.now()) {
   for (const [id, run] of catchUpRuns) {
@@ -492,9 +529,9 @@ const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, Math.max(0,
 /**
  * Start a catch-up run over the missed threads.
  *
- * mode 'preview' composes the replies only (nothing is sent) and caps at 20;
- * mode 'send' composes and sends, caps at 10 and paces the sends so a burst of
- * agent replies never looks like spam to Meta.
+ * mode 'preview' composes the replies only (nothing is sent); mode 'send'
+ * composes and sends, and paces the sends so a burst of agent replies never
+ * looks like spam to Meta. Both cap at CATCHUP_MAX, the size of the sheet's list.
  */
 async function startCatchUp({
   companyId,
@@ -512,21 +549,28 @@ async function startCatchUp({
   const now = Date.now();
   pruneRuns(now);
 
-  const active = [...catchUpRuns.values()].find((run) => run.companyId === companyId && run.status === 'running');
-  if (active) return { ok: false, reason: 'ALREADY_RUNNING', runId: active.id };
+  const runId = `catchup_${now}_${Math.random().toString(36).slice(2, 8)}`;
+  if (!(await redisCacheService.setIfAbsent(activeKey(companyId), runId, CATCHUP_STALE_MS / 1000))) {
+    const activeId = await redisCacheService.get(activeKey(companyId));
+    return { ok: false, reason: 'ALREADY_RUNNING', runId: activeId || null };
+  }
 
-  const listing = await listMissedThreads({ companyId, windowHours, limit: 100, prisma: db });
-  if (!listing.ok) return { ok: false, reason: listing.reason };
+  let listing;
+  try {
+    listing = await listMissedThreads({ companyId, windowHours, limit: 100, prisma: db });
+  } catch (error) {
+    await redisCacheService.del(activeKey(companyId));
+    throw error;
+  }
 
   const wanted = Array.isArray(ids) && ids.length > 0 ? new Set(ids) : null;
   const sendMode = mode === 'send';
-  const cap = Math.min(Number(max) || (sendMode ? CATCHUP_MAX_SEND : CATCHUP_MAX_PREVIEW), sendMode ? CATCHUP_MAX_SEND : CATCHUP_MAX_PREVIEW);
+  const cap = Math.min(Number(max) || CATCHUP_MAX, CATCHUP_MAX);
 
   const targets = listing.items
     .filter((item) => (wanted ? wanted.has(item.id) : true))
     .slice(0, cap);
 
-  const runId = `catchup_${now}_${Math.random().toString(36).slice(2, 8)}`;
   const run = {
     id: runId,
     companyId,
@@ -544,6 +588,7 @@ async function startCatchUp({
     updatedAt: now,
   };
   catchUpRuns.set(runId, run);
+  await saveRun(run);
 
   const execute = async () => {
     for (const target of targets) {
@@ -574,6 +619,14 @@ async function startCatchUp({
           continue;
         }
 
+        // Composing takes a while: a colleague may have answered in the meantime.
+        if (!(await isStillUnanswered({ prisma: db, companyId, conversationId: target.id }))) {
+          item.status = 'skipped_answered';
+          run.skipped += 1;
+          run.items.push(item);
+          continue;
+        }
+
         const sent = await sendAiReply({
           companyId,
           userId,
@@ -592,7 +645,6 @@ async function startCatchUp({
           item.status = 'sent';
           item.text = composed.text;
           run.sent += 1;
-          await sleep(CATCHUP_SEND_DELAY_MS);
         }
         run.items.push(item);
       } catch (error) {
@@ -603,10 +655,13 @@ async function startCatchUp({
       } finally {
         run.done += 1;
         run.updatedAt = Date.now();
+        await saveRun(run);
       }
+      if (item.status === 'sent' && run.done < run.total) await sleep(CATCHUP_SEND_DELAY_MS);
     }
     run.status = 'done';
     run.updatedAt = Date.now();
+    await saveRun(run);
   };
 
   setImmediate(() => { execute().catch(() => {}); });
@@ -614,9 +669,14 @@ async function startCatchUp({
   return { ok: true, runId, total: run.total, mode: run.mode };
 }
 
-function getCatchUpRun({ companyId, runId }) {
-  const run = catchUpRuns.get(String(runId || ''));
+async function getCatchUpRun({ companyId, runId }) {
+  const id = String(runId || '');
+  const run = catchUpRuns.get(id) || (await redisCacheService.get(runKey(id)));
   if (!run || run.companyId !== companyId) return { ok: false, reason: 'NOT_FOUND' };
+  if (run.status === 'running' && Date.now() - run.updatedAt > CATCHUP_STALE_MS) {
+    // The process running it was restarted: say so instead of spinning forever.
+    return { ok: true, run: { ...run, status: 'done', interrupted: true } };
+  }
   return { ok: true, run };
 }
 

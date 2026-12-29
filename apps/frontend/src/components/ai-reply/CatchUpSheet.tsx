@@ -17,7 +17,7 @@ interface CatchUpRunItem {
   id: string;
   name: string;
   channel: string;
-  status: 'pending' | 'preview' | 'sent' | 'failed' | 'skipped_window' | 'skipped_no_text';
+  status: 'pending' | 'preview' | 'sent' | 'failed' | 'skipped_window' | 'skipped_no_text' | 'skipped_answered';
   text?: string;
   error?: string;
 }
@@ -33,16 +33,20 @@ interface CatchUpRun {
   skipped: number;
   failed: number;
   items: CatchUpRunItem[];
+  /** The server restarted in the middle of the run. */
+  interrupted?: boolean;
 }
 
 export interface CatchUpSheetProps {
   open: boolean;
   onClose: () => void;
-  onDone: () => void;
+  onDone?: () => void;
 }
 
 const WINDOWS = [1, 6, 12, 24];
 const POLL_MS = 1500;
+/** Failed polls in a row before giving up: one lost request must not freeze the sheet. */
+const MAX_POLL_FAILURES = 5;
 
 const statusLabel: Record<string, string> = {
   pending: '…',
@@ -51,6 +55,7 @@ const statusLabel: Record<string, string> = {
   failed: 'فشل',
   skipped_window: 'النافذة مقفولة',
   skipped_no_text: 'مفيش نص',
+  skipped_answered: 'اترد عليها',
 };
 
 const remainingLabel = (seconds: number | null) => {
@@ -72,6 +77,7 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [run, setRun] = useState<CatchUpRun | null>(null);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pollRef = useRef<number | null>(null);
 
@@ -82,9 +88,9 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
     }
   }, []);
 
-  const loadCandidates = useCallback(async () => {
+  const loadCandidates = useCallback(async (keepError = false) => {
     setLoading(true);
-    setError(null);
+    if (!keepError) setError(null);
     try {
       const response = await apiClient.get(`/api/v1/unified-inbox/ai-catchup/candidates`, {
         params: { windowHours },
@@ -113,9 +119,39 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
     .filter(([, value]) => value)
     .map(([id]) => id);
 
+  const followRun = useCallback(
+    (runId: string) => {
+      let failures = 0;
+      stopPolling();
+      pollRef.current = window.setInterval(async () => {
+        try {
+          const state = await apiClient.get(`/api/v1/unified-inbox/ai-catchup/runs/${runId}`);
+          const current: CatchUpRun | undefined = state.data?.data;
+          if (!current) return;
+          failures = 0;
+          setRun(current);
+          if (current.status !== 'running') {
+            stopPolling();
+            if (current.interrupted) setError('الدفعة وقفت في النص، ابدأها تاني للباقي');
+            if (current.mode === 'send') onDone?.();
+          }
+        } catch (_) {
+          failures += 1;
+          if (failures < MAX_POLL_FAILURES) return;
+          stopPolling();
+          setRun(null);
+          setError('تعذّر متابعة الدفعة');
+          void loadCandidates(true);
+        }
+      }, POLL_MS);
+    },
+    [loadCandidates, onDone, stopPolling],
+  );
+
   const startRun = useCallback(
     async (mode: 'preview' | 'send') => {
       setError(null);
+      setStarting(true);
       try {
         const response = await apiClient.post('/api/v1/unified-inbox/ai-catchup/run', {
           windowHours,
@@ -123,36 +159,28 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
           ids: selectedIds.length ? selectedIds : undefined,
         });
         if (!response.data?.success) {
-          setError(response.data?.code === 'ALREADY_RUNNING' ? 'فيه دفعة شغالة دلوقتي' : 'تعذّر بدء الدفعة');
+          setError('تعذّر بدء الدفعة');
           return;
         }
-        const runId = response.data.data?.runId;
-
-        stopPolling();
-        pollRef.current = window.setInterval(async () => {
-          try {
-            const state = await apiClient.get(`/api/v1/unified-inbox/ai-catchup/runs/${runId}`);
-            const current: CatchUpRun | undefined = state.data?.data;
-            if (!current) return;
-            setRun(current);
-            if (current.status !== 'running') {
-              stopPolling();
-              if (mode === 'send') onDone();
-            }
-          } catch (_) {
-            stopPolling();
-          }
-        }, POLL_MS);
-      } catch (_) {
-        setError('تعذّر بدء الدفعة');
+        followRun(response.data.data.runId);
+      } catch (failure) {
+        const body = (failure as { response?: { data?: { code?: string; runId?: string } } }).response?.data;
+        if (body?.code === 'ALREADY_RUNNING') {
+          setError('فيه دفعة شغالة دلوقتي');
+          if (body.runId) followRun(body.runId);
+        } else {
+          setError('تعذّر بدء الدفعة');
+        }
+      } finally {
+        setStarting(false);
       }
     },
-    [onDone, selectedIds, stopPolling, windowHours],
+    [followRun, selectedIds, windowHours],
   );
 
   if (!open) return null;
 
-  const running = run?.status === 'running';
+  const running = starting || run?.status === 'running';
   const openCount = items.filter((item) => item.windowOpen).length;
 
   return (
@@ -252,9 +280,13 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
         <div className="flex items-center justify-between gap-2 border-t border-border/70 px-4 py-3">
           <span className="text-[11px] text-destructive">{error || ''}</span>
           <div className="flex items-center gap-2">
-            {run && running ? (
-              <span className="text-[11px] text-muted-foreground">
-                {run.done}/{run.total}
+            {run ? (
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {run.status === 'running'
+                  ? `${run.done}/${run.total}`
+                  : run.mode === 'send'
+                    ? `اتبعت ${run.sent} · فشل ${run.failed}`
+                    : null}
               </span>
             ) : null}
             <button
