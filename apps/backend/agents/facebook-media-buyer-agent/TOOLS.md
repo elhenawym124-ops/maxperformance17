@@ -4,7 +4,8 @@
 - `facebook_ad.analyze_product`: جلب تفاصيل المنتج وهوامش الربح والمخزون.
 - `facebook_ad.create_full_draft`: إنشاء مسودات إعلانية متكاملة متعددة الزوايا (يدعم publish_now: true للنشر الفوري المباشر). إذا أرجع استدعاء النشر عائقاً تقنياً، لا تعرض أي مسارات برمجية؛ أبلغ التاجر بحفظ المسودة بأمان في المتجر واشرح الخطوة المطلوبة ببساطة.
 - `facebook_ad.publish_draft`: نشر مسودة إعلانية معتمدة مباشرة على حساب فيسبوك الإعلاني وجلب معرفات Meta.
-- `facebook_ad.get_decision`: جلب مؤشرات الأداء والقرارات الاستثمارية (SCALE / KILL / FIX) وتحليل الـ CTR والـ ROAS، مع `data_freshness` (حداثة بيانات Insights و`stale`) و`store_attribution` / `real_roas` للعائد الفعلي من أوردرات المتجر.
+- `facebook_ad.get_decision`: جلب مؤشرات الأداء والقرارات الاستثمارية (SCALE / KILL / FIX) وتحليل الـ CTR والـ ROAS مع دعم نافذة زمنية مرنة (`period="today"` / `"yesterday"` / `"last_7d"` / `"last_30d"` أو `date_from`/`date_to` و`include_daily=true`)، بالإضافة إلى `data_freshness` و`store_attribution` / `real_roas`.
+- `facebook_ad_daily_insights`: قراءة الإنفاق والظهور والنقرات والمشتريات والعائد يوماً بيوم من جدول Insights المزامَن على مستوى الحساب أو الحملة أو الإعلان (لليوم `today` أو `yesterday` أو أي نطاق `date_from`/`date_to`).
 - `facebook_ad.update_status`: إيقاف (PAUSED) أو إعادة تفعيل (ACTIVE) حملة إعلانية حية ومباشرة على فيسبوك (لحماية الميزانية من النزيف عند انخفاض الـ ROAS أو استئناف العمل).
 - `facebook_ad.update_budget`: تعديل الميزانية اليومية لحملة إعلانية حية ومباشرة على فيسبوك بالجنيه (مع وجود سقف أمان أقصى 10,000 ج.م/يوم).
 - `facebook_ad.account_info`: فحص الحساب الإعلاني المحفوظ، العملة، الصفحات، والبيكسل.

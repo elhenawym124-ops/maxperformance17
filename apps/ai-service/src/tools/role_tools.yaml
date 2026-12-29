@@ -100,6 +100,7 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
+    - facebook_ad_daily_insights
     # Multi-Client Agency Ad Hub, Copilot, Multi-Platform Ads, Remote MCP & Desktop Bridge
     - agency_clients_list
     - agency_client_ad_profile_get
@@ -395,6 +396,7 @@ roles:
     - facebook_ad_publish_draft
     - facebook_ad_analyze_product
     - facebook_ad_get_decision
+    - facebook_ad_daily_insights
     - facebook_ad_record_learned_rule
     - facebook_ad_account_info
     - orders_campaign_attribution_report
@@ -443,6 +445,7 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
+    - facebook_ad_daily_insights
     - facebook_ad_record_learned_rule
     - agency_clients_list
     - agency_client_ad_profile_get

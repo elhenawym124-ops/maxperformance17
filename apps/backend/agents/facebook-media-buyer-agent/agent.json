@@ -57,6 +57,7 @@
     "facebook_ad_create_full_draft",
     "facebook_ad_publish_draft",
     "facebook_ad_get_decision",
+    "facebook_ad_daily_insights",
     "facebook_ad_record_learned_rule",
     "record_learned_rule",
     "manage_agent_skill",

@@ -587,17 +587,26 @@ class HrAttendanceTodayInput(BaseModel):
 
 async def hr_attendance_today(input_data: HrAttendanceTodayInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
-    user_id = input_data.user_id or ""
     if not company_id:
         return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    user_id = (input_data.user_id or "").strip() or (
+        asker[0] if asker and asker[1] == company_id else ""
+    )
     if not user_id:
         return {"error": "غير مصرح — معرف المستخدم غير متوفر في الجلسة"}
 
     sf = _db_mod.async_session
     async with sf() as sess:
         repo = HrRepository(sess)
-        emp = await repo.get_employee(company_id, user_id=user_id)
-        if not emp or not await repo.is_people_manager(company_id, emp["id"]):
+        authorized = await repo.is_company_attendance_admin(company_id, user_id)
+        if not authorized:
+            emp = await repo.get_employee(company_id, user_id=user_id)
+            authorized = bool(emp and await repo.is_people_manager(company_id, emp["id"]))
+        if not authorized:
             return {"error": "غير مصرح — ملخص حضور الشركة متاح للمديرين والـHR فقط"}
 
         return await repo.get_company_attendance_today(company_id)
