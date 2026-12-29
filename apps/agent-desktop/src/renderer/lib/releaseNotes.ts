@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.16',
+    title: 'اسم الوكيل في شاشة النشاط',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        title: 'مَن نفّذ الخطوة',
+        description: 'كل خطوة جديدة في شاشة النشاط يظهر بجانبها اسم الوكيل الذي نفّذها على جهازك.',
+        tag: 'تحسين',
+      },
+    ],
+  },
+  {
     version: '3.6.15',
     title: 'نشاط الوكلاء على جهازك',
     date: 'ديسمبر 2026',
