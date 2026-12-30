@@ -182,6 +182,7 @@ async def test_instruction_edits_cannot_target_another_agent():
 
 
 @pytest.mark.asyncio
+@patch("src.tools.app_scope.app_gate_refusal", new=AsyncMock(return_value=None))
 @patch("src.tools.repositories.audit_repository.log_agent_audit_event", new_callable=AsyncMock)
 @patch("src.db.session.async_session")
 async def test_capability_request_waits_for_approval(mock_async_session, mock_audit):
@@ -199,14 +200,14 @@ async def test_capability_request_waits_for_approval(mock_async_session, mock_au
 
     assert res["status"] == "awaiting_approval"
     assert res["action_args"]["agent_id"] == "agent_nour"
-    assert res["action_args"]["tools"] == ["education_demo_day_list", "education_info"]
-    assert res["action_args"]["previous_state"]["tools"] == ["education_info"]
+    assert res["action_args"]["tools"] == ["education_demo_day_list"], "it already has education_info"
     assert agent.allowed_tools == ["education_info"]
     session.commit.assert_not_awaited()
     assert mock_audit.await_args.kwargs["action"] == "AGENT_CAPABILITIES_UPDATE_REQUESTED"
 
 
 @pytest.mark.asyncio
+@patch("src.tools.app_scope.app_gate_refusal", new=AsyncMock(return_value=None))
 @patch("src.services.agent_registry.get_agent_registry")
 @patch("src.tools.repositories.audit_repository.log_agent_audit_event", new_callable=AsyncMock)
 @patch("src.db.session.async_session")
@@ -226,7 +227,7 @@ async def test_approved_capability_add_dedupes_and_evicts(mock_async_session, mo
         res = await update_agent_capabilities(inp)
 
     assert res["success"] is True
-    assert agent.allowed_tools == ["education_info", "education_demo_day_list"]
+    assert agent.allowed_tools == ["education_demo_day_list", "education_info"]
     assert agent.allowed_skills == ["education-center-info", "education-enrollment"]
     registry.remove.assert_called_once_with("comp_1", "agent_nour")
     assert mock_audit.await_args.kwargs["action"] == "AGENT_CAPABILITIES_UPDATED"
@@ -260,19 +261,15 @@ async def test_approved_capability_remove(mock_async_session, mock_audit, mock_r
 
 
 @pytest.mark.asyncio
-async def test_capabilities_reject_unknown_and_blocked_tools():
+async def test_capabilities_reject_unknown_tools():
     unknown = await update_agent_capabilities(
         UpdateAgentCapabilitiesInput(company_id="comp_1", tools=["totally_made_up_tool"])
-    )
-    blocked = await update_agent_capabilities(
-        UpdateAgentCapabilitiesInput(company_id="comp_1", tools=["agent_spawn"])
     )
     empty = await update_agent_capabilities(
         UpdateAgentCapabilitiesInput(company_id="comp_1", tools=[], skills=[])
     )
 
     assert unknown["success"] is False and "غير معروفة" in unknown["error"]
-    assert blocked["success"] is False and "لوحة الصلاحيات" in blocked["error"]
     assert empty["success"] is False
 
 

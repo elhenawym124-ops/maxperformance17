@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { UnifiedApprovalCard } from "./UnifiedApprovalCard";
 
 describe("UnifiedApprovalCard", () => {
@@ -202,5 +202,77 @@ describe("what the card says before approval", () => {
     show("order_cancel", { order_number: "10482", customer_phone: "555-0100", odd_field: "قيمة", password: "s3cret" });
     for (const text of ["10482", "555-0100", "odd_field", "قيمة"]) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText("s3cret")).toBeNull();
+  });
+});
+
+describe("tool request approval card", () => {
+  beforeEach(cleanup);
+  const baseArgs = {
+    action: "add",
+    tools: ["order_lookup", "shipping_rates"],
+    reason: "محتاج أراجع حالة الطلب وسعر الشحن",
+    note: "هستخدمها للطلب الحالي",
+    duration: "task",
+    thread_id: "sess_1",
+    agent_id: "a1",
+    company_id: "c1",
+  };
+
+  it("renders Arabic title, two duration buttons, hides action/tools/duration, and shows reason/note once", () => {
+    const onDecide = vi.fn();
+    const approval = {
+      id: "draft_tool_1",
+      tool: "update_agent_capabilities",
+      args: baseArgs,
+      reason: baseArgs.reason,
+    };
+    render(<UnifiedApprovalCard busy={false} onDecide={onDecide} approval={approval} />);
+
+    expect(screen.getByText("محتاج أداة «البحث عن طلب، أسعار الشحن»")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /اعتماد وتنفيذ/ })).toBeNull();
+
+    // action, tools, duration must not be listed in details
+    expect(screen.queryByText("الإجراء")).toBeNull();
+    expect(screen.queryByText("الأدوات")).toBeNull();
+    expect(screen.queryByText("المدة")).toBeNull();
+
+    // note shown once, reason shown once despite matching approval.reason
+    expect(screen.getAllByText(new RegExp(baseArgs.note))).toHaveLength(1);
+    expect(screen.getAllByText(new RegExp(baseArgs.reason))).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "للمهمة دي بس" }));
+    expect(onDecide).toHaveBeenLastCalledWith(approval, true, undefined, "task");
+
+    fireEvent.click(screen.getByRole("button", { name: "ضيفها دايمًا" }));
+    expect(onDecide).toHaveBeenLastCalledWith(approval, true, undefined, "always");
+  });
+
+  it("keeps reject and its reason input working on a tool request", () => {
+    const onDecide = vi.fn();
+    const approval = { id: "draft_tool_2", tool: "update_agent_capabilities", args: baseArgs };
+    render(<UnifiedApprovalCard busy={false} onDecide={onDecide} approval={approval} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "رفض" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "مش محتاجينها" } });
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد الرفض" }));
+    expect(onDecide).toHaveBeenCalledExactlyOnceWith(approval, false, "مش محتاجينها");
+  });
+
+  it("keeps the single approve button and all details for the old form without duration", () => {
+    const onDecide = vi.fn();
+    const approval = {
+      id: "draft_old_1",
+      tool: "update_agent_capabilities",
+      args: { action: "add", tools: ["order_lookup"], skills: ["sales_helper"], reason: "توسيع الصلاحية" },
+    };
+    render(<UnifiedApprovalCard busy={false} onDecide={onDecide} approval={approval} />);
+
+    expect(screen.getByText("الأدوات")).toBeTruthy();
+    expect(screen.getByText("المهارات")).toBeTruthy();
+    expect(screen.getByText("الإجراء")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "للمهمة دي بس" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /اعتماد وتنفيذ/ }));
+    expect(onDecide).toHaveBeenCalledExactlyOnceWith(approval, true);
   });
 });

@@ -244,6 +244,7 @@ def build_catalog_function_tool(row: AgentToolCatalog) -> FunctionTool:
         approval_mode=approval_mode_for_risk(row.risk_level),
     )
     setattr(tool, "_is_catalog_bridge_tool", True)
+    setattr(tool, "_risk_level", row.risk_level)
     return tool
 
 

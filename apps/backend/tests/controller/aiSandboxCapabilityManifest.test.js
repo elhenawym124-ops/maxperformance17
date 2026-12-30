@@ -77,16 +77,24 @@ describe('agent capability manifest', () => {
     expect(line).toContain('record_learned_rule');
   });
 
-  test('caches per agent so a chat turn does not refetch every message', async () => {
-    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValue({
-      tools: ['education_info'],
-      skills: [],
-    });
+  test('names a tool approved a moment ago in the very next message, for that conversation', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools
+      .mockResolvedValueOnce({ tools: ['education_info'], skills: [] })
+      .mockResolvedValueOnce({ tools: ['competitor_search', 'education_info'], skills: [] });
 
-    await agentCapabilityManifest('company_cache', 'agent_cache');
-    await agentCapabilityManifest('company_cache', 'agent_cache');
+    const before = await agentCapabilityManifest('company_1', 'agent_1', 'chat_1');
+    const after = await agentCapabilityManifest('company_1', 'agent_1', 'chat_1');
 
-    expect(aiServiceAdminClient.getAgentRuntimeTools).toHaveBeenCalledTimes(1);
+    expect(before).not.toContain('competitor_search');
+    expect(after).toContain('competitor_search');
+    expect(aiServiceAdminClient.getAgentRuntimeTools).toHaveBeenLastCalledWith('company_1', 'agent_1', 'chat_1');
+  });
+
+  test('tells the agent to look for a missing tool only when it can ask for one', async () => {
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValueOnce({ tools: ['search_tools', 'update_agent_capabilities'], skills: [] });
+    expect(await agentCapabilityManifest('company_1', 'agent_1', 'chat_1')).toContain('اطلبها بـ update_agent_capabilities');
+    aiServiceAdminClient.getAgentRuntimeTools.mockResolvedValueOnce({ tools: ['search_tools'], skills: [] });
+    expect(await agentCapabilityManifest('company_1', 'agent_1', 'chat_1')).not.toContain('اطلبها بـ');
   });
 
   test('returns null instead of breaking the chat when both lookups fail', async () => {

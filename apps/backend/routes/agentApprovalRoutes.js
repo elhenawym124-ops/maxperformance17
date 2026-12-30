@@ -307,6 +307,8 @@ router.post('/:id/approve', async (req, res) => {
       approved: true,
       reason: req.body.reason,
       decidedBy,
+      // A tool the agent asked for: lent to this conversation, or added for good.
+      duration: ['task', 'always'].includes(req.body.duration) ? req.body.duration : undefined,
     });
 
     // Mirror the outcome into the chat session ledger so the merchant and the

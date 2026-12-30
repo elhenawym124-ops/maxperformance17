@@ -248,7 +248,7 @@ async function streamChatMessage({
  * @param {string} [params.decidedBy]
  * @returns {Promise<{status: string, reply: string, threadId: string}>}
  */
-async function resumeWorkflow({ companyId, threadId, draftId, approved, reason, decidedBy }) {
+async function resumeWorkflow({ companyId, threadId, draftId, approved, reason, decidedBy, duration }) {
   const url = new URL('/resume', getAiServiceUrl());
   const body = JSON.stringify({
     thread_id: threadId,
@@ -256,6 +256,7 @@ async function resumeWorkflow({ companyId, threadId, draftId, approved, reason, 
     approved,
     reason: reason || null,
     decided_by: decidedBy || null,
+    ...(duration && { duration }),
   });
   const token = getAiServiceToken();
 

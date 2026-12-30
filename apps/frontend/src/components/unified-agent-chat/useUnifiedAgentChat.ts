@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
 import { sandboxApi } from "../../pages/admin/ai-agent-sandbox/services/sandboxApi";
+import { isToolRequest } from "./approvalDetails";
 import type {
   UnifiedApprovalDraft,
   UnifiedAttachment,
@@ -246,9 +247,10 @@ export function useUnifiedAgentChat({
   }, []);
 
   const sendMessage = useCallback(
-    async (rawText?: string) => {
+    async (rawText?: string, opts?: { keepDraft?: boolean }) => {
       const text = String(rawText ?? input).trim();
-      if ((!text && attachments.length === 0) || sending) return;
+      const currentAttachments = opts?.keepDraft ? [] : [...attachments];
+      if ((!text && currentAttachments.length === 0) || sending) return;
 
       if (text && TELEGRAM_BOT_TOKEN_INLINE_RE.test(text)) {
         setInput("");
@@ -267,10 +269,11 @@ export function useUnifiedAgentChat({
         return;
       }
 
-      const currentAttachments = [...attachments];
-      setAttachments([]);
       setFailedText(null);
-      setInput("");
+      if (!opts?.keepDraft) {
+        setAttachments([]);
+        setInput("");
+      }
       setSending(true);
 
       const userMsgId = uid();
@@ -516,8 +519,19 @@ export function useUnifiedAgentChat({
     [activeId, agentId, attachments, input, mergeApprovals, mode, refreshSessions, sending, stopGeneration, storageKey],
   );
 
+  // What is open by the time an approval answers, which may not be what was open when it was clicked.
+  const latest = useRef({ activeId, mode, sending, sendMessage });
+  useEffect(() => {
+    latest.current = { activeId, mode, sending, sendMessage };
+  }, [activeId, mode, sending, sendMessage]);
+
   const decideApproval = useCallback(
-    async (approval: UnifiedApprovalDraft, approved: boolean, customReason?: string) => {
+    async (
+      approval: UnifiedApprovalDraft,
+      approved: boolean,
+      customReason?: string,
+      duration?: "task" | "always",
+    ) => {
       setDecidingId(approval.id);
       try {
         const res = await fetch(
@@ -535,6 +549,7 @@ export function useUnifiedAgentChat({
               reason:
                 customReason?.trim() ||
                 (approved ? "اعتماد من محادثة الوكيل" : "رفض من محادثة الوكيل"),
+              ...(duration && { duration }),
             }),
           },
         );
@@ -555,6 +570,17 @@ export function useUnifiedAgentChat({
         ]);
         setPending((prev) => prev.filter((item) => item.id !== approval.id));
         if (approved) onRefresh?.();
+        const now = latest.current;
+        if (
+          approved &&
+          data?.approvalStatus === "ok" &&
+          isToolRequest(approval.tool, approval.args) &&
+          now.activeId === approval.args["thread_id"] &&
+          now.mode === "manager" &&
+          !now.sending
+        ) {
+          void now.sendMessage("كمّل بعد الاعتماد", { keepDraft: true });
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : "تعذر تنفيذ القرار";
         toast.error(msg);

@@ -64,8 +64,12 @@ def _strip_volatile_args(value: Any) -> Any:
 
 
 def _stable_fingerprint(*, company_id: str, action_type: str, action_args: dict[str, Any]) -> str:
+    intent = _strip_volatile_args(action_args or {})
+    if action_type == "update_agent_capabilities" and intent.get("duration"):
+        # A tool is lent to one conversation, so each has its own card; the agent wording its reason anew does not add one.
+        intent = {**intent, "lent_to": action_args.get("thread_id"), "reason": None}
     payload = json.dumps(
-        _strip_volatile_args(action_args or {}),
+        intent,
         sort_keys=True,
         separators=(",", ":"),
         default=str,
