@@ -13934,6 +13934,8 @@
     "alertLoss": "🛑 المنتج يحقق خسارة — راجع التسعير أو قلل التكاليف.",
     "alertAboveCompetitor": "⚠️ السعر أعلى {{pct}}% من المنافس — تأكد من وجود قيمة إضافية تبرر السعر.",
     "alertLowMarkup": "⚠️ هامش ربح منخفض ({{pct}}%) — فكر في رفع السعر أو خفض التكاليف.",
+    "alertMarginImpossible": "السعر ده مش ممكن",
+    "alertMarginImpossibleMsg": "العمولة والهامش مع بعض 100% أو أكتر من سعر البيع. قلل واحد منهم.",
     "alertBelowCompetitor": "💡 سعرك أقل {{pct}}% من المنافس — لديك مساحة لزيادة الربح.",
     "alertHighCommission": "💡 عمولة المنصة مرتفعة — فكر في منصات بديلة.",
     "footer": "مستوحاة من Pricing Strategy Calculator — eCart Solutions",

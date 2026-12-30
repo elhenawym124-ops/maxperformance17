@@ -13781,6 +13781,8 @@ declare module 'react-i18next' {
         alertLoss: string;
         alertAboveCompetitor: string;
         alertLowMarkup: string;
+        alertMarginImpossible: string;
+        alertMarginImpossibleMsg: string;
         alertBelowCompetitor: string;
         alertHighCommission: string;
         footer: string;

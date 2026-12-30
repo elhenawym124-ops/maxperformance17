@@ -74,8 +74,8 @@ export const TIER_PRESETS: Record<TicketTier, Inputs> = {
 
 const DEFAULTS: Inputs = { ...TIER_PRESETS.mid };
 const STORAGE_KEY = "maxp_pricing_strategy_saved";
-const fmt = (n: number) => Math.round(n).toLocaleString();
-const fmt1 = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct = (n: number, digits = 0) =>
+  Number.isFinite(n) ? `${n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}%` : "—";
 
 /** `price` keeps the selling price fixed instead of recommending a new one. */
 export function compute(inputs: Inputs, price?: number): Results {
@@ -84,7 +84,9 @@ export function compute(inputs: Inputs, price?: number): Results {
   const margin = desiredMarginPct / 100;
   const directCost = cogs + shipping + packing + adCost;
   const breakEven = directCost / (1 - com);
-  const recommended = price ?? directCost / ((1 - com) * (1 - margin));
+  // The margin is a share of the selling price, like the commission. Together they cannot take all of it.
+  const reachable = commissionPct + desiredMarginPct < 100;
+  const recommended = price ?? (reachable ? directCost / (1 - com - margin) : NaN);
   const actualProfit = recommended * (1 - com) - directCost;
   const totalCostPerUnit = directCost + competitorPrice * com;
   const markup = directCost > 0 ? (actualProfit / directCost) * 100 : 0;
@@ -132,7 +134,7 @@ export default function PricingStrategyCalculator() {
     setInputs({ ...TIER_PRESETS[tTier] });
   };
 
-  const fmtCurr = useCallback((v: number) => mktMoney(v, currency), [currency]);
+  const fmtCurr = useCallback((v: number) => (Number.isFinite(v) ? mktMoney(v, currency) : "—"), [currency]);
 
   const T = useCallback(
     (k: string, vars?: Record<string, string | number>) => {
@@ -165,6 +167,9 @@ export default function PricingStrategyCalculator() {
 
   const alerts = useMemo(() => {
     const M: { type: "success" | "warn" | "error"; title: string; msg: string }[] = [];
+    if (!Number.isFinite(r.recommendedPrice)) {
+      M.push({ type: "error", title: T("alertMarginImpossible"), msg: T("alertMarginImpossibleMsg") });
+    }
     if (r.profitPerUnit <= 0) {
       M.push({ type: "error", title: "تحذير خسارة", msg: T("alertLoss") });
     }
@@ -233,7 +238,7 @@ export default function PricingStrategyCalculator() {
             currency,
             fxRate: 1,
             suggestedTargets: {
-              aov: Math.round(r.recommendedPrice * 100) / 100,
+              aov: Math.round((r.recommendedPrice || 0) * 100) / 100,
             },
           }}
         />
@@ -268,8 +273,8 @@ export default function PricingStrategyCalculator() {
           items={[
             { label: T("recommendedPrice"), value: fmtCurr(r.recommendedPrice), sub: `هامش: ${inputs.desiredMarginPct}%`, color: "primary" },
             { label: T("breakEvenPrice"), value: fmtCurr(r.breakEvenPrice), sub: "سعر التعادل الأدنى", color: "amber" },
-            { label: T("profitPerUnit"), value: fmtCurr(r.profitPerUnit), sub: `مضاعف: ${fmt1(r.markupPct)}%`, color: r.profitPerUnit > 0 ? "emerald" : "rose" },
-            { label: "مقارنة بالمنافس", value: `${r.vsCompetitorPct >= 0 ? "+" : ""}${fmt(r.vsCompetitorPct)}%`, sub: fmtCurr(inputs.competitorPrice), color: r.isCompetitive ? "emerald" : "purple" },
+            { label: T("profitPerUnit"), value: fmtCurr(r.profitPerUnit), sub: `مضاعف: ${pct(r.markupPct, 1)}`, color: r.profitPerUnit > 0 ? "emerald" : "rose" },
+            { label: "مقارنة بالمنافس", value: `${r.vsCompetitorPct >= 0 ? "+" : ""}${pct(r.vsCompetitorPct)}`, sub: fmtCurr(inputs.competitorPrice), color: r.isCompetitive ? "emerald" : "purple" },
           ]}
         />
 
@@ -307,7 +312,7 @@ export default function PricingStrategyCalculator() {
                   موقعك مقابل سعر المنافس
                 </span>
                 <span className={`text-xs font-mono font-bold ${r.vsCompetitorPct <= 0 ? "text-success" : "text-warning"}`}>
-                  {r.vsCompetitorPct >= 0 ? "+" : ""}{fmt(r.vsCompetitorPct)}%
+                  {r.vsCompetitorPct >= 0 ? "+" : ""}{pct(r.vsCompetitorPct)}
                 </span>
               </div>
               <div className="flex justify-between text-xs text-muted-foreground">
@@ -320,7 +325,7 @@ export default function PricingStrategyCalculator() {
                     r.isCompetitive ? "bg-success" : "bg-warning"
                   }`}
                   style={{
-                    width: `${Math.max(10, Math.min(100, (inputs.competitorPrice / Math.max(1, r.recommendedPrice)) * 100))}%`,
+                    width: `${Math.max(10, Math.min(100, (inputs.competitorPrice / Math.max(1, r.recommendedPrice || 0)) * 100))}%`,
                   }}
                 />
               </div>

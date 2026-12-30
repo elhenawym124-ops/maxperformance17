@@ -13929,6 +13929,8 @@
     "alertLoss": "🛑 Product is losing money — review pricing or reduce costs.",
     "alertAboveCompetitor": "⚠️ Price is {{pct}}% above the competitor — ensure your value justifies it.",
     "alertLowMarkup": "⚠️ Low markup ({{pct}}%) — consider raising price or lowering costs.",
+    "alertMarginImpossible": "No Price Can Do This",
+    "alertMarginImpossibleMsg": "The commission and the margin together take 100% or more of the selling price. Lower one of them.",
     "alertBelowCompetitor": "💡 Your price is {{pct}}% below competitor — room to increase profit.",
     "alertHighCommission": "💡 Platform commission is high — consider alternative platforms.",
     "footer": "Inspired by Pricing Strategy Calculator — eCart Solutions",

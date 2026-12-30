@@ -39,6 +39,19 @@ describe("discount impact order costs", () => {
   });
 });
 
+describe("pricing margin", () => {
+  it.each(Object.values(TIER_PRESETS))("the profit is the wanted share of the selling price", (preset) => {
+    const r = computePricing(preset);
+    expect((r.profitPerUnit / r.recommendedPrice) * 100).toBeCloseTo(preset.desiredMarginPct);
+  });
+
+  it("has no price when the commission and the margin take all of it", () => {
+    const r = computePricing({ ...TIER_PRESETS.mid, commissionPct: 30, desiredMarginPct: 70 });
+    expect(r.recommendedPrice).toBeNaN();
+    expect(r.isCompetitive).toBe(false);
+  });
+});
+
 describe("pricing at a fixed selling price", () => {
   it.each(Object.values(TIER_PRESETS))("a cost saving becomes profit in full", (preset) => {
     const base = computePricing(preset);
