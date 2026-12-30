@@ -42,6 +42,7 @@ def test_agency_manager_runtime_inventory_includes_all_agency_read_and_write_too
         "agency_collections",
         "agency_activity_list",
         "agency_client_create",
+        "agency_client_update",
         "agency_client_link_company",
         "workspace_apps_list",
         "workspace_app_manage",

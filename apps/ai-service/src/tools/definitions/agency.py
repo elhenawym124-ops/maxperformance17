@@ -582,6 +582,41 @@ class AgencyClientCreateInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+_VALID_PRICING_MODELS = frozenset({"RETAINER", "PERCENT_SPEND", "PERCENT_SALES", "FIXED_ORDER", "FIXED_ITEM", "HYBRID"})
+_VALID_HYBRID_TYPES = frozenset({"PERCENT_SPEND", "PERCENT_SALES", "FIXED_ORDER"})
+_VALID_CLIENT_STATUSES = frozenset({"ACTIVE", "LEAD", "PAUSED", "COMPLETED"})
+
+
+class AgencyClientUpdateInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    name: str | None = Field(default=None, description="Updated client or brand name")
+    contact_person: str | None = Field(default=None, description="Updated contact person name")
+    email: str | None = Field(default=None, description="Updated client email address")
+    phone: str | None = Field(default=None, description="Updated client phone or WhatsApp number")
+    acquisition_source: str | None = Field(default=None, description="How the client was acquired")
+    pricing_model: str | None = Field(
+        default=None,
+        description="RETAINER | PERCENT_SPEND | PERCENT_SALES | FIXED_ORDER | FIXED_ITEM | HYBRID",
+    )
+    base_retainer: float | None = Field(default=None, ge=0, description="Monthly retainer fee in EGP")
+    pricing_rate: float | None = Field(
+        default=None,
+        ge=0,
+        description="Commission percentage for PERCENT_SPEND / PERCENT_SALES / HYBRID (e.g. 20 for 20%)",
+    )
+    fee_per_order: float | None = Field(default=None, ge=0, description="Fixed fee per order in EGP (FIXED_ORDER / HYBRID)")
+    fee_per_item: float | None = Field(default=None, ge=0, description="Fixed fee per item in EGP (FIXED_ITEM)")
+    hybrid_type: str | None = Field(default=None, description="PERCENT_SPEND | PERCENT_SALES | FIXED_ORDER (for HYBRID)")
+    monthly_budget: float | None = Field(default=None, ge=0, description="Client monthly ad budget in EGP")
+    target_roas: float | None = Field(default=None, ge=0, description="Target ROAS (e.g. 3.5)")
+    target_cpa: float | None = Field(default=None, ge=0, description="Target CPA in EGP")
+    is_off_platform: bool | None = Field(default=None, description="True if client does not have a MaxP store workspace")
+    ad_account_id: str | None = Field(default=None, description="Optional Meta Ad Account ID (e.g. act_123456789)")
+    status: str | None = Field(default=None, description="ACTIVE | LEAD | PAUSED | COMPLETED")
+    notes: str | None = Field(default=None, description="Contract or onboarding notes")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 class AgencyClientLinkCompanyInput(BaseModel):
     client_id: str = Field(description="Agency client ID (from agency_clients_list or agency_client_create)")
     link_existing_company_id: str | None = Field(
@@ -623,6 +658,79 @@ async def agency_client_create(input_data: AgencyClientCreateInput) -> dict[str,
     return await _agency_post(input_data.company_id or "", "/clients", body)
 
 
+async def agency_client_update(input_data: AgencyClientUpdateInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+
+    body: dict[str, Any] = {}
+    if input_data.pricing_model is not None:
+        pm = input_data.pricing_model.strip().upper()
+        if pm not in _VALID_PRICING_MODELS:
+            return {
+                "success": False,
+                "error": "INVALID_PRICING_MODEL",
+                "allowed": sorted(_VALID_PRICING_MODELS),
+            }
+        body["pricingModel"] = pm
+    if input_data.hybrid_type is not None:
+        ht = input_data.hybrid_type.strip().upper()
+        if ht not in _VALID_HYBRID_TYPES:
+            return {
+                "success": False,
+                "error": "INVALID_HYBRID_TYPE",
+                "allowed": sorted(_VALID_HYBRID_TYPES),
+            }
+        body["hybridType"] = ht
+    if input_data.status is not None:
+        st = input_data.status.strip().upper()
+        if st not in _VALID_CLIENT_STATUSES:
+            return {
+                "success": False,
+                "error": "INVALID_CLIENT_STATUS",
+                "allowed": sorted(_VALID_CLIENT_STATUSES),
+            }
+        body["status"] = st
+
+    if input_data.base_retainer is not None:
+        body["baseRetainer"] = input_data.base_retainer
+        body["monthlyRetainer"] = input_data.base_retainer
+    for key, value in (
+        ("pricingRate", input_data.pricing_rate),
+        ("feePerOrder", input_data.fee_per_order),
+        ("feePerItem", input_data.fee_per_item),
+        ("monthlyBudget", input_data.monthly_budget),
+        ("isOffPlatform", input_data.is_off_platform),
+    ):
+        if value is not None:
+            body[key] = value
+
+    for key, value in (
+        ("name", input_data.name),
+        ("contactPerson", input_data.contact_person),
+        ("email", input_data.email),
+        ("phone", input_data.phone),
+        ("acquisitionSource", input_data.acquisition_source),
+        ("adAccountId", input_data.ad_account_id),
+        ("notes", input_data.notes),
+    ):
+        if value is not None:
+            body[key] = str(value).strip()
+
+    targets: dict[str, float] = {}
+    if input_data.target_roas is not None:
+        targets["roas"] = input_data.target_roas
+    if input_data.target_cpa is not None:
+        targets["cpa"] = input_data.target_cpa
+    if targets:
+        body["targets"] = targets
+
+    if not body:
+        return {"success": False, "error": "NO_UPDATE_FIELDS_PROVIDED"}
+
+    return await _agency_put(input_data.company_id or "", f"/clients/{cid}", body)
+
+
 async def agency_client_link_company(input_data: AgencyClientLinkCompanyInput) -> dict[str, Any]:
     cid = (input_data.client_id or "").strip()
     if not cid:
@@ -652,6 +760,18 @@ agency_client_create_tool = FunctionTool(
     input_model=AgencyClientCreateInput,
     approval_mode="always_require",
     format_result=_panel_formatter("إضافة عميل جديد للوكالة"),
+)
+
+agency_client_update_tool = FunctionTool(
+    name="agency_client_update",
+    description=(
+        "Update an existing agency client's pricing model (RETAINER | PERCENT_SPEND | PERCENT_SALES | FIXED_ORDER | FIXED_ITEM | HYBRID), "
+        "commission rate, retainer, monthly ad budget, ROAS/CPA targets, status, or contact details. REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_client_update,
+    input_model=AgencyClientUpdateInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("تحديث بيانات العميل"),
 )
 
 agency_client_link_company_tool = FunctionTool(
@@ -1028,6 +1148,7 @@ __all_tools__ = [
     agency_payment_record_tool,
     agency_invoice_share_link_tool,
     agency_client_create_tool,
+    agency_client_update_tool,
     agency_client_link_company_tool,
     agency_client_ad_profile_get_tool,
     agency_client_ad_profile_update_tool,

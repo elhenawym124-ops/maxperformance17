@@ -33,6 +33,7 @@
     "agency.payment.record",
     "agency.invoice.share.link",
     "agency.client.create",
+    "agency.client.update",
     "agency.client.link.company",
     "agency.client.ad.profile.get",
     "agency.portfolio.ads.digest",

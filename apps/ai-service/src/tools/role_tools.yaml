@@ -1000,6 +1000,7 @@ roles:
     - agency_collections
     - agency_activity_list
     - agency_client_create
+    - agency_client_update
     - agency_client_link_company
     - agency_client_ad_profile_get
     - agency_portfolio_ads_digest

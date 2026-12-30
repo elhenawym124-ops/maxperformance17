@@ -362,6 +362,21 @@ const AGENCY_MONEY_FIELDS = [
     'monthlyUnits',
 ];
 
+const VALID_CLIENT_PRICING_MODELS = new Set([
+    'RETAINER',
+    'PERCENT_SPEND',
+    'PERCENT_SALES',
+    'FIXED_ORDER',
+    'FIXED_ITEM',
+    'HYBRID',
+]);
+
+const VALID_CLIENT_HYBRID_TYPES = new Set([
+    'PERCENT_SPEND',
+    'PERCENT_SALES',
+    'FIXED_ORDER',
+]);
+
 /** حقول بيملكها السيرفر — التحديث الجزئي مايلمسهاش (منع mass assignment). */
 const AGENCY_PROTECTED_CLIENT_FIELDS = [
     'id',
@@ -965,6 +980,28 @@ const updateClient = async (req, res) => {
         const invalidMoney = findInvalidMoneyField(updates);
         if (invalidMoney) return invalidMoneyResponse(res, invalidMoney);
 
+        const normalizedPricingModel = updates?.pricingModel !== undefined && updates.pricingModel !== ''
+            ? String(updates.pricingModel).trim().toUpperCase()
+            : undefined;
+        if (normalizedPricingModel && !VALID_CLIENT_PRICING_MODELS.has(normalizedPricingModel)) {
+            return res.status(400).json({
+                success: false,
+                code: 'INVALID_PRICING_MODEL',
+                message: 'نموذج التسعير غير صالح',
+            });
+        }
+
+        const normalizedHybridType = updates?.hybridType !== undefined && updates.hybridType !== ''
+            ? String(updates.hybridType).trim().toUpperCase()
+            : undefined;
+        if (normalizedHybridType && !VALID_CLIENT_HYBRID_TYPES.has(normalizedHybridType)) {
+            return res.status(400).json({
+                success: false,
+                code: 'INVALID_HYBRID_TYPE',
+                message: 'نوع العمولة الهجينة غير صالح',
+            });
+        }
+
         // التحديث الجزئي مايلمسش الحقول اللي بيملكها السيرفر (دفعات/سجلات/أرشيف)
         // وإلا PUT واحد يقدر يمسح أو يزوّر أرقام مالية.
         const safeUpdates = { ...(updates || {}) };
@@ -997,11 +1034,11 @@ const updateClient = async (req, res) => {
                 monthlyRetainer: baseRetainer,
                 monthlyBudget: updates.monthlyBudget !== undefined ? Number(updates.monthlyBudget) : existing.monthlyBudget,
                 currentSpend: updates.currentSpend !== undefined ? Number(updates.currentSpend) : existing.currentSpend,
-                pricingModel: updates.pricingModel || existing.pricingModel || 'RETAINER',
+                pricingModel: normalizedPricingModel || existing.pricingModel || 'RETAINER',
                 pricingRate: updates.pricingRate !== undefined ? Number(updates.pricingRate) : (existing.pricingRate || 0),
                 feePerOrder: updates.feePerOrder !== undefined ? Number(updates.feePerOrder) : (existing.feePerOrder || 0),
                 feePerItem: updates.feePerItem !== undefined ? Number(updates.feePerItem) : (existing.feePerItem || 0),
-                hybridType: updates.hybridType || existing.hybridType || 'PERCENT_SPEND',
+                hybridType: normalizedHybridType || existing.hybridType || 'PERCENT_SPEND',
                 monthlySales: updates.monthlySales !== undefined ? Number(updates.monthlySales) : (existing.monthlySales || 0),
                 monthlyOrders: updates.monthlyOrders !== undefined ? Number(updates.monthlyOrders) : (existing.monthlyOrders || 0),
                 monthlyUnits: updates.monthlyUnits !== undefined ? Number(updates.monthlyUnits) : (existing.monthlyUnits || 0),
@@ -1014,8 +1051,12 @@ const updateClient = async (req, res) => {
                 targets:
                     updates.targets && typeof updates.targets === 'object'
                         ? {
-                              roas: Math.max(0, Number(updates.targets.roas) || 0),
-                              cpa: Math.max(0, Number(updates.targets.cpa) || 0),
+                              roas: updates.targets.roas !== undefined
+                                  ? Math.max(0, Number(updates.targets.roas) || 0)
+                                  : Math.max(0, Number(existing.targets?.roas) || 0),
+                              cpa: updates.targets.cpa !== undefined
+                                  ? Math.max(0, Number(updates.targets.cpa) || 0)
+                                  : Math.max(0, Number(existing.targets?.cpa) || 0),
                           }
                         : existing.targets,
                 acquisitionSource:
