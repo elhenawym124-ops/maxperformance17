@@ -4,6 +4,7 @@ import { DentalCasesFilterBar } from "./cases/components/DentalCasesFilterBar";
 import { DentalCasesBulkBar } from "./cases/components/DentalCasesBulkBar";
 import { DentalCasesView } from "./cases/components/DentalCasesView";
 import { DentalCasesModals } from "./cases/components/DentalCasesModals";
+import { DentalCaseBackConfirmModal } from "./cases/modals/DentalCaseBackConfirmModal";
 import { DentalCaseInspectorDrawer } from "./cases/components/DentalCaseInspectorDrawer";
 
 export function DentalCasesTab() {
@@ -63,6 +64,9 @@ export function DentalCasesTab() {
     bulkBusy,
     bulkStatusTarget,
     setBulkStatusTarget,
+    bulkBackMessage,
+    confirmBulkBack,
+    cancelBulkBack,
     bulkTechTarget,
     setBulkTechTarget,
     bulkPriorityTarget,
@@ -177,6 +181,8 @@ export function DentalCasesTab() {
           onBulkRestore={handleBulkRestore}
         />
       )}
+
+      <DentalCaseBackConfirmModal message={bulkBackMessage} onConfirm={confirmBulkBack} onCancel={cancelBulkBack} />
 
       {/* Main View: Kanban or Table */}
       <DentalCasesView
