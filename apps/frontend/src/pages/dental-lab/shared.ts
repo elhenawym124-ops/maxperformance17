@@ -1088,8 +1088,8 @@ export const removeStageAssignee = async (
 ): Promise<DentalLabCaseDetail> =>
   unwrapEnvelope<DentalLabCaseDetail>(await apiClient.delete(`/dental-lab/cases/${caseId}/stages/${stageId}/assignees/${technicianId}`));
 
-export const bulkAdvanceCases = async (caseIds: string[], to: string, reason?: string): Promise<{ count: number; message: string }> =>
-  unwrapEnvelope<{ count: number; message: string }>(await apiClient.post("/dental-lab/cases/bulk/advance", { caseIds, to, reason }));
+export const bulkAdvanceCases = async (caseIds: string[], to: string, confirmBack?: boolean): Promise<{ count: number; message: string; needsConfirm?: number }> =>
+  unwrapEnvelope<{ count: number; message: string; needsConfirm?: number }>(await apiClient.post("/dental-lab/cases/bulk/advance", { caseIds, to, confirmBack }));
 
 export const bulkAssignTechnician = async (caseIds: string[], technicianId: string, role?: string): Promise<{ count: number; message: string }> =>
   unwrapEnvelope<{ count: number; message: string }>(await apiClient.post("/dental-lab/cases/bulk/assign", { caseIds, technicianId, role }));

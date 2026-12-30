@@ -141,6 +141,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
 
   // Agency
   agency_activity_list: "نشاط الوكالة",
+  agency_client_create: "إضافة عميل جديد للوكالة",
+  agency_client_update: "تحديث بيانات ونموذج سعر العميل",
   agency_client_report: "تقرير عميل الوكالة",
   agency_clients_list: "عملاء الوكالة",
   agency_invoice_share_link: "رابط فاتورة",

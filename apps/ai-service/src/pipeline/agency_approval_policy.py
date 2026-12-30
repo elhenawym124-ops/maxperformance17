@@ -23,6 +23,7 @@ logger = structlog.get_logger(__name__)
 AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
     {
         "agency_client_create",
+        "agency_client_update",
         "agency_client_link_company",
         "agency_performance_record",
         "agency_payment_record",

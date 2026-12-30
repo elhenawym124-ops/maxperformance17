@@ -52,8 +52,16 @@ export function useDentalCasesBulk({ cases, doctors, refresh }: UseDentalCasesBu
     const ids = Array.from(selectedCaseIds);
     setBulkBusy(true);
     try {
-      const res = await bulkAdvanceCases(ids, bulkStatusTarget);
-      toast.success(res.message || `تمت ترقية ${res.count} حالة بنجاح`);
+      let res = await bulkAdvanceCases(ids, bulkStatusTarget);
+      if (res.needsConfirm) {
+        if (!window.confirm(res.message)) return;
+        res = await bulkAdvanceCases(ids, bulkStatusTarget, true);
+      }
+      if (!res.count) {
+        toast.warning(res.message);
+        return;
+      }
+      toast.success(res.message || `تم نقل ${res.count} حالة بنجاح`);
       setSelectedCaseIds(new Set());
       setBulkStatusTarget("");
       refresh();

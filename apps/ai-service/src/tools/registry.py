@@ -282,6 +282,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_refund",
     # Agency money/performance, client onboarding & multi-client ad writes: owner-approved, never silent.
     "agency_client_create",
+    "agency_client_update",
     "agency_client_link_company",
     "agency_performance_record",
     "agency_payment_record",

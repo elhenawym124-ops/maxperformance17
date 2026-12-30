@@ -162,6 +162,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   telegram_channel_setup: "إعداد قناة تليجرام بأمان",
   agency_client_ad_profile_get: "ملف إعلانات عميل الوكالة",
   agency_client_create: "إضافة عميل جديد للوكالة",
+  agency_client_update: "تحديث بيانات ونموذج سعر العميل",
   agency_client_link_company: "ربط/تجهيز مساحة عمل لعميل الوكالة",
   agency_client_report: "تقرير عميل الوكالة",
   agency_clients_list: "عملاء الوكالة",

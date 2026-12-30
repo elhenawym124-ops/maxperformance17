@@ -2410,7 +2410,7 @@ const bulkAdvanceCases = async (req, res) => {
   try {
     const companyId = getCompanyId(req, res);
     if (!companyId) return;
-    const { caseIds, to, status: targetStatus, reason } = req.body || {};
+    const { caseIds, to, status: targetStatus, reason, confirmBack } = req.body || {};
     if (!Array.isArray(caseIds) || caseIds.length === 0) {
       return res.status(400).json({ success: false, error: 'يجب اختيار حالة واحدة على الأقل' });
     }
@@ -2425,7 +2425,34 @@ const bulkAdvanceCases = async (req, res) => {
       include: { stages: { orderBy: { sortOrder: 'asc' } } },
     });
 
+    const STAGE_NAMES_AR = {
+      RECEIVED: 'وصل',
+      DESIGN: 'تصميم',
+      MANUFACTURING: 'تصنيع',
+      OUTSOURCED: 'بره المعمل',
+      QC: 'فحص جودة',
+      READY: 'جاهز للتسليم',
+      DELIVERED: 'اتسلم',
+      CLOSED: 'مقفول',
+    };
+    const targetLabel = STAGE_NAMES_AR[target] || target;
+    const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
+    const isBack = (c) => targetIndex < CASE_STATUS_CHAIN.indexOf(c.status);
+    const isFinished = (c) => c.status === 'DELIVERED' || c.status === 'CLOSED';
+
+    // الرجوع لمرحلة أقدم بيفتح شغل المراحل اللي بعدها من تاني، فلازم تأكيد قبل أي تغيير
+    const backCount = cases.filter((c) => isBack(c) && !isFinished(c)).length;
+    if (backCount > 0 && confirmBack !== true) {
+      return res.json({
+        success: true,
+        count: 0,
+        needsConfirm: backCount,
+        message: `${backCount} حالة هترجع لمرحلة أقدم "${targetLabel}"، وشغل المراحل اللي بعدها هيتفتح من تاني. نكمّل؟`,
+      });
+    }
+
     let updatedCount = 0;
+    let finishedCount = 0;
     const meta = {
       changedBy: req.user?.id || req.user?.email || null,
       userName: adminDisplayName(req),
@@ -2440,9 +2467,11 @@ const bulkAdvanceCases = async (req, res) => {
     for (const c of cases) {
       const current = c.status;
       if (current === target) continue;
-      const currentIndex = CASE_STATUS_CHAIN.indexOf(current);
-      const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
-      if (targetIndex < currentIndex) continue; // لا يرجع للخلف
+      const goingBack = isBack(c);
+      if (goingBack && isFinished(c)) {
+        finishedCount += 1; // اللي اتسلم أو اتقفل لا يرجع للخلف
+        continue;
+      }
 
       const updateData = { status: target };
       if (target === 'DELIVERED') {
@@ -2461,14 +2490,18 @@ const bulkAdvanceCases = async (req, res) => {
       await prisma.$transaction(async (tx) => {
         for (const st of stages) {
           const so = Number(st.sortOrder ?? 0);
-          if (so < targetStageSort && st.status !== 'DONE') {
+          if (goingBack) {
+            if (so > targetStageSort && st.status !== 'PENDING') {
+              await tx.dentalCaseStage.update({ where: { id: st.id }, data: { status: 'PENDING', startedAt: null, completedAt: null } });
+            }
+          } else if (so < targetStageSort && st.status !== 'DONE') {
             await tx.dentalCaseStage.update({ where: { id: st.id }, data: { status: 'DONE', completedAt: new Date() } });
           }
         }
         if (targetStage) {
           await tx.dentalCaseStage.update({
             where: { id: targetStage.id },
-            data: { status: 'IN_PROGRESS', startedAt: new Date() },
+            data: { status: 'IN_PROGRESS', startedAt: new Date(), ...(goingBack ? { completedAt: null } : {}) },
           });
         }
         await tx.dentalLabCase.update({ where: { id: c.id }, data: updateData });
@@ -2482,7 +2515,7 @@ const bulkAdvanceCases = async (req, res) => {
         oldStatus: current,
         changedBy: meta.changedBy,
         userName: meta.userName,
-        reason: meta.reason,
+        reason: goingBack ? reason || `رجوع إلى مرحلة ${targetLabel}` : meta.reason,
       }).catch(() => null);
 
       if (shouldAutoInvoice) {
@@ -2494,18 +2527,11 @@ const bulkAdvanceCases = async (req, res) => {
       updatedCount += 1;
     }
 
-    const STAGE_NAMES_AR = {
-      RECEIVED: 'تم الاستلام',
-      DESIGN: 'التصميم',
-      MANUFACTURING: 'التصنيع',
-      QC: 'مراجعة الجودة',
-      READY: 'جاهز للتسليم',
-      DELIVERED: 'تم التسليم',
-      CLOSED: 'مغلق',
-    };
-    const targetLabel = STAGE_NAMES_AR[target] || target;
-
-    res.json({ success: true, count: updatedCount, message: `تمت ترقية ${updatedCount} حالة إلى "${targetLabel}" بنجاح` });
+    const finishedNote = finishedCount ? `${finishedCount} حالة اتسلمت أو اتقفلت ومينفعش ترجع لمرحلة أقدم` : '';
+    const message = updatedCount
+      ? [`تم نقل ${updatedCount} حالة إلى "${targetLabel}" بنجاح`, finishedNote].filter(Boolean).join('، و')
+      : finishedNote || `مفيش حاجة اتغيرت، الحالات المختارة في مرحلة "${targetLabel}" بالفعل`;
+    res.json({ success: true, count: updatedCount, message });
   } catch (error) {
     console.error('Error bulk advancing dental cases:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في الترقية الجماعية للحالات' });
