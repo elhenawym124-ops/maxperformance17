@@ -166,30 +166,36 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
     reportRef.current(agent.id, { sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask, start });
   }, [active, agent.id, sessions, activeId, historyReady, applySession, openSession, newSession, renameSession, deleteSession, ask, start]);
 
-  if (!visible) return null;
+  if (!visible && !active) return null;
   return (
-    <AgentChatPanel
-      chat={chat}
-      agent={agent}
-      agentName={name}
-      agentJob={job}
-      aboutOpen={aboutOpen}
-      onAboutOpenChange={onAboutOpenChange}
-      conversations={conversations}
-      companies={companies}
-      currentCompanyId={currentCompanyId}
-      onAgentSkillsUpdated={onAgentSkillsUpdated}
-      onOpenSchedules={onOpenSchedules}
-      onOpenSettings={onOpenSettings}
-      grace={grace}
-      approvalsOpen={approvalsOpen}
-      onApprovalsOpenChange={onApprovalsOpenChange}
-      currentInstructions={instructions}
-      serverUrl={serverUrl}
-      libraryScope={libraryScope}
-      layoutMode={layoutMode}
-      enableSuggestions={enableSuggestions}
-      enableRepeatOffers={enableRepeatOffers}
-    />
+    <div
+      className={visible ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'route-covered'}
+      aria-hidden={!visible || undefined}
+      {...(!visible ? { inert: '' } : {})}
+    >
+      <AgentChatPanel
+        chat={chat}
+        agent={agent}
+        agentName={name}
+        agentJob={job}
+        aboutOpen={aboutOpen}
+        onAboutOpenChange={onAboutOpenChange}
+        conversations={conversations}
+        companies={companies}
+        currentCompanyId={currentCompanyId}
+        onAgentSkillsUpdated={onAgentSkillsUpdated}
+        onOpenSchedules={onOpenSchedules}
+        onOpenSettings={onOpenSettings}
+        grace={grace}
+        approvalsOpen={approvalsOpen}
+        onApprovalsOpenChange={onApprovalsOpenChange}
+        currentInstructions={instructions}
+        serverUrl={serverUrl}
+        libraryScope={libraryScope}
+        layoutMode={layoutMode}
+        enableSuggestions={enableSuggestions}
+        enableRepeatOffers={enableRepeatOffers}
+      />
+    </div>
   );
 };

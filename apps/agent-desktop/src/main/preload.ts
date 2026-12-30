@@ -160,6 +160,8 @@ const electronAPI: ElectronAPI = {
     closeProfile: (profileId) => invoke(IPC.BROWSER_CLOSE_PROFILE, profileId),
     submitOtp: (requestId, code) => invoke(IPC.BROWSER_SUBMIT_OTP, requestId, code),
     onOtpRequested: (callback) => subscribe(IPC_EVENTS.BROWSER_OTP_REQUESTED, callback),
+    getEmbedPartition: (profileId) => invoke(IPC.BROWSER_GET_EMBED_PARTITION, profileId),
+    captureGuest: (guestWebContentsId, rect) => invoke(IPC.BROWSER_CAPTURE_GUEST, guestWebContentsId, rect),
   },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),

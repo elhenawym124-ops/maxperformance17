@@ -804,6 +804,8 @@ export const IPC = {
   BROWSER_LIST_PROFILES: 'browser:list-profiles',
   BROWSER_CLOSE_PROFILE: 'browser:close-profile',
   BROWSER_SUBMIT_OTP: 'browser:submit-otp',
+  BROWSER_GET_EMBED_PARTITION: 'browser:get-embed-partition',
+  BROWSER_CAPTURE_GUEST: 'browser:capture-guest',
 
   ACTIVITY_LIST: 'activity:list',
 
@@ -898,6 +900,16 @@ export interface AppSettings {
   promptSuggestions?: boolean;
   /** Offer a dismissible schedule card after a repeatable task finishes. */
   repeatTaskOffers?: boolean;
+  /** Independent chat text scale percentage (90–125, default 100). */
+  chatTextScale?: number;
+  /** Translucent Windows 11 Acrylic/Mica outer frame canvas (opt-in). */
+  windowGlass?: boolean;
+  /** Subtle tactile surface grain over the outer canvas and sidebar. */
+  surfaceGrain?: boolean;
+  /** Global navigation rail expanded with labels vs icon-only compact rail. */
+  railExpanded?: boolean;
+  /** Agent IDs hidden from the primary sidebar list into the bottom disclosure. */
+  hiddenAgentIds?: string[];
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -917,4 +929,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundVolume: 40,
   promptSuggestions: true,
   repeatTaskOffers: true,
+  chatTextScale: 100,
+  windowGlass: false,
+  surfaceGrain: true,
+  railExpanded: false,
+  hiddenAgentIds: [],
 };

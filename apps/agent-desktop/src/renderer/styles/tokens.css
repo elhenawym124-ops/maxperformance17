@@ -76,6 +76,25 @@
   --company-primary: var(--petrol);
   --active-accent: var(--petrol);
 
+  /* 3-tier surface depth ladder (outer canvas -> sidebar -> floating workspace stage) */
+  --frame-canvas: #e9efed;
+  --frame-sidebar: #f4f7f6;
+  --frame-stage: #ffffff;
+  --frame-elevated: #ffffff;
+  --frame-highlight: rgba(255, 255, 255, 0.85);
+  --shadow-frame: 0 1px 2px rgba(1, 55, 53, 0.05), 0 8px 24px -10px rgba(1, 55, 53, 0.12);
+  --shadow-elevated: 0 12px 32px -8px rgba(1, 55, 53, 0.18), 0 2px 6px rgba(1, 55, 53, 0.06);
+  --frame-radius: 14px;
+  --chat-scale: 1;
+
+  /* Syntax highlighting tokens (light) */
+  --tok-kw: #015a56;
+  --tok-str: #b83d1c;
+  --tok-num: #0d6da8;
+  --tok-cm: #70827d;
+  --tok-fn: #6d3d7d;
+  --tok-prop: #1c6b4e;
+
   /* Accent preset swatches (CSS-only tokens so TSX files never hold raw hex) */
   --swatch-petrol: #013735;
   --swatch-persimmon: #e2603f;
@@ -87,6 +106,8 @@
 
 :root[data-tinted='true'] {
   --p-canvas: color-mix(in srgb, var(--active-accent) 4%, #f4f6f5);
+  --frame-canvas: color-mix(in srgb, var(--active-accent) 7%, #e9efed);
+  --frame-sidebar: color-mix(in srgb, var(--active-accent) 3.5%, #f4f7f6);
   --p-subtle: color-mix(in srgb, var(--active-accent) 2.5%, #fafbfb);
   --p-hover: color-mix(in srgb, var(--active-accent) 7%, #edf2f0);
   --p-border: color-mix(in srgb, var(--active-accent) 14%, #d8e2df);
@@ -146,6 +167,23 @@
   --face-7: #e88ba1;
   --face-8: #95a8b2;
 
+  /* 3-tier dark depth ladder (Hermes-inspired tonal separation in Petrol obsidian) */
+  --frame-canvas: #060d0c;
+  --frame-sidebar: #0b1514;
+  --frame-stage: #0f1c1a;
+  --frame-elevated: #142422;
+  --frame-highlight: rgba(255, 255, 255, 0.06);
+  --shadow-frame: 0 2px 6px rgba(0, 0, 0, 0.36), 0 14px 36px -12px rgba(0, 0, 0, 0.52);
+  --shadow-elevated: 0 14px 38px -8px rgba(0, 0, 0, 0.58), 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  /* Syntax highlighting tokens (dark) */
+  --tok-kw: #5cd8c8;
+  --tok-str: #ff9c7d;
+  --tok-num: #78c0f2;
+  --tok-cm: #6f8682;
+  --tok-fn: #d1a3e8;
+  --tok-prop: #7cd4a6;
+
   --swatch-petrol: #3ec8b7;
   --swatch-persimmon: #ff8a68;
   --swatch-emerald: #34c38f;
@@ -156,11 +194,22 @@
 
 .dark[data-tinted='true'] {
   --p-canvas: color-mix(in srgb, var(--active-accent) 7%, #0b1413);
+  --frame-canvas: color-mix(in srgb, var(--active-accent) 6%, #060d0c);
+  --frame-sidebar: color-mix(in srgb, var(--active-accent) 6.5%, #0b1514);
+  --frame-stage: color-mix(in srgb, var(--active-accent) 4.5%, #0f1c1a);
   --p-subtle: color-mix(in srgb, var(--active-accent) 5%, #0e1816);
   --p-hover: color-mix(in srgb, var(--active-accent) 12%, #172825);
   --p-border: color-mix(in srgb, var(--active-accent) 20%, #223734);
   --petrol-tint: color-mix(in srgb, var(--active-accent) 14%, #0b1413);
   --petrol-tint-2: color-mix(in srgb, var(--active-accent) 22%, #0b1413);
+}
+
+:root[data-glass='true'] {
+  --frame-canvas: color-mix(in srgb, var(--p-canvas) 74%, transparent);
+}
+
+.dark[data-glass='true'] {
+  --frame-canvas: color-mix(in srgb, #060d0c 72%, transparent);
 }
 
 @theme inline {
@@ -214,6 +263,10 @@
   --color-surface-hover: var(--p-hover);
   --color-line: var(--p-border);
   --color-line-subdued: var(--p-border-subdued);
+  --color-frame-canvas: var(--frame-canvas);
+  --color-frame-sidebar: var(--frame-sidebar);
+  --color-frame-stage: var(--frame-stage);
+  --color-frame-elevated: var(--frame-elevated);
 }
 
 /* A busy agent looks from side to side; everyone blinks now and then. */
@@ -294,3 +347,129 @@
     background: transparent;
   }
 }
+
+/* ── v4.0 Craft Layer: Floating Workspace Frame, Instant Hover, Composer Edge, Syntax, Shimmer ── */
+
+.workspace-shell-canvas {
+  background-color: var(--frame-canvas);
+}
+
+:root[data-grain='true'] .workspace-shell-canvas {
+  background-image: radial-gradient(
+    circle at 12% 0%,
+    color-mix(in srgb, var(--active-accent) 9%, transparent) 0%,
+    transparent 44%
+  );
+}
+
+.workspace-frame {
+  border-radius: var(--frame-radius);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  background-color: var(--frame-stage);
+  box-shadow:
+    inset 0 1px 0 var(--frame-highlight),
+    var(--shadow-frame);
+  overflow: hidden;
+}
+
+.surface-elevated {
+  background-color: var(--frame-elevated);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Instant hover paint (paints in the current frame; only the return eases — Hermes DESIGN.md). */
+.instant-hover {
+  transition:
+    background-color 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease,
+    opacity 110ms ease;
+}
+.instant-hover:hover {
+  transition-duration: 0ms;
+}
+
+/* Keep chat mounted off-screen with zero layout/paint cost while another page covers it. */
+.route-covered {
+  content-visibility: hidden;
+  display: none;
+}
+
+/* Independent chat typography scale (90%–125%) without resizing chrome/sidebar. */
+.chat-scaled-prose {
+  font-size: calc(0.9375rem * var(--chat-scale, 1));
+  line-height: 1.72;
+}
+.chat-scaled-input {
+  font-size: calc(0.9375rem * var(--chat-scale, 1));
+}
+
+/* Signature 2px bottom focus spectrum edge (Petrol -> Persimmon). */
+.composer-focus-edge {
+  position: absolute;
+  inset-inline: 1px;
+  inset-block-end: 0;
+  height: 2px;
+  pointer-events: none;
+  opacity: 0.32;
+  background: linear-gradient(90deg, var(--petrol) 0%, var(--active-accent) 55%, var(--persimmon) 100%);
+  transition: opacity 140ms ease;
+}
+.composer-shell:focus-within .composer-focus-edge {
+  opacity: 0.88;
+}
+
+/* Soft gradient dissolve beneath sticky user prompt while long replies scroll under it. */
+.sticky-prompt-fade {
+  background: linear-gradient(
+    to bottom,
+    var(--frame-stage) 0%,
+    color-mix(in srgb, var(--frame-stage) 82%, transparent) 62%,
+    transparent 100%
+  );
+}
+
+/* Collapsed tool-run dashed frame. */
+.tool-summary-frame {
+  border: 1px dashed color-mix(in srgb, var(--foreground) 18%, transparent);
+  background-color: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+}
+.tool-summary-frame:hover {
+  border-color: color-mix(in srgb, var(--petrol) 45%, transparent);
+  background-color: color-mix(in srgb, var(--petrol) 6%, transparent);
+}
+
+/* Thinking shimmer for active stream before first token. */
+@keyframes maxp-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.thinking-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--muted-foreground) 0%,
+    var(--foreground) 45%,
+    var(--muted-foreground) 90%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: maxp-shimmer 2.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer {
+    animation: none;
+    background: none;
+    color: var(--muted-foreground);
+  }
+}
+
+/* Syntax highlighting token styles (zero raw hex in TSX). */
+.tok-kw { color: var(--tok-kw); font-weight: 500; }
+.tok-str { color: var(--tok-str); }
+.tok-num { color: var(--tok-num); }
+.tok-cm { color: var(--tok-cm); font-style: italic; }
+.tok-fn { color: var(--tok-fn); }
+.tok-prop { color: var(--tok-prop); }

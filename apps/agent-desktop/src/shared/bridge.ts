@@ -245,6 +245,11 @@ export interface ElectronAPI {
     closeProfile(profileId: string): Promise<Result<{ closed: boolean }>>;
     submitOtp?(requestId: string, code: string | null): Promise<Result<Record<string, never>>>;
     onOtpRequested?(callback: (request: BrowserOtpRequest) => void): Unsubscribe;
+    getEmbedPartition?(profileId: string): Promise<Result<{ profileId: string; partition: string }>>;
+    captureGuest?(
+      guestWebContentsId: number,
+      rect?: { x: number; y: number; width: number; height: number },
+    ): Promise<Result<{ dataUrl: string }>>;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

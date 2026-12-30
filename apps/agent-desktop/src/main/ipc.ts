@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, shell } from 'electron';
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, shell, webContents } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
@@ -10,6 +10,7 @@ import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
 import {
+  applyWindowMaterial,
   getMainWindow,
   isAllowedExternalUrl,
   isQuickShortcutActive,
@@ -23,7 +24,7 @@ import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealti
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
-import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, openBrowserUrl, submitBrowserOtp } from './browserEngine';
+import { closeAllBrowserProfiles, closeBrowserProfile, getEmbedPartition, listBrowserProfiles, openBrowserUrl, submitBrowserOtp } from './browserEngine';
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
@@ -273,6 +274,9 @@ export function registerIpcHandlers(): void {
     }
     if (patch && 'localMcpServers' in patch) {
       void registerDesktopBridge();
+    }
+    if (patch && 'windowGlass' in patch) {
+      applyWindowMaterial(getMainWindow(), Boolean(patch.windowGlass));
     }
     return shownSettings();
   });
@@ -642,6 +646,37 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_SUBMIT_OTP, (requestId: string, code: string | null) => {
     submitBrowserOtp(String(requestId), code === null ? null : String(code));
     return { success: true };
+  });
+  handle(IPC.BROWSER_GET_EMBED_PARTITION, (profileId: string) => ({
+    success: true,
+    ...getEmbedPartition(ownScope(), profileId),
+  }));
+  handle(IPC.BROWSER_CAPTURE_GUEST, async (guestWebContentsId: number, rect?: { x: number; y: number; width: number; height: number }) => {
+    const scope = ownScope();
+    const guest = webContents.fromId(Number(guestWebContentsId));
+    if (!guest || guest.isDestroyed() || guest.getType() !== 'webview') {
+      return { success: false, error: 'تعذر الوصول لصفحة المتصفح المدمج' };
+    }
+    const partition = (guest.session as unknown as { storagePath?: string }).storagePath || '';
+    const mainWin = getMainWindow();
+    if (!mainWin || guest.hostWebContents?.id !== mainWin.webContents.id) {
+      return { success: false, error: 'غير مصرح بالتقاط هذه الصفحة' };
+    }
+    // Verify the guest belongs to the current company's isolated partition namespace.
+    if (partition && !partition.includes(`maxp-${scope}-`)) {
+      return { success: false, error: 'هذا المتصفح يتبع شركة أخرى' };
+    }
+    const captureRect =
+      rect && rect.width > 8 && rect.height > 8
+        ? {
+            x: Math.max(0, Math.round(rect.x)),
+            y: Math.max(0, Math.round(rect.y)),
+            width: Math.max(16, Math.round(rect.width)),
+            height: Math.max(16, Math.round(rect.height)),
+          }
+        : undefined;
+    const img = await guest.capturePage(captureRect);
+    return { success: true, dataUrl: `data:image/jpeg;base64,${img.toJPEG(85).toString('base64')}` };
   });
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
