@@ -100,6 +100,14 @@ function supersededBy(entries, pending) {
   });
 }
 
+// Tools that only read (an order, a shipment, prices). A reply that ran any
+// other tool did something (a booking, a ticket, a reminder) and is always sent.
+const READ_ONLY_TOOL = /(_lookup|_lookup_by_phone|_get|_list|_list_active|_search|_track|_info|_check|_rates|_history)$/;
+
+function onlyReadTools(toolCalls) {
+  return (Array.isArray(toolCalls) ? toolCalls : []).every((call) => READ_ONLY_TOOL.test(String(call?.tool || call?.name || '')));
+}
+
 function accumulateLocal(k, entry, onFire, onExtend, onFlush, delaySeconds) {
   const now = Date.now();
   let bucket = buckets.get(k);
@@ -400,6 +408,7 @@ module.exports = {
   resolveDelayMs,
   resolveMaxWaitMs,
   supersededBy,
+  onlyReadTools,
   flushSessionKeys,
   __setRedisClientForTesting,
   __resetForTesting,

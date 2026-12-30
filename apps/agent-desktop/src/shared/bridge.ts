@@ -16,6 +16,7 @@ import type {
   AuditFindingItem,
   AuthState,
   AuthUser,
+  BrowserOtpRequest,
   ChannelReplyMap,
   ChatFeedback,
   ChatSendResult,
@@ -28,7 +29,9 @@ import type {
   CompanyOption,
   ConnectionProvider,
   CopyAgentPreview,
+  CrashRecoveryInfo,
   CreateScheduleInput,
+  CreateTrustPolicyInput,
   DesktopBrowserProfileInfo,
   InboundEmailRecord,
   KnowledgeOverview,
@@ -39,6 +42,7 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  OpenWindowInfo,
   RealtimeEventPayload,
   RecentChat,
   ReportItem,
@@ -80,6 +84,10 @@ export interface ElectronAPI {
     isShortcutActive(): Promise<boolean>;
     /** Opens the folder of the error log, with the file selected. */
     showLog(): Promise<Result<Record<string, never>>>;
+    /** Non-null when the previous run ended abnormally or recovered from a crash. */
+    getCrashState?(): Promise<Result<{ crash: CrashRecoveryInfo | null }>>;
+    dismissCrash?(): Promise<Result<Record<string, never>>>;
+    onCrashDetected?(callback: (crash: CrashRecoveryInfo) => void): Unsubscribe;
     /** Whether the last request got an answer from the server. */
     onServerReachable(callback: (reachable: boolean) => void): Unsubscribe;
   };
@@ -127,7 +135,7 @@ export interface ElectronAPI {
     previewSkillImport(input: { markdown?: string; url?: string }): Promise<Result<{ report: SkillImportReport }>>;
     commitSkillImport(input: { markdown?: string; url?: string; name?: string }): Promise<Result<{ report: SkillImportReport }>>;
     listAutomatic(): Promise<Result<AutomaticOverview>>;
-    createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string): Promise<Result<{ policy: TrustPolicyItem }>>;
+    createTrustPolicy(input: CreateTrustPolicyInput, companyId?: string): Promise<Result<{ policy: TrustPolicyItem }>>;
     toggleTrustPolicy(id: string, enabled: boolean, companyId?: string): Promise<Result<Record<string, never>>>;
     deleteTrustPolicy(id: string, companyId?: string): Promise<Result<Record<string, never>>>;
     listConnections(): Promise<Result<{ connections: CompanyConnectionItem[] }>>;
@@ -204,7 +212,9 @@ export interface ElectronAPI {
   };
   os: {
     listScreens(): Promise<Result<{ displays: ScreenDisplayInfo[] }>>;
+    listWindows?(): Promise<Result<{ windows: OpenWindowInfo[] }>>;
     captureScreen(displayId?: string): Promise<Result<{ dataUrl: string; displayId?: string }>>;
+    captureWindow?(sourceId: string): Promise<Result<{ dataUrl: string; name: string }>>;
     captureRegion(region: ScreenRegion): Promise<Result<{ dataUrl: string }>>;
     peekClipboard(): Promise<Result<ClipboardPeekResult>>;
     openExternal(url: string): Promise<Result<Record<string, never>>>;
@@ -233,6 +243,8 @@ export interface ElectronAPI {
     openProfile(profileId: string, url: string): Promise<Result<{ profileId: string; url: string; title: string }>>;
     listProfiles(): Promise<Result<{ profiles: DesktopBrowserProfileInfo[] }>>;
     closeProfile(profileId: string): Promise<Result<{ closed: boolean }>>;
+    submitOtp?(requestId: string, code: string | null): Promise<Result<Record<string, never>>>;
+    onOtpRequested?(callback: (request: BrowserOtpRequest) => void): Unsubscribe;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

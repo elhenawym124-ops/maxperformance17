@@ -21,8 +21,10 @@ const {
   generateUniqueCompanyPublicCode,
 } = require("../utils/companyPublicCode");
 const { withoutCompanySecrets } = require("../utils/companySecrets");
+const permissionService = require("../services/permissionService");
 // Role name mapping for display (fallback when roleRef relation is not available)
 // ponytail: keep in sync with BUILT_IN_ROLES in seedPermissions.js
+const VALID_ROLE_ENUMS = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
 const ROLE_DISPLAY_NAMES = {
   OWNER: 'مالك الشركة',
   SUPER_ADMIN: 'مدير النظام',
@@ -32,6 +34,42 @@ const ROLE_DISPLAY_NAMES = {
   AFFILIATE: 'مسوق',
 };
 const getRoleDisplayName = (roleKey) => ROLE_DISPLAY_NAMES[roleKey] || roleKey;
+
+const formatMembershipRoles = (uc) => {
+  const primaryKey = uc.roleRef?.key || uc.role || 'AGENT';
+  const primaryName = uc.roleRef?.name || (uc.role ? getRoleDisplayName(uc.role) : null);
+  const primaryId = uc.roleId || uc.roleRef?.id || null;
+  const roles = [
+    {
+      id: primaryId,
+      key: primaryKey,
+      name: primaryName || primaryKey,
+      isPrimary: true,
+    },
+  ];
+  const seenKeys = new Set([primaryKey]);
+  const seenIds = new Set(primaryId ? [primaryId] : []);
+  const additionalRoleIds = [];
+  if (Array.isArray(uc.additionalRoles)) {
+    for (const ar of uc.additionalRoles) {
+      const r = ar?.role;
+      if (!r || r.isActive === false) continue;
+      if ((r.id && seenIds.has(r.id)) || (r.key && seenKeys.has(r.key))) continue;
+      if (r.id) {
+        seenIds.add(r.id);
+        additionalRoleIds.push(r.id);
+      }
+      if (r.key) seenKeys.add(r.key);
+      roles.push({
+        id: r.id,
+        key: r.key,
+        name: r.name,
+        isPrimary: false,
+      });
+    }
+  }
+  return { roles, additionalRoleIds, primaryName };
+};
 
 const CURRENT_COMPANY_SELECT = {
   id: true,
@@ -1240,9 +1278,19 @@ const getCompanyUsers = async (req, res) => {
       companyId: companyId,
     };
 
-    // Add role filter if specified
+    // Add role filter if specified (matches primary role enum, primary roleRef key, or any additional role)
     if (role) {
-      userCompanyWhere.role = role;
+      const roleOr = [
+        { roleRef: { key: role } },
+        { additionalRoles: { some: { role: { key: role, isActive: true } } } },
+      ];
+      if (VALID_ROLE_ENUMS.includes(role)) {
+        roleOr.unshift({ role });
+      }
+      userCompanyWhere.AND = [
+        ...(userCompanyWhere.AND || []),
+        { OR: roleOr },
+      ];
     }
 
     // Add isActive / activity filter
@@ -1266,7 +1314,7 @@ const getCompanyUsers = async (req, res) => {
 
     const baseCountWhere = {
       companyId: companyId,
-      ...(role ? { role } : {}),
+      ...(userCompanyWhere.AND ? { AND: userCompanyWhere.AND } : {}),
       user: search ? userSearchWhere : undefined,
     };
 
@@ -1328,7 +1376,12 @@ const getCompanyUsers = async (req, res) => {
               },
             },
           },
-          roleRef: { select: { name: true } },
+          roleRef: { select: { id: true, key: true, name: true } },
+          additionalRoles: {
+            include: {
+              role: { select: { id: true, key: true, name: true, isActive: true } },
+            },
+          },
         },
         orderBy: (() => {
           const safeSortOrder = (sortOrder === 'asc' || sortOrder === 'desc') ? sortOrder : 'desc';
@@ -1442,6 +1495,7 @@ const getCompanyUsers = async (req, res) => {
         activityStatus = 'ACTIVE';
       }
 
+      const { roles, additionalRoleIds, primaryName } = formatMembershipRoles(uc);
       return {
         id: uc.user.id,
         firstName: uc.user.firstName,
@@ -1451,7 +1505,9 @@ const getCompanyUsers = async (req, res) => {
         avatar: uc.user.avatar,
         role: uc.role,
         roleId: uc.roleId || null,
-        roleName: uc.roleRef?.name || (uc.role ? getRoleDisplayName(uc.role) : null),
+        roleName: primaryName,
+        roles,
+        additionalRoleIds,
         isActive: effectiveIsActive, // Effective activity
         accountIsActive: Boolean(uc.isActive && uc.user.isActive),
         activityStatus, // 'ACTIVE' | 'NEVER_LOGGED_IN' | 'INACTIVE' | 'SUSPENDED'
@@ -1602,7 +1658,12 @@ const getSingleUser = async (req, res) => {
             },
           },
         },
-        roleRef: { select: { name: true } },
+        roleRef: { select: { id: true, key: true, name: true } },
+        additionalRoles: {
+          include: {
+            role: { select: { id: true, key: true, name: true, isActive: true } },
+          },
+        },
       },
     });
 
@@ -1616,6 +1677,7 @@ const getSingleUser = async (req, res) => {
     console.log(`✅ [GET-USER] User found: ${userCompany.user.email}`);
 
     // ✅ FIX: Transform the data to include Employee (HR) information
+    const singleRolesInfo = formatMembershipRoles(userCompany);
     const user = {
       id: userCompany.user.id,
       firstName: userCompany.user.firstName,
@@ -1625,7 +1687,9 @@ const getSingleUser = async (req, res) => {
       avatar: userCompany.user.avatar,
       role: userCompany.role,
       roleId: userCompany.roleId || null,
-      roleName: userCompany.roleRef?.name || (userCompany.role ? getRoleDisplayName(userCompany.role) : null),
+      roleName: singleRolesInfo.primaryName,
+      roles: singleRolesInfo.roles,
+      additionalRoleIds: singleRolesInfo.additionalRoleIds,
       isActive: userCompany.isActive,
       isEmailVerified: userCompany.user.isEmailVerified,
       lastLoginAt: userCompany.user.lastLoginAt,
@@ -1694,6 +1758,11 @@ const createnewUserForCompany = async (req, res) => {
     
     const role = req.body.role || "AGENT";
     let roleId = req.body.roleId || null;
+    const rawAdditionalRoles = Array.isArray(req.body.additionalRoleIds)
+      ? req.body.additionalRoleIds
+      : Array.isArray(req.body.additionalRoles)
+        ? req.body.additionalRoles
+        : [];
 
     const VALID_ROLE_ENUMS = ["OWNER", "SUPER_ADMIN", "COMPANY_ADMIN", "MANAGER", "AGENT", "AFFILIATE"];
 
@@ -1795,7 +1864,7 @@ const createnewUserForCompany = async (req, res) => {
         `✅ [CREATE-USER] Adding existing user to company via UserCompany...`,
       );
 
-      await getSharedPrismaClient().userCompany.create({
+      const createdMembership = await getSharedPrismaClient().userCompany.create({
         data: {
           userId: existingUser.id,
           companyId: companyId,
@@ -1805,6 +1874,17 @@ const createnewUserForCompany = async (req, res) => {
           isDefault: false,
         },
       });
+
+      if (rawAdditionalRoles.length > 0 && typeof permissionService.syncAdditionalUserRoles === "function") {
+        await permissionService.syncAdditionalUserRoles({
+          userCompanyId: createdMembership.id,
+          userId: existingUser.id,
+          companyId,
+          primaryRoleId: roleId,
+          additionalIdentifiers: rawAdditionalRoles,
+          actorId: req.user?.id || null,
+        });
+      }
 
       // 🔔 Special handling for Affiliate role - Create Affiliate record for existing user
       if (role === "AFFILIATE") {
@@ -1926,7 +2006,7 @@ const createnewUserForCompany = async (req, res) => {
       });
 
       // 2. Create UserCompany record
-      await tx.userCompany.create({
+      const createdUc = await tx.userCompany.create({
         data: {
           userId: newUser.id,
           companyId: companyId,
@@ -1958,8 +2038,6 @@ const createnewUserForCompany = async (req, res) => {
             `⚠️ [CREATE-USER] Failed to create affiliate record:`,
             affiliateError.message,
           );
-          // We don't fail the whole transaction because the user is already created
-          // but we log it for debugging
         }
       }
 
@@ -1967,8 +2045,23 @@ const createnewUserForCompany = async (req, res) => {
         `✅ [CREATE-USER] User created with Employee fields: ${newUser.email}, Employee Number: ${employeeNumber}`,
       );
 
-      return { user: newUser };
+      return { user: newUser, userCompanyId: createdUc.id };
     });
+
+    if (rawAdditionalRoles.length > 0 && result.userCompanyId && typeof permissionService.syncAdditionalUserRoles === "function") {
+      try {
+        await permissionService.syncAdditionalUserRoles({
+          userCompanyId: result.userCompanyId,
+          userId: result.user.id,
+          companyId,
+          primaryRoleId: roleId,
+          additionalIdentifiers: rawAdditionalRoles,
+          actorId: req.user?.id || null,
+        });
+      } catch (extraRoleErr) {
+        console.warn("⚠️ [CREATE-USER] Failed to sync additional roles:", extraRoleErr.message);
+      }
+    }
 
     // مزامنة تلقائية مع جدول الموظفين hr_employees لضمان تسجيل الحضور والرواتب فوراً
     try {
@@ -2003,6 +2096,9 @@ const updateUser = async (req, res) => {
       phone,
       password, // ✅ Add password support
       role,
+      roleId,
+      additionalRoleIds,
+      additionalRoles,
       isActive,
       // ✅ Add employee fields support
       departmentId,
@@ -2152,8 +2248,10 @@ const updateUser = async (req, res) => {
       },
     });
 
-    // ✅ FIX: Update UserCompany record (role and isActive are stored here)
-    if (role !== undefined || isActive !== undefined) {
+    // ✅ FIX: Update UserCompany record (role, additional roles, and isActive are stored here)
+    const hasAdditionalRolesPayload = additionalRoleIds !== undefined || additionalRoles !== undefined;
+    let roleSecurityNotice = null;
+    if (role !== undefined || roleId !== undefined || hasAdditionalRolesPayload || isActive !== undefined) {
       try {
         const ucData = {};
 
@@ -2161,83 +2259,109 @@ const updateUser = async (req, res) => {
           ucData.isActive = isActive;
         }
 
-        if (role) {
-          const VALID_ROLE_ENUMS = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
+        if (roleId) {
+          ucData.roleId = roleId;
+        }
 
+        if (role) {
           if (VALID_ROLE_ENUMS.includes(role)) {
             ucData.role = role;
           }
 
-          let roleRecord = await getSharedPrismaClient().role.findFirst({
-            where: {
-              key: role,
-              OR: [
-                { companyId: '__system__', isBuiltIn: true },
-                { companyId: null, isBuiltIn: true },
-                { companyId },
-              ],
-            },
-            select: { id: true },
-          });
-
-          if (!roleRecord && VALID_ROLE_ENUMS.includes(role)) {
-            roleRecord = await getSharedPrismaClient().role.findUnique({
+          if (!ucData.roleId) {
+            let roleRecord = await getSharedPrismaClient().role.findFirst({
               where: {
-                key_companyId: {
-                  key: role,
-                  companyId: '__system__',
-                },
-              },
-              select: { id: true },
-            });
-          }
-
-          if (roleRecord) {
-            ucData.roleId = roleRecord.id;
-          } else if (VALID_ROLE_ENUMS.includes(role)) {
-            const newRole = await getSharedPrismaClient().role.upsert({
-              where: {
-                key_companyId: {
-                  key: role,
-                  companyId: '__system__',
-                },
-              },
-              update: {},
-              create: {
                 key: role,
-                name: getRoleDisplayName(role),
-                companyId: '__system__',
-                isBuiltIn: true,
-                isActive: true,
-                priority: 0,
+                OR: [
+                  { companyId: '__system__', isBuiltIn: true },
+                  { companyId: null, isBuiltIn: true },
+                  { companyId },
+                ],
               },
-            });
-            // Sync all active permissions so the role isn't empty (edge case: missing seed)
-            const allPerms = await getSharedPrismaClient().permission.findMany({
-              where: { isActive: true },
               select: { id: true },
             });
-            if (allPerms.length > 0) {
-              await getSharedPrismaClient().rolePermission.createMany({
-                data: allPerms.map(p => ({ roleId: newRole.id, permissionId: p.id })),
-                skipDuplicates: true,
+
+            if (!roleRecord && VALID_ROLE_ENUMS.includes(role)) {
+              roleRecord = await getSharedPrismaClient().role.findUnique({
+                where: {
+                  key_companyId: {
+                    key: role,
+                    companyId: '__system__',
+                  },
+                },
+                select: { id: true },
               });
             }
-            ucData.roleId = newRole.id;
-            console.log(`✅ [UPDATE-USER] Auto-resolved built-in Role record for "${role}" → ${newRole.id}`);
-          } else {
-            const newRole = await getSharedPrismaClient().role.create({
-              data: { key: role, name: role, companyId, isBuiltIn: false, isActive: true, priority: 0 },
-            });
-            ucData.roleId = newRole.id;
-            console.log(`✅ [UPDATE-USER] Auto-created custom Role record for "${role}"`);
+
+            if (roleRecord) {
+              ucData.roleId = roleRecord.id;
+            } else if (VALID_ROLE_ENUMS.includes(role)) {
+              const newRole = await getSharedPrismaClient().role.upsert({
+                where: {
+                  key_companyId: {
+                    key: role,
+                    companyId: '__system__',
+                  },
+                },
+                update: {},
+                create: {
+                  key: role,
+                  name: getRoleDisplayName(role),
+                  companyId: '__system__',
+                  isBuiltIn: true,
+                  isActive: true,
+                  priority: 0,
+                },
+              });
+              // Sync all active permissions so the role isn't empty (edge case: missing seed)
+              const allPerms = await getSharedPrismaClient().permission.findMany({
+                where: { isActive: true },
+                select: { id: true },
+              });
+              if (allPerms.length > 0) {
+                await getSharedPrismaClient().rolePermission.createMany({
+                  data: allPerms.map(p => ({ roleId: newRole.id, permissionId: p.id })),
+                  skipDuplicates: true,
+                });
+              }
+              ucData.roleId = newRole.id;
+              console.log(`✅ [UPDATE-USER] Auto-resolved built-in Role record for "${role}" → ${newRole.id}`);
+            } else {
+              const newRole = await getSharedPrismaClient().role.create({
+                data: { key: role, name: role, companyId, isBuiltIn: false, isActive: true, priority: 0 },
+              });
+              ucData.roleId = newRole.id;
+              console.log(`✅ [UPDATE-USER] Auto-created custom Role record for "${role}"`);
+            }
           }
         }
 
-        await getSharedPrismaClient().userCompany.updateMany({
-          where: { userId, companyId },
-          data: ucData,
-        });
+        if (Object.keys(ucData).length > 0) {
+          await getSharedPrismaClient().userCompany.updateMany({
+            where: { userId, companyId },
+            data: ucData,
+          });
+        }
+
+        if (hasAdditionalRolesPayload && userCompany.id && typeof permissionService.syncAdditionalUserRoles === 'function') {
+          const extraList = Array.isArray(additionalRoleIds)
+            ? additionalRoleIds
+            : Array.isArray(additionalRoles)
+              ? additionalRoles
+              : [];
+          const syncRes = await permissionService.syncAdditionalUserRoles({
+            userCompanyId: userCompany.id,
+            userId,
+            companyId,
+            primaryRoleId: ucData.roleId !== undefined ? ucData.roleId : userCompany.roleId,
+            additionalIdentifiers: extraList,
+            actorId: req.user?.id || null,
+          });
+          roleSecurityNotice = syncRes?.securityNotice || null;
+        } else if (typeof permissionService.clearUserPermissionCache === 'function') {
+          permissionService.clearUserPermissionCache(userId, companyId);
+        }
+
         console.log(
           `✅ [UPDATE-USER] UserCompany record updated for user: ${updatedUser.email}`,
         );
@@ -2332,10 +2456,16 @@ const updateUser = async (req, res) => {
               },
             },
           },
-          roleRef: { select: { name: true } },
+          roleRef: { select: { id: true, key: true, name: true } },
+          additionalRoles: {
+            include: {
+              role: { select: { id: true, key: true, name: true, isActive: true } },
+            },
+          },
         },
       });
 
+    const updatedRolesInfo = formatMembershipRoles(userCompanyAfterUpdate);
     const finalUser = {
       id: userCompanyAfterUpdate.user.id,
       firstName: userCompanyAfterUpdate.user.firstName,
@@ -2345,7 +2475,10 @@ const updateUser = async (req, res) => {
       avatar: userCompanyAfterUpdate.user.avatar,
       role: userCompanyAfterUpdate.role,
       roleId: userCompanyAfterUpdate.roleId || null,
-      roleName: userCompanyAfterUpdate.roleRef?.name || (userCompanyAfterUpdate.role ? getRoleDisplayName(userCompanyAfterUpdate.role) : null),
+      roleName: updatedRolesInfo.primaryName,
+      roles: updatedRolesInfo.roles,
+      additionalRoleIds: updatedRolesInfo.additionalRoleIds,
+      ...(roleSecurityNotice ? { securityNotice: roleSecurityNotice } : {}),
       isActive: userCompanyAfterUpdate.isActive, // From UserCompany
       isEmailVerified: userCompanyAfterUpdate.user.isEmailVerified,
       lastLoginAt: userCompanyAfterUpdate.user.lastLoginAt,

@@ -4,6 +4,7 @@ const {
   accumulateChannel,
   flushSessionKeys,
   supersededBy,
+  onlyReadTools,
   DEBOUNCE_MS,
   __setRedisClientForTesting,
   __resetForTesting,
@@ -343,6 +344,16 @@ describe('facebookDebounceService — outdated replies', () => {
     expect(supersededBy(batch, [{ messageId: 'a' }, { fbMessageId: 'b' }])).toBe(false);
     expect(supersededBy(batch, [{ messageId: 'c' }])).toBe(true);
     expect(supersededBy(batch, [{ message: 'no id' }])).toBe(true);
+  });
+
+  test('a reply that only read can be dropped, one that did something cannot', () => {
+    expect(onlyReadTools([])).toBe(true);
+    expect(onlyReadTools(undefined)).toBe(true);
+    expect(onlyReadTools([{ tool: 'order_lookup' }, { tool: 'shipment_track' }, { tool: 'education_info' }])).toBe(true);
+    expect(onlyReadTools([{ tool: 'order_lookup' }, { tool: 'scheduler_create_job' }])).toBe(false);
+    expect(onlyReadTools([{ tool: 'shipping_ticket_create' }])).toBe(false);
+    expect(onlyReadTools([{ tool: 'escalate_to_human' }])).toBe(false);
+    expect(onlyReadTools([{}])).toBe(false);
   });
 
   test('a run learns that the customer wrote again while it was running', async () => {

@@ -573,7 +573,7 @@ router.post('/internal/evaluate', async (req, res) => {
     return res.status(403).json({ error: 'Service access only' });
   }
   const companyId = req.user?.companyId || req.headers['x-company-id'];
-  const { actionType, actionArgs, agentId } = req.body || {};
+  const { actionType, actionArgs, agentId, actorUserId, actorRole, channelType } = req.body || {};
   if (!companyId || !actionType) {
     return res.status(400).json({ error: 'companyId and actionType are required' });
   }
@@ -581,11 +581,29 @@ router.post('/internal/evaluate', async (req, res) => {
     const tool = String(actionType).trim().toLowerCase();
     const label = APPROVAL_ACTION_LABELS[tool] || tool;
     const detail = summarizeApprovalArgs(tool, actionArgs || {});
+    let resolvedActorRole = actorRole || null;
+    if (!resolvedActorRole && actorUserId) {
+      try {
+        const prisma = getSharedPrismaClient();
+        if (prisma?.user?.findFirst) {
+          const actor = await prisma.user.findFirst({
+            where: { id: String(actorUserId), companyId: String(companyId) },
+            select: { role: true },
+          });
+          if (actor?.role) resolvedActorRole = actor.role;
+        }
+      } catch (_) {
+        // Best-effort role lookup; missing DB mock in tests falls through cleanly.
+      }
+    }
     const result = await agentTrustPolicyService.evaluateAndRecord(companyId, {
       tool,
       args: actionArgs || {},
       agentId: agentId || null,
       summary: `${label}${detail ? ` — ${detail}` : ''}`,
+      actorUserId: actorUserId || null,
+      actorRole: resolvedActorRole,
+      channelType: channelType || null,
     });
     if (!result.allowed) return res.json({ success: true, allowed: false });
     try {
@@ -633,6 +651,7 @@ router.post('/internal/notify', async (req, res) => {
         tool: actionType,
         args: actionArgs || {},
         agentId: agentId || null,
+        allowFullAccessOverride: true,
       });
       if (evalResult.allowed && evalResult.policy) {
         const resumeResult = await aiSdkClient.resumeWorkflow({
@@ -650,6 +669,7 @@ router.post('/internal/notify', async (req, res) => {
           tool: actionType,
           draftId,
           summary: `${label}${detail ? ` — ${detail}` : ''}`,
+          amount: evalResult.amount || 0,
         });
         agentRealtimeBus.emitApprovalDecided(companyId, { id: draftId, approved: true, autoApproved: true, actionType });
         return res.json({ success: true, autoApproved: true, policyId: evalResult.policy.id, notified: 0 });

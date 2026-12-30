@@ -3,7 +3,7 @@ import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { writeFile } from 'fs/promises';
 import { api, ApiError, client, toApiError } from './api';
-import { companiesCache, scopeOf, session, settings } from './store';
+import { companiesCache, crashState, scopeOf, session, settings } from './store';
 import { bus } from './bus';
 import { listActivity } from './activity';
 import { getAppVersion } from './version';
@@ -23,7 +23,7 @@ import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealti
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
-import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, openBrowserUrl } from './browserEngine';
+import { closeAllBrowserProfiles, closeBrowserProfile, listBrowserProfiles, openBrowserUrl, submitBrowserOtp } from './browserEngine';
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
@@ -40,6 +40,7 @@ import type {
   ConnectionProvider,
   CreateAgentInput,
   CreateScheduleInput,
+  CreateTrustPolicyInput,
   LoginPayload,
   LocalMcpServerConfig,
   ScheduleChanges,
@@ -242,12 +243,23 @@ export function registerIpcHandlers(): void {
         sendToRenderer(IPC_EVENTS.ACTIVITY_CHANGED);
       }, 300);
     });
+    bus.on('crash-detected', (info) => {
+      sendToRenderer(IPC_EVENTS.CRASH_DETECTED, info);
+    });
+    bus.on('browser:otp-requested', (payload) => {
+      sendToRenderer(IPC_EVENTS.BROWSER_OTP_REQUESTED, payload);
+    });
   }
 
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
   ipcMain.handle(IPC.APP_GET_PLATFORM, () => getPlatform());
   ipcMain.handle(IPC.APP_SHORTCUT_ACTIVE, () => isQuickShortcutActive());
   handle(IPC.APP_SHOW_LOG, () => (showLogFile() ? { success: true } : { success: false, error: 'لا يوجد سجل على هذا الجهاز' }));
+  handle(IPC.APP_CRASH_STATE, () => ({ success: true, crash: crashState.get() }));
+  handle(IPC.APP_DISMISS_CRASH, () => {
+    crashState.dismiss();
+    return { success: true };
+  });
 
   handle(IPC.SETTINGS_GET, () => shownSettings());
   handle(IPC.SETTINGS_SET, async (patch: Partial<AppSettings>) => {
@@ -370,7 +382,7 @@ export function registerIpcHandlers(): void {
   handle(IPC.AUTOMATIC_LIST, async () => ({ success: true, ...(await api.listAutomatic()) }));
   handle(
     IPC.TRUST_POLICIES_CREATE,
-    async (input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string) => ({
+    async (input: CreateTrustPolicyInput, companyId?: string) => ({
       success: true,
       policy: await api.createTrustPolicy(input, companyId),
     }),
@@ -514,6 +526,35 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));
 
   handle(IPC.OS_LIST_SCREENS, () => ({ success: true, displays: listScreens() }));
+  handle(IPC.OS_LIST_WINDOWS, async () => {
+    const sources = await desktopCapturer.getSources({
+      types: ['window'],
+      thumbnailSize: { width: 320, height: 200 },
+      fetchWindowIcons: false,
+    });
+    const windows = sources
+      .filter((s) => s.name && !s.name.includes('MaxP Agent Studio') && !s.thumbnail.isEmpty())
+      .slice(0, 20)
+      .map((s) => ({
+        id: s.id,
+        name: s.name.slice(0, 90),
+        thumbnail: `data:image/jpeg;base64,${s.thumbnail.toJPEG(70).toString('base64')}`,
+      }));
+    return { success: true, windows };
+  });
+  handle(IPC.OS_CAPTURE_WINDOW, async (sourceId: string) => {
+    const sources = await desktopCapturer.getSources({
+      types: ['window'],
+      thumbnailSize: { width: 1600, height: 1000 },
+    });
+    const match = sources.find((s) => s.id === String(sourceId));
+    if (!match || match.thumbnail.isEmpty()) throw new Error('تعذر التقاط النافذة المحددة — قد تكون مصغّرة أو مغلقة');
+    return {
+      success: true,
+      name: match.name.slice(0, 90),
+      dataUrl: `data:image/jpeg;base64,${match.thumbnail.toJPEG(85).toString('base64')}`,
+    };
+  });
   ipcMain.handle(IPC.OS_CAPTURE_SCREEN, (event, displayId?: string) =>
     captureScreen(BrowserWindow.fromWebContents(event.sender), displayId).catch(() => ({
       success: false,
@@ -598,6 +639,10 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     success: true,
     closed: closeBrowserProfile(ownScope(), String(profileId)),
   }));
+  handle(IPC.BROWSER_SUBMIT_OTP, (requestId: string, code: string | null) => {
+    submitBrowserOtp(String(requestId), code === null ? null : String(code));
+    return { success: true };
+  });
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));

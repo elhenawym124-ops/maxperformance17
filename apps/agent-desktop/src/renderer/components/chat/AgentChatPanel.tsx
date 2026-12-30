@@ -1,19 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Layers, Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { AgentRecord, CompanyOption } from "@shared/contract";
+import type { AgentRecord, CompanyOption, LayoutMode } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import { TrustPolicyDialog } from "@/components/approvals/TrustPolicyDialog";
 import type { Grace } from "@/hooks/useGrace";
+import { upsertLibraryArtifacts } from "@/lib/libraryStore";
 import { approvalToolLabel } from "./approvalDetails";
 import { AgentPanel } from "./AgentPanel";
 import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
 import { ArtifactsPane, extractArtifacts } from "./ArtifactsPane";
+import { CreditsPopover } from "./CreditsPopover";
 import { FileDrop } from "./FileDrop";
+import { suggestNextPromptFromReply } from "./promptSuggestions";
+import { detectRepeatableTask, RepeatTaskOfferCard } from "./RepeatTaskOfferCard";
 import { getStartersForAgent } from "./roleStarters";
 import { TimelineRail } from "./TimelineRail";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
-import { UnifiedMessageBubble } from "./UnifiedMessageBubble";
+import { formatQuotedMessage, UnifiedMessageBubble, type MessageQuote } from "./UnifiedMessageBubble";
 import { useAttachments } from "./useAttachments";
 import type { AgentChatController } from "./useAgentChat";
 import type { UnifiedApprovalDraft, UnifiedChatMessage, UnifiedInstructionSnapshot } from "./types";
@@ -32,11 +36,17 @@ export interface AgentChatPanelProps {
   currentCompanyId?: string;
   onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
   onOpenSchedules: () => void;
+  onOpenSettings?: (section: "connections" | "local-servers") => void;
   grace: Grace;
   approvalsOpen: boolean;
   onApprovalsOpenChange: (open: boolean) => void;
   /** Current SOUL/AGENTS/TOOLS/PERSONA text for the Before/After diff in approval cards. */
   currentInstructions?: UnifiedInstructionSnapshot;
+  serverUrl?: string;
+  libraryScope?: string;
+  layoutMode?: LayoutMode;
+  enableSuggestions?: boolean;
+  enableRepeatOffers?: boolean;
 }
 
 const COLUMN = "mx-auto w-full max-w-[760px]";
@@ -74,10 +84,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   currentCompanyId,
   onAgentSkillsUpdated,
   onOpenSchedules,
+  onOpenSettings,
   grace,
   approvalsOpen,
   onApprovalsOpenChange,
   currentInstructions,
+  serverUrl = "https://maxp.online",
+  libraryScope,
+  layoutMode = "pro",
+  enableSuggestions = true,
+  enableRepeatOffers = true,
 }) => {
   const {
     sessions,
@@ -93,6 +109,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     sending,
     stopping,
     reconnecting,
+    waitingForNetwork,
     interrupted,
     checkInterrupted,
     decidingId,
@@ -110,13 +127,23 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const { addFiles } = useAttachments(attachments, setAttachments);
   const [artifactsOpen, setArtifactsOpen] = useState(false);
   const [policyDraft, setPolicyDraft] = useState<UnifiedApprovalDraft | null>(null);
+  const [replyTo, setReplyTo] = useState<MessageQuote | null>(null);
+  const [dismissedRepeatFor, setDismissedRepeatFor] = useState<string | null>(null);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const spokenMsgIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickRef = useRef(true);
 
   useEffect(() => {
     setPolicyDraft(null);
-  }, [agent.id]);
+    setReplyTo(null);
+  }, [agent.id, activeId]);
+
+  // Dismiss the repeat-task offer as soon as the user starts typing their next message.
+  useEffect(() => {
+    if (input.trim() && lastAgentMsgId) setDismissedRepeatFor(lastAgentMsgId);
+  }, [input]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -139,13 +166,89 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   }, [messages, pending, sending]);
 
   const starters = useMemo(() => getStartersForAgent(agent.role, mode), [agent.role, mode]);
-  const lastAgentMsgId = useMemo(() => [...messages].reverse().find((m) => m.role === "agent")?.id ?? null, [messages]);
+  const lastAgentMsg = useMemo(() => [...messages].reverse().find((m) => m.role === "agent") ?? null, [messages]);
+  const lastAgentMsgId = lastAgentMsg?.id ?? null;
+  const lastUserMsg = useMemo(() => [...messages].reverse().find((m) => m.role === "user") ?? null, [messages]);
   const turns = useMemo(() => toTurns(messages), [messages]);
   const artifacts = useMemo(() => extractArtifacts(messages), [messages]);
   const questions = useMemo(() => turns.flatMap(({ question }) => (question ? [{ id: question.id, text: question.text }] : [])), [turns]);
   const panelOpen = approvalsOpen && pending.length > 0;
   const showArtifacts = !panelOpen && artifactsOpen && artifacts.length > 0;
   const mood = sending ? "busy" : pending.length ? "waiting" : "ready";
+
+  const ghostSuggestion = useMemo(
+    () =>
+      !sending && lastAgentMsg && !lastAgentMsg.streaming
+        ? suggestNextPromptFromReply(lastAgentMsg.text, artifacts.some((a) => a.kind === "table"))
+        : null,
+    [artifacts, lastAgentMsg, sending],
+  );
+
+  const repeatOfferInstruction = useMemo(() => {
+    if (!enableRepeatOffers || sending || !lastAgentMsg || lastAgentMsg.streaming || !lastUserMsg) return null;
+    if (dismissedRepeatFor === lastAgentMsg.id) return null;
+    return detectRepeatableTask(lastUserMsg.text, lastAgentMsg.text);
+  }, [dismissedRepeatFor, enableRepeatOffers, lastAgentMsg, lastUserMsg, sending]);
+
+  // Persist extracted artifacts to the company Library catalog.
+  useEffect(() => {
+    if (!libraryScope || !artifacts.length || sending) return;
+    upsertLibraryArtifacts(
+      libraryScope,
+      artifacts.map((art) => ({
+        ...art,
+        agentId: agent.id,
+        agentName,
+        sessionId: activeId,
+        createdAt: lastAgentMsg?.at || new Date().toISOString(),
+      })),
+    );
+  }, [activeId, agent.id, agentName, artifacts, lastAgentMsg?.at, libraryScope, sending]);
+
+  // Voice mode: read finished agent replies aloud using Web Speech Synthesis (interruptible).
+  useEffect(() => {
+    if (!voiceMode || sending || !lastAgentMsg || lastAgentMsg.streaming || !lastAgentMsg.text) return;
+    if (spokenMsgIdRef.current === lastAgentMsg.id) return;
+    spokenMsgIdRef.current = lastAgentMsg.id;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const plain = lastAgentMsg.text.replace(/```[\s\S]*?```/g, " ").replace(/[*#_`>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 600);
+      if (!plain) return;
+      const utter = new SpeechSynthesisUtterance(plain);
+      utter.lang = /[\u0600-\u06FF]/.test(plain) ? "ar-EG" : "en-US";
+      window.speechSynthesis.speak(utter);
+    } catch {
+      /* speech unavailable */
+    }
+  }, [lastAgentMsg, sending, voiceMode]);
+
+  useEffect(() => {
+    if (!voiceMode && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [voiceMode]);
+
+  const jumpToExcerpt = (excerpt: string) => {
+    const clean = excerpt.trim().slice(0, 40);
+    const match = messages.find((m) => m.text.replace(/\s+/g, " ").includes(clean));
+    if (!match || !scrollRef.current) return;
+    const node = scrollRef.current.querySelector(`[data-msg-id="${CSS.escape(match.id)}"]`);
+    node?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const handleSendWithQuote = () => {
+    if (replyTo && input.trim()) {
+      const combined = formatQuotedMessage(replyTo, input.trim());
+      setReplyTo(null);
+      setInput("");
+      void sendMessage(combined, { keepDraft: false });
+      return;
+    }
+    setReplyTo(null);
+    void sendMessage();
+  };
+
   const scheduleDecision = (item: UnifiedApprovalDraft, ok: boolean, reason?: string) =>
     grace.schedule([item.id], `${ok ? "سيُنفَّذ" : "سيُرفض"} بعد 5 ثوانٍ: ${approvalToolLabel(item.tool, item.args)}`, () =>
       decideApproval(item, ok, reason),
@@ -157,6 +260,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         <FileDrop onFiles={(files) => void addFiles(files)} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {!panelOpen && (
             <div className="absolute end-2 top-2 z-20 flex items-center gap-1 max-[1180px]:hidden">
+              {layoutMode === "pro" && <CreditsPopover serverUrl={serverUrl} />}
               {artifacts.length > 0 && (
                 <button
                   type="button"
@@ -225,7 +329,14 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   <section key={id} data-turn={id} className="space-y-4">
                     {question && (
                       <div className="sticky top-0 z-10 bg-surface pb-1.5 pt-4">
-                        <UnifiedMessageBubble message={question} />
+                        <UnifiedMessageBubble
+                          message={question}
+                          onReply={(q) => {
+                            setReplyTo(q);
+                            inputRef.current?.focus();
+                          }}
+                          onJumpToExcerpt={jumpToExcerpt}
+                        />
                       </div>
                     )}
                     {rest.map((msg) => (
@@ -237,6 +348,12 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                         isLastAgentMessage={msg.id === lastAgentMsgId}
                         onQuickAction={(prompt) => void sendMessage(prompt)}
                         onFeedback={sendFeedback}
+                        onReply={(q) => {
+                          setReplyTo(q);
+                          inputRef.current?.focus();
+                        }}
+                        onJumpToExcerpt={jumpToExcerpt}
+                        onOpenSettings={onOpenSettings}
                       />
                     ))}
                   </section>
@@ -249,7 +366,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                       {stopping
                         ? "جاري الإيقاف…"
                         : reconnecting
-                          ? "اتصالك انقطع — جاري استكمال الرد من حيث توقف…"
+                          ? waitingForNetwork
+                            ? "انقطع الإنترنت — بانتظار عودة الشبكة لاستكمال الرد تلقائيًا…"
+                            : "اتصالك انقطع — جاري استكمال الرد من حيث توقف…"
                           : "جاري تجهيز الرد…"}
                     </span>
                     {elapsed > 0 && <span className="tabular-nums">{elapsed} ث</span>}
@@ -261,13 +380,21 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
 
           <div className="shrink-0 px-12 pb-4 pt-2">
             <div className={`${COLUMN} space-y-2`}>
+              {repeatOfferInstruction && lastAgentMsgId && (
+                <RepeatTaskOfferCard
+                  agentId={agent.id}
+                  instruction={repeatOfferInstruction}
+                  onOpenSchedules={onOpenSchedules}
+                  onDismiss={() => setDismissedRepeatFor(lastAgentMsgId)}
+                />
+              )}
               {failedText && !sending && (
-                <Notice tone="error" text="لم تصل الرسالة الأخيرة" action="إعادة الإرسال" onAction={() => void sendMessage(failedText)} />
+                <Notice tone="error" text="لم يُرسل — تعذر وصول الرسالة الأخيرة" action="إعادة الإرسال" onAction={() => void sendMessage(failedText)} />
               )}
               {interrupted && !sending && (
                 <Notice
                   tone="warning"
-                  text="انقطع الاتصال، وقد يكون الوكيل نفّذ الطلب"
+                  text="النتيجة غير مؤكدة — انقطع الاتصال وقد يكون الوكيل نفّذ الطلب"
                   action="تحديث المحادثة"
                   onAction={() => void checkInterrupted()}
                 />
@@ -283,9 +410,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 setAttachments={setAttachments}
                 sending={sending}
                 stopping={stopping}
-                onSend={() => void sendMessage()}
+                onSend={handleSendWithQuote}
                 onStop={() => void stopGeneration()}
                 inputRef={inputRef}
+                replyTo={replyTo}
+                onClearReply={() => setReplyTo(null)}
+                ghostSuggestion={ghostSuggestion}
+                enableSuggestions={enableSuggestions}
+                layoutMode={layoutMode}
+                voiceMode={voiceMode}
+                onToggleVoiceMode={() => setVoiceMode((v) => !v)}
               />
             </div>
           </div>
@@ -323,6 +457,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         tool={policyDraft?.tool ?? ""}
         label={policyDraft ? approvalToolLabel(policyDraft.tool, policyDraft.args) : ""}
         agentId={agent.id}
+        agentName={agentName}
         saveLabel="تفعيل واعتماد هذا الطلب"
         onSaved={() => {
           if (policyDraft) scheduleDecision(policyDraft, true);

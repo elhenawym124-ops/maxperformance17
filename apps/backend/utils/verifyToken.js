@@ -516,6 +516,7 @@ const identifyToken = async (req, res, next) => {
 
     let effectiveCompanyId = companyId || user.companyId || null;
     let effectiveRole = user.role || decoded.role;
+    let effectiveRoles = effectiveRole ? [effectiveRole] : [];
 
     if (user.role === 'SHIPPING_CLIENT') {
       effectiveRole = 'SHIPPING_CLIENT';
@@ -546,6 +547,7 @@ const identifyToken = async (req, res, next) => {
             }
           },
           select: {
+            id: true,
             role: true,
             isActive: true,
             roleId: true,
@@ -590,6 +592,10 @@ const identifyToken = async (req, res, next) => {
           }
         }
         effectiveRole = roleInCompany(user, effectiveCompanyId, effectiveRole);
+        const extraKeys = membership.id && typeof permissionService.getAdditionalRoleKeys === 'function'
+          ? await permissionService.getAdditionalRoleKeys(membership.id, prisma)
+          : [];
+        effectiveRoles = [...new Set([effectiveRole, ...extraKeys.map((k) => roleInCompany(user, effectiveCompanyId, k))].filter(Boolean))];
       }
     }
 
@@ -660,6 +666,7 @@ const identifyToken = async (req, res, next) => {
       lastName: user.lastName,
       email: user.email,
       role: effectiveRole,
+      roles: effectiveRoles,
       merchantId: user.merchantId || decoded.merchantId || null,
       companyId: effectiveCompanyId,
       userPermissions,
@@ -791,6 +798,7 @@ const requireCompanyAccess = async (req, res, next) => {
             }
           },
           select: {
+            id: true,
             role: true,
             isActive: true,
             roleId: true,
@@ -823,7 +831,12 @@ const requireCompanyAccess = async (req, res, next) => {
       // authenticateToken (سطر 542). الاعتماد على العمود المنسوخ userCompany.role
       // وحده كان بيخفّض مالك الشركة لـ AGENT بمجرد ما أي عملية مزامنة تكتب فيه،
       // فيفقد صلاحيات الإدارة رغم أن roleId بيشاور على دور المالك.
-      req.user.role = roleInCompany(user, targetCompanyId, membership.roleRef?.key || membership.role);
+      const primaryKey = roleInCompany(user, targetCompanyId, membership.roleRef?.key || membership.role);
+      req.user.role = primaryKey;
+      const extraKeys = membership.id && typeof permissionService.getAdditionalRoleKeys === 'function'
+        ? await runWithoutTenantContext(() => permissionService.getAdditionalRoleKeys(membership.id, prisma))
+        : [];
+      req.user.roles = [...new Set([primaryKey, ...extraKeys.map((k) => roleInCompany(user, targetCompanyId, k))].filter(Boolean))];
     }
 
     // Load DB-based permissions for this company context
@@ -870,8 +883,12 @@ const requireRole = (allowedRoles, fallbackPermission) => {
       return next();
     }
 
-    // 1. Direct role match
-    if (Array.isArray(allowedRoles) && allowedRoles.includes(req.user.role)) {
+    // 1. Direct role match (primary or any additional role assigned to member)
+    if (
+      Array.isArray(allowedRoles) &&
+      (allowedRoles.includes(req.user.role) ||
+        (Array.isArray(req.user.roles) && req.user.roles.some((r) => allowedRoles.includes(r))))
+    ) {
       return next();
     }
 

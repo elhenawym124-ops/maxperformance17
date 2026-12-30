@@ -683,6 +683,7 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
     # overrides the coarse agent-level mode when explicitly configured for an
     # agency action on a non-customer channel.
     agency_policy_configured = False
+    agency_limit_exceeded = False
     agency_fallback_reason: str | None = None
     canonical_name = canonical_tool_name(func_name)
     if (
@@ -704,6 +705,11 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 session=getattr(ctx, "session", None),
             )
             agency_policy_configured = bool(agency_decision.get("configured"))
+            agency_limit_exceeded = (
+                agency_policy_configured
+                and str(agency_decision.get("mode") or "").upper() == "AUTO_WITH_LIMITS"
+                and not agency_decision.get("auto_execute")
+            )
             agency_fallback_reason = agency_decision.get("fallback_reason")
             if agency_decision.get("auto_execute"):
                 logger.info(
@@ -779,6 +785,9 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     "result": draft_check,
                 }
             enriched_args = dict(draft_check.get("action_args") or arguments)
+            policy_run = await _run_under_trust_policy(ctx, func_name, enriched_args, _asker, args_sig)
+            if policy_run is not None:
+                return policy_run
             awaiting = {
                 "status": "awaiting_approval",
                 "action_type": func_name,
@@ -802,10 +811,14 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             if draft_check.get("status") != "awaiting_approval":
                 err_msg = str(draft_check.get("error") or "Failed to prepare the tool request.")
                 return {"tool": func_name, "status": "failed", "error": err_msg, "result": draft_check}
+            cap_args = dict(draft_check["action_args"])
+            policy_run = await _run_under_trust_policy(ctx, func_name, cap_args, _asker, args_sig)
+            if policy_run is not None:
+                return policy_run
             awaiting = {
                 "status": "awaiting_approval",
                 "action_type": func_name,
-                "action_args": draft_check["action_args"],
+                "action_args": cap_args,
                 "company_id": ctx.company_id,
                 "message": (
                     "TOOL_REQUEST_PENDING_APPROVAL: No error occurred. Tell the user in one or two lines, in their language, what you "
@@ -933,8 +946,11 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             workspace_app_summary = plan.get("summary")
 
         # Checked and prepared exactly as for an approval card. If an owner's trust policy
-        # covers it, it runs now and the task goes on; otherwise it waits for a person.
-        if not agency_policy_configured:
+        # (per-tool or full-permissions) covers it, it runs now and the task goes on;
+        # otherwise it waits for a person. An explicit agency AUTO_WITH_LIMITS cap breach
+        # still wins over a trust policy, whereas the default agency HUMAN mode does not
+        # silence an explicit owner trust policy.
+        if not agency_limit_exceeded:
             policy_run = await _run_under_trust_policy(ctx, func_name, arguments, _asker, args_sig)
             if policy_run is not None:
                 return policy_run
@@ -1047,12 +1063,32 @@ async def _run_under_trust_policy(
 
     from src.pipeline.trust_policy import evaluate_trust_policy
 
+    mem_ctx = getattr(ctx, "external_memory_context", None) or getattr(ctx, "memory_context", None)
+    actor_role: str | None = None
+    if isinstance(mem_ctx, dict):
+        raw_role = mem_ctx.get("userRole") or mem_ctx.get("user_role") or mem_ctx.get("role")
+        if isinstance(raw_role, str) and raw_role.strip():
+            actor_role = raw_role.strip().upper()
+    ch = str(getattr(ctx, "channel", "") or "").strip().lower()
+    if _is_customer_run(ctx):
+        channel_type = "customer"
+    elif ch in {"scheduler", "cron", "event", "webhook", "background"}:
+        channel_type = "scheduled"
+    else:
+        channel_type = "owner_studio"
+
+    raw_customer = str(getattr(ctx, "customer_id", "") or "").strip()
+    actor_user_id = asker or (raw_customer if channel_type != "customer" and raw_customer not in _NON_CUSTOMER_IDS else None)
+
     policy_id = await evaluate_trust_policy(
         company_id=str(ctx.company_id or ""),
         action_type=canonical,
         action_args=arguments,
         # The verified agent of this run, never one the model named.
         agent_id=str(getattr(getattr(ctx, "agent", None), "id", "") or "").strip() or None,
+        actor_user_id=actor_user_id,
+        actor_role=actor_role,
+        channel_type=channel_type,
     )
     if not policy_id:
         return None

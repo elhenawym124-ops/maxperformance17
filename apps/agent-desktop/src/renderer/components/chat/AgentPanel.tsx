@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, Trash2, Wrench, Zap } from "lucide-react";
+import { CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, ShieldCheck, Trash2, Wrench, Zap } from "lucide-react";
 import { toast } from "sonner";
-import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview } from "@shared/contract";
+import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview, TrustPolicyItem } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import type { Mood } from "@/components/agents/AgentFace";
+import { FULL_PERMISSIONS_TOOL, TrustPolicyDialog } from "@/components/approvals/TrustPolicyDialog";
 import { Dialog } from "@/components/shell/Dialog";
 import { SkillsHubDialog } from "@/components/skills/SkillsHubDialog";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,9 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [credits, setCredits] = useState<AiCreditsSummary | null>(null);
   const [guardrails, setGuardrails] = useState<AgentGuardrailRule[]>([]);
   const [guardrailsOpen, setGuardrailsOpen] = useState(false);
+  const [fullPermPolicy, setFullPermPolicy] = useState<TrustPolicyItem | null | undefined>(undefined);
+  const [fullPermBusy, setFullPermBusy] = useState(false);
+  const [fullPermDialogOpen, setFullPermDialogOpen] = useState(false);
 
   // Modals: Skills Hub, Instruction files editor, Copy to another company
   const [skillsOpen, setSkillsOpen] = useState(false);
@@ -129,7 +133,8 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
       api.control.getChannels?.(),
       api.control.getCredits?.(),
       api.agents.listGuardrails?.(agent.id),
-    ]).then(([pRes, chRes, crRes, gRes]) => {
+      api.control.listAutomatic?.(),
+    ]).then(([pRes, chRes, crRes, gRes, autoRes]) => {
       if (!alive) return;
       if (pRes.status === "fulfilled" && pRes.value?.success) {
         setPause({ paused: pRes.value.paused, pauseReason: pRes.value.pauseReason });
@@ -143,11 +148,38 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
       if (gRes.status === "fulfilled" && gRes.value?.success) {
         setGuardrails(gRes.value.rules);
       }
+      if (autoRes.status === "fulfilled" && autoRes.value?.success) {
+        const activeWildcard =
+          autoRes.value.policies.find((p) => !p.elsewhere && p.enabled && p.tool === FULL_PERMISSIONS_TOOL && p.agentId === agent.id) ??
+          autoRes.value.policies.find((p) => !p.elsewhere && p.enabled && p.tool === FULL_PERMISSIONS_TOOL && !p.agentId) ??
+          null;
+        setFullPermPolicy(activeWildcard);
+      }
     });
     return () => {
       alive = false;
     };
   }, [agent.id]);
+
+  const toggleFullPermissions = async (nextEnabled: boolean) => {
+    if (nextEnabled) {
+      setFullPermDialogOpen(true);
+      return;
+    }
+    if (!fullPermPolicy) return;
+    setFullPermBusy(true);
+    try {
+      const res = await bridge().control.toggleTrustPolicy(fullPermPolicy.id, false);
+      if (!res.success) {
+        toast.error(res.error || "تعذر إيقاف كامل الصلاحيات");
+        return;
+      }
+      setFullPermPolicy(null);
+      toast.success("تم إيقاف كامل الصلاحيات — سيعود الوكيل لطلب موافقتك");
+    } finally {
+      setFullPermBusy(false);
+    }
+  };
 
   const togglePause = async (nextPaused: boolean) => {
     setPauseBusy(true);
@@ -299,9 +331,44 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
       </div>
 
       {/* Credits & Kill Switch */}
-      {(pause !== null || credits !== null) && (
+      {(pause !== null || credits !== null || fullPermPolicy !== undefined) && (
         <Section title="التحكم والرصيد">
           <div className="space-y-2 pt-1">
+            {fullPermPolicy !== undefined && (
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2",
+                  fullPermPolicy
+                    ? fullPermPolicy.allowAllTools
+                      ? "border-destructive/40 bg-destructive/5"
+                      : "border-petrol/40 bg-petrol-tint"
+                    : "border-border/70 bg-card",
+                )}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <ShieldCheck className={cn("size-4 shrink-0", fullPermPolicy ? (fullPermPolicy.allowAllTools ? "text-destructive" : "text-petrol") : "text-muted-foreground")} />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-foreground">كامل الصلاحيات</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {fullPermPolicy
+                        ? fullPermPolicy.allowAllTools
+                          ? "مفعّل بلا استثناء"
+                          : fullPermPolicy.dailyAmountLimit
+                            ? `تشغيلي كامل (حتى ${fullPermPolicy.dailyAmountLimit.toLocaleString("en-US")} ج.م/يوم)`
+                            : "صلاحيات تشغيلية كاملة"
+                        : "يطلب موافقتك قبل التنفيذ"}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  ariaLabel={fullPermPolicy ? `إيقاف كامل الصلاحيات لـ ${name}` : `تفعيل كامل الصلاحيات لـ ${name}`}
+                  checked={Boolean(fullPermPolicy)}
+                  disabled={fullPermBusy}
+                  onCheckedChange={(checked) => void toggleFullPermissions(checked)}
+                />
+              </div>
+            )}
+
             {pause !== null && (
               <div className={cn("flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2", pause.paused ? "border-destructive/40 bg-destructive/5" : "border-border/70 bg-card")}>
                 <div className="flex min-w-0 items-center gap-2">
@@ -464,6 +531,20 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
           </div>
         </div>
       </Section>
+
+      {/* Full Permissions Dialog */}
+      <TrustPolicyDialog
+        open={fullPermDialogOpen}
+        onClose={() => setFullPermDialogOpen(false)}
+        tool={FULL_PERMISSIONS_TOOL}
+        label="كامل الصلاحيات"
+        agentId={agent.id}
+        agentName={name}
+        initialMode="full_permissions"
+        onSaved={(created) => {
+          if (created) setFullPermPolicy(created);
+        }}
+      />
 
       {/* Skills Hub v1 */}
       <SkillsHubDialog

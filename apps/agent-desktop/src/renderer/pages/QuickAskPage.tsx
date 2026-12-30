@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Building2, Clipboard, ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { AppWindow, Building2, Clipboard, ExternalLink, Loader2, Plus, X } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
 import type { AgentRecord, CompanyOption } from '@shared/contract';
 import { UnifiedApprovalCard, useAgentChat } from '@/components/chat';
 import { FileDrop } from '@/components/chat/FileDrop';
 import { UnifiedChatComposer } from '@/components/chat/UnifiedChatComposer';
 import { UnifiedMessageBubble } from '@/components/chat/UnifiedMessageBubble';
+import { WindowPickerPopover } from '@/components/chat/WindowPickerPopover';
 import type { UnifiedAttachment } from '@/components/chat/types';
 import { useAttachments } from '@/components/chat/useAttachments';
 import { AgentRow } from '@/components/shell/AgentRow';
@@ -168,6 +169,7 @@ const Question: React.FC<{
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [clipText, setClipText] = useState<string | null>(null);
+  const [windowPickerOpen, setWindowPickerOpen] = useState(false);
 
   useEffect(() => {
     const api = bridge();
@@ -238,6 +240,17 @@ const Question: React.FC<{
     <>
       <Bar title={messages.length ? name : 'سؤال سريع'} onClose={() => void bridge().quick.dismiss(sending)}>
         {companyPicker}
+        {Boolean(window.electronAPI?.os?.listWindows) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="التقاط نافذة مفتوحة"
+            title="إرفاق لقطة نافذة برنامج مفتوح"
+            onClick={() => setWindowPickerOpen((v) => !v)}
+          >
+            <AppWindow className="size-4" />
+          </Button>
+        )}
         {messages.length > 0 && !sending && (
           <>
             <Button variant="ghost" onClick={newSession}>
@@ -296,6 +309,23 @@ const Question: React.FC<{
           )}
         </div>
         <div className="shrink-0 space-y-2 p-3 pt-0">
+          <WindowPickerPopover
+            open={windowPickerOpen}
+            onClose={() => setWindowPickerOpen(false)}
+            onCaptured={({ name: winName, dataUrl }) => {
+              setAttachments((prev) => [
+                ...prev,
+                {
+                  id: `qwin-${Date.now()}`,
+                  type: 'image',
+                  mimeType: 'image/jpeg',
+                  name: winName,
+                  dataUrl,
+                },
+              ]);
+              toast.success(`تم إرفاق «${winName}»`);
+            }}
+          />
           {clipText && !input.trim() && messages.length === 0 && (
             <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-surface-subtle px-2.5 py-1.5 text-[12px]">
               <Clipboard className="size-3.5 shrink-0 text-petrol" />

@@ -82,11 +82,25 @@ export const UserDetailsDialog: React.FC<UserDetailsDialogProps> = ({
                   <span className="text-muted-foreground">الهاتف</span>
                   <span className="font-mono">{user.phone || "-"}</span>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-muted-foreground">الدور</span>
-                  <Badge className={cn("rounded-full border text-[11px]", getRoleBadgeClassName(user.role))}>
-                    {getRoleDisplayName(user.role, user)}
-                  </Badge>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-muted-foreground">الأدوار</span>
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {Array.isArray(user.roles) && user.roles.length > 0 ? (
+                      user.roles.map((assignedRole) => (
+                        <Badge
+                          key={assignedRole.id || assignedRole.key}
+                          variant={assignedRole.isPrimary ? "default" : "outline"}
+                          className={cn("rounded-full border text-[11px]", getRoleBadgeClassName(assignedRole.key))}
+                        >
+                          {assignedRole.name}
+                        </Badge>
+                      ))
+                    ) : (
+                      <Badge className={cn("rounded-full border text-[11px]", getRoleBadgeClassName(user.role))}>
+                        {getRoleDisplayName(user.role, user)}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">الحالة</span>

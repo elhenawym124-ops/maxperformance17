@@ -231,4 +231,26 @@ describe('ApiClient.streamResumable', () => {
     );
     expect(frames).toEqual([{ id: 42 }]);
   });
+
+  it('waits while offline and resumes immediately once connectivity returns', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse('data: {"type":"run_started","thread_id":"s-2","run_id":"r-offline"}\n\nid: 3\ndata: {"type":"text_delta","delta":"بداية"}\n\n'),
+    );
+    fetchMock.mockResolvedValueOnce(sse('id: 4\ndata: {"type":"run_finished","reply":"اكتمل بعد عودة النت"}\n\n'));
+
+    let checks = 0;
+    const onEvent = vi.fn();
+    await new ApiClient().streamResumable('/chat/stream', { message: 'سؤال' }, onEvent, new AbortController().signal, {
+      pollOfflineMs: 25,
+      maxOfflineWaitMs: 2_000,
+      isOnline: () => {
+        checks += 1;
+        return checks >= 3;
+      },
+    });
+
+    expect(onEvent).toHaveBeenCalledWith({ type: 'reconnecting', attempt: 1, waitingForNetwork: true });
+    expect(onEvent).toHaveBeenCalledWith({ type: 'run_finished', reply: 'اكتمل بعد عودة النت' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

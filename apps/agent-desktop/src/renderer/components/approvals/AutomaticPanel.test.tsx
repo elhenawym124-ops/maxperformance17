@@ -59,3 +59,16 @@ it('does not claim that nothing runs when a company could not be read', async ()
   expect(await screen.findByRole('alert')).toHaveTextContent('سوان');
   expect(screen.queryByText(/لا يعمل شيء تلقائيًا/)).toBeNull();
 });
+
+it('displays wildcard full-permissions policies with percent/daily spend caps and unlimited count clearly', async () => {
+  show({
+    policies: [
+      { id: 'p-full', companyId: 'c1', agentId: null, tool: '*', maxValue: null, dailyAmountLimit: 10000, dailyLimit: null, allowAllTools: true, enabled: true },
+      { id: 'p-disc', companyId: 'c1', agentId: null, tool: 'discount_create', maxValue: 500, maxPercent: 25, dailyLimit: 10, enabled: true },
+    ],
+  });
+  expect(await screen.findByText('كامل الصلاحيات (بلا استثناء)')).toBeInTheDocument();
+  expect(screen.getByText('10,000')).toBeInTheDocument();
+  expect(screen.getByText(/بدون حد يومي/)).toBeInTheDocument();
+  expect(screen.getByText('25%')).toBeInTheDocument();
+});

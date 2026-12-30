@@ -97,4 +97,35 @@ describe('ProductGallery Modular Component (Batch 640)', () => {
     expect(thumb2).toBeTruthy();
     fireEvent.click(thumb2);
   });
+
+  it('opens the 2026 chromeless studio zoom dialog with keyboard nav and click zoom', () => {
+    render(
+      <MemoryRouter>
+        <ProductGallery section={{ variant: 'elessi-showroom' }} />
+      </MemoryRouter>,
+    );
+
+    const openTrigger = screen.getByLabelText('افتحي تكبير الصورة');
+    fireEvent.click(openTrigger);
+
+    // Chromeless studio opens with counter and zoomed image
+    expect(screen.getByText('01 / 02')).toBeTruthy();
+    const zoomedImg = screen.getByAltText('فستان صيفي أنيق zoomed view');
+    expect(zoomedImg).toBeTruthy();
+
+    // RTL keyboard ArrowLeft advances to image 2
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText('02 / 02')).toBeTruthy();
+
+    // Clicking the stage zooms in and reveals the reset pill
+    const activeZoomedImg = screen.getByAltText('فستان صيفي أنيق zoomed view');
+    expect(activeZoomedImg.getAttribute('src')).toContain('dress-back.jpg');
+    fireEvent.click(activeZoomedImg);
+    expect(screen.getByText('رجوع')).toBeTruthy();
+
+    // Escape exits zoom first without closing the studio
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByText('رجوع')).toBeNull();
+    expect(screen.getByText('02 / 02')).toBeTruthy();
+  });
 });

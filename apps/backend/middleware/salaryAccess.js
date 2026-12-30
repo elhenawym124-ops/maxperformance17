@@ -11,7 +11,9 @@ const SALARY_PERMISSIONS = ['hr.employees', 'hr.payroll'];
 const SALARY_KEY = /salary/i;
 
 const canViewSalaries = (user) =>
-  SALARY_ROLES.includes(user?.role) || permissionService.hasPermission(user?.userPermissions, SALARY_PERMISSIONS);
+  SALARY_ROLES.includes(user?.role) ||
+  (Array.isArray(user?.roles) && user.roles.some((r) => SALARY_ROLES.includes(r))) ||
+  permissionService.hasPermission(user?.userPermissions, SALARY_PERMISSIONS);
 
 const isPlain = (value) => value !== null && typeof value === 'object' && typeof value.toJSON !== 'function';
 

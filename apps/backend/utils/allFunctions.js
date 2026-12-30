@@ -2934,7 +2934,7 @@ async function handleFacebookMessage(webhookEvent, currentPageId = null) {
                 console.log(`🤖 [AI-AUTOREPLY] AI response cleaned: "${(replyText || '').substring(0, 50)}..." [attachments: ${attachments.length}]`);
 
                 // The customer wrote again while this reply was written: the next reply answers both.
-                if (replyText && !(result?.tool_calls || []).length && await run?.isSuperseded?.()) {
+                if (replyText && run?.isSuperseded && require('../services/facebookDebounceService').onlyReadTools(result?.tool_calls) && await run.isSuperseded()) {
                   console.log(`🟡 [AI-AUTOREPLY] Newer customer message arrived; dropped this reply for conversation ${first.conversationId}`);
                   return;
                 }

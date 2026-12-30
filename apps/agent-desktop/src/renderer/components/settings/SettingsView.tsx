@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Download, FolderOpen, Info, Palette, Plug, RefreshCw, Sparkles, Terminal, User } from 'lucide-react';
+import { Bell, Download, FolderOpen, Info, Palette, Plug, RefreshCw, Sparkles, Terminal, User, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
+import type { LayoutMode, SidebarDensity } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -8,6 +9,8 @@ import type { AppState } from '@/hooks/useAppState';
 import { UPDATE_MESSAGES, type UpdaterState } from '@/hooks/useUpdater';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
+import { playCompletionChime } from '@/lib/sound';
+import { ACCENT_PRESETS } from '@/lib/theme';
 import { ConnectionsPanel } from './ConnectionsPanel';
 import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSections';
 
@@ -36,6 +39,17 @@ const THEMES: Array<{ value: 'light' | 'dark' | 'system'; label: string }> = [
   { value: 'light', label: 'فاتح' },
   { value: 'dark', label: 'داكن' },
   { value: 'system', label: 'حسب النظام' },
+];
+
+const DENSITIES: Array<{ value: SidebarDensity; label: string }> = [
+  { value: 'default', label: 'افتراضي' },
+  { value: 'compact', label: 'مدمج' },
+  { value: 'extra-compact', label: 'فائق الصغر' },
+];
+
+const LAYOUT_MODES: Array<{ value: LayoutMode; label: string }> = [
+  { value: 'pro', label: 'متقدم' },
+  { value: 'simple', label: 'بسيط' },
 ];
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -148,6 +162,104 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     ))}
                   </div>
                 </Row>
+
+                <Row label="كثافة القائمة الجانبية">
+                  <div role="group" aria-label="كثافة القائمة الجانبية" className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                    {DENSITIES.map((d) => {
+                      const active = (app.settings.sidebarDensity ?? 'default') === d.value;
+                      return (
+                        <button
+                          key={d.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => void app.updateSettings({ sidebarDensity: d.value })}
+                          className={cn(
+                            'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
+                            active ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {d.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Row>
+
+                <Row label="وضع الواجهة">
+                  <div role="group" aria-label="وضع الواجهة" className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
+                    {LAYOUT_MODES.map((m) => {
+                      const active = (app.settings.layoutMode ?? 'pro') === m.value;
+                      return (
+                        <button
+                          key={m.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => void app.updateSettings({ layoutMode: m.value })}
+                          className={cn(
+                            'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
+                            active ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {m.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Row>
+
+                <Row label="لون التمييز">
+                  <div role="group" aria-label="لون التمييز" className="flex flex-wrap items-center gap-1.5">
+                    {ACCENT_PRESETS.map((preset) => {
+                      const current = app.settings.accentColor || 'default';
+                      const active = current === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => void app.updateSettings({ accentColor: preset.id === 'default' ? null : preset.id })}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[12px] transition-colors cursor-pointer',
+                            active
+                              ? 'border-petrol bg-petrol-tint font-medium text-foreground'
+                              : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-3 rounded-full border border-border/60"
+                            style={{ backgroundColor: `var(${preset.cssVar})` }}
+                          />
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Row>
+
+                <Row label="تلوين الخلفية بلون التمييز والشركة">
+                  <Switch
+                    ariaLabel="تلوين الخلفية بلون التمييز والشركة"
+                    checked={app.settings.tintedCanvas !== false}
+                    onCheckedChange={(checked) => void app.updateSettings({ tintedCanvas: checked })}
+                  />
+                </Row>
+
+                <Row label="اقتراحات الكتابة التلقائية (Tab)">
+                  <Switch
+                    ariaLabel="اقتراحات الكتابة التلقائية"
+                    checked={app.settings.promptSuggestions !== false}
+                    onCheckedChange={(checked) => void app.updateSettings({ promptSuggestions: checked })}
+                  />
+                </Row>
+
+                <Row label="اقتراح جدولة المهام المتكررة">
+                  <Switch
+                    ariaLabel="اقتراح جدولة المهام المتكررة"
+                    checked={app.settings.repeatTaskOffers !== false}
+                    onCheckedChange={(checked) => void app.updateSettings({ repeatTaskOffers: checked })}
+                  />
+                </Row>
               </div>
             )}
 
@@ -159,6 +271,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     checked={app.settings.notificationsEnabled}
                     onCheckedChange={(checked) => void app.updateSettings({ notificationsEnabled: checked })}
                   />
+                </Row>
+                <Row label="صوت اكتمال الرد">
+                  <span className="flex items-center gap-2">
+                    <Volume2 className="size-4 text-muted-foreground" />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      aria-label="مستوى صوت اكتمال الرد"
+                      value={app.settings.soundVolume ?? 40}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        void app.updateSettings({ soundVolume: val });
+                      }}
+                      onMouseUp={() => playCompletionChime(app.settings.soundVolume ?? 40)}
+                      className="w-28 accent-petrol cursor-pointer"
+                    />
+                    <span className="w-9 text-end font-mono text-[12px] tabular-nums text-muted-foreground">
+                      {app.settings.soundVolume ?? 40}%
+                    </span>
+                  </span>
                 </Row>
                 <Row label="الإخفاء إلى شريط المهام عند الإغلاق">
                   <Switch

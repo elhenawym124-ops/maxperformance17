@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from datetime import timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 from src.tools.definitions.hr import (
@@ -13,6 +14,7 @@ from src.tools.definitions.hr import (
     HrPayslipInquiryInput,
     HrAttendanceTodayInput,
     HrTeamAttendanceInput,
+    HrMonthlyAttendanceReportInput,
     HrMyAdvancesInput,
     HrAdvanceRequestCreateInput,
     hr_my_profile,
@@ -24,6 +26,7 @@ from src.tools.definitions.hr import (
     hr_payslip_inquiry,
     hr_attendance_today,
     hr_team_attendance,
+    hr_monthly_attendance_report,
     hr_my_advances,
     hr_advance_request_create,
     _format_hr_my_profile,
@@ -35,6 +38,7 @@ from src.tools.definitions.hr import (
     _format_hr_payslip_inquiry,
     _format_hr_attendance_today,
     _format_hr_team_attendance,
+    _format_hr_monthly_attendance_report,
     _format_hr_my_advances,
     _format_hr_advance_request_create,
 )
@@ -63,6 +67,7 @@ def test_hr_tools_registered_in_registry():
         "hr_payslip_inquiry",
         "hr_attendance_today",
         "hr_team_attendance",
+        "hr_monthly_attendance_report",
         "hr_my_advances",
         "hr_advance_request_create",
     ]
@@ -76,6 +81,7 @@ def test_hr_tools_classification():
     # Advances read is advanced, create is write
     assert "hr_my_advances" in ADVANCED_TOOL_NAMES
     assert "hr_team_attendance" in ADVANCED_TOOL_NAMES
+    assert "hr_monthly_attendance_report" in ADVANCED_TOOL_NAMES
     assert "hr_advance_request_create" in WRITE_TOOL_NAMES
     assert "hr_leave_request_create" in WRITE_TOOL_NAMES
     assert "hr_permission_request_create" in WRITE_TOOL_NAMES
@@ -93,6 +99,7 @@ def test_hr_assistant_role_tool_names():
         "hr_payslip_inquiry",
         "hr_attendance_today",
         "hr_team_attendance",
+        "hr_monthly_attendance_report",
         "hr_my_advances",
         "hr_advance_request_create",
         "knowledge_search",
@@ -568,10 +575,48 @@ async def test_team_attendance_denied_without_reports():
         mock_instance = MockRepo.return_value
         mock_instance.get_employee = AsyncMock(return_value=fake_emp)
         mock_instance.is_people_manager = AsyncMock(return_value=False)
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
 
         res = await hr_team_attendance(HrTeamAttendanceInput(company_id="comp_1", user_id="usr_regular"))
         assert "error" in res
         assert "غير مصرح" in res["error"]
+
+
+@pytest.mark.asyncio
+async def test_team_attendance_allowed_for_company_admin_without_subordinates():
+    fake_company_records = [
+        {
+            "id": "emp_10",
+            "firstName": "أحمد",
+            "lastName": "علي",
+            "employeeNumber": "EMP-010",
+            "date": "2026-12-30",
+            "checkIn": "2026-12-30T08:01:00Z",
+            "checkOut": "2026-12-30T16:00:00Z",
+            "workHours": 7.98,
+            "lateMinutes": 0,
+            "status": "PRESENT",
+        }
+    ]
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as MockRepo,
+        patch("src.tools.definitions.hr.resolve_tz", return_value=timezone(timedelta(hours=2))),
+    ):
+        mock_instance = MockRepo.return_value
+        mock_instance.get_employee = AsyncMock(return_value={"id": "emp_admin", "firstName": "حبيبة", "lastName": "صبحي"})
+        mock_instance.is_people_manager = AsyncMock(return_value=False)
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_company_employees_attendance_today = AsyncMock(return_value=fake_company_records)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+
+        res = await hr_team_attendance(HrTeamAttendanceInput(company_id="comp_1", user_id="usr_habiba"))
+        assert "error" not in res
+        assert res["scope"] == "company"
+        assert res["team_count"] == 1
+        formatted = _format_hr_team_attendance(res)
+        assert "أحمد علي" in formatted
+        assert "10:01" in formatted
+        assert "18:00" in formatted
 
 
 @pytest.mark.asyncio
@@ -608,6 +653,7 @@ async def test_team_attendance_returns_only_subordinates():
         mock_instance.get_employee = AsyncMock(return_value=fake_manager)
         mock_instance.is_people_manager = AsyncMock(return_value=True)
         mock_instance.get_team_attendance_today = AsyncMock(return_value=fake_subordinates)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
 
         res = await hr_team_attendance(HrTeamAttendanceInput(company_id="comp_1", user_id="usr_mgr"))
         assert "error" not in res
@@ -621,6 +667,120 @@ async def test_team_attendance_returns_only_subordinates():
         assert "أحمد علي" in formatted
         assert "محمود عادل" in formatted
         assert "تأخير 5 دقيقة" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_company_admin_all_employees():
+    from datetime import date
+
+    raw = {
+        "employees": [
+            {"id": "emp_1", "userId": "usr_1", "firstName": "محمد", "lastName": "سعيد", "employeeNumber": "EMP-1", "departmentName": "المبيعات"},
+            {"id": "emp_2", "userId": "usr_2", "firstName": "سلمى", "lastName": "طارق", "employeeNumber": "EMP-2", "departmentName": "الدعم"},
+        ],
+        "records": [
+            {
+                "userId": "usr_1",
+                "date": "2026-12-29",
+                "checkIn": "2026-12-29T08:04:00Z",
+                "checkOut": "2026-12-29T16:00:00Z",
+                "workHours": 7.93,
+                "lateMinutes": 0,
+                "status": "PRESENT",
+            },
+            {
+                "userId": "usr_1",
+                "date": "2026-12-30",
+                "checkIn": "2026-12-30T08:39:00Z",
+                "checkOut": None,
+                "workHours": 0,
+                "lateMinutes": 29,
+                "status": "LATE",
+            },
+        ],
+    }
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as MockRepo,
+        patch("src.tools.definitions.hr.resolve_tz", return_value=timezone(timedelta(hours=2))),
+    ):
+        mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_instance.get_company_monthly_attendance = AsyncMock(return_value=raw)
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(company_id="comp_1", user_id="usr_habiba", month=12, year=2026)
+        )
+        assert "error" not in res
+        assert res["period"] == "2026-12"
+        assert res["scope"] == "company"
+        assert res["total_employees"] == 2
+        assert res["total_late_minutes"] == 29
+        emp1 = res["employees"][0]
+        assert emp1["attended_days"] == 2
+        assert emp1["late_days"] == 1
+        assert emp1["daily_records"][0]["check_in"] == "10:04"
+        assert emp1["daily_records"][0]["check_out"] == "18:00"
+        mock_instance.get_company_monthly_attendance.assert_awaited_once_with(
+            company_id="comp_1",
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 31),
+            manager_employee_id=None,
+            employee_name=None,
+        )
+
+        formatted = _format_hr_monthly_attendance_report(res)
+        assert "2026-12" in formatted
+        assert "محمد سعيد" in formatted
+        assert "10:04" in formatted
+        assert "تأخير 29 د" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_people_manager_scoped_to_team():
+    from datetime import date
+
+    with patch("src.tools.definitions.hr.HrRepository") as MockRepo:
+        mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
+        mock_instance.get_employee = AsyncMock(return_value={"id": "mgr_01", "userId": "usr_mgr"})
+        mock_instance.is_people_manager = AsyncMock(return_value=True)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_instance.get_company_monthly_attendance = AsyncMock(return_value={"employees": [], "records": []})
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(company_id="comp_1", user_id="usr_mgr", month=12, year=2026)
+        )
+        assert res["scope"] == "team"
+        mock_instance.get_company_monthly_attendance.assert_awaited_once_with(
+            company_id="comp_1",
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 31),
+            manager_employee_id="mgr_01",
+            employee_name=None,
+        )
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_denied_for_regular_employee():
+    with patch("src.tools.definitions.hr.HrRepository") as MockRepo:
+        mock_instance = MockRepo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
+        mock_instance.get_employee = AsyncMock(return_value={"id": "emp_01", "userId": "usr_regular"})
+        mock_instance.is_people_manager = AsyncMock(return_value=False)
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(company_id="comp_1", user_id="usr_regular", month=12, year=2026)
+        )
+        assert "error" in res
+        assert "غير مصرح" in res["error"]
+
+
+def test_hr_monthly_attendance_report_merges_into_persisted_hr_assistant():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    merged = set(merge_role_shipping_tools(["hr_attendance_today", "hr_team_attendance"], "HR_ASSISTANT"))
+    assert "hr_monthly_attendance_report" in merged
 
 
 @pytest.mark.asyncio

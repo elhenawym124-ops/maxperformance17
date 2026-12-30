@@ -74,6 +74,24 @@
 
   /* Company branding, applied at runtime (empty = MaxP identity) */
   --company-primary: var(--petrol);
+  --active-accent: var(--petrol);
+
+  /* Accent preset swatches (CSS-only tokens so TSX files never hold raw hex) */
+  --swatch-petrol: #013735;
+  --swatch-persimmon: #e2603f;
+  --swatch-emerald: #147a5c;
+  --swatch-sapphire: #1d5fa7;
+  --swatch-amber: #a86b14;
+  --swatch-plum: #6d3d7d;
+}
+
+:root[data-tinted='true'] {
+  --p-canvas: color-mix(in srgb, var(--active-accent) 4%, #f4f6f5);
+  --p-subtle: color-mix(in srgb, var(--active-accent) 2.5%, #fafbfb);
+  --p-hover: color-mix(in srgb, var(--active-accent) 7%, #edf2f0);
+  --p-border: color-mix(in srgb, var(--active-accent) 14%, #d8e2df);
+  --petrol-tint: color-mix(in srgb, var(--active-accent) 10%, #ffffff);
+  --petrol-tint-2: color-mix(in srgb, var(--active-accent) 18%, #ffffff);
 }
 
 .dark {
@@ -127,6 +145,22 @@
   --face-6: #9dc265;
   --face-7: #e88ba1;
   --face-8: #95a8b2;
+
+  --swatch-petrol: #3ec8b7;
+  --swatch-persimmon: #ff8a68;
+  --swatch-emerald: #34c38f;
+  --swatch-sapphire: #5aa2f0;
+  --swatch-amber: #e2b25a;
+  --swatch-plum: #c38bd8;
+}
+
+.dark[data-tinted='true'] {
+  --p-canvas: color-mix(in srgb, var(--active-accent) 7%, #0b1413);
+  --p-subtle: color-mix(in srgb, var(--active-accent) 5%, #0e1816);
+  --p-hover: color-mix(in srgb, var(--active-accent) 12%, #172825);
+  --p-border: color-mix(in srgb, var(--active-accent) 20%, #223734);
+  --petrol-tint: color-mix(in srgb, var(--active-accent) 14%, #0b1413);
+  --petrol-tint-2: color-mix(in srgb, var(--active-accent) 22%, #0b1413);
 }
 
 @theme inline {

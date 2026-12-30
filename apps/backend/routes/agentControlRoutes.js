@@ -1161,10 +1161,23 @@ router.get('/trust-policies', async (req, res) => {
       agentTrustPolicyService.listPolicies(companyId),
       agentTrustPolicyService.listAutoApprovedToday(companyId),
     ]);
-    return res.json({ success: true, policies, autoApprovedToday });
+    return res.json({
+      success: true,
+      policies,
+      autoApprovedToday,
+      profiles: agentTrustPolicyService.listToolPolicyProfiles(),
+    });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
   }
+});
+
+router.get('/trust-policies/profile', async (req, res) => {
+  const tool = String(req.query?.tool || '').trim();
+  return res.json({
+    success: true,
+    profile: agentTrustPolicyService.getToolPolicyProfile(tool),
+  });
 });
 
 router.post('/events/dispatch', requireServiceOrOwnerAdmin, async (req, res) => {

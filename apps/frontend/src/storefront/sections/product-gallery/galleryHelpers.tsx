@@ -157,7 +157,7 @@ export const useSwipe = (
 };
 
 export const resolveGalleryResponsiveSizes = (
-  mode: 'hero' | 'detail' | 'thumb',
+  mode: 'hero' | 'detail' | 'thumb' | 'zoom',
   responsiveSizes: string | undefined,
 ): string | undefined => {
   if (mode === 'thumb') {
@@ -182,22 +182,38 @@ export const OptimizedGalleryImage: React.FC<OptimizedGalleryImageProps> = ({
   fallbackVariant = 'default',
   prefersArabicCopy,
   fitMode,
+  preferOriginal,
   ...imgProps
 }) => {
   return (
     <StorefrontProductImage
       candidates={[source]}
-      requestedWidth={mode === 'thumb' ? 160 : mode === 'hero' ? 720 : 960}
+      requestedWidth={
+        mode === 'thumb'
+          ? 160
+          : mode === 'zoom'
+            ? 1440
+            : mode === 'hero'
+              ? 720
+              : 960
+      }
       responsiveWidths={
         mode === 'thumb'
           ? undefined
-          : mode === 'hero'
-            ? [420, 520, 720, 960, 1280]
-            : [320, 480, 640, 800, 1200]
+          : mode === 'zoom'
+            ? [720, 960, 1280, 1600]
+            : mode === 'hero'
+              ? [420, 520, 720, 960, 1280]
+              : [320, 480, 640, 800, 1200]
       }
       responsiveSizes={resolveGalleryResponsiveSizes(mode, responsiveSizes)}
-      imageQuality={mode === 'thumb' ? 72 : mode === 'hero' ? 78 : 80}
-      fitMode={fitMode || (mode === 'hero' ? 'contain' : undefined)}
+      imageQuality={
+        mode === 'thumb' ? 72 : mode === 'zoom' ? 90 : mode === 'hero' ? 78 : 80
+      }
+      fitMode={
+        fitMode || (mode === 'hero' || mode === 'zoom' ? 'contain' : undefined)
+      }
+      preferOriginal={preferOriginal}
       fallback={
         fallbackVariant === 'cyber' ? (
           <CyberGalleryImageFallback

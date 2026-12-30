@@ -22,6 +22,9 @@ async def evaluate_trust_policy(
     action_type: str,
     action_args: dict[str, Any],
     agent_id: str | None,
+    actor_user_id: str | None = None,
+    actor_role: str | None = None,
+    channel_type: str | None = None,
 ) -> str | None:
     """The id of the policy that lets this action run now, or None when it must wait for a person.
 
@@ -31,15 +34,23 @@ async def evaluate_trust_policy(
     token = os.getenv("MAXP_SERVICE_TOKEN") or os.getenv("AI_SERVICE_TOKEN") or ""
     if not base or not token or not company_id or not action_type:
         return None
+    payload: dict[str, Any] = {
+        "actionType": action_type,
+        "actionArgs": action_args,
+    }
+    if agent_id:
+        payload["agentId"] = agent_id
+    if actor_user_id:
+        payload["actorUserId"] = actor_user_id
+    if actor_role:
+        payload["actorRole"] = actor_role
+    if channel_type:
+        payload["channelType"] = channel_type
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
             response = await client.post(
                 f"{base}/api/v1/agent/approvals/internal/evaluate",
-                json={
-                    "actionType": action_type,
-                    "actionArgs": action_args,
-                    **({"agentId": agent_id} if agent_id else {}),
-                },
+                json=payload,
                 headers={
                     "Authorization": f"Bearer {token}",
                     "X-Company-Id": company_id,

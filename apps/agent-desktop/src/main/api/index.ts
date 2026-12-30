@@ -31,6 +31,7 @@ import type {
   CopyAgentPreview,
   CreateAgentInput,
   CreateScheduleInput,
+  CreateTrustPolicyInput,
   InboundEmailRecord,
   KnowledgeOverview,
   KnowledgeQuestionItem,
@@ -791,7 +792,7 @@ export const api = {
     return { policies: all.flatMap((item) => item.policies), rules: all.flatMap((item) => item.rules), missing: [...missing] };
   },
 
-  async createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string): Promise<TrustPolicyItem> {
+  async createTrustPolicy(input: CreateTrustPolicyInput, companyId?: string): Promise<TrustPolicyItem> {
     const data = await client.request<Json>('POST', '/api/v1/agent/trust-policies', { body: input, companyId });
     return data?.policy as TrustPolicyItem;
   },

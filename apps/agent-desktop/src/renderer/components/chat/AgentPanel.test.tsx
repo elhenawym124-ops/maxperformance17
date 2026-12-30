@@ -55,3 +55,41 @@ it("does not put one agent's instructions on another", async () => {
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(save()).toBeDisabled();
 });
+
+it("shows Full Permissions switch in AgentPanel, opens dialog to enable, and turns off with one click", async () => {
+  const listAutomatic = vi.fn().mockResolvedValue({
+    success: true,
+    policies: [{ id: "pol-full-1", companyId: "c1", agentId: "ندى", tool: "*", dailyLimit: null, allowAllTools: true, enabled: true }],
+    rules: [],
+    missing: [],
+  });
+  const toggleTrustPolicy = vi.fn().mockResolvedValue({ success: true });
+  const createTrustPolicy = vi.fn().mockResolvedValue({
+    success: true,
+    policy: { id: "pol-full-2", companyId: "c1", agentId: "ندى", tool: "*", dailyLimit: null, allowAllTools: false, enabled: true },
+  });
+  Object.assign(window, {
+    electronAPI: {
+      agents: { instructions, saveFiles },
+      control: { listAutomatic, toggleTrustPolicy, createTrustPolicy },
+    },
+  });
+
+  render(panel("ندى"));
+  const toggle = await screen.findByRole("switch", { name: "إيقاف كامل الصلاحيات لـ ندى" });
+  expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByText("مفعّل بلا استثناء")).toBeInTheDocument();
+
+  await userEvent.click(toggle);
+  await waitFor(() => expect(toggleTrustPolicy).toHaveBeenCalledWith("pol-full-1", false));
+  const enableToggle = await screen.findByRole("switch", { name: "تفعيل كامل الصلاحيات لـ ندى" });
+  await userEvent.click(enableToggle);
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "تفعيل كامل الصلاحيات" }));
+  await waitFor(() =>
+    expect(createTrustPolicy).toHaveBeenCalledWith(
+      { tool: "*", agentId: "ندى", allowAllTools: false, unlimitedDaily: true, dailyLimit: null },
+      undefined,
+    ),
+  );
+});

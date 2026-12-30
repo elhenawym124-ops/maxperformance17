@@ -31,7 +31,7 @@
 | الأداة | بتعمل إيه | قبل التنفيذ |
 |:---|:---|:---|
 | `agency_client_create` | إضافة عميل جديد للوكالة (الاسم، بيانات التواصل، مصدر العميل `acquisition_source`، نموذج التسعير، الميزانية) | ترجع `awaiting_approval` — المالك يوافق من شاشة الموافقات، وبعدها تتنفّذ |
-| `agency_client_update` | تعديل بيانات عميل قائم (نموذج التسعير `pricing_model`، نسبة العمولة `pricing_rate`، الأجر الشهري `base_retainer`، الميزانية الشهرية `monthly_budget`، الأهداف، الحالة) | ترجع `awaiting_approval` — المالك يوافق من شاشة الموافقات، وبعدها تتنفّذ |
+| `agency_client_update` | تعديل بيانات عميل قائم (نموذج التسعير `pricing_model`، نسبة العمولة `pricing_rate`، الأجر الشهري `base_retainer`، الميزانية الشهرية `monthly_budget`، الأهداف، الحالة، أو ربط جروب واتساب `whatsapp_group_id` / `whatsapp_group_name`) | ترجع `awaiting_approval` — المالك يوافق من شاشة الموافقات، وبعدها تتنفّذ |
 | `agency_client_link_company` | ربط عميل الوكالة بشركة قائمة يملكها/يديرها المالك على MaxP (بالاسم أو الـID) أو إنشاء مساحة عمل MaxP جديدة للعميل | ترجع `awaiting_approval` — وتتحقق من صلاحية المالك على الشركة المطلوب ربطها |
 | `agency_client_link_partnership` | ربط أو تحديث سجل عميل قائم بالشراكة النشطة الصحيحة ومزامنة معرف الحساب الإعلاني من شركة الشريك | ترجع `awaiting_approval` — المالك يوافق من شاشة الموافقات، وبعدها تتنفّذ |
 | `agency_client_ad_profile_update` | تحديث ملف إعلانات العميل (معرف الحساب الإعلاني `adAccountId`، الصفحة، البيكسل، وحدود الصرف) | ترجع `awaiting_approval` |

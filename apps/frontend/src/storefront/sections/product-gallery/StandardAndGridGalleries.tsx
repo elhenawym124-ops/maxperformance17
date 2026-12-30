@@ -89,7 +89,7 @@ export const StandardGallery: React.FC<StandardGalleryProps> = ({
               className={`
                 shrink-0 overflow-hidden rounded-[var(--radius)] border-2 transition-all duration-200 ${
                   thumbnailsBottom ? 'h-14 w-14 sm:h-16 sm:w-16' : 'h-16 w-16 lg:h-20 lg:w-20'
-                }
+                } ${flushMobile ? 'bg-white p-1' : ''}
                 ${
                   activeIndex === i
                     ? 'border-ring ring-1 ring-ring'
@@ -111,7 +111,7 @@ export const StandardGallery: React.FC<StandardGalleryProps> = ({
                 width="80"
                 height="80"
                 mode="thumb"
-                className="h-full w-full object-cover"
+                className={`h-full w-full ${flushMobile ? 'object-contain' : 'object-cover'}`}
                 productName={product?.name}
               />
             </button>

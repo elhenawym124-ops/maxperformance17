@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Eye, Loader2 } from "lucide-react";
+import { Eye, Loader2, ShieldAlert } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useTranslation } from "react-i18next";
 import {
   type RoleRecord,
@@ -174,7 +175,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                <Label>{t("users.form.role", "الدور الوظيفي")}</Label>
+                <Label>{t("users.form.primaryRole", "الدور الأساسي (الصلاحيات)")}</Label>
                 <Select
                   value={userForm.role}
                   onValueChange={(val) => {
@@ -197,6 +198,54 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
                 </Select>
                 {formErrors.role ? (
                   <p className="text-xs text-destructive">{formErrors.role}</p>
+                ) : null}
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label>أدوار إضافية (اختياري)</Label>
+                  <span className="text-[11px] text-muted-foreground">
+                    تُجمع صلاحيات جميع الأدوار المسندة مع الحفاظ على المنصب الوظيفي
+                  </span>
+                </div>
+                {Object.entries(roles).filter(([roleKey]) => roleKey !== userForm.role).length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border/70 bg-muted/20 p-3 text-xs text-muted-foreground">
+                    لا توجد أدوار أخرى متاحة للإضافة.
+                  </p>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                    {Object.entries(roles)
+                      .filter(([roleKey]) => roleKey !== userForm.role)
+                      .map(([roleKey, roleData]) => {
+                        const checked = userForm.additionalRoles.includes(roleKey);
+                        return (
+                          <label
+                            key={roleKey}
+                            className="flex cursor-pointer items-center gap-2 rounded-xl border border-border/70 bg-card/60 px-3 py-2 text-xs transition-colors hover:bg-muted/40"
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(val) => {
+                                const next =
+                                  val === true
+                                    ? [...new Set([...userForm.additionalRoles, roleKey])]
+                                    : userForm.additionalRoles.filter((k) => k !== roleKey);
+                                onUpdateForm("additionalRoles", next);
+                              }}
+                            />
+                            <span className="font-medium text-foreground">{roleData.name}</span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                )}
+                {userForm.additionalRoles.length > 0 ? (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-800/60 dark:text-amber-300">
+                    <ShieldAlert className="mt-0.5 size-3.5 shrink-0" />
+                    <span>
+                      سيحصل العضو على صلاحيات مجمّعة من الدور الأساسي والأدوار الإضافية ({userForm.additionalRoles.length}). يُنصح بمراجعة تداخل الصلاحيات الحساسة (مثل المالية والموارد البشرية).
+                    </span>
+                  </div>
                 ) : null}
               </div>
             </div>

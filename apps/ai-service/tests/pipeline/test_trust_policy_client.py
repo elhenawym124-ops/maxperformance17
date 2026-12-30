@@ -112,3 +112,26 @@ async def test_a_new_draft_tells_the_backend_which_agent_asked(monkeypatch):
 
     assert seen[0].url.path == "/api/v1/agent/approvals/internal/notify"
     assert json.loads(seen[0].read())["agentId"] == "agent_1"
+
+
+@pytest.mark.asyncio
+async def test_forwards_actor_and_channel_context_when_provided(evaluate, monkeypatch):
+    import json
+
+    seen = _backend(monkeypatch, lambda request: httpx.Response(200, json={"success": True, "allowed": True, "policyId": "pol_full"}))
+
+    assert (
+        await _ask(
+            evaluate,
+            action_type="report_platform_request",
+            action_args={"title": "طلب جديد"},
+            actor_user_id="user_owner_1",
+            actor_role="OWNER",
+            channel_type="owner_studio",
+        )
+        == "pol_full"
+    )
+    body = json.loads(seen[0].read())
+    assert body["actorUserId"] == "user_owner_1"
+    assert body["actorRole"] == "OWNER"
+    assert body["channelType"] == "owner_studio"

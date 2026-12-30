@@ -413,3 +413,133 @@ async def test_list_reports_the_real_total_and_pages_past_the_first_30():
 ])
 def test_phone_pattern_matches_like_the_backend(text, expected):
     assert bool(re.search(PHONE_IN_TEXT_PATTERN, text)) is expected
+
+
+@pytest.mark.asyncio
+async def test_inspect_list_includes_whatsapp_groups_and_supports_chat_type_filter():
+    now = datetime.now(UTC)
+    group_row = {
+        "id": "grp_1",
+        "session_id": "sess_1",
+        "jid": "120363431183201004@g.us",
+        "phone_number": "120363431183201004",
+        "name": "Amazon Project",
+        "push_name": "Amazon Project",
+        "is_group": True,
+        "last_preview": "تمام حاضر",
+        "last_at": now,
+        "last_from_me": False,
+        "unread_count": 2,
+        "session_name": "الخط الرئيسي",
+        "session_metadata": "{}",
+        "ai_reply_count": 0,
+        "human_reply_count": 1,
+        "total_count": 1,
+    }
+    session, db_mod = _fake_db(_FakeResult([group_row]), _FakeResult([]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=db_mod):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(action="list", channel="all", days=30, company_id="comp_h2m")
+        )
+
+    assert res["success"] is True
+    assert res["count"] == 1
+    conv = res["conversations"][0]
+    assert conv["conversation_id"] == "wa_grp_1"
+    assert conv["is_group"] is True
+    assert conv["chat_type"] == "group"
+    assert conv["customer_label"] == "Amazon Project"
+    assert conv["phone_masked"] == ""
+    wa_sql_str = str(session.execute.call_args_list[0].args[0])
+    assert 'wc."isGroup" IS FALSE' not in wa_sql_str
+    assert "[جروب]" in _format_inspect_channel_conversations(res)
+
+    grp_session, grp_db_mod = _fake_db(_FakeResult([group_row]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=grp_db_mod):
+        grp_res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(
+                action="list", channel="all", chat_type="group", days=30, company_id="comp_h2m"
+            )
+        )
+    assert grp_res["count"] == 1
+    # chat_type='group' skips standard non-group channels even when channel='all'
+    assert grp_session.execute.call_count == 1
+    assert 'wc."isGroup" IS TRUE' in str(grp_session.execute.call_args_list[0].args[0])
+
+
+@pytest.mark.asyncio
+async def test_inspect_search_matches_group_name_and_read_includes_sender_name():
+    now = datetime.now(UTC)
+    match_row = {
+        "id": "m_grp_1",
+        "session_id": "sess_1",
+        "remote_jid": "120363431183201004@g.us",
+        "from_me": False,
+        "is_ai": False,
+        "content": "تمام حاضر",
+        "timestamp": now,
+        "metadata": '{"pushName":"Shady Bahaa"}',
+        "sender_id": None,
+        "contact_id": "grp_1",
+        "contact_name": "Amazon Project",
+        "push_name": "Amazon Project",
+        "phone_number": "120363431183201004",
+        "is_group": True,
+        "prev_content": None,
+        "next_content": None,
+    }
+    search_session, search_db = _fake_db(_FakeResult([match_row]))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=search_db):
+        res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(
+                action="search_messages",
+                channel="whatsapp",
+                query="Amazon Project",
+                days=30,
+                company_id="comp_h2m",
+            )
+        )
+    assert res["success"] is True
+    assert res["count"] == 1
+    assert res["matches"][0]["conversation_id"] == "wa_grp_1"
+    assert res["matches"][0]["is_group"] is True
+    assert 'wc.name' in str(search_session.execute.call_args_list[0].args[0])
+    assert "[جروب: Amazon Project]" in _format_inspect_channel_conversations(res)
+
+    contact_row = {
+        "id": "grp_1",
+        "session_id": "sess_1",
+        "jid": "120363431183201004@g.us",
+        "phone_number": "120363431183201004",
+        "name": "Amazon Project",
+        "push_name": "Amazon Project",
+        "is_group": True,
+        "session_name": "الخط الرئيسي",
+        "ai_enabled": False,
+    }
+    msg_rows = [
+        {
+            "id": "m_grp_1",
+            "from_me": False,
+            "msg_type": "TEXT",
+            "content": "تمام حاضر",
+            "timestamp": now,
+            "is_ai": False,
+            "metadata": '{"pushName":"Shady Bahaa"}',
+            "sender_id": None,
+            "participant": "150495754772538@lid",
+        }
+    ]
+    _, read_db = _fake_db(_FakeResult([contact_row]), _FakeResult(msg_rows))
+    with patch("src.tools.definitions.channel_audit._resolve_db_session_factory", return_value=read_db):
+        read_res = await inspect_channel_conversations(
+            InspectChannelConversationsInput(
+                action="read",
+                conversation_id="wa_grp_1",
+                company_id="comp_h2m",
+            )
+        )
+    assert read_res["is_group"] is True
+    assert read_res["phone_masked"] == ""
+    assert read_res["messages"][0]["sender_name"] == "Shady Bahaa"
+    assert "[عميل - Shady Bahaa]" in _format_inspect_channel_conversations(read_res)

@@ -53,12 +53,28 @@ model Role {
 
   // companyId is a plain foreign key; no relation declaration here to avoid
   // modifying the Company model (which would require adding roles Role[] to it)
-  permissions RolePermission[]
-  assignments UserCompany[]
+  permissions           RolePermission[]
+  assignments           UserCompany[]
+  additionalAssignments UserCompanyRole[]
 
   @@unique([key, companyId])
   @@index([companyId])
   @@map("roles")
+}
+
+model UserCompanyRole {
+  id            String      @id @default(cuid())
+  userCompanyId String
+  roleId        String
+  createdAt     DateTime    @default(now())
+
+  userCompany   UserCompany @relation(fields: [userCompanyId], references: [id], onDelete: Cascade)
+  role          Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userCompanyId, roleId])
+  @@index([userCompanyId])
+  @@index([roleId])
+  @@map("user_company_roles")
 }
 
 model RolePermission {

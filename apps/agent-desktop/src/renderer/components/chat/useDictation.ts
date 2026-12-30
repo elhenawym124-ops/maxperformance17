@@ -4,6 +4,8 @@ import { bridge } from "@/lib/desktopTransport";
 import { readDataUrl } from "./useAttachments";
 
 const MAX_SECONDS = 180;
+const BARS = 10;
+const IDLE_LEVELS = Array.from({ length: BARS }, () => 0.2);
 
 const MIC_PROBLEMS: Record<string, string> = {
   NotAllowedError: "الميكروفون ممنوع من إعدادات الخصوصية في ويندوز",
@@ -11,21 +13,63 @@ const MIC_PROBLEMS: Record<string, string> = {
   NotReadableError: "الميكروفون مشغول في برنامج آخر",
 };
 
-/** Records the user's voice and hands it back as text: it is read before it is sent. */
+/** Records the user's voice with a live microphone waveform and hands back text to review or auto-send. */
 export function useDictation(onText: (text: string) => void) {
   const [state, setState] = useState<"idle" | "recording" | "writing">("idle");
   const [seconds, setSeconds] = useState(0);
+  const [levels, setLevels] = useState<number[]>(IDLE_LEVELS);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const meterStopRef = useRef<(() => void) | null>(null);
   const keepRef = useRef(false);
   const openRef = useRef(false);
   const startingRef = useRef(false);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
 
+  const stopMeter = useCallback(() => {
+    meterStopRef.current?.();
+    meterStopRef.current = null;
+    setLevels(IDLE_LEVELS);
+  }, []);
+
+  const startMeter = useCallback((stream: MediaStream) => {
+    const Ctor =
+      typeof window !== "undefined"
+        ? (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+        : undefined;
+    if (!Ctor) return;
+    try {
+      const ctx = new Ctor();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      const bins = new Uint8Array(analyser.frequencyBinCount);
+      const id = window.setInterval(() => {
+        analyser.getByteFrequencyData(bins);
+        const step = Math.max(1, Math.floor(bins.length / BARS));
+        const next: number[] = [];
+        for (let i = 0; i < BARS; i += 1) {
+          const val = (bins[i * step] ?? 0) / 255;
+          next.push(Math.max(0.18, Math.min(1, val * 1.45)));
+        }
+        setLevels(next);
+      }, 90);
+      meterStopRef.current = () => {
+        window.clearInterval(id);
+        source.disconnect();
+        void ctx.close().catch(() => {});
+      };
+    } catch {
+      /* AudioContext unavailable */
+    }
+  }, []);
+
   const finish = useCallback((keep: boolean) => {
     keepRef.current = keep;
+    stopMeter();
     recorderRef.current?.stop();
-  }, []);
+  }, [stopMeter]);
 
   const start = useCallback(async () => {
     if (startingRef.current) return;
@@ -43,10 +87,12 @@ export function useDictation(onText: (text: string) => void) {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
+    startMeter(stream);
     const chunks: Blob[] = [];
     const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
     recorder.ondataavailable = (event) => void chunks.push(event.data);
     recorder.onstop = async () => {
+      stopMeter();
       stream.getTracks().forEach((track) => track.stop());
       recorderRef.current = null;
       if (!keepRef.current) {
@@ -69,7 +115,7 @@ export function useDictation(onText: (text: string) => void) {
     setSeconds(0);
     setState("recording");
     recorder.start();
-  }, []);
+  }, [startMeter, stopMeter]);
 
   useEffect(() => {
     if (state !== "recording") return;
@@ -89,5 +135,5 @@ export function useDictation(onText: (text: string) => void) {
     };
   }, [finish]);
 
-  return { state, seconds, start, finish };
+  return { state, seconds, levels, start, finish };
 }

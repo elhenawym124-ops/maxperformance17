@@ -1,7 +1,21 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 
-export type RoleRecord = Record<string, { name: string; id?: string }>;
+export type RoleRecord = Record<
+  string,
+  {
+    name: string;
+    id?: string;
+    permissions?: Array<{ key?: string; permission?: { key?: string } } | string>;
+  }
+>;
+
+export type UserAssignedRole = {
+  id?: string | null;
+  key: string;
+  name: string;
+  isPrimary?: boolean;
+};
 
 export type UserRecord = {
   id: string;
@@ -12,6 +26,8 @@ export type UserRecord = {
   role: string;
   roleId?: string | null;
   roleName?: string | null;
+  roles?: UserAssignedRole[];
+  additionalRoleIds?: string[];
   isActive: boolean;
   accountIsActive?: boolean;
   activityStatus?: string | null;
@@ -58,6 +74,7 @@ export type UserFormState = {
   password: string;
   phone: string;
   role: string;
+  additionalRoles: string[];
   isActive: boolean;
   departmentId: string;
   positionId: string;
@@ -121,6 +138,7 @@ export const createInitialUserForm = (): UserFormState => ({
   password: "",
   phone: "",
   role: "AGENT",
+  additionalRoles: [],
   isActive: true,
   departmentId: "",
   positionId: "",

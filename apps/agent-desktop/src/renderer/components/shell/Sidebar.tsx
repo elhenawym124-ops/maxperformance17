@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { CalendarClock, FileText, History, PanelRightClose, PanelRightOpen, Plus, RotateCw, Search, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
-import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat } from '@shared/contract';
+import { Plus, RotateCw, Search } from 'lucide-react';
+import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat, SidebarDensity } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { initialOf } from '@/lib/agentPresentation';
 import type { PinnedChat } from '@/lib/pins';
@@ -9,7 +9,7 @@ import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
 import { PinnedChats, RecentChats } from './RecentChats';
 
-export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'activity' | 'settings' | 'chat';
+export type View = 'today' | 'approvals' | 'schedules' | 'reports' | 'team' | 'library' | 'activity' | 'settings' | 'chat' | 'agent-hub';
 
 export interface SidebarProps {
   view: View;
@@ -19,7 +19,9 @@ export interface SidebarProps {
   onSwitchCompany: (companyId: string) => void;
   serverUrl: string;
   collapsed: boolean;
-  onToggleCollapsed: () => void;
+  density?: SidebarDensity;
+  width?: number;
+  onWidthChange?: (width: number) => void;
   /** Said only when something is wrong. */
   connectionProblem: string | null;
   /** A version that is downloaded and waits for a restart. */
@@ -35,34 +37,28 @@ export interface SidebarProps {
   waitingIds: string[];
   /** Agents with a reply the user has not opened. */
   unreadIds: string[];
-  pendingApprovals: number;
   pins: PinnedChat[];
   /** Every agent's latest conversations, newest first. Null when the server cannot list them. */
   recent: RecentChat[] | null;
   activeSessionId: string | null;
   onSelectAgent: (agent: AgentRecord) => void;
+  onOpenAgentHub?: (agent: AgentRecord) => void;
   onOpenChat: (chat: { agentId: string; id: string }) => void;
   onNewSession: () => void;
   onOpenSearch: () => void;
-  onOpenView: (view: Exclude<View, 'chat' | 'settings'>) => void;
-  onOpenSettings: () => void;
   onAddAgent?: () => void;
   onRefreshAgents?: () => void;
 }
 
 const LIST_KEY = 'agent-studio:sidebar-list';
-const SCREENS = [
-  { view: 'today', label: 'اليوم', icon: Sun },
-  { view: 'approvals', label: 'الموافقات', icon: ShieldCheck },
-  { view: 'schedules', label: 'المجدول', icon: CalendarClock },
-  { view: 'reports', label: 'التقارير', icon: FileText },
-  { view: 'team', label: 'الفريق', icon: Users },
-] as const;
+const MIN_WIDTH = 220;
+const MAX_WIDTH = 380;
+const DEFAULT_WIDTH = 272;
 
 const ICON_BUTTON =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground';
 
-/** The company, the four screens, search, then the team or every conversation. */
+/** Resizable workspace drawer paired with the global NavigationRail: company switcher, search, pinned chats, team & recent threads. */
 export const Sidebar: React.FC<SidebarProps> = ({
   view,
   user,
@@ -71,7 +67,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSwitchCompany,
   serverUrl,
   collapsed,
-  onToggleCollapsed,
+  density = 'default',
+  width = DEFAULT_WIDTH,
+  onWidthChange,
   connectionProblem,
   updateVersion,
   onInstallUpdate,
@@ -82,16 +80,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   running,
   waitingIds,
   unreadIds,
-  pendingApprovals,
   pins,
   recent,
   activeSessionId,
   onSelectAgent,
+  onOpenAgentHub,
   onOpenChat,
   onNewSession,
   onOpenSearch,
-  onOpenView,
-  onOpenSettings,
   onAddAgent,
   onRefreshAgents,
 }) => {
@@ -104,24 +100,85 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const currentId = view === 'chat' ? activeSessionId : null;
   const showChats = list === 'chats' && hasChats && !collapsed;
   const companyName = branding?.name || user.companyName || 'MaxP';
-  const company = (
-    <CompanyMenu
-      name={companyName}
-      logo={branding?.logo ?? null}
-      serverUrl={serverUrl}
-      companies={companies}
-      currentId={user.companyId}
-      collapsed={collapsed}
-      onSwitch={onSwitchCompany}
-    />
-  );
-  const Toggle = collapsed ? PanelRightOpen : PanelRightClose;
-  const toggle = (
-    <button type="button" onClick={onToggleCollapsed} aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'} title="Ctrl B" className={cn(ICON_BUTTON, 'app-no-drag')}>
-      <Toggle className="size-4" />
-    </button>
-  );
-  const teamActions = !collapsed && (
+  const clampedWidth = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, width || DEFAULT_WIDTH));
+
+  const startResize = (event: React.MouseEvent) => {
+    if (!onWidthChange) return;
+    event.preventDefault();
+    const startX = event.clientX;
+    const startW = clampedWidth;
+    const onMove = (e: MouseEvent) => {
+      // RTL: drawer sits on the right; dragging left increases width.
+      const next = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(startW + (startX - e.clientX))));
+      onWidthChange(next);
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  if (collapsed) {
+    return (
+      <aside className="flex min-h-0 w-[60px] shrink-0 flex-col border-e border-border bg-canvas">
+        <div className="flex shrink-0 flex-col items-center gap-1.5 px-1.5 py-2">
+          <CompanyMenu
+            name={companyName}
+            logo={branding?.logo ?? null}
+            serverUrl={serverUrl}
+            companies={companies}
+            currentId={user.companyId}
+            collapsed
+            onSwitch={onSwitchCompany}
+          />
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="بحث"
+            title="بحث (Ctrl K)"
+            className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
+          >
+            <Search className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onAddAgent}
+            disabled={!onAddAgent}
+            aria-label="إضافة وكيل"
+            title="إضافة وكيل"
+            className="inline-flex size-9 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="size-[18px]" />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3 pt-1">
+          <section aria-label="الوكلاء">
+            <ul className="space-y-0.5">
+              {agents.map((agent) => (
+                <li key={agent.id}>
+                  <AgentRow
+                    agent={agent}
+                    collapsed
+                    density={density}
+                    active={view === 'chat' && agent.id === activeAgentId}
+                    last={recent?.find((chat) => chat.agentId === agent.id)}
+                    run={running.find((run) => run.agentId === agent.id)}
+                    unread={unreadIds.includes(agent.id)}
+                    waiting={waitingIds.includes(agent.id)}
+                    onSelect={() => onSelectAgent(agent)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </aside>
+    );
+  }
+
+  const teamActions = (
     <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
@@ -147,86 +204,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 
   return (
-    <aside className={cn('flex min-h-0 shrink-0 flex-col border-e border-border bg-canvas', collapsed ? 'w-[60px]' : 'w-72')}>
-      <div className={cn('app-drag flex h-11 shrink-0 items-center gap-2.5 px-3', collapsed && 'justify-center px-0')}>
-        {collapsed ? (
-          toggle
-        ) : (
-          <>
-            {company}
-            {toggle}
-          </>
-        )}
+    <aside
+      style={{ width: `${clampedWidth}px` }}
+      className="relative flex min-h-0 shrink-0 flex-col border-e border-border bg-canvas"
+    >
+      <div className="app-drag flex h-11 shrink-0 items-center gap-2 px-3">
+        <CompanyMenu
+          name={companyName}
+          logo={branding?.logo ?? null}
+          serverUrl={serverUrl}
+          companies={companies}
+          currentId={user.companyId}
+          collapsed={false}
+          onSwitch={onSwitchCompany}
+        />
       </div>
 
-      <div className={cn('shrink-0 px-2 pb-2', collapsed && 'space-y-1')}>
-        {collapsed && company}
-        <nav aria-label="الشاشات" className={cn('grid gap-1', collapsed ? 'grid-cols-1' : 'grid-cols-5 pt-1')}>
-          {SCREENS.map(({ view: screen, label, icon: Icon }) => {
-            const current = view === screen;
-            const count = screen === 'approvals' ? pendingApprovals : 0;
-            return (
-              <button
-                key={screen}
-                type="button"
-                onClick={() => onOpenView(screen)}
-                aria-current={current ? 'page' : undefined}
-                aria-label={count > 0 ? `موافقات بانتظارك: ${count}` : label}
-                title={collapsed ? label : undefined}
-                className={cn(
-                  'relative flex flex-col items-center justify-center gap-1 rounded-xl border border-transparent text-[12px] transition-[background-color,transform] cursor-pointer active:scale-[0.97]',
-                  collapsed ? 'h-10' : 'h-14',
-                  current ? 'border-border/70 bg-surface font-medium text-petrol' : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
-                )}
-              >
-                <Icon className="size-[18px]" />
-                {!collapsed && label}
-                {count > 0 && (
-                  <span className="absolute end-0.5 top-0.5 min-w-[18px] rounded-full bg-persimmon-ink px-1 text-center text-[12px] font-semibold leading-[18px] tabular-nums text-on-persimmon">
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-        <div className={cn('flex gap-1.5', collapsed ? 'flex-col items-center' : 'pt-2')}>
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            aria-label="بحث"
-            title={collapsed ? 'بحث (Ctrl K)' : undefined}
-            className={cn(
-              'flex h-9 items-center gap-2 rounded-lg text-[13px] text-muted-foreground transition-colors cursor-pointer hover:text-foreground',
-              collapsed ? 'w-9 justify-center hover:bg-surface-hover' : 'min-w-0 flex-1 border border-border/70 bg-surface px-2.5 hover:border-border',
-            )}
-          >
-            <Search className="size-4 shrink-0" />
-            {!collapsed && (
-              <>
-                <span className="flex-1 text-start">بحث</span>
-                <kbd dir="ltr" className="font-mono text-[12px]">
-                  Ctrl K
-                </kbd>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onAddAgent}
-            disabled={!onAddAgent}
-            aria-label="إضافة وكيل"
-            title="إضافة وكيل"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="size-[18px]" />
-          </button>
-        </div>
+      <div className="flex shrink-0 gap-1.5 px-2.5 pb-2">
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          aria-label="بحث"
+          className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-muted-foreground transition-colors cursor-pointer hover:border-border hover:text-foreground"
+        >
+          <Search className="size-4 shrink-0" />
+          <span className="flex-1 text-start">بحث</span>
+          <kbd dir="ltr" className="font-mono text-[11px]">
+            Ctrl K
+          </kbd>
+        </button>
+        <button
+          type="button"
+          onClick={onAddAgent}
+          disabled={!onAddAgent}
+          aria-label="إضافة وكيل"
+          title="إضافة وكيل"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus className="size-[18px]" />
+        </button>
       </div>
 
-      {!collapsed && hasChats && (
+      {hasChats ? (
         <div className="flex shrink-0 items-center border-b border-border/70 pe-1">
-          <div role="tablist" aria-label="القائمة" className="flex min-w-0 flex-1 gap-4 px-4">
+          <div role="tablist" aria-label="القائمة" className="flex min-w-0 flex-1 gap-4 px-3.5">
             {(['team', 'chats'] as const).map((key) => (
               <button
                 key={key}
@@ -236,7 +257,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => pick(key)}
                 className={cn(
                   '-mb-px h-9 border-b-2 text-[13px] transition-colors cursor-pointer',
-                  (key === 'chats') === showChats ? 'border-petrol font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                  (key === 'chats') === showChats
+                    ? 'border-petrol font-semibold text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 {key === 'team' ? 'الفريق' : 'المحادثات'}
@@ -245,26 +268,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           {teamActions}
         </div>
-      )}
-      {!collapsed && !hasChats && (
-        <div className="flex shrink-0 items-center justify-between border-b border-border/70 pe-1 ps-4">
+      ) : (
+        <div className="flex shrink-0 items-center justify-between border-b border-border/70 pe-1 ps-3.5">
           <span className="text-[13px] font-medium text-muted-foreground">الفريق</span>
           {teamActions}
         </div>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-2">
-        {!collapsed && <PinnedChats pins={pins} agents={agents} currentId={currentId} onOpen={onOpenChat} />}
+        <PinnedChats pins={pins} agents={agents} currentId={currentId} onOpen={onOpenChat} />
         {showChats ? (
           <RecentChats chats={recent ?? []} pins={pins} agents={agents} currentId={currentId} onOpen={onOpenChat} />
         ) : (
           <section aria-label="الوكلاء">
-            {agentsError && !collapsed && (
+            {agentsError && (
               <p role="alert" className="px-2 py-1 text-[13px] text-destructive">
                 {agentsError}
               </p>
             )}
-            {!agentsError && !agentsLoading && agents.length === 0 && !collapsed && (
+            {!agentsError && !agentsLoading && agents.length === 0 && (
               <p className="px-2 py-1 text-[13px] text-muted-foreground">لا يوجد وكلاء مفعّلون لشركتك.</p>
             )}
             <ul className="space-y-0.5">
@@ -272,13 +294,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <li key={agent.id}>
                   <AgentRow
                     agent={agent}
-                    collapsed={collapsed}
-                    active={view === 'chat' && agent.id === activeAgentId}
+                    collapsed={false}
+                    density={density}
+                    active={(view === 'chat' || view === 'agent-hub') && agent.id === activeAgentId}
                     last={recent?.find((chat) => chat.agentId === agent.id)}
                     run={running.find((run) => run.agentId === agent.id)}
                     unread={unreadIds.includes(agent.id)}
                     waiting={waitingIds.includes(agent.id)}
                     onSelect={() => onSelectAgent(agent)}
+                    onOpenHub={onOpenAgentHub ? () => onOpenAgentHub(agent) : undefined}
                   />
                 </li>
               ))}
@@ -287,50 +311,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {updateVersion && !collapsed && (
-        <div className="flex shrink-0 items-center gap-2 border-t border-border/70 py-1.5 pe-2 ps-4 text-[13px]">
+      {updateVersion && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-border/70 py-1.5 pe-2 ps-3.5 text-[13px]">
           <span className="min-w-0 flex-1 truncate text-foreground">الإصدار {updateVersion} جاهز</span>
-          <button type="button" onClick={onInstallUpdate} className="h-7 rounded-md px-2 font-semibold text-petrol transition-colors cursor-pointer hover:bg-petrol-tint">
+          <button
+            type="button"
+            onClick={onInstallUpdate}
+            className="h-7 rounded-md px-2 font-semibold text-petrol transition-colors cursor-pointer hover:bg-petrol-tint"
+          >
             تثبيت
           </button>
         </div>
       )}
-      <div className={cn('flex shrink-0 items-center gap-2.5 border-t border-border/70 p-2', collapsed && 'flex-col justify-center gap-1')}>
-        {!collapsed && (
-          <>
-            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-petrol-tint-2 text-[13px] font-semibold text-petrol">
-              {initialOf(user.name)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-foreground">{user.name}</p>
-              {connectionProblem && (
-                <p role="status" className="truncate text-[12px] text-destructive">
-                  {connectionProblem}
-                </p>
-              )}
-            </div>
-          </>
-        )}
-        <button
-          type="button"
-          onClick={() => onOpenView('activity')}
-          aria-label="نشاط الوكلاء على هذا الجهاز"
-          title="نشاط الوكلاء على هذا الجهاز"
-          aria-current={view === 'activity' ? 'page' : undefined}
-          className={cn(ICON_BUTTON, view === 'activity' && 'text-petrol')}
+
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-border/70 p-2">
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-petrol-tint-2 text-[13px] font-semibold text-petrol"
         >
-          <History className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          aria-label="الإعدادات"
-          aria-current={view === 'settings' ? 'page' : undefined}
-          className={cn(ICON_BUTTON, view === 'settings' && 'text-petrol', collapsed && connectionProblem && 'text-destructive')}
-        >
-          <Settings className="size-4" />
-        </button>
+          {initialOf(user.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-medium text-foreground">{user.name}</p>
+          {connectionProblem && (
+            <p role="status" className="truncate text-[12px] text-destructive">
+              {connectionProblem}
+            </p>
+          )}
+        </div>
       </div>
+
+      {onWidthChange && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="تغيير عرض القائمة الجانبية"
+          onMouseDown={startResize}
+          onDoubleClick={() => onWidthChange(DEFAULT_WIDTH)}
+          className="absolute inset-y-0 end-0 w-1 cursor-col-resize transition-colors hover:bg-petrol/50"
+        />
+      )}
     </aside>
   );
 };
