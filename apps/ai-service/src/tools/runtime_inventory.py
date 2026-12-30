@@ -373,6 +373,7 @@ def merge_role_shipping_tools(
         "agency_client_link_company",
         "agency_performance_record",
         "agency_payment_record",
+        "agency_payment_reverse",
         "agency_invoice_share_link",
         "agency_client_ad_profile_get",
         "agency_portfolio_ads_digest",

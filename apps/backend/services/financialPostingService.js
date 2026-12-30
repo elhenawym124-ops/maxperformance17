@@ -363,6 +363,61 @@ async function voidFinancialPosting(companyId, postingId, { reason = null, userI
 }
 
 /**
+ * Undo the treasury entries of dental payments that are being cancelled, inside the caller's transaction.
+ * A pending entry is voided. A posted one also takes its amount back out of the treasury.
+ */
+async function reverseDentalPaymentPostings(tx, companyId, paymentIds, { reference = null, userId = null } = {}) {
+  if (!paymentIds.length) return;
+  const postings = await tx.financialPosting.findMany({
+    where: {
+      companyId,
+      sourceType: SOURCE_TYPES.CASE_INVOICE,
+      status: { not: POSTING_STATUS.VOID },
+      // sourceId is the caller's idempotency key when one was sent
+      OR: [
+        { sourceId: { in: paymentIds } },
+        ...paymentIds.map((id) => ({ metadata: { path: ['paymentId'], equals: id } })),
+      ],
+    },
+  });
+
+  for (const posting of postings) {
+    if (posting.status === POSTING_STATUS.POSTED && posting.treasuryAccountId) {
+      const amount = Number(posting.amount) || 0;
+      const account = await tx.treasuryAccount.update({
+        where: { id: posting.treasuryAccountId },
+        data: { balance: posting.direction === 'IN' ? { decrement: amount } : { increment: amount } },
+      });
+      await tx.treasuryTransaction.create({
+        data: {
+          companyId,
+          treasuryAccountId: posting.treasuryAccountId,
+          amount,
+          type: posting.direction === 'IN' ? 'WITHDRAWAL' : 'DEPOSIT',
+          runningBalance: account.balance,
+          referenceType: posting.sourceType,
+          referenceId: posting.sourceId,
+          description: reference || `إلغاء ${posting.reference || posting.sourceId}`,
+          createdById: userId,
+        },
+      });
+    }
+    await tx.financialPosting.update({
+      where: { id: posting.id },
+      data: {
+        status: POSTING_STATUS.VOID,
+        metadata: {
+          ...(posting.metadata || {}),
+          voidedBy: userId,
+          voidedAt: new Date().toISOString(),
+          voidReason: reference,
+        },
+      },
+    });
+  }
+}
+
+/**
  * Deduct BOM Stock and record financial consumption
  */
 async function processCaseBOMConsumption(companyId, caseId, { stageName = null, userId = null } = {}) {
@@ -579,6 +634,7 @@ module.exports = {
   createOrGetFinancialPosting,
   confirmFinancialPosting,
   voidFinancialPosting,
+  reverseDentalPaymentPostings,
   processCaseBOMConsumption,
   generateFinancialReports,
 };

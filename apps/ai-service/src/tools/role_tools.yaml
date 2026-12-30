@@ -1013,6 +1013,7 @@ roles:
     - delegate_task
     - agency_performance_record
     - agency_payment_record
+    - agency_payment_reverse
     - agency_invoice_share_link
     - web_search
     - web_fetch

@@ -1044,6 +1044,102 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
     });
   });
 
+  describe('cancelInvoicePayments', () => {
+    const setup = ({ invoice = {}, payments, postings = [] } = {}) => {
+      const prisma = createPrisma();
+      const rows = payments || [{ id: 'pay-1', amount: 100, method: 'CASH', createdAt: new Date('2026-12-20T10:00:00Z') }];
+      const paid = rows.reduce((sum, p) => sum + p.amount, 0);
+      prisma.dentalInvoice.findFirst.mockResolvedValue({
+        id: 'inv-1', companyId: 'company-1', caseId: 'case-1', invoiceNumber: 'INV-1', total: 100, paid, remaining: 100 - paid, status: 'PAID', notes: null, payments: rows, ...invoice,
+      });
+      prisma.dentalInvoice.update.mockImplementation(async ({ data }) => ({ id: 'inv-1', invoiceNumber: 'INV-1', caseId: 'case-1', ...data }));
+      prisma.dentalInvoice.findMany.mockResolvedValue([{ paid: 0 }]);
+      prisma.dentalPayment.deleteMany = jest.fn();
+      prisma.dentalLabCase.findFirst.mockResolvedValue({ id: 'case-1', companyId: 'company-1', total: 100, paid: 100, remaining: 0, paymentStatus: 'PAID' });
+      prisma.financialPosting.findMany.mockResolvedValue(postings);
+      prisma.financialPosting.update = jest.fn();
+      prisma.treasuryAccount = { update: jest.fn().mockResolvedValue({ balance: 400 }) };
+      prisma.treasuryTransaction = { create: jest.fn() };
+      getSharedPrismaClient.mockReturnValue(prisma);
+      return prisma;
+    };
+    const cancel = async (body = {}) => {
+      const res = createResponse();
+      await controller.cancelInvoicePayments(req({ params: { id: 'inv-1' }, body }), res);
+      return res;
+    };
+
+    test('a paid invoice and its case go back to unpaid, and a trace stays on both', async () => {
+      const prisma = setup();
+      const res = await cancel();
+
+      expect(res.statusCode).toBe(200);
+      expect(prisma.dentalInvoice.findFirst.mock.calls[0][0].where).toEqual({ id: 'inv-1', companyId: 'company-1' });
+      expect(prisma.dentalPayment.deleteMany).toHaveBeenCalledWith({ where: { invoiceId: 'inv-1', id: { in: ['pay-1'] } } });
+      const { data } = prisma.dentalInvoice.update.mock.calls[0][0];
+      expect(data).toMatchObject({ paid: 0, remaining: 100, status: 'OPEN' });
+      expect(data.notes).toContain('تم إلغاء سداد 100 ج.م');
+      expect(data.notes).toContain('100 ج.م CASH بتاريخ 2026-12-20');
+      expect(prisma.dentalLabCase.update).toHaveBeenCalledWith({ where: { id: 'case-1' }, data: { paid: 0, remaining: 100, paymentStatus: 'UNPAID' } });
+      expect(prisma.dentalCaseStatusHistory.create.mock.calls[0][0].data).toMatchObject({ dimension: 'PAYMENT', status: 'UNPAID', reason: expect.stringContaining('إلغاء سداد 100') });
+    });
+
+    test('cancels only the chosen payment', async () => {
+      const at = new Date('2026-12-20T10:00:00Z');
+      const prisma = setup({ payments: [{ id: 'pay-1', amount: 60, createdAt: at }, { id: 'pay-2', amount: 40, createdAt: at }] });
+      await cancel({ paymentIds: ['pay-2'] });
+
+      expect(prisma.dentalPayment.deleteMany.mock.calls[0][0].where.id).toEqual({ in: ['pay-2'] });
+      expect(prisma.dentalInvoice.update.mock.calls[0][0].data).toMatchObject({ paid: 60, remaining: 40, status: 'PARTIAL' });
+    });
+
+    test('a payment still waiting for confirmation never reaches the treasury', async () => {
+      const prisma = setup({ postings: [{ id: 'post-1', status: 'PENDING_CONFIRM', treasuryAccountId: 'acc-1', direction: 'IN', amount: 100, sourceType: 'CASE_INVOICE', sourceId: 'pay-1', metadata: { paymentId: 'pay-1' } }] });
+      await cancel();
+
+      expect(prisma.financialPosting.findMany.mock.calls[0][0].where).toMatchObject({ companyId: 'company-1', sourceType: 'CASE_INVOICE' });
+      expect(prisma.financialPosting.update.mock.calls[0][0]).toMatchObject({ where: { id: 'post-1' }, data: { status: 'VOID', metadata: { paymentId: 'pay-1', voidedBy: 'user-1' } } });
+      expect(prisma.treasuryAccount.update).not.toHaveBeenCalled();
+      expect(prisma.treasuryTransaction.create).not.toHaveBeenCalled();
+    });
+
+    test('a payment already in the treasury is taken back out of it', async () => {
+      const prisma = setup({ postings: [{ id: 'post-1', status: 'POSTED', treasuryAccountId: 'acc-1', direction: 'IN', amount: '100', sourceType: 'CASE_INVOICE', sourceId: 'pay-1' }] });
+      await cancel();
+
+      expect(prisma.treasuryAccount.update).toHaveBeenCalledWith({ where: { id: 'acc-1' }, data: { balance: { decrement: 100 } } });
+      expect(prisma.treasuryTransaction.create.mock.calls[0][0].data).toMatchObject({ companyId: 'company-1', treasuryAccountId: 'acc-1', amount: 100, type: 'WITHDRAWAL', runningBalance: 400, description: 'إلغاء سداد فاتورة INV-1' });
+      expect(prisma.financialPosting.update.mock.calls[0][0].data.status).toBe('VOID');
+    });
+
+    test('keeps the cases of a consolidated invoice readable', async () => {
+      const notes = JSON.stringify({ month: 12, items: [{ caseId: 'case-9', total: 100 }] });
+      const prisma = setup({ invoice: { caseId: null, notes } });
+      await cancel();
+
+      const saved = JSON.parse(prisma.dentalInvoice.update.mock.calls[0][0].data.notes);
+      expect(saved).toMatchObject({ month: 12, items: [{ caseId: 'case-9', total: 100 }] });
+      expect(saved.log[0]).toContain('تم إلغاء سداد 100 ج.م');
+    });
+
+    test.each([
+      ['an invoice of another company', { invoice: null }, {}, 404],
+      ['a cancelled invoice', { invoice: { status: 'VOID' } }, {}, 400],
+      ['an invoice with nothing paid', { payments: [], invoice: { paid: 0, status: 'OPEN' } }, {}, 400],
+      ['a payment that is no longer there', {}, { paymentIds: ['pay-1', 'gone'] }, 409],
+      ['an empty choice', {}, { paymentIds: [] }, 400],
+    ])('refuses %s and changes nothing', async (_, given, body, status) => {
+      const prisma = setup(given.invoice === null ? {} : given);
+      if (given.invoice === null) prisma.dentalInvoice.findFirst.mockResolvedValue(null);
+      const res = await cancel(body);
+
+      expect(res.statusCode).toBe(status);
+      expect(prisma.dentalPayment.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.dentalInvoice.update).not.toHaveBeenCalled();
+      expect(prisma.financialPosting.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('listInvoices', () => {
     test('filters invoices by doctorId, status, and search', async () => {
       const prisma = createPrisma();

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalInvoicesTab from "../../DentalInvoicesTab";
-import { fetchInvoices, fetchUninvoicedSummary } from "../../shared";
+import { cancelInvoicePayments, fetchInvoices, fetchUninvoicedSummary } from "../../shared";
 import { downloadInvoicesSheet } from "../utils/exportInvoicesSheet";
 
 // Mock react-i18next
@@ -154,6 +154,7 @@ vi.mock("../../shared", async (importOriginal) => {
     closeMonthlySettlement: vi.fn().mockResolvedValue({ success: true }),
     reopenMonthlySettlement: vi.fn().mockResolvedValue({ success: true }),
     voidInvoice: vi.fn().mockResolvedValue({ success: true }),
+    cancelInvoicePayments: vi.fn().mockResolvedValue({}),
     fetchInvoicePdf: vi.fn().mockResolvedValue(new Blob(["pdf"], { type: "application/pdf" })),
     fetchInvoicePaymentLink: vi.fn().mockResolvedValue({ configured: false, message: "Not configured" }),
   };
@@ -236,6 +237,73 @@ describe("DentalInvoicesTab Modular Component", () => {
     fireEvent.change(searchInput, { target: { value: "طارق" } });
 
     expect(searchInput).toHaveValue("طارق");
+  });
+
+  describe("cancelling a payment", () => {
+    const invoice = (over: object) => ({ ...mockInvoices[1], ...over });
+    const at = "2026-03-02T12:00:00.000Z";
+    const row = async (number: string) => within((await screen.findByText(number)).closest("tr")!);
+
+    it("shows each button only where it can be used", async () => {
+      vi.mocked(fetchInvoices).mockResolvedValueOnce([
+        invoice({ id: "a", invoiceNumber: "PAID-1" }),
+        invoice({ id: "b", invoiceNumber: "OPEN-1", paid: 0, remaining: 1800, status: "OPEN" }),
+        invoice({ id: "c", invoiceNumber: "PART-1", paid: 800, remaining: 1000, status: "PARTIAL" }),
+        invoice({ id: "d", invoiceNumber: "VOID-1", status: "VOID" }),
+        invoice({ id: "e", invoiceNumber: "ZERO-1", total: 0, paid: 0, remaining: 0, status: "OPEN" }),
+      ] as never);
+      show();
+
+      const seen: Record<string, boolean[]> = {};
+      for (const number of ["PAID-1", "OPEN-1", "PART-1", "VOID-1", "ZERO-1"]) {
+        const cells = await row(number);
+        seen[number] = ["سداد", "إلغاء السداد"].map((text) => cells.queryByText(text) !== null);
+      }
+      expect(seen).toEqual({
+        "PAID-1": [false, true],
+        "OPEN-1": [true, false],
+        "PART-1": [true, true],
+        "VOID-1": [false, false],
+        "ZERO-1": [false, false],
+      });
+    });
+
+    it("asks first, then cancels and reloads the invoices", async () => {
+      vi.mocked(fetchInvoices).mockResolvedValueOnce([
+        invoice({ payments: [{ id: "pay-1", amount: 1800, method: "CASH", createdAt: at }] }),
+      ] as never);
+      show();
+      fireEvent.click((await row("INV-1002")).getByText("إلغاء السداد"));
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(cancelInvoicePayments).not.toHaveBeenCalled();
+
+      const before = vi.mocked(fetchInvoices).mock.calls.length;
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^إلغاء سداد/ }));
+      await waitFor(() => expect(cancelInvoicePayments).toHaveBeenCalledWith("inv-002", ["pay-1"]));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(vi.mocked(fetchInvoices).mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it("lets one of several payments stay", async () => {
+      vi.mocked(fetchInvoices).mockResolvedValueOnce([
+        invoice({
+          payments: [
+            { id: "pay-2", amount: 800, method: "BANK", createdAt: at },
+            { id: "pay-1", amount: 1000, method: "CASH", createdAt: at },
+          ],
+        }),
+      ] as never);
+      show();
+      fireEvent.click((await row("INV-1002")).getByText("إلغاء السداد"));
+      const dialog = within(screen.getByRole("dialog"));
+      const confirm = () => dialog.getByRole("button", { name: /^إلغاء سداد/ });
+      dialog.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
+      expect(confirm()).toBeDisabled();
+
+      fireEvent.click(dialog.getByRole("checkbox", { name: /تحويل بنكي/ }));
+      fireEvent.click(confirm());
+      await waitFor(() => expect(cancelInvoicePayments).toHaveBeenCalledWith("inv-002", ["pay-2"]));
+    });
   });
 
   it("exports the table as it is, or the chosen cases with those that have no invoice yet", async () => {

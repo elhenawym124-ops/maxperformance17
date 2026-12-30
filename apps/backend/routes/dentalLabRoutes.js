@@ -177,6 +177,7 @@ router.post('/invoices', verifyToken.authenticateToken, dentalRoleGuard(['OWNER'
 router.get('/invoices/uninvoiced-summary', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.getUninvoicedSummary);
 router.post('/invoices/batch-create', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.batchCreateMonthlyInvoices);
 router.post('/invoices/:id/payments', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.recordInvoicePayment);
+router.post('/invoices/:id/payments/cancel', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.cancelInvoicePayments);
 router.post('/invoices/:id/void', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.voidInvoice);
 router.get('/invoices/:id/pdf', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.getInvoicePdf);
 router.get('/invoices/:id/payment-link', verifyToken.authenticateToken, dentalRoleGuard(['OWNER', 'MANAGER', 'ACCOUNTANT']), controller.getInvoicePaymentLink);
