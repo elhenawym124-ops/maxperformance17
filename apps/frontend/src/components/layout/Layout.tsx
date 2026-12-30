@@ -109,6 +109,8 @@ const ADMIN_ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
   { prefix: "/accounting", title: "النظام المحاسبي" },
   { prefix: "/manufacturing", title: "التصنيع والتشغيل" },
   { prefix: "/hr", title: "الموارد البشرية والموظفين" },
+  { prefix: "/settings/agency-partnership", title: "طلبات الشراكة والوكالات" },
+  { prefix: "/agency-partnership", title: "طلبات الشراكة والوكالات" },
   { prefix: "/settings/storefront", title: "تصميم وتنسيق المتجر" },
   { prefix: "/settings/store", title: "إدارة المتجر" },
   { prefix: "/settings", title: "الإعدادات" },

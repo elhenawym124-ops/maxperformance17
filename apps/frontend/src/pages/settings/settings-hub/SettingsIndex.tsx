@@ -40,6 +40,7 @@ export const SettingsIndex: React.FC = () => {
     { to: '/notification-settings', label: t('settings.notificationSettings', 'إعدادات الإشعارات'), icon: Bell },
     { to: '/settings/sidebar', label: t('settings.tabSidebar', 'القائمة الجانبية'), icon: ListOrdered },
     { to: '/settings/company', label: t('settings.companySettings', 'إعدادات الشركة'), icon: Building2, roles: COMPANY_ADMIN_ROLES },
+    { to: '/settings/agency-partnership', label: isEn ? 'Agency Partnerships' : 'طلبات الشراكة والوكالات', icon: ShieldCheck, roles: [...COMPANY_ADMIN_ROLES, 'ADMIN'] },
     { to: '/settings/appearance', label: t('sidebar.appearanceSettings', 'إعدادات المظهر'), icon: Paintbrush, roles: COMPANY_ADMIN_ROLES },
     { to: '/settings/store', label: t('settings.storeSettings', 'إعدادات المتجر'), icon: Store, roles: COMPANY_ADMIN_ROLES },
     { to: '/settings/custom-domain', label: t('settings.tabCustomDomain', 'النطاق المخصص'), icon: Globe, roles: COMPANY_ADMIN_ROLES },

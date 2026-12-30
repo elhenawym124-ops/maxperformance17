@@ -1146,6 +1146,7 @@ export const getSidebarConfig = (
                 icon: Users,
                 items: [
                     { to: '/settings/company', icon: Settings, label: t('sidebar.companySettings') },
+                    { to: '/settings/agency-partnership', icon: ShieldCheck, label: isEn ? 'Agency Partnerships' : 'طلبات الشراكة والوكالات' },
                     { to: '/users', icon: Users, label: t('sidebar.usersManagement') },
                     { to: '/roles', icon: Key, label: t('sidebar.rolesManagement') },
                     { to: '/profile', icon: CircleUser, label: t('sidebar.myProfile') },
@@ -1928,6 +1929,7 @@ export const getSidebarConfig = (
                 { to: '/my-companies/links', icon: Building, label: t('sidebar.companyLinks') },
                 { to: '/users', icon: Users, label: t('sidebar.usersManagement') },
                 { to: '/settings/company', icon: Settings, label: t('sidebar.companySettings') },
+                { to: '/settings/agency-partnership', icon: ShieldCheck, label: isEn ? 'Agency Partnerships' : 'طلبات الشراكة والوكالات' },
                 { to: '/settings/developer', icon: Terminal, label: isEn ? 'Developer Hub' : 'المطورون' },
                 { to: '/company/activity', icon: BarChart3, label: t('sidebar.companyActivity') },
                 { to: '/roles', icon: Key, label: t('sidebar.rolesManagement') },

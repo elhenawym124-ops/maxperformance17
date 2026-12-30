@@ -59,7 +59,18 @@ jest.mock('../services/agencyActivityLogService', () => ({
   recordAgencyActivity: jest.fn().mockResolvedValue(null),
 }));
 
+jest.mock('../services/email/EmailService', () => ({
+  sendHtmlEmail: jest.fn().mockResolvedValue({ success: true, messageId: 'msg_1' }),
+}));
+
+jest.mock('../services/socketService', () => ({
+  sendToUser: jest.fn(),
+  sendToCompany: jest.fn(),
+}));
+
 const { __mockPrisma } = require('../services/sharedDatabase');
+const EmailService = require('../services/email/EmailService');
+const socketService = require('../services/socketService');
 const checkAppAccess = require('../middleware/checkAppAccess');
 const companyAppsController = require('../controller/companyAppsController');
 const { buildCompanyResponseWithOnboarding } = require('../utils/companyOnboarding');
@@ -355,5 +366,152 @@ describe('esc_c9fed9025d97: Agency Partnership & Managed Company', () => {
     const adsBudget = await runGuard('PATCH', '/api/v1/facebook/ads/campaigns/123', { daily_budget: 500 });
     expect(adsBudget.next).not.toHaveBeenCalled();
     expect(adsBudget.res.status).toHaveBeenCalledWith(403);
+  });
+});
+
+describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) & expired incoming list', () => {
+  let companySettingsStore;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    partnershipService.invalidateManagedBadgeCache();
+    companySettingsStore = {
+      agency_1: { agencyData: { clients: [], partnerships: [] } },
+      client_1: {},
+    };
+
+    __mockPrisma.company.findUnique.mockImplementation(({ where }) => {
+      if (where.id === 'agency_1') {
+        return Promise.resolve({
+          id: 'agency_1',
+          name: 'H2m <Agency>',
+          slug: 'h2m-agency',
+          settings: JSON.stringify(companySettingsStore.agency_1),
+        });
+      }
+      if (where.id === 'client_1') {
+        return Promise.resolve({
+          id: 'client_1',
+          name: 'Center El-Nemr',
+          slug: 'center-elnemr',
+          publicCode: 'SNTR-STXXQD',
+          email: 'company@elnemr.com',
+          settings: JSON.stringify(companySettingsStore.client_1),
+        });
+      }
+      return Promise.resolve(null);
+    });
+
+    __mockPrisma.company.findFirst.mockResolvedValue({
+      id: 'client_1',
+      name: 'Center El-Nemr',
+      slug: 'center-elnemr',
+      publicCode: 'SNTR-STXXQD',
+      email: 'company@elnemr.com',
+      settings: JSON.stringify(companySettingsStore.client_1),
+    });
+
+    __mockPrisma.company.update.mockImplementation(({ where, data }) => {
+      companySettingsStore[where.id] = JSON.parse(data.settings);
+      return Promise.resolve({ id: where.id });
+    });
+
+    __mockPrisma.userCompany.findUnique.mockResolvedValue({
+      isActive: true,
+      role: 'OWNER',
+      roleRef: { key: 'OWNER' },
+    });
+  });
+
+  test('createPartnershipRequest sends in-app notification, socket push, and escaped HTML email to owner/admins', async () => {
+    __mockPrisma.userCompany.findMany.mockResolvedValue([
+      { userId: 'client_owner', user: { id: 'client_owner', email: 'owner@elnemr.com', isActive: true } },
+    ]);
+    __mockPrisma.user.findMany.mockResolvedValue([
+      { id: 'client_admin_2', email: 'admin@elnemr.com' },
+    ]);
+
+    const created = await partnershipService.createPartnershipRequest({
+      agencyCompanyId: 'agency_1',
+      askingUserId: 'agency_owner',
+      userRole: 'OWNER',
+      targetCompanyIdentifier: 'SNTR-STXXQD',
+      requestedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+      note: 'مراجعة <script>alert(1)</script>',
+      prisma: __mockPrisma,
+    });
+
+    expect(created.status).toBe('PENDING');
+    expect(__mockPrisma.notification.create).toHaveBeenCalledTimes(2);
+    expect(socketService.sendToUser).toHaveBeenCalledWith(
+      'client_owner',
+      'notification:new',
+      expect.objectContaining({ id: 'notif_1' }),
+    );
+    expect(EmailService.sendHtmlEmail).toHaveBeenCalledTimes(2);
+    const firstEmailCall = EmailService.sendHtmlEmail.mock.calls[0][0];
+    expect(firstEmailCall.to).toBe('owner@elnemr.com');
+    expect(firstEmailCall.html).toContain('/agency-partnership?token=');
+    expect(firstEmailCall.html).toContain('/settings/agency-partnership');
+    expect(firstEmailCall.html).not.toContain('<script>');
+    expect(firstEmailCall.html).toContain('&lt;script&gt;');
+  });
+
+  test('listClientIncomingPartnerships marks past-due PENDING requests as EXPIRED and approvePartnership rejects them', async () => {
+    const expiredAt = new Date(Date.now() - 60_000).toISOString();
+    const futureAt = new Date(Date.now() + 86_400_000).toISOString();
+    companySettingsStore.agency_1.agencyData.partnerships = [
+      {
+        id: 'part_exp',
+        token: `parttok_${Buffer.from('agency_1').toString('base64url')}.exp`,
+        status: 'PENDING',
+        agencyCompanyId: 'agency_1',
+        agencyName: 'H2m Agency',
+        clientCompanyId: 'client_1',
+        requestedModules: { ads: 'MANAGE', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+        expiresAt: expiredAt,
+      },
+    ];
+    companySettingsStore.client_1 = {
+      agencyPartnershipRequests: [
+        {
+          id: 'part_exp',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          status: 'PENDING',
+          requestedModules: { ads: 'MANAGE', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+          expiresAt: expiredAt,
+        },
+        {
+          id: 'part_live',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          status: 'PENDING',
+          requestedModules: { ads: 'REPORT_ONLY', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+          expiresAt: futureAt,
+        },
+      ],
+    };
+
+    const incoming = await partnershipService.listClientIncomingPartnerships({
+      clientCompanyId: 'client_1',
+      prisma: __mockPrisma,
+    });
+
+    expect(incoming.partnerships[0].status).toBe('EXPIRED');
+    expect(incoming.partnerships[0].isExpired).toBe(true);
+    expect(incoming.partnerships[1].status).toBe('PENDING');
+    expect(incoming.partnerships[1].isExpired).toBe(false);
+
+    await expect(
+      partnershipService.approvePartnership({
+        partnershipId: 'part_exp',
+        agencyCompanyIdHint: 'agency_1',
+        clientCompanyId: 'client_1',
+        approvingUserId: 'client_owner',
+        approvingUserRole: 'OWNER',
+        prisma: __mockPrisma,
+      }),
+    ).rejects.toMatchObject({ statusCode: 410, code: 'PARTNERSHIP_EXPIRED' });
   });
 });
