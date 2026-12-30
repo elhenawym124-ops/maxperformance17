@@ -34,6 +34,7 @@
     "hr_payslip_inquiry",
     "hr_attendance_today",
     "hr_team_attendance",
+    "hr_monthly_attendance_report",
     "hr_my_advances",
     "hr_advance_request_create",
     "knowledge_search",

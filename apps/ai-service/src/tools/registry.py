@@ -154,6 +154,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "audit_read",
     "hr_attendance_today",
     "hr_team_attendance",
+    "hr_monthly_attendance_report",
     "hr_my_profile",
     "hr_my_attendance",
     "hr_leave_balance",
@@ -605,6 +606,7 @@ agent_handoff_to_tool = _registry.resolve("handoff_to_agent")
 audit_read_tool = _registry.resolve("audit_read")
 hr_attendance_today_tool = _registry.resolve("hr_attendance_today")
 hr_team_attendance_tool = _registry.resolve("hr_team_attendance")
+hr_monthly_attendance_report_tool = _registry.resolve("hr_monthly_attendance_report")
 hr_my_advances_tool = _registry.resolve("hr_my_advances")
 hr_advance_request_create_tool = _registry.resolve("hr_advance_request_create")
 unlock_advanced_tools_tool = _registry.resolve("unlock_advanced_tools")

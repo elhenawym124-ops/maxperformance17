@@ -588,4 +588,66 @@ describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) 
       }),
     ).rejects.toMatchObject({ statusCode: 403, code: 'PARTNERSHIP_NOT_ACTIVE' });
   });
+
+  test('authorizePartnerAgentAccess resolves canonical active partnership when multiple active partnerships share client name', async () => {
+    companySettingsStore.agency_1.agencyData = {
+      clients: [
+        { id: 'cli_swan', name: 'Swan', linkedCompanyId: 'client_1', partnershipId: 'part_swan_old' },
+      ],
+      partnerships: [
+        {
+          id: 'part_swan_old',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientId: 'cli_swan',
+          clientCompanyId: 'client_1',
+          clientName: 'Swan',
+          approvedAt: '2026-12-30T14:00:00.000Z',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+        },
+        {
+          id: 'part_swan_new',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientId: 'cli_swan',
+          clientCompanyId: 'client_1',
+          clientName: 'Swan',
+          approvedAt: '2026-12-30T15:16:00.000Z',
+          approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+        },
+      ],
+    };
+    companySettingsStore.client_1.managedByAgency = {
+      partnershipId: 'part_swan_old',
+      agencyCompanyId: 'agency_1',
+      status: 'ACTIVE',
+      approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+    };
+
+    const viaOldManaged = await partnershipService.authorizePartnerAgentAccess({
+      agencyCompanyId: 'agency_1',
+      client: 'Swan',
+      action: 'LIST_AGENTS',
+      prisma: __mockPrisma,
+    });
+    expect(viaOldManaged.partnershipId).toBe('part_swan_old');
+
+    companySettingsStore.client_1.managedByAgency = {
+      partnershipId: 'part_swan_new',
+      agencyCompanyId: 'agency_1',
+      status: 'ACTIVE',
+      approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+    };
+
+    const viaNewManaged = await partnershipService.authorizePartnerAgentAccess({
+      agencyCompanyId: 'agency_1',
+      client: 'Swan',
+      action: 'LIST_AGENTS',
+      prisma: __mockPrisma,
+    });
+    expect(viaNewManaged.partnershipId).toBe('part_swan_new');
+    expect(viaNewManaged.approvedModules.orders_inventory).toBe('MANAGE_SPEND');
+  });
 });

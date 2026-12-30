@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from datetime import date
+from calendar import monthrange
+from datetime import date, datetime
+import re
 from typing import Any
 
 from agent_framework import FunctionTool
@@ -8,7 +10,24 @@ from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.backend_client import BackendAPIError, get_backend_client
+from src.tools.datetime_labels import parse_datetime, resolve_tz
 from src.tools.repositories.hr_repository import HrRepository
+
+
+def _format_hhmm(value: Any, tz_name: str = "Africa/Cairo") -> str:
+    """Format an ISO timestamp, datetime, or HH:MM string into local HH:MM."""
+    if value is None or value == "":
+        return ""
+    if not isinstance(value, datetime):
+        s = str(value).strip()
+        if not s:
+            return ""
+        if re.fullmatch(r"\d{2}:\d{2}(:\d{2})?", s):
+            return s[:5]
+    dt = parse_datetime(value)
+    if dt is not None:
+        return dt.astimezone(resolve_tz(tz_name)).strftime("%H:%M")
+    return str(value)[:5]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -646,9 +665,15 @@ class HrTeamAttendanceInput(BaseModel):
 
 async def hr_team_attendance(input_data: HrTeamAttendanceInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
-    user_id = input_data.user_id or ""
     if not company_id:
         return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    user_id = (input_data.user_id or "").strip() or (
+        asker[0] if asker and asker[1] == company_id else ""
+    )
     if not user_id:
         return {"error": "غير مصرح — معرف المستخدم غير متوفر في الجلسة"}
 
@@ -656,19 +681,31 @@ async def hr_team_attendance(input_data: HrTeamAttendanceInput) -> dict[str, Any
     async with sf() as sess:
         repo = HrRepository(sess)
         emp = await repo.get_employee(company_id, user_id=user_id)
-        if not emp:
-            return {"error": "لم يتم العثور على سجل وظيفي مرتبط بهذا الحساب"}
+        is_mgr = bool(emp and await repo.is_people_manager(company_id, emp["id"]))
+        scope = "team"
+        if is_mgr and emp:
+            records = await repo.get_team_attendance_today(company_id, emp["id"])
+        else:
+            is_admin = await repo.is_company_attendance_admin(company_id, user_id)
+            if not is_admin:
+                if not emp:
+                    return {"error": "لم يتم العثور على سجل وظيفي مرتبط بهذا الحساب"}
+                return {"error": "غير مصرح — سجل حضور الفريق متاح للمديرين فقط"}
+            records = await repo.get_company_employees_attendance_today(company_id)
+            scope = "company"
+        tz_name = await repo.get_company_timezone(company_id)
 
-        is_mgr = await repo.is_people_manager(company_id, emp["id"])
-        if not is_mgr:
-            return {"error": "غير مصرح — سجل حضور الفريق متاح للمديرين فقط"}
-
-        records = await repo.get_team_attendance_today(company_id, emp["id"])
-
+    manager_name = (
+        f"{emp.get('firstName', '')} {emp.get('lastName', '')}".strip()
+        if emp
+        else "إدارة الشركة"
+    )
     return {
         "date": str(date.today()),
-        "manager_id": emp["id"],
-        "manager_name": f"{emp['firstName']} {emp['lastName']}".strip(),
+        "scope": scope,
+        "timezone": tz_name,
+        "manager_id": emp["id"] if emp else user_id,
+        "manager_name": manager_name,
         "team_count": len(records),
         "records": records,
     }
@@ -679,19 +716,28 @@ def _format_hr_team_attendance(res: dict[str, Any]) -> str:
         return f"تنبيه: {res['error']}"
 
     records = res.get("records") or []
+    tz_name = str(res.get("timezone") or "Africa/Cairo")
     if not records:
         return f"لا توجد سجلات حضور مسجلة لفريق العمل اليوم ({res.get('date')})."
 
-    lines = [f"سجل حضور فريق العمل اليوم ({res.get('date')}):"]
+    header = (
+        f"سجل حضور موظفي الشركة اليوم ({res.get('date')}):"
+        if res.get("scope") == "company"
+        else f"سجل حضور فريق العمل اليوم ({res.get('date')}):"
+    )
+    lines = [header]
     for r in records:
         name = f"{r.get('firstName', '')} {r.get('lastName', '')}".strip()
         num = r.get("employeeNumber") or ""
         status = r.get("status") or "لم يسجل بعد"
-        check_in = str(r.get("checkIn") or "")
-        check_out = str(r.get("checkOut") or "")
+        check_in = _format_hhmm(r.get("checkIn"), tz_name)
+        check_out = _format_hhmm(r.get("checkOut"), tz_name)
         late = r.get("lateMinutes")
         late_str = f" (تأخير {late} دقيقة)" if late else ""
-        times = f" [حضور: {check_in[:5]} - انصراف: {check_out[:5]}]" if check_in else ""
+        if check_in:
+            times = f" [حضور: {check_in} - انصراف: {check_out or 'لم يسجل بعد'}]"
+        else:
+            times = ""
         lines.append(f"- {name} ({num}): {status}{times}{late_str}")
 
     return "\n".join(lines)
@@ -699,10 +745,245 @@ def _format_hr_team_attendance(res: dict[str, Any]) -> str:
 
 hr_team_attendance_tool = FunctionTool(
     name="hr_team_attendance",
-    description="استعلام المدير المباشر عن سجل وبصمة حضور وانصراف أعضاء فريقه المباشرين اليوم ومتابعة المتأخرين والغائبين.",
+    description="استعلام المدير المباشر أو مدير الشركة/الـHR عن سجل وبصمة حضور وانصراف أعضاء الفريق أو موظفي الشركة اليوم ومتابعة المتأخرين والغائبين.",
     func=hr_team_attendance,
     input_model=HrTeamAttendanceInput,
     format_result=_format_hr_team_attendance,
+)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 8c. Monthly Attendance Report (Management / HR View)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class HrMonthlyAttendanceReportInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="User ID of the requester (auto-injected)")
+    month: int | None = Field(default=None, description="رقم الشهر (1-12)، الافتراضي الشهر الحالي")
+    year: int | None = Field(default=None, description="السنة (مثل 2026)، الافتراضي السنة الحالية")
+    start_date: str | None = Field(default=None, description="تاريخ بداية مخصص YYYY-MM-DD (اختياري)")
+    end_date: str | None = Field(default=None, description="تاريخ نهاية مخصص YYYY-MM-DD (اختياري)")
+    employee_name: str | None = Field(default=None, description="فلترة باسم موظف أو رقمه الوظيفي (اختياري)")
+    include_daily: bool = Field(default=True, description="تضمين تفاصيل الحضور والانصراف والتأخير لكل يوم")
+
+
+def _resolve_report_range(
+    month: int | None,
+    year: int | None,
+    start_date: str | None,
+    end_date: str | None,
+) -> tuple[date, date, str] | dict[str, str]:
+    if start_date or end_date:
+        if not (start_date and end_date):
+            return {"error": "يجب تحديد كل من start_date و end_date عند استخدام نطاق تاريخ مخصص"}
+        try:
+            d_start = datetime.strptime(start_date.strip(), "%Y-%m-%d").date()
+            d_end = datetime.strptime(end_date.strip(), "%Y-%m-%d").date()
+        except ValueError:
+            return {"error": "صيغة التاريخ غير صحيحة — المطلوب YYYY-MM-DD"}
+        if d_end < d_start:
+            return {"error": "تاريخ النهاية يجب أن يكون مساوياً أو بعد تاريخ البداية"}
+        if (d_end - d_start).days > 62:
+            return {"error": "الحد الأقصى لنطاق التقرير هو 62 يوماً في الاستعلام الواحد"}
+        return d_start, d_end, f"{d_start.isoformat()} إلى {d_end.isoformat()}"
+
+    today = date.today()
+    y = int(year or today.year)
+    m = int(month or today.month)
+    if m < 1 or m > 12:
+        return {"error": "رقم الشهر يجب أن يكون بين 1 و 12"}
+    if y < 2000 or y > 2100:
+        return {"error": "السنة غير صالحة"}
+    last_day = monthrange(y, m)[1]
+    return date(y, m, 1), date(y, m, last_day), f"{y}-{m:02d}"
+
+
+async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInput) -> dict[str, Any]:
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    user_id = (input_data.user_id or "").strip() or (
+        asker[0] if asker and asker[1] == company_id else ""
+    )
+    if not user_id:
+        return {"error": "غير مصرح — معرف المستخدم غير متوفر في الجلسة"}
+
+    resolved_range = _resolve_report_range(
+        input_data.month,
+        input_data.year,
+        input_data.start_date,
+        input_data.end_date,
+    )
+    if isinstance(resolved_range, dict):
+        return resolved_range
+    d_start, d_end, period_label = resolved_range
+
+    sf = _db_mod.async_session
+    async with sf() as sess:
+        repo = HrRepository(sess)
+        is_admin = await repo.is_company_attendance_admin(company_id, user_id)
+        manager_employee_id: str | None = None
+        scope = "company"
+        if not is_admin:
+            emp = await repo.get_employee(company_id, user_id=user_id)
+            if not emp or not await repo.is_people_manager(company_id, emp["id"]):
+                return {"error": "غير مصرح — تقرير الحضور الشهري متاح للمديرين والـHR فقط"}
+            manager_employee_id = emp["id"]
+            scope = "team"
+
+        tz_name = await repo.get_company_timezone(company_id)
+        raw = await repo.get_company_monthly_attendance(
+            company_id=company_id,
+            start_date=d_start,
+            end_date=d_end,
+            manager_employee_id=manager_employee_id,
+            employee_name=input_data.employee_name,
+        )
+
+    employees = raw.get("employees") or []
+    records = raw.get("records") or []
+    by_user: dict[str, list[dict[str, Any]]] = {}
+    for rec in records:
+        uid = str(rec.get("userId") or "")
+        if uid:
+            by_user.setdefault(uid, []).append(rec)
+
+    employee_reports: list[dict[str, Any]] = []
+    grand_work_hours = 0.0
+    grand_late_minutes = 0
+    for emp in employees:
+        uid = str(emp.get("userId") or "")
+        rows = by_user.get(uid, [])
+        attended_days = 0
+        late_days = 0
+        absent_days = 0
+        on_leave_days = 0
+        emp_work_hours = 0.0
+        emp_late_minutes = 0
+        daily_records: list[dict[str, Any]] = []
+
+        for r in rows:
+            status = str(r.get("status") or "PRESENT")
+            late_min = int(r.get("lateMinutes") or 0)
+            work_hrs = float(r.get("workHours") or 0.0)
+            if status in ("PRESENT", "LATE", "REMOTE", "EARLY_LEAVE", "HALF_DAY"):
+                attended_days += 1
+            if status == "LATE" or late_min > 0:
+                late_days += 1
+            if status == "ABSENT":
+                absent_days += 1
+            if status == "ON_LEAVE":
+                on_leave_days += 1
+            emp_work_hours += work_hrs
+            emp_late_minutes += late_min
+            if input_data.include_daily:
+                daily_records.append(
+                    {
+                        "date": str(r.get("date") or "")[:10],
+                        "status": status,
+                        "check_in": _format_hhmm(r.get("checkIn"), tz_name) or None,
+                        "check_out": _format_hhmm(r.get("checkOut"), tz_name) or None,
+                        "work_hours": round(work_hrs, 2),
+                        "late_minutes": late_min,
+                    }
+                )
+
+        emp_work_hours = round(emp_work_hours, 2)
+        grand_work_hours += emp_work_hours
+        grand_late_minutes += emp_late_minutes
+        employee_reports.append(
+            {
+                "employee_id": emp["id"],
+                "name": f"{emp.get('firstName', '')} {emp.get('lastName', '')}".strip(),
+                "employee_number": emp.get("employeeNumber") or "",
+                "department": emp.get("departmentName") or "بدون قسم",
+                "records_count": len(rows),
+                "attended_days": attended_days,
+                "late_days": late_days,
+                "absent_days": absent_days,
+                "on_leave_days": on_leave_days,
+                "total_work_hours": emp_work_hours,
+                "total_late_minutes": emp_late_minutes,
+                "daily_records": daily_records,
+            }
+        )
+
+    return {
+        "period": period_label,
+        "start_date": d_start.isoformat(),
+        "end_date": d_end.isoformat(),
+        "timezone": tz_name,
+        "scope": scope,
+        "total_employees": len(employee_reports),
+        "total_records": len(records),
+        "total_work_hours": round(grand_work_hours, 2),
+        "total_late_minutes": grand_late_minutes,
+        "employees": employee_reports,
+    }
+
+
+def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
+    if res.get("error"):
+        return f"تنبيه: {res['error']}"
+
+    employees = res.get("employees") or []
+    period = res.get("period") or ""
+    if not employees:
+        return f"لا يوجد موظفون مطابقون في تقرير الحضور للفترة ({period})."
+
+    lines = [
+        f"تقرير الحضور الشهري للفترة ({period}) — التوقيت: {res.get('timezone', 'Africa/Cairo')}",
+        (
+            f"الإجمالي: {res.get('total_employees', 0)} موظف | "
+            f"{res.get('total_records', 0)} سجل | "
+            f"إجمالي ساعات العمل: {res.get('total_work_hours', 0):,.2f} ساعة | "
+            f"إجمالي دقائق التأخير: {res.get('total_late_minutes', 0)} دقيقة"
+        ),
+    ]
+    daily_budget = 250
+    rendered_daily = 0
+    truncated = False
+    for emp in employees:
+        num = emp.get("employee_number") or "-"
+        dept = emp.get("department") or "بدون قسم"
+        lines.append(
+            f"\n• {emp.get('name', '')} ({num} — {dept}): "
+            f"حضور {emp.get('attended_days', 0)} يوم | "
+            f"تأخير {emp.get('late_days', 0)} يوم ({emp.get('total_late_minutes', 0)} د) | "
+            f"غياب {emp.get('absent_days', 0)} | إجازة {emp.get('on_leave_days', 0)} | "
+            f"ساعات {emp.get('total_work_hours', 0):,.2f}"
+        )
+        for d in emp.get("daily_records") or []:
+            if rendered_daily >= daily_budget:
+                truncated = True
+                break
+            rendered_daily += 1
+            ci = d.get("check_in") or "—"
+            co = d.get("check_out") or "—"
+            late = d.get("late_minutes") or 0
+            hrs = d.get("work_hours") or 0
+            late_str = f" | تأخير {late} د" if late else ""
+            hrs_str = f" | {hrs} س" if hrs else ""
+            lines.append(f"  - {d.get('date')}: {d.get('status')} [{ci} - {co}]{hrs_str}{late_str}")
+    if truncated:
+        lines.append("\n(تم اختصار بقية السطور اليومية لطول التقرير — يمكنك التصفية باسم موظف معين عبر employee_name)")
+
+    return "\n".join(lines)
+
+
+hr_monthly_attendance_report_tool = FunctionTool(
+    name="hr_monthly_attendance_report",
+    description=(
+        "استخراج تقرير الحضور والانصراف والتأخير الشهري (أو لنطاق تاريخ محدد) لكل موظفي الشركة أو الفريق "
+        "شاملاً أوقات الحضور والانصراف اليومية، دقائق التأخير، وساعات العمل (مخصص للمديرين والـHR)."
+    ),
+    func=hr_monthly_attendance_report,
+    input_model=HrMonthlyAttendanceReportInput,
+    format_result=_format_hr_monthly_attendance_report,
 )
 
 
@@ -871,6 +1152,7 @@ __all_tools__ = [
     hr_payslip_inquiry_tool,
     hr_attendance_today_tool,
     hr_team_attendance_tool,
+    hr_monthly_attendance_report_tool,
     hr_my_advances_tool,
     hr_advance_request_create_tool,
 ]

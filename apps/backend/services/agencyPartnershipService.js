@@ -1610,6 +1610,14 @@ function foldPartnerLookupName(value) {
     .replace(/\s+/g, ' ');
 }
 
+function sortPartnershipsNewestFirst(list = []) {
+  return [...list].sort((a, b) =>
+    String(b?.approvedAt || b?.updatedAt || b?.createdAt || '').localeCompare(
+      String(a?.approvedAt || a?.updatedAt || a?.createdAt || ''),
+    ),
+  );
+}
+
 async function authorizePartnerAgentAccess({
   agencyCompanyId,
   client = null,
@@ -1643,21 +1651,22 @@ async function authorizePartnerAgentAccess({
     approvedModules: normalizeModules(p.approvedModules || {}),
   }));
 
-  let matched = null;
+  let candidates = [];
   if (partnershipId) {
-    matched = activePartnerships.find((p) => p.id === String(partnershipId).trim()) || null;
+    const exact = activePartnerships.find((p) => p.id === String(partnershipId).trim());
+    if (exact) candidates = [exact];
   } else if (clientCompanyId) {
-    matched = activePartnerships.find((p) => p.clientCompanyId === String(clientCompanyId).trim()) || null;
+    const targetId = String(clientCompanyId).trim();
+    candidates = activePartnerships.filter((p) => p.clientCompanyId === targetId);
   } else if (clientId) {
     const cid = String(clientId).trim();
     const linked = clients.find((c) => c.id === cid);
-    matched =
-      activePartnerships.find(
-        (p) =>
-          p.clientId === cid ||
-          (linked?.partnershipId && p.id === linked.partnershipId) ||
-          (linked?.linkedCompanyId && p.clientCompanyId === linked.linkedCompanyId),
-      ) || null;
+    candidates = activePartnerships.filter(
+      (p) =>
+        p.clientId === cid ||
+        (linked?.partnershipId && p.id === linked.partnershipId) ||
+        (linked?.linkedCompanyId && p.clientCompanyId === linked.linkedCompanyId),
+    );
   } else if (client) {
     const raw = String(client).trim();
     const folded = foldPartnerLookupName(raw);
@@ -1671,9 +1680,9 @@ async function authorizePartnerAgentAccess({
       );
       return Boolean(linked?.name && foldPartnerLookupName(linked.name) === folded);
     };
-    matched = activePartnerships.find(exactMatch) || null;
+    candidates = activePartnerships.filter(exactMatch);
 
-    if (!matched && folded) {
+    if (candidates.length === 0 && folded) {
       const partialMatches = activePartnerships.filter((p) => {
         if (p.clientName && foldPartnerLookupName(p.clientName).includes(folded)) return true;
         const linked = clients.find(
@@ -1681,11 +1690,14 @@ async function authorizePartnerAgentAccess({
         );
         return Boolean(linked?.name && foldPartnerLookupName(linked.name).includes(folded));
       });
-      if (partialMatches.length === 1) {
-        matched = partialMatches[0];
+      const distinctCompanies = new Set(partialMatches.map((p) => p.clientCompanyId).filter(Boolean));
+      if (partialMatches.length === 1 || distinctCompanies.size === 1) {
+        candidates = partialMatches;
       }
     }
   }
+
+  let matched = candidates.length > 0 ? sortPartnershipsNewestFirst(candidates)[0] : null;
 
   if (!matched) {
     const requestedRef = String(partnershipId || clientCompanyId || clientId || client || '').trim();
@@ -1724,6 +1736,19 @@ async function authorizePartnerAgentAccess({
 
   const clientSettings = parseCompanySettings(clientCompany.settings);
   const managed = clientSettings.managedByAgency;
+  if (
+    !partnershipId &&
+    candidates.length > 1 &&
+    managed?.status === 'ACTIVE' &&
+    (!managed.agencyCompanyId || managed.agencyCompanyId === agencyCompanyId) &&
+    managed.partnershipId &&
+    matched.id !== managed.partnershipId
+  ) {
+    const canonical = candidates.find(
+      (p) => p.id === managed.partnershipId && p.clientCompanyId === clientCompany.id,
+    );
+    if (canonical) matched = canonical;
+  }
   if (managed) {
     if (
       managed.status !== 'ACTIVE' ||

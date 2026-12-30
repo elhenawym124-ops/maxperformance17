@@ -469,6 +469,22 @@ class HrRepository(BaseRepository):
         row = res.mappings().first()
         return bool(row and row["has_reports"])
 
+    async def get_company_timezone(self, company_id: str) -> str:
+        """Fetch company IANA timezone, falling back to Africa/Cairo."""
+        if not company_id:
+            return "Africa/Cairo"
+        try:
+            res = await self._session.execute(
+                text('SELECT timezone FROM public.companies WHERE id = :cid LIMIT 1'),
+                {"cid": company_id},
+            )
+            row = res.mappings().first()
+            if row and row.get("timezone"):
+                return str(row["timezone"]).strip() or "Africa/Cairo"
+        except Exception:
+            pass
+        return "Africa/Cairo"
+
     async def get_team_attendance_today(
         self,
         company_id: str,
@@ -489,6 +505,89 @@ class HrRepository(BaseRepository):
             {"cid": company_id, "mid": manager_employee_id},
         )
         return [dict(r) for r in res.mappings().all()]
+
+    async def get_company_employees_attendance_today(
+        self,
+        company_id: str,
+    ) -> list[dict[str, Any]]:
+        """Fetch today's attendance records for all active employees in the company."""
+        query = """
+            SELECT e.id, e."firstName", e."lastName", e."employeeNumber",
+                   a.date, a."checkIn", a."checkOut", a."workHours", a."lateMinutes", a.status
+            FROM hr_employees e
+            LEFT JOIN hr_attendances a
+                   ON a."userId" = e."userId" AND a."companyId" = e."companyId" AND a.date = CURRENT_DATE
+            WHERE e."companyId" = :cid AND e.status = 'ACTIVE'
+            ORDER BY e."firstName", e."lastName"
+        """
+        res = await self._session.execute(text(query), {"cid": company_id})
+        return [dict(r) for r in res.mappings().all()]
+
+    async def get_company_monthly_attendance(
+        self,
+        company_id: str,
+        start_date: date,
+        end_date: date,
+        manager_employee_id: str | None = None,
+        employee_id: str | None = None,
+        employee_name: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch per-employee attendance summary and daily check-in/out/lateness records for a date range."""
+        emp_clauses = ['e."companyId" = :cid', "e.status = 'ACTIVE'"]
+        emp_params: dict[str, Any] = {"cid": company_id}
+        if manager_employee_id:
+            emp_clauses.append('e."managerId" = :mid')
+            emp_params["mid"] = manager_employee_id
+        if employee_id:
+            emp_clauses.append("e.id = :eid")
+            emp_params["eid"] = employee_id
+        if employee_name:
+            emp_clauses.append(
+                '(LOWER(CONCAT(COALESCE(e."firstName", \'\'), \' \', COALESCE(e."lastName", \'\'))) LIKE :ename '
+                'OR LOWER(COALESCE(e."employeeNumber", \'\')) LIKE :ename)'
+            )
+            emp_params["ename"] = f"%{employee_name.strip().lower()}%"
+
+        emp_res = await self._session.execute(
+            text(f"""
+                SELECT e.id, e."userId", e."firstName", e."lastName", e."employeeNumber",
+                       d.name AS "departmentName"
+                FROM hr_employees e
+                LEFT JOIN hr_departments d ON d.id = e."departmentId"
+                WHERE {' AND '.join(emp_clauses)}
+                ORDER BY e."firstName", e."lastName"
+            """),
+            emp_params,
+        )
+        employees = [dict(r) for r in emp_res.mappings().all()]
+        user_ids = [str(e["userId"]) for e in employees if e.get("userId")]
+
+        att_rows: list[dict[str, Any]] = []
+        if user_ids:
+            att_res = await self._session.execute(
+                text("""
+                    SELECT a."userId", a.date, a."checkIn", a."checkOut",
+                           a."workHours", a."lateMinutes", a.status::text AS status
+                    FROM hr_attendances a
+                    WHERE a."companyId" = :cid
+                      AND a.date >= :start_d
+                      AND a.date <= :end_d
+                      AND a."userId" = ANY(CAST(:uids AS text[]))
+                    ORDER BY a.date ASC
+                """),
+                {
+                    "cid": company_id,
+                    "start_d": start_date,
+                    "end_d": end_date,
+                    "uids": user_ids,
+                },
+            )
+            att_rows = [dict(r) for r in att_res.mappings().all()]
+
+        return {
+            "employees": employees,
+            "records": att_rows,
+        }
 
     async def get_my_advances(
         self,

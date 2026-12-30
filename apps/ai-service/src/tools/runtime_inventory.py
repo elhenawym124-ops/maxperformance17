@@ -432,6 +432,15 @@ def merge_role_shipping_tools(
             _add(tools, designer_shipped_tool)
             canonical_set.add(designer_shipped_tool)
 
+    for hr_shipped_tool in (
+        "hr_attendance_today",
+        "hr_team_attendance",
+        "hr_monthly_attendance_report",
+    ):
+        if hr_shipped_tool in role_granted and hr_shipped_tool not in canonical_set:
+            _add(tools, hr_shipped_tool)
+            canonical_set.add(hr_shipped_tool)
+
     return tools
 
 

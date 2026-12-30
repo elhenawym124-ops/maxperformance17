@@ -66,6 +66,7 @@ roles:
     - hr_departments_list
     - hr_departments_stats
     - hr_attendance_list
+    - hr_monthly_attendance_report
     - hr_shifts_list
     - hr_leaves_list
     - team_monitor_overview
@@ -816,6 +817,7 @@ roles:
     - hr_departments_list
     - hr_departments_stats
     - hr_attendance_list
+    - hr_monthly_attendance_report
     - hr_shifts_list
     - hr_leaves_list
     - team_monitor_overview
@@ -836,6 +838,7 @@ roles:
     - hr_payslip_inquiry
     - hr_attendance_today
     - hr_team_attendance
+    - hr_monthly_attendance_report
     - hr_my_advances
     - hr_advance_request_create
     - knowledge_search
