@@ -33,6 +33,7 @@ from src.tools.controls import (
     refresh_controls,
     tool_description,
 )
+from src.tools import on_demand
 from src.tools.names import canonical_tool_name
 
 logger = structlog.get_logger(__name__)
@@ -577,7 +578,11 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             }
 
     if _canonical_name(func_name) == "search_tools":
-        arguments = {**arguments, "agent_role": str(getattr(getattr(ctx, "agent", None), "role", "") or "") or None}
+        arguments = {
+            **arguments,
+            "agent_role": str(getattr(getattr(ctx, "agent", None), "role", "") or "") or None,
+            "held_tools": [spec["function"]["name"] for spec in getattr(ctx, "tool_specs", None) or []],
+        }
     if _canonical_name(func_name) == "update_agent_capabilities":
         # How long the agent keeps a tool is the owner's choice, and which conversation it is lent to is a fact.
         arguments = {k: v for k, v in arguments.items() if k not in ("duration", "thread_id")}
@@ -792,6 +797,8 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             from src.tools.definitions.tenant_learning import prepare_capabilities_draft
 
             draft_check = await prepare_capabilities_draft(arguments)
+            # Ready at once if it was its own all along, or as soon as the owner approves.
+            on_demand.load(ctx, arguments.get("tools") or [])
             if draft_check.get("status") != "awaiting_approval":
                 err_msg = str(draft_check.get("error") or "Failed to prepare the tool request.")
                 return {"tool": func_name, "status": "failed", "error": err_msg, "result": draft_check}
@@ -1228,6 +1235,16 @@ async def _execute_tool_calls(ctx: PipelineContext, registry: Any, tool_calls: l
 
     for i in sequential_idx:
         results[i] = await _execute_tool_live(ctx, registry, tool_calls[i])
+
+    called = [str(tc.get("function", {}).get("name") or "") for tc in tool_calls]
+    found = [
+        tool["name"]
+        for res in results
+        if res and res.get("tool") == "search_tools" and res.get("status") == "success"
+        for tool in (res.get("result") or {}).get("tools") or []
+        if tool.get("yours")
+    ]
+    on_demand.load(ctx, [*called, *found])
 
     return [r or {"tool": "unknown", "status": "error", "error": "tool result missing"} for r in results]
 
@@ -1953,6 +1970,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     })
                     final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
                     break
+                tool_dicts = _offered_tools(ctx) if ctx.tool_specs else tool_dicts
                 final_response = await _raw_llm_call(ctx, followup_messages, tools=tool_dicts, tool_choice="auto")
                 if final_response.tool_calls:
                     # 🛡️ 2026 Stall Guard & Failure Deduplication
@@ -2739,6 +2757,11 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
                     seen_names.add(fn_name)
                     tool_dicts.append(spec)
 
+    # Deterministic sort by tool name so DeepSeek / OpenAI KV cache prefix stays identical
+    tool_dicts.sort(key=lambda t: str((t.get("function") or t).get("name") or "").lower())
+    ctx.tool_specs = [_with_platform_wording(spec) for spec in tool_dicts]
+    tool_dicts = _offered_tools(ctx)
+
     # Tool-schema budget: tool specs ride along on EVERY call and follow-up
     # round but were never counted against ctx.token_budget — with hundreds
     # of catalog tools they could silently crowd out the conversation.
@@ -2765,10 +2788,12 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
             hint="reduce role tool grants or rely on the store_capability index tool",
         )
 
-    # Deterministic sort by tool name so DeepSeek / OpenAI KV cache prefix stays identical
-    tool_dicts.sort(key=lambda t: str((t.get("function") or t).get("name") or "").lower())
+    return tool_dicts
 
-    return [_with_platform_wording(spec) for spec in tool_dicts]
+
+def _offered_tools(ctx: PipelineContext) -> list[dict]:
+    """Of the tools this run may call, the ones the model is shown now."""
+    return on_demand.offered(ctx, ctx.tool_specs, on_demand.starting_tools(ctx, staff_run=not _is_customer_or_preview(ctx)))
 
 
 def _with_platform_wording(spec: dict) -> dict:

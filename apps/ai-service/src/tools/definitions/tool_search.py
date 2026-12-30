@@ -11,12 +11,15 @@ from typing import Any
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
+from src.tools.names import canonical_tool_name
+
 
 class SearchToolsInput(BaseModel):
     company_id: str = Field(default="", description="Tenant ID (auto-injected)")
     query: str = Field(..., min_length=1, description="Keyword or capability description in Arabic or English (e.g. 'shipping', 'خصم', 'inventory', 'ads')")
     limit: int = Field(default=8, ge=1, le=20, description="Maximum number of matching tools to return")
     agent_role: str | None = Field(default=None, description="Role of the running agent (platform-injected)")
+    held_tools: list[str] = Field(default_factory=list, description="Tools the running agent has (platform-injected)")
 
 
 async def search_tools(input_data: SearchToolsInput) -> dict[str, Any]:
@@ -28,14 +31,17 @@ async def search_tools(input_data: SearchToolsInput) -> dict[str, Any]:
     from src.tools.tool_requests import is_requestable
 
     q = (input_data.query or "").strip().lower()
-    terms = [t for t in q.split() if len(t) >= 2]
+    terms = [t for t in q.replace(",", " ").split() if len(t) >= 2]
+    held = {canonical_tool_name(name).lower() for name in input_data.held_tools}
+    exact = {canonical_tool_name(term).lower() for term in terms}
     registry = get_skill_registry()
     all_tools = registry.get_all_tools()
 
     scored: list[tuple[int, dict[str, Any]]] = []
     for tool in all_tools:
         name = str(getattr(tool, "name", "") or "")
-        if not is_requestable(name, input_data.agent_role):
+        mine = canonical_tool_name(name).lower() in held
+        if not mine and not is_requestable(name, input_data.agent_role):
             continue
         desc = str(getattr(tool, "description", "") or "")
         haystack = f"{name.lower()} {desc.lower()}"
@@ -71,15 +77,20 @@ async def search_tools(input_data: SearchToolsInput) -> dict[str, Any]:
                 "name": name,
                 "description": desc[:180],
                 "approval_mode": getattr(tool, "approval_mode", "never_require"),
+                **({"yours": True} if mine else {}),
                 **schema,
             },
         ))
 
+    # Asked for by name: those alone, not every tool that shares a word with them.
+    named = [item for item in scored if canonical_tool_name(item[1]["name"]).lower() in exact]
+    scored = named or scored
+    limit = max(input_data.limit, len(named))
     scored.sort(key=lambda item: (-item[0], item[1]["name"]))
     active_apps = await get_company_app_slugs(input_data.company_id) or set()
     matches: list[dict[str, Any]] = []
     for _, match in scored:
-        if len(matches) == input_data.limit:
+        if len(matches) == limit:
             break
         if await is_tool_blocked(input_data.company_id, match["name"]):
             continue
@@ -96,8 +107,8 @@ async def search_tools(input_data: SearchToolsInput) -> dict[str, Any]:
 search_tools_tool = FunctionTool(
     name="search_tools",
     description=(
-        "Search the platform's tools by keyword to find one you do not have. Descriptions are mostly in English, so search with "
-        "English keywords. If a result is not already in your own tools, ask for it with update_agent_capabilities. "
+        "Search the platform's tools by exact name or by keyword. Descriptions are mostly in English, so use English keywords. "
+        "A result marked yours is ready: call it in your next step. For any other, ask with update_agent_capabilities. "
         "A result with needs_app works only after that app is activated for the company."
     ),
     func=search_tools,

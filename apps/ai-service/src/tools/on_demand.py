@@ -1,0 +1,127 @@
+"""Tools loaded when they are needed, for the agents that carry the most.
+
+The executive assistant and the media buyer hold over 100 tools, and describing them all took about 36,000 tokens of
+every model call. In staff chats these roles start with the tools below; the names of the rest sit in the description
+of ``search_tools``, and what it finds stays loaded for the conversation. Permissions do not change: a tool that is
+not loaded still belongs to the agent, and calling it by name works and loads it.
+"""
+
+from __future__ import annotations
+
+from collections import OrderedDict
+from collections.abc import Iterable
+from typing import Any
+
+from src.tools.names import canonical_tool_name
+
+_EVERY_ROLE = frozenset(
+    {
+        "search_tools",
+        "update_agent_capabilities",
+        "load_skill",
+        "read_skill_resource",
+        "record_learned_rule",
+        "save_owner_knowledge",
+        "handoff_to_agent",
+        "manage_todo",
+        "session_search",
+        "knowledge_search",
+    }
+)
+_STORE_BASICS = frozenset(
+    {
+        "company_snapshot",
+        "sales_revenue",
+        "order_summary",
+        "order_recent_list",
+        "order_lookup",
+        "order_lookup_by_phone",
+        "shipment_track",
+        "customer_info",
+        "product_search",
+        "product_low_stock",
+        "product_top_selling",
+        "inventory_check",
+        "offers_list_active",
+    }
+)
+STARTING_TOOLS: dict[str, frozenset[str]] = {
+    "EXECUTIVE_ASSISTANT": _EVERY_ROLE | _STORE_BASICS | {"my_companies_read", "store_capability", "help_guide"},
+    "STORE_MANAGER": _EVERY_ROLE
+    | _STORE_BASICS
+    | {"order_confirm", "order_update_details", "product_update_price", "shipping_rates"},
+    "MEDIA_BUYER": _EVERY_ROLE
+    | {
+        "facebook_ad_account_info",
+        "facebook_ad_daily_insights",
+        "facebook_ad_get_decision",
+        "facebook_ad_analyze_product",
+        "facebook_ad_create_full_draft",
+        "facebook_ad_publish_draft",
+        "facebook_ad_update_status",
+        "facebook_ad_update_budget",
+        "facebook_ad_bulk_action",
+        "facebook_ad_connection_health",
+        "facebook_ad_record_learned_rule",
+        "orders_campaign_attribution_report",
+        "ads_cross_platform_summary",
+        "store_profit_analytics",
+        "sales_revenue",
+        "product_search",
+        "web_search",
+    },
+}
+
+# In memory: the service runs one process, and after a restart the agent only has to look a tool up again.
+_MAX_CONVERSATIONS = 500
+_MAX_LOADED = 25
+_loaded: OrderedDict[str, OrderedDict[str, None]] = OrderedDict()
+
+
+def _name(spec: dict[str, Any]) -> str:
+    return canonical_tool_name(str((spec.get("function") or spec).get("name") or "")).lower()
+
+
+def _conversation(ctx: Any) -> str:
+    thread = getattr(ctx, "conversation_id", None) or getattr(ctx, "thread_id", None)
+    return f"{ctx.company_id}:{getattr(ctx.agent, 'id', '')}:{thread}"
+
+
+def starting_tools(ctx: Any, *, staff_run: bool) -> frozenset[str] | None:
+    """What this run starts with, or None when it gets every tool at once."""
+    return STARTING_TOOLS.get(str(getattr(ctx.agent, "role", "") or "").upper()) if staff_run and ctx.agent else None
+
+
+def load(ctx: Any, tool_names: Iterable[Any]) -> None:
+    """Keep these tools for the rest of the conversation. Names the agent does not hold are never offered."""
+    loaded = _loaded.setdefault(_conversation(ctx), OrderedDict())
+    _loaded.move_to_end(_conversation(ctx))
+    for name in tool_names:
+        loaded[canonical_tool_name(str(name)).lower()] = None
+    while len(loaded) > _MAX_LOADED:
+        loaded.popitem(last=False)
+    while len(_loaded) > _MAX_CONVERSATIONS:
+        _loaded.popitem(last=False)
+
+
+def offered(ctx: Any, specs: list[dict[str, Any]], start: frozenset[str] | None) -> list[dict[str, Any]]:
+    """The specs to send now: the starting ones, then the loaded ones in the order they came (the prompt cache
+    keeps everything before the first difference)."""
+    if start is None or "search_tools" not in {_name(spec) for spec in specs}:
+        return specs
+    by_name = {_name(spec): spec for spec in specs}
+    loaded = [name for name in _loaded.get(_conversation(ctx), ()) if name in by_name and name not in start]
+    waiting = sorted(by_name.keys() - start - set(loaded))
+    if not waiting:
+        return specs
+    first = [_listing(spec, waiting) if _name(spec) == "search_tools" else spec for spec in specs if _name(spec) in start]
+    return [*first, *(by_name[name] for name in loaded)]
+
+
+def _listing(spec: dict[str, Any], waiting: list[str]) -> dict[str, Any]:
+    function = spec["function"]
+    description = (
+        f"{function.get('description') or ''}\nThese tools are already yours but not loaded yet. To use one, search for its exact "
+        f"name (several names in one query are fine) and call it in your next step: {', '.join(waiting)}"
+    )
+    return {**spec, "function": {**function, "description": description}}
