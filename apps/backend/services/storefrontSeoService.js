@@ -726,6 +726,7 @@ const buildStorefrontSeoMetadata = ({
   currentUrl,
   company,
   storefrontSettings,
+  footerSettings = null,
   templateContent,
   product = null,
   category = null,
@@ -1494,11 +1495,15 @@ const buildStorefrontSeoMetadata = ({
       companySettings?.whatsapp ||
       templateContent?.footer?.phoneText,
     );
-    const contactEmail = trimToNull(
-      company?.email ||
-      companySettings?.email ||
-      templateContent?.footer?.emailText,
-    );
+    // The email in the store's footer settings is the public one: when it is hidden there, search
+    // engines must not get the account email instead.
+    const contactEmail = footerSettings
+      ? trimToNull(footerSettings.showEmail ? footerSettings.email : null)
+      : trimToNull(
+          company?.email ||
+          companySettings?.email ||
+          templateContent?.footer?.emailText,
+        );
 
     const secondaryJsonLd = {
       "@context": "https://schema.org",

@@ -345,7 +345,7 @@ exports.handleStorefrontShell = async (req, res, next) => {
         routeContext.pageSegment === "store" ||
         (routeContext.pageSegment === "collections" && !routeContext.categorySlug));
 
-    const [template, storefrontSettings, product, category, article, storePage, landing, shopProducts] =
+    const [template, storefrontSettings, product, category, article, storePage, landing, shopProducts, footerSettings] =
       await Promise.all([
         isHomepage
           ? safeQuery(() =>
@@ -575,6 +575,14 @@ exports.handleStorefrontShell = async (req, res, next) => {
                   );
                   return [];
                 }),
+            )
+          : Promise.resolve(null),
+        isHomepage
+          ? safeQuery(() =>
+              prisma.footerSettings.findUnique({
+                where: { companyId: req.companyId },
+                select: { email: true, showEmail: true },
+              }),
             )
           : Promise.resolve(null),
       ]);
@@ -870,6 +878,7 @@ exports.handleStorefrontShell = async (req, res, next) => {
       currentUrl,
       company: req.company,
       storefrontSettings,
+      footerSettings,
       templateContent: template?.publishedContent || template?.content || {},
       product,
       category,

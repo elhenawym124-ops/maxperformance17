@@ -490,6 +490,22 @@ describe("storefrontSeoService", () => {
     });
   });
 
+  test.each([
+    ["shown", { email: "hello@swan.com", showEmail: true }, "hello@swan.com"],
+    ["hidden", { email: "hello@swan.com", showEmail: false }, undefined],
+    ["empty", { email: "", showEmail: true }, undefined],
+    ["never set", null, "account@swan.com"],
+  ])("gives search engines the footer email, not the account one: %s", (_case, footerSettings, expected) => {
+    const metadata = buildStorefrontSeoMetadata({
+      pathname: "/",
+      currentUrl: "https://swan.maxp.online/",
+      company: { name: "Swan", email: "account@swan.com", settings: "{}" },
+      footerSettings,
+    });
+
+    expect(metadata.secondaryJsonLd.email).toBe(expected);
+  });
+
   test("injects preconnect and dns-prefetch resource hints for external CDN image origins", () => {
     const metadata = {
       title: "Test Store",
