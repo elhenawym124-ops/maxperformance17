@@ -153,7 +153,7 @@ const createPublicDemoDayRequest = async (req, res) => {
   }
 };
 
-const saveDemoDayRequest = async (req, { companyId, registeredByType, registeredByName, fromChat = false }) => {
+const saveDemoDayRequest = async (req, { companyId, registeredByType, registeredByName, fromChat = false, chatCustomerId = null }) => {
   try {
     const {
       studentName,
@@ -323,6 +323,8 @@ const saveDemoDayRequest = async (req, { companyId, registeredByType, registered
         phone: cleanPhone,
         conversationCustomerId: resolvedConversation?.customerId || null,
       });
+      // The customer wrote this number in their own chat: a second number is not a second person.
+      if (!customer && chatCustomerId) customer = { id: chatCustomerId };
       if (!customer) {
         customer = await createCustomerByPhone(prisma, {
           companyId,

@@ -159,7 +159,7 @@ async function ensureChatLeadRequest(prisma, {
           conversationId,
         },
       },
-      { companyId, registeredByType: 'API', registeredByName: REGISTERED_BY, fromChat: true }
+      { companyId, registeredByType: 'API', registeredByName: REGISTERED_BY, fromChat: true, chatCustomerId: customer ? customerId : null }
     );
     if (!body.success) throw new Error(body.error || 'chat lead request was not saved');
     return { status: 'created', requestId: body.data.id };

@@ -41,7 +41,7 @@ describe('ensureChatLeadRequest', () => {
       studentName: PENDING_CHILD_NAME, guardianName: 'Nada Zohary', phone: '01149336241', conversationId: 'conv-1',
       notes: 'من المحادثة: بكام؟ | 01149336241',
     });
-    expect(options).toMatchObject({ companyId: 'comp-1', registeredByName: REGISTERED_BY, fromChat: true });
+    expect(options).toMatchObject({ companyId: 'comp-1', registeredByName: REGISTERED_BY, fromChat: true, chatCustomerId: 'cust-1' });
   });
 
   test('uses the child name when the agent already knows it', async () => {
