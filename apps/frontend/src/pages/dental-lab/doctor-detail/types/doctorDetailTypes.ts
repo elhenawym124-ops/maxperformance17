@@ -39,6 +39,9 @@ export interface DoctorCasesTabProps {
   onSearchChange: (val: string) => void;
   statusFilter: string;
   onStatusFilterChange: (val: string) => void;
+  from: string;
+  to: string;
+  onDateRangeChange: (from: string, to: string) => void;
   onOpenQuickOrder: () => void;
 }
 
