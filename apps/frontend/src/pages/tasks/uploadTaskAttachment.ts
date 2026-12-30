@@ -1,3 +1,4 @@
+import { companyHeaders } from "../../services/companyApi";
 import { buildApiUrl } from "../../utils/urlHelper";
 import { tokenManager } from "../../utils/tokenManager";
 
@@ -5,8 +6,9 @@ import { tokenManager } from "../../utils/tokenManager";
 export async function uploadTaskAttachment(
   taskId: string,
   file: File,
+  companyId?: string | null,
 ): Promise<{ id: string; filePath: string }> {
-  const headers = { Authorization: `Bearer ${tokenManager.getAccessToken()}` };
+  const headers = { Authorization: `Bearer ${tokenManager.getAccessToken()}`, ...companyHeaders(companyId) };
   const formData = new FormData();
   formData.append("file", file);
 

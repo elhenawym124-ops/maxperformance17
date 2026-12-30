@@ -3,6 +3,7 @@ import React from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 import type { ProjectDraft, TaskUser } from "../types";
 import {
   TaskModalField,
@@ -22,6 +23,9 @@ export interface CreateProjectModalProps {
   setNewProject: (project: ProjectDraft) => void;
   createProject: () => void;
   users: TaskUser[];
+  companies?: MyCompany[];
+  companyId?: string;
+  onCompanyChange?: (companyId: string) => void;
 }
 
 const getManagerLabel = (user: TaskUser) =>
@@ -34,6 +38,9 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
   setNewProject,
   createProject,
   users,
+  companies,
+  companyId,
+  onCompanyChange,
 }) => {
   if (!show) return null;
 
@@ -74,6 +81,27 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
         </div>
       }
     >
+      <div className="space-y-4">
+      {companies && companies.length > 0 && (
+        <TaskModalSection>
+          <TaskModalField label="الشركة" required>
+            <select
+              data-testid="project-company-select"
+              value={companyId || ""}
+              onChange={(event) => onCompanyChange?.(event.target.value)}
+              className={`${taskModalControlClassName} appearance-none`}
+              required
+            >
+              {companies.length > 1 && <option value="">اختر الشركة</option>}
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </TaskModalField>
+        </TaskModalSection>
+      )}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <TaskModalSection
           title="المحتوى"
@@ -195,6 +223,7 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({
             </TaskModalField>
           </div>
         </TaskModalSection>
+      </div>
       </div>
     </TaskModalShell>
   );

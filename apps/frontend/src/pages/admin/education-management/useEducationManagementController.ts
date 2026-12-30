@@ -681,6 +681,7 @@ export function useEducationManagementController() {
     handleDeleteTeacher,
     handleSaveEnrollment,
     handleDeleteEnrollment,
+    fetchEnrollments,
     handleSaveSession,
     handleConfirmSession,
     handleCancelSession,

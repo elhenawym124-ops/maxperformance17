@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { companyHeaders, useRecordCompanyId } from "../../../../services/companyApi";
 import { buildApiUrl } from "../../../../utils/urlHelper";
 import { tokenManager } from "../../../../utils/tokenManager";
 import type { Task } from "../../types";
@@ -12,6 +13,7 @@ interface UseTaskGateModalsOptions {
 }
 
 export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGateModalsOptions) {
+  const recordCompanyId = useRecordCompanyId();
   const [deliveryGateTask, setDeliveryGateTask] = useState<DeliveryGateTask | null>(null);
   const [approvalGateTask, setApprovalGateTask] = useState<Task | null>(null);
   const [isSubmittingGate, setIsSubmittingGate] = useState(false);
@@ -41,13 +43,13 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
       }
 
       if (beforeFileToUpload) {
-        const attachment = await uploadTaskAttachment(deliveryGateTask.id, beforeFileToUpload);
+        const attachment = await uploadTaskAttachment(deliveryGateTask.id, beforeFileToUpload, deliveryGateTask.companyId ?? recordCompanyId);
         beforeAttachmentId = attachment.id;
         beforeAttachmentUrl = attachment.filePath;
       }
 
       if (afterFileToUpload) {
-        const attachment = await uploadTaskAttachment(deliveryGateTask.id, afterFileToUpload);
+        const attachment = await uploadTaskAttachment(deliveryGateTask.id, afterFileToUpload, deliveryGateTask.companyId ?? recordCompanyId);
         afterAttachmentId = attachment.id;
         afterAttachmentUrl = attachment.filePath;
       }
@@ -60,6 +62,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...companyHeaders(deliveryGateTask.companyId ?? recordCompanyId),
         },
         body: JSON.stringify({
           ...payload,
@@ -108,6 +111,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...companyHeaders(approvalGateTask.companyId ?? recordCompanyId),
         },
         body: JSON.stringify(options),
       });
@@ -136,6 +140,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...companyHeaders(taskToApprove.companyId ?? recordCompanyId),
         },
         body: JSON.stringify({}),
       });
@@ -167,6 +172,7 @@ export function useTaskGateModals({ onReloadTasks, updateTaskStatus }: UseTaskGa
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...companyHeaders(approvalGateTask.companyId ?? recordCompanyId),
         },
         body: JSON.stringify({
           reason,

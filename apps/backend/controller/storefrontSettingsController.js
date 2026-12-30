@@ -1084,55 +1084,6 @@ const updateSettings = async (req, res) => {
   }
 };
 
-const resetSettings = async (req, res) => {
-  try {
-    const companyId = resolveCompanyId(req);
-    if (!companyId) {
-      return res.status(400).json({
-        success: false,
-        message: 'Company context is required',
-      });
-    }
-
-    const company = await getCompanyContext(companyId);
-
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'Company not found',
-      });
-    }
-
-    await runStorefrontSettingsQuery((prisma) =>
-      prisma.storefrontSettings.deleteMany({
-        where: { companyId },
-      })
-    );
-
-    const createDefaults = await buildCreateDefaults(company);
-    const settings = await runStorefrontSettingsQuery((prisma) =>
-      prisma.storefrontSettings.create({
-        data: createDefaults,
-      })
-    );
-
-    await invalidateStorefrontSettingsCaches(companyId);
-
-    return res.json({
-      success: true,
-      message: 'Storefront settings reset successfully',
-      data: serializeStorefrontSettings(settings, company),
-    });
-  } catch (error) {
-    console.error('❌ [STOREFRONT-SETTINGS] Failed to reset settings:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to reset storefront settings',
-      error: error.message,
-    });
-  }
-};
-
 const testFacebookPixel = async (req, res) => {
   try {
     const companyId = resolveCompanyId(req);
@@ -2782,7 +2733,6 @@ module.exports = {
   updateSettings,
   requestPlatformGateway,
   cancelPlatformGatewayRequest,
-  resetSettings,
   getRevisions,
   getRevisionById,
   restoreRevision,

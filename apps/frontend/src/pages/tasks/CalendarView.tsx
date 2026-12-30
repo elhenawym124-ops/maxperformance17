@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
+import { inRecordCompany } from "../../services/companyApi";
+import { CompanyScopeSelect, CompanyTag } from "../../components/common/CompanyScopeSelect";
 import {
   CalendarIcon,
   ChevronLeftIcon,
@@ -21,9 +23,12 @@ import {
 } from "../../components/tasks/taskFilterEngine";
 import { toast } from "sonner";
 import { getStatusText, isOverdue, toLocalDay } from "./tasks-page/helpers";
+import { useBoardWorkCompanies, fetchFromCompany } from "./board/companyBoard";
 
 interface Task {
   id: string;
+  companyId?: string;
+  companyName?: string;
   title: string;
   description: string;
   status: string;
@@ -42,7 +47,10 @@ interface CalendarDay {
 }
 
 const CalendarView: React.FC = () => {
+  const work = useBoardWorkCompanies();
+  const isMulti = work.mine.length > 0;
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [missingCompanies, setMissingCompanies] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   // Only the first load replaces the page; later ones would throw the user out of the search box.
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -53,6 +61,7 @@ const CalendarView: React.FC = () => {
   const [viewMode, setViewMode] = useState<"month" | "week" | "day">("month");
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const fetchSeqRef = useRef(0);
   const getAccessToken = (): string | null => tokenManager.getAccessToken();
 
   const monthNames = [
@@ -80,11 +89,8 @@ const CalendarView: React.FC = () => {
     "السبت",
   ];
 
-  useEffect(() => {
-    fetchTasks();
-  }, [currentDate, unifiedFilters]);
-
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
+    const seq = ++fetchSeqRef.current;
     try {
       setLoading(true);
       const token = getAccessToken();
@@ -111,30 +117,86 @@ const CalendarView: React.FC = () => {
       if (unifiedFilters.priority && unifiedFilters.priority !== "all") queryParams.set("priority", unifiedFilters.priority);
       if (unifiedFilters.tag && unifiedFilters.tag !== "all") queryParams.set("tag", unifiedFilters.tag);
 
-      const response = await fetch(
-        buildApiUrl(`tasks?${queryParams.toString()}`),
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const url = buildApiUrl(`tasks?${queryParams.toString()}`);
 
-      const data = await response.json();
-      if (data.success) {
-        // Statuses come in capitals; this page compares small letters.
-        setTasks(
-          data.data.map((task: Task) => ({ ...task, status: task.status.toLowerCase() })),
-        );
+      if (!isMulti) {
+        const response = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (seq !== fetchSeqRef.current) return;
+
+        const data = await response.json();
+        setMissingCompanies([]);
+        if (data.success) {
+          // Statuses come in capitals; this page compares small letters.
+          setTasks(
+            data.data.map((task: Task) => ({ ...task, status: task.status.toLowerCase(), companyId: undefined })),
+          );
+          setHasLoaded(true);
+        } else {
+          toast.error(data.error || "تعذر تحميل المهام");
+        }
+        return;
+      }
+
+      const outcomes = await Promise.all(
+        work.shown.map((company) => fetchFromCompany<Task[]>(url, token, company))
+      );
+      if (seq !== fetchSeqRef.current) return;
+
+      const ok = outcomes.filter((o): o is Extract<typeof o, { status: "ok" }> => o.status === "ok");
+      const failed = outcomes.filter((o): o is Extract<typeof o, { status: "failed" }> => o.status === "failed");
+      setMissingCompanies(failed.map((f) => f.company.name));
+
+      if (ok.length > 0) {
+        const joined: Task[] = [];
+        ok.forEach(({ company, data }) => {
+          if (!Array.isArray(data)) return;
+          data.forEach((task) => {
+            joined.push({
+              ...task,
+              status: task.status.toLowerCase(),
+              companyId: company.id,
+              companyName: company.name,
+            });
+          });
+        });
+        setTasks(joined);
         setHasLoaded(true);
+      } else if (failed.length > 0) {
+        setTasks([]);
+        toast.error(
+          failed.every((f) => f.network)
+            ? "تعذر الاتصال بالخادم"
+            : failed.find((f) => f.error)?.error || "تعذر تحميل المهام"
+        );
       } else {
-        toast.error(data.error || "تعذر تحميل المهام");
+        setTasks([]);
+        setHasLoaded(true);
       }
     } catch (error) {
+      if (seq !== fetchSeqRef.current) return;
       console.error("Error fetching tasks:", error);
       toast.error("تعذر الاتصال بالخادم");
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) setLoading(false);
     }
-  };
+  }, [currentDate, unifiedFilters, isMulti, work.shown]);
+
+  useEffect(() => {
+    void fetchTasks();
+  }, [fetchTasks]);
+
+  useEffect(() => {
+    if (
+      selectedTask?.companyId &&
+      isMulti &&
+      !work.shown.some((company) => company.id === selectedTask.companyId)
+    ) {
+      setShowTaskModal(false);
+      setSelectedTask(null);
+    }
+  }, [isMulti, selectedTask, work.shown]);
 
   const getCalendarDays = (): CalendarDay[] => {
     const year = currentDate.getFullYear();
@@ -307,8 +369,8 @@ const CalendarView: React.FC = () => {
     <div className="w-full px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
       <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4 space-x-reverse">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
             <Link
               to="/tasks"
               className="flex items-center text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
@@ -322,7 +384,9 @@ const CalendarView: React.FC = () => {
             </h1>
           </div>
 
-          <div className="flex items-center space-x-4 space-x-reverse">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <CompanyScopeSelect work={work} className="w-full sm:w-48" />
+
             {/* View Mode Toggle */}
             <div className="flex bg-muted rounded-lg p-1">
               {(["month", "week", "day"] as const).map((mode) => (
@@ -361,12 +425,22 @@ const CalendarView: React.FC = () => {
         <TaskUnifiedFilterBar
           filters={unifiedFilters}
           onFiltersChange={setUnifiedFilters}
+          companies={work.shown}
           onRefresh={fetchTasks}
           isLoading={loading}
           totalCount={tasks.length}
           filteredCount={filterTasksWithUnifiedEngine(tasks, unifiedFilters).length}
         />
       </div>
+
+      {missingCompanies.length > 0 && (
+        <div
+          role="alert"
+          className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+        >
+          تعذر التحميل من: {missingCompanies.join("، ")}
+        </div>
+      )}
 
       {/* Calendar Navigation */}
       <div className="bg-card rounded-lg shadow mb-6">
@@ -459,6 +533,7 @@ const CalendarView: React.FC = () => {
                       <button
                         key={task.id}
                         onClick={() => openTaskModal(task)}
+                        title={task.companyName ? `${task.title} — ${task.companyName}` : undefined}
                         className={`w-full text-right text-xs p-1 rounded border-r-2 ${getStatusColor(task.status)} bg-muted dark:bg-muted hover:bg-muted dark:hover:bg-muted truncate text-foreground`}
                       >
                         <span
@@ -508,6 +583,7 @@ const CalendarView: React.FC = () => {
                       <button
                         key={task.id}
                         onClick={() => openTaskModal(task)}
+                        title={task.companyName ? `${task.title} — ${task.companyName}` : undefined}
                         className={`w-full text-right p-2 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-card shadow-sm hover:shadow-md transition-shadow`}
                       >
                         <div className="flex items-center mb-1">
@@ -518,8 +594,9 @@ const CalendarView: React.FC = () => {
                             {task.title}
                           </span>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {task.projectName}
+                        <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                          <span className="truncate">{task.projectName}</span>
+                          <CompanyTag name={task.companyName} className="shrink-0" />
                         </div>
                       </button>
                     ))}
@@ -559,13 +636,14 @@ const CalendarView: React.FC = () => {
                     className={`p-4 rounded-lg border-r-4 ${getStatusColor(task.status)} bg-card shadow hover:shadow-md transition-shadow cursor-pointer`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-3 h-3 rounded-full ${getPriorityColor(task.priority)} ms-2`}
+                          className={`w-3 h-3 rounded-full ${getPriorityColor(task.priority)} shrink-0`}
                         ></span>
-                        <h3 className="text-lg font-medium text-foreground">
+                        <h3 className="text-lg font-medium text-foreground truncate">
                           {task.title}
                         </h3>
+                        <CompanyTag name={task.companyName} className="shrink-0" />
                       </div>
                       <span
                         className={`px-2 py-1 text-xs rounded-full ${
@@ -683,9 +761,12 @@ const CalendarView: React.FC = () => {
 
             <div className="space-y-4">
               <div>
-                <h4 className="text-xl font-bold text-foreground">
-                  {selectedTask.title}
-                </h4>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="text-xl font-bold text-foreground">
+                    {selectedTask.title}
+                  </h4>
+                  <CompanyTag name={selectedTask.companyName} />
+                </div>
                 <p className="text-foreground mt-2">{selectedTask.description}</p>
               </div>
 
@@ -720,7 +801,7 @@ const CalendarView: React.FC = () => {
                   إغلاق
                 </button>
                 <Link
-                  to={`/tasks/${selectedTask.id}`}
+                  to={inRecordCompany(`/tasks/${selectedTask.id}`, selectedTask.companyId)}
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary"
                 >
                   عرض التفاصيل

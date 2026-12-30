@@ -84,6 +84,7 @@ export default function EducationManagementPage() {
     handleDeleteTeacher,
     handleSaveEnrollment,
     handleDeleteEnrollment,
+    fetchEnrollments,
     handleSaveSession,
     handleConfirmSession,
     handleCancelSession,
@@ -307,6 +308,7 @@ export default function EducationManagementPage() {
               setEnrollmentModal={setEnrollmentModal}
               handleSaveEnrollment={handleSaveEnrollment}
               handleDeleteEnrollment={handleDeleteEnrollment}
+              onRefresh={fetchEnrollments}
               handleSaveStudent={handleSaveStudent}
             />
           )}

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AcademySketch from "../AcademySketch";
+import { videoEmbedUrl } from "../academy-sketch/SketchStage";
 
 let companyId = "";
 vi.mock("../../hooks/useStorefrontSettings", () => ({
@@ -51,6 +52,17 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("project videos", () => {
+  it("plays Facebook and YouTube inside the page and nothing else", () => {
+    expect(videoEmbedUrl("https://www.youtube.com/watch?v=abc_1")).toBe("https://www.youtube-nocookie.com/embed/abc_1?autoplay=1");
+    expect(videoEmbedUrl("https://youtu.be/abc-1")).toContain("/embed/abc-1");
+    expect(videoEmbedUrl("https://www.facebook.com/codetreps")).toBeNull();
+    expect(videoEmbedUrl("https://facebook.com.evil.test/reel/1")).toBeNull();
+    expect(videoEmbedUrl("javascript:alert(1)")).toBeNull();
+    expect(videoEmbedUrl("")).toBeNull();
+  });
 });
 
 describe("academy pencil sections", () => {
@@ -104,6 +116,11 @@ describe("academy pencil sections", () => {
     cleanup();
     show("stage", { items: "لعبة | عمر، 9 سنين | javascript:alert(1)" });
     expect(screen.queryByRole("link")).toBeNull();
+    cleanup();
+    show("stage", { items: "لعبة | | https://www.facebook.com/reel/123 | /a.jpg" });
+    expect(document.querySelector("iframe")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "شغّل الفيديو: لعبة" }));
+    expect(document.querySelector("iframe")?.getAttribute("src")).toContain("plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F123");
     cleanup();
     show("branches");
     await screen.findByText("فرع فؤاد");

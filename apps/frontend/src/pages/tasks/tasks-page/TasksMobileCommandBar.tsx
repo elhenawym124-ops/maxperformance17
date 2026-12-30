@@ -16,7 +16,7 @@ export const TasksMobileCommandBar: React.FC<TasksMobileCommandBarProps> = ({
     selectedTasksCount,
     handleBulkStatusChange,
     isApprover,
-    setShowCreateTaskModal,
+    openCreateTaskModal,
     setSelectedTasks,
   } = controller;
 
@@ -84,7 +84,7 @@ export const TasksMobileCommandBar: React.FC<TasksMobileCommandBarProps> = ({
     <div className="fixed bottom-4 left-4 z-40 md:hidden">
       <button
         type="button"
-        onClick={() => setShowCreateTaskModal(true)}
+        onClick={() => openCreateTaskModal()}
         className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-label="مهمة جديدة"
       >

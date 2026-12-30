@@ -13,6 +13,8 @@ import {
 import { Target } from "lucide-react";
 import { Badge } from "../../../../components/ui/badge";
 import { Button } from "../../../../components/ui/button";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
+import { inRecordCompany } from "../../../../services/companyApi";
 import type { Task } from "../../types";
 import { statusNeedsComplete, statusNeedsReview, statusNeedsStart } from "./types";
 import { TaskEvidenceBadges } from "./TaskEvidenceBadges";
@@ -73,6 +75,7 @@ export const TaskTableMobileCard: React.FC<TaskTableMobileCardProps> = ({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
+            <CompanyTag name={task.companyName} />
             <Badge
               variant="outline"
               className={`h-auto rounded-full px-2 py-0.5 text-[11px] font-semibold ${getStatusColor(
@@ -93,7 +96,7 @@ export const TaskTableMobileCard: React.FC<TaskTableMobileCardProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap">
             <Link
-              to={`/tasks/${task.id}`}
+              to={inRecordCompany(`/tasks/${task.id}`, task.companyId)}
               className="block text-sm font-semibold text-foreground transition-colors hover:text-primary"
             >
               {task.title}

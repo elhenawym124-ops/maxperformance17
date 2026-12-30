@@ -14,6 +14,7 @@ import {
   persistUnifiedFilters,
 } from './taskFilterEngine';
 import { buildApiUrl } from '../../utils/urlHelper';
+import { companyHeaders } from '../../services/companyApi';
 import tokenManager from '../../utils/tokenManager';
 import { DateInput } from '../ui/DateInput';
 import { toLocalDay } from '../../pages/tasks/tasks-page/helpers';
@@ -29,6 +30,7 @@ export interface TaskUnifiedFilterBarProps {
   filters: UnifiedTaskFilters;
   onFiltersChange: (filters: UnifiedTaskFilters) => void;
   users?: TeamMember[];
+  companies?: Array<{ id: string }>;
   totalCount?: number;
   filteredCount?: number;
   className?: string;
@@ -40,6 +42,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
   filters,
   onFiltersChange,
   users: propUsers,
+  companies,
   totalCount,
   filteredCount,
   className = '',
@@ -54,6 +57,11 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
     setTagInput(filters.tag && filters.tag !== 'all' ? filters.tag : '');
   }, [filters.tag]);
 
+  const companyIdsKey = useMemo(
+    () => (companies && companies.length > 0 ? companies.map((c) => c.id).join(',') : ''),
+    [companies]
+  );
+
   // Fetch company users if not provided through props
   useEffect(() => {
     if (propUsers && propUsers.length > 0) return;
@@ -62,15 +70,41 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
       try {
         const token = tokenManager.getAccessToken();
         if (!token) return;
-        const res = await fetch(buildApiUrl('tasks/company-users'), {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && Array.isArray(data.data) && !isCancelled) {
-            setInternalUsers(data.data);
+        if (!companyIdsKey) {
+          const res = await fetch(buildApiUrl('tasks/company-users'), {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = (await res.json()) as { success?: boolean; data?: TeamMember[] };
+            if (data.success && Array.isArray(data.data) && !isCancelled) {
+              setInternalUsers(data.data);
+            }
           }
+          return;
         }
+        const ids = companyIdsKey.split(',');
+        const lists = await Promise.all(
+          ids.map(async (companyId): Promise<TeamMember[]> => {
+            try {
+              const res = await fetch(buildApiUrl('tasks/company-users'), {
+                headers: { Authorization: `Bearer ${token}`, ...companyHeaders(companyId) },
+              });
+              if (res.status === 403 || res.ok === false) return [];
+              const data = (await res.json()) as { success?: boolean; data?: TeamMember[] };
+              return data.success && Array.isArray(data.data) ? data.data : [];
+            } catch {
+              return [];
+            }
+          })
+        );
+        if (isCancelled) return;
+        const unique = new Map<string, TeamMember>();
+        lists.forEach((list) => {
+          list.forEach((member) => {
+            if (!unique.has(member.id)) unique.set(member.id, member);
+          });
+        });
+        setInternalUsers(Array.from(unique.values()));
       } catch (err) {
         console.warn('[TaskUnifiedFilterBar] Failed to load company users:', err);
       }
@@ -79,7 +113,7 @@ export const TaskUnifiedFilterBar: React.FC<TaskUnifiedFilterBarProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [propUsers]);
+  }, [propUsers, companyIdsKey]);
 
   const teamList = useMemo(() => {
     return (propUsers && propUsers.length > 0) ? propUsers : internalUsers;

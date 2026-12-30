@@ -1,5 +1,7 @@
 name: Build Android APK (Capacitor)
 
+# A push to main only builds and checks the app. Publishing it to the download page is a decision of its own:
+# run this workflow by hand with deploy_to_server, after the user agreed to the release.
 on:
   workflow_dispatch:
     inputs:
@@ -14,7 +16,7 @@ on:
       deploy_to_server:
         description: 'نشر تلقائي للسيرفر لرابط التحميل المباشر (Deploy to maxp.online/download/maxp.apk)'
         required: false
-        default: true
+        default: false
         type: boolean
   push:
     branches:
@@ -158,8 +160,8 @@ jobs:
           EOF
 
       # Phones refuse an update signed with any other key, so nothing else may be published.
-      - name: Check the Signature Before Publishing
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+      - name: Check the Signature
+        if: ${{ github.event.inputs.build_type != 'debug' || inputs.deploy_to_server }}
         env:
           APK_FILE: ${{ steps.apk-finder.outputs.apk_path }}
           EXPECTED_CERT_SHA256: 412555028124f93147e6dbfe413f8813bd767b8189d170e1587e81828365df4b
@@ -176,7 +178,7 @@ jobs:
           retention-days: 30
 
       - name: Setup SSH Key for Server Deployment
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_server }}
         uses: ./.github/actions/setup-ssh
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -184,7 +186,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Deploy APK to Production Server
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_server }}
         shell: bash
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}

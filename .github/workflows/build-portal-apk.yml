@@ -1,5 +1,7 @@
 name: Build Portal Thin Shell APKs (Capacitor)
 
+# A push to main only builds and checks the app. Publishing it to the download page is a decision of its own:
+# run this workflow by hand with deploy_to_server, after the user agreed to the release.
 on:
   workflow_dispatch:
     inputs:
@@ -25,7 +27,7 @@ on:
       deploy_to_server:
         description: 'نشر تلقائي للسيرفر إلى /var/www/maxp-downloads/ (Deploy to server)'
         required: false
-        default: true
+        default: false
         type: boolean
   push:
     branches:
@@ -273,8 +275,8 @@ jobs:
           done
 
       # Android refuses to install an unsigned APK, and to update one signed with another key.
-      - name: Check the Signatures Before Publishing
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+      - name: Check the Signatures
+        if: ${{ github.event.inputs.build_type != 'debug' || inputs.deploy_to_server }}
         shell: bash
         env:
           EXPECTED_CERT_SHA256: f8c84d291b8c922c4b4bd6b9c7ba8c2dc140ee37c434f01bcd3d640a4d8313ca
@@ -295,7 +297,7 @@ jobs:
           retention-days: 30
 
       - name: Verify Deployment Secrets
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_server }}
         shell: bash
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
@@ -309,7 +311,7 @@ jobs:
           echo "✅ Deployment secrets verified."
 
       - name: Setup SSH Key for Server Deployment
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_server }}
         uses: ./.github/actions/setup-ssh
         with:
           host: ${{ secrets.SERVER_HOST }}
@@ -317,7 +319,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Deploy Portal APKs to Production Server
-        if: ${{ github.event.inputs.deploy_to_server != 'false' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_server }}
         shell: bash
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}

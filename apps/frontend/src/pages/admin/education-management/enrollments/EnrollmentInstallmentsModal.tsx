@@ -133,8 +133,13 @@ export const EnrollmentInstallmentsModal: React.FC<EnrollmentInstallmentsModalPr
                     className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums"
                     dir="ltr"
                   >
-                    {inst.dueDate || "-"}
+                    {inst.dueDate || (inst.carried ? "" : "-")}
                   </span>
+                  {inst.carried ? (
+                    <span className="truncate text-[11px] text-warning">
+                      {isEn ? "Previous term" : "فترة سابقة"}
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="shrink-0">

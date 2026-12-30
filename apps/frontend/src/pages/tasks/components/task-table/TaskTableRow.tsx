@@ -13,6 +13,8 @@ import {
 import { Target } from "lucide-react";
 import { Badge } from "../../../../components/ui/badge";
 import { Button } from "../../../../components/ui/button";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
+import { inRecordCompany } from "../../../../services/companyApi";
 import type { Task } from "../../types";
 import { statusNeedsComplete, statusNeedsReview, statusNeedsStart } from "./types";
 import { TaskEvidenceBadges } from "./TaskEvidenceBadges";
@@ -81,7 +83,7 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <Link
-                  to={`/tasks/${task.id}`}
+                  to={inRecordCompany(`/tasks/${task.id}`, task.companyId)}
                   className="block text-sm font-semibold text-foreground transition-colors hover:text-primary"
                 >
                   {task.title}
@@ -101,6 +103,7 @@ export const TaskTableRow: React.FC<TaskTableRowProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <CompanyTag name={task.companyName} />
             <span className="flex items-center gap-1.5">
               <FolderIcon className="size-4" />
               {task.projectName || "بدون مشروع"}

@@ -501,29 +501,6 @@ export const storefrontSettingsService = {
     return { data: response?.data?.data || response?.data };
   },
 
-  resetSettings: async (
-    companyId?: string,
-  ): Promise<{ data: StorefrontSettings }> => {
-    const cacheKey = companyId || "current";
-    delete cachedStorefrontSettings[cacheKey];
-    delete inflightStorefrontPromises[cacheKey];
-    cachedPublicStorefrontSettings.clear();
-    inflightPublicStorefrontPromises.clear();
-    const response = await apiClient.post(
-      "/storefront-settings/reset",
-      {},
-      companyId ? { params: { companyId } } : undefined,
-    );
-    const normalized = normalizeSettings(
-      response?.data?.data || response?.data,
-      companyId,
-    );
-    cachedStorefrontSettings[cacheKey] = normalized;
-    return {
-      data: normalized,
-    };
-  },
-
   seedPublicSettings: (settings: StorefrontSettings) => {
     if (!settings) return;
     const cacheKey = resolvePublicSettingsCacheKey(settings.companyId || undefined);

@@ -37,6 +37,7 @@ export interface DeliveryGateFiles {
 
 export interface DeliveryGateTask {
   id: string;
+  companyId?: string;
   title: string;
   priority?: string;
   pageUrl?: string | null;

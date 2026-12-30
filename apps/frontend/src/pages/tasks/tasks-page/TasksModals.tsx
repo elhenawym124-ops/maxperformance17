@@ -36,6 +36,18 @@ interface TasksModalsProps {
 
 export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
   const {
+    work,
+    isMultiCompany,
+    canDeleteTask,
+    lookupsFor,
+    filterProjects,
+    filterCategories,
+    createTaskCompanyId,
+    handleCreateTaskCompanyChange,
+    createProjectCompanyId,
+    handleCreateProjectCompanyChange,
+    createGoalCompanyId,
+    handleCreateGoalCompanyChange,
     showCategoryModal,
     setShowCategoryModal,
     newCategory,
@@ -48,7 +60,6 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     setShowCreateGoalModal,
     fetchGoals,
     users,
-    projects,
     showCreateTaskModal,
     setShowCreateTaskModal,
     newTask,
@@ -56,10 +67,7 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     createTask,
     showTemplateSelector,
     setShowTemplateSelector,
-    templates,
     applyTemplate,
-    goals,
-    categories,
     recurringConfig,
     setRecurringConfig,
     showTaskModal,
@@ -68,8 +76,6 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     formatDate,
     updateTaskStatus,
     deleteTask,
-    user,
-    isManagerOrAdmin,
     setSelectedTask,
     setEditingTask,
     setShowEditTaskModal,
@@ -101,6 +107,13 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
     setConfirmState,
     taskGate,
   } = controller;
+
+  const createTaskLookups = lookupsFor(createTaskCompanyId);
+  const editTaskLookups = lookupsFor(editingTask?.companyId);
+  const selectedTaskLookups = lookupsFor(selectedTask?.companyId);
+  const createProjectLookups = lookupsFor(createProjectCompanyId);
+  const createGoalLookups = lookupsFor(createGoalCompanyId);
+  const modalCompanies = isMultiCompany ? work.shown : undefined;
 
   return (
     <>
@@ -137,8 +150,11 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           isOpen={showCreateGoalModal}
           onClose={() => setShowCreateGoalModal(false)}
           onGoalCreated={fetchGoals}
-          users={users}
-          projects={projects}
+          users={createGoalLookups.users}
+          projects={createGoalLookups.projects}
+          companies={modalCompanies}
+          companyId={createGoalCompanyId}
+          onCompanyChange={handleCreateGoalCompanyChange}
         />
       )}
 
@@ -151,14 +167,17 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           createTask={createTask}
           showTemplateSelector={showTemplateSelector}
           setShowTemplateSelector={setShowTemplateSelector}
-          templates={templates}
+          templates={createTaskLookups.templates}
           applyTemplate={applyTemplate}
-          projects={projects}
-          goals={goals}
-          categories={categories}
-          users={users}
+          projects={createTaskLookups.projects}
+          goals={createTaskLookups.goals}
+          categories={createTaskLookups.categories}
+          users={createTaskLookups.users}
           recurringConfig={recurringConfig}
           setRecurringConfig={setRecurringConfig}
+          companies={modalCompanies}
+          companyId={createTaskCompanyId}
+          onCompanyChange={handleCreateTaskCompanyChange}
         />
       )}
 
@@ -167,7 +186,7 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           show={showTaskModal}
           onClose={() => setShowTaskModal(false)}
           task={selectedTask}
-          users={users}
+          users={selectedTaskLookups.users}
           getStatusColor={getStatusColor}
           getStatusText={getStatusText}
           getPriorityColor={getPriorityColor}
@@ -176,7 +195,7 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           formatDate={formatDate}
           updateTaskStatus={updateTaskStatus}
           deleteTask={deleteTask}
-          canDelete={isManagerOrAdmin || Boolean(user?.id && selectedTask?.createdBy === user.id)}
+          canDelete={selectedTask ? canDeleteTask(selectedTask) : false}
           setSelectedTask={setSelectedTask}
           setEditingTask={setEditingTask}
           setShowEditTaskModal={setShowEditTaskModal}
@@ -192,10 +211,10 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           task={editingTask}
           setEditingTask={setEditingTask}
           updateTask={updateTask}
-          projects={projects}
-          goals={goals}
-          categories={categories}
-          users={users}
+          projects={editTaskLookups.projects}
+          goals={editTaskLookups.goals}
+          categories={editTaskLookups.categories}
+          users={editTaskLookups.users}
         />
       )}
 
@@ -206,7 +225,10 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           newProject={newProject}
           setNewProject={setNewProject}
           createProject={createProject}
-          users={users}
+          users={createProjectLookups.users}
+          companies={modalCompanies}
+          companyId={createProjectCompanyId}
+          onCompanyChange={handleCreateProjectCompanyChange}
         />
       )}
 
@@ -241,8 +263,8 @@ export const TasksModals: React.FC<TasksModalsProps> = ({ controller }) => {
           onClose={() => setShowFilterSidebar(false)}
           filters={filters}
           setFilters={setFilters}
-          projects={projects}
-          categories={categories}
+          projects={filterProjects}
+          categories={filterCategories}
           users={users}
         />
       )}
