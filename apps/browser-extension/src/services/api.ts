@@ -1,5 +1,11 @@
 import axios from 'axios';
-import { ExtensionAgent, TabContext, UserSession } from '../types/extension';
+import {
+  ExtensionAgent,
+  PairedNodeState,
+  RemoteBrowserNode,
+  TabContext,
+  UserSession,
+} from '../types/extension';
 import { chromeStorage } from './chrome';
 
 export const BUILTIN_AGENTS: ExtensionAgent[] = [
@@ -73,7 +79,16 @@ export const sendAgentMessage = async (
   // Build contextual message
   let enrichedPrompt = prompt;
   if (options.tabContext && options.tabContext.url) {
-    enrichedPrompt = `[سياق الصفحة الحالية المفتوحة في المتصفح:\nالعنوان: ${options.tabContext.title}\nالرابط: ${options.tabContext.url}]\n\n${prompt}`;
+    // Strip query string & fragment before the URL reaches the LLM — they routinely
+    // carry session tokens, access_token fragments, reset links, and tracking IDs.
+    let safeUrl = '';
+    try {
+      const parsed = new URL(options.tabContext.url);
+      safeUrl = `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
+    } catch {
+      safeUrl = '';
+    }
+    enrichedPrompt = `[سياق الصفحة الحالية المفتوحة في المتصفح:\nالعنوان: ${options.tabContext.title}\nالرابط: ${safeUrl}]\n\n${prompt}`;
   }
 
   const headers: Record<string, string> = {
@@ -144,4 +159,69 @@ export const loginToMaxP = async (
 
   await chromeStorage.saveSession(session);
   return session;
+};
+
+async function getAuthContext() {
+  const settings = await chromeStorage.getSettings();
+  const session = await chromeStorage.getSession();
+  if (!session?.token) throw new Error('UNAUTHORIZED');
+  return {
+    baseUrl: settings.serverUrl.replace(/\/+$/, ''),
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.token}`,
+    },
+  };
+}
+
+export const pairCurrentBrowser = async (payload: {
+  label: string;
+  browserType: string;
+  allowedDomains: string[];
+}): Promise<PairedNodeState> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.post(
+    `${baseUrl}/api/v1/browser-nodes/pair`,
+    {
+      label: payload.label,
+      browserType: payload.browserType,
+      extensionVersion: chrome.runtime.getManifest().version,
+      allowedDomains: payload.allowedDomains,
+    },
+    { headers, timeout: 15000 }
+  );
+  const { node, nodeToken } = res.data;
+  return {
+    nodeId: node.id,
+    nodeToken,
+    label: node.label,
+    browserType: node.browserType,
+    allowedDomains: node.allowedDomains || [],
+    capabilities: node.capabilities || [],
+    serverUrl: baseUrl,
+    pairedAt: new Date().toISOString(),
+  };
+};
+
+export const listRemoteBrowserNodes = async (): Promise<RemoteBrowserNode[]> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.get(`${baseUrl}/api/v1/browser-nodes`, { headers, timeout: 10000 });
+  return res.data?.nodes || [];
+};
+
+export const updateRemoteBrowserNode = async (
+  nodeId: string,
+  updates: { label?: string; allowedDomains?: string[] }
+): Promise<RemoteBrowserNode> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.patch(`${baseUrl}/api/v1/browser-nodes/${nodeId}`, updates, {
+    headers,
+    timeout: 10000,
+  });
+  return res.data.node;
+};
+
+export const revokeRemoteBrowserNode = async (nodeId: string): Promise<void> => {
+  const { baseUrl, headers } = await getAuthContext();
+  await axios.post(`${baseUrl}/api/v1/browser-nodes/${nodeId}/revoke`, {}, { headers, timeout: 10000 });
 };
