@@ -6193,6 +6193,59 @@ router.get('/preparation/exits', verifyToken.authenticateToken, (req, res, next)
   }
 });
 
+router.post('/preparation/exits/return', verifyToken.authenticateToken, requireDbPermission('orders.status.change'), async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    const orderNumbers = [...new Set((Array.isArray(req.body?.orderNumbers) ? req.body.orderNumbers : [])
+      .filter((value) => typeof value === 'string' && value.trim()))];
+    if (isMerchantUser(req.user) || !companyId) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    if (orderNumbers.length === 0 || orderNumbers.length > 100) {
+      return res.status(400).json({ success: false, message: 'حدد من طلب واحد لـ 100 طلب' });
+    }
+
+    const { checkReturnToPreparation } = require('../services/preparationExitsService');
+    const problems = await checkReturnToPreparation({
+      companyId,
+      orderNumbers,
+      // Only one by one: nobody agreed with several customers in one click.
+      customerAskedConfirmed: req.body.customerAskedConfirmed === true && orderNumbers.length === 1
+    });
+    const userName = `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'System';
+    const results = [];
+    for (const orderNumber of orderNumbers) {
+      const problem = problems.get(orderNumber);
+      if (problem) {
+        results.push({ id: orderNumber, success: false, error: problem });
+        continue;
+      }
+      try {
+        // CONFIRMED, not the old stage: commissions come back and the new waybill is made from there.
+        const { workflowStatus } = await updateAnyOrderStatus({
+          orderIdentifier: orderNumber,
+          companyId,
+          status: 'CONFIRMED',
+          notes: normalizeStatusNote(req.body.reason),
+          userId: req.user?.id,
+          userName,
+          options: { skipTransitionValidation: true }
+        });
+        results.push({ id: orderNumber, success: true, workflowStatus });
+      } catch (error) {
+        results.push({ id: orderNumber, success: false, error: error.message });
+      }
+    }
+    res.json({
+      success: true,
+      data: { totalRequested: orderNumbers.length, successCount: results.filter((result) => result.success).length, results }
+    });
+  } catch (error) {
+    console.error('❌ Error returning orders to preparation:', error);
+    res.status(500).json({ success: false, message: 'خطأ في إرجاع الطلبات للتجهيز' });
+  }
+});
+
 // إحصائيات الطلبات البسيطة
 router.get('/simple/stats', verifyToken.authenticateToken, hideFinancials, async (req, res) => {
   try {

@@ -4,6 +4,7 @@
  *
  * One row per order: its last exit in the period. An order that is back in the queue now is
  * reported as `returned`, so the groups never overlap and always add up to the total.
+ * Orders that only changed stage inside the queue are a list of their own (`inside`).
  */
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { loadPreparationQueueMembership } = require('./preparationQueueService');
@@ -37,6 +38,13 @@ const GROUP_BY_STATUS = {
 };
 // Statuses staff can take back into the queue; anything a carrier holds is not one of them.
 const RETURNABLE_STATUSES = new Set(['PENDING', 'CANCELLED', 'SHORTAGE_FAILED', 'ON_HOLD', 'SCHEDULED', 'DUPLICATE_ORDER', 'TRASH']);
+
+// Someone had started working on the order.
+const WORK_STAGES = new Set(['PROCESSING', 'PREPARING', 'QUALITY_CHECK', 'PACKAGED', 'PACKED', 'READY', 'READY_TO_SHIP']);
+const PACKED_STAGES = new Set(['PACKAGED', 'PACKED', 'READY', 'READY_TO_SHIP']);
+const RETURNED_STATUSES = new Set(['RETURNED', 'PARTIALLY_RETURNED']);
+const FLAGS = ['cancelled_shipped', 'cancelled_in_work', 'shortage_expired'];
+const CUSTOMER_ASKED = /العميل\s+(هو\s+)?(اللي\s+)?(طلب|عايز|عاوز|لغى|لغي|الغى|ألغى|رفض)/;
 
 const CARRIER_NAMES = [
   [/turbo/i, 'Turbo'],
@@ -91,20 +99,38 @@ const resolveRange = ({ from, to }, timezone) => {
 const ORDER_COLUMNS = `
   o."id", o."orderNumber", o."status"::text AS "status", o."customStatusCode",
   substring(o."metadata" from '"preparationStatus"\\s*:\\s*"([^"]+)"') AS "prepStatus",
-  o."turboTrackingNumber", o."customerName", o."customerPhone",
+  COALESCE((
+    SELECT s."trackingNumber" FROM "shipments" s
+    WHERE s."orderId" = o."id" AND s."trackingNumber" IS NOT NULL ORDER BY s."createdAt" DESC LIMIT 1
+  ), o."turboTrackingNumber") AS "trackingNumber",
+  o."customerName", o."customerPhone",
   c."firstName", c."lastName", c."phone"`;
+const MOVE_COLUMNS = `
+  e."fromStage", e."toStatus", e."nextStatus", e."cameBack", e."createdAt" AS "at", e."userName", e."changedBy",
+  e."providerKey", e."reason"`;
 
+// A row that repeats the stored status inside the queue (a refused button, a note) is not a move:
+// it says PROCESSING while the order sits in PACKAGED.
 // Latest exit of each order. `prev` is the last logged status, not `oldStatus`: carriers write
 // the plain order status there and lose the preparation stage the order was really in.
-const lastExitSql = (touchedSql, periodSql = '') => `
+const movesSql = (touchedSql) => `
   WITH touched AS (${touchedSql}),
+  logged AS (
+    SELECT h.*, LAG(UPPER(h."status")) OVER (PARTITION BY h."orderId" ORDER BY h."createdAt", h."id") AS "before"
+    FROM "OrderStatusHistory" h JOIN touched t ON t."id" = h."orderId"
+  ),
   moves AS (
     SELECT h."id", h."orderId", UPPER(h."status") AS "toStatus", h."createdAt", h."userName", h."changedBy",
            h."providerKey", h."reason",
-           COALESCE(LAG(UPPER(h."status")) OVER w, UPPER(h."oldStatus")) AS "fromStage"
-    FROM "OrderStatusHistory" h JOIN touched t ON t."id" = h."orderId"
+           COALESCE(LAG(UPPER(h."status")) OVER w, UPPER(h."oldStatus")) AS "fromStage",
+           LEAD(UPPER(h."status")) OVER w AS "nextStatus",
+           BOOL_OR(UPPER(h."status") = ANY($2::text[])) OVER (w ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) AS "cameBack"
+    FROM logged h
+    WHERE NOT (UPPER(h."status") = UPPER(COALESCE(h."oldStatus", '')) AND UPPER(h."status") = ANY($2::text[])
+      AND COALESCE(h."before" = ANY($2::text[]), FALSE))
     WINDOW w AS (PARTITION BY h."orderId" ORDER BY h."createdAt", h."id")
-  ),
+  )`;
+const lastExitSql = (touchedSql, periodSql = '') => `${movesSql(touchedSql)},
   exits AS (
     SELECT DISTINCT ON ("orderId") * FROM moves
     WHERE "fromStage" = ANY($2::text[]) AND NOT ("toStatus" = ANY($2::text[])) ${periodSql}
@@ -119,11 +145,35 @@ const fetchPeriodExits = (prisma, companyId, queueCodes, { start, end }) =>
        WHERE o."companyId" = $1 AND h."createdAt" >= $3 AND h."createdAt" <= $4`,
       'AND "createdAt" >= $3 AND "createdAt" <= $4'
     )}
-    SELECT ${ORDER_COLUMNS}, e."fromStage", e."toStatus", e."createdAt" AS "at", e."userName", e."changedBy",
-           e."providerKey", e."reason"
+    SELECT ${ORDER_COLUMNS}, ${MOVE_COLUMNS}
     FROM exits e JOIN "orders" o ON o."id" = e."orderId" LEFT JOIN "customers" c ON c."id" = o."customerId"
     ORDER BY e."createdAt" DESC, o."id" LIMIT ${MAX_ROWS}`,
     companyId, queueCodes, start, end
+  );
+
+const fetchInsideMoves = (prisma, companyId, queueCodes, { start, end }) =>
+  prisma.$queryRawUnsafe(
+    `${movesSql(
+      `SELECT DISTINCT h."orderId" AS "id" FROM "OrderStatusHistory" h
+       JOIN "orders" o ON o."id" = h."orderId"
+       WHERE o."companyId" = $1 AND h."createdAt" >= $3 AND h."createdAt" <= $4
+         AND (o."status"::text = ANY($2::text[]) OR UPPER(o."customStatusCode") = ANY($2::text[]))`
+    )}
+    SELECT ${ORDER_COLUMNS}, ${MOVE_COLUMNS}
+    FROM moves e JOIN "orders" o ON o."id" = e."orderId" LEFT JOIN "customers" c ON c."id" = o."customerId"
+    WHERE e."createdAt" >= $3 AND e."createdAt" <= $4 AND e."fromStage" <> e."toStatus"
+      AND e."fromStage" = ANY($2::text[]) AND e."toStatus" = ANY($2::text[])
+    ORDER BY e."createdAt" DESC, e."id" DESC LIMIT ${MAX_ROWS}`,
+    companyId, queueCodes, start, end
+  );
+
+const fetchByOrderNumber = (prisma, companyId, queueCodes, orderNumbers) =>
+  prisma.$queryRawUnsafe(
+    `${lastExitSql('SELECT o."id" FROM "orders" o WHERE o."companyId" = $1 AND o."orderNumber" = ANY($3::text[])')}
+    SELECT ${ORDER_COLUMNS}, ${MOVE_COLUMNS}
+    FROM touched t JOIN "orders" o ON o."id" = t."id" LEFT JOIN "customers" c ON c."id" = o."customerId"
+    LEFT JOIN exits e ON e."orderId" = o."id"`,
+    companyId, queueCodes, orderNumbers
   );
 
 // Each side is searched alone: one OR across orders, customers and shipments cannot use their indexes.
@@ -144,11 +194,10 @@ const fetchSearchRows = (prisma, companyId, queueCodes, q) => {
            OR c."lastName" ILIKE $3 OR (c."firstName" ILIKE $5 AND c."lastName" ILIKE $6))
          UNION
          SELECT o."id", o."createdAt" FROM "shipments" s JOIN "orders" o ON o."id" = s."orderId"
-         WHERE o."companyId" = $1 AND s."trackingNumber" = $7
+         WHERE s."companyId" = $1 AND o."companyId" = $1 AND s."trackingNumber" ILIKE $3
        ) f ORDER BY f."createdAt" DESC LIMIT ${MAX_SEARCH_ROWS}`
     )}
-    SELECT ${ORDER_COLUMNS}, e."fromStage", e."toStatus", e."createdAt" AS "at", e."userName", e."changedBy",
-           e."providerKey", e."reason"
+    SELECT ${ORDER_COLUMNS}, ${MOVE_COLUMNS}
     FROM touched t JOIN "orders" o ON o."id" = t."id" LEFT JOIN "customers" c ON c."id" = o."customerId"
     LEFT JOIN exits e ON e."orderId" = o."id"
     ORDER BY o."createdAt" DESC`,
@@ -157,14 +206,31 @@ const fetchSearchRows = (prisma, companyId, queueCodes, q) => {
     `%${escape(q)}%`,
     `%${escape(isPhone ? digits : q)}%`,
     `%${escape(firstWord)}%`,
-    `%${escape(otherWords.join(' ') || q)}%`,
-    q.toUpperCase()
+    `%${escape(otherWords.join(' ') || q)}%`
   );
 };
 
 const groupOfStatus = (status, membership) => {
   const code = toUpper(status);
   return GROUP_BY_STATUS[code] || GROUP_BY_STATUS[membership.systemStatusOf(code)] || 'other';
+};
+
+// The parcel is, or was, out with the carrier. A return alone does not prove it ever left.
+const wentOut = (status, membership) => {
+  const code = toUpper(status);
+  if (!code || RETURNED_STATUSES.has(code)) return false;
+  return groupOfStatus(code, membership) === 'shipped' || membership.isCustomShippingStatus(code);
+};
+
+const flagOf = (raw, group, membership) => {
+  if (group === 'cancelled') {
+    // An order confirmed again after this period and then shipped is not a mistake.
+    const outNow = !raw.cameBack && wentOut(raw.customStatusCode || raw.status, membership);
+    if (outNow || wentOut(raw.nextStatus, membership)) return 'cancelled_shipped';
+    if (toUpper(raw.status) === 'CANCELLED' && WORK_STAGES.has(raw.fromStage)) return 'cancelled_in_work';
+  }
+  if (group === 'shortage' && toUpper(raw.status) === 'SHORTAGE_FAILED') return 'shortage_expired';
+  return null;
 };
 
 const toRow = (raw, membership, { searching, canChangeStatus }) => {
@@ -176,7 +242,8 @@ const toRow = (raw, membership, { searching, canChangeStatus }) => {
   else group = ['PENDING', 'DRAFT'].includes(toUpper(raw.status)) ? 'never' : groupOfStatus(nowStatus, membership);
 
   const withCarrier = groupOfStatus(nowStatus, membership) === 'shipped' || group === 'shipped' ||
-    (Boolean(raw.customStatusCode) && membership.isShippingStatus(raw.customStatusCode));
+    (Boolean(raw.customStatusCode) && membership.isCustomShippingStatus(raw.customStatusCode));
+  const by = raw.toStatus ? describeActor(raw) : null;
   return {
     id: raw.id,
     orderNumber: raw.orderNumber,
@@ -186,12 +253,27 @@ const toRow = (raw, membership, { searching, canChangeStatus }) => {
     fromStage: raw.fromStage || null,
     toStatus: raw.toStatus || null,
     at: raw.at ? new Date(raw.at).toISOString() : null,
-    by: raw.toStatus ? describeActor(raw) : null,
+    by,
     reason: raw.toStatus ? cleanReason(raw.reason) : null,
+    flag: raw.toStatus ? flagOf(raw, group, membership) : null,
+    early: group === 'shipped' && Boolean(raw.fromStage) && !PACKED_STAGES.has(raw.fromStage),
+    customerAsked: group === 'cancelled' && (by?.kind === 'customer' || CUSTOMER_ASKED.test(raw.reason || '')),
+    wasPacked: PACKED_STAGES.has(raw.fromStage),
     nowStatus: inQueue ? membership.effectiveStatusOf(raw) : nowStatus,
-    trackingNumber: raw.turboTrackingNumber || null,
+    trackingNumber: raw.trackingNumber || null,
     canReturn: canChangeStatus && Boolean(raw.toStatus) && !inQueue && !withCarrier && RETURNABLE_STATUSES.has(toUpper(raw.status))
   };
+};
+
+// The latest change of tab for each order that is still in the queue and did not leave in the period.
+const insideRows = (rawMoves, exitedIds, membership) => {
+  const seen = new Set(exitedIds);
+  return rawMoves.reduce((rows, raw) => {
+    if (seen.has(raw.id) || membership.tabOf(raw.fromStage) === membership.tabOf(raw.toStatus) || !membership.isInQueue(raw)) return rows;
+    seen.add(raw.id);
+    rows.push({ ...toRow(raw, membership, { searching: false, canChangeStatus: false }), group: 'inside' });
+    return rows;
+  }, []);
 };
 
 const countBy = (rows, keyOf) => {
@@ -202,7 +284,7 @@ const countBy = (rows, keyOf) => {
 
 const actorKey = (by) => (by ? `${by.kind}:${by.name}` : '');
 
-const attachMoves = async (prisma, rows) => {
+const attachMoves = async (prisma, rows, queueCodes) => {
   if (!rows.length) return rows;
   const history = await prisma.orderStatusHistory.findMany({
     where: { orderId: { in: rows.map((row) => row.id) } },
@@ -218,10 +300,38 @@ const attachMoves = async (prisma, rows) => {
     const from = moves.length ? moves[moves.length - 1].to : toUpper(entry.oldStatus) || null;
     const to = toUpper(entry.status);
     byOrder.set(entry.orderId, moves);
-    if (from === to) return;
+    const repeated = to === toUpper(entry.oldStatus) && queueCodes.includes(to) && queueCodes.includes(from);
+    if (from === to || repeated) return;
     moves.push({ from, to, at: entry.createdAt.toISOString(), by: describeActor(entry), reason: cleanReason(entry.reason) });
   });
   return rows.map((row) => ({ ...row, moves: (byOrder.get(row.id) || []).slice(-MAX_MOVES) }));
+};
+
+const pickRows = (all, inside, { group, flag, early }) => {
+  if (flag) return all.filter((row) => row.flag === flag);
+  if (group === 'inside') return inside;
+  if (group === 'not_shipped') return all.filter((row) => row.group !== 'shipped');
+  const rows = group ? all.filter((row) => row.group === group) : all;
+  return early === '1' ? rows.filter((row) => row.early) : rows;
+};
+
+/**
+ * Reads the orders again at the moment of the click: the list on screen may be old, and an order
+ * that was shipped since must not be pulled back. Answers with an error text, or null to go on.
+ */
+const checkReturnToPreparation = async ({ companyId, orderNumbers, customerAskedConfirmed = false }) => {
+  const prisma = getSharedPrismaClient();
+  const membership = await loadPreparationQueueMembership(companyId);
+  const raw = await fetchByOrderNumber(prisma, companyId, membership.queueCodes, orderNumbers);
+  const rows = new Map(raw.map((row) => [row.orderNumber, toRow(row, membership, { searching: true, canChangeStatus: true })]));
+  return new Map(orderNumbers.map((orderNumber) => {
+    const row = rows.get(orderNumber);
+    if (!row) return [orderNumber, 'الطلب غير موجود'];
+    if (row.group === 'in_queue') return [orderNumber, 'الطلب موجود في التجهيز بالفعل'];
+    if (!row.canReturn) return [orderNumber, 'حالة الطلب اتغيرت ومينفعش يرجع للتجهيز'];
+    if (row.customerAsked && !customerAskedConfirmed) return [orderNumber, 'العميل هو اللي طلب الإلغاء'];
+    return [orderNumber, null];
+  }));
 };
 
 const getPreparationExits = async ({ companyId, query = {}, canChangeStatus = false }) => {
@@ -236,15 +346,17 @@ const getPreparationExits = async ({ companyId, query = {}, canChangeStatus = fa
     getCompany(prisma, companyId)
   ]);
   const range = resolveRange(query, company?.timezone || undefined);
-  const [raw, inQueue] = await Promise.all([
+  const [raw, inQueue, rawInside] = await Promise.all([
     searching
       ? fetchSearchRows(prisma, companyId, membership.queueCodes, q)
       : fetchPeriodExits(prisma, companyId, membership.queueCodes, range),
-    membership.countInQueue()
+    membership.countInQueue(),
+    searching ? [] : fetchInsideMoves(prisma, companyId, membership.queueCodes, range)
   ]);
 
   const all = raw.map((row) => toRow(row, membership, { searching, canChangeStatus }));
-  const inGroup = !searching && query.group ? all.filter((row) => row.group === query.group) : all;
+  const inside = insideRows(rawInside, raw.map((row) => row.id), membership);
+  const inGroup = searching ? all : pickRows(all, inside, query);
   const filtered = searching
     ? all
     : inGroup.filter((row) =>
@@ -258,11 +370,16 @@ const getPreparationExits = async ({ companyId, query = {}, canChangeStatus = fa
     inQueue,
     total: all.length,
     truncated: raw.length === MAX_ROWS || (exportAll && filtered.length > MAX_EXPORT_ROWS),
-    customStatuses: membership.customStatuses,
+    statusNames: membership.statusNames,
+    notShipped: all.filter((row) => row.group !== 'shipped').length,
+    shippedEarly: all.filter((row) => row.early).length,
+    inside: inside.length,
+    attention: FLAGS.map((key) => ({ key, count: searching ? 0 : all.filter((row) => row.flag === key).length })),
     groups: searching ? [] : GROUP_ORDER
       .map((key) => {
         const rows = all.filter((row) => row.group === key);
-        return { key, count: rows.length, auto: rows.filter((row) => row.by.kind !== 'person').length };
+        const byKind = (...kinds) => rows.filter((row) => kinds.includes(row.by.kind)).length;
+        return { key, count: rows.length, auto: byKind('carrier', 'rule', 'system'), byCustomer: byKind('customer') };
       })
       .filter((group) => group.count > 0),
     stages: searching ? [] : countBy(inGroup, (row) => row.fromStage).map(([code, count]) => ({ code, count })),
@@ -270,9 +387,9 @@ const getPreparationExits = async ({ companyId, query = {}, canChangeStatus = fa
       const [kind, ...name] = key.split(':');
       return { key, kind, name: name.join(':'), count };
     }),
-    rows: exportAll ? pageRows.map((row) => ({ ...row, moves: [] })) : await attachMoves(prisma, pageRows),
+    rows: exportAll ? pageRows.map((row) => ({ ...row, moves: [] })) : await attachMoves(prisma, pageRows, membership.queueCodes),
     pagination: { total: filtered.length, page, limit, pages }
   };
 };
 
-module.exports = { getPreparationExits, describeActor, cleanReason, resolveRange };
+module.exports = { getPreparationExits, checkReturnToPreparation, describeActor, cleanReason, resolveRange };

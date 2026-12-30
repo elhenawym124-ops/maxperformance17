@@ -6,18 +6,22 @@ const mockPrisma = {
 };
 jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: jest.fn(() => mockPrisma) }));
 
-const { getPreparationExits, describeActor, cleanReason, resolveRange } = require('../../services/preparationExitsService');
+const { getPreparationExits, checkReturnToPreparation, describeActor, cleanReason, resolveRange } = require('../../services/preparationExitsService');
 const { loadPreparationQueueMembership } = require('../../services/preparationQueueService');
 
 const exit = (id, over = {}) => ({
-  id, orderNumber: `ORD-${id}`, status: 'SHIPPED', customStatusCode: null, prepStatus: null, turboTrackingNumber: null,
+  id, orderNumber: `ORD-${id}`, status: 'SHIPPED', customStatusCode: null, prepStatus: null, trackingNumber: null,
+  nextStatus: null, cameBack: null,
   customerName: 'عميل', customerPhone: null, firstName: null, lastName: null, phone: '0100', fromStage: 'PREPARING',
   toStatus: 'SHIPPED', at: new Date('2026-12-28T16:00:00Z'), userName: 'Turbo Sync', changedBy: 'SYSTEM', providerKey: null,
   reason: 'تحديث تلقائي من تربو (processing)', ...over,
 });
 
-const mockRows = (rows, queueRows = []) => {
-  mockPrisma.$queryRawUnsafe.mockImplementation(async (sql) => (sql.includes('COUNT(*)') ? queueRows : rows));
+const mockRows = (rows, queueRows = [], insideMoves = []) => {
+  mockPrisma.$queryRawUnsafe.mockImplementation(async (sql) => {
+    if (sql.includes('COUNT(*)')) return queueRows;
+    return sql.includes('FROM moves e') ? insideMoves : rows;
+  });
 };
 
 describe('preparation exits', () => {
@@ -26,10 +30,12 @@ describe('preparation exits', () => {
     mockPrisma.company.findUnique.mockResolvedValue({ timezone: 'Africa/Cairo', settings: null });
     mockPrisma.orderStatusHistory.findMany.mockResolvedValue([]);
     mockPrisma.orderStatusConfig.findMany.mockResolvedValue([
-      { code: 'PENDING', statusType: 'order', mapsToSystem: null },
-      { code: 'NO_CODE', statusType: 'preparation', mapsToSystem: 'PENDING' },
-      { code: 'WITH_CAPTAIN', statusType: 'shipping', mapsToSystem: 'SHIPPED' },
-      { code: 'DELAYED_CAPTAIN', statusType: 'shipping', mapsToSystem: 'ON_HOLD' },
+      { code: 'PENDING', name: 'قيد الانتظار', isSystemStatus: true, statusType: 'order', mapsToSystem: null },
+      { code: 'PACKAGED', name: 'تم التغليف', isSystemStatus: true, statusType: 'preparation', mapsToSystem: null },
+      { code: 'READY_TO_SHIP', name: 'جاهز للشحن', isSystemStatus: true, statusType: 'shipping', mapsToSystem: null },
+      { code: 'NO_CODE', name: 'بدون كود', isSystemStatus: false, statusType: 'preparation', mapsToSystem: 'PENDING' },
+      { code: 'WITH_CAPTAIN', name: 'مع الكابتن', isSystemStatus: false, statusType: 'shipping', mapsToSystem: 'SHIPPED' },
+      { code: 'DELAYED_CAPTAIN', name: 'مؤجل', isSystemStatus: false, statusType: 'shipping', mapsToSystem: 'ON_HOLD' },
     ]);
   });
 
@@ -75,6 +81,86 @@ describe('preparation exits', () => {
     expect(data.actors.map((a) => [a.key, a.count])).toEqual([['carrier:Turbo', 2], ['carrier:Mega', 1]]);
   });
 
+  const cancelled = (id, over = {}) => exit(id, {
+    status: 'CANCELLED', toStatus: 'CANCELLED', userName: 'منى', changedBy: 'u1', reason: 'غالي', ...over,
+  });
+  const attentionOf = (data) => Object.fromEntries(data.attention.map((item) => [item.key, item.count]));
+
+  it('points out what needs a person: cancelled but shipped, cancelled while prepared, shortage expired', async () => {
+    mockRows([
+      exit('shipped'),
+      cancelled('out', { status: 'RETURNED', nextStatus: 'SHIPPED' }),
+      cancelled('out-now', { status: 'ON_HOLD', customStatusCode: 'DELAYED_CAPTAIN', nextStatus: 'PENDING' }),
+      cancelled('came-back', { status: 'RETURNED', nextStatus: 'RETURNED' }),
+      cancelled('confirmed-again', { status: 'SHIPPED', nextStatus: 'READY_TO_SHIP', cameBack: true }),
+      cancelled('work', { fromStage: 'PACKAGED' }),
+      cancelled('early', { fromStage: 'CONFIRMED' }),
+      exit('short', { status: 'SHORTAGE_FAILED', toStatus: 'SHORTAGE_FAILED', fromStage: 'STOCK_SHORTAGE' }),
+    ]);
+    const data = await getPreparationExits({ companyId: 'c1' });
+    expect(Object.fromEntries(data.rows.map((r) => [r.id, r.flag]))).toEqual({
+      shipped: null, out: 'cancelled_shipped', 'out-now': 'cancelled_shipped', 'came-back': null,
+      'confirmed-again': null, work: 'cancelled_in_work', early: null, short: 'shortage_expired',
+    });
+    expect(attentionOf(data)).toEqual({ cancelled_shipped: 2, cancelled_in_work: 1, shortage_expired: 1 });
+    const flagged = await getPreparationExits({ companyId: 'c1', query: { flag: 'cancelled_shipped' } });
+    expect(flagged.rows.map((r) => r.id)).toEqual(['out', 'out-now']);
+  });
+
+  it('keeps the normal shipping apart and counts what left before it was ready', async () => {
+    mockRows([exit('1'), exit('2', { fromStage: 'QUALITY_CHECK' }), exit('3', { fromStage: 'READY' }), cancelled('4')]);
+    const data = await getPreparationExits({ companyId: 'c1', query: { group: 'not_shipped' } });
+    expect([data.notShipped, data.shippedEarly, data.total]).toEqual([1, 2, 4]);
+    expect(data.rows.map((r) => r.id)).toEqual(['4']);
+    const early = await getPreparationExits({ companyId: 'c1', query: { group: 'shipped', early: '1' } });
+    expect(early.rows.map((r) => r.id)).toEqual(['1', '2']);
+  });
+
+  it('does not call the customer automatic', async () => {
+    mockRows([
+      cancelled('1', { userName: 'WhatsApp Bot', changedBy: 'SYSTEM_WHATSAPP' }),
+      cancelled('2', { userName: 'System Automation', changedBy: 'SYSTEM_AUTO' }), cancelled('3'),
+    ]);
+    const data = await getPreparationExits({ companyId: 'c1' });
+    expect(data.groups).toEqual([{ key: 'cancelled', count: 3, auto: 1, byCustomer: 1 }]);
+  });
+
+  it('lists orders that changed tab inside the queue once, and never one that left', async () => {
+    const inside = (id, over) => exit(id, { status: 'PROCESSING', prepStatus: 'PACKAGED', userName: 'علي', changedBy: 'u2', reason: null, ...over });
+    mockRows([exit('left')], [], [
+      inside('left', { fromStage: 'PREPARING', toStatus: 'PACKAGED' }),
+      inside('a', { fromStage: 'PREPARING', toStatus: 'PROCESSING' }),
+      inside('a', { fromStage: 'QUALITY_CHECK', toStatus: 'PACKAGED' }),
+      inside('a', { fromStage: 'CONFIRMED', toStatus: 'QUALITY_CHECK' }),
+      inside('b', { fromStage: 'CONFIRMED', toStatus: 'PENDING_PREPARATION' }),
+      inside('c', { fromStage: 'CONFIRMED', toStatus: 'NO_CODE' }),
+    ]);
+    const data = await getPreparationExits({ companyId: 'c1', query: { group: 'inside' } });
+    expect(data.rows.map((r) => [r.id, r.group, r.fromStage, r.toStatus])).toEqual([
+      ['a', 'inside', 'QUALITY_CHECK', 'PACKAGED'], ['c', 'inside', 'CONFIRMED', 'NO_CODE'],
+    ]);
+    expect([data.inside, data.total]).toEqual([2, 1]);
+  });
+
+  it("uses the company's own status names and every carrier's waybill", async () => {
+    mockRows([exit('1', { trackingNumber: 'HZ1' })]);
+    const data = await getPreparationExits({ companyId: 'c1' });
+    expect(data.statusNames).toMatchObject({ PACKAGED: 'تم التغليف', WITH_CAPTAIN: 'مع الكابتن' });
+    expect(data.rows[0].trackingNumber).toBe('HZ1');
+  });
+
+  it('reads the order again before a return and refuses what must not come back', async () => {
+    mockRows([
+      cancelled('ok'), exit('shipped-since', { status: 'SHIPPED', toStatus: 'CANCELLED' }),
+      exit('queue', { status: 'CONFIRMED', toStatus: 'CANCELLED' }), cancelled('asked', { reason: 'العميل طلب الإلغاء' }),
+    ]);
+    const numbers = ['ORD-ok', 'ORD-shipped-since', 'ORD-queue', 'ORD-asked', 'ORD-other-company'];
+    const problems = await checkReturnToPreparation({ companyId: 'c1', orderNumbers: numbers });
+    expect(numbers.map((n) => Boolean(problems.get(n)))).toEqual([false, true, true, true, true]);
+    const agreed = await checkReturnToPreparation({ companyId: 'c1', orderNumbers: ['ORD-asked'], customerAskedConfirmed: true });
+    expect(agreed.get('ORD-asked')).toBeNull();
+  });
+
   it('answers a search with orders still in the queue and orders that never reached it', async () => {
     const none = { fromStage: null, toStatus: null, at: null };
     mockRows([exit('1', { ...none, status: 'PROCESSING', prepStatus: 'QUALITY_CHECK' }), exit('2', { ...none, status: 'PENDING' }), exit('3')]);
@@ -100,6 +186,7 @@ describe('preparation exits', () => {
       { orderId: '1', status: 'CONFIRMED', oldStatus: 'PENDING', createdAt: at('10'), userName: 'منى', changedBy: 'u1' },
       { orderId: '1', status: 'PREPARING', oldStatus: 'CONFIRMED', createdAt: at('11'), userName: 'علي', changedBy: 'u2' },
       { orderId: '1', status: 'PREPARING', oldStatus: 'PREPARING', createdAt: at('12'), userName: 'علي', changedBy: 'u2' },
+      { orderId: '1', status: 'PROCESSING', oldStatus: 'PROCESSING', createdAt: at('13'), userName: 'WhatsApp Bot', changedBy: 'SYSTEM_WHATSAPP' },
       { orderId: '1', status: 'SHIPPED', oldStatus: 'PROCESSING', createdAt: at('16'), userName: 'Turbo Sync', changedBy: 'SYSTEM' },
     ]);
     const { rows } = await getPreparationExits({ companyId: 'c1' });

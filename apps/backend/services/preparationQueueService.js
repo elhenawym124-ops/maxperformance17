@@ -1804,6 +1804,7 @@ const loadPreparationQueueMembership = async (companyId) => {
     })
   ]);
   const configByCode = new Map(configs.map((config) => [toPreparationUpper(config.code), config]));
+  const isCustom = (code) => configByCode.get(toPreparationUpper(code))?.isSystemStatus === false;
   const outsideQueue = new Set(PREPARATION_DB_TERMINAL_STATUSES);
   const queueCodes = [...new Set([
     ...Object.values(STAGE_EFFECTIVE_STATUS_MAP).flat(),
@@ -1841,9 +1842,12 @@ const loadPreparationQueueMembership = async (companyId) => {
     isInQueue,
     effectiveStatusOf,
     countInQueue,
-    customStatuses: configs.filter((config) => !config.isSystemStatus).map(({ code, name }) => ({ code, name })),
+    // The names the preparation page shows, so both pages call a stage the same.
+    statusNames: Object.fromEntries(configs.filter(({ name }) => name).map(({ code, name }) => [toPreparationUpper(code), name])),
+    // A custom status has a tab of its own even when it maps to a standard stage.
+    tabOf: (code) => (isCustom(code) ? toPreparationUpper(code) : normalizePreparationStage(code, customStatusMap)),
     systemStatusOf: (code) => toPreparationUpper(configByCode.get(toPreparationUpper(code))?.mapsToSystem),
-    isShippingStatus: (code) => configByCode.get(toPreparationUpper(code))?.statusType === 'shipping'
+    isCustomShippingStatus: (code) => isCustom(code) && configByCode.get(toPreparationUpper(code)).statusType === 'shipping'
   };
 };
 
