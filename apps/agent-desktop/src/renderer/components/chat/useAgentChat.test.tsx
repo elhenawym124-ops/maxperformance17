@@ -580,4 +580,108 @@ describe("useAgentChat", () => {
       expect(chat.pending).toHaveLength(1);
     });
   });
+
+  describe("resuming after approval", () => {
+    async function raisePending(draftIds: string[]) {
+      const control = controllableStream();
+      const transport = makeTransport(control);
+      const hook = await mount(transport);
+
+      send(hook, "نفّذ المهمة");
+      await control.emit({ type: "session_ready", sessionId: "s-1" });
+      for (const draftId of draftIds) {
+        await control.emit({ type: "approval_required", draft_id: draftId, action_type: "discount_create" });
+      }
+      await control.emit({ type: "run_finished", reply: "مستني موافقتك", status: "awaiting_approval" });
+      await control.end();
+      vi.mocked(transport.stream).mockClear();
+      return { hook, transport };
+    }
+
+    it("sends «كمّل بعد الاعتماد» once for an approved request in the open chat and preserves composer draft", async () => {
+      const { hook, transport } = await raisePending(["d-1"]);
+      const approval = hook.result.current.pending[0];
+      const attachment = {
+        id: "att_draft",
+        type: "image" as const,
+        mimeType: "image/png",
+        name: "draft.png",
+        dataUrl: "data:image/png;base64,AAAA",
+      };
+      act(() => {
+        hook.result.current.setInput("مسودة قيد الكتابة");
+        hook.result.current.setAttachments([attachment]);
+      });
+
+      await act(async () => {
+        await hook.result.current.decideApproval(approval, true);
+      });
+
+      expect(transport.stream).toHaveBeenCalledTimes(1);
+      expect(transport.stream).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: "s-1",
+          message: "كمّل بعد الاعتماد",
+          attachments: undefined,
+        }),
+        expect.any(Function),
+      );
+      expect(hook.result.current.input).toBe("مسودة قيد الكتابة");
+      expect(hook.result.current.attachments).toEqual([attachment]);
+      expect(hook.result.current.messages.some((m) => m.role === "user" && m.text === "كمّل بعد الاعتماد")).toBe(true);
+
+      // Deciding the same approval id again must never send the resume prompt twice.
+      await act(async () => {
+        await hook.result.current.decideApproval(approval, true);
+      });
+      expect(transport.stream).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends nothing on rejection", async () => {
+      const { hook, transport } = await raisePending(["d-1"]);
+      await act(async () => {
+        await hook.result.current.decideApproval(hook.result.current.pending[0], false);
+      });
+      expect(transport.stream).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing on a failed run", async () => {
+      const { hook, transport } = await raisePending(["d-1"]);
+      transport.decideApproval = vi.fn(async () => ({ success: true, failed: true, note: "فشل" }));
+      transport.listPendingApprovals = vi.fn(async () => []);
+      await act(async () => {
+        await hook.result.current.decideApproval(hook.result.current.pending[0], true);
+      });
+      expect(transport.stream).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing when the approval belongs to another conversation", async () => {
+      const { hook, transport } = await raisePending(["d-1"]);
+      const approval = hook.result.current.pending[0];
+      act(() => hook.result.current.selectSession(sessions[1]));
+      await act(async () => {
+        await hook.result.current.decideApproval(approval, true);
+      });
+      expect(transport.stream).not.toHaveBeenCalled();
+    });
+
+    it("waits until the last pending approval of the conversation is approved", async () => {
+      const { hook, transport } = await raisePending(["d-1", "d-2"]);
+      const [first, second] = hook.result.current.pending;
+
+      await act(async () => {
+        await hook.result.current.decideApproval(first, true);
+      });
+      expect(transport.stream).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await hook.result.current.decideApproval(second, true);
+      });
+      expect(transport.stream).toHaveBeenCalledTimes(1);
+      expect(transport.stream).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "s-1", message: "كمّل بعد الاعتماد" }),
+        expect.any(Function),
+      );
+    });
+  });
 });

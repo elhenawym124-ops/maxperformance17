@@ -9,11 +9,12 @@ interface ApprovalsPanelProps {
   busyIds: string[];
   currentInstructions?: UnifiedInstructionSnapshot;
   onDecide: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
+  onAlways?: (approval: UnifiedApprovalDraft) => void;
   onClose: () => void;
 }
 
 /** What the open agent wants to do, beside the conversation rather than in its place. */
-export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, busyIds, currentInstructions, onDecide, onClose }) => (
+export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, busyIds, currentInstructions, onDecide, onAlways, onClose }) => (
   <aside
     aria-label="الموافقات"
     className="flex w-[380px] shrink-0 flex-col border-s border-border/70 bg-surface max-[1180px]:absolute max-[1180px]:inset-y-0 max-[1180px]:end-0 max-[1180px]:z-20 max-[1180px]:shadow-xl max-[1180px]:shadow-foreground/10"
@@ -39,6 +40,7 @@ export const ApprovalsPanel: React.FC<ApprovalsPanelProps> = ({ pending, busyIds
           busy={busyIds.includes(approval.id)}
           currentInstructions={currentInstructions}
           onDecide={onDecide}
+          onAlways={onAlways}
         />
       ))}
     </div>

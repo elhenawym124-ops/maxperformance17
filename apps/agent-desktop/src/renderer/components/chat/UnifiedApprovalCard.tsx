@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
+import { NEVER_AUTOMATIC_TOOLS } from "@/components/approvals/TrustPolicyDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { approvalDetails, approvalToolLabel, broadcastPreview, describeApproval } from "./approvalDetails";
@@ -14,6 +15,8 @@ interface UnifiedApprovalCardProps {
   copies?: number;
   /** Absent for a past decision: there is nothing left to decide. */
   onDecide?: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
+  /** Optional action to create a conditional automatic approval rule for this tool. */
+  onAlways?: (approval: UnifiedApprovalDraft) => void;
 }
 
 export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
@@ -22,6 +25,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   currentInstructions,
   copies = 0,
   onDecide,
+  onAlways,
 }) => {
   const [showDiff, setShowDiff] = useState(true);
   const [rejectReason, setRejectReason] = useState("");
@@ -57,6 +61,7 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   // What the text boxes below show; anything else must appear in the list.
   const boxedKeys = isPatch ? (oldSnippet ? ["old_snippet", "new_snippet", "content"] : []) : [proposedKey];
   const preview = broadcastPreview(approval.tool, args);
+  const canAutomate = Boolean(onDecide && onAlways && approval.tool && !NEVER_AUTOMATIC_TOOLS.has(approval.tool.toLowerCase()));
   const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]).filter(
     (row) => !(preview?.message && row.label === "الرسالة"),
   );
@@ -173,21 +178,34 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
       )}
 
       {onDecide && (
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <Button size="md" disabled={busy} onClick={() => onDecide(approval, true)}>
-          {busy ? <Loader2 className="animate-spin" /> : <Check />}
-          {preview?.repeats ? "اعتماد وبدء التكرار" : "اعتماد وتنفيذ"}
-        </Button>
-        {showRejectInput ? (
-          <Button size="md" variant="destructive" disabled={busy} onClick={() => onDecide(approval, false, rejectReason)}>
-            تأكيد الرفض
+      <>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button size="md" disabled={busy} onClick={() => onDecide(approval, true)}>
+            {busy ? <Loader2 className="animate-spin" /> : <Check />}
+            {preview?.repeats ? "اعتماد وبدء التكرار" : "اعتماد وتنفيذ"}
           </Button>
-        ) : (
-          <Button size="md" variant="outline" disabled={busy} onClick={() => setShowRejectInput(true)}>
-            رفض
-          </Button>
+          {showRejectInput ? (
+            <Button size="md" variant="destructive" disabled={busy} onClick={() => onDecide(approval, false, rejectReason)}>
+              تأكيد الرفض
+            </Button>
+          ) : (
+            <Button size="md" variant="outline" disabled={busy} onClick={() => setShowRejectInput(true)}>
+              رفض
+            </Button>
+          )}
+        </div>
+        {canAutomate && onAlways && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onAlways(approval)}
+            className="flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-petrol cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+          >
+            <ShieldCheck className="size-3.5" />
+            اعتمد هذا النوع تلقائيًا ضمن حد…
+          </button>
         )}
-      </div>
+      </>
       )}
     </section>
   );

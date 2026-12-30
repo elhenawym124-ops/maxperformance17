@@ -175,3 +175,44 @@ describe("what the card says before approval", () => {
     expect(card.textContent).not.toMatch(/p@ss-1|key-1|tok-1/);
   });
 });
+
+describe("automatic approval link", () => {
+  it("shows for discount_create when onAlways is given, calls it, and respects busy", () => {
+    const onAlways = vi.fn();
+    const approval = { id: "draft_disc_1", tool: "discount_create", args: { amount: 10 } };
+    const { rerender } = render(
+      <UnifiedApprovalCard busy={false} onDecide={vi.fn()} onAlways={onAlways} approval={approval} />,
+    );
+
+    const link = screen.getByRole("button", { name: "اعتمد هذا النوع تلقائيًا ضمن حد…" });
+    fireEvent.click(link);
+    expect(onAlways).toHaveBeenCalledTimes(1);
+    expect(onAlways).toHaveBeenCalledWith(approval);
+
+    rerender(<UnifiedApprovalCard busy={true} onDecide={vi.fn()} onAlways={onAlways} approval={approval} />);
+    expect((screen.getByRole("button", { name: "اعتمد هذا النوع تلقائيًا ضمن حد…" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("is absent for update_agent_instructions even when onAlways is given", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        onAlways={vi.fn()}
+        approval={{ id: "draft_inst_1", tool: "update_agent_instructions", args: { target: "SOUL", content: "نص" } }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "اعتمد هذا النوع تلقائيًا ضمن حد…" })).toBeNull();
+  });
+
+  it("is absent for discount_create when onAlways is missing", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{ id: "draft_disc_2", tool: "discount_create", args: { amount: 10 } }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "اعتمد هذا النوع تلقائيًا ضمن حد…" })).toBeNull();
+  });
+});
