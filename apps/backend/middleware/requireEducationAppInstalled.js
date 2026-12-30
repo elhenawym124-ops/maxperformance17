@@ -1,5 +1,31 @@
 const sharedDatabase = require('../services/sharedDatabase');
 
+const findActiveEducationApp = (prisma, companyId) => prisma.companyApp.findFirst({
+  where: {
+    companyId,
+    status: { in: ['ACTIVE', 'TRIAL', 'active', 'trial'] },
+    OR: [
+      { appId: 'education-app' },
+      { app: { slug: 'education-app' } }
+    ]
+  },
+  select: {
+    id: true,
+    status: true,
+    trialEndsAt: true
+  }
+});
+
+const isExpiredTrial = (app) => String(app?.status || '').toUpperCase() === 'TRIAL'
+  && Boolean(app.trialEndsAt)
+  && new Date(app.trialEndsAt) < new Date();
+
+/** For public forms, where there is no signed-in user to check. */
+const hasEducationApp = async (prisma, companyId) => {
+  const app = await findActiveEducationApp(prisma, companyId);
+  return Boolean(app) && !isExpiredTrial(app);
+};
+
 /**
  * Strictly verify that `education-app` (or legacy appId `'education-app'`) is installed
  * and active/non-expired trial for the caller's company.
@@ -44,21 +70,7 @@ const requireEducationAppInstalled = async (req, res, next) => {
       });
     }
 
-    const activeApp = await prisma.companyApp.findFirst({
-      where: {
-        companyId,
-        status: { in: ['ACTIVE', 'TRIAL', 'active', 'trial'] },
-        OR: [
-          { appId: 'education-app' },
-          { app: { slug: 'education-app' } }
-        ]
-      },
-      select: {
-        id: true,
-        status: true,
-        trialEndsAt: true
-      }
-    });
+    const activeApp = await findActiveEducationApp(prisma, companyId);
 
     if (!activeApp) {
       return res.status(403).json({
@@ -69,8 +81,7 @@ const requireEducationAppInstalled = async (req, res, next) => {
       });
     }
 
-    const normalizedStatus = String(activeApp.status || '').toUpperCase();
-    if (normalizedStatus === 'TRIAL' && activeApp.trialEndsAt && new Date(activeApp.trialEndsAt) < new Date()) {
+    if (isExpiredTrial(activeApp)) {
       return res.status(403).json({
         success: false,
         message: 'انتهت الفترة التجريبية للنظام التعليمي.',
@@ -90,3 +101,4 @@ const requireEducationAppInstalled = async (req, res, next) => {
 };
 
 module.exports = requireEducationAppInstalled;
+module.exports.hasEducationApp = hasEducationApp;

@@ -421,3 +421,83 @@ test('educationRegistrationsController — waitlist requests, unified board, sta
     assert.strictEqual(boardRes.state.body.data.counts.assignedRequestsCount, 1);
   });
 });
+
+test('public assessment request — joins the waiting list and tells the visitor nothing about stored families', async (t) => {
+  const inserted = [];
+  const stored = {
+    id: 'req_old', companyId: 'cmp_1', studentName: 'عمر خالد', guardianName: 'خالد السيد',
+    phone: '01099887766', followUpStatus: 'NEW',
+  };
+  let installed = true;
+  let existing = [];
+  const prisma = {
+    companyApp: { findFirst: async ({ where }) => (installed && where.companyId === 'cmp_1' ? { id: 'app_1', status: 'ACTIVE' } : null) },
+    customer: {
+      findFirst: async () => null,
+      findMany: async () => [],
+      create: async ({ data }) => ({ id: 'cust_new', ...data }),
+    },
+    activityLog: { create: async () => ({}) },
+    $executeRawUnsafe: async (sql, ...args) => {
+      if (sql.includes('INSERT INTO "education_demo_requests"')) inserted.push(args);
+      return 1;
+    },
+    $queryRawUnsafe: async (sql) => {
+      if (sql.includes('FROM "branches"')) return [{ id: 'br_1', name: 'فرع فؤاد (وسط البلد)' }];
+      if (sql.includes('FROM "education_demo_requests"')) return existing;
+      return [];
+    },
+  };
+  const previousGetter = activePrismaGetter;
+  const previousNotify = notificationService.createNotification;
+  const notified = [];
+  activePrismaGetter = () => prisma;
+  notificationService.createNotification = async (payload) => { notified.push(payload); return { id: 'n1' }; };
+
+  const send = async (body, companyId = 'cmp_1') => {
+    const res = mockRes();
+    await controller.createPublicDemoDayRequest({ query: { companyId }, headers: {}, ip: '1.1.1.1', body }, res);
+    return res.state;
+  };
+  const form = {
+    studentName: 'عمر خالد', guardianName: 'خالد', phone: '٠١٠٩٩٨٨٧٧٦٦', age: 10,
+    preferredBranch: 'فرع فؤاد (وسط البلد)', locationPreference: 'OFFLINE',
+    utm_source: 'facebook', utm_campaign: 'winter', registeredByType: 'EMPLOYEE', conversationId: 'conv_9',
+  };
+
+  await t.test('a new request is stored as self registered and the team is told', async () => {
+    const state = await send(form);
+    assert.strictEqual(state.statusCode, 201);
+    assert.deepStrictEqual(state.body, { success: true });
+    assert.strictEqual(inserted.length, 1);
+    const row = inserted[0];
+    assert.ok(row.includes('01099887766'), 'Arabic digits are kept as a phone');
+    assert.ok(row.includes('br_1'));
+    assert.ok(row.includes('SELF'));
+    assert.ok(!row.includes('EMPLOYEE') && !row.includes('conv_9'), 'the visitor cannot set staff fields');
+    assert.ok(row.some((v) => String(v).includes('الحملة: winter')));
+    assert.strictEqual(notified.length, 1);
+    assert.strictEqual(notified[0].companyId, 'cmp_1');
+  });
+
+  await t.test('a repeated request answers the same and echoes nothing', async () => {
+    existing = [stored];
+    const state = await send(form);
+    assert.strictEqual(state.statusCode, 201);
+    assert.deepStrictEqual(state.body, { success: true });
+    assert.strictEqual(inserted.length, 1);
+    existing = [];
+  });
+
+  await t.test('a bad phone, an unknown company and a company without the app are refused', async () => {
+    assert.strictEqual((await send({ ...form, phone: '12' })).statusCode, 400);
+    assert.strictEqual((await send(form, 'cmp_other')).statusCode, 404);
+    assert.strictEqual((await send(form, '')).statusCode, 404);
+    installed = false;
+    assert.strictEqual((await send(form)).statusCode, 404);
+    assert.strictEqual(inserted.length, 1);
+  });
+
+  activePrismaGetter = previousGetter;
+  notificationService.createNotification = previousNotify;
+});

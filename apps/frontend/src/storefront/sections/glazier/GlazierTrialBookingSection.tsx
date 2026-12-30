@@ -1,10 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, CalendarDays, PhoneCall, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, PhoneCall } from "lucide-react";
 import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useStorefrontTheme } from "../../engine/ThemeProvider";
 import { buildStorefrontPath } from "../../utils/paths";
+import { formatStorefrontCurrency } from "../../utils/currency";
 import { buildApiUrl } from "../../../utils/urlHelper";
+import { GlazierTrialDateFields } from "./GlazierTrialDateFields";
+import {
+  describeDemoLocation,
+  formatDemoDate,
+  placeChoices,
+  splitOffers,
+  type DemoDayOption,
+} from "./trialBookingOffers";
 import "../../styles/academy-stage.css";
 
 interface TrackChoice {
@@ -12,19 +21,6 @@ interface TrackChoice {
   label: string;
   ageRange: string;
   summary: string;
-}
-
-interface DemoDayOption {
-  id: string;
-  title: string;
-  scheduledAt: string;
-  durationMinutes?: number;
-  locationType?: string;
-  room?: string | null;
-  branchName?: string | null;
-  branchCity?: string | null;
-  capacity?: number;
-  spotsLeft?: number;
 }
 
 const TRACK_CHOICES: TrackChoice[] = [
@@ -103,28 +99,6 @@ const parseAge = (value: string): number | null => {
   return Number.isFinite(num) && num > 0 ? num : null;
 };
 
-const formatDemoDate = (iso: string): string => {
-  try {
-    return new Date(iso).toLocaleString("ar-EG-u-nu-latn", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  } catch {
-    return iso;
-  }
-};
-
-const describeDemoLocation = (demo: DemoDayOption): string => {
-  if (demo.locationType === "ONLINE") return "أونلاين — فصل تفاعلي مباشر";
-  const place = demo.branchName || "مقر الأكاديمية";
-  const extra = demo.room ? ` (${demo.room})` : "";
-  return `${place}${extra}`;
-};
-
 export interface GlazierTrialBookingProps {
   section?: {
     variant?: string;
@@ -135,6 +109,7 @@ export interface GlazierTrialBookingProps {
     subtitle?: string;
     description?: string;
     whatsappPhone?: string;
+    branches?: string[];
     [key: string]: unknown;
   };
 }
@@ -142,6 +117,8 @@ export interface GlazierTrialBookingProps {
 /**
  * Free evaluation / demo-day booking screen (replaces the legacy membership form on /registration).
  * Books into a real scheduled demo day via the public demo-day API — no hardcoded slots.
+ * Paid camps are a separate choice that always shows its price; with no assessment date open,
+ * the free assessment becomes a request on the team's waiting list.
  */
 export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   settings,
@@ -165,10 +142,14 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   const [demoDays, setDemoDays] = useState<DemoDayOption[]>([]);
   const [selectedDemoId, setSelectedDemoId] = useState<string>("");
   const [demosLoading, setDemosLoading] = useState(true);
-  const [demosError, setDemosError] = useState<string | null>(null);
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [offer, setOffer] = useState(searchParams.get("type") === "camp" ? "camp" : "free");
+  const [place, setPlace] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submittedReceipt, setSubmittedReceipt] = useState<{
+    kind: "assessment" | "camp" | "request";
+    price?: string;
     studentCode?: string;
     demoTitle?: string;
     scheduledAt?: string | null;
@@ -179,23 +160,22 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   useEffect(() => {
     if (!companyId) {
       setDemosLoading(false);
-      setDemosError("تعذر تحديد المتجر الحالي، برجاء إعادة تحميل الصفحة.");
+      setCompanyError("تعذر تحديد المتجر الحالي، برجاء إعادة تحميل الصفحة.");
       return;
     }
     let cancelled = false;
     setDemosLoading(true);
-    setDemosError(null);
+    setCompanyError(null);
     fetch(buildApiUrl(`education/demo-day/public/upcoming?companyId=${encodeURIComponent(companyId)}`))
       .then((res) => res.json())
       .then((payload) => {
         if (cancelled) return;
         if (!payload?.success) throw new Error(payload?.error || "تعذر جلب المواعيد المتاحة");
-        const list: DemoDayOption[] = Array.isArray(payload.data) ? payload.data : [];
-        setDemoDays(list);
-        setSelectedDemoId((prev) => (prev && list.some((d) => d.id === prev) ? prev : list[0]?.id || ""));
+        setDemoDays(Array.isArray(payload.data) ? payload.data : []);
       })
-      .catch((err: Error) => {
-        if (!cancelled) setDemosError(err.message || "تعذر جلب المواعيد المتاحة");
+      .catch(() => {
+        // من غير مواعيد ولي الأمر يقدر برضه يبعت طلب تقييم
+        if (!cancelled) setDemoDays([]);
       })
       .finally(() => {
         if (!cancelled) setDemosLoading(false);
@@ -214,10 +194,17 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   }, [trackChoices, urlTrack]);
 
   const resolvedTrackObj = trackChoices.find((item) => item.id === selectedTrack) || trackChoices[1];
-  const selectedDemo = useMemo(
-    () => demoDays.find((demo) => demo.id === selectedDemoId) || null,
-    [demoDays, selectedDemoId],
-  );
+  const { assessments, camps } = useMemo(() => splitOffers(demoDays), [demoDays]);
+  const isCamp = offer === "camp" && camps.length > 0;
+  const dates = isCamp ? camps : assessments;
+  const selectedDemo = dates.find((demo) => demo.id === selectedDemoId) || dates[0] || null;
+  const places = placeChoices(settings?.branches);
+  const resolvedPlace = places.find((choice) => choice.label === place) || places[0]!;
+  const priceLabel = (amount?: number | null) =>
+    amount ? formatStorefrontCurrency(Number(amount), storefrontSettings?.company?.currency) : "";
+  const campPrices = [...new Set(camps.map((camp) => Number(camp.price) || 0))].sort((a, b) => a - b);
+  const campPriceLabel = `${campPrices.length > 1 ? "من " : ""}${priceLabel(campPrices.find(Boolean))}`;
+  const selectedPrice = isCamp ? priceLabel(selectedDemo?.price) : "";
 
   const resolvedWaPhone = normalizeWaDigits(
     settings?.whatsappPhone ||
@@ -228,23 +215,28 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   const whatsappConfirmUrl = useMemo(() => {
     if (!resolvedWaPhone) return "";
     const text = [
-      `حجز حصة تقييم مجانية — ${storefrontSettings?.company?.name || "الأكاديمية"}`,
+      `${isCamp ? `تسجيل في المعسكر${selectedPrice ? ` (${selectedPrice})` : ""}` : "حجز حصة تقييم مجانية"} — ${storefrontSettings?.company?.name || "الأكاديمية"}`,
       `ولي الأمر: ${parentName || "-"}`,
       `رقم التواصل: ${phone || "-"}`,
       `اسم الطالب: ${studentName || "-"}`,
       `الفئة العمرية: ${studentAge} سنوات`,
       `المسار: ${resolvedTrackObj.label}`,
-      selectedDemo ? `الموعد المختار: ${selectedDemo.title} — ${formatDemoDate(selectedDemo.scheduledAt)}` : null,
+      selectedDemo
+        ? `الموعد المختار: ${selectedDemo.title} — ${formatDemoDate(selectedDemo.scheduledAt)}`
+        : `المكان: ${resolvedPlace.label}`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/${resolvedWaPhone}?text=${encodeURIComponent(text)}`;
   }, [
+    isCamp,
     parentName,
     phone,
+    resolvedPlace.label,
     resolvedTrackObj.label,
     resolvedWaPhone,
     selectedDemo,
+    selectedPrice,
     storefrontSettings?.company?.name,
     studentAge,
     studentName,
@@ -265,18 +257,15 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
       return;
     }
 
-    if (!selectedDemo) {
-      setFormError("لا يوجد موعد ديمو داي متاح للحجز حالياً، برجاء مراسلتنا على واتساب.");
-      return;
-    }
-
     setSubmitting(true);
     try {
       const utmSource = searchParams.get("utm_source") || searchParams.get("source") || undefined;
       const utmCampaign = searchParams.get("utm_campaign") || searchParams.get("campaign") || undefined;
 
       const response = await fetch(
-        buildApiUrl(`education/demo-day/public/${encodeURIComponent(selectedDemo.id)}/register?companyId=${encodeURIComponent(companyId)}`),
+        buildApiUrl(
+          `education/demo-day/public/${selectedDemo ? `${encodeURIComponent(selectedDemo.id)}/register` : "request"}?companyId=${encodeURIComponent(companyId)}`,
+        ),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -288,8 +277,15 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
             notes: [
               `المسار: ${resolvedTrackObj.label}`,
               `الفئة العمرية: ${studentAge}`,
-              `نظام الحضور: ${describeDemoLocation(selectedDemo)}`,
+              `نظام الحضور: ${selectedDemo ? describeDemoLocation(selectedDemo) : resolvedPlace.label}`,
             ].join(" | "),
+            ...(selectedDemo
+              ? {}
+              : {
+                  locationPreference: resolvedPlace.online ? "ONLINE" : "OFFLINE",
+                  preferredBranch:
+                    resolvedPlace.online || !settings?.branches ? undefined : resolvedPlace.label,
+                }),
             utm_source: utmSource,
             utm_campaign: utmCampaign,
             landingUrl: window.location.href,
@@ -300,9 +296,11 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
       const payload = await response.json().catch(() => null);
       if (response.ok && payload?.success) {
         setSubmittedReceipt({
+          kind: !selectedDemo ? "request" : isCamp ? "camp" : "assessment",
+          price: selectedPrice,
           studentCode: payload?.data?.studentCode,
-          demoTitle: payload?.data?.title || selectedDemo.title,
-          scheduledAt: payload?.data?.scheduledAt || selectedDemo.scheduledAt,
+          demoTitle: payload?.data?.title || selectedDemo?.title,
+          scheduledAt: payload?.data?.scheduledAt || selectedDemo?.scheduledAt,
           whatsappSent: Boolean(payload?.data?.whatsappSent),
         });
         return;
@@ -316,12 +314,14 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
     }
   };
 
-  const title =
-    typeof settings?.title === "string" && settings.title.trim()
+  const title = isCamp
+    ? "احجز مكانك في المعسكر"
+    : typeof settings?.title === "string" && settings.title.trim()
       ? settings.title.trim()
       : "احجز حصة التقييم المجانية";
-  const subtitle =
-    typeof settings?.subtitle === "string" && settings.subtitle.trim()
+  const subtitle = isCamp
+    ? selectedDemo?.description || ""
+    : typeof settings?.subtitle === "string" && settings.subtitle.trim()
       ? settings.subtitle.trim()
       : typeof settings?.description === "string" && settings.description.trim()
         ? settings.description.trim()
@@ -357,6 +357,12 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Right Protocol Bay */}
           <div className="lg:col-span-5 glazier-b lg:border-b-0 glazier-lg-e glazier-chamber p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8">
+            {isCamp ? (
+              <div className="space-y-2">
+                <h2 className="text-xl sm:text-2xl font-bold leading-snug">{selectedDemo?.title}</h2>
+                <div className="text-3xl font-bold tabular-nums">{selectedPrice}</div>
+              </div>
+            ) : (
             <div className="space-y-6">
               <div>
                 <div className="text-xs font-mono font-bold tracking-wide opacity-70 mb-2">
@@ -403,6 +409,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                 ))}
               </div>
             </div>
+            )}
 
             <div className="glazier-pane-cobalt glazier-frame p-5 space-y-1.5">
               <div className="text-xs font-mono tabular-nums opacity-85">
@@ -424,18 +431,31 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                   <CheckCircle2 className="h-7 w-7 shrink-0 text-primary" aria-hidden="true" />
                   <div className="space-y-2">
                     <h2 className="glazier-heading text-xl sm:text-2xl font-bold">
-                      تم تأكيد حجز التقييم بنجاح
+                      {submittedReceipt.kind === "request"
+                        ? "وصلنا طلب التقييم"
+                        : submittedReceipt.kind === "camp"
+                          ? "تم تسجيل مكانك في المعسكر"
+                          : "تم تأكيد حجز التقييم بنجاح"}
                     </h2>
                     <p className="glazier-muted text-sm leading-relaxed">
-                      شكراً أستاذ/ة {parentName}. تم تسجيل الطالب ({studentName}) في{" "}
-                      <bdi>{submittedReceipt.demoTitle}</bdi>
-                      {submittedReceipt.scheduledAt
-                        ? ` — ${formatDemoDate(submittedReceipt.scheduledAt)}`
-                        : ""}
-                      .
-                      {submittedReceipt.whatsappSent
-                        ? " سيصلك تأكيد الموعد على واتساب."
-                        : " سيتواصل معك فريق الأكاديمية لتأكيد الموعد."}
+                      {submittedReceipt.kind === "request" ? (
+                        <>
+                          شكراً أستاذ/ة {parentName}. سيتواصل معك فريق الأكاديمية لتحديد موعد التقييم
+                          المجاني للطالب ({studentName}).
+                        </>
+                      ) : (
+                        <>
+                          شكراً أستاذ/ة {parentName}. تم تسجيل الطالب ({studentName}) في{" "}
+                          <bdi>{submittedReceipt.demoTitle}</bdi>
+                          {submittedReceipt.scheduledAt
+                            ? ` — ${formatDemoDate(submittedReceipt.scheduledAt)}`
+                            : ""}
+                          .{submittedReceipt.price ? ` الاشتراك ${submittedReceipt.price}.` : ""}
+                          {submittedReceipt.whatsappSent
+                            ? " سيصلك تأكيد الموعد على واتساب."
+                            : " سيتواصل معك فريق الأكاديمية لتأكيد الموعد."}
+                        </>
+                      )}
                     </p>
                     {submittedReceipt.studentCode ? (
                       <div className="text-xs font-mono tabular-nums glazier-muted">
@@ -454,7 +474,9 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                       className="glazier-pane-emerald glazier-frame inline-flex min-h-[48px] items-center gap-2 px-5 py-3 text-sm font-bold"
                     >
                       <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                      <span>تأكيد الموعد مباشرة عبر واتساب</span>
+                      <span>
+                        {submittedReceipt.kind === "request" ? "راسلنا على واتساب" : "تأكيد الموعد مباشرة عبر واتساب"}
+                      </span>
                     </a>
                   ) : null}
                   <button
@@ -474,6 +496,31 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+                {camps.length > 0 ? (
+                  <div role="group" aria-label="نوع الحجز" className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: "free", label: "تقييم المستوى", price: "مجاناً" },
+                      { id: "camp", label: "المعسكر", price: campPriceLabel },
+                    ].map((choice) => {
+                      const active = (choice.id === "camp") === isCamp;
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setOffer(choice.id)}
+                          className={`glazier-frame min-h-[60px] p-2.5 text-center transition-colors ${
+                            active ? "glazier-pane-cobalt" : "glazier-seeded"
+                          }`}
+                        >
+                          <div className="text-sm font-bold">{choice.label}</div>
+                          <div className="text-xs tabular-nums">{choice.price}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <label
@@ -596,64 +643,22 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                   </div>
                 </div>
 
-                {/* موعد الديمو داي — بيانات حقيقية من جدول فعاليات الشركة */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="glazier-demo-select"
-                    className="block text-xs font-bold glazier-heading"
-                  >
-                    موعد جلسة التقييم (ديمو داي)
-                  </label>
-
-                  {demosLoading ? (
-                    <div className="glazier-frame flex min-h-[48px] items-center gap-2 px-4 text-xs glazier-muted">
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>جارٍ تحميل المواعيد المتاحة…</span>
-                    </div>
-                  ) : demosError ? (
-                    <div role="alert" className="glazier-frame glazier-pane-berry px-4 py-3 text-xs font-bold">
-                      {demosError}
-                    </div>
-                  ) : demoDays.length === 0 ? (
-                    <div className="glazier-frame glazier-seeded space-y-2 px-4 py-3">
-                      <div className="text-xs font-bold">لا توجد مواعيد ديمو داي متاحة للحجز حالياً</div>
-                      <p className="text-[11px] opacity-80">
-                        سجّل بياناتك في واتساب وسنبلغك بأول موعد متاح.
-                      </p>
-                    </div>
-                  ) : (
-                    <select
-                      id="glazier-demo-select"
-                      name="demoDayId"
-                      required
-                      value={selectedDemoId}
-                      onChange={(e) => setSelectedDemoId(e.target.value)}
-                      className="glazier-frame w-full min-h-[48px] px-4 text-sm font-medium bg-white focus:outline-none"
-                    >
-                      {demoDays.map((demo) => (
-                        <option key={demo.id} value={demo.id}>
-                          {demo.title} — {formatDemoDate(demo.scheduledAt)} — {describeDemoLocation(demo)}
-                          {typeof demo.spotsLeft === "number" ? ` — متبقي ${demo.spotsLeft} مقعد` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  {selectedDemo ? (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] glazier-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="h-3 w-3" aria-hidden="true" />
-                        <bdi>{describeDemoLocation(selectedDemo)}</bdi>
-                      </span>
-                      {typeof selectedDemo.spotsLeft === "number" ? (
-                        <span className="font-mono tabular-nums">
-                          متبقي <bdi dir="ltr">{selectedDemo.spotsLeft}</bdi> من{" "}
-                          <bdi dir="ltr">{selectedDemo.capacity ?? "-"}</bdi> مقعد
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+                {companyError ? (
+                  <div role="alert" className="glazier-frame glazier-pane-berry px-4 py-3 text-xs font-bold">
+                    {companyError}
+                  </div>
+                ) : (
+                  <GlazierTrialDateFields
+                    isCamp={isCamp}
+                    loading={demosLoading}
+                    dates={dates}
+                    selectedDemo={selectedDemo}
+                    onSelectDemo={setSelectedDemoId}
+                    places={places}
+                    place={resolvedPlace.label}
+                    onPlaceChange={setPlace}
+                  />
+                )}
 
                 {formError ? (
                   <div
@@ -667,10 +672,18 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                 <div className="pt-2 flex flex-col sm:flex-row gap-3">
                   <button
                     type="submit"
-                    disabled={submitting || demosLoading || !selectedDemo}
+                    disabled={submitting || demosLoading || Boolean(companyError)}
                     className="glazier-pane-cobalt glazier-frame flex-1 min-h-[52px] px-6 py-3 text-sm sm:text-base font-bold flex items-center justify-center gap-2 disabled:opacity-60"
                   >
-                    <span>{submitting ? "جارٍ تسجيل الطلب..." : "تأكيد حجز التقييم المجاني"}</span>
+                    <span>
+                      {submitting
+                        ? "جارٍ تسجيل الطلب..."
+                        : isCamp
+                          ? `تسجيل في المعسكر${selectedPrice ? ` (${selectedPrice})` : ""}`
+                          : selectedDemo
+                            ? "تأكيد حجز التقييم المجاني"
+                            : "اطلب التقييم المجاني"}
+                    </span>
                     <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
                   {whatsappConfirmUrl ? (

@@ -9,6 +9,7 @@ const {
 const { logEducationEvent } = require('../services/educationAuditService');
 const { resolveActor } = require('../services/educationDemoLeads/access');
 const demoLeadDistributionService = require('../services/educationDemoLeadDistributionService');
+const { hasEducationApp } = require('../middleware/requireEducationAppInstalled');
 const {
   normalizeSourceChannel,
   normalizeRegisteredByType,
@@ -92,10 +93,67 @@ const cleanDisplayNotes = (notes) => {
  * POST /api/v1/internal/education/demo-day/request
  */
 const createDemoDayRequest = async (req, res) => {
-  try {
-    const companyId = getCompanyId(req);
-    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+  const companyId = getCompanyId(req);
+  if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
+  const { status, body } = await saveDemoDayRequest(req, {
+    companyId,
+    registeredByType: normalizeRegisteredByType(
+      req.body?.registeredByType || (req.user?.role === 'AI_SERVICE' || req.user?.id === 'ai-agent' ? 'API' : 'EMPLOYEE'),
+      'EMPLOYEE'
+    ),
+    registeredByName: (
+      req.user?.name ||
+      [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') ||
+      req.user?.email ||
+      'موظف'
+    ).trim(),
+  });
+  return res.status(status).json(body);
+};
+
+/**
+ * Free assessment asked for on the public store page while no assessment date is open.
+ * POST /api/v1/education/demo-day/public/request?companyId=
+ * The answer never says what is stored: anybody can type somebody else's phone here.
+ */
+const createPublicDemoDayRequest = async (req, res) => {
+  try {
+    const companyId = String(req.query?.companyId || '').trim();
+    if (!companyId || !(await hasEducationApp(getSharedPrismaClient(), companyId))) {
+      return res.status(404).json({ success: false, error: 'الحجز غير متاح حالياً' });
+    }
+
+    const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+    const form = req.body || {};
+    const campaign = text(form.utm_campaign, 255);
+    const { status, body } = await saveDemoDayRequest(
+      {
+        headers: req.headers,
+        ip: req.ip,
+        body: {
+          studentName: text(form.studentName, 120),
+          guardianName: text(form.guardianName, 120),
+          phone: text(form.phone, 30),
+          age: form.age,
+          locationPreference: text(form.locationPreference, 40),
+          preferredBranch: text(form.preferredBranch, 120),
+          notes: [text(form.notes, 500), campaign && `الحملة: ${campaign}`].filter(Boolean).join(' | '),
+          sourceChannel: text(form.utm_source, 60) || 'WEBSITE',
+        },
+      },
+      { companyId, registeredByType: 'SELF', registeredByName: null }
+    );
+    if (!body.success) return res.status(status).json({ success: false, error: body.error });
+    return res.status(201).json({ success: true });
+  } catch (error) {
+    console.error('Error in createPublicDemoDayRequest:', error);
+    return res.status(500).json({ success: false, error: 'تعذر تسجيل الطلب، حاول مرة أخرى' });
+  }
+};
+
+const saveDemoDayRequest = async (req, { companyId, registeredByType, registeredByName }) => {
+  try {
     const {
       studentName,
       guardianName,
@@ -113,10 +171,10 @@ const createDemoDayRequest = async (req, res) => {
     const cleanStudent = String(studentName || '').trim();
     const cleanPhone = cleanDemoPhone(phone);
     if (!cleanStudent || !cleanPhone) {
-      return res.status(400).json({ success: false, error: 'اسم الطفل ورقم ولي الأمر مطلوبان' });
+      return { status: 400, body: { success: false, error: 'اسم الطفل ورقم ولي الأمر مطلوبان' } };
     }
     if (!isUsableDemoPhone(cleanPhone)) {
-      return res.status(400).json({ success: false, error: 'رقم الهاتف غير صحيح' });
+      return { status: 400, body: { success: false, error: 'رقم الهاتف غير صحيح' } };
     }
 
     const prisma = getSharedPrismaClient();
@@ -191,7 +249,7 @@ const createDemoDayRequest = async (req, res) => {
       (row) => isSameChildName(row.studentName, cleanStudent)
     );
     if (duplicate) {
-      return res.json({
+      return { status: 200, body: {
         success: true,
         alreadyRequested: true,
         data: {
@@ -207,7 +265,7 @@ const createDemoDayRequest = async (req, res) => {
           createdAt: duplicate.createdAt,
         },
         message: 'طلب الديمو داي لهذا الطفل مسجل بالفعل في قائمة الانتظار وسيتواصل معكم الفريق لتحديد الموعد',
-      });
+      } };
     }
 
     // Resolve conversation (if coming from chat/inbox)
@@ -222,16 +280,6 @@ const createDemoDayRequest = async (req, res) => {
 
     const rawSource = inputSourceChannel || resolvedConversation?.channel || req.body?.channel || 'OTHER';
     const { channel: sourceChannel } = normalizeSourceChannel(rawSource, 'OTHER');
-    const registeredByType = normalizeRegisteredByType(
-      req.body?.registeredByType || (req.user?.role === 'AI_SERVICE' || req.user?.id === 'ai-agent' ? 'API' : 'EMPLOYEE'),
-      'EMPLOYEE'
-    );
-    const registeredByName = (
-      req.user?.name ||
-      [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') ||
-      req.user?.email ||
-      'موظف'
-    ).trim();
 
     // Find or create CRM Customer (Lead) so the parent is immediately visible in CRM
     let customerId = null;
@@ -359,7 +407,7 @@ const createDemoDayRequest = async (req, res) => {
       },
     }).catch((e) => console.warn('[DemoDayRequestAudit]', e.message));
 
-    return res.status(201).json({
+    return { status: 201, body: {
       success: true,
       alreadyRequested: false,
       data: {
@@ -381,10 +429,10 @@ const createDemoDayRequest = async (req, res) => {
         staffNotified,
       },
       message: 'تم تسجيل طلب الديمو داي وإبلاغ فريق المركز للتواصل وتحديد الموعد',
-    });
+    } };
   } catch (error) {
     console.error('Error in createDemoDayRequest:', error);
-    return res.status(500).json({ success: false, error: 'تعذر تسجيل طلب الديمو داي' });
+    return { status: 500, body: { success: false, error: 'تعذر تسجيل طلب الديمو داي' } };
   }
 };
 
@@ -1377,6 +1425,7 @@ module.exports = {
   ATTENDANCE_TO_FOLLOW_UP,
   FOLLOW_UP_TO_ATTENDANCE,
   createDemoDayRequest,
+  createPublicDemoDayRequest,
   listDemoDayRequests,
   getUnifiedRegistrations,
   updateRegistrationFollowUpStatus,

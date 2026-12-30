@@ -16,6 +16,7 @@ import {
   PhoneCall,
   Building2,
 } from "lucide-react";
+import { formatStorefrontCurrency } from "../../storefront/utils/currency";
 import { buildApiUrl } from "../../utils/urlHelper";
 
 export default function EducationPublicDemoPage() {
@@ -56,6 +57,13 @@ export default function EducationPublicDemoPage() {
     };
     fetchPublicInfo();
   }, [id]);
+
+  const isCamp = String(event?.eventType || "").toUpperCase() === "CAMP";
+  const eventName = isCamp ? "المعسكر" : "اليوم التجريبي";
+  const priceLabel =
+    isCamp && event?.price
+      ? formatStorefrontCurrency(Number(event.price), event.companyCurrency, "ar-EG")
+      : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +140,7 @@ export default function EducationPublicDemoPage() {
       toast.success(
         data.data?.whatsappSent
           ? "تم تأكيد تسجيلك وسيصلك تأكيد على واتساب"
-          : "تم تأكيد تسجيلك في اليوم التجريبي بنجاح!",
+          : `تم تأكيد تسجيلك في ${eventName} بنجاح!`,
       );
     } catch (err: any) {
       const msg = err.message || "فشل إتمام التسجيل";
@@ -190,7 +198,7 @@ export default function EducationPublicDemoPage() {
           <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/10 text-primary dark:text-purple-400 border border-purple-500/20">
               <Sparkles className="w-3.5 h-3.5" />
-              جلسة تجريبية مجانية (Demo Day)
+              {isCamp ? "معسكر" : "جلسة تجريبية مجانية (Demo Day)"}
             </span>
             {event.companyName && (
               <span className="text-xs font-bold text-foreground">
@@ -273,6 +281,13 @@ export default function EducationPublicDemoPage() {
             </div>
           </div>
 
+          {priceLabel && (
+            <div className="flex items-center justify-between text-sm pt-1 px-1">
+              <span className="text-muted-foreground">الاشتراك:</span>
+              <span className="font-bold text-foreground tabular-nums">{priceLabel}</span>
+            </div>
+          )}
+
           {/* Spots Remaining Indicator */}
           <div className="flex items-center justify-between text-xs pt-1 px-1 text-muted-foreground">
             <span>المقاعد المتبقية:</span>
@@ -298,8 +313,8 @@ export default function EducationPublicDemoPage() {
               )}
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
                 {registeredStudent?.whatsappSent
-                  ? "شكراً لك. تم حجز مقعدك في اليوم التجريبي وسيصلك تفاصيل الموعد ورابط الدخول عبر رسالة واتساب على رقمك المسجل."
-                  : "شكراً لك. تم حجز مقعدك في اليوم التجريبي، وسيتواصل معك فريق الأكاديمية لتأكيد التفاصيل."}
+                  ? `شكراً لك. تم حجز مقعدك في ${eventName} وسيصلك تفاصيل الموعد ورابط الدخول عبر رسالة واتساب على رقمك المسجل.`
+                  : `شكراً لك. تم حجز مقعدك في ${eventName}، وسيتواصل معك فريق الأكاديمية لتأكيد التفاصيل.`}
               </p>
               {event.locationType === "OFFLINE" && (event.branchGoogleMapsUrl || event.googleMapsUrl) && (
                 <div className="pt-2">
@@ -459,7 +474,11 @@ export default function EducationPublicDemoPage() {
                 ) : (
                   <Check className="w-4 h-4 stroke-[3]" />
                 )}
-                <span>تأكيد التسجيل وحجز المقعد مجاناً</span>
+                <span>
+                  {isCamp
+                    ? `تأكيد التسجيل في المعسكر${priceLabel ? ` (${priceLabel})` : ""}`
+                    : "تأكيد التسجيل وحجز المقعد مجاناً"}
+                </span>
               </button>
             </form>
           )}

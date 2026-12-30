@@ -16,6 +16,7 @@ const publicLimiter = createRateLimiter();
 router.get('/public/upcoming', publicLimiter, controller.getPublicUpcomingDemoDays);
 // زر «مكان الورشة / لينك الأونلاين» في قوالب واتساب — لازم قبل /public/:id
 router.get('/public/join/:id', publicLimiter, controller.redirectDemoDayJoin);
+router.post('/public/request', publicLimiter, registrationsController.createPublicDemoDayRequest);
 router.get('/public/:id', publicLimiter, controller.getPublicDemoDay);
 router.post('/public/:id/register', publicLimiter, controller.registerPublicAttendee);
 
