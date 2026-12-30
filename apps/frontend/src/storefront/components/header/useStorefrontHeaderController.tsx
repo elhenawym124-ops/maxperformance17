@@ -29,6 +29,7 @@ import type {
   StorefrontHeaderProps,
 } from "./storefrontHeaderTypes";
 import type { StorefrontGlobalHeaderConfig } from "../../studio/StudioHeaderFooterPanel";
+import { isAcademyGlazierThemeId, isAcademySketchThemeId } from "../../utils/academyThemes";
 
 export const useStorefrontHeaderController = (
   props: StorefrontHeaderProps,
@@ -79,8 +80,8 @@ export const useStorefrontHeaderController = (
   const isFastlyTheme = theme.id === "fastly-eg";
   const isMensGroomingPro = theme.id === "mens-grooming-pro";
   const isGracefulTheme = theme.id === "soft-graceful";
-  const isAcademyStageHeader =
-    theme.id === "academy-stage-3d" || theme.id === "edu-academy-pro";
+  const isAcademyStageHeader = isAcademyGlazierThemeId(theme.id);
+  const isAcademySketchHeader = isAcademySketchThemeId(theme.id);
   const headerVariant =
     theme.header?.variant?.trim().toLowerCase() || "default";
   const isEditorialSoftHeader = headerVariant === "editorial-soft";
@@ -501,6 +502,7 @@ export const useStorefrontHeaderController = (
     isActive,
     isGracefulTheme,
     isAcademyStageHeader,
+    isAcademySketchHeader,
     isMensGroomingPro,
     isRedlineAutoHeader,
     isKhemetLuxe,

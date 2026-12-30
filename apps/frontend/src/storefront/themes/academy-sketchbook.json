@@ -1,0 +1,372 @@
+{
+  "id": "academy-sketchbook",
+  "name": "أكاديمية بالقلم الألوان",
+  "description": "قالب لأكاديميات البرمجة للأطفال: يبدأ بسؤال السن، ويعرض المستويات والأسعار والفروع ومواعيد المعسكر من نظام التعليم مباشرة.",
+  "direction": "rtl",
+  "tokens": {
+    "colors": {
+      "primary": "231 54% 26%",
+      "primaryForeground": "0 0% 100%",
+      "secondary": "201 68% 95%",
+      "secondaryForeground": "231 54% 26%",
+      "accent": "44 100% 58%",
+      "accentForeground": "231 54% 20%",
+      "background": "220 60% 99%",
+      "foreground": "231 54% 26%",
+      "muted": "225 45% 96%",
+      "mutedForeground": "231 29% 41%",
+      "border": "227 38% 88%",
+      "card": "0 0% 100%",
+      "cardForeground": "231 54% 26%",
+      "ring": "199 74% 47%"
+    },
+    "typography": {
+      "headingFont": "\"Baloo Bhaijaan 2\", \"IBM Plex Sans Arabic\", sans-serif",
+      "bodyFont": "\"IBM Plex Sans Arabic\", \"Cairo\", sans-serif",
+      "baseSize": "16px",
+      "direction": "rtl"
+    },
+    "shape": {
+      "borderRadius": "14px",
+      "buttonRadius": "14px"
+    },
+    "productCard": {
+      "borderRadius": "14px",
+      "boxShadow": "none",
+      "hoverShadow": "none",
+      "badgeRadius": "14px",
+      "buttonRadius": "14px",
+      "surfaceOpacity": "1"
+    }
+  },
+  "header": {
+    "variant": "clean-minimal",
+    "transparentOnHome": false,
+    "brandName": "أكاديمية المستقبل",
+    "showSearch": false,
+    "showCart": false,
+    "navigation": [
+      {
+        "label": "المستويات",
+        "to": "/#levels"
+      },
+      {
+        "label": "المعسكر",
+        "to": "/#camp"
+      },
+      {
+        "label": "Demo Day",
+        "to": "/#stage"
+      },
+      {
+        "label": "الفروع",
+        "to": "/#branches"
+      },
+      {
+        "label": "دخول ولي الأمر",
+        "to": "/parent/login"
+      },
+      {
+        "label": "احجز تقييم مجاني",
+        "to": "/registration"
+      }
+    ]
+  },
+  "footer": {
+    "description": "أكاديمية بتعلم الأطفال البرمجة وريادة الأعمال ومهارات العرض، حضوري وأونلاين.",
+    "copyrightText": "",
+    "socialLinks": {},
+    "navigation": [
+      {
+        "title": "الأكاديمية",
+        "links": [
+          {
+            "label": "المستويات",
+            "to": "/#levels"
+          },
+          {
+            "label": "احجز تقييم مجاني",
+            "to": "/registration"
+          },
+          {
+            "label": "تواصل معنا",
+            "to": "/contact"
+          }
+        ]
+      }
+    ]
+  },
+  "seo": {
+    "titleTemplate": "%s | أكاديمية المستقبل للبرمجة",
+    "description": "اختار سن طفلك وشوف هيبدأ منين. برمجة وريادة أعمال ومهارات عرض، حضوري وأونلاين."
+  },
+  "preview": {
+    "colors": [
+      "220 60% 99%",
+      "231 54% 26%",
+      "44 100% 58%"
+    ],
+    "imageUrl": "/assets/themes/academy-sketchbook/preview.png"
+  },
+  "pages": {
+    "home": {
+      "sections": [
+        {
+          "type": "academy-sketch",
+          "variant": "age-hero",
+          "settings": {
+            "title": "طفلك عنده كام سنة؟",
+            "subtitle": "اختار السن وشوف هيبدأ منين. والتقييم المجاني بيحدد المستوى بالظبط.",
+            "ctaText": "احجز تقييم مجاني",
+            "ctaLink": "/registration",
+            "items": "6-9 | هيبدأ من Scratch والألعاب\n12-14 | هيبدأ من تطبيقات الموبايل\n15-17 | هيبدأ من الويب وPython"
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "camp",
+          "settings": {}
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "words",
+          "settings": {
+            "title": "مش كود وبس.",
+            "items": "Code | يكتب الكود بنفسه، من البلوكات لحد Python.\nStartup | يحوّل مشروعه لفكرة ليها ناس محتاجاها.\nPitch | يقف ويشرحها بثقة قدام جمهور."
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "levels",
+          "settings": {
+            "title": "الإيد بتثبت مع كل مستوى.",
+            "items": "1 | أساسيات الكمبيوتر والتفكير المنطقي\n2 | أول كود بالبلوكات على Code.org\n3 | قصص تفاعلية بـ Scratch\n4 | تصميم ألعاب بـ Scratch\n5 | مبادئ الذكاء الاصطناعي مع PictoBlox\n6 | تطبيقات موبايل بـ App Inventor\n7 | ذكاء اصطناعي جوه تطبيق الموبايل\n8 | لوحات وحساسات Micro:bit\n9 | أول صفحة ويب بالبلوكات\n10 | مواقع بـ HTML وCSS\n11 | مواقع تفاعلية بـ JavaScript\n12 | من البلوكات لكود Python\n13 | برمجة بلغة Python\n14 | برامج كاملة بواجهة رسومية\n15 | Python Pro ومشروع التخرج",
+            "images": "/assets/themes/academy-stage-3d/scratch-logic-studio.jpg\n/assets/themes/academy-stage-3d/microbit-kit.jpg\n/assets/themes/academy-stage-3d/python-pro-laptop.jpg"
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "stage",
+          "settings": {
+            "title": "وفي الآخر بيعرض مشروعه على المسرح.",
+            "items": ""
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "parents",
+          "settings": {
+            "title": "وإنت متابع من موبايلك.",
+            "ctaText": "دخول ولي الأمر",
+            "ctaLink": "/parent/login",
+            "items": "الحصص والحضور | كل حصة حضرها أو غابها، والمواعيد الجاية.\nالدرجات والشهادات | نتيجة كل اختبار، والشهادة تتحمّل PDF.\nالأقساط والإيصالات | الدفع أونلاين، وإيصال لكل دفعة.\nتغيير ميعاد حصة | طلب يتبعت للأكاديمية من غير مكالمة."
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "branches",
+          "settings": {
+            "title": "قريبين منك."
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "booking",
+          "settings": {
+            "title": "احجز تقييم مجاني",
+            "subtitle": "45 دقيقة، حضوري أو أونلاين. بنشوف بيفكر إزاي ونحدد المستوى المناسب."
+          }
+        }
+      ]
+    },
+    "shop": {
+      "title": "المستويات والبرامج التدريبية",
+      "seo": {
+        "title": "المستويات والبرامج التدريبية (15 مستوى)",
+        "description": "استعرض المسارات الأربعة والـ 15 مستوى العملي من Scratch وMicro:bit حتى الذكاء الاصطناعي وPython Pro."
+      },
+      "layoutHint": "sidebar-left",
+      "sections": [
+        {
+          "type": "shop-hero",
+          "settings": {
+            "title": "المسارات والبرامج التدريبية",
+            "subtitle": "تصفح الباقات والمستويات التدريجية من المستوى 1 حتى المستوى 15.",
+            "ctaText": "احجز تقييم مجاني لتحديد مستواك",
+            "ctaLink": "/registration"
+          }
+        },
+        {
+          "type": "shop-command-bar",
+          "variant": "default-discovery",
+          "settings": {
+            "title": "دليل المستويات",
+            "searchPlaceholder": "مثال: Scratch أو Python أو Level 5",
+            "allCategoriesLabel": "كل المسارات",
+            "resultsLabel": "مستوى متاح",
+            "clearButtonText": "مسح البحث"
+          }
+        },
+        {
+          "type": "filters-sidebar",
+          "settings": {
+            "title": "تصفية المسارات",
+            "categoryLabel": "المرحلة التعليمية",
+            "showSort": false,
+            "showPriceFilter": false,
+            "allProductsLabel": "كل المستويات (15)",
+            "clearButtonText": "إعادة ضبط",
+            "showMobileLabel": "تصفية المسارات",
+            "hideMobileLabel": "إخفاء الفلاتر"
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "grid",
+          "settings": {
+            "title": "المستويات والباقات المتاحة",
+            "limit": 16
+          }
+        }
+      ]
+    },
+    "pdp": {
+      "sections": [
+        {
+          "type": "product-gallery",
+          "variant": "standard"
+        },
+        {
+          "type": "product-info",
+          "variant": "standard",
+          "settings": {
+            "addToCartText": "أضف إلى السلة",
+            "buyNowText": "احجز الآن",
+            "ctaText": "احجز مقعد في هذا المستوى",
+            "descriptionTitle": "تفاصيل المنهج والمخرجات",
+            "shippingTitle": "نظام الحصص",
+            "shippingText": "متاح أونلاين أو بالحضور المباشر في فروع الأكاديمية مع متابعة أسبوعية.",
+            "guaranteesTitle": "مميزات التسجيل",
+            "guaranteesSubtitle": "نظام تعليمي متكامل لولي الأمر والطالب",
+            "guaranteeItems": "[\"مجموعات صغيرة (6–8 طلاب)\",\"مشروع تخرج عملي\",\"تقرير دوري لولي الأمر\"]",
+            "guaranteeStyle": "strip"
+          }
+        },
+        {
+          "type": "related-products",
+          "variant": "compact",
+          "settings": {
+            "title": "المستويات المكملة",
+            "limit": 3
+          }
+        }
+      ]
+    },
+    "cart": {
+      "title": "سلة التسجيل",
+      "seo": {
+        "title": "سلة التسجيل والمستويات المختارة",
+        "description": "راجع المستويات التي اخترتها وأكمل تسجيل الطالب في الأكاديمية."
+      },
+      "sections": [
+        {
+          "type": "cart-items",
+          "variant": "compact",
+          "settings": {
+            "title": "المستويات المختارة",
+            "subtitle": "راجع المستويات التي اخترتها قبل تأكيد التسجيل في الأكاديمية.",
+            "emptyTitle": "سلة التسجيل فارغة",
+            "emptyText": "لم تختر أي مستوى تعليمي بعد — تصفح الـ 15 مستوى أو احجز حصة تقييم مجانية.",
+            "continueShoppingText": "تصفح المستويات الـ 15",
+            "productLabel": "المستوى",
+            "removeLabel": "إزالة المستوى"
+          }
+        },
+        {
+          "type": "order-summary",
+          "variant": "highlighted",
+          "settings": {
+            "title": "ملخص الاشتراك",
+            "subtitle": "ملخص واضح للباقات المختارة بدون مصاريف شحن.",
+            "subtotalLabel": "رسوم المستويات",
+            "totalLabel": "الرسوم الإجمالية",
+            "hideShipping": true,
+            "shippingHelpText": "لا توجد مصاريف شحن — يشمل الاشتراك الحصص والمتابعة ومشروع التخرج.",
+            "checkoutButtonText": "تأكيد التسجيل",
+            "secureCheckoutText": "حجز مؤكد بالفرع أو أونلاين",
+            "returnsText": "متابعة وتقرير دوري لولي الأمر"
+          }
+        }
+      ]
+    },
+    "collections": {
+      "title": "المسارات التعليمية",
+      "seo": {
+        "title": "المسارات التعليمية والـ 15 مستوى",
+        "description": "خارطة المسارات الأربعة حسب الفئة العمرية من التأسيس في Scratch حتى Demo Day."
+      },
+      "isSystemFallback": false,
+      "sections": [
+        {
+          "type": "academy-sketch",
+          "variant": "levels",
+          "settings": {
+            "title": "الإيد بتثبت مع كل مستوى.",
+            "items": "1 | أساسيات الكمبيوتر والتفكير المنطقي\n2 | أول كود بالبلوكات على Code.org\n3 | قصص تفاعلية بـ Scratch\n4 | تصميم ألعاب بـ Scratch\n5 | مبادئ الذكاء الاصطناعي مع PictoBlox\n6 | تطبيقات موبايل بـ App Inventor\n7 | ذكاء اصطناعي جوه تطبيق الموبايل\n8 | لوحات وحساسات Micro:bit\n9 | أول صفحة ويب بالبلوكات\n10 | مواقع بـ HTML وCSS\n11 | مواقع تفاعلية بـ JavaScript\n12 | من البلوكات لكود Python\n13 | برمجة بلغة Python\n14 | برامج كاملة بواجهة رسومية\n15 | Python Pro ومشروع التخرج",
+            "images": "/assets/themes/academy-stage-3d/scratch-logic-studio.jpg\n/assets/themes/academy-stage-3d/microbit-kit.jpg\n/assets/themes/academy-stage-3d/python-pro-laptop.jpg"
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "booking",
+          "settings": {
+            "title": "احجز تقييم مجاني",
+            "subtitle": "45 دقيقة، حضوري أو أونلاين. بنشوف بيفكر إزاي ونحدد المستوى المناسب."
+          }
+        }
+      ]
+    },
+    "contact": {
+      "title": "فروعنا والتواصل",
+      "seo": {
+        "title": "فروعنا والتواصل",
+        "description": "فروع الأكاديمية بالحضور المباشر في فؤاد وجليم بالإسكندرية مع إتاحة الحصص المباشرة أونلاين."
+      },
+      "isSystemFallback": false,
+      "sections": [
+        {
+          "type": "academy-sketch",
+          "variant": "branches",
+          "settings": {
+            "title": "قريبين منك."
+          }
+        },
+        {
+          "type": "academy-sketch",
+          "variant": "booking",
+          "settings": {
+            "title": "احجز تقييم مجاني",
+            "subtitle": "45 دقيقة، حضوري أو أونلاين. بنشوف بيفكر إزاي ونحدد المستوى المناسب."
+          }
+        }
+      ]
+    },
+    "registration": {
+      "title": "احجز حصة التقييم المجانية",
+      "seo": {
+        "title": "احجز حصة التقييم المجانية",
+        "description": "جلسة تقييم عملية مجانية لمدة 45 دقيقة لتحديد أنسب مسار ومستوى من بين 15 مستوى."
+      },
+      "sections": [
+        {
+          "type": "academy-sketch",
+          "variant": "booking",
+          "settings": {
+            "title": "احجز تقييم مجاني",
+            "subtitle": "45 دقيقة، حضوري أو أونلاين. بنشوف بيفكر إزاي ونحدد المستوى المناسب."
+          }
+        }
+      ]
+    }
+  }
+}

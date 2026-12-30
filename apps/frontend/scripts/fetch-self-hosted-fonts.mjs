@@ -14,6 +14,7 @@ const FAMILIES = [
   { name: 'Alexandria', weights: [400, 600, 700, 900], license: 'SIL Open Font License 1.1' },
   { name: 'Readex Pro', weights: [400, 600, 700], license: 'SIL Open Font License 1.1' },
   { name: 'Manrope', weights: [400, 600, 700, 800], license: 'SIL Open Font License 1.1' },
+  { name: 'Baloo Bhaijaan 2', weights: [700, 800], license: 'SIL Open Font License 1.1' },
   { name: 'Noto Naskh Arabic', weights: [400, 600, 700], license: 'SIL Open Font License 1.1' },
 ];
 

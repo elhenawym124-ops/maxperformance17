@@ -11,6 +11,7 @@ import IntruderNftBackground from './StorefrontBackgroundEffects';
 import StorefrontRoutes from './StorefrontRoutes';
 import { useStorefrontLayoutController } from './useStorefrontLayoutController';
 import type { StorefrontLayoutProps } from './shellTypes';
+import { isAcademyGlazierThemeId } from '../utils/academyThemes';
 
 const StorefrontPreviewBanner = React.lazy(() =>
   import('../components/preview/StorefrontPreviewBanner').then((m) => ({
@@ -116,7 +117,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
   return (
     <div
-      className={`storefront-shell flex min-h-screen flex-col relative ${isAcademyStageTheme ? 'glazier-scope' : ''}`}
+      className={`storefront-shell flex min-h-screen flex-col relative ${isAcademyGlazierThemeId(theme?.id) ? 'glazier-scope' : ''}`}
       dir={currentDirection}
       data-storefront-locale={currentLocale}
       data-storefront-theme={theme?.id}

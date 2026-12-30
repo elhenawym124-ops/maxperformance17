@@ -21,6 +21,7 @@ import {
   normalizeVariant,
   parseBooleanSetting,
 } from './cartItemsHelpers';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export const useCartItemsController = ({ section, settings }: CartItemsProps) => {
   const { items, updateQuantity, removeItem, removeQuantityOfferGroup } = useCartStore();
@@ -40,7 +41,7 @@ export const useCartItemsController = ({ section, settings }: CartItemsProps) =>
     theme.id.startsWith('tpl-068');
   const isSproutRoom = theme.id === 'elessi-sprout-room';
   const isCodingAcademy = theme.id === 'academy-stage-3d';
-  const isAcademyStage = isCodingAcademy || theme.id === 'edu-academy-pro';
+  const isAcademyStage = isAcademyThemeId(theme.id);
   const location = useLocation();
   const pharmacyBrandName = theme.header?.brandName || theme.name;
   const shopPath = buildStorefrontPath(location.pathname, '/shop', location.search);

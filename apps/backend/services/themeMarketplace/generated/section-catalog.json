@@ -47,6 +47,95 @@
       }
     ]
   },
+  "academy-sketch": {
+    "label": "أكاديمية بالقلم الألوان",
+    "note": "المستويات والأسعار والفروع ومواعيد المعسكر بتيجي من نظام التعليم، والنصوص بتتعدل من هنا.",
+    "pages": [
+      "home",
+      "about",
+      "contact",
+      "collections",
+      "registration"
+    ],
+    "variants": [
+      {
+        "value": "age-hero",
+        "label": "سؤال السن"
+      },
+      {
+        "value": "camp",
+        "label": "مواعيد المعسكر"
+      },
+      {
+        "value": "words",
+        "label": "كلمات الأكاديمية"
+      },
+      {
+        "value": "levels",
+        "label": "المستويات"
+      },
+      {
+        "value": "stage",
+        "label": "مشاريع الطلاب"
+      },
+      {
+        "value": "parents",
+        "label": "متابعة ولي الأمر"
+      },
+      {
+        "value": "branches",
+        "label": "الفروع"
+      },
+      {
+        "value": "booking",
+        "label": "نموذج الحجز"
+      }
+    ],
+    "fields": [
+      {
+        "key": "title",
+        "label": "العنوان",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "subtitle",
+        "label": "الوصف",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "items",
+        "label": "العناصر",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "images",
+        "label": "صور المستويات",
+        "type": "textarea",
+        "options": []
+      },
+      {
+        "key": "ctaText",
+        "label": "نص الزر",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "ctaLink",
+        "label": "رابط الزر",
+        "type": "url",
+        "options": []
+      },
+      {
+        "key": "whatsappPhone",
+        "label": "رقم واتساب الحجز",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
   "academy-story-stage": {
     "label": "مسرح القصة والمناهج المتراكبة (Academy Story Stage)",
     "note": "عرض تفاعلي يدمج الكشف التلقائي للكلمات مع السكرول وبطاقات المراحل المتراكبة وبنتو النتائج.",

@@ -1,20 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, PhoneCall } from "lucide-react";
-import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useStorefrontTheme } from "../../engine/ThemeProvider";
 import { buildStorefrontPath } from "../../utils/paths";
-import { formatStorefrontCurrency } from "../../utils/currency";
-import { campAgeLimit, campPriceForAge, campPrices, campPriceTiers } from "../../../utils/campPrice";
-import { buildApiUrl } from "../../../utils/urlHelper";
+import { campPrices } from "../../../utils/campPrice";
 import { GlazierTrialDateFields } from "./GlazierTrialDateFields";
-import {
-  describeDemoLocation,
-  formatDemoDate,
-  placeChoices,
-  splitOffers,
-  type DemoDayOption,
-} from "./trialBookingOffers";
+import { formatDemoDate } from "./trialBookingOffers";
+import { parseChildAge, useTrialBooking } from "./useTrialBooking";
 import "../../styles/academy-stage.css";
 
 interface TrackChoice {
@@ -84,23 +76,6 @@ const GENERIC_TRACK_CHOICES: TrackChoice[] = [
   },
 ];
 
-const normalizeWaDigits = (raw?: string): string => {
-  const digits = String(raw || "").replace(/[^\d]/g, "");
-  if (!digits) return "";
-  if (digits.startsWith("01") && digits.length === 11) return `20${digits.slice(1)}`;
-  if (digits.startsWith("20")) return digits;
-  return digits;
-};
-
-// «١٢» و «12 سنة» → 12
-const parseAge = (value: string): number | null => {
-  const match = value
-    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .match(/\d+/);
-  const age = match ? parseInt(match[0], 10) : 0;
-  return age >= 3 && age <= 99 ? age : null;
-};
-
 export interface GlazierTrialBookingProps {
   section?: {
     variant?: string;
@@ -130,63 +105,11 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   const { theme } = useStorefrontTheme();
   const isGenericEdu = theme?.id === "edu-academy-pro";
   const trackChoices = isGenericEdu ? GENERIC_TRACK_CHOICES : TRACK_CHOICES;
-  const { settings: storefrontSettings } = useStorefrontSettings();
-  const companyId = storefrontSettings?.company?.id || "";
 
   const urlTrack = (searchParams.get("track") || "").trim().toLowerCase();
   const matchedTrack = trackChoices.find((item) => item.id === urlTrack) || trackChoices[1];
 
-  const [parentName, setParentName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [studentName, setStudentName] = useState("");
-  const [ageInput, setAgeInput] = useState("");
   const [selectedTrack, setSelectedTrack] = useState(matchedTrack.id);
-  const [demoDays, setDemoDays] = useState<DemoDayOption[]>([]);
-  const [selectedDemoId, setSelectedDemoId] = useState<string>("");
-  const [demosLoading, setDemosLoading] = useState(true);
-  const [companyError, setCompanyError] = useState<string | null>(null);
-  const [offer, setOffer] = useState(searchParams.get("type") === "camp" ? "camp" : "free");
-  const [place, setPlace] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submittedReceipt, setSubmittedReceipt] = useState<{
-    kind: "assessment" | "camp" | "request";
-    price?: string;
-    studentCode?: string;
-    demoTitle?: string;
-    scheduledAt?: string | null;
-    whatsappSent?: boolean;
-  } | null>(null);
-
-  // جلب مواعيد الديمو داي الحقيقية المتاحة للشركة
-  useEffect(() => {
-    if (!companyId) {
-      setDemosLoading(false);
-      setCompanyError("تعذر تحديد المتجر الحالي، برجاء إعادة تحميل الصفحة.");
-      return;
-    }
-    let cancelled = false;
-    setDemosLoading(true);
-    setCompanyError(null);
-    fetch(buildApiUrl(`education/demo-day/public/upcoming?companyId=${encodeURIComponent(companyId)}`))
-      .then((res) => res.json())
-      .then((payload) => {
-        if (cancelled) return;
-        if (!payload?.success) throw new Error(payload?.error || "تعذر جلب المواعيد المتاحة");
-        setDemoDays(Array.isArray(payload.data) ? payload.data : []);
-      })
-      .catch(() => {
-        // من غير مواعيد ولي الأمر يقدر برضه يبعت طلب تقييم
-        if (!cancelled) setDemoDays([]);
-      })
-      .finally(() => {
-        if (!cancelled) setDemosLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [companyId]);
-
   useEffect(() => {
     const nextMatch = trackChoices.find((item) => item.id === urlTrack);
     if (nextMatch) {
@@ -195,138 +118,12 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   }, [trackChoices, urlTrack]);
 
   const resolvedTrackObj = trackChoices.find((item) => item.id === selectedTrack) || trackChoices[1];
-  const { assessments, camps } = useMemo(() => splitOffers(demoDays), [demoDays]);
-  const isCamp = offer === "camp" && camps.length > 0;
-  const dates = isCamp ? camps : assessments;
-  const selectedDemo = dates.find((demo) => demo.id === selectedDemoId) || dates[0] || null;
-  const places = placeChoices(settings?.branches);
-  const resolvedPlace = places.find((choice) => choice.label === place) || places[0]!;
-  const priceLabel = (amount?: number | null) =>
-    amount ? formatStorefrontCurrency(Number(amount), storefrontSettings?.company?.currency) : "";
-  const age = parseAge(ageInput);
-  const allCampPrices = [...new Set(camps.flatMap(campPrices))].sort((a, b) => a - b);
-  const campPriceLabel = `${allCampPrices.length > 1 ? "من " : ""}${priceLabel(allCampPrices[0])}`;
-  const priceTiers = isCamp ? campPriceTiers(selectedDemo) : [];
-  const selectedPrice = isCamp ? priceLabel(campPriceForAge(selectedDemo, age)) : "";
-
-  const resolvedWaPhone = normalizeWaDigits(
-    settings?.whatsappPhone ||
-      (storefrontSettings?.storefront?.settings?.["whatsappPhone"] as string) ||
-      storefrontSettings?.company?.phone,
-  );
-
-  const whatsappConfirmUrl = useMemo(() => {
-    if (!resolvedWaPhone) return "";
-    const text = [
-      `${isCamp ? `تسجيل في المعسكر${selectedPrice ? ` (${selectedPrice})` : ""}` : "حجز حصة تقييم مجانية"} — ${storefrontSettings?.company?.name || "الأكاديمية"}`,
-      `ولي الأمر: ${parentName || "-"}`,
-      `رقم التواصل: ${phone || "-"}`,
-      `اسم الطالب: ${studentName || "-"}`,
-      `سن الطالب: ${age ?? "-"}`,
-      `المسار: ${resolvedTrackObj.label}`,
-      selectedDemo
-        ? `الموعد المختار: ${selectedDemo.title} — ${formatDemoDate(selectedDemo.scheduledAt)}`
-        : `المكان: ${resolvedPlace.label}`,
-    ]
-      .filter(Boolean)
-      .join("\n");
-    return `https://wa.me/${resolvedWaPhone}?text=${encodeURIComponent(text)}`;
-  }, [
-    isCamp,
-    parentName,
-    phone,
-    resolvedPlace.label,
-    resolvedTrackObj.label,
-    resolvedWaPhone,
-    selectedDemo,
-    selectedPrice,
-    storefrontSettings?.company?.name,
-    age,
-    studentName,
-  ]);
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setFormError(null);
-
-    if (!parentName.trim() || !phone.trim() || !studentName.trim()) {
-      setFormError("يرجى إدخال اسم ولي الأمر، رقم الواتساب، واسم الطالب للمتابعة.");
-      return;
-    }
-
-    const cleanPhone = phone.replace(/[^\d+]/g, "");
-    if (cleanPhone.length < 10) {
-      setFormError("يرجى إدخال رقم واتساب صحيح (مثال: 010xxxxxxxx).");
-      return;
-    }
-
-    if (age === null) {
-      setFormError("يرجى إدخال سن الطالب.");
-      return;
-    }
-
-    const ageLimit = isCamp ? campAgeLimit(selectedDemo, age) : null;
-    if (ageLimit) {
-      setFormError(`المعسكر متاح من سن ${ageLimit} سنة.`);
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const utmSource = searchParams.get("utm_source") || searchParams.get("source") || undefined;
-      const utmCampaign = searchParams.get("utm_campaign") || searchParams.get("campaign") || undefined;
-
-      const response = await fetch(
-        buildApiUrl(
-          `education/demo-day/public/${selectedDemo ? `${encodeURIComponent(selectedDemo.id)}/register` : "request"}?companyId=${encodeURIComponent(companyId)}`,
-        ),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            studentName: studentName.trim(),
-            guardianName: parentName.trim(),
-            phone: cleanPhone,
-            age,
-            notes: [
-              `المسار: ${resolvedTrackObj.label}`,
-              ...(selectedPrice ? [`الاشتراك: ${selectedPrice}`] : []),
-              `نظام الحضور: ${selectedDemo ? describeDemoLocation(selectedDemo) : resolvedPlace.label}`,
-            ].join(" | "),
-            ...(selectedDemo
-              ? {}
-              : {
-                  locationPreference: resolvedPlace.online ? "ONLINE" : "OFFLINE",
-                  preferredBranch:
-                    resolvedPlace.online || !settings?.branches ? undefined : resolvedPlace.label,
-                }),
-            utm_source: utmSource,
-            utm_campaign: utmCampaign,
-            landingUrl: window.location.href,
-          }),
-        },
-      );
-
-      const payload = await response.json().catch(() => null);
-      if (response.ok && payload?.success) {
-        setSubmittedReceipt({
-          kind: !selectedDemo ? "request" : isCamp ? "camp" : "assessment",
-          price: selectedPrice,
-          studentCode: payload?.data?.studentCode,
-          demoTitle: payload?.data?.title || selectedDemo?.title,
-          scheduledAt: payload?.data?.scheduledAt || selectedDemo?.scheduledAt,
-          whatsappSent: Boolean(payload?.data?.whatsappSent),
-        });
-        return;
-      }
-
-      setFormError(payload?.error || "تعذر إتمام الحجز، برجاء المحاولة مرة أخرى أو مراسلتنا على واتساب.");
-    } catch {
-      setFormError("تعذر الاتصال بالسيرفر، برجاء المحاولة مرة أخرى أو مراسلتنا على واتساب.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    parentName, setParentName, phone, setPhone, studentName, setStudentName, ageInput, setAgeInput, age,
+    loading: demosLoading, companyError, camps, isCamp, setOffer, dates, selectedDemo, setSelectedDemoId,
+    places, place, setPlace, priceLabel, campPriceLabel, priceTiers, selectedPrice,
+    submitting, formError, receipt: submittedReceipt, submit: handleSubmit, reset, whatsappUrl: whatsappConfirmUrl,
+  } = useTrialBooking({ settings, trackLabel: resolvedTrackObj.label });
 
   const title = isCamp
     ? "احجز مكانك في المعسكر"
@@ -514,14 +311,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                   ) : null}
                   <button
                     type="button"
-                    onClick={() => {
-                      setSubmittedReceipt(null);
-                      setParentName("");
-                      setPhone("");
-                      setStudentName("");
-                      setAgeInput("");
-                      setFormError(null);
-                    }}
+                    onClick={reset}
                     className="glazier-clear glazier-frame inline-flex min-h-[48px] items-center px-5 py-3 text-sm font-bold"
                   >
                     تسجيل طالب آخر
@@ -633,7 +423,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                       value={ageInput}
                       onChange={(e) => {
                         setAgeInput(e.target.value);
-                        const typed = parseAge(e.target.value);
+                        const typed = parseChildAge(e.target.value);
                         if (typed) setSelectedTrack(typed <= 9 ? "juniors" : typed <= 13 ? "builders" : "founders");
                       }}
                       className="glazier-frame w-full min-h-[48px] px-4 text-sm font-medium tabular-nums bg-white focus:outline-none"
@@ -678,7 +468,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                     selectedDemo={selectedDemo}
                     onSelectDemo={setSelectedDemoId}
                     places={places}
-                    place={resolvedPlace.label}
+                    place={place.label}
                     onPlaceChange={setPlace}
                   />
                 )}

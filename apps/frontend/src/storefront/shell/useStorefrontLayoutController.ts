@@ -22,6 +22,7 @@ import { getStorefrontProductRouteKey } from '../utils/paths';
 import { resolveLegacyProductSlugAlias } from '../utils/productSlugAliases';
 import type { StorefrontPageLayout } from '../types/theme.types';
 import type { StorefrontLayoutProps } from './shellTypes';
+import { isAcademyThemeId } from '../utils/academyThemes';
 
 export const useStorefrontLayoutController = ({
   previewThemeId,
@@ -261,8 +262,7 @@ export const useStorefrontLayoutController = ({
   const previewProductId = searchParams.get('previewProductId');
   const isFastlyTheme = theme.id === 'fastly-eg';
   const isGracefulTheme = theme.id === 'soft-graceful';
-  const isAcademyStageTheme =
-    theme.id === 'academy-stage-3d' || theme.id === 'edu-academy-pro';
+  const isAcademyStageTheme = isAcademyThemeId(theme.id);
 
   const productRouteKey = getStorefrontProductRouteKey(normalizedPath);
   const legacyProductSlugAliasTarget = useMemo(

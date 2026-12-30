@@ -41,6 +41,7 @@ import {
   type PurchaseTrackingState,
   type TrackedOrderSummary,
 } from './types';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export function sanitizeOrderConfirmationCopy<T extends string | undefined>(text: T): T {
   if (!text || typeof text !== 'string') return text;
@@ -127,7 +128,7 @@ export const useOrderConfirmationController = (props: OrderConfirmationProps) =>
   const prefersArabicCopy = theme.direction === 'rtl';
   const isBiteRush = theme.id === 'restaurant-demo';
   const isCodingAcademy = theme.id === 'academy-stage-3d';
-  const isAcademyStage = isCodingAcademy || theme.id === 'edu-academy-pro';
+  const isAcademyStage = isAcademyThemeId(theme.id);
   const variant = normalizeOrderConfirmationVariant(section?.variant);
   const isMarketAftercare = variant === 'market-aftercare';
   const isNatureAftercare = variant === 'nature-aftercare';

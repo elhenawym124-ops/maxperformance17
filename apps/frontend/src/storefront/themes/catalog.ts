@@ -1168,6 +1168,12 @@ export const STOREFRONT_THEME_CATEGORY_PRESETS: Record<
     "kids-coding-ai",
     "برمجة وذكاء اصطناعي للأطفال",
   ),
+  "academy-sketchbook": createThemeCategoryMeta(
+    "education",
+    "تعليم",
+    "kids-coding-ai",
+    "أكاديمية بالقلم الألوان",
+  ),
   "academy-stage-3d": createThemeCategoryMeta(
     "education",
     "تعليم",
@@ -1787,6 +1793,8 @@ export const STOREFRONT_THEME_DESCRIPTIONS: Record<string, string> = {
     "قالب أكاديمية أطفال (برمجة وروبوتات): مسارات ومستويات وباقات وحجز حصة تجريبية — 6 صفحات بزنس.",
   "junior-ai-lab":
     "قالب أكاديمية أطفال يبيع مسارًا واضحًا من أساسيات البرمجة إلى مشاريع الذكاء الاصطناعي، مع مستويات مفهومة ومتابعة لولي الأمر.",
+  "academy-sketchbook":
+    "قالب لأكاديميات البرمجة للأطفال: يبدأ بسؤال السن، ويعرض المستويات والأسعار والفروع ومواعيد المعسكر من نظام التعليم مباشرة.",
   "academy-stage-3d":
     "قالب مسرح الأكاديمية 3D بموجة بطاقات مشاريع ثلاثية الأبعاد تفاعلية بالـ Three.js ومعمل تجربة حي للذكاء الاصطناعي والفيزياء.",
   "edu-academy-pro":

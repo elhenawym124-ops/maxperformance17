@@ -37,6 +37,9 @@ const VelaFashionHeader = React.lazy(() =>
 const BabyShopHeader = React.lazy(() =>
   import("./subheaders/BabyShopHeader").then((module) => ({ default: module.BabyShopHeader })),
 );
+const SketchHeader = React.lazy(() =>
+  import("./subheaders/SketchHeader").then((module) => ({ default: module.SketchHeader })),
+);
 const AcademyStageHeader = React.lazy(() =>
   import("./subheaders/AcademyStageHeader").then((module) => ({ default: module.AcademyStageHeader })),
 );
@@ -139,7 +142,7 @@ import type { StorefrontHeaderProps } from "./storefrontHeaderTypes";
  */
 const StorefrontHeaderContent: React.FC<StorefrontHeaderProps> = (props) => {
   const controller = useStorefrontHeaderController(props);
-  const { isMinimal, isAcademyStageHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isWoodmartElectronicsHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
+  const { isMinimal, isAcademyStageHeader, isAcademySketchHeader, isGracefulTheme, isMensGroomingPro, isRedlineAutoHeader, isKhemetLuxe, isKhemetUnifiedHeaderPath, isButcherAtelierHeader, isFarmisonButcherHeader, isWoodMartOrganicHeader, isWoodmartElectronicsHeader, isLegacyDefaultOldHeader, isPcHub, isDigitalCommandHeader, isVelaFashionHeader, isMarketplaceBazaarHeader, isWarehouseMegaHeader, isPharmacyHeader, isGroceryHeader } = controller as any;
 
   if (controller.theme?.header?.variant === "zid-elegant" && !isMinimal) {
     return (
@@ -278,6 +281,10 @@ const StorefrontHeaderContent: React.FC<StorefrontHeaderProps> = (props) => {
   // 0. Supermarket / Grocery fresh header
   if (isGroceryHeader && !isMinimal) {
     return <GroceryHeader controller={controller} />;
+  }
+
+  if (isAcademySketchHeader && !isMinimal) {
+    return <SketchHeader controller={controller} />;
   }
 
   if (isAcademyStageHeader && !isMinimal) {

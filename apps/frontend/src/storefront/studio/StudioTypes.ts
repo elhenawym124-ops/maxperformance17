@@ -630,6 +630,7 @@ export const STUDIO_SECTION_CATEGORIES: StudioSectionCategory[] = [
       "dental-sample-kit",
       "academy-interactive-lab",
       "academy-story-stage",
+      "academy-sketch",
     ],
   },
 ];

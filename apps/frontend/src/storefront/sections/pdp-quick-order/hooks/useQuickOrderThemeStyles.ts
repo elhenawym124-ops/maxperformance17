@@ -1,5 +1,6 @@
 import { formatStorefrontCurrency } from '../../../utils/currency';
 import { inputClassName } from '../quickOrderHelpers';
+import { isAcademyThemeId } from '../../../utils/academyThemes';
 
 export const useQuickOrderThemeStyles = ({
   theme,
@@ -77,8 +78,7 @@ export const useQuickOrderThemeStyles = ({
       configuredFormVariant === 'marketplace-bazaar') &&
     !isRedlineAutoQuickOrder;
   const isAcademyStageQuickOrder =
-    (theme.id === 'academy-stage-3d' ||
-      theme.id === 'edu-academy-pro' ||
+    (isAcademyThemeId(theme.id) ||
       configuredFormVariant === 'academy-stage-3d') &&
     !isRedlineAutoQuickOrder;
   const isMergedBuyboxSurface = configuredSurfaceMode === 'merged-buybox';

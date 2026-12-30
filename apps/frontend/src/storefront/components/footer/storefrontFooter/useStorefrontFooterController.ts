@@ -8,6 +8,7 @@ import { footerSettingsService, type FooterSettings } from '../../../../services
 import type { StorefrontGlobalFooterConfig } from '../../../studio/StudioHeaderFooterPanel';
 import type { StorefrontFooterProps, FooterContactRow, FooterLinkGroup } from './footerTypes';
 import { isAhmedGadStore } from '../../../utils/quantityTierVariants';
+import { isAcademyGlazierThemeId, isAcademySketchThemeId } from '../../../utils/academyThemes';
 
 export function normalizeSocialLinks(
   value: unknown,
@@ -109,8 +110,8 @@ export const useStorefrontFooterController = ({
   const isMenShoes = theme.id === 'men-shoes-eg';
   const isPcHub = theme.id === 'pc-hub-eg';
   const isMensGroomingPro = theme.id === 'mens-grooming-pro';
-  const isAcademyStageFooter =
-    theme.id === 'academy-stage-3d' || theme.id === 'edu-academy-pro';
+  const isAcademyStageFooter = isAcademyGlazierThemeId(theme.id);
+  const isAcademySketchFooter = isAcademySketchThemeId(theme.id);
   const footerVariant = theme.footer?.variant?.trim().toLowerCase() || 'default';
 
   const isEditorialSoftFooter = footerVariant === 'editorial-soft';
@@ -413,6 +414,7 @@ export const useStorefrontFooterController = ({
     isMensGroomingPro,
     isPcHub,
     isAcademyStageFooter,
+    isAcademySketchFooter,
     isSoleaFemme,
     isIntruderNft,
     isMenShoes,

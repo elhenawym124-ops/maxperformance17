@@ -33,6 +33,9 @@ const BabyShopFooter = React.lazy(() =>
 const PcHubFooter = React.lazy(() =>
   import('./storefrontFooter/PcHubFooter').then((module) => ({ default: module.PcHubFooter })),
 );
+const SketchFooter = React.lazy(() =>
+  import('./storefrontFooter/SketchFooter').then((module) => ({ default: module.SketchFooter })),
+);
 const AcademyStageFooter = React.lazy(() =>
   import('./storefrontFooter/AcademyStageFooter').then((module) => ({ default: module.AcademyStageFooter })),
 );
@@ -115,6 +118,7 @@ const StorefrontFooterContent: React.FC<StorefrontFooterProps> = (props) => {
     isVelaFashionFooter,
     isPcHub,
     isAcademyStageFooter,
+    isAcademySketchFooter,
     displayStoreName,
     footerDescriptionText,
     footerCopyrightText,
@@ -291,6 +295,10 @@ const StorefrontFooterContent: React.FC<StorefrontFooterProps> = (props) => {
 
   if (isPcHub && !isMinimal) {
     return <PcHubFooter controller={controller} />;
+  }
+
+  if (isAcademySketchFooter && !isMinimal) {
+    return <SketchFooter controller={controller} />;
   }
 
   if (isAcademyStageFooter && !isMinimal) {

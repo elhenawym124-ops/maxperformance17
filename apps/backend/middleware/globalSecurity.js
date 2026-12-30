@@ -625,6 +625,8 @@ const PUBLIC_ROUTES = [
   'PATCH /api/v1/admin-api/*',
   'DELETE /api/v1/admin-api/*',
 
+  // Education center on its public store: levels, prices and branches
+  'GET /api/v1/education/public/academy',
   // Education Demo Day (public landing & registration)
   'GET /api/v1/education/demo-day/public/*',
   'POST /api/v1/education/demo-day/public/*',
