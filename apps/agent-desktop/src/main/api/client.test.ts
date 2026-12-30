@@ -146,3 +146,39 @@ describe('ApiClient.request on a bad line', () => {
     vi.useRealTimers();
   });
 });
+
+/** The log has to say which request failed, without a line per request while the server cannot be reached at all. */
+describe('ApiClient.request in the log', () => {
+  const client = () => new ApiClient([]);
+  const failWith = (message: string, extra: object) => requestMock.mockRejectedValueOnce(Object.assign(new Error(message), extra));
+  const logged = (warn: { mock: { calls: unknown[][] } }) => warn.mock.calls.map((call) => call.join(' '));
+
+  beforeEach(() => {
+    requestMock.mockReset();
+  });
+
+  it('names the request the server answered badly or too late, never its query', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    failWith('Request failed with status code 502', { response: { status: 502, data: '<html>' } });
+    await expect(client().request('POST', '/api/v1/agent/approvals?token=abc#part')).rejects.toThrow();
+    failWith('timeout of 20000ms exceeded', { code: 'ECONNABORTED' });
+    await expect(client().request('GET', '/api/v1/agent/list')).rejects.toThrow();
+
+    expect(logged(warn)).toEqual([
+      '[Api] 502 POST /api/v1/agent/approvals Request failed with status code 502',
+      '[Api] 0 GET /api/v1/agent/list timeout of 20000ms exceeded',
+    ]);
+    warn.mockRestore();
+  });
+
+  it('writes the same line for every request while the server cannot be reached', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    for (const path of ['/api/v1/agent/list', '/api/v1/agent/approvals']) {
+      failWith('getaddrinfo ENOTFOUND server.test', { code: 'ENOTFOUND' });
+      await expect(client().request('GET', path)).rejects.toThrow();
+    }
+
+    expect(logged(warn)).toEqual(['[Api] 0 getaddrinfo ENOTFOUND server.test', '[Api] 0 getaddrinfo ENOTFOUND server.test']);
+    warn.mockRestore();
+  });
+});
