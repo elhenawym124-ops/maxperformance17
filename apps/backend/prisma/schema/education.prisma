@@ -944,6 +944,44 @@ model EducationPartnerLogin {
   @@map("education_partner_logins")
 }
 
+/// A signed-in partner asks the center to pay what is due; at most one is pending
+model EducationPartnerPayoutRequest {
+  id          String    @id @default(cuid())
+  companyId   String
+  partnerId   String
+  amount      Float /// Due when asked; the payout itself pays what is due then
+  method      String /// INSTAPAY | WALLET | TRANSFER | CASH
+  account     String? /// Where to send it: InstaPay address, wallet or bank account
+  status      String    @default("PENDING") /// PENDING | PAID | REJECTED | CANCELLED
+  reason      String? /// Why it was rejected
+  payoutId    String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([partnerId, createdAt])
+  @@map("education_partner_payout_requests")
+}
+
+/// WhatsApp messages sent to partners; the unique key stops a second copy
+model EducationPartnerNotice {
+  id           String    @id @default(cuid())
+  companyId    String
+  partnerId    String
+  kind         String /// DIGEST | PAYOUT | REQUEST_REJECTED
+  dedupeKey    String /// Cairo day, payout id or request id
+  status       String    @default("SENDING") /// SENDING | SENT | FAILED
+  coveredUntil DateTime? /// DIGEST: news up to here is in it
+  error        String?
+  createdAt    DateTime  @default(now())
+
+  @@unique([partnerId, kind, dedupeKey])
+  @@index([companyId, createdAt])
+  @@map("education_partner_notices")
+}
+
 /// Who changed a student's partner link, and why.
 model EducationPartnerAttributionLog {
   id            String   @id @default(cuid())
