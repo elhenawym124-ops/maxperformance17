@@ -67,6 +67,9 @@ function describe(spec, req, resBody) {
     case 'CLIENT_CREATED':
       description = `إضافة عميل${clientName ? `: ${clientName}` : ''}`;
       break;
+    case 'CLIENT_UPDATED':
+      description = `تحديث بيانات العميل${clientName ? `: ${clientName}` : ''}`;
+      break;
     case 'CLIENT_DELETED':
       description = `حذف العميل${clientName ? `: ${clientName}` : ''} من كشف الوكالة`;
       break;

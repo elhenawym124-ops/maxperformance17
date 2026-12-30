@@ -1632,6 +1632,66 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(res.payload.count).toBe(2);
     });
 
+    describe('bulkAdvanceCases to an earlier stage', () => {
+      const setup = (cases) => {
+        const prisma = createPrisma();
+        prisma.dentalLabCase.findMany.mockResolvedValue(cases);
+        prisma.dentalCaseStage.update.mockResolvedValue({});
+        prisma.dentalLabCase.update.mockResolvedValue({});
+        prisma.dentalCaseStatusHistory.create.mockResolvedValue({});
+        getSharedPrismaClient.mockReturnValue(prisma);
+        return prisma;
+      };
+      const run = async (body) => {
+        const res = createResponse();
+        await controller.bulkAdvanceCases(req({ body }), res);
+        return res;
+      };
+      const inQc = () => mockCase('case-1', 'QC', [
+        { id: 'st-1', sortOrder: 0, status: 'DONE' },
+        { id: 'st-2', sortOrder: 1, status: 'DONE' },
+        { id: 'st-3', sortOrder: 2, status: 'DONE' },
+        { id: 'st-4', sortOrder: 3, status: 'IN_PROGRESS' },
+        { id: 'st-5', sortOrder: 4, status: 'PENDING' },
+      ]);
+
+      test('changes nothing until the user confirms going back', async () => {
+        const prisma = setup([inQc(), mockCase('case-2', 'RECEIVED')]);
+        const res = await run({ caseIds: ['case-1', 'case-2'], to: 'DESIGN' });
+        expect(res.payload).toMatchObject({ success: true, count: 0, needsConfirm: 1 });
+        expect(prisma.dentalLabCase.update).not.toHaveBeenCalled();
+        expect(prisma.dentalCaseStage.update).not.toHaveBeenCalled();
+      });
+
+      test('moves the case back and reopens the later stages once confirmed', async () => {
+        const prisma = setup([inQc()]);
+        const res = await run({ caseIds: ['case-1'], to: 'DESIGN', confirmBack: true });
+        expect(res.payload).toMatchObject({ success: true, count: 1 });
+        expect(prisma.dentalLabCase.update).toHaveBeenCalledWith({ where: { id: 'case-1' }, data: { status: 'DESIGN' } });
+        const changes = Object.fromEntries(prisma.dentalCaseStage.update.mock.calls.map(([a]) => [a.where.id, a.data]));
+        expect(Object.keys(changes).sort()).toEqual(['st-2', 'st-3', 'st-4']);
+        expect(changes['st-2']).toMatchObject({ status: 'IN_PROGRESS', completedAt: null });
+        expect(changes['st-3']).toEqual({ status: 'PENDING', startedAt: null, completedAt: null });
+        expect(changes['st-4']).toEqual({ status: 'PENDING', startedAt: null, completedAt: null });
+      });
+
+      test.each(['DELIVERED', 'CLOSED'])('never moves a %s case back and says why', async (status) => {
+        const prisma = setup([mockCase('case-1', status)]);
+        const res = await run({ caseIds: ['case-1'], to: 'DESIGN', confirmBack: true });
+        expect(res.payload.count).toBe(0);
+        expect(res.payload.needsConfirm).toBeUndefined();
+        expect(res.payload.message).toContain('مينفعش ترجع');
+        expect(prisma.dentalLabCase.update).not.toHaveBeenCalled();
+      });
+
+      test('does not report success when the case is already in that stage', async () => {
+        setup([mockCase('case-1', 'DESIGN')]);
+        const res = await run({ caseIds: ['case-1'], to: 'DESIGN' });
+        expect(res.payload.count).toBe(0);
+        expect(res.payload.message).not.toContain('بنجاح');
+      });
+    });
+
     test('bulkAssignTechnician assigns technician to active stage of cases', async () => {
       const prisma = createPrisma();
       prisma.dentalTechnician.findFirst.mockResolvedValue({ id: 'tech-1', name: 'أحمد فني' });
