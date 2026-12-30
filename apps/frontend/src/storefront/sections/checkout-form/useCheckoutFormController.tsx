@@ -18,6 +18,7 @@ import {
   parseBooleanSetting,
   parseListSetting,
 } from './checkoutFormHelpers';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export const useCheckoutFormController = ({ section, settings }: CheckoutFormProps) => {
   const { formData, ipPrefill, updateFormData, setPaymentMethod, setPendingCouponCode } = useCheckoutStore();
@@ -130,7 +131,7 @@ export const useCheckoutFormController = ({ section, settings }: CheckoutFormPro
   const isZenOrganic = theme.id === 'zen-organic';
   const isBiteRush = theme.id === 'restaurant-demo';
   const isCodingAcademy = theme.id === 'academy-stage-3d';
-  const isAcademyStage = isCodingAcademy || theme.id === 'edu-academy-pro';
+  const isAcademyStage = isAcademyThemeId(theme.id);
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
   const isMarketCheckout = variant === 'market-checkout';
   const isNatureCheckout = variant === 'nature-checkout';

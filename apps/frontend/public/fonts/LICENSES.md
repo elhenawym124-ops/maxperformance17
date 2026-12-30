@@ -7,4 +7,5 @@
 - Alexandria: SIL Open Font License 1.1 — Source: Google Fonts
 - Readex Pro: SIL Open Font License 1.1 — Source: Google Fonts
 - Manrope: SIL Open Font License 1.1 — Source: Google Fonts
+- Baloo Bhaijaan 2: SIL Open Font License 1.1 — Source: Google Fonts
 - Noto Naskh Arabic: SIL Open Font License 1.1 — Source: Google Fonts

@@ -62,6 +62,37 @@
     }
   },
   {
+    "id": "academy-sketchbook",
+    "name": "أكاديمية بالقلم الألوان",
+    "description": "قالب لأكاديميات البرمجة للأطفال: يبدأ بسؤال السن، ويعرض المستويات والأسعار والفروع ومواعيد المعسكر من نظام التعليم مباشرة.",
+    "category": "education",
+    "categoryMeta": {
+      "primary": {
+        "id": "education",
+        "label": "تعليم"
+      },
+      "secondary": {
+        "id": "kids-coding-ai",
+        "label": "أكاديمية بالقلم الألوان"
+      }
+    },
+    "direction": "rtl",
+    "previewColors": [
+      "231 54% 26%",
+      "201 68% 95%",
+      "44 100% 58%"
+    ],
+    "previewImage": "/assets/themes/academy-sketchbook/preview.png",
+    "pageStats": {
+      "homeSections": 8,
+      "shopSections": 4,
+      "checkoutSections": 0,
+      "pdpSections": 3,
+      "cartSections": 2,
+      "totalSections": 17
+    }
+  },
+  {
     "id": "academy-stage-3d",
     "name": "الورشة الزجاجية للأكاديميات",
     "description": "قالب مسرح الأكاديمية 3D بموجة بطاقات مشاريع ثلاثية الأبعاد تفاعلية بالـ Three.js ومعمل تجربة حي للذكاء الاصطناعي والفيزياء.",

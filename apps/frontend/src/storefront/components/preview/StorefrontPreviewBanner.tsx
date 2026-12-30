@@ -14,6 +14,7 @@ import {
   DefaultStorefrontPreviewBanner,
   renderThemePillDock,
 } from './previewBanner';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export const StorefrontPreviewBanner: React.FC<StorefrontPreviewBannerProps> = (props) => {
   const controller = useStorefrontPreviewBannerController(props);
@@ -35,7 +36,7 @@ export const StorefrontPreviewBanner: React.FC<StorefrontPreviewBannerProps> = (
     theme.id === 'fastly-eg' ||
     (theme.header?.variant === 'streamline' && isMobileViewport) ||
     (theme.header?.variant === 'luxury-fashion' && isMobileViewport) ||
-    ((theme.id === 'academy-stage-3d' || theme.id === 'edu-academy-pro') && isMobileViewport)
+    (isAcademyThemeId(theme.id) && isMobileViewport)
   ) {
     return null;
   }

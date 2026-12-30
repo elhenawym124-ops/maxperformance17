@@ -40,6 +40,7 @@ import {
   DEFAULT_FREE_SHIPPING_MESSAGE_VARIANTS,
   DEFAULT_FREE_SHIPPING_REACHED_VARIANTS,
 } from "./types";
+import { isAcademyThemeId } from "../../utils/academyThemes";
 
 export function useOrderSummaryController({
   section,
@@ -87,7 +88,7 @@ export function useOrderSummaryController({
   const isBiteRush = theme.id === "restaurant-demo";
   const isSproutRoom = theme.id === "elessi-sprout-room";
   const isAcademyStage =
-    theme.id === "academy-stage-3d" || theme.id === "edu-academy-pro";
+    isAcademyThemeId(theme.id);
   const isWomenFashionSummary = theme.id === "women-fashion-eg";
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
   const checkoutPath = buildStorefrontPath(

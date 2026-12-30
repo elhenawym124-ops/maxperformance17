@@ -33,6 +33,7 @@ import { useQuickOrderPricing } from './hooks/useQuickOrderPricing';
 import { useQuickOrderShipping } from './hooks/useQuickOrderShipping';
 import { useQuickOrderThemeStyles } from './hooks/useQuickOrderThemeStyles';
 import { useQuickOrderFormSubmit } from './hooks/useQuickOrderFormSubmit';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export const usePdpQuickOrderController = ({
   product,
@@ -119,8 +120,7 @@ export const usePdpQuickOrderController = ({
   const isRedlineAuto =
     theme.id === 'redline-auto' || configuredFormVariant === 'redline-auto';
   const isAcademyStage =
-    theme.id === 'academy-stage-3d' ||
-    theme.id === 'edu-academy-pro' ||
+    isAcademyThemeId(theme.id) ||
     configuredFormVariant === 'academy-stage-3d';
 
   const companyId = storefrontSettings?.company?.id || getCompanyId();

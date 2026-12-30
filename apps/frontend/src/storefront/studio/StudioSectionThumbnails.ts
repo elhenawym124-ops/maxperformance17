@@ -417,6 +417,17 @@ export const STUDIO_SECTION_THUMBNAILS: Record<string, string> = {
     </svg>
   `),
 
+  // Academy in coloured pencil
+  "academy-sketch": encodeSvg(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80">
+      <rect width="240" height="80" rx="8" fill="#fbfcfe" stroke="#d5daec"/>
+      <text x="58" y="60" font-family="sans-serif" font-weight="800" font-size="58" text-anchor="middle" fill="none" stroke="#1f9bd1" stroke-width="2.4" stroke-dasharray="7 2">9</text>
+      <rect x="124" y="16" width="96" height="10" rx="5" fill="#1f2a68"/>
+      <rect x="150" y="33" width="70" height="6" rx="3" fill="#aab2d6"/>
+      <rect x="164" y="48" width="56" height="16" rx="6" fill="#ffc62b"/>
+    </svg>
+  `),
+
   // 17c. Academy: Story Stage (مسرح القصة والمناهج المتراكبة)
   "academy-story-stage": encodeSvg(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" width="240" height="80">

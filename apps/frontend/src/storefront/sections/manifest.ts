@@ -4708,6 +4708,37 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { key: "ctaLink", label: "رابط زر الإجراء", type: "url", placeholder: "/registration" },
     ],
   },
+  "academy-sketch": {
+    label: "أكاديمية بالقلم الألوان",
+    component: "academy-sketch",
+    category: "specialized",
+    note: "المستويات والأسعار والفروع ومواعيد المعسكر بتيجي من نظام التعليم، والنصوص بتتعدل من هنا.",
+    pages: ["home", "about", "contact", "collections", "registration"],
+    variants: [
+      { value: "age-hero", label: "سؤال السن" },
+      { value: "camp", label: "مواعيد المعسكر" },
+      { value: "words", label: "كلمات الأكاديمية" },
+      { value: "levels", label: "المستويات" },
+      { value: "stage", label: "مشاريع الطلاب" },
+      { value: "parents", label: "متابعة ولي الأمر" },
+      { value: "branches", label: "الفروع" },
+      { value: "booking", label: "نموذج الحجز" },
+    ],
+    fields: [
+      { key: "title", label: "العنوان", type: "text" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      {
+        key: "items",
+        label: "العناصر",
+        type: "textarea",
+        helperText: "كل عنصر في سطر، وبين أجزائه علامة |. في مشاريع الطلاب: المشروع | الطالب وسنه | رابط الفيديو | رابط الصورة",
+      },
+      { key: "images", label: "صور المستويات", type: "textarea", helperText: "رابط في كل سطر، لكل فئة سن صورة بالترتيب" },
+      { key: "ctaText", label: "نص الزر", type: "text" },
+      { key: "ctaLink", label: "رابط الزر", type: "url", placeholder: "/registration" },
+      { key: "whatsappPhone", label: "رقم واتساب الحجز", type: "text" },
+    ],
+  },
   "academy-story-stage": {
     label: "مسرح القصة والمناهج المتراكبة (Academy Story Stage)",
     component: "academy-story-stage",
@@ -4944,6 +4975,7 @@ export const STOREFRONT_SECTION_VARIANT_ALIASES = {
   "dental-sample-kit": {},
   "academy-interactive-lab": {},
   "academy-story-stage": {},
+  "academy-sketch": {},
 } as const satisfies Partial<Record<StorefrontSectionId, Record<string, string>>>;
 
 const normalizeVariantValue = (variant: string): string =>
@@ -5092,6 +5124,7 @@ const SECTION_CATEGORY_LOOKUP: Record<string, StudioSectionCategoryId> = {
   "dental-sample-kit": "specialized",
   "academy-interactive-lab": "specialized",
   "academy-story-stage": "specialized",
+  "academy-sketch": "specialized",
 };
 
 export const resolveStorefrontSectionCategory = (

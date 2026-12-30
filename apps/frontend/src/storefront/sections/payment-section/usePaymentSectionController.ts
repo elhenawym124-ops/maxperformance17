@@ -29,6 +29,7 @@ import {
   type PaymentMethodOption,
   type PaymentSectionProps,
 } from './types';
+import { isAcademyThemeId } from '../../utils/academyThemes';
 
 export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const { section, settings: sectionSettings } = props;
@@ -59,7 +60,7 @@ export const usePaymentSectionController = (props: PaymentSectionProps) => {
   const isZenOrganic = theme.id === 'zen-organic';
   const isBiteRush = theme.id === 'restaurant-demo';
   const isCodingAcademy = theme.id === 'academy-stage-3d';
-  const isAcademyStage = isCodingAcademy || theme.id === 'edu-academy-pro';
+  const isAcademyStage = isAcademyThemeId(theme.id);
   const isKhemetLuxe = isKhemetLuxeTheme(theme.id);
   const navigate = useNavigate();
   const location = useLocation();

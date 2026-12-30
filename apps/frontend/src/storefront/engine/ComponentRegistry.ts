@@ -176,6 +176,7 @@ const Dental3DShowcase = React.lazy(() => import('../sections/Dental3DShowcase')
 const DentalSampleKit = React.lazy(() => import('../sections/DentalSampleKit'));
 const AcademyInteractiveLab = React.lazy(() => import('../sections/AcademyInteractiveLab'));
 const AcademyStoryStage = React.lazy(() => import('../sections/AcademyStoryStage'));
+const AcademySketch = React.lazy(() => import('../sections/AcademySketch'));
 
 // Independent element primitives (Ticket 5C)
 const HeadingElement = React.lazy(() => import('../sections/elements/HeadingElement'));
@@ -342,6 +343,7 @@ const baseComponentRegistry: Record<
   'dental-sample-kit': DentalSampleKit,
   'academy-interactive-lab': AcademyInteractiveLab,
   'academy-story-stage': AcademyStoryStage,
+  'academy-sketch': AcademySketch,
   'hyper-home': HyperHome,
 'azimuth-home': AzimuthHome,
 'azimuth-shop': AzimuthShop,

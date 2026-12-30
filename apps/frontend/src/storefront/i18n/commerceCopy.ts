@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useStorefrontTheme } from "../engine/ThemeProvider";
 import { getStorefrontLocale } from "./storefrontLocale";
 import type { StorefrontLocale } from "./types";
+import { isAcademyThemeId } from "../utils/academyThemes";
 
 type SectionSettings = Record<string, unknown>;
 
@@ -106,9 +107,6 @@ const BLANK_HIDES_TEXT: Record<string, string[]> = {
   "checkout-form": ["subtitle", "shippingDescription"],
 };
 
-/** These themes use the same fields for students and courses, so shop wording would be wrong there. */
-const ACADEMY_THEME_IDS = ["academy-stage-3d", "edu-academy-pro"];
-
 const isEnglishStorefront = (locale: StorefrontLocale, direction?: string) =>
   locale === "en" && direction === "ltr";
 
@@ -122,7 +120,7 @@ export const withEnglishSectionDefaults = <T extends SectionSettings | undefined
   if (
     !defaults ||
     !isEnglishStorefront(locale, theme?.direction) ||
-    ACADEMY_THEME_IDS.includes(theme?.id || "")
+    isAcademyThemeId(theme?.id)
   ) {
     return settings;
   }

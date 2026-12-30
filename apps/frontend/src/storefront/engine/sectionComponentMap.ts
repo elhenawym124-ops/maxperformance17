@@ -206,6 +206,7 @@ export const STOREFRONT_SECTION_COMPONENT_MAP: Readonly<Record<string, string>> 
   'dental-sample-kit': 'dental-sample-kit',
   'academy-interactive-lab': 'academy-interactive-lab',
   'academy-story-stage': 'academy-story-stage',
+  'academy-sketch': 'academy-sketch',
   'car-model-matcher': 'car-model-matcher',
   'automotive-bento': 'automotive-bento',
   'cookie-consent': 'cookie-consent',

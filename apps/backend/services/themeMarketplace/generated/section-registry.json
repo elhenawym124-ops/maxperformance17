@@ -6,6 +6,7 @@
   ],
   "sectionTypes": [
     "academy-interactive-lab",
+    "academy-sketch",
     "academy-story-stage",
     "add-to-cart",
     "affiliate-article-seo",
@@ -217,6 +218,13 @@
       "shop",
       "collections",
       "about"
+    ],
+    "academy-sketch": [
+      "home",
+      "about",
+      "contact",
+      "collections",
+      "registration"
     ],
     "academy-story-stage": [
       "home",
@@ -495,6 +503,16 @@
   "allowedVariants": {
     "academy-interactive-lab": [
       "standard"
+    ],
+    "academy-sketch": [
+      "age-hero",
+      "camp",
+      "words",
+      "levels",
+      "stage",
+      "parents",
+      "branches",
+      "booking"
     ],
     "academy-story-stage": [
       "standard"
