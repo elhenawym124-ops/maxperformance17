@@ -1,6 +1,6 @@
 {
   "name": "maxp-education-ops",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "MaxP Education Ops — standalone desktop operations cockpit for education centers on MaxP",
   "main": "dist/main/main/main.js",
   "author": "MaxP Cloud",
@@ -74,6 +74,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "MaxP Education Ops",
       "artifactName": "MaxP-Education-Ops-Setup.${ext}",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "runAfterFinish": true
     }
   },

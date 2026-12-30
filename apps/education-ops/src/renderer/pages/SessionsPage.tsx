@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { CalendarX, RefreshCw } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
 import { useApi } from '../hooks/useApi';
 import { dayRange, fmtNum, todayStr } from '../lib/format';
 import { SESSION_STATUS } from '../lib/labels';
+import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { Empty } from '../components/Empty';
 import { SessionLine } from '../components/SessionLine';
 import { AttendanceDrawer } from '../components/AttendanceDrawer';
+import { SkeletonRows } from '../components/Skeleton';
 
 const STATUS_FILTERS = ['ALL', 'SCHEDULED', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 const TYPE_FILTERS = [
@@ -21,7 +23,6 @@ export function SessionsPage({ user }: { user: SessionUser }) {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [attendance, setAttendance] = useState<any>(null);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
   const range = useMemo(() => dayRange(date), [date]);
   const { body, loading, error, reload } = useApi('/api/v1/education/sessions', range);
@@ -38,20 +39,14 @@ export function SessionsPage({ user }: { user: SessionUser }) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-6 py-5">
+    <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-lg font-bold">الحصص</h1>
+        <h1 className="text-xl font-bold">الحصص</h1>
         <button type="button" className="btn btn-outline" onClick={() => void reload()} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           تحديث
         </button>
       </div>
-
-      {notice && (
-        <div className="mb-3">
-          <Banner tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Banner>
-        </div>
-      )}
 
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
@@ -93,9 +88,9 @@ export function SessionsPage({ user }: { user: SessionUser }) {
         {error ? (
           <div className="p-4"><Banner tone="danger">{error}</Banner></div>
         ) : loading ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <SkeletonRows rows={5} />
         ) : rows.length === 0 ? (
-          <Empty>لا توجد حصص مطابقة</Empty>
+          <Empty icon={CalendarX}>لا توجد حصص مطابقة</Empty>
         ) : (
           <div>
             {rows.map((s) => (
@@ -104,7 +99,7 @@ export function SessionsPage({ user }: { user: SessionUser }) {
                 session={s}
                 user={user}
                 onChanged={() => void reload()}
-                onNotice={(text, tone = 'success') => setNotice({ tone, text })}
+                onNotice={(text, tone = 'success') => toast(text, tone)}
                 onOpenAttendance={setAttendance}
               />
             ))}
@@ -117,7 +112,7 @@ export function SessionsPage({ user }: { user: SessionUser }) {
           session={attendance}
           onClose={() => setAttendance(null)}
           onDone={() => void reload()}
-          onNotice={(text, tone = 'success') => setNotice({ tone, text })}
+          onNotice={(text, tone = 'success') => toast(text, tone)}
         />
       )}
     </div>

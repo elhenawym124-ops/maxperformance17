@@ -4,6 +4,7 @@ import { apiRequest, hasPerm } from '../api';
 import { fmtNum, fmtTime, personName } from '../lib/format';
 import { SESSION_STATUS } from '../lib/labels';
 import { StatusChip } from './StatusChip';
+import { Spinner } from './Spinner';
 
 export function SessionLine({
   session,
@@ -60,7 +61,7 @@ export function SessionLine({
     <div className="flex items-center gap-3 border-b border-line-subdued px-4 py-2.5 last:border-b-0">
       <div className="w-[62px] shrink-0 text-end">
         <p className="font-mono text-[13px] font-medium tabular-nums" dir="ltr">{fmtTime(session.scheduledAt)}</p>
-        <p className="mt-0.5 font-mono text-[10px] text-muted" dir="ltr">{fmtNum(minutes)}د</p>
+        <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{fmtNum(minutes)}د</p>
       </div>
       <div className="h-8 w-px shrink-0 bg-line-subdued" />
       <div className="min-w-0 flex-1">
@@ -69,7 +70,7 @@ export function SessionLine({
           <StatusChip label={isGroup ? 'جماعية' : 'فردية'} tone="neutral" />
           <StatusChip label={status.label} tone={status.tone} />
           {isGroup && Number(session.presentCount || 0) + Number(session.absentCount || 0) > 0 && (
-            <span className="font-mono text-[10px] text-muted">
+            <span className="font-mono text-[11px] text-muted">
               حضر <span className="tabular-nums">{fmtNum(session.presentCount)}</span> · غاب <span className="tabular-nums">{fmtNum(session.absentCount)}</span>
             </span>
           )}
@@ -86,10 +87,10 @@ export function SessionLine({
           {!isGroup && session.status === 'SCHEDULED' && (
             <>
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void confirm()}>
-                تأكيد
+                {busy ? <Spinner /> : 'تأكيد'}
               </button>
               <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void cancel()}>
-                إلغاء
+                {busy ? <Spinner /> : 'إلغاء'}
               </button>
             </>
           )}

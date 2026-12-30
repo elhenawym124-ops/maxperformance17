@@ -33,7 +33,7 @@ export function StudentDrawer({
       </div>
 
       <div className="px-4 py-3">
-        <h3 className="mb-2 text-xs font-bold">الاشتراكات النشطة</h3>
+        <h3 className="mb-2 text-[13px] font-bold">الاشتراكات النشطة</h3>
         {enrollments.length === 0 ? (
           <p className="text-[11px] text-muted">لا توجد اشتراكات نشطة</p>
         ) : (
@@ -73,7 +73,7 @@ export function StudentDrawer({
 
       {student.notes && (
         <div className="border-t border-line-subdued px-4 py-3">
-          <h3 className="mb-1 text-xs font-bold">ملاحظات</h3>
+          <h3 className="mb-1 text-[13px] font-bold">ملاحظات</h3>
           <p className="text-[11px] leading-5 text-muted">{student.notes}</p>
         </div>
       )}
@@ -84,7 +84,7 @@ export function StudentDrawer({
 function Cell({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="bg-surface px-4 py-2.5">
-      <p className="text-[10px] text-muted">{label}</p>
+      <p className="text-[11px] text-muted">{label}</p>
       <p className={`mt-0.5 truncate text-xs font-medium ${mono ? 'font-mono tabular-nums' : ''}`} dir={mono ? 'ltr' : undefined}>
         {value}
       </p>

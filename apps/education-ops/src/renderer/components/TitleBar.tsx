@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, GraduationCap, Minus, Square, X } from 'lucide-react';
+import { Copy, Minus, Square, X } from 'lucide-react';
+import appIcon from '../favicon.png';
 
 export function TitleBar({ companyName }: { companyName?: string }) {
   const [version, setVersion] = useState('');
@@ -23,12 +24,10 @@ export function TitleBar({ companyName }: { companyName?: string }) {
         className="flex h-full flex-1 items-center gap-2"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        <span className="grid h-5 w-5 place-items-center rounded-md bg-white/10">
-          <GraduationCap size={13} />
-        </span>
+        <img src={appIcon} alt="" className="h-5 w-5 rounded-md" />
         <span className="text-xs font-bold">MaxP Education Ops</span>
         {version && (
-          <span className="rounded bg-white/10 px-1.5 py-px font-mono text-[10px] text-white/70">{version}</span>
+          <span className="rounded bg-white/10 px-1.5 py-px font-mono text-[11px] text-white/70">{version}</span>
         )}
         {companyName && <span className="hidden truncate text-[11px] text-white/60 md:inline">— {companyName}</span>}
       </div>

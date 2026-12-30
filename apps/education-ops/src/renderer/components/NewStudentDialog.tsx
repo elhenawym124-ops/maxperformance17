@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Banner } from './Banner';
+import { Spinner } from './Spinner';
 
 const EGYPT_PHONE = /^01[0125]\d{8}$/;
 const cleanPhone = (value: string) => value.replace(/[\s-]/g, '');
@@ -58,8 +59,8 @@ export function NewStudentDialog({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default bg-petrol/25" onClick={busy ? undefined : onClose} />
-      <form onSubmit={(e) => void submit(e)} className="relative w-full max-w-lg rounded-xl border border-line bg-surface p-5 shadow-2xl">
+      <button type="button" aria-label="إغلاق" className="animate-overlay absolute inset-0 cursor-default bg-petrol/25" onClick={busy ? undefined : onClose} />
+      <form onSubmit={(e) => void submit(e)} className="animate-modal relative w-full max-w-lg rounded-xl border border-line bg-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <h3 className="text-sm font-bold">طالب جديد</h3>
           <button type="button" className="btn btn-ghost !px-2" onClick={onClose} disabled={busy} aria-label="إغلاق">
@@ -101,7 +102,9 @@ export function NewStudentDialog({
 
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>إلغاء</button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'جارٍ التسجيل…' : 'تسجيل الطالب'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? (<><Spinner /> جارٍ التسجيل…</>) : 'تسجيل الطالب'}
+          </button>
         </div>
       </form>
     </div>

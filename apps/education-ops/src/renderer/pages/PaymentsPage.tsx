@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, CalendarRange, HandCoins, Receipt, RefreshCw, Search, Wallet } from 'lucide-react';
 import { useApi } from '../hooks/useApi';
 import { fmtDate, fmtNum, fmtTime } from '../lib/format';
 import { PAYMENT_METHODS, PAYMENT_SOURCES, PAYMENT_STATUS } from '../lib/labels';
@@ -8,6 +8,7 @@ import { Empty } from '../components/Empty';
 import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { StatusChip } from '../components/StatusChip';
+import { SkeletonRows } from '../components/Skeleton';
 
 export function PaymentsPage() {
   const [search, setSearch] = useState('');
@@ -36,9 +37,9 @@ export function PaymentsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-6 py-5">
+    <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-lg font-bold">التحصيل</h1>
+        <h1 className="text-xl font-bold">التحصيل</h1>
         <button type="button" className="btn btn-outline" onClick={refresh} disabled={listApi.loading}>
           <RefreshCw size={14} className={listApi.loading ? 'animate-spin' : ''} />
           تحديث
@@ -51,12 +52,18 @@ export function PaymentsPage() {
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+      <section className="rounded-xl border border-line bg-surface">
         <div className="grid grid-cols-4 divide-x divide-x-reverse divide-line-subdued border-b border-line">
-          <Kpi label="تحصيل اليوم" value={<Money value={summary?.today?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.today?.count)} عملية` : ''} />
-          <Kpi label="تحصيل الشهر" value={<Money value={summary?.month?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.month?.count)} عملية` : ''} />
-          <Kpi label="إجمالي المستحق" value={<Money value={summary?.outstanding?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.outstanding?.count)} اشتراك` : ''} />
-          <Kpi label="أقساط متأخرة" value={<Money value={summary?.overdueInstallments?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.overdueInstallments?.count)} قسط` : ''} />
+          <Kpi icon={Wallet} label="تحصيل اليوم" value={<Money value={summary?.today?.amount ?? 0} className="font-semibold" />} hint={summary ? `${fmtNum(summary.today?.count)} عملية` : ''} />
+          <Kpi icon={CalendarRange} label="تحصيل الشهر" value={<Money value={summary?.month?.amount ?? 0} className="font-semibold" />} hint={summary ? `${fmtNum(summary.month?.count)} عملية` : ''} />
+          <Kpi icon={HandCoins} label="إجمالي المستحق" value={<Money value={summary?.outstanding?.amount ?? 0} className="font-semibold" />} hint={summary ? `${fmtNum(summary.outstanding?.count)} اشتراك` : ''} />
+          <Kpi
+            icon={AlertTriangle}
+            valueClassName={(Number(summary?.overdueInstallments?.amount) || 0) > 0 ? 'text-danger' : ''}
+            label="أقساط متأخرة"
+            value={<Money value={summary?.overdueInstallments?.amount ?? 0} className="font-semibold" />}
+            hint={summary ? `${fmtNum(summary.overdueInstallments?.count)} قسط` : ''}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
@@ -76,12 +83,12 @@ export function PaymentsPage() {
         </div>
 
         {listApi.loading && rows.length === 0 ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <SkeletonRows rows={6} />
         ) : rows.length === 0 ? (
-          <Empty>لا توجد مدفوعات</Empty>
+          <Empty icon={Receipt}>لا توجد مدفوعات</Empty>
         ) : (
           <table className="w-full">
-            <thead className="bg-subtle">
+            <thead className="sticky-head">
               <tr>
                 <th className="th">الإيصال</th>
                 <th className="th">الطالب</th>
@@ -97,7 +104,7 @@ export function PaymentsPage() {
               {rows.map((p: any) => {
                 const status = PAYMENT_STATUS[p.status] || { label: p.status || '—', tone: 'neutral' as const };
                 return (
-                  <tr key={p.id} className="border-t border-line-subdued">
+                  <tr key={p.id} className="border-t border-line-subdued transition-colors hover:bg-subtle">
                     <td className="td">
                       <span className="font-mono text-[11px] tabular-nums" dir="ltr">{p.receiptNumber || p.paymentNumber || '—'}</span>
                     </td>
@@ -108,7 +115,7 @@ export function PaymentsPage() {
                     <td className="td"><StatusChip label={status.label} tone={status.tone} /></td>
                     <td className="td text-muted">
                       <span>{fmtDate(p.paidAt)}</span>{' '}
-                      <span className="font-mono text-[10px] tabular-nums" dir="ltr">{fmtTime(p.paidAt)}</span>
+                      <span className="font-mono text-[11px] tabular-nums" dir="ltr">{fmtTime(p.paidAt)}</span>
                     </td>
                     <td className="td text-muted">{p.cashierName || '—'}</td>
                   </tr>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SessionUser } from '../shared/types';
 import { hasEducationApp } from './api';
 import { TitleBar } from './components/TitleBar';
+import { ToastHost } from './components/ToastHost';
 import { Shell } from './components/Shell';
 import { LoginPage } from './pages/LoginPage';
 import { NotInstalledPage } from './pages/NotInstalledPage';
@@ -77,6 +78,7 @@ export default function App() {
             <NotInstalledPage user={user} onLogout={handleLogout} />
           ))}
       </div>
+      <ToastHost />
     </div>
   );
 }

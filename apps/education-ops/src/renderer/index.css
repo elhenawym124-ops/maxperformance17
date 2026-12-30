@@ -148,4 +148,100 @@
   .chip-btn {
     @apply cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors active:scale-[0.97];
   }
+  thead.sticky-head th {
+    @apply sticky top-0 z-10 bg-subtle;
+  }
+}
+
+.skeleton {
+  @apply relative overflow-hidden bg-hover;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-page {
+  animation: fade-up 0.16s ease-out both;
+}
+.animate-overlay {
+  animation: overlay-in 0.16s ease-out both;
+}
+.animate-drawer {
+  animation: drawer-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-modal {
+  animation: modal-in 0.16s ease-out both;
+}
+.animate-toast {
+  animation: toast-in 0.18s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page,
+  .animate-overlay,
+  .animate-drawer,
+  .animate-modal,
+  .animate-toast,
+  .skeleton::after {
+    animation: none !important;
+  }
 }
