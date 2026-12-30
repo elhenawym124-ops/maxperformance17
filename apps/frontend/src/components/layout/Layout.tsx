@@ -275,6 +275,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     location.pathname.startsWith("/settings/store/tools") ||
     location.pathname.startsWith("/settings/turbo-tickets") ||
     location.pathname.startsWith("/admin/agent-profiles") ||
+    location.pathname.startsWith("/admin/team-room") ||
     location.pathname.startsWith("/admin/ai-hub") ||
     location.pathname.startsWith("/admin/ai-incidents") ||
     location.pathname.startsWith("/super-admin/ai-incidents") ||

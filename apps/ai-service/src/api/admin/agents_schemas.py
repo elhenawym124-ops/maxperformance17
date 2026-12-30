@@ -220,6 +220,70 @@ class SandboxEvaluateResponse(BaseModel):
     comment: str = ""
 
 
+class TeamAgentCandidate(BaseModel):
+    id: str = Field(..., min_length=1)
+    name: str = Field(..., min_length=1)
+    role: str = ""
+    description: str = ""
+    tools: list[str] = Field(default_factory=list)
+
+
+class TeamPlanRequest(BaseModel):
+    company_id: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+    agents: list[TeamAgentCandidate] = Field(default_factory=list)
+    requested_agent_ids: list[str] = Field(default_factory=list)
+    previous_context: str | None = None
+    max_agents: int = Field(default=5, ge=1, le=8)
+
+
+class TeamPlannedTask(BaseModel):
+    agent_id: str
+    title: str
+    subtask: str
+    depends_on: list[str] = Field(default_factory=list)
+
+
+class TeamPlanResponse(BaseModel):
+    success: bool = True
+    rationale: str = ""
+    tasks: list[TeamPlannedTask] = Field(default_factory=list)
+    source: Literal["llm", "fallback"] = "llm"
+
+
+class TeamContributionInput(BaseModel):
+    agent_id: str
+    agent_name: str
+    role: str = ""
+    subtask: str = ""
+    summary: str = ""
+    failed: bool = False
+    tools_used: list[str] = Field(default_factory=list)
+
+
+class TeamDraftInput(BaseModel):
+    id: str
+    action_type: str = ""
+    agent_name: str = ""
+    action_args: dict[str, Any] = Field(default_factory=dict)
+
+
+class TeamSynthesizeRequest(BaseModel):
+    company_id: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+    contributions: list[TeamContributionInput] = Field(default_factory=list)
+    drafts: list[TeamDraftInput] = Field(default_factory=list)
+    previous_context: str | None = None
+
+
+class TeamSynthesizeResponse(BaseModel):
+    success: bool = True
+    summary: str = ""
+    conflicts: list[str] = Field(default_factory=list)
+    next_steps: list[str] = Field(default_factory=list)
+    source: Literal["llm", "fallback"] = "llm"
+
+
 class DepartmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str

@@ -93,6 +93,13 @@ const electronAPI: ElectronAPI = {
   },
   team: {
     streamStart: (request) => invoke(IPC.TEAM_STREAM_START, request),
+    streamStop: (requestId, runId) => invoke(IPC.TEAM_STREAM_STOP, requestId, runId ?? null),
+    cancelRun: (runId) => invoke(IPC.TEAM_RUN_CANCEL, runId),
+    listRooms: () => invoke(IPC.TEAM_ROOMS_LIST),
+    getRoom: (roomId) => invoke(IPC.TEAM_ROOMS_GET, roomId),
+    renameRoom: (roomId, title) => invoke(IPC.TEAM_ROOMS_RENAME, roomId, title),
+    deleteRoom: (roomId) => invoke(IPC.TEAM_ROOMS_DELETE, roomId),
+    syncDraftDecision: (runId, draftId, status, note) => invoke(IPC.TEAM_DRAFT_SYNC, runId, draftId, status, note),
     onEvent: (callback) => subscribe(IPC_EVENTS.TEAM_STREAM_EVENT, callback),
     onEnd: (callback) => subscribe(IPC_EVENTS.TEAM_STREAM_END, callback),
   },

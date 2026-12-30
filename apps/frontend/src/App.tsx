@@ -1365,6 +1365,9 @@ const AIKnowledgeQuestionsPage = React.lazy(
 const AgentProfilesPage = React.lazy(
   () => import("./pages/admin/agent-profiles/AgentProfilesPage"),
 );
+const TeamRoomPage = React.lazy(
+  () => import("./pages/admin/team-room/TeamRoomPage"),
+);
 const AgentChatLegacyRedirect: React.FC = () => {
   const { search } = useLocation();
   const params = new URLSearchParams(search);
@@ -10202,6 +10205,18 @@ const AppContent = () => {
                       <AgentProfilesPage />
                     </Layout>
                   }
+                />
+                <Route
+                  path="/admin/team-room"
+                  element={
+                    <Layout fullWidth>
+                      <TeamRoomPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/agent-team-map"
+                  element={<Navigate to="/admin/team-room?view=map" replace />}
                 />
                 <Route
                   path="/admin/ai-catalog"

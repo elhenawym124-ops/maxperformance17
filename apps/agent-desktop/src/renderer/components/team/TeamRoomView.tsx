@@ -1,302 +1,979 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Send, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  AtSign,
+  Bot,
+  Check,
+  GitBranch,
+  History,
+  Loader2,
+  Megaphone,
+  Package,
+  PanelRightClose,
+  PanelRightOpen,
+  Pencil,
+  Plus,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Square,
+  Trash2,
+  Truck,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentRecord, TeamAgentContribution, TeamPlanStep, TeamStreamEvent } from '@shared/contract';
+import type {
+  AgentRecord,
+  LookupItem,
+  TeamApprovalDraft,
+  TeamPlanStep,
+  TeamRoomSummary,
+  TeamRunRecord,
+  TeamStreamEndEnvelope,
+  TeamStreamEvent,
+  TeamStreamEventEnvelope,
+  TeamStreamRequest,
+} from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
-import AgentChatMessageBody from '@/components/chat/AgentChatMessageBody';
+import { ComposerMenu } from '@/components/chat/ComposerMenu';
+import { mentionAt, useLookup } from '@/components/chat/mentions';
+import type { Mention } from '@/components/chat/mentions';
 import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
-import { getAgentToolLabel } from '@/lib/agentLabels';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { TeamRoomRunCard, type DesktopLiveActivity } from './TeamRoomRunCard';
 
 const SAMPLE_GOALS = [
-  'جهّز عرض نهاية الأسبوع للأصناف الراكدة: افحص المخزون، اقترح كوبون خصم، وجهّز مسودة إعلان ورسالة متابعة.',
-  'راجع الشحنات المتأخرة والمرتجعات خلال آخر 7 أيام وجهّز خطة تقليل المرتجعات.',
-  'حلّل أداء الحملات الإعلانية مقابل أسعار المنافسين واقترح خطة تحسين للأسبوع القادم.',
+  {
+    title: 'عرض نهاية الأسبوع للأصناف الراكدة',
+    goal: 'جهّز عرض نهاية الأسبوع للأصناف الراكدة: افحص المخزون، اقترح كوبون خصم، وجهّز مسودة إعلان ورسالة متابعة.',
+  },
+  {
+    title: 'خطة تقليل المرتجعات والشحنات المتأخرة',
+    goal: 'راجع الشحنات المتأخرة والمرتجعات خلال آخر 7 أيام وجهّز خطة عملية لتقليل المرتجعات.',
+  },
+  {
+    title: 'تحليل الحملات مقابل أسعار المنافسين',
+    goal: 'حلّل أداء الحملات الإعلانية مقابل أسعار المنافسين واقترح خطة تحسين للأسبوع القادم.',
+  },
 ];
 
-interface BundleDraft {
-  id: string;
-  tool?: string;
-  action_type?: string;
-  agentId?: string;
-  agentName?: string;
-}
+const LOOKUP_ICONS = {
+  order: Package,
+  product: ShoppingBag,
+  customer: User,
+  agent: Bot,
+  campaign: Megaphone,
+  shipment: Truck,
+};
 
-export const TeamRoomView: React.FC<{
+export interface TeamRoomViewProps {
   agents: AgentRecord[];
   onOpenApprovals: () => void;
-}> = ({ agents, onOpenApprovals }) => {
+  onOpenAgent?: (agentId: string) => void;
+  onRunningChange?: (running: boolean) => void;
+  onBackgroundComplete?: (title: string, outcome: 'completed' | 'awaiting_plan' | 'failed') => void;
+}
+
+export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
+  agents,
+  onOpenApprovals,
+  onOpenAgent,
+  onRunningChange,
+  onBackgroundComplete,
+}) => {
+  const [rooms, setRooms] = useState<TeamRoomSummary[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(true);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [activeRoomTitle, setActiveRoomTitle] = useState('غرفة الفريق (المنسّق الجماعي)');
+  const [runs, setRuns] = useState<TeamRunRecord[]>([]);
+  const [roomLoading, setRoomLoading] = useState(false);
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [goal, setGoal] = useState('');
+  const [reviewPlanFirst, setReviewPlanFirst] = useState(false);
   const [running, setRunning] = useState(false);
-  const [plan, setPlan] = useState<TeamPlanStep[]>([]);
-  const [contributions, setContributions] = useState<TeamAgentContribution[]>([]);
-  const [bundleDrafts, setBundleDrafts] = useState<BundleDraft[]>([]);
-  const [selectedDrafts, setSelectedDrafts] = useState<string[]>([]);
-  const [approvingBundle, setApprovingBundle] = useState(false);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [liveActivities, setLiveActivities] = useState<Record<string, DesktopLiveActivity>>({});
   const [error, setError] = useState<string | null>(null);
+
+  const [mention, setMention] = useState<Mention | null>(null);
+  const [mentionCursor, setMentionCursor] = useState(0);
+  const lookupItems = useLookup(mention ? mention.query : null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const activePickerAgents = useMemo(
+    () => agents.filter((a) => String(a.status || 'ACTIVE').toUpperCase() === 'ACTIVE'),
+    [agents],
+  );
+
   const activeReqRef = useRef<string | null>(null);
+  const activeRunIdRef = useRef<string | null>(null);
+  const runningRef = useRef(false);
+  const startingRef = useRef(false);
+  const earlyEventsRef = useRef<TeamStreamEventEnvelope[]>([]);
+  const earlyEndsRef = useRef<TeamStreamEndEnvelope[]>([]);
+  const currentGoalTitleRef = useRef('');
+  const lastOutcomeRef = useRef<'completed' | 'awaiting_plan' | 'stopped' | 'failed' | null>(null);
+  const manualStopRef = useRef(false);
+  const onRunningChangeRef = useRef(onRunningChange);
+  onRunningChangeRef.current = onRunningChange;
+  const onBackgroundCompleteRef = useRef(onBackgroundComplete);
+  onBackgroundCompleteRef.current = onBackgroundComplete;
+
+  useEffect(() => {
+    onRunningChangeRef.current?.(running);
+  }, [running]);
+
+  useEffect(() => {
+    return () => {
+      onRunningChangeRef.current?.(false);
+    };
+  }, []);
+
+  const refreshRooms = useCallback(async () => {
+    const team = bridge().team;
+    if (!team?.listRooms) return;
+    setRoomsLoading(true);
+    try {
+      const res = await team.listRooms();
+      if (res.success) setRooms(res.rooms);
+    } catch {
+      // non-blocking
+    } finally {
+      setRoomsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshRooms();
+  }, [refreshRooms]);
+
+  const upsertRun = useCallback((runId: string, updater: (prev: TeamRunRecord) => TeamRunRecord, seed?: Partial<TeamRunRecord>) => {
+    setRuns((prev) => {
+      const idx = prev.findIndex((r) => r.id === runId);
+      if (idx === -1) {
+        const base: TeamRunRecord = {
+          id: runId,
+          roomId: seed?.roomId || '',
+          goal: seed?.goal || '',
+          mode: seed?.mode || 'execute',
+          status: seed?.status || 'planning',
+          rationale: seed?.rationale || '',
+          plan: seed?.plan || [],
+          contributions: seed?.contributions || [],
+          synthesis: seed?.synthesis || '',
+          conflicts: seed?.conflicts || [],
+          nextSteps: seed?.nextSteps || [],
+          drafts: seed?.drafts || [],
+          error: seed?.error || null,
+          createdAt: seed?.createdAt || new Date().toISOString(),
+        };
+        return [...prev, updater(base)];
+      }
+      const next = [...prev];
+      next[idx] = updater(next[idx]);
+      return next;
+    });
+  }, []);
+
+  const handleStreamEvent = useCallback(
+    (event: TeamStreamEvent) => {
+      if (event.type === 'room_created') {
+        const prevTemp = activeRunIdRef.current;
+        activeRunIdRef.current = event.runId;
+        setActiveRunId(event.runId);
+        setActiveRoomId(event.roomId);
+        setActiveRoomTitle(event.title || 'غرفة الفريق');
+        currentGoalTitleRef.current = event.title || currentGoalTitleRef.current;
+        if (prevTemp && prevTemp !== event.runId) {
+          setRuns((prev) => prev.map((r) => (r.id === prevTemp ? { ...r, id: event.runId, roomId: event.roomId } : r)));
+        }
+      } else if (event.type === 'plan_updated') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          status: r.status === 'planning' ? 'running' : r.status,
+          plan: event.plan,
+          rationale: event.rationale ?? r.rationale,
+        }));
+      } else if (event.type === 'plan_ready') {
+        lastOutcomeRef.current = 'awaiting_plan';
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          status: 'awaiting_plan',
+          mode: 'plan',
+          plan: event.plan,
+          rationale: event.rationale ?? r.rationale,
+        }));
+      } else if (event.type === 'agent_activity') {
+        setLiveActivities((prev) => {
+          const cur = prev[event.agentId] || {
+            agentId: event.agentId,
+            agentName: event.agentName,
+            activeTool: null,
+            toolsUsed: [],
+            streamText: '',
+          };
+          const next = { ...cur, agentName: event.agentName };
+          if (event.kind === 'tool_start' && event.tool) {
+            next.activeTool = event.tool;
+            if (!next.toolsUsed.includes(event.tool)) next.toolsUsed = [...next.toolsUsed, event.tool];
+          } else if (event.kind === 'tool_end') {
+            next.activeTool = null;
+          } else if (event.kind === 'text_delta' && typeof event.delta === 'string') {
+            next.streamText = event.replace ? event.delta : `${next.streamText}${event.delta}`;
+          }
+          return { ...prev, [event.agentId]: next };
+        });
+      } else if (event.type === 'agent_step_result') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          contributions: [
+            ...r.contributions.filter((c) => c.agentId !== event.agentId),
+            {
+              agentId: event.agentId,
+              agentName: event.agentName,
+              role: event.role,
+              subtask: event.subtask,
+              summary: event.summary,
+              failed: event.failed,
+              stopped: event.stopped,
+              error: event.error,
+              toolsUsed: event.toolsUsed || [],
+              durationMs: event.durationMs,
+              threadId: event.threadId,
+            },
+          ],
+        }));
+      } else if (event.type === 'synthesis_result') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          synthesis: event.summary,
+          conflicts: event.conflicts || [],
+          nextSteps: event.nextSteps || [],
+        }));
+      } else if (event.type === 'approval_bundle_created') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({ ...r, drafts: event.drafts || [] }));
+      } else if (event.type === 'team_finished') {
+        lastOutcomeRef.current = event.stopped ? 'stopped' : 'completed';
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          status: event.stopped ? 'stopped' : 'completed',
+          plan: event.plan || r.plan,
+          contributions: event.summaries?.length ? event.summaries : r.contributions,
+          synthesis: event.synthesis ?? r.synthesis,
+          conflicts: event.conflicts ?? r.conflicts,
+          nextSteps: event.nextSteps ?? r.nextSteps,
+          drafts: event.drafts ?? r.drafts,
+        }));
+      } else if (event.type === 'team_error') {
+        lastOutcomeRef.current = 'failed';
+        setError(event.error);
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (rid) upsertRun(rid, (r) => ({ ...r, status: 'failed', error: event.error }));
+      }
+    },
+    [upsertRun],
+  );
+
+  const finishStream = useCallback(
+    (endErr?: string) => {
+      const rid = activeRunIdRef.current;
+      const stoppedManually = manualStopRef.current;
+      const outcome = lastOutcomeRef.current;
+      runningRef.current = false;
+      activeReqRef.current = null;
+      manualStopRef.current = false;
+      setRunning(false);
+      setLiveActivities({});
+
+      if (endErr && !stoppedManually) {
+        lastOutcomeRef.current = 'failed';
+        setError(endErr);
+        if (rid) {
+          upsertRun(rid, (r) => ({
+            ...r,
+            status: r.status === 'completed' || r.status === 'stopped' ? r.status : 'failed',
+            error: endErr,
+          }));
+        }
+        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
+      } else if (!stoppedManually && outcome === null) {
+        // Premature clean EOF without a terminal event: surface clear error instead of eternal spinner or false success
+        const eofMsg = 'انقطع الاتصال قبل اكتمال الجولة — أعد المحاولة أو حدّث الغرفة.';
+        lastOutcomeRef.current = 'failed';
+        setError(eofMsg);
+        if (rid) {
+          upsertRun(rid, (r) => ({ ...r, status: 'failed', error: eofMsg }));
+        }
+        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
+      } else if (!stoppedManually && outcome && outcome !== 'stopped') {
+        onBackgroundCompleteRef.current?.(
+          currentGoalTitleRef.current || 'خطة الفريق',
+          outcome === 'failed' ? 'failed' : outcome,
+        );
+      }
+      void refreshRooms();
+    },
+    [refreshRooms, upsertRun],
+  );
 
   useEffect(() => {
     const api = bridge();
     if (!api.team) return;
-    const offEvent = api.team.onEvent(({ requestId, event }) => {
-      if (requestId !== activeReqRef.current) return;
-      handleEvent(event);
+    const offEvent = api.team.onEvent((envelope) => {
+      if (startingRef.current) {
+        earlyEventsRef.current.push(envelope);
+        return;
+      }
+      if (envelope.requestId !== activeReqRef.current) return;
+      handleStreamEvent(envelope.event);
     });
-    const offEnd = api.team.onEnd(({ requestId, error: endErr }) => {
-      if (requestId !== activeReqRef.current) return;
-      activeReqRef.current = null;
-      setRunning(false);
-      if (endErr) setError(endErr);
+    const offEnd = api.team.onEnd((envelope) => {
+      if (startingRef.current) {
+        earlyEndsRef.current.push(envelope);
+        return;
+      }
+      if (envelope.requestId !== activeReqRef.current) return;
+      finishStream(envelope.error);
     });
     return () => {
       offEvent();
       offEnd();
     };
-  }, []);
+  }, [handleStreamEvent, finishStream]);
 
-  const handleEvent = (event: TeamStreamEvent) => {
-    if (event.type === 'plan_updated') {
-      setPlan(event.plan);
-    } else if (event.type === 'agent_step_result') {
-      setContributions((prev) => [
-        ...prev.filter((c) => c.agentId !== event.agentId),
-        { agentId: event.agentId, agentName: event.agentName, summary: event.summary, failed: event.failed },
-      ]);
-    } else if (event.type === 'approval_bundle_created') {
-      setBundleDrafts(event.drafts);
-      setSelectedDrafts(event.drafts.map((d) => d.id));
-    } else if (event.type === 'team_error') {
-      setError(event.error);
+  const launchStream = useCallback(
+    async (
+      request: TeamStreamRequest,
+      meta: { goalLabel: string; mode: 'execute' | 'plan'; existingRunId?: string | null },
+    ) => {
+      if (runningRef.current) return;
+      runningRef.current = true;
+      setError(null);
+      setRunning(true);
+      setLiveActivities({});
+      manualStopRef.current = false;
+      lastOutcomeRef.current = null;
+      currentGoalTitleRef.current = meta.goalLabel.slice(0, 64);
+
+      const tempRunId = meta.existingRunId || `pending_${Date.now()}`;
+      activeRunIdRef.current = tempRunId;
+      setActiveRunId(tempRunId);
+
+      if (!meta.existingRunId) {
+        upsertRun(
+          tempRunId,
+          (r) => ({ ...r, status: 'planning', error: null }),
+          { roomId: request.roomId || activeRoomId || '', goal: meta.goalLabel, mode: meta.mode, status: 'planning' },
+        );
+      } else {
+        upsertRun(meta.existingRunId, (r) => ({ ...r, status: 'running', error: null }));
+      }
+
+      startingRef.current = true;
+      earlyEventsRef.current = [];
+      earlyEndsRef.current = [];
+
+      const res = await bridge().team.streamStart(request);
+      if (!res.success) {
+        runningRef.current = false;
+        startingRef.current = false;
+        earlyEventsRef.current = [];
+        earlyEndsRef.current = [];
+        setRunning(false);
+        const msg = res.error || 'تعذر تشغيل غرفة الفريق';
+        setError(msg);
+        upsertRun(tempRunId, (r) => ({ ...r, status: 'failed', error: msg }));
+        return;
+      }
+
+      // If the user clicked Stop while streamStart was still in flight, cancel immediately.
+      if (manualStopRef.current) {
+        startingRef.current = false;
+        earlyEventsRef.current = [];
+        earlyEndsRef.current = [];
+        if (bridge().team.streamStop) {
+          await bridge().team.streamStop(res.requestId, null).catch(() => null);
+        }
+        return;
+      }
+
+      activeReqRef.current = res.requestId;
+      startingRef.current = false;
+      for (const env of earlyEventsRef.current) {
+        if (env.requestId === res.requestId) handleStreamEvent(env.event);
+      }
+      earlyEventsRef.current = [];
+      const finalEnd = earlyEndsRef.current.find((env) => env.requestId === res.requestId);
+      earlyEndsRef.current = [];
+      if (finalEnd) finishStream(finalEnd.error);
+    },
+    [activeRoomId, upsertRun, handleStreamEvent, finishStream],
+  );
+
+  const startRun = async (customGoal?: string) => {
+    const text = (customGoal ?? goal).trim();
+    if (!text || running) return;
+    setGoal('');
+    setMention(null);
+    await launchStream(
+      {
+        goal: text,
+        agentIds: selectedIds.length ? selectedIds : undefined,
+        roomId: activeRoomId,
+        mode: reviewPlanFirst ? 'plan' : 'execute',
+      },
+      { goalLabel: text, mode: reviewPlanFirst ? 'plan' : 'execute' },
+    );
+  };
+
+  const stopRun = async () => {
+    const reqId = activeReqRef.current;
+    const runId = activeRunIdRef.current;
+    manualStopRef.current = true;
+    lastOutcomeRef.current = 'stopped';
+    runningRef.current = false;
+    if (reqId && bridge().team.streamStop) {
+      await bridge().team.streamStop(reqId, runId && !runId.startsWith('pending_') ? runId : null).catch(() => null);
     }
+    activeReqRef.current = null;
+    setRunning(false);
+    setLiveActivities({});
+    if (runId) {
+      upsertRun(runId, (r) => ({ ...r, status: r.status === 'completed' ? 'completed' : 'stopped' }));
+    }
+    toast.info('تم إيقاف التشغيل والاحتفاظ بالمساهمات المكتملة');
+    void refreshRooms();
+  };
+
+  const executeApprovedPlan = async (runId: string, editedSteps: TeamPlanStep[]) => {
+    const target = runs.find((r) => r.id === runId);
+    if (!target) return;
+    await launchStream(
+      {
+        goal: target.goal,
+        roomId: target.roomId || activeRoomId,
+        resumeRunId: runId,
+        mode: 'execute',
+        approvedPlan: editedSteps,
+      },
+      { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
+    );
+  };
+
+  const retryAgent = async (runId: string, agentId: string) => {
+    const target = runs.find((r) => r.id === runId);
+    if (!target) return;
+    await launchStream(
+      {
+        goal: target.goal,
+        roomId: target.roomId || activeRoomId,
+        retryRunId: runId,
+        retryAgentId: agentId,
+      },
+      { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
+    );
+  };
+
+  const decideDraft = async (runId: string, draft: TeamApprovalDraft, approved: boolean) => {
+    const res = await bridge().approvals.decide({
+      id: draft.id,
+      approved,
+      threadId: draft.threadId,
+      tool: draft.tool || draft.action_type,
+      agentId: draft.agentId,
+      reason: approved ? 'اعتماد من غرفة الفريق' : 'رفض من غرفة الفريق',
+    });
+    if (!res.success) {
+      toast.error(res.error || 'تعذر تسجيل القرار');
+      throw new Error(res.error || 'تعذر تسجيل القرار');
+    }
+    const nextStatus: 'approved' | 'rejected' | 'failed' = !approved
+      ? 'rejected'
+      : res.failed
+        ? 'failed'
+        : 'approved';
+
+    setRuns((prev) =>
+      prev.map((r) =>
+        r.id !== runId
+          ? r
+          : {
+              ...r,
+              drafts: r.drafts.map((d) =>
+                d.id === draft.id ? { ...d, status: nextStatus, decisionNote: res.note || d.decisionNote } : d,
+              ),
+            },
+      ),
+    );
+    if (bridge().team.syncDraftDecision) {
+      await bridge().team.syncDraftDecision(runId, draft.id, nextStatus, res.note).catch(() => null);
+    }
+    if (nextStatus === 'approved') toast.success('تم اعتماد الإجراء وتنفيذه');
+    else if (nextStatus === 'rejected') toast.info('تم رفض الإجراء');
+    else toast.error(res.note || 'تم الاعتماد لكن فشل التنفيذ');
+    void refreshRooms();
+  };
+
+  const openSavedRoom = async (roomId: string) => {
+    if (running) {
+      toast.warning('أوقف الجولة الجارية أو انتظر انتهاءها قبل التبديل لغرفة أخرى');
+      return;
+    }
+    if (!bridge().team.getRoom) return;
+    setRoomLoading(true);
+    setError(null);
+    try {
+      const res = await bridge().team.getRoom(roomId);
+      if (res.success && res.room) {
+        setActiveRoomId(res.room.id);
+        setActiveRoomTitle(res.room.title);
+        setRuns(res.room.runs || []);
+        setSelectedIds(res.room.selectedAgentIds || []);
+      }
+    } catch {
+      toast.error('تعذر فتح الغرفة');
+    } finally {
+      setRoomLoading(false);
+    }
+  };
+
+  const deleteSavedRoom = async (roomId: string) => {
+    if (running && roomId === activeRoomId) {
+      toast.warning('أوقف الجولة الجارية قبل حذف هذه الغرفة');
+      return;
+    }
+    if (!bridge().team.deleteRoom) return;
+    const res = await bridge().team.deleteRoom(roomId);
+    if (res.success) {
+      if (roomId === activeRoomId) {
+        setActiveRoomId(null);
+        setActiveRoomTitle('غرفة الفريق (المنسّق الجماعي)');
+        setRuns([]);
+      }
+      await refreshRooms();
+      toast.success('تم حذف الغرفة');
+    } else {
+      toast.error(res.error || 'تعذر حذف الغرفة');
+    }
+  };
+
+  const commitRenameRoom = async (roomId: string) => {
+    const trimmed = editingTitle.trim();
+    setEditingRoomId(null);
+    if (!trimmed || !bridge().team.renameRoom) return;
+    const res = await bridge().team.renameRoom(roomId, trimmed);
+    if (res.success) {
+      if (roomId === activeRoomId) setActiveRoomTitle(trimmed);
+      await refreshRooms();
+      toast.success('تم تعديل عنوان الغرفة');
+    } else {
+      toast.error(res.error || 'تعذر تعديل العنوان');
+    }
+  };
+
+  const cancelPlannedRun = async (runId: string) => {
+    setRuns((prev) => prev.filter((r) => r.id !== runId));
+    if (runId && !runId.startsWith('pending_') && bridge().team.cancelRun) {
+      await bridge().team.cancelRun(runId).catch(() => null);
+      void refreshRooms();
+    }
+  };
+
+  const startNewRoom = () => {
+    if (running) {
+      toast.warning('أوقف الجولة الجارية أولًا قبل فتح غرفة جديدة');
+      return;
+    }
+    setActiveRoomId(null);
+    setActiveRoomTitle('غرفة الفريق (المنسّق الجماعي)');
+    setRuns([]);
+    setError(null);
   };
 
   const toggleAgent = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
 
-  const startRun = async (customGoal?: string) => {
-    const text = (customGoal ?? goal).trim();
-    if (!text || running) return;
-    setGoal(text);
-    setError(null);
-    setPlan([]);
-    setContributions([]);
-    setBundleDrafts([]);
-    setSelectedDrafts([]);
-    setRunning(true);
-    const res = await bridge().team.streamStart({
-      goal: text,
-      agentIds: selectedIds.length ? selectedIds : undefined,
+  const menuItems = useMemo(() => {
+    if (!lookupItems) return [];
+    return lookupItems.map((item: LookupItem) => {
+      const Icon = LOOKUP_ICONS[item.kind] || AtSign;
+      return {
+        key: `${item.kind}:${item.id}`,
+        icon: <Icon className="size-4 shrink-0 text-petrol" />,
+        title: item.title,
+        detail: item.detail,
+        item,
+      };
     });
-    if (!res.success) {
-      setRunning(false);
-      setError(res.error || 'تعذر تشغيل غرفة الفريق');
-      return;
-    }
-    activeReqRef.current = res.requestId;
-  };
+  }, [lookupItems]);
 
-  const approveBundle = async () => {
-    const targets = bundleDrafts.filter((d) => selectedDrafts.includes(d.id));
-    if (!targets.length) return;
-    setApprovingBundle(true);
-    let okCount = 0;
-    const succeededIds: string[] = [];
-    try {
-      for (const draft of targets) {
-        const res = await bridge().approvals.decide({
-          id: draft.id,
-          approved: true,
-          tool: draft.tool || draft.action_type,
-          agentId: draft.agentId,
-          reason: 'اعتماد جماعي من غرفة الفريق (Bundle)',
-        });
-        if (res.success) {
-          okCount += 1;
-          succeededIds.push(draft.id);
-        }
-      }
-      const failed = targets.length - okCount;
-      setBundleDrafts((prev) => prev.filter((d) => !succeededIds.includes(d.id)));
-      setSelectedDrafts((prev) => prev.filter((id) => !succeededIds.includes(id)));
-      if (failed === 0) {
-        toast.success(`تم اعتماد ${okCount} من أصل ${targets.length} إجراء ضمن الحزمة`);
-      } else {
-        toast.error(`تعذر اعتماد ${failed} من أصل ${targets.length} — ما زالت في القائمة`);
-      }
-    } finally {
-      setApprovingBundle(false);
-    }
+  const insertMention = (idx: number) => {
+    const picked = menuItems[idx];
+    if (!picked || !mention) return;
+    const el = textareaRef.current;
+    const caret = el?.selectionStart ?? goal.length;
+    const before = goal.slice(0, mention.start);
+    const after = goal.slice(caret);
+    setGoal(`${before}${picked.item.text} ${after}`);
+    setMention(null);
+    window.requestAnimationFrame(() => {
+      const pos = before.length + picked.item.text.length + 1;
+      el?.focus();
+      el?.setSelectionRange(pos, pos);
+    });
   };
 
   return (
     <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
-        <Users className="size-5 text-petrol" />
-        <h1 className="ms-2 flex-1 text-lg font-semibold text-foreground">غرفة الفريق (المنسّق الجماعي)</h1>
+        <button
+          type="button"
+          onClick={() => setHistoryOpen((v) => !v)}
+          aria-label={historyOpen ? 'إخفاء سجل الغرف' : 'إظهار سجل الغرف'}
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+        >
+          {historyOpen ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
+        </button>
+        <Users className="ms-1 size-5 text-petrol" />
+        <h1 className="ms-2 flex-1 truncate text-lg font-semibold text-foreground">{activeRoomTitle}</h1>
+        <Button size="sm" variant="outline" onClick={startNewRoom}>
+          <Plus className="size-3.5" />
+          غرفة جديدة
+        </Button>
       </PageHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-5">
-        <div className="mx-auto max-w-[920px] space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-4 space-y-3 shadow-xs">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[12px] font-medium text-muted-foreground">الفريق المشارك:</span>
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className={cn(
-                  'rounded-full border px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
-                  selectedIds.length === 0 ? 'border-petrol bg-petrol-tint font-medium text-petrol' : 'border-border/70 text-muted-foreground hover:text-foreground',
-                )}
-              >
-                الفريق كله تلقائيًا
-              </button>
-              {agents.map((agent) => {
-                const active = selectedIds.includes(agent.id);
-                return (
-                  <button
-                    key={agent.id}
-                    type="button"
-                    onClick={() => toggleAgent(agent.id)}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {historyOpen && (
+          <aside className="flex w-60 shrink-0 flex-col border-e border-border/70 bg-canvas overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs font-medium text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <History className="size-3.5" />
+                سجل غرف الفريق
+              </span>
+              {roomsLoading && <Loader2 className="size-3 animate-spin" />}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-1">
+              {rooms.length === 0 ? (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">لا توجد غرف محفوظة بعد</p>
+              ) : (
+                rooms.map((room) => (
+                  <div
+                    key={room.id}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border py-0.5 pe-2.5 ps-1 text-[12px] transition-colors cursor-pointer',
-                      active ? 'border-petrol bg-petrol-tint font-medium text-petrol' : 'border-border/70 text-foreground hover:bg-surface-hover',
+                      'group flex items-start gap-1 rounded-lg border p-2 transition-colors',
+                      room.id === activeRoomId
+                        ? 'border-petrol/40 bg-petrol-tint/30'
+                        : 'border-transparent hover:bg-surface-hover',
                     )}
                   >
-                    <AgentFace agent={agent} size={20} />
-                    <span>{agentTitle(agent).name}</span>
-                  </button>
-                );
-              })}
+                    {editingRoomId === room.id ? (
+                      <div className="flex flex-1 items-center gap-1 min-w-0">
+                        <input
+                          type="text"
+                          value={editingTitle}
+                          autoFocus
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void commitRenameRoom(room.id);
+                            if (e.key === 'Escape') setEditingRoomId(null);
+                          }}
+                          className="h-7 flex-1 min-w-0 rounded border border-petrol bg-surface px-2 text-xs text-foreground focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void commitRenameRoom(room.id)}
+                          aria-label="حفظ العنوان"
+                          className="p-1 text-petrol cursor-pointer"
+                        >
+                          <Check className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingRoomId(null)}
+                          aria-label="إلغاء"
+                          className="p-1 text-muted-foreground cursor-pointer"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void openSavedRoom(room.id)}
+                          className="min-w-0 flex-1 text-start space-y-0.5 cursor-pointer"
+                        >
+                          <p className="truncate text-xs font-medium text-foreground">{room.title}</p>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                            <span>{room.runCount ?? 0} جولة</span>
+                            {room.pendingDraftsCount > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-petrol font-medium">
+                                <ShieldCheck className="size-3" />
+                                {room.pendingDraftsCount}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                        <div className="flex items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingRoomId(room.id);
+                              setEditingTitle(room.title);
+                            }}
+                            aria-label="إعادة تسمية"
+                            className="p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                          >
+                            <Pencil className="size-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteSavedRoom(room.id)}
+                            aria-label="حذف الغرفة"
+                            className="p-1 text-muted-foreground hover:text-destructive cursor-pointer"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
+          </aside>
+        )}
 
-            <textarea
-              rows={3}
-              value={goal}
-              disabled={running}
-              onChange={(e) => setGoal(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void startRun();
-              }}
-              placeholder="اكتب هدفًا تجاريًا مركّبًا ليتعاون عليه الفريق (مثلًا: أطلق عرضًا للأصناف الراكدة من المخزون حتى الإعلان)…"
-              className="w-full resize-none rounded-xl border border-border/70 bg-surface p-3 text-[15px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {SAMPLE_GOALS.map((sample, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    disabled={running}
-                    onClick={() => setGoal(sample)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface-subtle px-2.5 py-1 text-[12px] text-muted-foreground hover:border-petrol/40 hover:text-foreground cursor-pointer"
-                  >
-                    <Sparkles className="size-3 text-petrol" />
-                    <span className="max-w-[200px] truncate">{sample}</span>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-5">
+            <div className="mx-auto max-w-[920px] space-y-5">
+              {error && (
+                <div role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                  <AlertTriangle className="size-4 shrink-0" />
+                  <span className="flex-1">{error}</span>
+                  <button type="button" onClick={() => setError(null)} className="text-xs underline cursor-pointer">
+                    إغلاق
                   </button>
-                ))}
-              </div>
-              <Button size="md" disabled={running || !goal.trim()} onClick={() => void startRun()}>
-                {running ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                {running ? 'الفريق يعمل الآن…' : 'توجيه الفريق'}
-              </Button>
+                </div>
+              )}
+
+              {roomLoading ? (
+                <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" />
+                  جاري تحميل سجل الجولات…
+                </div>
+              ) : runs.length === 0 ? (
+                <div className="space-y-5 py-4">
+                  <div className="text-center space-y-1.5">
+                    <h2 className="text-base font-semibold text-foreground">وجّه هدفًا واحدًا ليتعاون عليه فريق الوكلاء</h2>
+                    <p className="text-xs text-muted-foreground">
+                      يوزّع المنسّق المهام في موجات متوازية، يمرّر نتائج كل مرحلة للتالية، ويقدّم ملخصًا تنفيذيًا موحّدًا وحزمة اعتمادات.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {SAMPLE_GOALS.map((sample, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={running}
+                        title={sample.goal}
+                        onClick={() => setGoal(sample.goal)}
+                        className="rounded-xl border border-border/80 bg-card p-3.5 text-start space-y-1.5 transition-colors hover:border-petrol/50 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-petrol">
+                          <Sparkles className="size-3.5 shrink-0" />
+                          <span>{sample.title}</span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-muted-foreground">{sample.goal}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                runs.map((run) => (
+                  <TeamRoomRunCard
+                    key={run.id}
+                    run={run}
+                    agents={agents}
+                    isLive={running && run.id === activeRunId}
+                    liveActivities={running && run.id === activeRunId ? liveActivities : {}}
+                    busy={running}
+                    onExecutePlan={(rid, steps) => void executeApprovedPlan(rid, steps)}
+                    onCancelPlan={(rid) => void cancelPlannedRun(rid)}
+                    onRetryAgent={(rid, aid) => void retryAgent(rid, aid)}
+                    onOpenAgent={onOpenAgent}
+                    onOpenApprovals={onOpenApprovals}
+                    onDecideDraft={decideDraft}
+                  />
+                ))
+              )}
             </div>
           </div>
 
-          {error && (
-            <div role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              <AlertTriangle className="size-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          {/* Sticky Composer */}
+          <div className="shrink-0 border-t border-border/70 bg-surface px-6 py-3">
+            <div className="relative mx-auto max-w-[920px] rounded-2xl border border-border bg-card p-3.5 space-y-3 shadow-xs">
+              {mention && (
+                <ComposerMenu
+                  label="إشارة سريعة"
+                  items={menuItems}
+                  note={mention.query.length < 2 ? 'اكتب حرفين على الأقل للبحث في الطلبات والمنتجات والحملات والوكلاء' : 'لا توجد نتائج مطابقة'}
+                  cursor={mentionCursor}
+                  onCursor={setMentionCursor}
+                  onPick={insertMention}
+                />
+              )}
 
-          {plan.length > 0 && (
-            <section aria-label="خطة عمل الفريق" className="rounded-xl border border-border/70 bg-card p-4 space-y-2.5">
-              <h2 className="text-sm font-semibold text-foreground">خطة العمل والتفويض الحي</h2>
-              <ul className="space-y-2">
-                {plan.map((step) => (
-                  <li key={step.id} className="flex items-center gap-2.5 text-sm">
-                    {step.status === 'done' ? (
-                      <CheckCircle2 className="size-4 shrink-0 text-petrol" />
-                    ) : step.status === 'running' ? (
-                      <Loader2 className="size-4 shrink-0 animate-spin text-petrol" />
-                    ) : step.status === 'failed' ? (
-                      <AlertTriangle className="size-4 shrink-0 text-destructive" />
-                    ) : (
-                      <Circle className="size-4 shrink-0 text-muted-foreground/50" />
-                    )}
-                    <span className={cn(step.status === 'done' ? 'text-foreground' : 'text-muted-foreground')}>{step.title}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {contributions.length > 0 && (
-            <section aria-label="مساهمات الوكلاء" className="space-y-3">
-              <h2 className="text-sm font-semibold text-foreground">مخرجات الفريق</h2>
-              {contributions.map((item) => {
-                const matched = agents.find((a) => a.id === item.agentId);
-                return (
-                  <article key={item.agentId} className="rounded-xl border border-border/70 bg-card p-4 space-y-2">
-                    <div className="flex items-center gap-2.5">
-                      {matched && <AgentFace agent={matched} size={28} />}
-                      <h3 className="text-sm font-semibold text-foreground">{item.agentName}</h3>
-                      {item.failed && <span className="text-[12px] text-destructive">(لم تكتمل المساهمة)</span>}
-                    </div>
-                    <div className="text-sm leading-relaxed text-foreground">
-                      <AgentChatMessageBody text={item.summary} />
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
-          )}
-
-          {bundleDrafts.length > 0 && (
-            <section aria-label="حزمة اعتمادات الفريق" className="rounded-xl border border-petrol/40 bg-petrol-tint/30 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <ShieldCheck className="size-4 text-petrol" />
-                  حزمة اعتمادات الخطة ({bundleDrafts.length})
-                </h2>
-                <Button size="sm" variant="ghost" onClick={onOpenApprovals}>
-                  عرض في مركز الموافقات
-                </Button>
-              </div>
-              <ul className="space-y-1.5">
-                {bundleDrafts.map((d) => {
-                  const checked = selectedDrafts.includes(d.id);
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[12px] font-medium text-muted-foreground">الفريق المشارك:</span>
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => setSelectedIds([])}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+                    selectedIds.length === 0 ? 'border-petrol bg-petrol-tint font-medium text-petrol' : 'border-border/70 text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  تلقائي ذكي (حسب الهدف)
+                </button>
+                {activePickerAgents.map((agent) => {
+                  const active = selectedIds.includes(agent.id);
                   return (
-                    <li key={d.id} className="flex items-center gap-2.5 rounded-lg border border-border/70 bg-card px-3 py-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedDrafts((prev) => (checked ? prev.filter((id) => id !== d.id) : [...prev, d.id]))
-                        }
-                        className="size-4 accent-petrol cursor-pointer"
-                      />
-                      <span className="flex-1 font-medium text-foreground">{getAgentToolLabel(d.tool || d.action_type || 'إجراء')}</span>
-                      {d.agentName && <span className="text-[12px] text-muted-foreground">{d.agentName}</span>}
-                    </li>
+                    <button
+                      key={agent.id}
+                      type="button"
+                      disabled={running}
+                      onClick={() => toggleAgent(agent.id)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border py-0.5 pe-2.5 ps-1 text-[12px] transition-colors cursor-pointer',
+                        active ? 'border-petrol bg-petrol-tint font-medium text-petrol' : 'border-border/70 text-foreground hover:bg-surface-hover',
+                      )}
+                    >
+                      <AgentFace agent={agent} size={20} />
+                      <span>{agentTitle(agent).name}</span>
+                    </button>
                   );
                 })}
-              </ul>
-              <div className="flex items-center justify-end gap-2">
-                <Button size="md" disabled={approvingBundle || selectedDrafts.length === 0} onClick={() => void approveBundle()}>
-                  {approvingBundle ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                  اعتماد الحزمة المحددة ({selectedDrafts.length})
-                </Button>
               </div>
-            </section>
-          )}
+
+              <textarea
+                ref={textareaRef}
+                rows={runs.length > 0 ? 2 : 3}
+                value={goal}
+                disabled={running}
+                onChange={(e) => {
+                  setGoal(e.target.value);
+                  setMention(mentionAt(e.target.value, e.target.selectionStart));
+                  setMentionCursor(0);
+                }}
+                onKeyDown={(e) => {
+                  if (mention && menuItems.length > 0) {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setMentionCursor((c) => (c + 1) % menuItems.length);
+                      return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setMentionCursor((c) => (c - 1 + menuItems.length) % menuItems.length);
+                      return;
+                    }
+                    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+                      e.preventDefault();
+                      insertMention(mentionCursor);
+                      return;
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setMention(null);
+                      return;
+                    }
+                  }
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    void startRun();
+                  }
+                }}
+                placeholder={
+                  runs.length > 0
+                    ? 'اكتب توجيه متابعة على نفس الخطة… استخدم @ للإشارة لطلب أو منتج أو حملة'
+                    : 'اكتب هدفًا تجاريًا مركّبًا ليتعاون عليه الفريق… استخدم @ للإشارة لطلب أو منتج أو حملة'
+                }
+                className="w-full resize-none rounded-xl border border-border/70 bg-surface p-3 text-[15px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={() => {
+                      const next = goal.endsWith(' ') || !goal ? `${goal}@` : `${goal} @`;
+                      setGoal(next);
+                      setMention({ start: next.length - 1, query: '' });
+                      window.requestAnimationFrame(() => textareaRef.current?.focus());
+                    }}
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <AtSign className="size-3.5" />
+                    إشارة @
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={reviewPlanFirst}
+                      disabled={running}
+                      onChange={(e) => setReviewPlanFirst(e.target.checked)}
+                      className="size-3.5 accent-petrol cursor-pointer"
+                    />
+                    <GitBranch className="size-3 text-petrol" />
+                    مراجعة الخطة قبل التنفيذ
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span dir="ltr" className="font-mono text-[11px] text-muted-foreground">
+                    Ctrl + Enter
+                  </span>
+                  {running ? (
+                    <Button size="md" variant="destructive" onClick={() => void stopRun()}>
+                      <Square className="size-3.5" />
+                      إيقاف التشغيل
+                    </Button>
+                  ) : (
+                    <Button size="md" disabled={!goal.trim()} onClick={() => void startRun()}>
+                      <Send className="size-4" />
+                      {reviewPlanFirst ? 'تجهيز الخطة' : runs.length > 0 ? 'إرسال المتابعة' : 'توجيه الفريق'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

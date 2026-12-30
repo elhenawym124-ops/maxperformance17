@@ -15,6 +15,7 @@ const { inCompany } = require('../utils/companyLink');
 const agentRealtimeBus = require('../services/agentRealtimeBus');
 const agentTrustPolicyService = require('../services/agentTrustPolicyService');
 const marketingCopilotSessionService = require('../services/marketingCopilotSessionService');
+const teamRoomSessionService = require('../services/teamRoomSessionService');
 const { hasPermission } = require('../services/permissionService');
 
 router.use(verifyToken.authenticateToken);
@@ -316,6 +317,10 @@ router.post('/:id/approve', async (req, res) => {
     const approvedNote = buildApprovalNote({ approved: true, result: resumeResult, draftId: req.params.id });
     const drafts = resumeResult?.drafts || null;
     await mirrorApprovalOutcome(companyId, req.body.threadId || null, approvedNote, drafts);
+    const syncedApproveStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
+    await teamRoomSessionService
+      .syncDraftDecisionByDraftId(companyId, req.params.id, { status: syncedApproveStatus, note: approvedNote, decidedBy })
+      .catch(() => null);
 
     try {
       const prisma = getSharedPrismaClient();
@@ -381,6 +386,9 @@ router.post('/:id/reject', async (req, res) => {
 
     const rejectedNote = buildApprovalNote({ approved: false, result: rejectResult, draftId: req.params.id });
     await mirrorApprovalOutcome(companyId, req.body.threadId || null, rejectedNote);
+    await teamRoomSessionService
+      .syncDraftDecisionByDraftId(companyId, req.params.id, { status: 'rejected', note: rejectedNote, decidedBy })
+      .catch(() => null);
 
     try {
       const prisma = getSharedPrismaClient();
@@ -456,6 +464,10 @@ router.post('/batch-approve', async (req, res) => {
         });
         const note = buildApprovalNote({ approved: true, result: resumeResult, draftId: id });
         await mirrorApprovalOutcome(companyId, item?.threadId || null, note);
+        const batchSyncStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
+        await teamRoomSessionService
+          .syncDraftDecisionByDraftId(companyId, id, { status: batchSyncStatus, note, decidedBy })
+          .catch(() => null);
         agentRealtimeBus.emitApprovalDecided(companyId, { id, approved: true });
         results.push({ id, ok: true, note, approvalStatus: resumeResult?.status || null });
       } catch (err) {

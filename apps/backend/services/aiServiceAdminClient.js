@@ -335,6 +335,27 @@ async function evaluateSandboxResponse({ companyId, message, response, toolCalls
   });
 }
 
+async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5 }) {
+  return request('POST', '/admin/team/plan', {
+    company_id: companyId,
+    goal,
+    agents: Array.isArray(agents) ? agents : [],
+    requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
+    previous_context: previousContext || null,
+    max_agents: maxAgents,
+  });
+}
+
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext }) {
+  return request('POST', '/admin/team/synthesize', {
+    company_id: companyId,
+    goal,
+    contributions: Array.isArray(contributions) ? contributions : [],
+    drafts: Array.isArray(drafts) ? drafts : [],
+    previous_context: previousContext || null,
+  });
+}
+
 async function updateGlobalConfig(config) {
   return request('PATCH', '/admin/config', config);
 }
@@ -729,6 +750,8 @@ module.exports = {
   streamChatWithAgent,
   stopAgentChat,
   evaluateSandboxResponse,
+  planTeamGoal,
+  synthesizeTeamResults,
   updateGlobalConfig,
   setProviderPriority,
   createKey,
