@@ -7,6 +7,7 @@ const ALLOWED_PREFIXES = [
   '/api/v1/education/finance',
   '/api/v1/education/enrollments',
   '/api/v1/education/teachers',
+  '/api/v1/education/demo-day',
 ];
 
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
@@ -22,6 +23,10 @@ export function isAllowedApiRequest(method: unknown, rawPath: unknown): boolean 
   if (!allowed) return false;
   // Teachers are read-only from the desktop app (substitute picker); editing happens in education-app.
   if (normalized === '/api/v1/education/teachers' || normalized.startsWith('/api/v1/education/teachers/')) {
+    return method.toUpperCase() === 'GET';
+  }
+  // Demo-day follow-up is read-only in the desktop app; registrations/conversions live in education-app.
+  if (normalized === '/api/v1/education/demo-day' || normalized.startsWith('/api/v1/education/demo-day/')) {
     return method.toUpperCase() === 'GET';
   }
   return true;

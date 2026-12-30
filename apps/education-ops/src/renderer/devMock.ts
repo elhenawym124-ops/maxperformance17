@@ -461,6 +461,72 @@ export function installDevMock(): void {
     },
   ];
 
+  const demoEvents = [
+    {
+      id: 'demo1',
+      title: 'ديمو داي — Python للمبتدئين',
+      scheduledAt: at(2, 16, 0),
+      durationMinutes: 60,
+      status: 'SCHEDULED',
+      locationType: 'ONLINE',
+      meetingLink: 'https://meet.maxp.online/demo-py',
+      subjectName: 'Python',
+      teacherName: 'محمود سالم',
+      branchName: null,
+      capacity: 20,
+      totalAttendees: 12,
+      attendedCount: 0,
+      convertedCount: 0,
+    },
+    {
+      id: 'demo2',
+      title: 'ديمو داي — Scratch',
+      scheduledAt: at(-4, 17, 0),
+      durationMinutes: 60,
+      status: 'COMPLETED',
+      locationType: 'ONSITE',
+      room: 'Hall A (8)',
+      subjectName: 'Scratch',
+      teacherName: 'مها حسن',
+      branchName: 'فرع فؤاد',
+      capacity: 15,
+      totalAttendees: 10,
+      attendedCount: 8,
+      convertedCount: 2,
+    },
+  ];
+  const demoAttendees: Record<string, any[]> = {
+    demo1: [
+      { id: 'da10', studentName: 'سلمى عادل', phone: '01001110010', attendanceStatus: 'REGISTERED', conversionStatus: 'PENDING' },
+      { id: 'da11', studentName: 'عمر وليد', phone: '01001110011', attendanceStatus: 'REGISTERED', conversionStatus: 'PENDING' },
+    ],
+    demo2: [
+      { id: 'da1', studentName: 'كريم سمير', phone: '01001110001', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+      { id: 'da2', studentName: 'ملك هشام', phone: '01001110002', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+      { id: 'da3', studentName: 'زياد طارق', phone: '01001110003', attendanceStatus: 'ATTENDED', conversionStatus: 'CONVERTED' },
+      { id: 'da4', studentName: 'لينا محمود', phone: '01001110004', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+      { id: 'da5', studentName: 'يوسف عادل', phone: '01001110005', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+      { id: 'da6', studentName: 'جنى إبراهيم', phone: '01001110006', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+      { id: 'da7', studentName: 'سارة نبيل', phone: '01001110007', attendanceStatus: 'ATTENDED', conversionStatus: 'CONVERTED' },
+      { id: 'da8', studentName: 'أحمد فتحي', phone: '01001110008', attendanceStatus: 'ATTENDED', conversionStatus: 'PENDING' },
+    ],
+  };
+
+  let opsIssues: any[] = [
+    {
+      id: 'iss1',
+      title: 'شكوى من تأخر رد الاستقبال',
+      description: 'ولي أمر اشتكى من عدم الرد على المكالمة',
+      category: 'COMPLAINT',
+      severity: 'HIGH',
+      status: 'OPEN',
+      studentName: 'وليد سمير',
+      phone: '01009990001',
+      createdAt: at(-1, 11),
+      createdByName: 'سارة عادل',
+    },
+  ];
+
   let currentUser: SessionUser | null = null;
   let loggedIn = false;
 
@@ -551,6 +617,49 @@ export function installDevMock(): void {
         existing.pickedUpBy = pickedUpBy;
       }
       return ok({ success: true, data: existing, message: 'تم تسجيل خروج الطالب' });
+    }
+
+    if (m === 'GET' && p === '/api/v1/education/demo-day') {
+      return ok({ success: true, data: demoEvents });
+    }
+    const demoGet = p.match(/^\/api\/v1\/education\/demo-day\/([^/]+)$/);
+    if (m === 'GET' && demoGet) {
+      const ev = demoEvents.find((e) => e.id === demoGet[1]);
+      if (!ev) return fail(404, 'الفعالية غير موجودة');
+      return ok({ success: true, data: { ...ev, attendees: demoAttendees[ev.id] || [] } });
+    }
+
+    if (m === 'GET' && p === '/api/v1/education/groups/ops-issues') {
+      const status = String(q.status || 'OPEN').toUpperCase();
+      const rows = status === 'ALL' ? opsIssues : opsIssues.filter((x) => x.status === status);
+      return ok({ success: true, data: rows });
+    }
+    if (m === 'POST' && p === '/api/v1/education/groups/ops-issues') {
+      const title = String(body.title || '').trim();
+      if (!title) return fail(400, 'العنوان مطلوب');
+      const created = {
+        id: `iss_${Date.now()}`,
+        title,
+        description: body.description || null,
+        category: String(body.category || 'NOTE').toUpperCase(),
+        severity: String(body.severity || 'MEDIUM').toUpperCase(),
+        status: 'OPEN',
+        studentName: body.studentName || null,
+        phone: body.phone || null,
+        createdAt: new Date().toISOString(),
+        createdByName: 'سارة عادل',
+      };
+      opsIssues = [created, ...opsIssues];
+      return ok({ success: true, data: created, message: 'تم تسجيل الملاحظة' });
+    }
+    const issuePatch = p.match(/^\/api\/v1\/education\/groups\/ops-issues\/([^/]+)$/);
+    if (m === 'PATCH' && issuePatch) {
+      const target = opsIssues.find((x) => x.id === issuePatch[1]);
+      if (!target) return fail(404, 'الملاحظة غير موجودة');
+      if (body.status) target.status = String(body.status).toUpperCase();
+      if (body.resolutionNote !== undefined) target.resolutionNote = body.resolutionNote;
+      target.updatedAt = new Date().toISOString();
+      return ok({ success: true, data: target, message: 'تم تحديث الملاحظة' });
     }
 
     const groupGet = p.match(/^\/api\/v1\/education\/groups\/([^/]+)$/);
@@ -787,7 +896,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.6.0-dev',
+    getVersion: async () => '1.7.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,

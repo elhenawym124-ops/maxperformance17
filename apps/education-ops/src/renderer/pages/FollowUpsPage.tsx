@@ -13,9 +13,10 @@ import { PaymentDialog, type PaymentTarget } from '../components/PaymentDialog';
 import { PromiseDialog } from '../components/PromiseDialog';
 import { SkeletonRows } from '../components/Skeleton';
 import { StatusChip } from '../components/StatusChip';
+import { IssuesTab } from '../components/IssuesTab';
 
 type Target = { target: PaymentTarget; title: string; subtitle?: string; remaining: number };
-type Tab = 'enrollments' | 'groups' | 'promises';
+type Tab = 'enrollments' | 'groups' | 'promises' | 'issues';
 type PromiseTargetState = {
   target: { enrollmentId?: string; groupMemberId?: string };
   title: string;
@@ -42,6 +43,8 @@ export function FollowUpsPage({
   initialTab?: Tab;
 }) {
   const canCollect = hasPerm(user, 'education.financials.collect');
+  const canManageIssues =
+    hasPerm(user, 'education.groups.manage') || hasPerm(user, 'education.sessions.manage');
   const [tab, setTab] = useState<Tab>(initialTab);
   const [payTarget, setPayTarget] = useState<Target | null>(null);
   const [promiseTarget, setPromiseTarget] = useState<PromiseTargetState | null>(null);
@@ -53,18 +56,25 @@ export function FollowUpsPage({
   const duesApi = useApi('/api/v1/education/finance/dues');
   const reportApi = useApi('/api/v1/education/enrollments/renewals-report', { months: 6 });
   const promisesApi = useApi('/api/v1/education/finance/promises', { status: 'OPEN' });
+  const issuesApi = useApi('/api/v1/education/groups/ops-issues', { status: 'OPEN' });
 
   const dues = duesApi.body?.data || null;
   const report = reportApi.body?.data || null;
   const enrollments: any[] = Array.isArray(dues?.enrollments) ? dues.enrollments : [];
   const groups: any[] = Array.isArray(dues?.groupRenewals) ? dues.groupRenewals : [];
   const promises: any[] = Array.isArray(promisesApi.body?.data) ? promisesApi.body.data : [];
-  const error = duesApi.error || reportApi.error || (tab === 'promises' ? promisesApi.error : '');
+  const issues: any[] = Array.isArray(issuesApi.body?.data) ? issuesApi.body.data : [];
+  const error =
+    duesApi.error ||
+    reportApi.error ||
+    (tab === 'promises' ? promisesApi.error : '') ||
+    (tab === 'issues' ? issuesApi.error : '');
 
   const refresh = () => {
     void duesApi.reload();
     void reportApi.reload();
     void promisesApi.reload();
+    void issuesApi.reload();
   };
 
   const updatePromise = async (id: string, status: string) => {
@@ -78,7 +88,7 @@ export function FollowUpsPage({
   };
 
   const todayStr = toDateInput(new Date());
-  const loading = duesApi.loading || promisesApi.loading || reportApi.loading;
+  const loading = duesApi.loading || promisesApi.loading || issuesApi.loading || reportApi.loading;
 
   return (
     <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
@@ -132,9 +142,24 @@ export function FollowUpsPage({
           >
             وعود السداد ({fmtNum(promises.length)})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('issues')}
+            className={`chip-btn ${tab === 'issues' ? 'border-petrol bg-petrol text-white' : 'border-line bg-surface text-muted hover:bg-hover'}`}
+          >
+            شكاوى وملاحظات ({fmtNum(issues.length)})
+          </button>
         </div>
 
-        {tab === 'promises' ? (
+        {tab === 'issues' ? (
+          <IssuesTab
+            issues={issues}
+            loading={issuesApi.loading}
+            error={issuesApi.error}
+            canManage={canManageIssues}
+            reload={() => void issuesApi.reload()}
+          />
+        ) : tab === 'promises' ? (
           promisesApi.loading && promises.length === 0 ? (
             <SkeletonRows rows={4} />
           ) : promises.length === 0 ? (
