@@ -15,7 +15,7 @@ export function useSupervisorActions(queue: UseConfirmationQueueResult, isEn: bo
       void queue.refresh();
       void queue.refreshWorkload();
     } catch (err) {
-      toast.error(errorMessage(err, isEn ? "Distribution failed" : "فشل توزيع الليدز"));
+      toast.error(errorMessage(err, isEn ? "Distribution failed" : "فشل توزيع اللحجوزات"));
       throw err;
     }
   }, [isEn, queue.refresh, queue.refreshWorkload]);
@@ -24,11 +24,11 @@ export function useSupervisorActions(queue: UseConfirmationQueueResult, isEn: bo
     async (employee: WorkloadEmployee) => {
       try {
         const res = await rebalanceLeadsApi(employee.id);
-        toast.success(isEn ? `Moved ${res.reassignedCount} leads` : `تم نقل ${res.reassignedCount} ليد`);
+        toast.success(isEn ? `Moved ${res.reassignedCount} leads` : `تم نقل ${res.reassignedCount} حجز`);
         void queue.refresh();
         void queue.refreshWorkload();
       } catch (err) {
-        toast.error(errorMessage(err, isEn ? "Could not move leads" : "فشل نقل الليدز"));
+        toast.error(errorMessage(err, isEn ? "Could not move leads" : "فشل نقل اللحجوزات"));
         throw err;
       }
     },

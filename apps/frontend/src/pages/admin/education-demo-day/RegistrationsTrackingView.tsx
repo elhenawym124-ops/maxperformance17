@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CalendarPlus,
   CheckSquare,
@@ -11,7 +11,6 @@ import {
   UserPlus,
   Users,
   Video,
-  X,
 } from "lucide-react";
 import type {
   DemoDayEvent,
@@ -25,6 +24,7 @@ import { cleanNotes, resolveEventType } from "./helpers";
 import { EducationFilterBar, EDUCATION_FILTER_FIELD } from "../education-management/EducationFilterBar";
 import { EducationSegments } from "../education-management/EducationSegments";
 import { resolveDemoDayPhase } from "./lifecycle";
+import { AddRequestModal, type NewDemoRequest } from "./AddRequestModal";
 import { PlaceInEventDialog } from "./confirmation/PlaceInEventDialog";
 import type { AssignTarget } from "./confirmation/types";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
@@ -42,15 +42,7 @@ interface RegistrationsTrackingViewProps {
   ) => Promise<void>;
   onPlaced: () => void;
   onDeleteRequest: (requestId: string) => Promise<void>;
-  onCreateRequest: (payload: {
-    studentName: string;
-    phone: string;
-    guardianName?: string;
-    age?: number | null;
-    locationPreference?: "ONLINE" | "OFFLINE" | "ANY";
-    branchId?: string;
-    notes?: string;
-  }) => Promise<void>;
+  onCreateRequest: (payload: NewDemoRequest) => Promise<void>;
   onAssignAssignee?: (kind: RegistrationKind, id: string, assignedToId: string | null) => Promise<void>;
   onQuickCreateDemoDay: (requestIdsToAssign: string[]) => void;
   onOpenDemoDay?: (demoDayId: string) => void;
@@ -152,14 +144,6 @@ export function RegistrationsTrackingView({
 
   // Quick add waitlist request modal state
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
-  const [reqStudentName, setReqStudentName] = useState<string>("");
-  const [reqPhone, setReqPhone] = useState<string>("");
-  const [reqGuardianName, setReqGuardianName] = useState<string>("");
-  const [reqAge, setReqAge] = useState<string>("");
-  const [reqLocationPref, setReqLocationPref] = useState<"ANY" | "OFFLINE" | "ONLINE">("ANY");
-  const [reqBranchId, setReqBranchId] = useState<string>("");
-  const [reqNotes, setReqNotes] = useState<string>("");
-  const [creatingReq, setCreatingReq] = useState<boolean>(false);
 
   const counts = data?.counts || {
     total: 0,
@@ -308,33 +292,6 @@ export function RegistrationsTrackingView({
   const selectedLeads = allItems
     .filter((item) => activeSelectedIds.includes(item.id))
     .map((item) => ({ kind: item.kind as "DEMO_REQUEST", id: item.id, studentName: item.studentName }));
-
-  const handleSubmitNewRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!reqStudentName.trim() || !reqPhone.trim()) return;
-    setCreatingReq(true);
-    try {
-      await onCreateRequest({
-        studentName: reqStudentName.trim(),
-        phone: reqPhone.trim(),
-        guardianName: reqGuardianName.trim() || undefined,
-        age: reqAge.trim() ? Number(reqAge) : null,
-        locationPreference: reqLocationPref,
-        branchId: reqBranchId || undefined,
-        notes: reqNotes.trim() || undefined,
-      });
-      setReqStudentName("");
-      setReqPhone("");
-      setReqGuardianName("");
-      setReqAge("");
-      setReqLocationPref("ANY");
-      setReqBranchId("");
-      setReqNotes("");
-      setAddModalOpen(false);
-    } finally {
-      setCreatingReq(false);
-    }
-  };
 
   const kindLabel = (kind: RegistrationKind, demoDayId?: string | null) => {
     if (kind === "DEMO_REQUEST") {
@@ -761,149 +718,14 @@ export function RegistrationsTrackingView({
       />
 
       {/* Manual Add Demo Day Waitlist Request Modal */}
-      {addModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setAddModalOpen(false)}
-        >
-          <form
-            onSubmit={handleSubmitNewRequest}
-            onClick={(e) => e.stopPropagation()}
-            dir={isEn ? "ltr" : "rtl"}
-            className="w-full max-w-md rounded-2xl border border-border bg-card shadow-xl p-4 space-y-3 max-h-[90vh] overflow-y-auto"
-          >
-            <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
-              <h3 className="text-sm font-bold text-foreground">
-                {isEn ? "Add Demo Day Waitlist Request" : "إضافة طلب ديمو داي (قائمة انتظار)"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Child Name *" : "اسم الطفل *"}
-                </label>
-                <input
-                  required
-                  value={reqStudentName}
-                  onChange={(e) => setReqStudentName(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs"
-                  placeholder={isEn ? "e.g. Adam Ahmed" : "مثال: آدم أحمد"}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Parent Phone *" : "رقم ولي الأمر *"}
-                </label>
-                <input
-                  required
-                  dir="ltr"
-                  value={reqPhone}
-                  onChange={(e) => setReqPhone(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs font-mono"
-                  placeholder="01xxxxxxxxx"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Parent Name" : "اسم ولي الأمر"}
-                </label>
-                <input
-                  value={reqGuardianName}
-                  onChange={(e) => setReqGuardianName(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Child Age" : "سن الطفل"}
-                </label>
-                <input
-                  type="number"
-                  min={3}
-                  max={99}
-                  value={reqAge}
-                  onChange={(e) => setReqAge(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Attendance Mode" : "تفضيل الحضور"}
-                </label>
-                <select
-                  value={reqLocationPref}
-                  onChange={(e) => setReqLocationPref(e.target.value as "ANY" | "OFFLINE" | "ONLINE")}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2 text-xs"
-                >
-                  <option value="ANY">{isEn ? "In-center or Online" : "حضوري أو أونلاين"}</option>
-                  <option value="OFFLINE">{isEn ? "In-center (Branch)" : "حضوري داخل المركز"}</option>
-                  <option value="ONLINE">{isEn ? "Online" : "أونلاين"}</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">
-                  {isEn ? "Preferred Branch" : "الفرع المفضل"}
-                </label>
-                <select
-                  value={reqBranchId}
-                  onChange={(e) => setReqBranchId(e.target.value)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-2 text-xs"
-                >
-                  <option value="">{isEn ? "Not specified" : "غير محدد"}</option>
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Notes" : "ملاحظات (أيام مفضلة مثلاً)"}
-              </label>
-              <textarea
-                rows={2}
-                value={reqNotes}
-                onChange={(e) => setReqNotes(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background p-2 text-xs"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/70">
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                className="h-9 px-3 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:bg-muted"
-              >
-                {isEn ? "Cancel" : "إلغاء"}
-              </button>
-              <button
-                type="submit"
-                disabled={creatingReq}
-                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-50"
-              >
-                {creatingReq
-                  ? isEn
-                    ? "Saving…"
-                    : "جاري الحفظ…"
-                  : isEn
-                  ? "Save Request"
-                  : "حفظ الطلب"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {addModalOpen ? (
+        <AddRequestModal
+          branches={branches}
+          onClose={() => setAddModalOpen(false)}
+          onCreateRequest={onCreateRequest}
+          isEn={isEn}
+        />
+      ) : null}
     </div>
   );
 }

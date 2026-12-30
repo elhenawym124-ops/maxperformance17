@@ -95,7 +95,7 @@ export function QueueToolbar({
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             placeholder={isEn ? "Search name or phone" : "بحث بالاسم أو الهاتف"}
-            aria-label={isEn ? "Search leads" : "بحث في الليدز"}
+            aria-label={isEn ? "Search leads" : "بحث في اللحجوزات"}
             className="h-8 w-full rounded-lg border border-border/70 bg-card pe-2.5 ps-8 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />
         </div>

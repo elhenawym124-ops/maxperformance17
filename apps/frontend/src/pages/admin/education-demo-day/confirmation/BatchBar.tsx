@@ -44,7 +44,7 @@ export function BatchBar({
         <SelectTrigger
           size="sm"
           disabled={busy || count === 0}
-          aria-label={isEn ? "Assign selected leads to an employee" : "تعيين الليدز المحددة لموظف"}
+          aria-label={isEn ? "Assign selected leads to an employee" : "تعيين اللحجوزات المحددة لموظف"}
           className="h-8 w-40 rounded-lg border-border/70 bg-card text-xs"
         >
           <SelectValue placeholder={isEn ? "Assign to employee" : "تعيين إلى موظف"} />

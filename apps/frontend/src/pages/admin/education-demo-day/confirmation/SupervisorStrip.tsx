@@ -123,7 +123,7 @@ export function SupervisorStrip({
                   className={`size-2 shrink-0 rounded-full ${employee.online ? "bg-success" : "bg-muted-foreground"}`}
                 />
                 <span className="max-w-32 truncate font-medium">{employee.name}</span>
-                <span className="font-mono tabular-nums text-foreground" title={isEn ? "Open leads" : "ليدز مفتوحة"}>
+                <span className="font-mono tabular-nums text-foreground" title={isEn ? "Open leads" : "حجوزات مفتوحة"}>
                   {openText}
                 </span>
                 {employee.todayConfirmedCount > 0 ? (
@@ -179,7 +179,7 @@ export function SupervisorStrip({
           <p className="text-sm text-muted-foreground">
             {isEn
               ? `Move ${rebalanceTarget?.openCount || 0} leads from ${rebalanceTarget?.name || ""} to teammates?`
-              : `نقل ${rebalanceTarget?.openCount || 0} ليد من ${rebalanceTarget?.name || ""} لزمايله؟`}
+              : `نقل ${rebalanceTarget?.openCount || 0} حجز من ${rebalanceTarget?.name || ""} لزمايله؟`}
           </p>
           <div className="flex justify-end gap-2">
             <button

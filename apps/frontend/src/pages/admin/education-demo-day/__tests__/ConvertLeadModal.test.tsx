@@ -85,6 +85,31 @@ describe("ConvertLeadModal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("moves a suggested level with the chosen package and keeps a typed one", () => {
+    render(
+      <ConvertLeadModal
+        isOpen
+        onClose={vi.fn()}
+        onConvert={vi.fn()}
+        attendee={attendee}
+        packages={[
+          { id: "p1", name: "المستوى الأول", price: 500, levelNumber: 1 },
+          { id: "p2", name: "المستوى الثاني", price: 600, levelNumber: 2 },
+        ] as any}
+        teachers={teachers}
+        groups={groups}
+        branches={branches}
+      />,
+    );
+    const level = screen.getByLabelText("المستوى");
+    expect(level).toHaveValue("المستوى الأول");
+    fireEvent.change(screen.getByLabelText("الباقة"), { target: { value: "p2" } });
+    expect(level).toHaveValue("المستوى الثاني");
+    fireEvent.change(level, { target: { value: "مبتدئ" } });
+    fireEvent.change(screen.getByLabelText("الباقة"), { target: { value: "p1" } });
+    expect(level).toHaveValue("مبتدئ");
+  });
+
   it("shows amount input when a group is selected without a package", async () => {
     const onConvert = vi.fn().mockResolvedValue(undefined);
     render(

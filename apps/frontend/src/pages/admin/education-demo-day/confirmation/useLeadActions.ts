@@ -75,7 +75,7 @@ export function useLeadActions(queue: UseConfirmationQueueResult, isEn: boolean)
               },
             }
           : undefined;
-      toast.success(isEn ? "Lead confirmed" : "تم تأكيد الليد", options);
+      toast.success(isEn ? "Lead confirmed" : "تم تأكيد الحجز", options);
     },
     [isEn]
   );
@@ -150,7 +150,7 @@ export function useLeadActions(queue: UseConfirmationQueueResult, isEn: boolean)
     (lead: QueueItem, reason: string | null) =>
       runRowAction(lead, async () => {
         await cancelLeadApi(lead.kind, lead.id, reason);
-        toast.success(isEn ? "Lead cancelled" : "تم إلغاء الليد");
+        toast.success(isEn ? "Lead cancelled" : "تم إلغاء الحجز");
         setCancelLead(null);
       }),
     [runRowAction, isEn]

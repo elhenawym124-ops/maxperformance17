@@ -2,7 +2,7 @@ import type { DistributionStrategy, FallbackMode } from "./types";
 
 export const STRATEGY_OPTIONS: Array<{ value: DistributionStrategy; ar: string; en: string }> = [
   { value: "ROUND_ROBIN", ar: "بالتساوي", en: "Round robin" },
-  { value: "LEAST_LOAD", ar: "للي عنده ليدز أقل", en: "Least load" },
+  { value: "LEAST_LOAD", ar: "للي عنده حجوزات أقل", en: "Least load" },
   { value: "WEIGHTED", ar: "بنسبة لكل موظف", en: "Weighted" },
   { value: "QUOTA_BATCH", ar: "بحصة يومية لكل موظف", en: "Daily quota" },
   { value: "RULE_BASED", ar: "بقواعد (فرع، مصدر، سن)", en: "Rule based" },
@@ -106,7 +106,7 @@ export const ELIGIBILITY_REASON_CODES = [
 
 const SIMULATION_REASONS: Record<string, { ar: string; en: string }> = {
   excluded: { ar: "مستثنى", en: "Excluded" },
-  role_excluded: { ar: "وظيفته ما بتستلمش ليدز", en: "Role excluded" },
+  role_excluded: { ar: "وظيفته ما بتستلمش حجوزات", en: "Role excluded" },
   role_not_allowed: { ar: "وظيفته مش من المختارين", en: "Role not allowed" },
   not_in_pool: { ar: "مش في الفريق المختار", en: "Not in distribution pool" },
   max_open_leads: { ar: "وصل للحد الأقصى للّيدز المفتوحة", en: "Max open leads reached" },

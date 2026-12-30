@@ -10,32 +10,32 @@ function emptyTeamLine(config: DistributionConfig, isEn: boolean): string {
   if ((config.eligibleRoles || []).length > 0) {
     return isEn
       ? "No team selected; employees with the allowed roles receive leads."
-      : "مفيش فريق مختار؛ الموظفون بالأدوار المسموحة هما اللي هيستلموا الليدز.";
+      : "مفيش فريق مختار؛ الموظفون بالأدوار المسموحة هما اللي هيستلموا اللحجوزات.";
   }
   const hasBranch = Object.values(config.branchAssignees).some((list) => list.length > 0);
   if (config.strategy === "BRANCH_ROUND_ROBIN" && hasBranch) {
     return isEn
       ? "No team selected; the branch pools distribute leads."
-      : "مفيش فريق مختار؛ مجموعات الفروع هي اللي هتوزّع الليدز.";
+      : "مفيش فريق مختار؛ مجموعات الفروع هي اللي هتوزّع اللحجوزات.";
   }
   if (config.strategy === "RULE_BASED" && config.rules.some((rule) => rule.assigneeUserIds.length > 0)) {
     return isEn
       ? "No team selected; matching rules distribute leads."
-      : "مفيش فريق مختار؛ القواعد المطابقة هي اللي هتوزّع الليدز.";
+      : "مفيش فريق مختار؛ القواعد المطابقة هي اللي هتوزّع اللحجوزات.";
   }
   if (config.fallbackMode === "GENERAL_POOL") {
     return isEn
       ? "No team selected; leads go to all available staff."
-      : "مفيش فريق مختار؛ الليدز هتتوزّع على كل الموظفين المتاحين.";
+      : "مفيش فريق مختار؛ اللحجوزات هتتوزّع على كل الموظفين المتاحين.";
   }
   if (config.fallbackMode === "SUPERVISOR") {
     return isEn
       ? "No team selected; leads go to the selected supervisors."
-      : "مفيش فريق مختار؛ الليدز هتتوزّع على المشرفين المختارين.";
+      : "مفيش فريق مختار؛ اللحجوزات هتتوزّع على المشرفين المختارين.";
   }
   return isEn
     ? "No team selected; leads stay unassigned and supervisors are alerted."
-    : "مفيش فريق مختار؛ الليدز هتفضل غير موزّعة ويتنبّه المشرفون.";
+    : "مفيش فريق مختار؛ اللحجوزات هتفضل غير موزّعة ويتنبّه المشرفون.";
 }
 
 export function TeamSection({
@@ -132,7 +132,7 @@ export function TeamSection({
                     <span className="text-[11px] text-muted-foreground">{roleLabel(member.role, isEn)}</span>
                     <span className="text-[11px] text-muted-foreground">
                       <span className="font-mono tabular-nums">{Number(member.activeLoad || 0)}</span>{" "}
-                      {isEn ? "leads" : "ليد"}
+                      {isEn ? "leads" : "حجز"}
                     </span>
                   </label>
 
@@ -172,7 +172,7 @@ export function TeamSection({
                         }}
                         className="h-8 w-16 rounded-lg border border-border/70 bg-card px-2 font-mono tabular-nums text-xs text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       />
-                      <span>{quota && quota > 0 ? (isEn ? "leads" : "ليد") : isEn ? "No limit" : "بدون حد"}</span>
+                      <span>{quota && quota > 0 ? (isEn ? "leads" : "حجز") : isEn ? "No limit" : "بدون حد"}</span>
                     </label>
                   ) : null}
                 </div>
@@ -187,18 +187,18 @@ export function TeamSection({
 
         <div className="flex flex-wrap items-end gap-4 border-t border-border/70 pt-3">
           <NumberField
-            label={isEn ? "Max open leads" : "أقصى ليدز مفتوحة"}
+            label={isEn ? "Max open leads" : "أقصى حجوزات مفتوحة"}
             value={config.maxOpenLeads}
             onChange={(value) => onChange({ maxOpenLeads: value })}
-            unit={isEn ? "leads" : "ليد"}
+            unit={isEn ? "leads" : "حجز"}
             zeroLabel={isEn ? "No limit" : "بدون حد"}
             error={errors["maxOpenLeads"]}
           />
           <NumberField
-            label={isEn ? "Daily cap" : "أقصى ليدز في اليوم"}
+            label={isEn ? "Daily cap" : "أقصى حجوزات في اليوم"}
             value={config.dailyCap}
             onChange={(value) => onChange({ dailyCap: value })}
-            unit={isEn ? "leads" : "ليد"}
+            unit={isEn ? "leads" : "حجز"}
             zeroLabel={isEn ? "No limit" : "بدون حد"}
             error={errors["dailyCap"]}
           />

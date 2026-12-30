@@ -58,7 +58,7 @@ export function useDistributionSettings(isEn = false): UseDistributionSettingsRe
       })
       .catch((err) => {
         if (!alive) return;
-        setError(apiErrorMessage(err, isEn ? "Failed to load distribution settings" : "فشل جلب إعدادات توزيع الليدز"));
+        setError(apiErrorMessage(err, isEn ? "Failed to load distribution settings" : "فشل جلب إعدادات توزيع اللحجوزات"));
       })
       .finally(() => {
         if (alive) setLoading(false);

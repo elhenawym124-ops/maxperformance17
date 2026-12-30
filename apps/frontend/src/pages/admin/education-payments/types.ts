@@ -219,6 +219,10 @@ export const SOURCE_LABELS: Record<string, { ar: string; en: string }> = {
   ADMIN: { ar: "تحصيل إداري", en: "Admin collection" },
   GROUP: { ar: "رسوم مجموعة", en: "Group fee" },
   INSTALLMENT: { ar: "قسط", en: "Installment" },
+  RENEWAL: { ar: "تجديد اشتراك", en: "Renewal" },
+  PUBLIC_FORM: { ar: "فورم التسجيل", en: "Registration form" },
+  BACKFILL: { ar: "رصيد سابق", en: "Earlier balance" },
+  ONLINE: { ar: "أونلاين", en: "Online" },
   PARENT_WALLET: { ar: "محفظة ولي الأمر", en: "Parent wallet" },
   SYSTEM: { ar: "النظام", en: "System" },
 };

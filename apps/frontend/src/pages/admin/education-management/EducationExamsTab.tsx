@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Send,
   Trash2,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -28,6 +27,8 @@ import {
 import { EducationPageHeader } from "./EducationPageHeader";
 import { EducationStatStrip } from "./EducationStatStrip";
 import { EducationSegments } from "./EducationSegments";
+import { FormSheet } from "./forms/FormSheet";
+import { BTN_PRIMARY_CLS, BTN_SECONDARY_CLS, FIELD_CLS, LABEL_CLS } from "./forms/fieldStyles";
 
 type ExamRow = {
   id: string;
@@ -466,100 +467,123 @@ export function EducationExamsTab() {
       </div>
 
       {createOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form
-            onSubmit={handleCreate}
-            className="w-full max-w-md space-y-3 rounded-xl border border-border/70 bg-card p-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">
-                {isEn ? "Add exam" : "إضافة امتحان"}
-              </h3>
-              <button type="button" onClick={() => setCreateOpen(false)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="h-4 w-4 text-muted-foreground" />
+        <FormSheet
+          title={isEn ? "Add exam" : "إضافة امتحان"}
+          onClose={() => setCreateOpen(false)}
+          isEn={isEn}
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setCreateOpen(false)} className={BTN_SECONDARY_CLS}>
+                {isEn ? "Cancel" : "إلغاء"}
+              </button>
+              <button type="submit" form="edu-exam-form" disabled={creating} className={BTN_PRIMARY_CLS}>
+                {creating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                <span>{isEn ? "Save" : "حفظ"}</span>
               </button>
             </div>
-            <label className="block text-[11px] text-muted-foreground">
-              {isEn ? "Title" : "العنوان"}
+          }
+        >
+          <form id="edu-exam-form" onSubmit={handleCreate} className="space-y-3.5">
+            <label className="block space-y-1">
+              <span className={LABEL_CLS}>{isEn ? "Title" : "العنوان"} *</span>
               <input
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
+                className={FIELD_CLS}
               />
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Type" : "النوع"}
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className={LABEL_CLS}>{isEn ? "Type" : "النوع"}</span>
                 <select
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
+                  className={FIELD_CLS}
                 >
                   <option value="QUIZ">{typeLabel("QUIZ", isEn)}</option>
                   <option value="EXAM">{typeLabel("EXAM", isEn)}</option>
                   <option value="ASSESSMENT">{typeLabel("ASSESSMENT", isEn)}</option>
                 </select>
               </label>
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Max score" : "الدرجة العظمى"}
+              <label className="block space-y-1">
+                <span className={LABEL_CLS}>{isEn ? "Max score" : "الدرجة العظمى"}</span>
                 <input
                   type="number"
                   min={1}
                   value={form.maxScore}
                   onChange={(e) => setForm({ ...form, maxScore: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground"
+                  className={`${FIELD_CLS} font-mono tabular-nums`}
                 />
               </label>
             </div>
-            <label className="block text-[11px] text-muted-foreground">
-              {isEn ? "Scheduled at" : "موعد الامتحان"}
+            <label className="block space-y-1">
+              <span className={LABEL_CLS}>{isEn ? "Date" : "موعد الامتحان"}</span>
               <input
                 type="date"
                 value={form.scheduledAt}
                 onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground"
+                className={`${FIELD_CLS} font-mono tabular-nums`}
               />
             </label>
-            <button
-              type="submit"
-              disabled={creating}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-            >
-              {creating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {isEn ? "Create" : "إنشاء"}
-            </button>
           </form>
-        </div>
+        </FormSheet>
       ) : null}
 
       {activeExam ? (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="my-6 w-full max-w-2xl rounded-xl border border-border/70 bg-card">
-            <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
-              <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold text-foreground">{activeExam.exam.title}</h3>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {statusLabel(activeExam.exam.status, isEn)} ·{" "}
-                  <span className="font-mono tabular-nums">{activeExam.exam.maxScore}</span> {isEn ? "pts" : "درجة"}
-                </p>
-              </div>
-              <button type="button" onClick={() => setActiveExam(null)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="h-4 w-4 text-muted-foreground" />
+        <FormSheet
+          title={activeExam.exam.title}
+          onClose={() => setActiveExam(null)}
+          isEn={isEn}
+          footer={
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={handleSaveScores}
+                disabled={savingScores || activeExam.exam.status === "CLOSED"}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 sm:h-8 sm:text-[11px]"
+              >
+                {savingScores ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {isEn ? "Save grades" : "حفظ الدرجات"}
               </button>
+              {activeExam.exam.status !== "CLOSED" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePublish}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-8 sm:text-[11px]"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isEn ? "Publish" : "نشر النتائج"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted sm:h-8 sm:text-[11px]"
+                  >
+                    {isEn ? "Close exam" : "إغلاق الامتحان"}
+                  </button>
+                </>
+              ) : null}
             </div>
-
-            <div className="max-h-[55vh] divide-y divide-border/70 overflow-y-auto">
+          }
+        >
+          <div>
+            <p className="pb-3 text-xs text-muted-foreground">
+              {statusLabel(activeExam.exam.status, isEn)} ·{" "}
+              <span className="font-mono tabular-nums">{activeExam.exam.maxScore}</span> {isEn ? "pts" : "درجة"}
+            </p>
+            <div className="divide-y divide-border/70 border-t border-border/70">
               {activeExam.students.length === 0 ? (
                 <p className="p-4 text-xs text-muted-foreground">
                   {isEn ? "No students linked to this exam" : "لا يوجد طلاب مرتبطون بهذا الامتحان"}
                 </p>
               ) : (
                 activeExam.students.map((student) => (
-                  <div key={student.studentId} className="flex items-center justify-between gap-2 px-4 py-2">
+                  <div key={student.studentId} className="flex items-center justify-between gap-2 py-2">
                     <div className="min-w-0">
                       <span className="text-xs font-semibold text-foreground">{student.studentName}</span>
                       {student.code ? (
@@ -576,7 +600,8 @@ export function EducationExamsTab() {
                         value={scores[student.studentId] ?? ""}
                         onChange={(e) => setScores({ ...scores, [student.studentId]: e.target.value })}
                         placeholder="…"
-                        className="w-16 rounded-lg border border-border/70 bg-background px-2 py-1 text-center font-mono text-[11px] tabular-nums text-foreground"
+                        aria-label={student.studentName}
+                        className={`${FIELD_CLS} w-20 text-center font-mono tabular-nums`}
                       />
                       <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
                         /{activeExam.exam.maxScore}
@@ -618,81 +643,35 @@ export function EducationExamsTab() {
                 ))
               )}
             </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border/70 px-4 py-3">
-              <button
-                type="button"
-                onClick={handleSaveScores}
-                disabled={savingScores || activeExam.exam.status === "CLOSED"}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 sm:h-8 sm:text-[11px]"
-              >
-                {savingScores ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {isEn ? "Save grades" : "حفظ الدرجات"}
-              </button>
-              {activeExam.exam.status !== "CLOSED" ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handlePublish}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-8 sm:text-[11px]"
-                  >
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                    {isEn ? "Publish" : "نشر النتائج"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border/70 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted sm:h-8 sm:text-[11px]"
-                  >
-                    {isEn ? "Close exam" : "إغلاق الامتحان"}
-                  </button>
-                </>
-              ) : null}
-            </div>
           </div>
-        </div>
+        </FormSheet>
       ) : null}
 
       {issueFor ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm space-y-3 rounded-xl border border-border/70 bg-card p-4">
-            <h3 className="text-sm font-semibold text-foreground">
-              {isEn ? "Issue certificate" : "إصدار شهادة"} - {issueFor.studentName}
-            </h3>
-            <label className="block text-[11px] text-muted-foreground">
-              {isEn ? "Type" : "نوع الشهادة"}
-              <select
-                value={issueType}
-                onChange={(e) => setIssueType(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-1.5 text-xs text-foreground"
-              >
-                <option value="ACHIEVEMENT">{certTypeLabel("ACHIEVEMENT", isEn)}</option>
-                <option value="LEVEL">{certTypeLabel("LEVEL", isEn)}</option>
-                <option value="COURSE">{certTypeLabel("COURSE", isEn)}</option>
-              </select>
-            </label>
+        <FormSheet
+          title={`${isEn ? "Issue certificate" : "إصدار شهادة"} - ${issueFor.studentName}`}
+          onClose={() => setIssueFor(null)}
+          isEn={isEn}
+          footer={
             <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIssueFor(null)}
-                className="h-10 rounded-lg border border-border/70 px-3 text-xs text-muted-foreground hover:bg-muted sm:h-8 sm:text-[11px]"
-              >
+              <button type="button" onClick={() => setIssueFor(null)} className={BTN_SECONDARY_CLS}>
                 {isEn ? "Cancel" : "إلغاء"}
               </button>
-              <button
-                type="button"
-                onClick={handleIssue}
-                className="h-10 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 sm:h-8 sm:text-[11px]"
-              >
+              <button type="button" onClick={handleIssue} className={BTN_PRIMARY_CLS}>
                 {isEn ? "Issue" : "إصدار"}
               </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <label className="block space-y-1">
+            <span className={LABEL_CLS}>{isEn ? "Type" : "نوع الشهادة"}</span>
+            <select value={issueType} onChange={(e) => setIssueType(e.target.value)} className={FIELD_CLS}>
+              <option value="ACHIEVEMENT">{certTypeLabel("ACHIEVEMENT", isEn)}</option>
+              <option value="LEVEL">{certTypeLabel("LEVEL", isEn)}</option>
+              <option value="COURSE">{certTypeLabel("COURSE", isEn)}</option>
+            </select>
+          </label>
+        </FormSheet>
       ) : null}
     </div>
   );

@@ -87,7 +87,7 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
       return;
     }
     if (Object.keys(selected).length >= MAX_SELECTION) {
-      toast.error(isEn ? "Up to 100 leads can be selected" : "الحد الأقصى 100 ليد");
+      toast.error(isEn ? "Up to 100 leads can be selected" : "الحد الأقصى 100 حجز");
       return;
     }
     setSelected({ ...selected, [key]: item });
@@ -106,7 +106,7 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
       const key = leadKey(item);
       if (next[key]) continue;
       if (count >= MAX_SELECTION) {
-        toast.error(isEn ? "Up to 100 leads can be selected" : "الحد الأقصى 100 ليد");
+        toast.error(isEn ? "Up to 100 leads can be selected" : "الحد الأقصى 100 حجز");
         break;
       }
       next[key] = item;
@@ -178,7 +178,7 @@ export default function ConfirmationView({ isEn = false }: { isEn?: boolean }) {
             {!hasFilters && data.counts.ALL === 0
               ? isEn
                 ? "No leads to confirm yet"
-                : "لا توجد ليدز للتأكيد حالياً"
+                : "لا توجد حجوزات للتأكيد حالياً"
               : isEn
                 ? "Nothing matches these filters"
                 : "لا توجد نتائج مطابقة للفلاتر"}

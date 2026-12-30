@@ -75,7 +75,7 @@ export function LeadHistorySheet({ lead, open, isEn, onClose }: LeadHistorySheet
       setHistory(result);
     } catch (err) {
       if (!isAlive()) return;
-      setError(errorMessage(err, isEn ? "Could not load the history" : "فشل جلب سجل الليد"));
+      setError(errorMessage(err, isEn ? "Could not load the history" : "فشل جلب سجل الحجز"));
     } finally {
       if (isAlive()) setLoading(false);
     }

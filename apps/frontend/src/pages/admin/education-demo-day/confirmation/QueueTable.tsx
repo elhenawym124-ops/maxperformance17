@@ -52,7 +52,7 @@ export function QueueTable({
             {isSupervisor ? (
               <th className="w-9 px-3 py-2 text-start">
                 <Checkbox
-                  aria-label={isEn ? "Select visible leads" : "اختيار الليدز الظاهرة"}
+                  aria-label={isEn ? "Select visible leads" : "اختيار اللحجوزات الظاهرة"}
                   checked={allSelected}
                   indeterminate={someSelected}
                   onCheckedChange={onSelectAll}

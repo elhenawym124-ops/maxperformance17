@@ -439,7 +439,7 @@ export const fetchDemoLeadDistributionSettings = async (): Promise<DemoLeadDistr
     headers: getAuthHeaders(),
   });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل جلب إعدادات توزيع الليدز");
+  if (!data.success) throw new Error(data.error || "فشل جلب إعدادات توزيع اللحجوزات");
   return data.data;
 };
 
@@ -452,7 +452,7 @@ export const updateDemoLeadDistributionSettings = async (
     body: JSON.stringify(patch),
   });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل حفظ إعدادات توزيع الليدز");
+  if (!data.success) throw new Error(data.error || "فشل حفظ إعدادات توزيع اللحجوزات");
   return data.data;
 };
 
@@ -466,7 +466,7 @@ export const runDemoLeadDistribution = async (): Promise<{
     headers: getAuthHeaders(),
   });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل تشغيل توزيع الليدز");
+  if (!data.success) throw new Error(data.error || "فشل تشغيل توزيع اللحجوزات");
   return { ...(data.data || {}), message: data.message };
 };
 

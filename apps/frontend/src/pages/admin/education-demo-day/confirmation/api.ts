@@ -105,7 +105,7 @@ export async function fetchLeadHistory(kind: LeadKind, id: string): Promise<Lead
   return request<LeadHistoryResponse>(
     `confirmation/calls/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`,
     {},
-    "فشل جلب سجل الليد"
+    "فشل جلب سجل الحجز"
   );
 }
 
@@ -125,11 +125,11 @@ export async function logLeadCall(payload: LogCallPayload): Promise<any> {
 }
 
 export async function confirmLeadApi(kind: LeadKind, id: string, notes?: string | null): Promise<any> {
-  return request<any>("confirmation/confirm", { method: "POST", body: { kind, id, notes } }, "فشل تأكيد الليد");
+  return request<any>("confirmation/confirm", { method: "POST", body: { kind, id, notes } }, "فشل تأكيد الحجز");
 }
 
 export async function cancelLeadApi(kind: LeadKind, id: string, reason?: string | null): Promise<any> {
-  return request<any>("confirmation/cancel", { method: "POST", body: { kind, id, reason } }, "فشل إلغاء الليد");
+  return request<any>("confirmation/cancel", { method: "POST", body: { kind, id, reason } }, "فشل إلغاء الحجز");
 }
 
 export async function runLeadDistributionApi(): Promise<{
@@ -137,7 +137,7 @@ export async function runLeadDistributionApi(): Promise<{
   skippedCount: number;
   message?: string;
 }> {
-  return request("lead-distribution/run", { method: "POST" }, "فشل تشغيل توزيع الليدز");
+  return request("lead-distribution/run", { method: "POST" }, "فشل تشغيل توزيع اللحجوزات");
 }
 
 export async function bulkAssignLeadsApi(
@@ -157,7 +157,7 @@ export async function bulkAssignLeadsApi(
         targetUserId,
       },
     },
-    "فشل التعيين الجماعي للليدز"
+    "فشل التعيين الجماعي لللحجوزات"
   );
 }
 
@@ -168,7 +168,7 @@ export async function rebalanceLeadsApi(fromUserId: string): Promise<{
   return request(
     "lead-distribution/rebalance",
     { method: "POST", body: { fromUserId } },
-    "فشل نقل الليدز"
+    "فشل نقل اللحجوزات"
   );
 }
 
