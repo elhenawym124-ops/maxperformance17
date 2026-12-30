@@ -6,6 +6,8 @@
  * so the running balance never mixes recurring fees with package invoices.
  */
 
+const { carriedTotal } = require('./educationInstallments');
+
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 const formatDate = (value) => {
@@ -13,6 +15,43 @@ const formatDate = (value) => {
   if (Number.isNaN(date.getTime())) return '';
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+/**
+ * What one enrollment cost and what was paid for it. The balance it leaves is the
+ * same amount the dues page asks for: `finalAmount - amountPaid` while it is active,
+ * nothing once it is stopped.
+ *
+ * A renewal starts `amountPaid` again on the same row, so money in the ledger above
+ * it paid for earlier terms. `finalAmount` is already after the discount.
+ */
+const enrollmentEvents = (enrollment, payments) => {
+  const name = enrollment.package?.name || 'باقة';
+  const start = enrollment.enrollmentDate;
+  const event = (date, type, label, debit, credit = 0) => ({ date, type, label, debit, credit, reference: enrollment.id });
+  const collected = money(payments.reduce((sum, row) => sum + money(row.amount) - money(row.reversedAmount), 0));
+
+  if (enrollment.isActive === false) {
+    return collected > 0.009 ? [event(start, 'CHARGE', `اشتراك ${name} (موقوف)`, collected)] : [];
+  }
+
+  const paid = money(enrollment.amountPaid);
+  const total = money(enrollment.finalAmount
+    ?? (enrollment.paymentStatus === 'COMPLETED' ? paid : enrollment.package?.price));
+  const carried = Math.min(total, carriedTotal(enrollment.installments));
+  const earlierTerms = money(Math.max(0, collected - paid) + carried);
+  const discount = money(enrollment.discountAmount);
+  const renewals = payments.filter((row) => row.source === 'RENEWAL');
+  const termStart = renewals.length ? renewals[renewals.length - 1].paidAt : start;
+
+  const events = [];
+  if (earlierTerms > 0.009) events.push(event(start, 'CHARGE', `فترات سابقة - ${name}`, earlierTerms));
+  if (paid - collected > 0.009) {
+    events.push(event(start, 'PAYMENT', 'مدفوع قبل سجل المدفوعات', 0, money(paid - collected)));
+  }
+  events.push(event(termStart, 'CHARGE', `اشتراك ${name}`, money(total - carried + discount)));
+  if (discount > 0) events.push(event(termStart, 'DISCOUNT', 'خصم', 0, discount));
+  return events;
 };
 
 async function buildStatement(prisma, { companyId, studentId, months = 12 } = {}) {
@@ -41,7 +80,7 @@ async function buildStatement(prisma, { companyId, studentId, months = 12 } = {}
     orderBy: { enrollmentDate: 'asc' },
     select: {
       id: true, enrollmentDate: true, finalAmount: true, discountAmount: true,
-      discountType: true, amountPaid: true, expiresAt: true,
+      amountPaid: true, paymentStatus: true, installments: true, isActive: true,
       package: { select: { name: true, price: true } },
     },
   });
@@ -53,49 +92,26 @@ async function buildStatement(prisma, { companyId, studentId, months = 12 } = {}
         companyId,
         enrollmentId: { in: enrollmentIds },
         status: { in: ['COMPLETED', 'PARTIALLY_REVERSED'] },
-        paidAt: { gte: rangeStart },
       },
       orderBy: { paidAt: 'asc' },
       select: {
         id: true, paymentNumber: true, amount: true, reversedAmount: true,
-        method: true, paidAt: true, enrollmentId: true, notes: true,
+        method: true, paidAt: true, enrollmentId: true, source: true,
       },
-      take: 2000,
     })
     : [];
 
-  const events = [];
-  let totalCharges = 0;
-  let totalDiscounts = 0;
+  const events = enrollments.flatMap((enrollment) => enrollmentEvents(
+    enrollment,
+    payments.filter((row) => row.enrollmentId === enrollment.id)
+  ));
+  const sumOf = (type, side) => money(events
+    .filter((event) => event.type === type)
+    .reduce((sum, event) => sum + event[side], 0));
+  const totalCharges = sumOf('CHARGE', 'debit');
+  const totalDiscounts = sumOf('DISCOUNT', 'credit');
 
-  for (const enrollment of enrollments) {
-    const gross = money(enrollment.finalAmount || enrollment.package?.price || 0);
-    const discount = money(enrollment.discountAmount);
-    totalCharges = money(totalCharges + gross);
-    totalDiscounts = money(totalDiscounts + discount);
-
-    events.push({
-      date: enrollment.enrollmentDate,
-      type: 'CHARGE',
-      label: `اشتراك ${enrollment.package?.name || 'باقة'}`,
-      debit: gross,
-      credit: 0,
-      reference: enrollment.id,
-    });
-
-    if (discount > 0) {
-      events.push({
-        date: enrollment.enrollmentDate,
-        type: 'DISCOUNT',
-        label: `خصم${enrollment.discountType ? ` (${enrollment.discountType})` : ''}`,
-        debit: 0,
-        credit: discount,
-        reference: enrollment.id,
-      });
-    }
-  }
-
-  let totalPaid = 0;
+  let totalPaid = sumOf('PAYMENT', 'credit');
   let totalRefunded = 0;
   for (const payment of payments) {
     const amount = money(payment.amount);
@@ -117,8 +133,22 @@ async function buildStatement(prisma, { companyId, studentId, months = 12 } = {}
 
   events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+  // Everything before the period is one opening line, so the balance is still the full one.
+  const isBefore = (event) => new Date(event.date).getTime() < rangeStart.getTime();
+  const opening = money(events.filter(isBefore).reduce((sum, event) => sum + event.debit - event.credit, 0));
+  const shown = events.filter((event) => !isBefore(event));
+  if (shown.length < events.length) {
+    shown.unshift({
+      date: rangeStart,
+      type: 'OPENING',
+      label: 'رصيد سابق',
+      debit: Math.max(0, opening),
+      credit: Math.max(0, -opening),
+    });
+  }
+
   let running = 0;
-  const lines = events.map((event) => {
+  const lines = shown.map((event) => {
     running = money(running + money(event.debit) - money(event.credit));
     return {
       date: event.date,
@@ -129,7 +159,7 @@ async function buildStatement(prisma, { companyId, studentId, months = 12 } = {}
       debit: money(event.debit),
       credit: money(event.credit),
       balance: running,
-      reference: event.reference,
+      reference: event.reference || null,
     };
   });
 

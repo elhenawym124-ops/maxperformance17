@@ -11,6 +11,7 @@ const { formatDate } = require('./educationStatementService');
 const FONT = path.join(__dirname, '..', 'fonts', 'NotoSansArabic-Regular.ttf');
 
 const TYPE_LABELS = {
+  OPENING: 'رصيد',
   CHARGE: 'مستحق',
   DISCOUNT: 'خصم',
   PAYMENT: 'سداد',
