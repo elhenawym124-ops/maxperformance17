@@ -91,9 +91,12 @@ def test_chat_missing_auth(client):
 
 
 def test_chat_valid_request(client, mock_session):
-    mock_session.execute.return_value = MagicMock(
-        scalar_one_or_none=MagicMock(return_value=None)
-    )
+    # No thread row exists: every lookup path must resolve to None. Note
+    # result.scalars() is itself called, so first must sit on its return value —
+    # a truthy MagicMock would leak a non-UUID thread.id into the response.
+    exec_result = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+    exec_result.scalars.return_value.first.return_value = None
+    mock_session.execute.return_value = exec_result
 
     import src.api.chat as chat_module
 
@@ -127,9 +130,10 @@ def test_chat_valid_request(client, mock_session):
 
 def test_chat_passes_original_thread_id_as_conversation_id(client, mock_session):
     conversation_id = "cmqodplse007dju4hdnz1shav"
-    mock_session.execute.return_value = MagicMock(
-        scalar_one_or_none=MagicMock(return_value=None)
-    )
+    # Same as above: the handler creates a real (deterministic uuid5) thread.
+    exec_result = MagicMock(scalar_one_or_none=MagicMock(return_value=None))
+    exec_result.scalars.return_value.first.return_value = None
+    mock_session.execute.return_value = exec_result
 
     import src.api.chat as chat_module
 
