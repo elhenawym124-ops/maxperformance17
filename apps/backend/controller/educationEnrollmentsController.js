@@ -2,6 +2,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { getSingularTeacherLabel } = require('../services/educationLabelService');
 const educationNotificationService = require('../services/educationNotificationService');
+const { settleInstallments, installmentDue } = require('../services/educationInstallments');
 
 const ALLOWED_PAYMENT_STATUSES = ['PENDING', 'COMPLETED', 'PARTIALLY_PAID', 'FAILED', 'REFUNDED'];
 
@@ -186,6 +187,7 @@ const getAll = async (req, res) => {
       success: true,
       data: data.map((row) => ({
         ...row,
+        installments: settleInstallments(row),
         groups: groupsByStudent.get(String(row.studentId)) || []
       }))
     });
@@ -211,7 +213,7 @@ const getById = async (req, res) => {
       }
     });
     if (!data) return res.status(404).json({ success: false, error: 'التسجيل غير موجود' });
-    res.json({ success: true, data });
+    res.json({ success: true, data: { ...data, installments: settleInstallments(data) } });
   } catch (error) {
     console.error('Error fetching enrollment:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب التسجيل' });
@@ -331,8 +333,10 @@ const create = async (req, res) => {
         ? 'COMPLETED'
         : (paidNow > 0 ? 'PARTIALLY_PAID' : 'PENDING'));
 
-    const { markCoveredInstallments } = require('../services/educationInstallments');
-    safeInstallments = markCoveredInstallments(safeInstallments, paidNow);
+    safeInstallments = settleInstallments(
+      { installments: safeInstallments, finalAmount: safeFinalAmount, amountPaid: paidNow },
+      { paidAt: new Date() }
+    );
 
     const prisma = getSharedPrismaClient();
     const runInTx = typeof prisma.$transaction === 'function'
@@ -660,12 +664,8 @@ const payInstallment = async (req, res) => {
         throw err;
       }
 
-      let currentInstallments = [];
-      try {
-        currentInstallments = Array.isArray(enrollment.installments)
-          ? enrollment.installments
-          : JSON.parse(enrollment.installments || '[]');
-      } catch (_) { currentInstallments = []; }
+      const targetTotal = enrollment.finalAmount || enrollment.package?.price || 0;
+      const currentInstallments = settleInstallments({ ...enrollment, finalAmount: targetTotal });
 
       let target = currentInstallments.find(i => Number(i.installmentNumber) === num);
       // توافق: بعض الخطط القديمة لا تحمل installmentNumber — نطابق بالترتيب
@@ -684,20 +684,23 @@ const payInstallment = async (req, res) => {
         throw err;
       }
 
+      const paidNow = new Date();
+      const amount = installmentDue(target);
       target.status = 'PAID';
-      target.paidAt = new Date().toISOString();
+      target.paidAt = paidNow.toISOString();
 
       // Added to what was paid before: money taken outside the installments counts too.
-      const newAmountPaid = Math.round(((Number(enrollment.amountPaid) || 0) + (Number(target.amount) || 0)) * 100) / 100;
-
-      const targetTotal = enrollment.finalAmount || enrollment.package?.price || 0;
+      const newAmountPaid = Math.round(((Number(enrollment.amountPaid) || 0) + amount) * 100) / 100;
       const isFullyPaid = newAmountPaid >= targetTotal;
       const newStatus = isFullyPaid ? 'COMPLETED' : 'PARTIALLY_PAID';
 
       const saved = await tx.educationEnrollment.update({
         where: { id },
         data: {
-          installments: currentInstallments,
+          installments: settleInstallments(
+            { installments: currentInstallments, finalAmount: targetTotal, amountPaid: newAmountPaid },
+            { paidAt: paidNow }
+          ),
           amountPaid: newAmountPaid,
           paymentStatus: newStatus
         },
@@ -708,7 +711,6 @@ const payInstallment = async (req, res) => {
         }
       });
 
-      const amount = Number(target.amount) || 0;
       if (amount > 0) {
         const now = new Date();
         const paymentNumber = await buildPaymentNumber(tx, now);

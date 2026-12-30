@@ -8,6 +8,7 @@ const KashierService = require('./kashierService');
 const { recordEducationRevenueInTx } = require('./educationFinancialIntegrationService');
 const { logEducationEvent } = require('./educationAuditService');
 const educationNotificationService = require('./educationNotificationService');
+const { settleInstallments, installmentDue } = require('./educationInstallments');
 
 const PREFIX = 'EDUINST-';
 const SUCCESS_STATES = ['SUCCESS', 'CAPTURED', 'PAID', 'APPROVED'];
@@ -81,7 +82,7 @@ async function createInstallmentSession({
   }
   if (!enrollment.isActive) throw httpError('التسجيل غير نشط', 409);
 
-  const installments = parseInstallments(enrollment.installments);
+  const installments = settleInstallments(enrollment);
   const number = Number(installmentNumber);
   const target = findInstallment(installments, number);
   if (!target) throw httpError('القسط غير موجود', 404);
@@ -89,7 +90,7 @@ async function createInstallmentSession({
     throw httpError('هذا القسط مسدد بالفعل', 409);
   }
 
-  const amount = money(target.amount);
+  const amount = installmentDue(target);
   if (amount <= 0) throw httpError('قيمة القسط غير صحيحة', 400);
 
   const orderId = `${PREFIX}${companyId}-${enrollmentId}-${number}-${Date.now()}`;
@@ -210,7 +211,8 @@ async function verifyInstallmentPayment({ companyId, orderId, sessionId = null, 
     });
     if (!enrollment) throw httpError('التسجيل غير موجود', 404);
 
-    const installments = parseInstallments(enrollment.installments);
+    const total = money(enrollment.finalAmount || enrollment.package?.price || 0);
+    const installments = settleInstallments({ ...enrollment, finalAmount: total });
     const target = findInstallment(installments, intent.installmentNumber);
     if (!target) throw httpError('القسط غير موجود', 404);
 
@@ -223,14 +225,17 @@ async function verifyInstallmentPayment({ companyId, orderId, sessionId = null, 
 
     // Added to what was paid before: money taken outside the installments counts too.
     const newAmountPaid = money(money(enrollment.amountPaid) + money(intent.amount));
-    const total = money(enrollment.finalAmount || enrollment.package?.price || 0);
     const paymentStatus = total > 0 && newAmountPaid >= total - 0.009
       ? 'COMPLETED'
       : (newAmountPaid > 0 ? 'PARTIALLY_PAID' : 'PENDING');
 
     const savedEnrollment = await tx.educationEnrollment.update({
       where: { id: enrollment.id },
-      data: { installments, amountPaid: newAmountPaid, paymentStatus },
+      data: {
+        installments: settleInstallments({ installments, finalAmount: total, amountPaid: newAmountPaid }, { paidAt: now }),
+        amountPaid: newAmountPaid,
+        paymentStatus,
+      },
     });
 
     const studentName = `${enrollment.student?.firstName || ''} ${enrollment.student?.lastName || ''}`.trim();

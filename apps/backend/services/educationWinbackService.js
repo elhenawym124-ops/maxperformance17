@@ -6,30 +6,22 @@
  * same student is never queued twice while the case is being handled.
  */
 
+const { settleInstallments, installmentDue } = require('./educationInstallments');
+
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const DAY_MS = 24 * 3600 * 1000;
 
 const LOW_ATTENDANCE = 70;
 const MIN_RECORDS = 3;
 
-const parseInstallments = (value) => {
-  try {
-    if (Array.isArray(value)) return value;
-    const parsed = JSON.parse(value || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-};
-
-const overdueOf = (installments, now) =>
-  money(parseInstallments(installments)
+const overdueOf = (enrollment, now) =>
+  money(settleInstallments(enrollment)
     .filter((inst) => String(inst?.status || '').toUpperCase() !== 'PAID')
     .filter((inst) => {
       const due = inst?.dueDate ? new Date(inst.dueDate) : null;
       return due && !Number.isNaN(due.getTime()) && due.getTime() < now.getTime();
     })
-    .reduce((sum, inst) => sum + money(inst.amount), 0));
+    .reduce((sum, inst) => sum + installmentDue(inst), 0));
 
 async function findCandidates(prisma, companyId, { months = 3, inactiveDays = 21 } = {}) {
   const safeMonths = Math.min(24, Math.max(1, Number(months) || 3));
@@ -80,7 +72,7 @@ async function findCandidates(prisma, companyId, { months = 3, inactiveDays = 21
     const remaining = Math.max(0, money(charge - money(enrollment.amountPaid)));
     const entry = duesMap.get(enrollment.studentId) || { dues: 0, overdue: 0 };
     entry.dues = money(entry.dues + remaining);
-    entry.overdue = money(entry.overdue + overdueOf(enrollment.installments, now));
+    entry.overdue = money(entry.overdue + overdueOf(enrollment, now));
     duesMap.set(enrollment.studentId, entry);
   }
 

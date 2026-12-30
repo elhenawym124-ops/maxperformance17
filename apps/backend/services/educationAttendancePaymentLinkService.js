@@ -8,6 +8,8 @@
  * Students with no attendance rows are excluded (they would skew the ratio).
  */
 
+const { settleInstallments, installmentDue } = require('./educationInstallments');
+
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const pct = (part, total) => (total > 0 ? Math.round((part / total) * 1000) / 10 : null);
 
@@ -20,24 +22,14 @@ const bandOf = (rate) => {
   return 'LOW';
 };
 
-const parseInstallments = (value) => {
-  try {
-    if (Array.isArray(value)) return value;
-    const parsed = JSON.parse(value || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-};
-
-const overdueAmountOf = (installments, now) =>
-  money(parseInstallments(installments)
+const overdueAmountOf = (enrollment, now) =>
+  money(settleInstallments(enrollment)
     .filter((inst) => String(inst?.status || '').toUpperCase() !== 'PAID')
     .filter((inst) => {
       const due = inst?.dueDate ? new Date(inst.dueDate) : null;
       return due && !Number.isNaN(due.getTime()) && due.getTime() < now.getTime();
     })
-    .reduce((sum, inst) => sum + money(inst.amount), 0));
+    .reduce((sum, inst) => sum + installmentDue(inst), 0));
 
 async function buildAttendancePaymentLink(prisma, companyId, { months = 3 } = {}) {
   const safeMonths = Math.min(24, Math.max(1, Number(months) || 3));
@@ -91,7 +83,7 @@ async function buildAttendancePaymentLink(prisma, companyId, { months = 3 } = {}
     const remaining = Math.max(0, money(charge - money(enrollment.amountPaid)));
     const entry = duesMap.get(enrollment.studentId) || { dues: 0, overdue: 0 };
     entry.dues = money(entry.dues + remaining);
-    entry.overdue = money(entry.overdue + overdueAmountOf(enrollment.installments, now));
+    entry.overdue = money(entry.overdue + overdueAmountOf(enrollment, now));
     duesMap.set(enrollment.studentId, entry);
   }
 

@@ -13,6 +13,7 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { assertDayOpen } = require('../services/educationDailyClosingService');
+const { settleInstallments, installmentDue } = require('../services/educationInstallments');
 
 const PAYMENT_METHODS = ['CASH', 'TRANSFER', 'WALLET', 'CARD', 'INSTAPAY', 'OTHER'];
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -309,20 +310,13 @@ const getSummary = async (req, res) => {
         outstandingTotal = money(outstandingTotal + remaining);
         outstandingCount += 1;
 
-        let installments = [];
-        try {
-          installments = Array.isArray(enrollment.installments)
-            ? enrollment.installments
-            : JSON.parse(enrollment.installments || '[]');
-        } catch (_) {
-          installments = [];
-        }
+        const installments = settleInstallments(enrollment);
         for (const inst of installments) {
           if (String(inst?.status || '').toUpperCase() === 'PAID') continue;
           const due = inst?.dueDate ? new Date(inst.dueDate) : null;
           if (due && !Number.isNaN(due.getTime()) && due.getTime() < dayStart) {
             overdueInstallmentsCount += 1;
-            overdueAmount = money(overdueAmount + money(inst.amount));
+            overdueAmount = money(overdueAmount + installmentDue(inst));
           }
         }
       }
@@ -423,14 +417,7 @@ const getDues = async (req, res) => {
       const remaining = money(total - paid);
       if (remaining <= 0.009) continue;
 
-      let installments = [];
-      try {
-        installments = Array.isArray(enrollment.installments)
-          ? enrollment.installments
-          : JSON.parse(enrollment.installments || '[]');
-      } catch (_) {
-        installments = [];
-      }
+      const installments = settleInstallments(enrollment);
       const overdue = installments.filter((inst) => {
         if (String(inst?.status || '').toUpperCase() === 'PAID') return false;
         const due = inst?.dueDate ? new Date(inst.dueDate) : null;
@@ -476,11 +463,11 @@ const getDues = async (req, res) => {
         paymentMethod: enrollment.paymentMethod || 'CASH',
         installmentCount: enrollment.installmentCount || 1,
         overdueCount: overdue.length,
-        overdueAmount: money(overdue.reduce((sum, inst) => sum + money(inst.amount), 0)),
+        overdueAmount: money(overdue.reduce((sum, inst) => sum + installmentDue(inst), 0)),
         dueTodayCount: dueToday.length,
-        dueTodayAmount: money(dueToday.reduce((sum, inst) => sum + money(inst.amount), 0)),
+        dueTodayAmount: money(dueToday.reduce((sum, inst) => sum + installmentDue(inst), 0)),
         windowCount: inWindow.length,
-        windowAmount: money(inWindow.reduce((sum, inst) => sum + money(inst.amount), 0)),
+        windowAmount: money(inWindow.reduce((sum, inst) => sum + installmentDue(inst), 0)),
         nextDueDate: overdue[0]?.dueDate
           || installments.find((inst) => String(inst?.status || '').toUpperCase() !== 'PAID' && inst?.dueDate)?.dueDate
           || null,
@@ -690,6 +677,10 @@ const recordPayment = async (req, res) => {
           where: { id: enrollment.id },
           data: {
             amountPaid: newPaid,
+            installments: settleInstallments(
+              { ...enrollment, finalAmount: newTotal, amountPaid: newPaid },
+              { paidAt: paidDate }
+            ),
             ...(couponDiscount > 0
               ? {
                 finalAmount: newTotal,
@@ -1276,6 +1267,7 @@ const reversePayment = async (req, res) => {  try {
             where: { id: enrollment.id },
             data: {
               amountPaid: newPaid,
+              installments: settleInstallments({ ...enrollment, amountPaid: newPaid }, { reopen: true }),
               paymentStatus: newPaid <= 0.009 ? 'PENDING' : enrollmentStatusAfterPayment(total, newPaid),
             },
           });
@@ -1687,21 +1679,14 @@ const getReports = async (req, res) => {
       const total = money(enrollment.finalAmount);
       const paid = money(enrollment.amountPaid);
       const remaining = money(total - paid);
-      let installments = [];
-      try {
-        installments = Array.isArray(enrollment.installments)
-          ? enrollment.installments
-          : JSON.parse(enrollment.installments || '[]');
-      } catch (_) {
-        installments = [];
-      }
+      const installments = settleInstallments(enrollment);
       let enrollmentOverdue = 0;
       for (const inst of installments) {
         if (String(inst?.status || '').toUpperCase() === 'PAID') continue;
         const due = inst?.dueDate ? new Date(inst.dueDate) : null;
         if (due && !Number.isNaN(due.getTime()) && due.getTime() < dayStart) {
           overdueCount += 1;
-          enrollmentOverdue += money(inst.amount);
+          enrollmentOverdue += installmentDue(inst);
         }
       }
       overdueAmount = money(overdueAmount + enrollmentOverdue);

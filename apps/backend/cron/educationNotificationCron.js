@@ -13,6 +13,7 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const educationNotificationService = require('../services/educationNotificationService');
+const { settleInstallments, installmentDue } = require('../services/educationInstallments');
 
 const HOUR_MS = 3600 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -602,6 +603,8 @@ async function runPaymentReminders(now = new Date()) {
         id: true,
         companyId: true,
         installments: true,
+        finalAmount: true,
+        amountPaid: true,
         package: { select: { name: true } },
         student: {
           select: {
@@ -623,14 +626,7 @@ async function runPaymentReminders(now = new Date()) {
       const scheduleRow = map.get('education_installment_due');
       if (scheduleRow && scheduleRow.enabled === false) continue;
 
-      let installments = [];
-      try {
-        installments = Array.isArray(enrollment.installments)
-          ? enrollment.installments
-          : JSON.parse(enrollment.installments || '[]');
-      } catch (_) {
-        installments = [];
-      }
+      const installments = settleInstallments(enrollment);
 
       const overdue = installments
         .filter((inst) => {
@@ -661,7 +657,7 @@ async function runPaymentReminders(now = new Date()) {
           parentPhone: phone,
           studentName: `${enrollment.student?.firstName || ''} ${enrollment.student?.lastName || ''}`.trim(),
           packageName: enrollment.package?.name || '',
-          amount: due.amount,
+          amount: installmentDue(due),
           dueDate: due.dueDate,
           daysLate,
         });

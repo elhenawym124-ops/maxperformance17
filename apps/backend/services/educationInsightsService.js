@@ -3,6 +3,8 @@
  * revenue by branch/package/group/teacher, at-risk students, and cohort repeat rates.
  */
 
+const { settleInstallments, installmentDue } = require('./educationInstallments');
+
 const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 const monthKey = (date) => {
@@ -10,18 +12,8 @@ const monthKey = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 
-const parseInstallments = (value) => {
-  try {
-    if (Array.isArray(value)) return value;
-    const parsed = JSON.parse(value || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (_) {
-    return [];
-  }
-};
-
 const hasOverdueInstallment = (enrollment, now) =>
-  parseInstallments(enrollment.installments).some((inst) => {
+  settleInstallments(enrollment).some((inst) => {
     if (String(inst?.status || '').toUpperCase() === 'PAID') return false;
     const due = inst?.dueDate ? new Date(inst.dueDate) : null;
     return due && !Number.isNaN(due.getTime()) && due.getTime() < now.getTime();
@@ -326,10 +318,10 @@ async function buildInsights(prisma, companyId, {
       teacherName: enrollment.teacher?.name || null,
       remainingHours: remaining,
       expiresAt: enrollment.expiresAt,
-      overdueAmount: parseInstallments(enrollment.installments)
+      overdueAmount: settleInstallments(enrollment)
         .filter((inst) => String(inst?.status || '').toUpperCase() !== 'PAID'
           && inst?.dueDate && new Date(inst.dueDate).getTime() < now.getTime())
-        .reduce((sum, inst) => sum + money(inst.amount), 0),
+        .reduce((sum, inst) => sum + installmentDue(inst), 0),
       reasons,
     });
   }

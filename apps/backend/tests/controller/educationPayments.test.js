@@ -367,6 +367,30 @@ describe('educationPaymentsController.recordPayment', () => {
     assert.strictEqual(state.audits[0].action, 'RECORD_PAYMENT');
   });
 
+  it('an ordinary payment settles the installments it covers, and reversing it opens them again', async () => {
+    state.enrollments.push({
+      id: 'enr-1', companyId: 'comp-1', studentId: 'stu-1', isActive: true,
+      amountPaid: 100, finalAmount: 500, paymentStatus: 'PARTIALLY_PAID',
+      installments: [
+        { installmentNumber: 1, amount: 100, status: 'PAID' },
+        { installmentNumber: 2, amount: 200, status: 'PENDING' },
+        { installmentNumber: 3, amount: 200, status: 'PENDING' },
+      ],
+      student: { id: 'stu-1', firstName: 'سارة', lastName: 'محمد' },
+      package: { id: 'pkg-1', name: 'باقة', price: 500 },
+    });
+    const statuses = () => state.enrollments[0].installments.map((i) => i.status);
+    const res = makeRes();
+    await controller.recordPayment(makeReq({ enrollmentId: 'enr-1', amount: 200, method: 'CASH' }), res);
+    assert.strictEqual(res.statusCode, 200);
+    assert.deepStrictEqual(statuses(), ['PAID', 'PAID', 'PENDING']);
+
+    const back = makeReq({ reason: 'خطأ' }, {}, { id: 'user-2', companyId: 'comp-1', name: 'مدير' });
+    back.params = { id: res.payload.data.id };
+    await controller.reversePayment(back, makeRes());
+    assert.deepStrictEqual(statuses(), ['PAID', 'PENDING', 'PENDING']);
+  });
+
   it('marks the enrollment completed when the payment settles the full amount', async () => {
     state.enrollments.push({
       id: 'enr-1',

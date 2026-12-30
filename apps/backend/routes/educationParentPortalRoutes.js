@@ -8,6 +8,7 @@ const { authenticateParentToken } = require('../utils/verifyParentToken');
 const verifyToken = require('../utils/verifyToken');
 const { extractSubdomainMiddleware } = require('../middleware/subdomainMiddleware');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
+const { settleInstallments } = require('../services/educationInstallments');
 
 // 🌐 Multi-tenant Subdomain Resolution
 router.use(extractSubdomainMiddleware);
@@ -221,6 +222,7 @@ router.get('/children/:studentId/enrollments', authenticateParentToken, async (r
     });
     const mappedEnrollments = enrollments.map((item) => ({
       ...item,
+      installments: settleInstallments(item),
       enrollmentType: 'PACKAGE',
       subject: item.package?.subject || null
     }));

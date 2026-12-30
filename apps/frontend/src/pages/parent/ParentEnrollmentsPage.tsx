@@ -30,6 +30,8 @@ interface Enrollment {
   amountPaid?: number;
   finalAmount?: number;
   installments?: Array<{
+    /** What is left of an installment that is covered in part. */
+    dueAmount?: number;
     installmentNumber: number;
     amount: number;
     dueDate?: string;
@@ -439,7 +441,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                   <span className="font-mono font-semibold text-foreground">
-                                    {Number(inst.amount || 0).toLocaleString("ar-EG-u-nu-latn")} ج.م
+                                    {Number(inst.dueAmount ?? inst.amount ?? 0).toLocaleString("ar-EG-u-nu-latn")} ج.م
                                   </span>
                                   {isPaid ? (
                                     <span className="text-success font-semibold">مسدد</span>

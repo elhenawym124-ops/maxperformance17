@@ -293,7 +293,8 @@ describe('enrollment ledger integrity', () => {
     const res = makeRes();
     await enrollments.payInstallment(req, res);
     assert.strictEqual(res.statusCode, 200, JSON.stringify(res.payload));
-    assert.strictEqual(state.enrollmentUpdateData.amountPaid, 450);
+    // 50 of the second installment came with the first payment, so 150 is collected.
+    assert.strictEqual(state.enrollmentUpdateData.amountPaid, 400);
     assert.strictEqual(state.enrollmentUpdateData.paymentStatus, 'PARTIALLY_PAID');
   });
 
