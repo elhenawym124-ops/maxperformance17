@@ -201,13 +201,18 @@ async function streamChatMessage({
   attachments = null,
   requestId = null,
   signal = null,
+  resumeRunId = null,
+  lastEventId = null,
 }) {
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId, memoryContext);
 
   const url = new URL('/chat/stream', getAiServiceUrl());
   const body = JSON.stringify({
-    message,
+    // A resume replays an existing run; the message belongs to the original one.
+    ...(resumeRunId
+      ? { resume_run_id: resumeRunId, ...(Number.isFinite(lastEventId) ? { last_event_id: lastEventId } : {}) }
+      : { message }),
     thread_id: threadId || null,
     channel,
     agent_id: agentId || null,
@@ -216,7 +221,8 @@ async function streamChatMessage({
     request_id: requestId || null,
   });
   const token = getAiServiceToken();
-  const timeoutSignal = AbortSignal.timeout(180000);
+  // Detached server-side runs + SSE heartbeat keep long turns alive end to end.
+  const timeoutSignal = AbortSignal.timeout(parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000);
   const combinedSignal =
     signal && typeof AbortSignal.any === 'function'
       ? AbortSignal.any([signal, timeoutSignal])

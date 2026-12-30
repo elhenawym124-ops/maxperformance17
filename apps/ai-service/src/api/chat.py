@@ -10,7 +10,7 @@ from typing import Any, AsyncIterator, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,10 +21,14 @@ from src.db.session import fresh_session, get_session
 from src.deps import get_company_id, get_customer_id
 from src.i18n import t
 from src.services.approval_service import ApprovalService
+from src.services import agent_run_registry as run_registry
 from src.services.redis_client import redis_client
 from src.workflows.orchestration_flow import run_orchestration
 
 logger = structlog.get_logger(__name__)
+# SSE keep-alive cadence: proxies (nginx) cut idle streams; a comment frame
+# every 15s keeps the pipe open without touching any parser.
+CHAT_STREAM_HEARTBEAT_SECONDS = 15
 _MAXP_NAMESPACE = uuid.UUID("e4b0113c-411a-4d24-912f-6825a0720448")
 _THREAD_LOCK_TTL_SECONDS = 90
 _THREAD_LOCK_WAIT_SECONDS = 45.0
@@ -91,7 +95,7 @@ THINK_TAG_RE = re.compile(r"</?think\b[^>]*>", re.IGNORECASE)
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = ""
     thread_id: str | None = None
     channel: str | None = None
     agent_id: str | None = None
@@ -104,6 +108,15 @@ class ChatRequest(BaseModel):
     # checkpoints, no approval drafts. The text is a suggestion the merchant
     # may edit before anything reaches the customer.
     dry_run: bool = False
+    # Stream resume: replay a dropped run's events from last_event_id onward.
+    resume_run_id: str | None = None
+    last_event_id: int | None = None
+
+    @model_validator(mode="after")
+    def _message_required_unless_resuming(self) -> ChatRequest:
+        if not self.resume_run_id and not (self.message or "").strip():
+            raise ValueError("message is required unless resuming a run")
+        return self
 
 
 class ChatResponse(BaseModel):
@@ -463,6 +476,12 @@ async def chat_stream(
 ):
     """AG-UI compatible Server-Sent Events (SSE) chat endpoint.
 
+    Runs execute detached from the HTTP connection (agent_run_registry): a
+    dropped client no longer kills the turn, every frame carries an ``id:``
+    sequence, silence is bridged with ``: ping`` comments, and ``resume_run_id``
+    + ``last_event_id`` replay missed events — including runs that finished
+    while nobody was listening.
+
     Emits structured lifecycle events:
       run_started -> tool_call_start/tool_call_end -> text_delta -> approval_required -> run_finished
     """
@@ -476,13 +495,114 @@ async def chat_stream(
     thread_uuid = _safe_thread_uuid(body.thread_id or f"{company_id}:{customer_id}:{channel}")
     thread_id = str(thread_uuid)
 
-    def _sse(event_type: str, data: dict) -> str:
+    def _sse(event_type: str, data: dict, seq: int | None = None) -> str:
         payload = {"type": event_type, "thread_id": thread_id, **data}
-        return f"event: {event_type}\ndata: {_json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+        lines = [f"event: {event_type}"]
+        if seq is not None:
+            lines.append(f"id: {seq}")
+        lines.append(f"data: {_json.dumps(payload, ensure_ascii=False, default=str)}")
+        return "\n".join(lines) + "\n\n"
 
-    async def _event_generator():
-        yield _sse("run_started", {"channel": channel, "agent_id": body.agent_id})
+    sse_headers = {
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    # --- Resume path: replay missed events, then tail the run live. ---
+    if body.resume_run_id:
+        handle = await run_registry.resolve_resume(body.resume_run_id, company_id, body.last_event_id or 0)
+        if handle.kind == "not_found":
+
+            def _not_found_gen():
+                yield _sse("run_not_found", {"resume_run_id": body.resume_run_id})
+
+            return StreamingResponse(_not_found_gen(), media_type="text/event-stream", headers=sse_headers)
+
+        async def _resume_gen():
+            yield _sse("run_resumed", {"run_id": body.resume_run_id, "replayed": len(handle.replay)})
+            last_sent = body.last_event_id or 0
+            for event in handle.replay:
+                yield _sse(event.name, event.data, event.seq)
+                last_sent = max(last_sent, event.seq)
+                if event.name in run_registry.TERMINAL_EVENTS:
+                    return
+            if handle.finished:
+                if handle.final:
+                    yield _sse("run_finished", handle.final)
+                return
+            run = handle.run
+            if run is not None:
+                # Same-process live run: subscribe first (no gap), flush by seq.
+                queue = run_registry.subscribe(run)
+                getter = asyncio.ensure_future(queue.get())
+                try:
+                    while True:
+                        done, _ = await asyncio.wait({getter}, timeout=CHAT_STREAM_HEARTBEAT_SECONDS)
+                        if not done:
+                            for event in run.events:
+                                if event.seq > last_sent:
+                                    yield _sse(event.name, event.data, event.seq)
+                                    last_sent = event.seq
+                                    if event.name in run_registry.TERMINAL_EVENTS:
+                                        return
+                            yield ": ping\n\n"
+                            continue
+                        item = getter.result()
+                        getter = asyncio.ensure_future(queue.get())
+                        if item is None:
+                            for event in run.events:
+                                if event.seq > last_sent and event.name not in run_registry.TERMINAL_EVENTS:
+                                    yield _sse(event.name, event.data, event.seq)
+                                    last_sent = event.seq
+                            if run.final and not any(
+                                e.name in run_registry.TERMINAL_EVENTS for e in run.events
+                            ):
+                                yield _sse("run_finished", run.final)
+                            return
+                        if item.seq > last_sent:
+                            last_sent = item.seq
+                            yield _sse(item.name, item.data, item.seq)
+                finally:
+                    getter.cancel()
+                    run_registry.unsubscribe(run, queue)
+            else:
+                # Redis-mirrored run executing in another worker.
+                async for event in run_registry.tail_redis(body.resume_run_id, handle.last_entry_id or "$"):
+                    if event is None:
+                        yield ": ping\n\n"
+                        continue
+                    yield _sse(event.name, event.data, event.seq)
+                    if event.name in run_registry.TERMINAL_EVENTS:
+                        return
+
+        return StreamingResponse(_resume_gen(), media_type="text/event-stream", headers=sse_headers)
+
+    # --- New-run path: execute detached, record every event, stream live. ---
+    run_state = await run_registry.create_run(company_id, thread_id, body.agent_id)
+
+    def _redact_preview(raw_args: Any) -> dict[str, Any]:
+        if not isinstance(raw_args, dict):
+            return {}
+        safe: dict[str, Any] = {}
+        for k, v in list(raw_args.items())[:6]:
+            key = str(k)
+            if any(tok in key.lower() for tok in ("pass", "secret", "token", "key", "phone")):
+                safe[key] = "••••"
+            else:
+                safe[key] = str(v)[:90]
+        return safe
+
+    async def _execute() -> None:
+        def _publish(name: str, data: dict) -> None:
+            run_registry.publish(run_state, name, data)
+
         try:
+            _publish("run_started", {
+                "run_id": run_state.run_id,
+                "channel": channel,
+                "agent_id": body.agent_id,
+            })
             effective_msg, remaining_atts = await ingest_audio_and_pdf_attachments(
                 body.message, body.attachments or []
             )
@@ -502,23 +622,11 @@ async def chat_stream(
                     attachments=remaining_atts,
                 )
             tool_results = outcome.get("tool_results") or []
-            def _redact_preview(raw_args: Any) -> dict[str, Any]:
-                if not isinstance(raw_args, dict):
-                    return {}
-                safe: dict[str, Any] = {}
-                for k, v in list(raw_args.items())[:6]:
-                    key = str(k)
-                    if any(tok in key.lower() for tok in ("pass", "secret", "token", "key", "phone")):
-                        safe[key] = "••••"
-                    else:
-                        safe[key] = str(v)[:90]
-                return safe
-
             for idx, tr in enumerate(tool_results):
                 t_name = str(tr.get("tool") or tr.get("action_type") or f"tool_{idx}")
                 call_id = str(tr.get("call_id") or f"call_{idx}")
                 args_preview = _redact_preview(tr.get("args") or tr.get("action_args") or {})
-                yield _sse("tool_call_start", {
+                _publish("tool_call_start", {
                     "call_id": call_id,
                     "tool": t_name,
                     "index": idx,
@@ -526,7 +634,7 @@ async def chat_stream(
                 })
                 raw_out = tr.get("summary") or tr.get("result") or tr.get("output") or ""
                 result_summary = str(raw_out)[:180] if raw_out else ""
-                yield _sse("tool_call_end", {
+                _publish("tool_call_end", {
                     "call_id": call_id,
                     "tool": t_name,
                     "index": idx,
@@ -547,7 +655,7 @@ async def chat_stream(
                             agent_id=body.agent_id,
                         )
                     if approval_resp:
-                        yield _sse("approval_required", {
+                        _publish("approval_required", {
                             "draft_id": approval_resp.draft_id,
                             "action_type": approval_resp.action_type,
                             "action_args": approval_resp.action_args,
@@ -557,24 +665,48 @@ async def chat_stream(
             # Stream incremental text chunks for responsive UI rendering
             chunk_size = 48
             for pos in range(0, len(reply), chunk_size):
-                yield _sse("text_delta", {"delta": reply[pos : pos + chunk_size]})
+                _publish("text_delta", {"delta": reply[pos : pos + chunk_size]})
 
-            yield _sse("run_finished", {
+            frame = {
                 "reply": reply,
                 "status": "escalated" if outcome.get("escalation_requested") else "ok",
                 "tool_calls": tool_results,
                 "response_attachments": outcome.get("response_attachments") or [],
-            })
+            }
+            _publish("run_finished", frame)
+            await run_registry.finish_run(run_state, "finished", frame)
         except Exception as exc:
             logger.error("chat_stream_failed", error=str(exc), thread_id=thread_id)
-            yield _sse("run_error", {"error": "stream_execution_failed"})
+            frame = {"error": "stream_execution_failed"}
+            _publish("run_error", frame)
+            await run_registry.finish_run(run_state, "error", frame)
+        finally:
+            run_registry.close(run_state)
+
+    async def _event_generator():
+        run_registry.spawn(_execute())
+        queue = run_registry.subscribe(run_state)
+        getter = asyncio.ensure_future(queue.get())
+        try:
+            while True:
+                done, _ = await asyncio.wait({getter}, timeout=CHAT_STREAM_HEARTBEAT_SECONDS)
+                if not done:
+                    yield ": ping\n\n"
+                    continue
+                item = getter.result()
+                getter = asyncio.ensure_future(queue.get())
+                if item is None:
+                    return
+                yield _sse(item.name, item.data, item.seq)
+        except GeneratorExit:
+            # Client dropped mid-run: the task keeps executing; resume covers the rest.
+            raise
+        finally:
+            getter.cancel()
+            run_registry.unsubscribe(run_state, queue)
 
     return StreamingResponse(
         _event_generator(),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
+        headers=sse_headers,
     )

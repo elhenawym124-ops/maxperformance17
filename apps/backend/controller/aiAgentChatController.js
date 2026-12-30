@@ -1650,9 +1650,12 @@ async function streamMessage(req, res) {
   const { message, sessionId, agentId, agentSlug, memoryContext, memory_context } = req.body || {};
   const rawAttachments = req.body?.attachments || req.body?.images || [];
   const attachments = Array.isArray(rawAttachments) ? rawAttachments : (rawAttachments ? [rawAttachments] : []);
+  const resumeRunId = String(req.body?.resumeRunId || req.body?.resume_run_id || '').trim();
+  const lastEventId = Number(req.body?.lastEventId ?? req.body?.last_event_id);
   const trimmedMessage = typeof message === 'string' ? message.trim() : '';
 
-  if (!trimmedMessage && attachments.length === 0) {
+  // A resume replays an existing run: the message belongs to the original one.
+  if (!resumeRunId && !trimmedMessage && attachments.length === 0) {
     return res.status(400).json({ success: false, error: 'message is required' });
   }
 
@@ -1670,18 +1673,45 @@ async function streamMessage(req, res) {
 
   try {
     const resolvedAgent = agentId || agentSlug || (await resolveDefaultCopilotAgent(companyId));
-    const upstream = await aiSdkClient.streamChatMessage({
-      companyId,
-      customerId: String(userId),
-      message: effectiveMessage,
-      threadId: sessionId || null,
-      channel: 'merchant',
-      agentId: resolvedAgent || null,
-      memoryContext: memoryContext || memory_context || null,
-      attachments: attachments.length > 0 ? attachments : null,
-      requestId,
-      signal: abortController.signal,
-    });
+    // Same routing as the blocking path: specialist agents run through the
+    // admin agent runtime (resumable since its own upgrade); CEO/default goes
+    // through the generic merchant orchestration stream (also resumable).
+    const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+    const combinedMemoryContext = {
+      ...(memoryContext || {}),
+      ...(memory_context || {}),
+      ...(req.body?.executiveContext ? { executiveContext: req.body.executiveContext } : {}),
+    };
+    const useSpecialistStream = resolvedAgent && resolvedAgent !== 'CEO' && resolvedAgent !== 'ceo-agent';
+    const upstream = useSpecialistStream
+      ? await aiServiceAdminClient.streamChatWithAgent({
+          companyId,
+          agentId: resolvedAgent,
+          message: effectiveMessage,
+          threadId: sessionId || null,
+          customerId: String(userId),
+          channel: 'dashboard',
+          memoryContext: combinedMemoryContext,
+          attachments: attachments.length > 0 ? attachments : undefined,
+          requestId,
+          signal: abortController.signal,
+          resumeRunId: resumeRunId || undefined,
+          lastEventId: Number.isFinite(lastEventId) ? lastEventId : undefined,
+        })
+      : await aiSdkClient.streamChatMessage({
+          companyId,
+          customerId: String(userId),
+          message: effectiveMessage,
+          threadId: sessionId || null,
+          channel: 'merchant',
+          agentId: resolvedAgent || null,
+          memoryContext: combinedMemoryContext,
+          attachments: attachments.length > 0 ? attachments : null,
+          requestId,
+          signal: abortController.signal,
+          resumeRunId: resumeRunId || null,
+          lastEventId: Number.isFinite(lastEventId) ? lastEventId : null,
+        });
 
     if (!upstream.ok || !upstream.body) {
       const errText = await upstream.text().catch(() => '');

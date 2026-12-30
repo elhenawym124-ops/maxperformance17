@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowUpRight, Cpu, AlertCircle, ShieldAlert } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
+import { buildApiUrl } from '../../utils/urlHelper';
+import tokenManager from '../../utils/tokenManager';
 import { useExecutiveContext } from './useExecutiveContext';
 import { useCopilotCloudSessions } from './useCopilotCloudSessions';
 import { useCopilotSpecialists } from './useCopilotSpecialists';
@@ -76,6 +78,7 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   const handleStop = useCallback(() => {
     if (abortControllerRef.current) {
@@ -330,111 +333,203 @@ const compressImageFile = (file: File): Promise<string> => {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    try {
-      const res = await apiClient.post<any>(
-        '/ai/chat/message',
-        {
-          message: promptToSend,
-          sessionId: targetSessionId,
-          agentId: selectedAgent.id || selectedAgent.slug,
-          agentSlug: selectedAgent.slug || selectedAgent.id,
-          images: currentImages.length > 0 ? currentImages : undefined,
-          attachments: currentImages.length > 0 ? currentImages : undefined,
-          executiveContext: context,
-        },
-        { timeout: 120000, signal: controller.signal }
-      );
+    // Streaming turn: the reply grows live, approvals land as they are raised,
+    // and a dropped connection resumes the detached server-side run where it
+    // stopped (resume_run_id + last_event_id) instead of losing the answer.
+    const assistantMsgId = `asst-${Date.now()}`;
+    let streamedText = '';
+    let gotFinished = false;
+    let runId: string | null = null;
+    let lastEventId = 0;
 
-      const replyText = res.data?.reply || res.data?.message || 'تمت معالجة طلبك بنجاح.';
-      const toolCalls = res.data?.toolCalls || res.data?.tool_calls || [];
+    const patchAssistant = (patch: Partial<CopilotMessage>) =>
+      setMessages((prev) => prev.map((m) => (m.id === assistantMsgId ? { ...m, ...patch } : m)));
 
-      // Extract action cards if tools require approval or return structured action proposals
-      const detectedActionCards: ActionCardData[] = [];
-      const mapActionType = (raw: string): ActionCardData['actionType'] => {
-        const norm = (raw || '').toLowerCase().replace(/[.-]/g, '_');
-        if (norm.includes('price')) return 'price_update';
-        if (norm.includes('cancel')) return 'order_cancel';
-        if (norm.includes('confirm')) return 'order_confirm';
-        if (norm.includes('discount')) return 'discount_create';
-        if (norm.includes('inventory')) return 'inventory_adjust';
-        if (norm.includes('shipping')) return 'shipping_update';
-        if (norm.includes('learned_rule') || norm.includes('rule')) return 'learned_rule';
-        if (norm.includes('agent_skill') || norm.includes('skill')) return 'agent_skill';
-        if (norm.includes('agent_spawn') || norm.includes('spawn')) return 'agent_spawn';
-        return 'generic';
-      };
+    const mapActionType = (raw: string): ActionCardData['actionType'] => {
+      const norm = (raw || '').toLowerCase().replace(/[.-]/g, '_');
+      if (norm.includes('price')) return 'price_update';
+      if (norm.includes('cancel')) return 'order_cancel';
+      if (norm.includes('confirm')) return 'order_confirm';
+      if (norm.includes('discount')) return 'discount_create';
+      if (norm.includes('inventory')) return 'inventory_adjust';
+      if (norm.includes('shipping')) return 'shipping_update';
+      if (norm.includes('learned_rule') || norm.includes('rule')) return 'learned_rule';
+      if (norm.includes('agent_skill') || norm.includes('skill')) return 'agent_skill';
+      if (norm.includes('agent_spawn') || norm.includes('spawn')) return 'agent_spawn';
+      return 'generic';
+    };
 
-      for (const tc of toolCalls) {
-        const toolName = tc.tool || tc.name || tc.action_type || '';
-        const isAwaiting =
-          tc.status === 'awaiting_approval' ||
-          tc.status === 'pending_approval' ||
-          tc.output?.status === 'awaiting_approval' ||
-          tc.output?.status === 'PENDING_APPROVAL' ||
-          Boolean(tc.draft_id || tc.output?.draft_id) ||
-          Boolean(tc.arguments?.requireConfirmation);
-
-        if (isAwaiting) {
-          const cardId = tc.draft_id || tc.id || `action-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-          const rawParams = tc.action_args || tc.output?.action_args || tc.arguments || {};
-          const summaryText =
-            tc.message ||
-            tc.output?.summary ||
-            tc.output?.message ||
-            rawParams?.reason ||
-            rawParams?.rule_title ||
-            rawParams?.name ||
-            'إجراء تشغيلي ينتظر اعتمادك النهائي لتطبيقه.';
-
-          detectedActionCards.push({
-            id: cardId,
-            toolCallId: tc.draft_id || tc.id,
+    const processFrames = (frames: string[]) => {
+      for (const frame of frames) {
+        const lines = frame.split('\n');
+        const dataLine = lines.find((l) => l.startsWith('data: '));
+        if (!dataLine) continue;
+        const idLine = lines.find((l) => l.startsWith('id: '));
+        if (idLine) {
+          const seq = parseInt(idLine.slice(4), 10);
+          if (Number.isFinite(seq)) lastEventId = seq;
+        }
+        let evt: Record<string, unknown>;
+        try {
+          evt = JSON.parse(dataLine.slice(6));
+        } catch {
+          continue;
+        }
+        const type = String(evt.type || '');
+        if (type === 'run_started' && typeof evt.run_id === 'string' && evt.run_id) {
+          runId = evt.run_id;
+        } else if (type === 'text_delta' && typeof evt.delta === 'string') {
+          streamedText = evt.replace ? evt.delta : streamedText + evt.delta;
+          patchAssistant({ text: streamedText });
+        } else if (type === 'approval_required' && evt.draft_id) {
+          const toolName = String(evt.action_type || '');
+          const rawParams = (evt.action_args as Record<string, any>) || {};
+          const card: ActionCardData = {
+            id: String(evt.draft_id),
+            toolCallId: String(evt.draft_id),
             tool: toolName.replace(/[.-]/g, '_') || undefined,
             title: toolName || 'إجراء بانتظار الاعتماد',
-            actionType: mapActionType(tc.action_type || toolName),
-            summary: summaryText,
+            actionType: mapActionType(toolName),
+            summary:
+              rawParams?.reason ||
+              rawParams?.rule_title ||
+              rawParams?.name ||
+              'إجراء تشغيلي ينتظر اعتمادك النهائي لتطبيقه.',
             parameters: rawParams,
             status: 'pending',
+          };
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, actionCards: [...(m.actionCards || []), card] } : m,
+            ),
+          );
+        } else if (type === 'run_finished') {
+          gotFinished = true;
+          const finalReply = String(evt.reply ?? streamedText).trim();
+          const toolCalls = Array.isArray(evt.tool_calls) ? (evt.tool_calls as CopilotMessage['toolCalls']) : undefined;
+          const attachments = Array.isArray(evt.response_attachments) ? (evt.response_attachments as unknown[]) : [];
+          const attachmentUrls = attachments
+            .map((a) => (typeof a === 'string' ? a : String((a as Record<string, unknown>)?.url || '')))
+            .filter(Boolean);
+          patchAssistant({
+            text: finalReply || streamedText,
+            ...(toolCalls && toolCalls.length ? { toolCalls } : {}),
+            streaming: false,
+            ...(attachmentUrls.length ? { images: attachmentUrls } : {}),
+            telemetry: { latency_ms: Date.now() - startTime },
+          });
+          setTelemetry({ latency_ms: Date.now() - startTime });
+        } else if (type === 'run_error') {
+          gotFinished = true;
+          patchAssistant({
+            text: streamedText || 'تعذر توليد رد من المساعد التنفيذي — أعد المحاولة.',
+            streaming: false,
           });
         }
       }
+    };
 
-      const rawModel = res.data?.modelSelection?.model || res.data?.model || undefined;
-      const assistantMsg: CopilotMessage = {
-        id: `asst-${Date.now()}`,
-        sender: 'assistant',
-        text: replyText,
-        timestamp: new Date().toISOString(),
-        toolCalls,
-        actionCards: detectedActionCards.length > 0 ? detectedActionCards : undefined,
-        telemetry: {
-          model: rawModel,
-          latency_ms: Date.now() - startTime,
-        },
-      };
-
-      setMessages((prev) => [...prev, assistantMsg]);
-      setTelemetry({
-        model: rawModel,
-        latency_ms: assistantMsg.telemetry?.latency_ms,
-      });
-    } catch (err: any) {
-      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {
-        return;
+    const readInto = async (reader: ReadableStreamDefaultReader<Uint8Array>) => {
+      let buffer = '';
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop() || '';
+        processFrames(frames);
+        if (gotFinished) break;
       }
-      const errorText = err.response?.data?.error || err.message || 'تعذر الاتصال بالمساعد التنفيذي.';
+    };
+
+    try {
       setMessages((prev) => [
         ...prev,
         {
-          id: `err-${Date.now()}`,
+          id: assistantMsgId,
           sender: 'assistant',
-          text: `تنبيه: ${errorText}`,
+          text: '',
           timestamp: new Date().toISOString(),
+          streaming: true,
         },
       ]);
+
+      const basePayload = {
+        message: promptToSend,
+        sessionId: targetSessionId,
+        agentId: selectedAgent.id || selectedAgent.slug,
+        agentSlug: selectedAgent.slug || selectedAgent.id,
+        images: currentImages.length > 0 ? currentImages : undefined,
+        attachments: currentImages.length > 0 ? currentImages : undefined,
+        executiveContext: context,
+      };
+      const streamUrl = buildApiUrl('ai/chat/stream');
+      const authHeaders = tokenManager.createAuthHeaders();
+
+      const firstRes = await fetch(streamUrl, {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify(basePayload),
+        signal: controller.signal,
+      });
+      if (firstRes.ok && firstRes.body) {
+        await readInto(firstRes.body.getReader());
+      }
+
+      let resumeAttempts = 0;
+      while (!gotFinished && runId && resumeAttempts < 3) {
+        resumeAttempts += 1;
+        setReconnecting(true);
+        await new Promise((resolve) => setTimeout(resolve, 1000 * resumeAttempts));
+        try {
+          const resumeRes = await fetch(streamUrl, {
+            method: 'POST',
+            headers: { ...authHeaders, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+            body: JSON.stringify({ ...basePayload, resumeRunId: runId, lastEventId }),
+            signal: controller.signal,
+          });
+          if (!resumeRes.ok || !resumeRes.body) break;
+          await readInto(resumeRes.body.getReader());
+        } catch {
+          break;
+        } finally {
+          setReconnecting(false);
+        }
+      }
+
+      if (!gotFinished) {
+        patchAssistant({
+          text: streamedText || 'انقطع الاتصال قبل اكتمال الرد — أعد المحاولة.',
+          streaming: false,
+        });
+      }
+    } catch (err: any) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError' || err?.name === 'AbortError') {
+        patchAssistant({ streaming: false });
+        return;
+      }
+      const errorText = err?.response?.data?.error || err?.message || 'تعذر الاتصال بالمساعد التنفيذي.';
+      setMessages((prev) =>
+        prev.flatMap((m) =>
+          m.id === assistantMsgId
+            ? streamedText
+              ? [{ ...m, streaming: false }]
+              : [
+                  {
+                    id: `err-${Date.now()}`,
+                    sender: 'assistant' as const,
+                    text: `تنبيه: ${errorText}`,
+                    timestamp: new Date().toISOString(),
+                  },
+                ]
+            : [m],
+        ),
+      );
     } finally {
       abortControllerRef.current = null;
       setLoading(false);
+      setReconnecting(false);
     }
   };
 
@@ -673,7 +768,15 @@ const compressImageFile = (file: File): Promise<string> => {
                           </div>
 
                           <div className="pr-8 text-slate-800 dark:text-slate-200 leading-relaxed text-xs sm:text-sm">
-                            <AgentStudioMarkdownMessage content={msg.text} isUser={false} />
+                            {msg.streaming && !msg.text ? (
+                              <span className="inline-flex gap-1 py-1" aria-label="جاري التوليد">
+                                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse [animation-delay:150ms]" />
+                                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse [animation-delay:300ms]" />
+                              </span>
+                            ) : (
+                              <AgentStudioMarkdownMessage content={msg.text} isUser={false} />
+                            )}
 
                             {/* Render Action Cards */}
                             {msg.actionCards?.map((card) => (
@@ -689,7 +792,11 @@ const compressImageFile = (file: File): Promise<string> => {
                 {loading && (
                   <div className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400 text-xs py-3 pr-8">
                     <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
-                    <span>جاري فحص مؤشرات المنظومة وتوليد القرار التشغيلي…</span>
+                    <span>
+                      {reconnecting
+                        ? 'اتصالك انقطع — جاري استكمال الرد من حيث توقف…'
+                        : 'جاري فحص مؤشرات المنظومة وتوليد القرار التشغيلي…'}
+                    </span>
                     {telemetry?.model && (
                       <span className="font-mono text-[9px] text-slate-400 dark:text-slate-500 mr-auto">{telemetry.model}</span>
                     )}

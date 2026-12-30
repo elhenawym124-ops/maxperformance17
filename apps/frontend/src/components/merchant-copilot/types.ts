@@ -30,6 +30,8 @@ export interface CopilotMessage {
   sender: 'user' | 'assistant';
   text: string;
   timestamp: string;
+  /** True while the streamed reply is still arriving. */
+  streaming?: boolean;
   images?: string[];
   toolCalls?: Array<{
     id?: string;
