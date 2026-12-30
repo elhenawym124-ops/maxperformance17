@@ -5,6 +5,7 @@ import { DentalInvoicesFilterBar } from "./invoices/components/DentalInvoicesFil
 import { DentalInvoicesTable } from "./invoices/components/DentalInvoicesTable";
 import { DentalInvoiceCreateModal } from "./invoices/modals/DentalInvoiceCreateModal";
 import { DentalInvoicePaymentModal } from "./invoices/modals/DentalInvoicePaymentModal";
+import { DentalInvoiceCancelPaymentModal } from "./invoices/modals/DentalInvoiceCancelPaymentModal";
 import { DentalInvoiceDetailModal } from "./invoices/modals/DentalInvoiceDetailModal";
 import { DentalInvoiceBatchModal } from "./invoices/modals/DentalInvoiceBatchModal";
 import { DentalInvoiceDoctorStatementModal } from "./invoices/modals/DentalInvoiceDoctorStatementModal";
@@ -40,6 +41,8 @@ export default function DentalInvoicesTab() {
     uninvoicedSummary,
     paymentInvoice,
     setPaymentInvoice,
+    cancelPaymentInvoice,
+    setCancelPaymentInvoice,
     detailInvoice,
     setDetailInvoice,
     statementDoctor,
@@ -99,6 +102,7 @@ export default function DentalInvoicesTab() {
         rows={rows}
         onRowClick={(inv) => setDetailInvoice(inv)}
         onPaymentClick={(inv) => setPaymentInvoice(inv)}
+        onCancelPaymentClick={(inv) => setCancelPaymentInvoice(inv)}
         onVoidClick={(inv) => handleVoidInvoice(inv)}
       />
 
@@ -122,6 +126,17 @@ export default function DentalInvoicesTab() {
           onClose={() => setPaymentInvoice(null)}
           onSaved={() => {
             setPaymentInvoice(null);
+            refresh({ silent: true });
+          }}
+        />
+      )}
+
+      {cancelPaymentInvoice && (
+        <DentalInvoiceCancelPaymentModal
+          invoice={cancelPaymentInvoice}
+          onClose={() => setCancelPaymentInvoice(null)}
+          onSaved={() => {
+            setCancelPaymentInvoice(null);
             refresh({ silent: true });
           }}
         />

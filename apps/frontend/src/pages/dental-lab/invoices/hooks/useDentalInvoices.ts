@@ -52,6 +52,7 @@ export function useDentalInvoices() {
   const [batchOpen, setBatchOpen] = useState(false);
   const [uninvoicedSummary, setUninvoicedSummary] = useState<UninvoicedSummaryResult | null>(null);
   const [paymentInvoice, setPaymentInvoice] = useState<DentalInvoice | null>(null);
+  const [cancelPaymentInvoice, setCancelPaymentInvoice] = useState<DentalInvoice | null>(null);
   const [detailInvoice, setDetailInvoice] = useState<DentalInvoice | null>(null);
   const [statementDoctor, setStatementDoctor] = useState<DentalLabDoctor | null>(null);
   const [bulkPaymentDoctor, setBulkPaymentDoctor] = useState<DentalLabDoctor | null>(null);
@@ -229,6 +230,8 @@ export function useDentalInvoices() {
     uninvoicedSummary,
     paymentInvoice,
     setPaymentInvoice,
+    cancelPaymentInvoice,
+    setCancelPaymentInvoice,
     detailInvoice,
     setDetailInvoice,
     statementDoctor,
