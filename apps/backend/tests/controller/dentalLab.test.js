@@ -662,6 +662,45 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(prisma.dentalLabCase.update).not.toHaveBeenCalled();
     });
 
+    describe('stages the advance dialog offers', () => {
+      const names = ['الاستلام', 'التصميم', 'التصنيع', 'مراجعة الجودة', 'التسليم'];
+      const run = async (from, to, active) => {
+        const prisma = createPrisma();
+        const stages = names.map((name, i) => ({ id: `s${i}`, name, sortOrder: i, status: i < active ? 'DONE' : i === active ? 'IN_PROGRESS' : 'PENDING' }));
+        prisma.dentalLabCase.findFirst.mockResolvedValue(baseCase(from, stages));
+        prisma.dentalCaseStage.update.mockResolvedValue({});
+        prisma.dentalLabCase.update.mockResolvedValue(makeCase({ status: to }));
+        prisma.dentalCaseStatusHistory.create.mockResolvedValue({});
+        getSharedPrismaClient.mockReturnValue(prisma);
+        const res = createResponse();
+        await controller.advanceCaseStatus(req({ params: { id: 'case-1' }, body: { to } }), res);
+        const changed = Object.fromEntries(prisma.dentalCaseStage.update.mock.calls.map(([a]) => [a.where.id, a.data.status]));
+        return { res, prisma, changed };
+      };
+
+      test.each([
+        ['RECEIVED', 'MANUFACTURING', 0, { s0: 'DONE', s1: 'DONE', s2: 'IN_PROGRESS' }],
+        ['DESIGN', 'QC', 1, { s1: 'DONE', s2: 'DONE', s3: 'IN_PROGRESS' }],
+        ['OUTSOURCED', 'MANUFACTURING', 2, { s2: 'IN_PROGRESS' }],
+      ])('%s -> %s is accepted', async (from, to, active, expected) => {
+        const { res, prisma, changed } = await run(from, to, active);
+        expect(res.statusCode).toBe(200);
+        expect(changed).toEqual(expected);
+        expect(prisma.dentalLabCase.update.mock.calls[0][0].data.status).toBe(to);
+      });
+
+      test('records the return date when the work comes back from outside', async () => {
+        const { prisma } = await run('OUTSOURCED', 'MANUFACTURING', 2);
+        expect(prisma.dentalLabCase.update.mock.calls[0][0].data.returnedAt).toEqual(expect.any(Date));
+      });
+
+      test.each([['DESIGN', 'RECEIVED'], ['MANUFACTURING', 'DESIGN'], ['OUTSOURCED', 'DESIGN'], ['DESIGN', 'READY']])('%s -> %s is still refused', async (from, to) => {
+        const { res, prisma } = await run(from, to, 1);
+        expect(res.statusCode).toBe(400);
+        expect(prisma.dentalLabCase.update).not.toHaveBeenCalled();
+      });
+    });
+
     test('accepts a custom target via status', async () => {
       const prisma = createPrisma();
       prisma.dentalLabCase.findFirst.mockResolvedValue(baseCase('RECEIVED', []));
