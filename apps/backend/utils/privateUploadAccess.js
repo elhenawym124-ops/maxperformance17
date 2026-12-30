@@ -34,7 +34,7 @@ const ownRecords = (relative, filePath) => ({
 /**
  * Who a file belongs to: staff of `companies`, and `people` for their own files.
  * Only platform admins open a file that has no owner here. Null: the file is not private.
- * nginx sends these folders to the backend: keep the list equal to the ones in nginx_configs/.
+ * nginx sends these folders to the backend: keep the list equal to the ones in nginx_configs/ and config/customDomain.nginx.conf.
  */
 const OWNERS = {
   hr: async (db, relative) => {

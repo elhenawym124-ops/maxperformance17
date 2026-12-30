@@ -1,120 +1,62 @@
 const dns = require('dns').promises;
 
-/**
- * 🔍 Verify if a domain's DNS points to the expected target (via CNAME or A Record).
- * 
- * Supports:
- * 1. CNAME verification (e.g. shop.store.com -> maxp.online / mokhtarelhenawy.online)
- * 2. A record verification (e.g. store.com -> server IP 153.92.223.119 or Cloudflare proxy IPs)
- * 
- * @param {string} domain - The custom domain to check (e.g., store.com or shop.store.com)
- * @param {string} expectedTarget - The target it should point to (e.g., maxp.online)
- * @returns {Promise<{success: boolean, message: string, record?: string}>}
- */
-const verifyDomainDNS = async (domain, expectedTarget = 'maxp.online') => {
+const SERVER_IP = process.env.SERVER_IP || '153.92.223.119';
+
+/** Does the domain open this platform with a valid certificate? Also true behind the owner's own proxy. */
+const opensPlatform = async (domain) => {
     try {
-        // Remove protocol and trailing slashes if present
-        const cleanDomain = domain.replace(/^https?:\/\//i, '').split('/')[0].trim().toLowerCase();
+        const response = await fetch(`https://${domain}/api/health`, {
+            redirect: 'manual',
+            signal: AbortSignal.timeout(8000)
+        });
+        return Boolean((await response.json())?.build);
+    } catch {
+        return false;
+    }
+};
 
-        console.log(`🔍 [DNS-Verify] Checking DNS for ${cleanDomain}, expecting ${expectedTarget}`);
+/**
+ * Check that a custom domain points at this server.
+ *
+ * A CNAME to maxp.online does not count: that name is behind Cloudflare, which refuses
+ * other people's domains, so neither the visitor nor the certificate check gets here.
+ *
+ * @param {string} domain - e.g. store.com or shop.store.com
+ * @returns {Promise<{success: boolean, secure?: boolean, message: string, record?: string}>}
+ *   secure: false while the certificate is being issued (customDomainCertificateService.js)
+ */
+const verifyDomainDNS = async (domain) => {
+    const [ipv4, ipv6] = await Promise.all([
+        dns.resolve4(domain).catch(() => []),
+        dns.resolve6(domain).catch(() => [])
+    ]);
+    const record = [...ipv4, ...ipv6].join(', ') || undefined;
 
-        const allowedTargets = [
-            expectedTarget.toLowerCase().replace(/\.$/, ''),
-            'maxp.online',
-            'mokhtarelhenawy.online',
-            'srv974554.hstgr.cloud'
-        ];
-
-        // 1. Check CNAME record (primary for subdomains like www.store.com or shop.store.com)
-        try {
-            const cnameRecords = await dns.resolveCname(cleanDomain);
-            if (cnameRecords && cnameRecords.length > 0) {
-                const isMatch = cnameRecords.some(record => {
-                    const normalizedRecord = record.toLowerCase().replace(/\.$/, '');
-                    return allowedTargets.includes(normalizedRecord);
-                });
-
-                if (isMatch) {
-                    return {
-                        success: true,
-                        message: 'تم التحقق من الدومين بنجاح. سجل CNAME يشير إلى السيرفر الصحيح.',
-                        record: cnameRecords[0]
-                    };
-                } else {
-                    return {
-                        success: false,
-                        message: `سجل CNAME يشير حالياً إلى: ${cnameRecords[0]}. المطلوب أن يشير إلى: ${expectedTarget}`,
-                        record: cnameRecords[0]
-                    };
-                }
-            }
-        } catch (cnameErr) {
-            // Not a CNAME or ENODATA (common for root/apex domains like hawazin.shop)
-            if (cnameErr.code !== 'ENODATA' && cnameErr.code !== 'ENOTFOUND') {
-                console.log(`ℹ️ [DNS-Verify] CNAME resolution note for ${cleanDomain}:`, cnameErr.message);
-            }
+    if (!ipv4.includes(SERVER_IP)) {
+        if (await opensPlatform(domain)) {
+            return { success: true, secure: true, record, message: 'الدومين متصل وشهادة الأمان مفعّلة.' };
         }
-
-        // 2. Check A record (primary for apex domains like store.com configured via Hostinger/GoDaddy)
-        try {
-            const aRecords = await dns.resolve4(cleanDomain);
-            if (aRecords && aRecords.length > 0) {
-                const knownServerIps = [
-                    '153.92.223.119',
-                    '104.21.52.106',
-                    '172.67.198.46'
-                ];
-                if (process.env.SERVER_IP) {
-                    knownServerIps.push(process.env.SERVER_IP.trim());
-                }
-
-                // Dynamically resolve target domain IPs (e.g. maxp.online IPs)
-                for (const target of allowedTargets) {
-                    try {
-                        const targetIps = await dns.resolve4(target);
-                        if (Array.isArray(targetIps)) {
-                            knownServerIps.push(...targetIps);
-                        }
-                    } catch (_) {}
-                }
-
-                const uniqueAllowedIps = [...new Set(knownServerIps.filter(Boolean))];
-                const isIpMatch = aRecords.some(ip => uniqueAllowedIps.includes(ip));
-
-                if (isIpMatch) {
-                    return {
-                        success: true,
-                        message: 'تم التحقق من الدومين بنجاح. سجل A يشير إلى السيرفر الصحيح.',
-                        record: `A: ${aRecords[0]}`
-                    };
-                } else {
-                    return {
-                        success: false,
-                        message: `سجل A يشير حالياً إلى: ${aRecords.join(', ')}. المطلوب أن يشير إلى 153.92.223.119 أو CNAME إلى ${expectedTarget}`,
-                        record: `A: ${aRecords[0]}`
-                    };
-                }
-            }
-        } catch (aErr) {
-            if (aErr.code === 'ENOTFOUND') {
-                return {
-                    success: false,
-                    message: 'الدومين غير مسجل أو غير متاح في خوادم DNS حالياً.'
-                };
-            }
-        }
-
         return {
             success: false,
-            message: `سجل DNS غير مكتمل أو غير متطابق. تأكد من توجيه CNAME إلى ${expectedTarget} أو توجيه سجل A إلى عنوان IP السيرفر 153.92.223.119.`
-        };
-    } catch (error) {
-        console.error(`❌ [DNS-Verify] Error resolving ${domain}:`, error.message);
-        return {
-            success: false,
-            message: `حدث خطأ أثناء فحص الدومين: ${error.message}`
+            record,
+            message: ipv4.length
+                ? `الدومين موجّه إلى ${ipv4.join(', ')}. المطلوب سجل A بالقيمة ${SERVER_IP}.`
+                : `لا يوجد سجل A لهذا الدومين. أضف سجل A بالقيمة ${SERVER_IP}.`
         };
     }
+    if (ipv4.length > 1 || ipv6.length) {
+        const others = [...ipv4.filter((ip) => ip !== SERVER_IP), ...ipv6].join(', ');
+        return { success: false, record, message: `احذف السجلات الأخرى لهذا الدومين (${others})، لأنها توجّه بعض الزوار إلى مكان آخر.` };
+    }
+    const secure = await opensPlatform(domain);
+    return {
+        success: true,
+        secure,
+        record,
+        message: secure
+            ? 'الدومين متصل وشهادة الأمان مفعّلة.'
+            : 'الدومين موجّه بشكل صحيح. يتم تركيب شهادة الأمان تلقائياً خلال دقائق.'
+    };
 };
 
 module.exports = {

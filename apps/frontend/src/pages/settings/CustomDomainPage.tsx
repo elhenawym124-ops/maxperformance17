@@ -32,19 +32,11 @@ export const CustomDomainPage: React.FC = () => {
   const [verifyingDNS, setVerifyingDNS] = useState(false);
   const [dnsStatus, setDnsStatus] = useState<{
     success: boolean;
+    secure?: boolean;
     message: string;
     record?: string;
   } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-
-  const cnameTarget =
-    typeof window !== "undefined" && window.location.hostname
-      ? (window.location.hostname.includes("maxp.online")
-          ? "maxp.online"
-          : window.location.hostname.includes("mokhtarelhenawy.online")
-            ? "mokhtarelhenawy.online"
-            : window.location.hostname.replace(/^(app|dashboard|admin)\./, ""))
-      : "maxp.online";
 
   useEffect(() => {
     if (user?.company) {
@@ -117,13 +109,6 @@ export const CustomDomainPage: React.FC = () => {
         setEditingDomain(false);
         setDnsStatus(null);
         alert(t("customDomain.domainUpdated", "تم حفظ وتحديث الدومين المخصص بنجاح!"));
-
-        // Trigger automatic DNS check if a domain was provided
-        if (cleanDomain) {
-          setTimeout(() => {
-            handleVerifyDNS();
-          }, 800);
-        }
       } else {
         alert(data.message || data.error || t("customDomain.domainUpdateFailed", "فشل في تحديث الدومين"));
       }
@@ -177,7 +162,6 @@ export const CustomDomainPage: React.FC = () => {
 
     try {
       setVerifyingDNS(true);
-      setDnsStatus(null);
       const response = await fetch(
         `${getApiUrl()}/companies/${user?.companyId}/verify-dns`,
         {
@@ -188,6 +172,7 @@ export const CustomDomainPage: React.FC = () => {
       const data = await response.json();
       setDnsStatus({
         success: Boolean(data?.success),
+        secure: data?.secure,
         message: data?.message || (data?.success ? "تم التحقق بنجاح" : "فشل التحقق من DNS"),
         record: data?.record,
       });
@@ -201,6 +186,18 @@ export const CustomDomainPage: React.FC = () => {
       setVerifyingDNS(false);
     }
   };
+
+  useEffect(() => {
+    if (company?.customDomain) handleVerifyDNS();
+  }, [company?.customDomain]);
+
+  const securing = Boolean(dnsStatus?.success) && dnsStatus?.secure === false;
+  // DNS and the certificate finish by themselves: keep looking until they do.
+  useEffect(() => {
+    if (!dnsStatus || dnsStatus.secure) return;
+    const timer = setTimeout(handleVerifyDNS, 30000);
+    return () => clearTimeout(timer);
+  }, [dnsStatus]);
 
   const copyToClipboard = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -245,7 +242,6 @@ export const CustomDomainPage: React.FC = () => {
           
           {/* Subcomponent: Steps 1 & 2 */}
           <CustomDomainDnsCard
-            cnameTarget={cnameTarget}
             copied={copied}
             onCopy={copyToClipboard}
           />
@@ -263,23 +259,25 @@ export const CustomDomainPage: React.FC = () => {
               {hasDomain && !editingDomain && (
                 <span
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                    dnsStatus?.success
+                    dnsStatus?.success && !securing
                       ? "bg-success/10 text-success dark:text-success border-success/20"
-                      : dnsStatus && !dnsStatus.success
+                      : dnsStatus
                         ? "bg-warning/10 text-warning dark:text-warning border-warning/20"
                         : "bg-muted text-muted-foreground border-border/60"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      dnsStatus?.success
+                      dnsStatus?.success && !securing
                         ? "bg-success"
-                        : dnsStatus && !dnsStatus.success
+                        : dnsStatus
                           ? "bg-warning"
                           : "bg-muted-foreground"
                     }`}
                   />
-                  {dnsStatus?.success
+                  {securing
+                    ? t("customDomain.statusSecuring")
+                    : dnsStatus?.success
                     ? t("customDomain.statusConnected", "متصل ونشط")
                     : dnsStatus && !dnsStatus.success
                       ? t("customDomain.statusPending", "بانتظار مطابقة الـ DNS")
@@ -456,20 +454,22 @@ export const CustomDomainPage: React.FC = () => {
                 {dnsStatus && (
                   <div
                     className={`p-3.5 rounded-xl border space-y-2 text-xs ${
-                      dnsStatus.success
+                      dnsStatus.success && !securing
                         ? "bg-success/10 text-success dark:text-success border-success/25"
                         : "bg-warning/10 text-warning dark:text-warning border-warning/25"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
-                      {dnsStatus.success ? (
+                      {securing ? (
+                        <Loader2 className="h-4 w-4 text-warning shrink-0 mt-0.5 animate-spin" />
+                      ) : dnsStatus.success ? (
                         <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
                       ) : (
                         <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
                       )}
                       <div className="flex-1 space-y-1">
                         <p className="font-semibold text-xs">
-                          {dnsStatus.success ? "تم التحقق من ربط الدومين بنجاح!" : "تنبيه التحقق من الـ DNS"}
+                          {securing ? t("customDomain.statusSecuring") : dnsStatus.success ? "تم التحقق من ربط الدومين بنجاح!" : "تنبيه التحقق من الـ DNS"}
                         </p>
                         <p className="text-[11px] leading-relaxed">
                           {dnsStatus.message}
@@ -485,7 +485,7 @@ export const CustomDomainPage: React.FC = () => {
                             <ul className="list-disc list-inside space-y-0.5 opacity-90">
                               <li>تأكد من حفظ سجل DNS في لوحة تحكم مزود الدومين (Hostinger / GoDaddy / Namecheap / Cloudflare).</li>
                               <li>قد يستغرق انتشار سجلات الـ DNS من 5 إلى 30 دقيقة حول العالم.</li>
-                              <li>إذا كنت تستخدم Cloudflare، يمكنك تفعيل الـ Proxy (الأيقونة البرتقالية) أو إيقافها كلاهما مدعوم.</li>
+                              <li>إذا كنت تستخدم Cloudflare، اجعل السجل DNS only (الأيقونة الرمادية).</li>
                             </ul>
                           </div>
                         )}

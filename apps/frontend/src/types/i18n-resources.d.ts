@@ -18658,8 +18658,6 @@ declare module 'react-i18next' {
         dnsHost: string;
         dnsValue: string;
         dnsHostValue: string;
-        cnameCopied: string;
-        copyCname: string;
         dnsNote: string;
         step3Title: string;
         currentDomain: string;
@@ -18694,10 +18692,6 @@ declare module 'react-i18next' {
         confirmDisconnect: string;
         domainDisconnected: string;
         enterDomainHelp: string;
-        subdomainOption: string;
-        subdomainDesc: string;
-        rootOption: string;
-        rootDesc: string;
         serverIp: string;
         copyIp: string;
         ipCopied: string;
@@ -18706,6 +18700,8 @@ declare module 'react-i18next' {
         recheckDns: string;
         dnsDiagnostics: string;
         saveAndConnect: string;
+        dnsHosts: string;
+        statusSecuring: string;
       };
       deliveryRateAnalytics: {
         title: string;

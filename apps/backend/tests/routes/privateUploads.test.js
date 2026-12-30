@@ -333,7 +333,7 @@ describe('private upload folders', () => {
   test.each([
     ['nginx_configs/maxp.online.conf', 2, 'maxp_backend'],
     ['nginx_configs/dev/dev.maxp.online.conf', 1, '127.0.0.1:3107'],
-    ['scripts/setup-custom-domain-ssl.sh', 1, 'maxp_backend'],
+    ['apps/backend/config/customDomain.nginx.conf', 1, 'maxp_backend'],
   ])('%s sends them to the backend instead of serving them', (file, blocks, backend) => {
     const conf = fs.readFileSync(path.join(repoRoot, file), 'utf8').replace(/\r\n/g, '\n');
     const served = conf.split('location ^~ /uploads/ {').slice(1);

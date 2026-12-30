@@ -8,6 +8,7 @@ const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 const bcrypt = require("bcryptjs");
 const { verifyDomainDNS } = require("../utils/dnsUtils");
+const { shouldLookupCustomDomain } = require("../middleware/subdomainMiddleware");
 const {
   invalidateCompanySettingsCache,
   invalidateCompanyDashboardCache,
@@ -953,13 +954,13 @@ const updateCompany = async (req, res) => {
           .trim()
           .toLowerCase()
           .replace(/^https?:\/\//i, "")
-          .replace(/^www\./i, "")
+          .replace(/^(?:www\.)+/i, "")
           .split("/")[0];
 
         // Validate domain format (basic validation)
         const domainRegex =
           /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
-        if (!domainRegex.test(sanitizedCustomDomain)) {
+        if (!domainRegex.test(sanitizedCustomDomain) || !shouldLookupCustomDomain(sanitizedCustomDomain, process.env.MAIN_DOMAIN)) {
           return res.status(400).json({
             success: false,
             message:
@@ -3781,28 +3782,7 @@ const verifyCompanyDNS = async (req, res) => {
       });
     }
 
-    // Target domain to verify against
-    const expectedTarget = process.env.MAIN_DOMAIN || "maxp.online";
-
-    // Perform DNS verification
-    let result = await verifyDomainDNS(company.customDomain, expectedTarget);
-
-    // If verification fails and it's not already a subdomain, try checking the www version
-    // Many users only add the CNAME for www.yourdomain.com
-    if (!result.success && !company.customDomain.includes(".")) {
-      // This case might be rare for custom domains but good to have
-    }
-
-    if (!result.success && !company.customDomain.startsWith("www.")) {
-      const wwwDomain = `www.${company.customDomain}`;
-      console.log(`🔍 [DNS-Verify] Root failed, trying fallback: ${wwwDomain}`);
-      const wwwResult = await verifyDomainDNS(wwwDomain, expectedTarget);
-      if (wwwResult.success) {
-        result = wwwResult;
-      }
-    }
-
-    res.json(result);
+    res.json(await verifyDomainDNS(company.customDomain));
   } catch (error) {
     console.error("❌ Error verifying DNS:", error);
     res.status(500).json({

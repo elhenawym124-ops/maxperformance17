@@ -1797,6 +1797,14 @@ try {
   console.error("❌ [FB-PAGE-ACCESS] Failed to start:", error);
 }
 
+// Start custom domain setup (nginx site and certificate for each saved domain)
+try {
+  require("./cron/customDomainCertificateCron").start();
+  console.log("✅ [CUSTOM-DOMAIN] Custom domain setup started");
+} catch (error) {
+  console.error("❌ [CUSTOM-DOMAIN] Failed to start:", error);
+}
+
 // Start Stock and Target Alert Cron Service
 try {
   const stockAndTargetAlertCron = require("./cron/stockAndTargetAlertCron");
