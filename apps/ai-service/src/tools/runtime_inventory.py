@@ -363,6 +363,7 @@ def merge_role_shipping_tools(
         "agency_collections",
         "agency_activity_list",
         "agency_client_create",
+        "agency_client_update",
         "agency_client_link_company",
         "agency_performance_record",
         "agency_payment_record",

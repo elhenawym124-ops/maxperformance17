@@ -21,6 +21,14 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     supportsAmountLimit: true,
   },
   {
+    actionType: 'agency_client_update',
+    labelAr: 'تحديث بيانات ونموذج سعر العميل',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: true,
+  },
+  {
     actionType: 'agency_client_link_company',
     labelAr: 'ربط أو تجهيز مساحة عمل للعميل',
     category: 'portfolio',
