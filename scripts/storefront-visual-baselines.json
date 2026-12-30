@@ -2293,7 +2293,17 @@
       "minFontSize": 8.5,
       "firstProductScreen": 1.56,
       "updatedAt": "2026-12-28"
+    },
+    "academy-sketchbook": {
+      "cls": 0.009,
+      "brokenImages": 0,
+      "proxyBrokenImages": 0,
+      "overflowX": 0,
+      "tapsUnder24": 0,
+      "minFontSize": 15,
+      "firstProductScreen": null,
+      "updatedAt": "2026-12-30"
     }
   },
-  "updatedAt": "2026-12-28"
+  "updatedAt": "2026-12-30"
 }
