@@ -8,6 +8,7 @@ import {
   CubeTransparentIcon,
   DocumentTextIcon,
   KeyIcon,
+  LinkIcon,
   ServerStackIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
@@ -26,15 +27,25 @@ import UsageTab from "./UsageTab";
 import OAuthAppsTab from "./OAuthAppsTab";
 import MetafieldsTab from "./MetafieldsTab";
 import SandboxStoresPanel from "../../../components/developer/SandboxStoresPanel";
+import ConnectorsTab from "./ConnectorsTab";
+
+const VALID_TABS = ["keys", "oauth", "docs", "mcp", "connectors", "usage", "metafields", "sandbox", "employee-keys"] as const;
+
+/** Deep-link support: OAuth callbacks land on ?tab=connectors. */
+function readInitialTab(): string {
+  const fromUrl = new URLSearchParams(window.location.search).get("tab");
+  return fromUrl && (VALID_TABS as readonly string[]).includes(fromUrl) ? fromUrl : "keys";
+}
 
 /**
  * Developer Hub - unified merchant & partner developer workbench hosting
- * API/Sandbox keys, OAuth 2.0 apps, docs, MCP, usage, and employee keys.
+ * API/Sandbox keys, OAuth 2.0 apps, external MCP connectors, docs, MCP, usage,
+ * metafields, sandbox stores, and employee keys.
  */
 const DeveloperHubPage: React.FC = () => {
   const { i18n } = useTranslation();
   const s = useMemo(() => getDevStrings(i18n.language), [i18n.language]);
-  const [tab, setTab] = useState("keys");
+  const [tab, setTab] = useState(readInitialTab);
   const [overview, setOverview] = useState<PartnerEcosystemOverview | null>(null);
 
   useEffect(() => {
@@ -94,6 +105,10 @@ const DeveloperHubPage: React.FC = () => {
             <ServerStackIcon className="h-4 w-4" />
             {s.tabs.mcp}
           </TabsTrigger>
+          <TabsTrigger value="connectors" className="shrink-0 gap-1.5 whitespace-nowrap">
+            <LinkIcon className="h-4 w-4" />
+            الموصلات
+          </TabsTrigger>
           <TabsTrigger value="usage" className="shrink-0 gap-1.5 whitespace-nowrap">
             <ChartBarIcon className="h-4 w-4" />
             {s.tabs.usage}
@@ -123,6 +138,9 @@ const DeveloperHubPage: React.FC = () => {
         </TabsContent>
         <TabsContent value="mcp">
           <McpTab />
+        </TabsContent>
+        <TabsContent value="connectors">
+          <ConnectorsTab />
         </TabsContent>
         <TabsContent value="usage">
           <UsageTab />
