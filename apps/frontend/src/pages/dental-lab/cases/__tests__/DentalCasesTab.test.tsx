@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalCasesTab from "../../DentalCasesTab";
@@ -375,22 +375,22 @@ describe("DentalCasesTab Modular Component", () => {
     };
     const ask = { count: 0, needsConfirm: 1, message: "1 حالة هترجع لمرحلة أقدم" };
 
-    afterEach(() => vi.mocked(window.confirm).mockRestore());
-
     it("moves the case back after the user confirms", async () => {
-      vi.spyOn(window, "confirm").mockReturnValue(true);
       vi.mocked(bulkAdvanceCases).mockResolvedValueOnce(ask).mockResolvedValueOnce({ count: 1, message: "تم النقل" });
       await apply("RECEIVED");
+      fireEvent.click(await screen.findByRole("button", { name: "رجّع الحالة" }));
       await waitFor(() => expect(bulkAdvanceCases).toHaveBeenCalledTimes(2));
       expect(vi.mocked(bulkAdvanceCases).mock.calls[1]).toEqual([[expect.any(String)], "RECEIVED", true]);
       await waitFor(() => expect(screen.queryByText(/تم تحديد 1 حالة/)).not.toBeInTheDocument());
     });
 
     it("changes nothing and keeps the selection when the user declines", async () => {
-      vi.spyOn(window, "confirm").mockReturnValue(false);
       vi.mocked(bulkAdvanceCases).mockResolvedValueOnce(ask);
       await apply("RECEIVED");
-      await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent(ask.message);
+      fireEvent.click(within(dialog).getByRole("button", { name: "إلغاء" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(bulkAdvanceCases).toHaveBeenCalledTimes(1);
       expect(screen.getByText(/تم تحديد 1 حالة/)).toBeInTheDocument();
     });
