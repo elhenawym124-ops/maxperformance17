@@ -122,6 +122,11 @@ router.use((req, res, next) => {
 router.use(verifyToken.authenticateToken);
 router.use(checkAppAccess('hr-core'));
 router.use(require('../middleware/hrPermissionGate'));
+// These answer every employee, and only some of them may see what others earn.
+const { hideSalaries, requireSalaryAccess } = require('../middleware/salaryAccess');
+router.use(['/departments', '/positions', '/promotions', '/performance', '/attendance', '/leaves', '/staff', '/online-team'], hideSalaries);
+// A key or a webhook hands over the staff records, salaries included.
+router.use('/external-api', requireSalaryAccess);
 
 // Asset Management
 router.use('/assets/reports', assetReportsRoutes);
