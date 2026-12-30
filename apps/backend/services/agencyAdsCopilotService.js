@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const agencyBlueprintService = require('./agencyBlueprintService');
 const agencyMetaSync = require('./agencyMetaSyncService');
+const agencyPartnershipService = require('./agencyPartnershipService');
 const FacebookAdsService = require('./facebookAdsService');
 
 const DEFAULT_MAX_BUDGET_CHANGE_PCT = 25;
@@ -376,8 +377,9 @@ async function hydrateClientLiveCampaigns(client, fallbackToken, days = 7) {
     let liveRevenue = 0;
     for (const row of (insightsRes?.success && Array.isArray(insightsRes.data) ? insightsRes.data : [])) {
       const spend = Number(row.spend || 0);
-      const purchases = Number(agencyMetaSync.extractPurchaseMetric?.(row.actions) || row.purchases || 0);
-      const revenue = Number(agencyMetaSync.extractPurchaseMetric?.(row.action_values) || row.purchase_value || 0);
+      const metric = agencyMetaSync.extractPurchaseMetric(row.actions, row.action_values);
+      const purchases = metric.ordersCount || Number(row.purchases || 0);
+      const revenue = metric.salesRevenue || Number(row.purchase_value || 0);
       liveSpend += spend;
       livePurchases += purchases;
       liveRevenue += revenue;
@@ -442,6 +444,32 @@ async function buildPortfolioAdsDigest({
 
   const agencyToken = agencyMetaSync.pickCompanyAdsToken(company);
   let combinedClients = [...storedClients, ...discoveredClients];
+
+  if (combinedClients.length > 0) {
+    combinedClients = await Promise.all(
+      combinedClients.slice(0, 15).map(async (c) => {
+        if (!c?.linkedCompanyId || (c.adAccountId && c._companyToken)) return c;
+        const access = await agencyPartnershipService
+          .resolvePartnerClientAccess(prisma, {
+            agencyCompanyId,
+            client: c,
+            requiredModule: 'ads',
+            minLevel: 'REPORT_ONLY',
+          })
+          .catch(() => null);
+        if (!access?.allowed) return c;
+        const assets = await agencyPartnershipService
+          .fetchPartnerMetaAssets(prisma, access.clientCompanyId)
+          .catch(() => null);
+        if (!assets) return c;
+        return {
+          ...c,
+          adAccountId: c.adAccountId || assets.primaryAdAccountId || '',
+          _companyToken: c._companyToken || assets.metaToken || null,
+        };
+      }),
+    );
+  }
 
   if (hydrateLiveMeta && combinedClients.length > 0) {
     combinedClients = await Promise.all(

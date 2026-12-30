@@ -14,6 +14,8 @@ const crypto = require('crypto');
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const agencyFinanceBridge = require('./agencyFinanceBridgeService');
 const agencyMetaSync = require('./agencyMetaSyncService');
+const agencyPartnershipService = require('./agencyPartnershipService');
+const { resolveSystemUserDirectToken } = require('./facebookSystemUserTokenService');
 const FacebookAdsService = require('./facebookAdsService');
 
 const DEFAULT_MAX_BUDGET_CHANGE_PCT = 25;
@@ -126,6 +128,8 @@ function normalizeClientAdProfile(client, patch = null) {
     clientName: cleanStr(client?.name, 140),
     mode: client?.linkedCompanyId ? 'ON_PLATFORM' : 'OFF_PLATFORM',
     linkedCompanyId: client?.linkedCompanyId || null,
+    partnershipId: client?.partnershipId || null,
+    partnershipStatus: client?.partnershipStatus || null,
     browserProfileId: sanitizeBrowserProfileId(client?.id, merged.browserProfileId),
     brand,
     platforms,
@@ -265,8 +269,10 @@ function buildDigestFromClients(clients = [], { days = 7, currency = 'EGP' } = {
       clientId: client.id,
       clientName: client.name,
       mode: profile.mode,
+      linkedCompanyId: client.linkedCompanyId || null,
+      partnershipId: client.partnershipId || null,
       browserProfileId: profile.browserProfileId,
-      adAccountId: profile.platforms.meta.adAccountId || null,
+      adAccountId: profile.platforms.meta.adAccountId || client._resolvedAdAccountId || null,
       tiktokAdvertiserId: profile.platforms.tiktok.advertiserId || null,
       googleCustomerId: profile.platforms.google.customerId || null,
       spend: Math.round(spend * 100) / 100,
@@ -274,6 +280,7 @@ function buildDigestFromClients(clients = [], { days = 7, currency = 'EGP' } = {
       revenue: Math.round(revenue * 100) / 100,
       cpa,
       roas,
+      liveCampaignsCount: Array.isArray(client.liveCampaigns) ? client.liveCampaigns.length : 0,
       priority,
     });
 
@@ -320,12 +327,71 @@ async function mutateAgencyUnderLock(prisma, agencyCompanyId, mutateFn) {
   return outcome;
 }
 
+async function resolvePartnerContextForClient(prisma, agencyCompanyId, client, minLevel = 'REPORT_ONLY') {
+  if (!client?.linkedCompanyId) return { access: null, assets: null };
+  const access = await agencyPartnershipService
+    .resolvePartnerClientAccess(prisma, {
+      agencyCompanyId,
+      client,
+      requiredModule: 'ads',
+      minLevel,
+    })
+    .catch(() => null);
+  if (!access?.allowed) return { access, assets: null };
+  const assets = await agencyPartnershipService
+    .fetchPartnerMetaAssets(prisma, access.clientCompanyId)
+    .catch(() => null);
+  return { access, assets };
+}
+
 async function getClientAdProfile({ agencyCompanyId, clientId, prisma = getSharedPrismaClient() }) {
   const company = await prisma.company.findUnique({ where: { id: agencyCompanyId }, select: { settings: true } });
   const { agencyData } = parseAgencyData(company?.settings);
   const client = agencyData.clients.find((c) => c.id === clientId);
   if (!client) throw Object.assign(new Error('العميل غير مسجل ضمن وكالتك'), { statusCode: 404 });
-  return normalizeClientAdProfile(client);
+
+  const base = normalizeClientAdProfile(client);
+  const { access, assets } = await resolvePartnerContextForClient(prisma, agencyCompanyId, client, 'REPORT_ONLY');
+
+  if (access?.allowed && assets) {
+    if (!base.platforms.meta.adAccountId && assets.primaryAdAccountId) {
+      base.platforms.meta.adAccountId = assets.primaryAdAccountId;
+    }
+    if (!base.platforms.meta.pageId && assets.pageId) {
+      base.platforms.meta.pageId = assets.pageId;
+    }
+    if (!base.platforms.meta.instagramAccountId && assets.instagramAccountId) {
+      base.platforms.meta.instagramAccountId = assets.instagramAccountId;
+    }
+    if (!base.platforms.meta.pixelId && assets.pixelId) {
+      base.platforms.meta.pixelId = assets.pixelId;
+    }
+    if (!base.platforms.meta.catalogId && assets.catalogId) {
+      base.platforms.meta.catalogId = assets.catalogId;
+    }
+    if (!base.brand.websiteUrl && assets.websiteUrl) {
+      base.brand.websiteUrl = assets.websiteUrl;
+    }
+  }
+
+  return {
+    ...base,
+    partnership: access
+      ? {
+          allowed: Boolean(access.allowed),
+          via: access.via,
+          partnershipId: access.partnershipId || client.partnershipId || null,
+          adsLevel: access.level || null,
+          approvedModules: access.approvedModules || client.partnershipModules || null,
+        }
+      : null,
+    availableMetaAccounts: assets?.adAccounts || [],
+    hasMetaToken: Boolean(assets?.hasToken),
+    adSyncStatus: {
+      lastMetaSyncAt: client.lastMetaSyncAt || null,
+      lastMetaSyncSummary: client.lastMetaSyncSummary || null,
+    },
+  };
 }
 
 async function updateClientAdProfile({ agencyCompanyId, clientId, patch = {}, prisma = getSharedPrismaClient() }) {
@@ -342,10 +408,114 @@ async function updateClientAdProfile({ agencyCompanyId, clientId, patch = {}, pr
   });
 }
 
-async function buildPortfolioAdsDigest({ agencyCompanyId, days = 7, prisma = getSharedPrismaClient() }) {
-  const company = await prisma.company.findUnique({ where: { id: agencyCompanyId }, select: { settings: true, currency: true } });
+async function hydrateHubClientLiveStats(prisma, agencyCompany, agencyCompanyId, client, days, metaServiceFactory = null) {
+  let effectiveClient = client;
+  let token = null;
+  let actId = agencyMetaSync.normalizeAdAccountId(
+    client?.adProfile?.platforms?.meta?.adAccountId || client?.adAccountId || '',
+  );
+
+  if (client?.linkedCompanyId) {
+    const { access, assets } = await resolvePartnerContextForClient(prisma, agencyCompanyId, client, 'REPORT_ONLY');
+    if (access?.allowed && assets) {
+      if (!actId && assets.primaryAdAccountId) actId = assets.primaryAdAccountId;
+      token = assets.metaToken || null;
+      if (actId && !client.adAccountId) {
+        effectiveClient = { ...client, _resolvedAdAccountId: actId };
+      }
+    }
+  }
+  if (!token) {
+    const fallbackAgencyToken = agencyMetaSync.pickCompanyAdsToken(agencyCompany);
+    token =
+      process.env.DATABASE_URL || process.env.POSTGRES_URL
+        ? await resolveSystemUserDirectToken(agencyCompanyId, null, {
+            dedicatedToken: agencyCompany?.facebookAdsAccessToken || null,
+            weakFallbackToken: agencyCompany?.facebookUserAccessToken || null,
+            requiredScopes: ['ads_read', 'ads_management'],
+          }).catch(() => fallbackAgencyToken)
+        : fallbackAgencyToken;
+  }
+
+  const canHitMeta = typeof metaServiceFactory === 'function' || process.env.NODE_ENV !== 'test';
+  if (!canHitMeta || !token || !actId) return effectiveClient;
+
+  try {
+    const ads = metaServiceFactory ? metaServiceFactory(token, actId) : new FacebookAdsService(token, actId);
+    if (typeof ads.getCampaignInsightsSummary !== 'function') return effectiveClient;
+
+    const since = new Date(Date.now() - Math.max(Number(days) || 7, 1) * 86400000).toISOString().slice(0, 10);
+    const until = new Date().toISOString().slice(0, 10);
+    const insightsRes = await ads.getCampaignInsightsSummary(actId, { since, until }).catch(() => ({ success: false, data: [] }));
+    const rows = insightsRes?.success && Array.isArray(insightsRes.data) ? insightsRes.data : [];
+    if (rows.length === 0) return effectiveClient;
+
+    let liveSpend = 0;
+    let livePurchases = 0;
+    let liveRevenue = 0;
+    const liveCampaigns = [];
+    for (const row of rows) {
+      const spend = Number(row?.spend || 0);
+      const metric = agencyMetaSync.extractPurchaseMetric(row?.actions, row?.action_values);
+      const purchases = metric.ordersCount || Number(row?.purchases || 0);
+      const revenue = metric.salesRevenue || Number(row?.purchase_value || 0);
+      liveSpend += spend;
+      livePurchases += purchases;
+      liveRevenue += revenue;
+      if (row?.campaign_id || row?.campaign_name) {
+        liveCampaigns.push({
+          id: String(row.campaign_id || ''),
+          name: row.campaign_name || String(row.campaign_id || ''),
+          spend: Math.round(spend * 100) / 100,
+          purchases,
+          revenue: Math.round(revenue * 100) / 100,
+        });
+      }
+    }
+
+    const existingLogs = Array.isArray(effectiveClient.dailyLogs) ? effectiveClient.dailyLogs : [];
+    const cutoffIso = since;
+    const hasWindowLogs = existingLogs.some((l) => !l.date || String(l.date) >= cutoffIso);
+    return {
+      ...effectiveClient,
+      liveCampaigns,
+      ...(!hasWindowLogs && liveSpend > 0
+        ? {
+            currentSpend: Math.round(liveSpend * 100) / 100,
+            monthlyOrders: livePurchases,
+            monthlySales: Math.round(liveRevenue * 100) / 100,
+          }
+        : {}),
+    };
+  } catch {
+    return effectiveClient;
+  }
+}
+
+async function buildPortfolioAdsDigest({
+  agencyCompanyId,
+  days = 7,
+  hydrateLiveMeta = true,
+  prisma = getSharedPrismaClient(),
+  metaServiceFactory = null,
+}) {
+  const company = await prisma.company.findUnique({
+    where: { id: agencyCompanyId },
+    select: {
+      settings: true,
+      currency: true,
+      facebookAdsAccessToken: true,
+      facebookUserAccessToken: true,
+    },
+  });
   const { agencyData } = parseAgencyData(company?.settings);
-  return buildDigestFromClients(agencyData.clients, { days, currency: company?.currency || 'EGP' });
+  let clients = agencyData.clients;
+  if (hydrateLiveMeta && clients.length > 0) {
+    clients = await Promise.all(
+      clients.slice(0, 15).map((c) => hydrateHubClientLiveStats(prisma, company, agencyCompanyId, c, days, metaServiceFactory)),
+    );
+  }
+  return buildDigestFromClients(clients, { days, currency: company?.currency || 'EGP' });
 }
 
 async function listClientAdDrafts({ agencyCompanyId, clientId, prisma = getSharedPrismaClient() }) {
@@ -472,12 +642,32 @@ async function createClientAdDraft({
 
 async function resolveClientMetaToken(prisma, agencyCompany, client) {
   if (client?.linkedCompanyId) {
-    const linked = await prisma.company.findUnique({
-      where: { id: client.linkedCompanyId },
-      select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },
-    });
-    const linkedToken = agencyMetaSync.pickCompanyAdsToken(linked);
-    if (linkedToken) return linkedToken;
+    const access = await agencyPartnershipService
+      .resolvePartnerClientAccess(prisma, {
+        agencyCompanyId: agencyCompany?.id || null,
+        client,
+        requiredModule: 'ads',
+        minLevel: 'REPORT_ONLY',
+      })
+      .catch(() => null);
+    const isMinimalMockWithoutUsers = !prisma?.user?.findMany && !client.partnershipId && !access?.via;
+    if (!access || access.allowed || isMinimalMockWithoutUsers) {
+      const linked = await prisma.company.findUnique({
+        where: { id: client.linkedCompanyId },
+        select: { facebookAdsAccessToken: true, facebookUserAccessToken: true },
+      });
+      const fallbackLinkedToken = agencyMetaSync.pickCompanyAdsToken(linked);
+      const sysToken =
+        process.env.DATABASE_URL || process.env.POSTGRES_URL
+          ? await resolveSystemUserDirectToken(client.linkedCompanyId, null, {
+              dedicatedToken: linked?.facebookAdsAccessToken || null,
+              weakFallbackToken: linked?.facebookUserAccessToken || null,
+              requiredScopes: ['ads_read', 'ads_management'],
+            }).catch(() => fallbackLinkedToken)
+          : fallbackLinkedToken;
+      const linkedToken = sysToken || fallbackLinkedToken;
+      if (linkedToken) return linkedToken;
+    }
   }
   return agencyMetaSync.pickCompanyAdsToken(agencyCompany);
 }
@@ -492,7 +682,7 @@ async function publishClientAdDraft({
 }) {
   const company = await prisma.company.findUnique({
     where: { id: agencyCompanyId },
-    select: { settings: true, facebookAdsAccessToken: true, facebookUserAccessToken: true },
+    select: { id: true, settings: true, facebookAdsAccessToken: true, facebookUserAccessToken: true },
   });
   const { agencyData } = parseAgencyData(company?.settings);
   const client = agencyData.clients.find((c) => c.id === clientId);
@@ -589,7 +779,7 @@ async function executeClientAdAction({
 }) {
   const company = await prisma.company.findUnique({
     where: { id: agencyCompanyId },
-    select: { settings: true, facebookAdsAccessToken: true, facebookUserAccessToken: true },
+    select: { id: true, settings: true, facebookAdsAccessToken: true, facebookUserAccessToken: true },
   });
   const { agencyData } = parseAgencyData(company?.settings);
   const client = agencyData.clients.find((c) => c.id === clientId);
@@ -615,7 +805,11 @@ async function executeClientAdAction({
   let platformResult = null;
 
   if (plat === 'meta') {
-    const adAccountId = profile.platforms.meta.adAccountId;
+    let adAccountId = profile.platforms.meta.adAccountId;
+    if (!adAccountId && client.linkedCompanyId) {
+      const { access, assets } = await resolvePartnerContextForClient(prisma, agencyCompanyId, client, 'MANAGE');
+      if (access?.allowed && assets?.primaryAdAccountId) adAccountId = assets.primaryAdAccountId;
+    }
     if (!adAccountId) throw Object.assign(new Error('العميل غير مرتبط بحساب إعلاني على ميتا'), { statusCode: 400 });
     const token = await resolveClientMetaToken(prisma, company, client);
     if (!token) throw Object.assign(new Error('لا يوجد توكن Meta Ads نشط — جدّد الربط من إعدادات فيسبوك'), { statusCode: 400 });

@@ -280,11 +280,14 @@ export const AGENCY_APPROVAL_ACTION_CATALOG: AgencyApprovalActionDef[] = [
   { actionType: "agency_client_link_company", labelAr: "ربط أو تجهيز مساحة عمل للعميل", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
   { actionType: "agency_performance_record", labelAr: "تسجيل أداء وإنفاق العميل", category: "operations", financialSensitive: false, supportsAmountLimit: true },
   { actionType: "agency_payment_record", labelAr: "تسجيل دفعة مالية من عميل", category: "financial", financialSensitive: true, supportsAmountLimit: true },
+  { actionType: "agency_payment_reverse", labelAr: "عكس أو إلغاء دفعة مالية مسجلة", category: "financial", financialSensitive: true, supportsAmountLimit: false },
   { actionType: "agency_client_ad_profile_update", labelAr: "تحديث ملف إعلانات العميل", category: "ads", financialSensitive: false, supportsAmountLimit: false },
   { actionType: "agency_create_client_ad_draft", labelAr: "إنشاء مسودة إعلان للعميل", category: "ads", financialSensitive: false, supportsAmountLimit: true },
   { actionType: "agency_publish_client_ad", labelAr: "نشر إعلان العميل", category: "ads", financialSensitive: true, supportsAmountLimit: false },
   { actionType: "agency_execute_client_ad_action", labelAr: "تعديل حملة العميل (إيقاف / تفعيل / ميزانية)", category: "ads", financialSensitive: true, supportsAmountLimit: true },
   { actionType: "agency_execute_pending_actions", labelAr: "تنفيذ توصيات ملخص الحملات", category: "ads", financialSensitive: true, supportsAmountLimit: true },
+  { actionType: "agency_partnership_revoke", labelAr: "سحب أو إلغاء شراكة وكالة", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
+  { actionType: "agency_client_link_partnership", labelAr: "ربط سجل العميل بالشراكة النشطة", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
 ];
 
 export const DEFAULT_AGENCY_APPROVAL_MODES: Record<string, AgencyApprovalModeRule> = Object.fromEntries(

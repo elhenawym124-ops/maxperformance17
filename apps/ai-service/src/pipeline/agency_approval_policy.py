@@ -25,8 +25,10 @@ AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
         "agency_client_create",
         "agency_client_update",
         "agency_client_link_company",
+        "agency_client_link_partnership",
         "agency_performance_record",
         "agency_payment_record",
+        "agency_payment_reverse",
         "agency_client_ad_profile_update",
         "agency_create_client_ad_draft",
         "agency_publish_client_ad",
@@ -35,6 +37,7 @@ AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
         "agency_task_create",
         "agency_task_update",
         "agency_partnership_request",
+        "agency_partnership_revoke",
     }
 )
 

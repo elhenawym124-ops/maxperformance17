@@ -15,6 +15,7 @@ const {
   generateCaseNumber,
   generateInvoiceNumber,
   parseInvoiceItems,
+  appendInvoiceNote,
   attachInvoiceCaseDates,
   findUninvoicedCases,
   DELIVERY_LABELS,
@@ -3766,6 +3767,81 @@ const recordInvoicePayment = async (req, res) => {
   }
 };
 
+/** Cancels payments recorded on an invoice (body.paymentIds, or all of them) and gives the amount back as remaining */
+const cancelInvoicePayments = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req, res);
+    if (!companyId) return;
+    const { id } = req.params;
+    const { paymentIds } = req.body || {};
+    const userId = req.user?.id || req.user?.email || null;
+    const prisma = getSharedPrismaClient();
+    const { reverseDentalPaymentPostings } = require('../services/financialPostingService');
+    const fail = (status, message) => Object.assign(new Error(message), { status });
+
+    let cancelled = 0;
+    const updated = await prisma.$transaction(async (tx) => {
+      if (typeof tx.$queryRawUnsafe === 'function') {
+        await tx.$queryRawUnsafe(`SELECT "id" FROM "dental_invoices" WHERE "id" = $1 FOR UPDATE`, id);
+      }
+      const invoice = await tx.dentalInvoice.findFirst({ where: { id, companyId }, include: { payments: true } });
+      if (!invoice) throw fail(404, 'الفاتورة غير موجودة');
+      if (invoice.status === 'VOID') throw fail(400, 'الفاتورة ملغاة');
+
+      const chosen = Array.isArray(paymentIds)
+        ? invoice.payments.filter((p) => paymentIds.includes(p.id))
+        : invoice.payments;
+      if (Array.isArray(paymentIds) && chosen.length !== new Set(paymentIds).size) {
+        throw fail(409, 'تغيرت دفعات الفاتورة، حدّث الصفحة وحاول مرة أخرى');
+      }
+      const chosenIds = chosen.map((p) => p.id);
+      const paid = round2(
+        invoice.payments.filter((p) => !chosenIds.includes(p.id)).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+      );
+      cancelled = round2((Number(invoice.paid) || 0) - paid);
+      if (cancelled <= 0) throw fail(400, 'لا توجد دفعات مسجلة على هذه الفاتورة');
+
+      const day = (date) => new Date(date).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      const details = chosen.map((p) => `${p.amount} ج.م ${p.method || 'CASH'} بتاريخ ${day(p.createdAt)}`).join('، ');
+      const trace = `تم إلغاء سداد ${cancelled} ج.م بواسطة ${adminDisplayName(req)} في ${day(new Date())}${details ? ` (${details})` : ''}`;
+
+      await reverseDentalPaymentPostings(tx, companyId, chosenIds, {
+        reference: `إلغاء سداد فاتورة ${invoice.invoiceNumber}`,
+        userId,
+      });
+      await tx.dentalPayment.deleteMany({ where: { invoiceId: id, id: { in: chosenIds } } });
+      const total = round2(Number(invoice.total) || 0);
+      return tx.dentalInvoice.update({
+        where: { id },
+        data: {
+          paid,
+          remaining: round2(Math.max(0, total - paid)),
+          status: deriveInvoiceStatus(total, paid),
+          notes: appendInvoiceNote(invoice.notes, trace),
+        },
+        include: {
+          case: { select: { id: true, caseNumber: true, patientName: true } },
+          payments: { orderBy: { createdAt: 'desc' } },
+        },
+      });
+    });
+
+    if (updated.caseId) {
+      await syncCasePayments(prisma, companyId, updated.caseId, {
+        changedBy: userId,
+        userName: adminDisplayName(req),
+        reason: `إلغاء سداد ${cancelled} ج.م على فاتورة ${updated.invoiceNumber}`,
+      });
+    }
+
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    if (error?.status) return res.status(error.status).json({ success: false, error: error.message });
+    console.error('Error cancelling dental payments:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في إلغاء السداد' });
+  }
+};
+
 const voidInvoice = async (req, res) => {
   try {
     const companyId = getCompanyId(req, res);
@@ -7461,6 +7537,7 @@ module.exports = {
   listInvoices,
   createInvoice,
   recordInvoicePayment,
+  cancelInvoicePayments,
   getUninvoicedSummary,
   batchCreateMonthlyInvoices,
   listMonthlySettlements,

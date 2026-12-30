@@ -1242,6 +1242,10 @@ export const createInvoice = async (body: Partial<DentalInvoice>): Promise<Denta
 export const addInvoicePayment = async (invoiceId: string, body: { amount: number; method?: string; note?: string }): Promise<DentalPayment> =>
   unwrapEnvelope<DentalPayment>(await apiClient.post(`/dental-lab/invoices/${invoiceId}/payments`, body));
 
+export const cancelInvoicePayments = async (invoiceId: string, paymentIds: string[]): Promise<DentalInvoice> =>
+  // An old invoice can carry a paid amount with no payment rows: leaving the ids out cancels it all
+  unwrapEnvelope<DentalInvoice>(await apiClient.post(`/dental-lab/invoices/${invoiceId}/payments/cancel`, paymentIds.length ? { paymentIds } : {}));
+
 export const voidInvoice = async (invoiceId: string, reason?: string): Promise<DentalInvoice> =>
   unwrapEnvelope<DentalInvoice>(await apiClient.post(`/dental-lab/invoices/${invoiceId}/void`, { reason }));
 

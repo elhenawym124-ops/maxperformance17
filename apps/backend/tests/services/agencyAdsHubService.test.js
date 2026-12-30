@@ -265,4 +265,113 @@ describe('agencyAdsHubService', () => {
     expect(usedToken).toBe('linked_client_token');
     expect(updateCampaign).toHaveBeenCalledWith('camp_1', { daily_budget: 48000 });
   });
+
+  test('esc_f1f5c3bfa9c9: hydrates client adProfile & portfolio digest from active partner Meta assets', async () => {
+    const prisma = makeMockPrisma([
+      {
+        id: 'cli_partner_swan',
+        name: 'Swan',
+        status: 'active',
+        linkedCompanyId: 'linked_swan',
+        partnershipId: 'part_full_75e4',
+        partnershipStatus: 'ACTIVE',
+      },
+    ]);
+    const origFindUnique = prisma.company.findUnique;
+    prisma.company.findUnique = jest.fn(async (args) => {
+      if (args?.where?.id === 'agency_1') {
+        const base = await origFindUnique(args);
+        const parsed = JSON.parse(base.settings);
+        parsed.agencyData.partnerships = [
+          {
+            id: 'part_full_75e4',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'linked_swan',
+            approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'NONE', hr: 'NONE' },
+          },
+        ];
+        return { ...base, settings: JSON.stringify(parsed) };
+      }
+      if (args?.where?.id === 'linked_swan') {
+        return {
+          id: 'linked_swan',
+          name: 'Swan',
+          slug: 'swan',
+          isActive: true,
+          facebookAdsAccessToken: 'swan_partner_token',
+          facebookUserAccessToken: null,
+          settings: JSON.stringify({
+            managedByAgency: {
+              partnershipId: 'part_full_75e4',
+              agencyCompanyId: 'agency_1',
+              status: 'ACTIVE',
+              approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'NONE', hr: 'NONE' },
+            },
+          }),
+        };
+      }
+      return origFindUnique(args);
+    });
+    prisma.facebookAdAccount = {
+      findMany: jest.fn().mockResolvedValue([
+        { accountId: '1655883795917522', name: 'Swan-2', currency: 'EGP', accessToken: null },
+      ]),
+    };
+    prisma.facebookPage = {
+      findMany: jest.fn().mockResolvedValue([
+        { pageId: 'pg_swan_22', pageName: 'Swan', instagramAccountId: 'ig_22' },
+      ]),
+    };
+    prisma.storefrontSettings = {
+      findFirst: jest.fn().mockResolvedValue({
+        facebookPixelId: 'px_swan_22',
+        facebookPixelConfigs: [{ pixelId: 'px_swan_22', isPrimary: true }],
+      }),
+    };
+    prisma.facebookProductCatalog = {
+      findFirst: jest.fn().mockResolvedValue({ facebookCatalogId: 'cat_swan_22' }),
+    };
+
+    const profile = await agencyAdsHub.getClientAdProfile({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_partner_swan',
+      prisma,
+    });
+    expect(profile.platforms.meta.adAccountId).toBe('act_1655883795917522');
+    expect(profile.platforms.meta.pageId).toBe('pg_swan_22');
+    expect(profile.platforms.meta.pixelId).toBe('px_swan_22');
+    expect(profile.platforms.meta.catalogId).toBe('cat_swan_22');
+    expect(profile.hasMetaToken).toBe(true);
+    expect(profile.availableMetaAccounts).toHaveLength(1);
+    expect(profile.partnership.adsLevel).toBe('MANAGE_SPEND');
+
+    const digest = await agencyAdsHub.buildPortfolioAdsDigest({
+      agencyCompanyId: 'agency_1',
+      days: 7,
+      prisma,
+      metaServiceFactory: (tok, actId) => {
+        expect(tok).toBe('swan_partner_token');
+        expect(actId).toBe('act_1655883795917522');
+        return {
+          getCampaignInsightsSummary: async () => ({
+            success: true,
+            data: [
+              {
+                campaign_id: 'camp_swan_1',
+                campaign_name: 'Boots Promo',
+                spend: '750.5',
+                actions: [{ action_type: 'purchase', value: '5' }],
+                action_values: [{ action_type: 'purchase', value: '3500' }],
+              },
+            ],
+          }),
+        };
+      },
+    });
+    expect(digest.clientSummaries[0].adAccountId).toBe('act_1655883795917522');
+    expect(digest.clientSummaries[0].spend).toBe(750.5);
+    expect(digest.clientSummaries[0].orders).toBe(5);
+    expect(digest.clientSummaries[0].revenue).toBe(3500);
+  });
 });

@@ -10,6 +10,7 @@ import {
   Loader2,
   MessageCircle,
   Sparkles,
+  Undo2,
   X as XMarkIcon,
 } from "lucide-react";
 import type { DentalInvoice } from "../../shared";
@@ -23,6 +24,7 @@ export interface DentalInvoicesTableProps {
   rows: DentalInvoice[];
   onRowClick: (inv: DentalInvoice) => void;
   onPaymentClick: (inv: DentalInvoice) => void;
+  onCancelPaymentClick: (inv: DentalInvoice) => void;
   onVoidClick: (inv: DentalInvoice) => void;
 }
 
@@ -33,6 +35,7 @@ export function DentalInvoicesTable({
   rows,
   onRowClick,
   onPaymentClick,
+  onCancelPaymentClick,
   onVoidClick,
 }: DentalInvoicesTableProps) {
   const { t } = useTranslation();
@@ -235,6 +238,16 @@ export function DentalInvoicesTable({
                           >
                             <Banknote className="w-3.5 h-3.5" />
                             <span>سداد</span>
+                          </button>
+                        )}
+                        {inv.paid > 0 && inv.status !== "VOID" && (
+                          <button
+                            type="button"
+                            onClick={() => onCancelPaymentClick(inv)}
+                            className="flex items-center gap-1 px-2 py-1 bg-destructive/10 border border-destructive text-destructive rounded-lg text-xs font-semibold"
+                          >
+                            <Undo2 className="w-3.5 h-3.5" />
+                            <span>إلغاء السداد</span>
                           </button>
                         )}
                         {inv.status !== "VOID" && inv.status !== "PAID" && (

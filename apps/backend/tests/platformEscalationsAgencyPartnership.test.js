@@ -514,4 +514,227 @@ describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) 
       }),
     ).rejects.toMatchObject({ statusCode: 410, code: 'PARTNERSHIP_EXPIRED' });
   });
+
+  test('authorizePartnerAgentAccess verifies ACTIVE partnership, blocks REVOKED, and audits ASK_AGENT', async () => {
+    companySettingsStore.agency_1.agencyData = {
+      clients: [
+        { id: 'cli_swan', name: 'سوان', linkedCompanyId: 'client_1', partnershipId: 'part_swan' },
+      ],
+      partnerships: [
+        {
+          id: 'part_swan',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientId: 'cli_swan',
+          clientCompanyId: 'client_1',
+          clientName: 'Swan',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+        },
+        {
+          id: 'part_revoked',
+          status: 'REVOKED',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientCompanyId: 'client_rev',
+          clientName: 'Old Client',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+        },
+      ],
+    };
+    companySettingsStore.client_1.managedByAgency = {
+      partnershipId: 'part_swan',
+      agencyCompanyId: 'agency_1',
+      status: 'ACTIVE',
+      approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+    };
+
+    const authorized = await partnershipService.authorizePartnerAgentAccess({
+      agencyCompanyId: 'agency_1',
+      client: 'سوان',
+      action: 'ASK_AGENT',
+      targetRole: 'MEDIA_BUYER',
+      agentId: 'agent_swan_mb',
+      agentName: 'مدحت',
+      summary: 'فحص حساب الإعلانات المربوط والحملات الشغالة',
+      askingUserId: 'agency_owner',
+      prisma: __mockPrisma,
+    });
+
+    expect(authorized.authorized).toBe(true);
+    expect(authorized.partnershipId).toBe('part_swan');
+    expect(authorized.clientCompanyId).toBe('client_1');
+    expect(authorized.approvedModules).toEqual({
+      ads: 'MANAGE',
+      orders_inventory: 'REPORT_ONLY',
+      inbox: 'NONE',
+      hr: 'NONE',
+    });
+    expect(__mockPrisma.activityLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyId: 'client_1',
+          action: 'PARTNER_AGENT_QUERY',
+        }),
+      }),
+    );
+
+    await expect(
+      partnershipService.authorizePartnerAgentAccess({
+        agencyCompanyId: 'agency_1',
+        client: 'Old Client',
+        action: 'LIST_AGENTS',
+        prisma: __mockPrisma,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'PARTNERSHIP_NOT_ACTIVE' });
+  });
+
+  test('esc_f1f5c3bfa9c9: linkClientToPartnership re-links stale client partnership, populates Meta assets, revokes pending via AI_SERVICE, and computes delivered orders summary', async () => {
+    __mockPrisma.facebookAdAccount = {
+      findMany: jest.fn().mockResolvedValue([
+        { accountId: '1655883795917522', name: 'Swan-2', currency: 'EGP', accessToken: null },
+      ]),
+    };
+    __mockPrisma.facebookPage = {
+      findMany: jest.fn().mockResolvedValue([
+        { pageId: 'pg_swan_1', pageName: 'Swan Shoes', instagramAccountId: 'ig_swan_1' },
+      ]),
+    };
+    __mockPrisma.storefrontSettings = {
+      findFirst: jest.fn().mockResolvedValue({
+        facebookPixelId: 'px_swan_999',
+        facebookPixelConfigs: [{ pixelId: 'px_swan_999', pixelName: 'Main', isPrimary: true }],
+      }),
+    };
+    __mockPrisma.facebookProductCatalog = {
+      findFirst: jest.fn().mockResolvedValue({ facebookCatalogId: 'cat_swan_77', name: 'Swan Catalog' }),
+    };
+    __mockPrisma.orderStatusConfig = {
+      findMany: jest.fn().mockResolvedValue([
+        { code: 'turbo_delivered', mapsToSystem: 'DELIVERED' },
+      ]),
+    };
+    __mockPrisma.order = {
+      groupBy: jest.fn().mockResolvedValue([
+        { status: 'DELIVERED', customStatusCode: null, _count: { _all: 12 }, _sum: { total: 9600 } },
+        { status: 'SHIPPED', customStatusCode: 'turbo_delivered', _count: { _all: 3 }, _sum: { total: 2400 } },
+        { status: 'CANCELLED', customStatusCode: null, _count: { _all: 2 }, _sum: { total: 1000 } },
+      ]),
+    };
+    __mockPrisma.guestOrder = {
+      groupBy: jest.fn().mockResolvedValue([
+        { status: 'delivered', _count: { _all: 5 }, _sum: { finalTotal: 4000 } },
+      ]),
+    };
+
+    companySettingsStore.agency_1 = {
+      agencyData: {
+        clients: [
+          {
+            id: 'cli_swan',
+            name: 'Swan',
+            linkedCompanyId: 'client_1',
+            partnershipId: 'part_old_961b',
+            partnershipStatus: 'ACTIVE',
+            partnershipModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+            pricingModel: 'FIXED_ORDER',
+            feePerOrder: 20,
+          },
+        ],
+        partnerships: [
+          {
+            id: 'part_old_961b',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+            approvedAt: '2026-12-29T10:00:00.000Z',
+          },
+          {
+            id: 'part_full_75e4',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+            approvedAt: '2026-12-30T15:16:00.000Z',
+          },
+          {
+            id: 'part_pend_3976',
+            status: 'PENDING',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            requestedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'NONE', hr: 'NONE' },
+          },
+        ],
+      },
+    };
+    companySettingsStore.client_1 = {
+      name: 'Swan',
+      slug: 'swan',
+      facebookAdsAccessToken: 'swan_meta_tok_123',
+      managedByAgency: {
+        partnershipId: 'part_full_75e4',
+        agencyCompanyId: 'agency_1',
+        agencyName: 'H2m Agency',
+        status: 'ACTIVE',
+        approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+      },
+    };
+    __mockPrisma.userCompany.findUnique.mockImplementation(async ({ where }) => {
+      const uid = where?.userId_companyId?.userId;
+      const cid = where?.userId_companyId?.companyId;
+      if (uid === 'agency_owner' && cid === 'agency_1') {
+        return { isActive: true, role: 'OWNER', roleRef: { key: 'OWNER' } };
+      }
+      return null;
+    });
+
+    // 1) Re-link client to the full active partnership
+    const linked = await partnershipService.linkClientToPartnership({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_swan',
+      partnershipId: 'part_full_75e4',
+      actorUserId: 'agency_owner',
+      actorRole: 'AI_SERVICE',
+      prisma: __mockPrisma,
+    });
+    expect(linked.client.partnershipId).toBe('part_full_75e4');
+    expect(linked.client.partnershipModules.orders_inventory).toBe('MANAGE_SPEND');
+    expect(linked.client.adAccountId).toBe('act_1655883795917522');
+    expect(linked.client.adProfile.platforms.meta.pageId).toBe('pg_swan_1');
+    expect(linked.client.adProfile.platforms.meta.pixelId).toBe('px_swan_999');
+    expect(linked.client.adProfile.platforms.meta.catalogId).toBe('cat_swan_77');
+
+    // 2) Withdraw the pending request via AI_SERVICE without breaking cli_swan's active partnership
+    const withdrawn = await partnershipService.revokePartnership({
+      partnershipId: 'part_pend_3976',
+      agencyCompanyIdHint: 'agency_1',
+      actorUserId: 'agency_owner',
+      actorRole: 'AI_SERVICE',
+      actorCompanyId: 'agency_1',
+      reason: 'تكرار غير مطلوب',
+      prisma: __mockPrisma,
+    });
+    expect(withdrawn.status).toBe('REVOKED');
+    expect(companySettingsStore.agency_1.agencyData.clients[0].partnershipId).toBe('part_full_75e4');
+    expect(companySettingsStore.agency_1.agencyData.clients[0].partnershipStatus).toBe('ACTIVE');
+
+    // 3) Read delivered orders count + fee calculation (12 + 3 custom mapped + 5 guest = 20 delivered * 20 EGP = 400)
+    const ordersSummary = await partnershipService.getPartnerClientOrdersSummary({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_swan',
+      month: '2026-12',
+      actorUserId: 'agency_owner',
+      prisma: __mockPrisma,
+    });
+    expect(ordersSummary.partnershipId).toBe('part_full_75e4');
+    expect(ordersSummary.ordersLevel).toBe('MANAGE_SPEND');
+    expect(ordersSummary.totalOrders).toBe(22);
+    expect(ordersSummary.deliveredOrders).toBe(20);
+    expect(ordersSummary.feePreview.deliveredOrdersFee).toBe(400);
+    expect(ordersSummary.feePreview.estimatedDeliveredTotalFee).toBe(400);
+  });
 });

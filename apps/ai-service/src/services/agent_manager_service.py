@@ -174,6 +174,37 @@ class AgentManagerService:
             },
         }
 
+    async def _load_company_agents_from_db(self, company_id: str) -> list[dict[str, Any]]:
+        """Best-effort load of active DB agents for a company into the in-memory registry."""
+        loaded: list[dict[str, Any]] = []
+        try:
+            import src.db.session as _db_mod
+
+            if _db_mod.async_session is None:
+                return loaded
+            from src.workflows.orchestration_flow import _load_runtime_agent
+
+            async with _db_mod.async_session() as session:
+                repo = AgentRepository(session)
+                db_agents = await repo.list_active_agents(company_id)
+                for db_agent in db_agents:
+                    agent_id, runtime_agent = await _load_runtime_agent(
+                        company_id=company_id,
+                        db_agent=db_agent,
+                        registry=self._registry,
+                        session=session,
+                    )
+                    loaded.append({
+                        "id": agent_id,
+                        "name": runtime_agent.name,
+                        "role": getattr(runtime_agent, "role", db_agent.role),
+                        "status": db_agent.status or "ACTIVE",
+                        "tools": self._registry.get_tool_names(company_id, agent_id),
+                    })
+        except Exception as exc:
+            logger.debug("load_company_agents_from_db_failed", company_id=company_id, error=str(exc))
+        return loaded
+
     async def run_agent_task(
         self,
         company_id: str,
@@ -181,6 +212,9 @@ class AgentManagerService:
         agent_id: str | None = None,
         role: str | None = None,
         thread_id: str = "",
+        *,
+        extra_task_fields: dict[str, Any] | None = None,
+        allow_auto_spawn: bool = True,
     ) -> dict[str, Any]:
         """Find an agent (بالـ role أو الـ id) وشغّل المهمة عليه."""
         agent: Any = None
@@ -196,7 +230,18 @@ class AgentManagerService:
                     agent_id = aid
                     break
 
-        if not agent and canonical_role in ROLE_DEFAULT_TEMPLATES and company_id:
+        if not agent and company_id:
+            await self._load_company_agents_from_db(company_id)
+            if agent_id:
+                agent = self._registry.get(company_id, agent_id)
+            if not agent and canonical_role:
+                for aid, a, _ in self._registry.list_agents(company_id):
+                    if getattr(a, "role", "").upper() == canonical_role:
+                        agent = a
+                        agent_id = aid
+                        break
+
+        if not agent and allow_auto_spawn and canonical_role in ROLE_DEFAULT_TEMPLATES and company_id:
             template_slug, default_name = ROLE_DEFAULT_TEMPLATES[canonical_role]
             try:
                 agent, agent_id = await self._registry.spawn(
@@ -225,12 +270,15 @@ class AgentManagerService:
                 # Force the 3-stage pipeline for proper tool execution.
                 "force_pipeline": True,
             }
+            if extra_task_fields:
+                task.update(extra_task_fields)
             response = await agent.process_task(task)
             return {
                 "success": True,
                 "reply": response.get("result", {}).get("reply", ""),
                 "agent_id": agent_id or "",
                 "agent_name": agent.name,
+                "role": getattr(agent, "role", canonical_role),
             }
         except Exception as e:
             logger.error("agent task failed", error=str(e), agent_id=agent_id)

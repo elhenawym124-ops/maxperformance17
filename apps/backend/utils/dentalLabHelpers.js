@@ -169,6 +169,13 @@ function parseInvoiceItems(notes) {
   }
 }
 
+/** The notes of a consolidated invoice hold its cases as JSON, so a line is kept inside it rather than after it. */
+function appendInvoiceNote(notes, line) {
+  if (!parseInvoiceItems(notes).length) return [notes, line].filter(Boolean).join(' | ');
+  const data = JSON.parse(notes);
+  return JSON.stringify({ ...data, log: [...(data.log || []), line] });
+}
+
 /** Items stored on a consolidated invoice carry no date or stage: adds caseDates and caseStatuses ({ caseId: value }) to those invoices. */
 async function attachInvoiceCaseDates(prisma, companyId, invoices) {
   const idsByInvoice = invoices.map((inv) => parseInvoiceItems(inv.notes).map((it) => it.caseId).filter(Boolean));
@@ -210,6 +217,7 @@ const findUninvoicedCases = (prisma, companyId, { includeAll = false, doctorId, 
 
 module.exports = {
   parseInvoiceItems,
+  appendInvoiceNote,
   attachInvoiceCaseDates,
   findUninvoicedCases,
   DELIVERY_LABELS,

@@ -702,3 +702,109 @@ describe('agencyMetaSyncService — pure helpers', () => {
     expect(result.salesReported).toBe(false);
   });
 });
+
+describe('esc_f1f5c3bfa9c9: sync-meta عبر شراكة نشطة', () => {
+  it('يسحب من حساب إعلانات وتوكن شركة الشريك تلقائيًا ويحفظ adAccountId على العميل', async () => {
+    let storedAgencySettings = JSON.stringify({
+      agencyData: {
+        clients: [
+          baseClient({
+            id: 'cli_swan',
+            name: 'Swan',
+            adAccountId: '',
+            linkedCompanyId: 'comp_swan',
+            partnershipId: 'part_75e4',
+            partnershipStatus: 'ACTIVE',
+            currentSpend: 0,
+            monthlyLogs: [],
+            dailyLogs: [],
+          }),
+        ],
+        partnerships: [
+          {
+            id: 'part_75e4',
+            status: 'ACTIVE',
+            agencyCompanyId: COMPANY_A,
+            clientCompanyId: 'comp_swan',
+            approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'NONE', hr: 'NONE' },
+          },
+        ],
+        approvals: [],
+        settings: {},
+      },
+    });
+
+    mockPrisma.facebookAdAccount = {
+      findMany: jest.fn().mockResolvedValue([
+        { accountId: '1655883795917522', name: 'Swan-2', currency: 'EGP', accessToken: null },
+      ]),
+    };
+    mockPrisma.company.findUnique.mockImplementation(async ({ where }) => {
+      if (where.id === COMPANY_A) {
+        return {
+          id: COMPANY_A,
+          name: 'H2m',
+          settings: storedAgencySettings,
+          facebookAdsAccessToken: null,
+          facebookUserAccessToken: null,
+        };
+      }
+      if (where.id === 'comp_swan') {
+        return {
+          id: 'comp_swan',
+          name: 'Swan',
+          isActive: true,
+          facebookAdsAccessToken: 'SWAN_PARTNER_META_TOKEN',
+          facebookUserAccessToken: null,
+          settings: JSON.stringify({
+            managedByAgency: {
+              partnershipId: 'part_75e4',
+              agencyCompanyId: COMPANY_A,
+              status: 'ACTIVE',
+              approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'NONE', hr: 'NONE' },
+            },
+          }),
+        };
+      }
+      return null;
+    });
+    mockPrisma.company.update.mockImplementation(async ({ data }) => {
+      storedAgencySettings = data.settings;
+      return { settings: storedAgencySettings };
+    });
+    mockGetCampaignInsightsSummary.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          date_start: '2026-12-30',
+          date_stop: '2026-12-30',
+          spend: '600',
+          actions: [{ action_type: 'purchase', value: '6' }],
+          action_values: [{ action_type: 'purchase', value: '4200' }],
+        },
+      ],
+    });
+
+    const res = mockRes();
+    await agencyController.syncClientMetaSpend(
+      mockReq({ clientId: 'cli_swan', body: { from: '2026-12-30', to: '2026-12-30' } }),
+      res,
+    );
+
+    expect(mockFacebookAdsConstructor).toHaveBeenCalledWith('SWAN_PARTNER_META_TOKEN', 'act_1655883795917522');
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: true,
+        data: expect.objectContaining({
+          client: expect.objectContaining({
+            adAccountId: 'act_1655883795917522',
+            currentSpend: 600,
+          }),
+        }),
+      }),
+    );
+    const saved = JSON.parse(storedAgencySettings).agencyData.clients[0];
+    expect(saved.adAccountId).toBe('act_1655883795917522');
+    expect(saved.dailyLogs[0].adSpend).toBe(600);
+  });
+});

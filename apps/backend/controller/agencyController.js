@@ -20,6 +20,7 @@ const {
     sanitizeApprovalModes,
 } = require('../services/agencyApprovalPolicy');
 const { filterActiveCompanyAppSlugs } = require('../middleware/checkAppAccess');
+const agencyPartnershipService = require('../services/agencyPartnershipService');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -468,6 +469,9 @@ async function saveClientSyncResult(prisma, companyId, clientId, syncedClient, l
         }
 
         agencySyncMergeService.mergeSyncIntoClient(freshClient, syncedClient);
+        if (!freshClient.adAccountId && syncedClient?.adAccountId) {
+            freshClient.adAccountId = syncedClient.adAccountId;
+        }
         freshClient.updatedAt = syncedClient?.updatedAt || new Date().toISOString();
 
         await tx.company.update({
@@ -1632,7 +1636,14 @@ const addClientPayment = async (req, res) => {
         }
 
         const allowedMethods = ['CASH', 'BANK', 'WALLET', 'OTHER'];
+        const methodAliases = { BANK_TRANSFER: 'BANK' };
+        const rawMethod = String(method || '').trim().toUpperCase();
+        const normalizedMethod = methodAliases[rawMethod] || rawMethod;
+
         const allowedKinds = ['INVOICE', 'ADVANCE', 'EXTRA', 'AD_FUNDING'];
+        const kindAliases = { AD_CUSTODY: 'AD_FUNDING' };
+        const rawKind = String(kind || '').trim().toUpperCase();
+        const normalizedKind = kindAliases[rawKind] || rawKind;
 
         const prisma = getSharedPrismaClient();
 
@@ -1685,8 +1696,8 @@ const addClientPayment = async (req, res) => {
                 id: `pay_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`,
                 month,
                 amount: numAmount,
-                method: allowedMethods.includes(method) ? method : 'OTHER',
-                kind: allowedKinds.includes(kind) ? kind : 'INVOICE',
+                method: allowedMethods.includes(normalizedMethod) ? normalizedMethod : 'OTHER',
+                kind: allowedKinds.includes(normalizedKind) ? normalizedKind : 'INVOICE',
                 date,
                 reference: String(reference || '').trim(),
                 note: String(note || '').trim(),
@@ -1785,8 +1796,27 @@ const deleteClientPayment = async (req, res) => {
     try {
         const companyId = req.user.companyId;
         const { clientId, paymentId } = req.params;
+        const rawReason = (req.body && req.body.reason) || (req.query && req.query.reason) || '';
+        const reason = String(rawReason).trim() || 'حذف دفعة من شاشة الوكالة';
 
         const prisma = getSharedPrismaClient();
+
+        // التحقق من وجود العميل والدفعة قبل عكس الأثر المالي
+        const companyCheck = await prisma.company.findUnique({
+            where: { id: companyId },
+            select: { settings: true },
+        });
+        const checkData = parseAgencyData(companyCheck?.settings);
+        const checkClient = checkData.clients.find((c) => c.id === clientId);
+        if (!checkClient) {
+            return res.status(404).json({ success: false, message: 'العميل غير موجود', code: 'CLIENT_NOT_FOUND' });
+        }
+        const targetPayment = (Array.isArray(checkClient.payments) ? checkClient.payments : []).find(
+            (p) => p && p.id === paymentId
+        );
+        if (!targetPayment) {
+            return res.status(404).json({ success: false, message: 'الدفعة غير موجودة', code: 'PAYMENT_NOT_FOUND' });
+        }
 
         // 1) عكس الأثر المالي أولاً. لو فشل، بنوقف الحذف:
         //    ممنوع تفضل فلوس في الخزينة من غير سجل دفعة يفسّرها.
@@ -1796,7 +1826,7 @@ const deleteClientPayment = async (req, res) => {
                 companyId,
                 paymentId,
                 userId: req.user.id,
-                reason: 'حذف دفعة من شاشة الوكالة',
+                reason,
             });
         } catch (revErr) {
             console.error('❌ [AGENCY] reverseCollection failed:', revErr);
@@ -1810,7 +1840,7 @@ const deleteClientPayment = async (req, res) => {
 
         // 2) عكس قيد اليومية (لو التينانت مفعّل المحاسبة) — غير حاجز للحذف
         if (reversal && reversal.reversed) {
-            await reverseAgencyCollectionLedger(companyId, paymentId, req.user.id, 'حذف دفعة من شاشة الوكالة');
+            await reverseAgencyCollectionLedger(companyId, paymentId, req.user.id, reason);
         }
 
         // 3) حذف السجل
@@ -1841,6 +1871,13 @@ const deleteClientPayment = async (req, res) => {
         return res.json({
             success: true,
             message: 'تم حذف الدفعة',
+            deletedPayment: {
+                id: targetPayment.id,
+                amount: targetPayment.amount,
+                kind: targetPayment.kind,
+                method: targetPayment.method,
+                month: targetPayment.month,
+            },
             treasury: reversal && reversal.reversed
                 ? {
                     reversed: true,
@@ -3099,7 +3136,34 @@ const syncClientMetaSpend = async (req, res) => {
             return res.status(404).json({ success: false, message: 'العميل غير موجود' });
         }
 
-        const adAccountId = agencyMetaSync.normalizeAdAccountId(client.adAccountId);
+        let partnerAccess = null;
+        let partnerAssets = null;
+        if (client.linkedCompanyId) {
+            partnerAccess = await agencyPartnershipService
+                .resolvePartnerClientAccess(prisma, {
+                    agencyCompanyId: companyId,
+                    client,
+                    requiredModule: 'ads',
+                    minLevel: 'REPORT_ONLY',
+                })
+                .catch(() => null);
+            if (partnerAccess?.allowed) {
+                partnerAssets = await agencyPartnershipService
+                    .fetchPartnerMetaAssets(prisma, partnerAccess.clientCompanyId)
+                    .catch(() => null);
+            }
+        }
+
+        const requestedAdAccount = req.body?.adAccountId
+            ? agencyMetaSync.normalizeAdAccountId(req.body.adAccountId)
+            : '';
+        const adAccountId = agencyMetaSync.normalizeAdAccountId(
+            requestedAdAccount ||
+                client.adAccountId ||
+                client.adProfile?.platforms?.meta?.adAccountId ||
+                partnerAssets?.primaryAdAccountId ||
+                '',
+        );
         if (!adAccountId || adAccountId === 'act_') {
             return res.status(400).json({
                 success: false,
@@ -3108,12 +3172,16 @@ const syncClientMetaSpend = async (req, res) => {
                 clientId,
             });
         }
+        if (!client.adAccountId && adAccountId) {
+            client.adAccountId = adAccountId;
+        }
 
-        const accessToken = await resolveSystemUserDirectToken(companyId, null, {
+        const agencyAccessToken = await resolveSystemUserDirectToken(companyId, null, {
             dedicatedToken: company?.facebookAdsAccessToken || null,
             weakFallbackToken: company?.facebookUserAccessToken || null,
             requiredScopes: ['ads_read', 'ads_management'],
         });
+        const accessToken = (partnerAccess?.allowed && partnerAssets?.metaToken) || agencyAccessToken;
         if (!accessToken) {
             return res.status(400).json({
                 success: false,

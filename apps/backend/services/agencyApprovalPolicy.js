@@ -53,6 +53,14 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     supportsAmountLimit: true,
   },
   {
+    actionType: 'agency_payment_reverse',
+    labelAr: 'عكس أو إلغاء دفعة مالية مسجلة',
+    category: 'financial',
+    financialSensitive: true,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
     actionType: 'agency_client_ad_profile_update',
     labelAr: 'تحديث ملف إعلانات العميل',
     category: 'ads',
@@ -111,6 +119,22 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
   {
     actionType: 'agency_partnership_request',
     labelAr: 'إرسال طلب شراكة وكالة لشركة عميل',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
+    actionType: 'agency_partnership_revoke',
+    labelAr: 'سحب أو إلغاء شراكة وكالة',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
+    actionType: 'agency_client_link_partnership',
+    labelAr: 'ربط سجل العميل بالشراكة النشطة',
     category: 'portfolio',
     financialSensitive: false,
     defaultMode: 'HUMAN',
