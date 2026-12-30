@@ -126,7 +126,6 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
           <span className="truncate text-xs font-semibold text-foreground">
             {customerName}
           </span>
-          <CompanyTag name={order.companyName} />
           <CustomerRatingBadge
             rating={order.customerRating || order.customer?.customerRating}
             healthScore={order.healthScore}
@@ -149,6 +148,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
       </div>
 
       <div className="flex items-center gap-1.5 min-w-0">
+        <CompanyTag name={order.companyName} className="max-w-20 shrink-0" />
         <span
           className="truncate text-[11px] font-medium text-muted-foreground min-w-0"
           title={formatDate(order.createdAt || new Date().toISOString())}

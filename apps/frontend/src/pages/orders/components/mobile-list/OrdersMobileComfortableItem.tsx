@@ -130,7 +130,6 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
           <span className="truncate text-xs sm:text-sm font-semibold text-foreground min-w-0 flex-1">
             {customerName}
           </span>
-          <CompanyTag name={order.companyName} />
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -181,6 +180,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
       {/* Row 2: Relative Time + Phone/City + Status Badge */}
       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground w-full min-w-0">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 truncate">
+          <CompanyTag name={order.companyName} className="shrink-0" />
           <span
             className="shrink-0 font-medium text-muted-foreground"
             title={formatDate(order.createdAt || new Date().toISOString())}
