@@ -6,6 +6,7 @@
  */
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { upsertCustomerByPhone } = require('../utils/customerPhoneCapture');
+const { ensureChatLeadRequest } = require('../services/educationChatLeadService');
 
 /**
  * POST /api/v1/internal/customers/upsert-by-phone
@@ -44,7 +45,21 @@ async function upsertByPhone(req, res) {
       });
     }
 
-    return res.json({ success: true, data: result });
+    // The agent may promise a call only when the team's list really holds this customer.
+    const followUp = await ensureChatLeadRequest(getSharedPrismaClient(), {
+      companyId,
+      phone,
+      conversationId: req.body?.conversationId || null,
+      customerId: result.customerId,
+      channel: req.body?.channel || 'facebook',
+      childName: req.body?.childName || '',
+      childAge: req.body?.childAge ?? null,
+    }).catch((err) => {
+      console.error('❌ [INTERNAL-CUSTOMER-UPSERT] follow-up request failed:', err.message);
+      return { status: 'failed' };
+    });
+
+    return res.json({ success: true, data: { ...result, followUp: followUp.status } });
   } catch (error) {
     console.error('❌ [INTERNAL-CUSTOMER-UPSERT] failed:', error.message);
     return res.status(500).json({ success: false, error: 'تعذر تسجيل الرقم، حاول تاني', code: 'INTERNAL_ERROR' });

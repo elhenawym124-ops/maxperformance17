@@ -31,6 +31,7 @@ async def test_saves_phone_and_reports_the_next_missing_slot():
             "conflict": None,
             "saved": {"phone": True, "childName": False, "childAge": False},
             "nextMissingDemoDay": ["child_name", "child_age", "demo_day_id"],
+            "followUp": "created",
         },
     })
 
@@ -40,6 +41,8 @@ async def test_saves_phone_and_reports_the_next_missing_slot():
                 company_id="comp-1",
                 phone="011 4933 6241",
                 conversation_id="conv-1",
+                child_name="فريد",
+                child_age=8,
             )
         )
 
@@ -51,7 +54,27 @@ async def test_saves_phone_and_reports_the_next_missing_slot():
     company_arg, payload = client.upsert_customer_by_phone.await_args.args
     assert company_arg == "comp-1"
     assert payload["phone"] == "01149336241"
-    assert payload["conversation_id"] == "conv-1"
+    # The backend reads these exact names; snake_case was dropped without an error.
+    assert payload["conversationId"] == "conv-1"
+    assert payload["childName"] == "فريد"
+    assert payload["childAge"] == 8
+    assert result["follow_up"] == "created"
+    assert "قايمة متابعة الفريق" in result["note"]
+
+
+@pytest.mark.asyncio
+async def test_does_not_promise_a_call_when_the_team_list_failed():
+    client = _client({
+        "success": True,
+        "data": {"customerId": "cust-1", "saved": {"phone": True}, "nextMissingDemoDay": [], "followUp": "failed"},
+    })
+
+    with patch("src.tools.definitions.lead_capture.get_backend_client", return_value=client):
+        result = await customer_upsert_by_phone(
+            CustomerUpsertByPhoneInput(company_id="comp-1", phone="01149336241")
+        )
+
+    assert "ممنوع توعده" in result["note"]
 
 
 @pytest.mark.asyncio

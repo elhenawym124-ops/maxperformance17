@@ -76,6 +76,7 @@ describe('POST /api/v1/internal/customers/upsert-by-phone', () => {
       conflict: null,
     });
     expect(res.body.data.saved.phone).toBe(true);
+    expect(res.body.data).toHaveProperty('followUp');
   });
 
   it('answers 400 for an unusable number', async () => {

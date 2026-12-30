@@ -27,6 +27,7 @@ const {
   resolveEventOffer,
   findBookingCustomer,
 } = require('../services/educationDemoBookingRules');
+const { closeChatLeadRequests } = require('../services/educationChatLeadService');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
@@ -1012,6 +1013,9 @@ const registerAttendee = async (req, res) => {
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
 
+    await closeChatLeadRequests(prisma, { companyId, phone: cleanPhone, studentName, demoDayId, attendeeId })
+      .catch((err) => console.warn('[DemoDayRegister] chat lead close warn:', err.message));
+
     let assignedResult = { assigned: false, assignedToId: null, assignedToName: null };
     try {
       assignedResult = await demoLeadDistributionService.autoAssignDemoLead({
@@ -1898,6 +1902,9 @@ const registerPublicAttendee = async (req, res) => {
        null, resolvedBranchId, finalNotes,
        registeredByType, registeredByUserId, registeredByName,
        sourceChannel, sourceRaw, resolvedCampaignName, adRef, postRef, landingUrl);
+
+    await closeChatLeadRequests(prisma, { companyId, phone: cleanPhone, studentName, demoDayId, attendeeId })
+      .catch((err) => console.warn('[DemoDayRegister] chat lead close warn:', err.message));
 
     try {
       await demoLeadDistributionService.autoAssignDemoLead({

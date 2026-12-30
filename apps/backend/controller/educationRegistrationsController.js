@@ -23,6 +23,7 @@ const {
   isDemoEventClosed,
   findBookingCustomer,
 } = require('../services/educationDemoBookingRules');
+const { isPendingChild } = require('../services/educationChatLeadService');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
 
@@ -152,7 +153,7 @@ const createPublicDemoDayRequest = async (req, res) => {
   }
 };
 
-const saveDemoDayRequest = async (req, { companyId, registeredByType, registeredByName }) => {
+const saveDemoDayRequest = async (req, { companyId, registeredByType, registeredByName, fromChat = false }) => {
   try {
     const {
       studentName,
@@ -268,6 +269,38 @@ const saveDemoDayRequest = async (req, { companyId, registeredByType, registered
       } };
     }
 
+    // The number reached the list before the child's name: complete that row, do not add a second one.
+    const pending = (existingRows || []).find(isPendingChild);
+    if (pending) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "education_demo_requests"
+         SET "studentName" = $1, "guardianName" = COALESCE($2, "guardianName"), "age" = COALESCE($3, "age"),
+             "grade" = COALESCE($4, "grade"), "locationPreference" = $5, "branchId" = COALESCE($6, "branchId"),
+             "preferredBranch" = COALESCE($7, "preferredBranch"), "notes" = CONCAT_WS(E'\\n', $8::text, "notes"), "updatedAt" = NOW()
+         WHERE "id" = $9 AND "companyId" = $10`,
+        cleanStudent, cleanGuardian, parsedAge, cleanGrade, normalizedLoc,
+        resolvedBranchId, resolvedBranchName, cleanNotes, pending.id, companyId
+      );
+      return { status: 200, body: {
+        success: true,
+        alreadyRequested: false,
+        data: {
+          id: pending.id,
+          customerId: pending.customerId || null,
+          studentName: cleanStudent,
+          guardianName: cleanGuardian || pending.guardianName || null,
+          phone: pending.phone,
+          age: parsedAge ?? pending.age ?? null,
+          locationPreference: normalizedLoc,
+          branchId: resolvedBranchId || pending.branchId || null,
+          branchName: resolvedBranchName || pending.branchName || null,
+          followUpStatus: pending.followUpStatus || 'NEW',
+          staffNotified: true,
+        },
+        message: 'تم تسجيل الطلب وإبلاغ فريق المركز للتواصل',
+      } };
+    }
+
     // Resolve conversation (if coming from chat/inbox)
     let resolvedConversation = null;
     if (inputConversationId && prisma.conversation?.findFirst) {
@@ -369,8 +402,8 @@ const saveDemoDayRequest = async (req, { companyId, registeredByType, registered
       const notif = await notificationService.createNotification({
         companyId,
         type: 'EDUCATION_DEMO_REQUEST',
-        title: `طلب ديمو داي جديد: ${cleanStudent}`,
-        message: `طلب حجز ديمو داي من ${cleanGuardian || cleanStudent} (${cleanPhone})${parsedAge ? ` — السن ${parsedAge} سنوات` : ''} — ${locArabic}. يرجى التواصل لتأكيد الموعد.`,
+        title: fromChat ? `عميل ساب رقمه: ${cleanGuardian || cleanPhone}` : `طلب ديمو داي جديد: ${cleanStudent}`,
+        message: fromChat ? `${cleanPhone} — محتاج مكالمة. ${cleanNotes || ''}`.trim() : `طلب حجز ديمو داي من ${cleanGuardian || cleanStudent} (${cleanPhone})${parsedAge ? ` — السن ${parsedAge} سنوات` : ''} — ${locArabic}. يرجى التواصل لتأكيد الموعد.`,
         metadata: {
           requestId: id,
           studentName: cleanStudent,
@@ -991,6 +1024,11 @@ const assignDemoDayRequests = async (req, res) => {
     const skipped = [];
 
     for (const item of pendingRequests) {
+      // The booking confirmation names the child, so a nameless request cannot be booked.
+      if (isPendingChild(item)) {
+        skipped.push({ requestId: item.id, studentName: item.studentName, reason: 'اسم الطفل ناقص، سجّله من الفعالية باسمه ونفس الرقم' });
+        continue;
+      }
       const reqDigits = String(item.phone || '').replace(/\D/g, '').slice(-9);
       const dup = (existingAttendees || []).find(
         (att) => String(att.phone || '').replace(/\D/g, '').slice(-9) === reqDigits
@@ -1150,7 +1188,7 @@ const assignDemoDayRequests = async (req, res) => {
       },
       message: assigned.length
         ? `تم تحويل ${assigned.length} طلب إلى فعالية «${demoDay.title}» بنجاح`
-        : 'لم يتم تحويل أي طلب (السعة مكتملة)',
+        : `لم يتم تحويل أي طلب (${skipped[0]?.reason || 'السعة مكتملة'})`,
     });
   } catch (error) {
     console.error('Error in assignDemoDayRequests:', error);
@@ -1426,6 +1464,7 @@ module.exports = {
   FOLLOW_UP_TO_ATTENDANCE,
   createDemoDayRequest,
   createPublicDemoDayRequest,
+  saveDemoDayRequest,
   listDemoDayRequests,
   getUnifiedRegistrations,
   updateRegistrationFollowUpStatus,
