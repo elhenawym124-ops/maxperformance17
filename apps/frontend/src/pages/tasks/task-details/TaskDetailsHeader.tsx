@@ -29,6 +29,9 @@ import {
 } from './types';
 import { TaskWorkspaceStat } from './TaskInfoWidgets';
 import { isOverdue as isTaskOverdue } from '../tasks-page/helpers';
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
+import { useOptionalAuth } from "../../../hooks/useAuthSimple";
+import { inRecordCompany, useRecordCompanyId } from "../../../services/companyApi";
 
 interface TaskDetailsHeaderProps {
   task: TaskDetails;
@@ -56,6 +59,9 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
   onUpdateTask,
   onDeleteTask,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
+  const user = useOptionalAuth()?.user;
+  const severalCompanies = (user?.companies?.filter(({ isActive }) => isActive !== false).length ?? 0) > 1;
   const navigate = useNavigate();
   const isWatching = task.watchersList.some(
     (watcher) => watcher.id === currentUserId,
@@ -100,6 +106,8 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
           العودة للمهام
         </Button>
 
+        {severalCompanies && <CompanyTag name={user?.company?.name} />}
+
         {task.project ? (
           <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/65 px-3 py-1.5 text-foreground">
             <FolderIcon className="size-4 text-primary" />
@@ -109,7 +117,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
 
         {task.parentTask ? (
           <Link
-            to={`/tasks/${task.parentTask.id}`}
+            to={inRecordCompany(`/tasks/${task.parentTask.id}`, recordCompanyId)}
             className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/65 px-3 py-1.5 text-foreground transition-colors hover:bg-background"
           >
             <DependencyIcon className="size-4 text-primary" />
@@ -260,7 +268,7 @@ export const TaskDetailsHeader: React.FC<TaskDetailsHeaderProps> = ({
               type="button"
               variant="outline"
               className="h-11 justify-center rounded-xl text-sm sm:h-10"
-              onClick={() => navigate(`/tasks?edit=${task.id}`)}
+              onClick={() => navigate(inRecordCompany(`/tasks?edit=${task.id}`, recordCompanyId))}
             >
               <PencilIcon className="size-4" />
               تعديل

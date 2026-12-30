@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import i18n from "../../i18n";
 import { Link } from "react-router-dom";
+import { companyHeaders, inRecordCompany, useRecordCompanyId } from "../../services/companyApi";
 import { buildApiUrl } from "../../utils/urlHelper";
 import tokenManager from "../../utils/tokenManager";
 import {
@@ -34,13 +35,13 @@ interface TaskDependenciesProps {
   onUpdate?: () => void;
 }
 
-const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
-  tokenManager.createAuthHeaders(additionalHeaders);
-
 const TaskDependencies: React.FC<TaskDependenciesProps> = ({
   taskId,
   onUpdate,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
+  const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
+    tokenManager.createAuthHeaders({ ...additionalHeaders, ...companyHeaders(recordCompanyId) });
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [taskDependencies, setTaskDependencies] = useState<Dependency[]>([]);
   const [blockedByTasks, setBlockedByTasks] = useState<Dependency[]>([]);
@@ -261,7 +262,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
                 <div className="flex items-center">
                   {getStatusIcon(dep.dependsOnTask?.status)}
                   <Link
-                    to={`/tasks/${dep.dependsOnTaskId}`}
+                    to={inRecordCompany(`/tasks/${dep.dependsOnTaskId}`, recordCompanyId)}
                     className="me-2 text-sm font-medium text-foreground hover:text-primary"
                   >
                     {dep.dependsOnTask?.title}
@@ -298,7 +299,7 @@ const TaskDependencies: React.FC<TaskDependenciesProps> = ({
                 <div className="flex items-center">
                   {getStatusIcon(dep.dependsOnTask?.status)}
                   <Link
-                    to={`/tasks/${dep.dependsOnTaskId}`}
+                    to={inRecordCompany(`/tasks/${dep.dependsOnTaskId}`, recordCompanyId)}
                     className="me-2 text-sm font-medium text-foreground hover:text-primary"
                   >
                     {dep.dependsOnTask?.title}

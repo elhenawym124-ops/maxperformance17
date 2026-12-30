@@ -8,6 +8,7 @@ import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import RecurringTaskForm from "../../../components/tasks/RecurringTaskForm";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 import type {
   GoalOption,
   Project,
@@ -45,6 +46,9 @@ export interface CreateTaskModalProps {
   users: TaskUser[];
   recurringConfig: RecurringTaskConfig;
   setRecurringConfig: (config: RecurringTaskConfig) => void;
+  companies?: MyCompany[];
+  companyId?: string;
+  onCompanyChange?: (companyId: string) => void;
 }
 
 const getUserLabel = (user: TaskUser) =>
@@ -66,6 +70,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   users,
   recurringConfig,
   setRecurringConfig,
+  companies,
+  companyId,
+  onCompanyChange,
 }) => {
   if (!showCreateTaskModal) return null;
 
@@ -118,6 +125,27 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
       }
     >
       <div className="space-y-4">
+        {companies && companies.length > 0 && (
+          <TaskModalSection>
+            <TaskModalField label="الشركة" required>
+              <select
+                data-testid="task-company-select"
+                value={companyId || ""}
+                onChange={(event) => onCompanyChange?.(event.target.value)}
+                className={`${taskModalControlClassName} appearance-none`}
+                required
+              >
+                {companies.length > 1 && <option value="">اختر الشركة</option>}
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </TaskModalField>
+          </TaskModalSection>
+        )}
+
         <TaskModalSection
           title="كيف تريد البدء؟"
           description="يمكنك إدخال المهمة يدويًا، أو فتح القوالب الجاهزة لتسريع الإعداد عندما تكون لديك نماذج متكررة."

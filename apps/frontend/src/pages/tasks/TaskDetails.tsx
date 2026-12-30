@@ -22,8 +22,10 @@ import {
   TaskActivityTab,
   TaskMetaSidebar,
 } from "./task-details/index";
+import { Navigate } from "react-router-dom";
+import { RecordCompanyFromAddress } from "../../contexts/RecordCompany";
 
-const TaskDetailsPage: React.FC = () => {
+const TaskDetailsContent: React.FC = () => {
   const {
     id,
     navigate,
@@ -249,5 +251,11 @@ const TaskDetailsPage: React.FC = () => {
     </BusinessPageShell>
   );
 };
+
+const TaskDetailsPage: React.FC = () => (
+  <RecordCompanyFromAddress notFound={<Navigate to="/tasks" replace />}>
+    <TaskDetailsContent />
+  </RecordCompanyFromAddress>
+);
 
 export default TaskDetailsPage;

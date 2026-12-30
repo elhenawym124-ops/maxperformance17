@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import { isOverdue as isTaskOverdue } from "../tasks-page/helpers";
 import type {
   Project,
@@ -267,6 +268,8 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                       {totalTasksCount} مهمة
                     </Badge>
 
+                    <CompanyTag name={project.companyName} />
+
                     {overdueCount > 0 ? (
                       <Badge
                         variant="outline"
@@ -502,6 +505,11 @@ export const TaskProjectGroupView: React.FC<TaskProjectGroupViewProps> = ({
                         >
                           {task.title}
                         </p>
+                        {task.companyName ? (
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <CompanyTag name={task.companyName} />
+                          </div>
+                        ) : null}
                       </button>
                     </div>
 

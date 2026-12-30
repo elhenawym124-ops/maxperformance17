@@ -37,3 +37,11 @@ export const useRecordCompanyId = () => useContext(RecordCompanyContext);
 
 /** The API client for the record being worked on. */
 export const useCompanyApi = (): CompanyApi => companyApi(useRecordCompanyId());
+
+/** For requests made with fetch: names the company; nothing for the open one. */
+export const companyHeaders = (companyId?: string | null): Record<string, string> =>
+  companyId ? { "X-Company-Id": companyId } : {};
+
+/** Adds the record's company to an address; the page there is wrapped in RecordCompanyFromAddress. */
+export const inRecordCompany = (path: string, companyId?: string | null): string =>
+  companyId ? `${path}${path.includes("?") ? "&" : "?"}co=${encodeURIComponent(companyId)}` : path;

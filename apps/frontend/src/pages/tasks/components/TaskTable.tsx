@@ -20,6 +20,8 @@ export type { TaskTableProps };
 export const TaskTable: React.FC<TaskTableProps> = ({
   comfortable = false,
   canApprove = true,
+  canApproveTask,
+  roleForTask,
   approverUserId,
   userRole = "",
   onReloadTasks,
@@ -126,7 +128,11 @@ export const TaskTable: React.FC<TaskTableProps> = ({
               getPriorityText={getPriorityText}
               formatDate={formatDate}
               updateTaskStatus={updateTaskStatus}
-              canApprove={canApprove || Boolean(approverUserId && task.createdBy === approverUserId)}
+              canApprove={
+                canApproveTask
+                  ? canApproveTask(task)
+                  : canApprove || Boolean(approverUserId && task.createdBy === approverUserId)
+              }
               onOpenTask={openTask}
               onEditTask={editTask}
               onDuplicateTask={duplicateTask}
@@ -227,7 +233,11 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                     getPriorityText={getPriorityText}
                     formatDate={formatDate}
                     updateTaskStatus={updateTaskStatus}
-                    canApprove={canApprove || Boolean(approverUserId && task.createdBy === approverUserId)}
+                    canApprove={
+                      canApproveTask
+                        ? canApproveTask(task)
+                        : canApprove || Boolean(approverUserId && task.createdBy === approverUserId)
+                    }
                     onOpenTask={openTask}
                     onEditTask={editTask}
                     onDuplicateTask={duplicateTask}
@@ -266,7 +276,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({
           isOpen={Boolean(approvalGateTask)}
           onClose={() => setApprovalGateTask(null)}
           task={approvalGateTask}
-          currentUserRole={userRole}
+          currentUserRole={roleForTask ? roleForTask(approvalGateTask) : userRole}
           onApprove={handleApprove}
           onReturn={handleReturn}
           isSubmitting={isSubmittingGate}

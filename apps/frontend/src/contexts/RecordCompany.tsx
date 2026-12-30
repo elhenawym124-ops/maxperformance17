@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { AuthContext, useOptionalAuth } from "../hooks/useAuthSimple";
+import { useSearchParams } from "react-router-dom";
+import { AuthContext, useAuth, useOptionalAuth } from "../hooks/useAuthSimple";
 import { apiClient } from "../services/apiClient";
 import { RecordCompanyContext } from "../services/companyApi";
 import { CompanyContext } from "./CompanyContext";
@@ -82,4 +83,19 @@ export const RecordCompanyProvider: React.FC<{ companyId?: string | null; childr
       </CompanyContext.Provider>
     </AuthContext.Provider>
   );
+};
+
+/**
+ * A page opened for a record of another of the person's companies (`?co=`) works in that company.
+ * Nothing is asked before it is known: the open company may have an order with the same number.
+ */
+export const RecordCompanyFromAddress: React.FC<{ children: React.ReactNode; notFound?: React.ReactNode }> = ({ children, notFound = null }) => {
+  const [searchParams] = useSearchParams();
+  const { user, isLoading } = useAuth();
+  const companyId = searchParams.get("co");
+  if (!companyId || companyId === user?.companyId) return <>{children}</>;
+  if (user?.companies?.some(({ id }) => id === companyId)) {
+    return <RecordCompanyProvider key={companyId} companyId={companyId}>{children}</RecordCompanyProvider>;
+  }
+  return <>{isLoading ? null : notFound}</>;
 };

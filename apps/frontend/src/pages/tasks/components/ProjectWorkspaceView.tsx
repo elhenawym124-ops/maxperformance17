@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import { getStatusText, isOverdue as isTaskOverdue } from "../tasks-page/helpers";
 import type { Project, Task, TaskStatus } from "../types";
 
@@ -178,6 +179,7 @@ export const ProjectWorkspaceView: React.FC<ProjectWorkspaceViewProps> = ({
               >
                 {totalTasks} مهمة
               </Badge>
+              <CompanyTag name={project.companyName} />
             </div>
             {project.description ? (
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-3xl pe-10">

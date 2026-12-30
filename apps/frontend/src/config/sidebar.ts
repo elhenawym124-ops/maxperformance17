@@ -1183,6 +1183,7 @@ export const getSidebarConfig = (
                 { to: '/whatsapp', icon: WhatsAppIcon, label: t('sidebar.whatsapp') },
                 { to: '/unified-comments', icon: MessageSquare, label: t('sidebar.unifiedComments') },
                 { to: '/orders', icon: Archive, label: t('sidebar.orders') },
+                { to: '/tasks', icon: CheckCircle2, label: t('sidebar.tasks') },
                 { to: '/admin/agent-approvals', icon: ListChecks, label: isEn ? 'Agent Approvals' : 'موافقات الوكلاء' },
             ].map((item) => ({ ...item, hidden: !workPages(user?.companies).find(({ to }) => to === item.to)?.open })),
             hidden: !hasMultipleCompanies

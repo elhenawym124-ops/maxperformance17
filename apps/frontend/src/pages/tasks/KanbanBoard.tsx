@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import tokenManager from "../../utils/tokenManager";
 import { buildApiUrl } from "../../utils/urlHelper";
+import { companyHeaders, inRecordCompany } from "../../services/companyApi";
+import { CompanyScopeSelect, CompanyTag } from "../../components/common/CompanyScopeSelect";
 import { useAuth } from "../../hooks/useAuthSimple";
 import {
   ViewColumnsIcon,
@@ -26,9 +28,19 @@ import {
 import { isOverdue } from "./tasks-page/helpers";
 import { DeliveryGateModal } from "./components/DeliveryGateModal";
 import { useTaskGateModals } from "./components/task-table/useTaskGateModals";
+import {
+  useBoardWorkCompanies,
+  isManagerInCompany,
+  fetchFromCompany,
+  mergeKanbanColumns,
+  withoutCompany,
+} from "./board/companyBoard";
 
 interface Task {
   id: string;
+  companyId?: string;
+  companyName?: string;
+  createdAt?: string;
   title: string;
   description: string;
   status: string;
@@ -52,19 +64,67 @@ type KanbanData = Record<string, Task[]>;
 
 interface Project {
   id: string;
+  companyId?: string;
+  companyName?: string;
   name: string;
 }
 
 interface RunningTimer {
   id: string;
+  companyId?: string;
+  companyName?: string;
   taskId: string;
   task?: {
     title?: string;
   };
 }
 
+const COLUMNS = [
+  {
+    id: "PENDING",
+    title: "في الانتظار",
+    color: "bg-warning",
+    bgColor: "bg-warning/10 dark:bg-warning/20",
+  },
+  {
+    id: "IN_PROGRESS",
+    title: "قيد التنفيذ",
+    color: "bg-primary",
+    bgColor: "bg-primary/10 dark:bg-primary/20",
+  },
+  {
+    id: "IN_REVIEW",
+    title: "بانتظار الاعتماد",
+    color: "bg-info",
+    bgColor: "bg-info/10 dark:bg-info/20",
+  },
+  {
+    id: "ON_HOLD",
+    title: "معلّقة",
+    color: "bg-muted-foreground",
+    bgColor: "bg-muted dark:bg-muted",
+  },
+  {
+    id: "COMPLETED",
+    title: "مكتمل",
+    color: "bg-success",
+    bgColor: "bg-success/10 dark:bg-success/20",
+  },
+  {
+    id: "CANCELLED",
+    title: "ملغي",
+    color: "bg-destructive",
+    bgColor: "bg-destructive/10 dark:bg-destructive/20",
+  },
+] as const;
+
+const COLUMN_IDS = COLUMNS.map((column) => column.id);
+
 const KanbanBoard: React.FC = () => {
+  const work = useBoardWorkCompanies();
+  const isMulti = work.mine.length > 0;
   const [kanbanData, setKanbanData] = useState<KanbanData>({});
+  const [missingCompanies, setMissingCompanies] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   // Only the first load replaces the page; later ones would throw the user out of the search box.
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -75,47 +135,14 @@ const KanbanBoard: React.FC = () => {
   const [unifiedFilters, setUnifiedFilters] = useState<UnifiedTaskFilters>(() =>
     parseUnifiedFiltersFromUrl(typeof window !== "undefined" ? window.location.search : "")
   );
+  const kanbanSeqRef = useRef(0);
+  const projectsSeqRef = useRef(0);
+  const timerSeqRef = useRef(0);
 
-  const columns = [
-    {
-      id: "PENDING",
-      title: "في الانتظار",
-      color: "bg-warning",
-      bgColor: "bg-warning/10 dark:bg-warning/20",
-    },
-    {
-      id: "IN_PROGRESS",
-      title: "قيد التنفيذ",
-      color: "bg-primary",
-      bgColor: "bg-primary/10 dark:bg-primary/20",
-    },
-    {
-      id: "IN_REVIEW",
-      title: "بانتظار الاعتماد",
-      color: "bg-info",
-      bgColor: "bg-info/10 dark:bg-info/20",
-    },
-    {
-      id: "ON_HOLD",
-      title: "معلّقة",
-      color: "bg-muted-foreground",
-      bgColor: "bg-muted dark:bg-muted",
-    },
-    {
-      id: "COMPLETED",
-      title: "مكتمل",
-      color: "bg-success",
-      bgColor: "bg-success/10 dark:bg-success/20",
-    },
-    {
-      id: "CANCELLED",
-      title: "ملغي",
-      color: "bg-destructive",
-      bgColor: "bg-destructive/10 dark:bg-destructive/20",
-    },
-  ];
+  const columns = COLUMNS;
 
   const fetchKanbanTasks = useCallback(async () => {
+    const seq = ++kanbanSeqRef.current;
     try {
       setLoading(true);
       const token = tokenManager.getAccessToken();
@@ -132,56 +159,133 @@ const KanbanBoard: React.FC = () => {
       const qs = queryParams.toString();
       const url = qs ? `tasks/kanban?${qs}` : "tasks/kanban";
 
-      const response = await fetch(buildApiUrl(url), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      if (!isMulti) {
+        const response = await fetch(buildApiUrl(url), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (seq !== kanbanSeqRef.current) return;
 
-      const data = await response.json();
-      if (data.success) {
-        setKanbanData(data.data);
+        const data = await response.json();
+        setMissingCompanies([]);
+        if (data.success) {
+          setKanbanData(withoutCompany(data.data));
+          setHasLoaded(true);
+        } else {
+          toast.error(data.error || "تعذر تحميل اللوحة");
+        }
+        return;
+      }
+
+      const outcomes = await Promise.all(
+        work.shown.map((company) => fetchFromCompany<KanbanData>(buildApiUrl(url), token, company))
+      );
+      if (seq !== kanbanSeqRef.current) return;
+
+      const ok = outcomes.filter((o): o is Extract<typeof o, { status: "ok" }> => o.status === "ok");
+      const failed = outcomes.filter((o): o is Extract<typeof o, { status: "failed" }> => o.status === "failed");
+      setMissingCompanies(failed.map((f) => f.company.name));
+
+      if (ok.length > 0) {
+        setKanbanData(mergeKanbanColumns(COLUMN_IDS, ok));
         setHasLoaded(true);
+      } else if (failed.length > 0) {
+        setKanbanData({});
+        toast.error(
+          failed.every((f) => f.network)
+            ? "تعذر الاتصال بالخادم"
+            : failed.find((f) => f.error)?.error || "تعذر تحميل اللوحة"
+        );
       } else {
-        toast.error(data.error || "تعذر تحميل اللوحة");
+        setKanbanData({});
+        setHasLoaded(true);
       }
     } catch (error) {
+      if (seq !== kanbanSeqRef.current) return;
       console.error("Error fetching kanban tasks:", error);
       toast.error("تعذر الاتصال بالخادم");
     } finally {
-      setLoading(false);
+      if (seq === kanbanSeqRef.current) setLoading(false);
     }
-  }, [selectedProject, unifiedFilters]);
+  }, [selectedProject, unifiedFilters, isMulti, work.shown]);
 
   const fetchProjects = useCallback(async () => {
+    const seq = ++projectsSeqRef.current;
     try {
       const token = tokenManager.getAccessToken();
-      const response = await fetch(buildApiUrl("projects"), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      if (!isMulti) {
+        const response = await fetch(buildApiUrl("projects"), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (seq !== projectsSeqRef.current) return;
 
-      const data = await response.json();
-      if (data.success) {
-        setProjects(data.data);
+        const data = await response.json();
+        if (data.success) {
+          setProjects(data.data);
+        }
+        return;
       }
+
+      const outcomes = await Promise.all(
+        work.shown.map((company) => fetchFromCompany<Project[]>(buildApiUrl("projects"), token, company))
+      );
+      if (seq !== projectsSeqRef.current) return;
+
+      const unique = new Map<string, Project>();
+      outcomes.forEach((outcome) => {
+        if (outcome.status !== "ok" || !Array.isArray(outcome.data)) return;
+        outcome.data.forEach((project) => {
+          if (!unique.has(project.id)) {
+            unique.set(project.id, {
+              ...project,
+              companyId: outcome.company.id,
+              companyName: outcome.company.name,
+            });
+          }
+        });
+      });
+      setProjects(Array.from(unique.values()));
     } catch (error) {
       console.error("Error fetching projects:", error);
     }
-  }, []);
+  }, [isMulti, work.shown]);
 
   const fetchRunningTimer = useCallback(async () => {
+    const seq = ++timerSeqRef.current;
     try {
       const token = tokenManager.getAccessToken();
-      const response = await fetch(buildApiUrl("tasks/running-timer"), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      if (!isMulti) {
+        const response = await fetch(buildApiUrl("tasks/running-timer"), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (seq !== timerSeqRef.current) return;
 
-      const data = await response.json();
-      if (data.success) {
-        setRunningTimer(data.data || null);
+        const data = await response.json();
+        if (data.success) {
+          setRunningTimer(data.data || null);
+        }
+        return;
       }
+
+      const outcomes = await Promise.all(
+        work.shown.map((company) =>
+          fetchFromCompany<RunningTimer | null>(buildApiUrl("tasks/running-timer"), token, company)
+        )
+      );
+      if (seq !== timerSeqRef.current) return;
+
+      const active = outcomes.find(
+        (outcome): outcome is Extract<typeof outcome, { status: "ok" }> & { data: RunningTimer } =>
+          outcome.status === "ok" && Boolean(outcome.data)
+      );
+      setRunningTimer(
+        active
+          ? { ...active.data, companyId: active.company.id, companyName: active.company.name }
+          : null
+      );
     } catch (error) {
       console.error("Error fetching running timer:", error);
     }
-  }, []);
+  }, [isMulti, work.shown]);
 
   useEffect(() => {
     void fetchKanbanTasks();
@@ -192,10 +296,28 @@ const KanbanBoard: React.FC = () => {
     void fetchRunningTimer();
   }, [fetchProjects, fetchRunningTimer]);
 
+  useEffect(() => {
+    if (!selectedProject || !isMulti) return;
+    const picked = projects.find((project) => project.id === selectedProject);
+    if (picked?.companyId && !work.shown.some((company) => company.id === picked.companyId)) {
+      setSelectedProject("");
+    }
+  }, [isMulti, projects, selectedProject, work.shown]);
+
   const { user } = useAuth();
-  const isManager = ["SUPER_ADMIN", "COMPANY_ADMIN", "OWNER", "MANAGER"].includes(user?.role || "");
 
   const taskGate = useTaskGateModals({ onReloadTasks: fetchKanbanTasks });
+  const { deliveryGateTask, setDeliveryGateTask } = taskGate;
+
+  useEffect(() => {
+    if (
+      deliveryGateTask?.companyId &&
+      isMulti &&
+      !work.shown.some((company) => company.id === deliveryGateTask.companyId)
+    ) {
+      setDeliveryGateTask(null);
+    }
+  }, [deliveryGateTask, isMulti, setDeliveryGateTask, work.shown]);
 
   const handleDragStart = (e: React.DragEvent, task: Task) => {
     setDraggedTask(task);
@@ -214,15 +336,18 @@ const KanbanBoard: React.FC = () => {
       return;
     }
 
+    const task = draggedTask;
+    const companyId = task.companyId;
     try {
       const token = tokenManager.getAccessToken();
       const response = await fetch(
-        buildApiUrl(`tasks/${draggedTask.id}/order`),
+        buildApiUrl(`tasks/${task.id}/order`),
         {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...companyHeaders(companyId),
           },
           body: JSON.stringify({
             newStatus,
@@ -238,7 +363,7 @@ const KanbanBoard: React.FC = () => {
         await fetchKanbanTasks();
       } else if (data.missingFields?.length) {
         // The task needs its delivery details first: open the form that collects them.
-        taskGate.setDeliveryGateTask(draggedTask);
+        setDeliveryGateTask(task);
       } else {
         toast.error(data.error || "تعذر نقل المهمة");
       }
@@ -250,7 +375,8 @@ const KanbanBoard: React.FC = () => {
     setDraggedTask(null);
   };
 
-  const startTimer = async (taskId: string) => {
+  const startTimer = async (task: Task) => {
+    const { id: taskId, companyId, companyName } = task;
     try {
       const token = tokenManager.getAccessToken();
       const response = await fetch(
@@ -260,6 +386,7 @@ const KanbanBoard: React.FC = () => {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...companyHeaders(companyId),
           },
           body: JSON.stringify({}),
         },
@@ -267,7 +394,7 @@ const KanbanBoard: React.FC = () => {
 
       const data = await response.json();
       if (data.success) {
-        setRunningTimer(data.data);
+        setRunningTimer(companyId ? { ...data.data, companyId, companyName } : data.data);
       } else {
         toast.error(data.error || "فشل في بدء المؤقت");
       }
@@ -277,17 +404,20 @@ const KanbanBoard: React.FC = () => {
   };
 
   const stopTimer = async () => {
-    if (!runningTimer) return;
+    const timer = runningTimer;
+    if (!timer) return;
+    const companyId = timer.companyId;
 
     try {
       const token = tokenManager.getAccessToken();
       const response = await fetch(
-        buildApiUrl(`tasks/time-tracking/${runningTimer.id}/stop`),
+        buildApiUrl(`tasks/time-tracking/${timer.id}/stop`),
         {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...companyHeaders(companyId),
           },
         },
       );
@@ -354,9 +484,9 @@ const KanbanBoard: React.FC = () => {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="bg-card border-b border-border dark:border-border px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4 space-x-reverse">
+      <div className="bg-card border-b border-border dark:border-border px-4 sm:px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
             <Link
               to="/tasks"
               className="flex items-center text-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-muted-foreground"
@@ -370,17 +500,20 @@ const KanbanBoard: React.FC = () => {
             </h1>
           </div>
 
-          <div className="flex items-center space-x-4 space-x-reverse">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <CompanyScopeSelect work={work} className="w-full sm:w-48" />
+
             {/* Running Timer */}
             {runningTimer && (
-              <div className="flex items-center bg-success/10 text-success dark:text-success px-4 py-2 rounded-lg">
-                <ClockIcon className="h-5 w-5 ms-2 animate-pulse" />
-                <span className="text-sm font-medium ms-2">
+              <div className="flex items-center gap-2 bg-success/10 text-success dark:text-success px-4 py-2 rounded-lg">
+                <ClockIcon className="h-5 w-5 animate-pulse" />
+                <span className="text-sm font-medium">
                   {runningTimer.task?.title}
                 </span>
+                <CompanyTag name={runningTimer.companyName} className="shrink-0" />
                 <button
                   onClick={stopTimer}
-                  className="me-2 p-1 hover:bg-success/20 dark:hover:bg-success/20 rounded"
+                  className="p-1 hover:bg-success/20 dark:hover:bg-success/20 rounded"
                 >
                   <StopIcon className="h-4 w-4" />
                 </button>
@@ -398,7 +531,9 @@ const KanbanBoard: React.FC = () => {
                 <option value="">جميع المشاريع</option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
-                    {project.name}
+                    {work.shown.length > 1 && project.companyName
+                      ? `${project.name} (${project.companyName})`
+                      : project.name}
                   </option>
                 ))}
               </select>
@@ -421,6 +556,7 @@ const KanbanBoard: React.FC = () => {
         <TaskUnifiedFilterBar
           filters={unifiedFilters}
           onFiltersChange={setUnifiedFilters}
+          companies={work.shown}
           onRefresh={fetchKanbanTasks}
           isLoading={loading}
           totalCount={Object.values(kanbanData).reduce((sum, list) => sum + list.length, 0)}
@@ -435,6 +571,15 @@ const KanbanBoard: React.FC = () => {
           )}
         />
       </div>
+
+      {missingCompanies.length > 0 && (
+        <div
+          role="alert"
+          className="mx-6 mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+        >
+          تعذر التحميل من: {missingCompanies.join("، ")}
+        </div>
+      )}
 
       {/* Kanban Board */}
       <div className="flex-1 overflow-x-auto p-6 bg-muted dark:bg-muted">
@@ -480,12 +625,15 @@ const KanbanBoard: React.FC = () => {
                     }`}
                   >
                     {/* Task Title */}
-                    <Link
-                      to={`/tasks/${task.id}`}
-                      className="font-medium text-foreground hover:text-primary block mb-2"
-                    >
-                      {task.title}
-                    </Link>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <Link
+                        to={inRecordCompany(`/tasks/${task.id}`, task.companyId)}
+                        className="font-medium text-foreground hover:text-primary block min-w-0"
+                      >
+                        {task.title}
+                      </Link>
+                      <CompanyTag name={task.companyName} className="shrink-0" />
+                    </div>
 
                     {/* Task Description */}
                     {task.description && (
@@ -562,14 +710,14 @@ const KanbanBoard: React.FC = () => {
                         {/* Timer Button */}
                         {column.id !== "COMPLETED" &&
                           column.id !== "CANCELLED" &&
-                          (isManager || task.assignee?.id === user?.id || runningTimer?.taskId === task.id) && (
+                          (isManagerInCompany(user, task.companyId) || task.assignee?.id === user?.id || runningTimer?.taskId === task.id) && (
                             <button
                               onClick={(e) => {
                                 e.preventDefault();
                                 if (runningTimer?.taskId === task.id) {
                                   stopTimer();
                                 } else if (!runningTimer) {
-                                  startTimer(task.id);
+                                  startTimer(task);
                                 }
                               }}
                               className={`p-1 rounded ${

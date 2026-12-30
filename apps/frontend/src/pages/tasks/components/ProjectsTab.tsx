@@ -8,9 +8,13 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { Button } from "../../../components/ui/button";
+import { CompanyScopeSelect, CompanyTag } from "../../../components/common/CompanyScopeSelect";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import type { Project } from "../types";
 
 export interface ProjectsTabProps {
+  work?: Pick<WorkCompanies, "mine" | "scope" | "setScope">;
+  partialError?: string | null;
   projects: Project[];
   formatPrice: (amount: number) => string;
   formatDate: (date: string) => string;
@@ -61,6 +65,8 @@ const infoCardClassName =
   "rounded-[20px] border border-border/60 bg-background/65 p-3";
 
 export const ProjectsTab: React.FC<ProjectsTabProps> = ({
+  work,
+  partialError,
   projects,
   formatPrice,
   formatDate,
@@ -91,17 +97,25 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
   return (
     <section className="space-y-3 pb-24 md:pb-0">
       <div className="flex flex-col gap-2.5 rounded-[24px] border border-border/70 bg-card/62 p-3.5 shadow-[0_18px_52px_-44px_rgba(15,27,45,0.18)] md:flex-row md:items-center md:justify-between">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          <span className={summaryChipClassName}>{projects.length} مشروع</span>
-          <span className={summaryChipClassName}>
-            {activeProjects.length} نشط
-          </span>
-          <span className={summaryChipClassName}>
-            {completedProjects.length} مكتمل
-          </span>
-          <span className={summaryChipClassName}>
-            متوسط التقدم {averageProgress}%
-          </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center">
+          {work && (
+            <CompanyScopeSelect
+              work={work}
+              className="w-full md:w-auto md:max-w-[220px]"
+            />
+          )}
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <span className={summaryChipClassName}>{projects.length} مشروع</span>
+            <span className={summaryChipClassName}>
+              {activeProjects.length} نشط
+            </span>
+            <span className={summaryChipClassName}>
+              {completedProjects.length} مكتمل
+            </span>
+            <span className={summaryChipClassName}>
+              متوسط التقدم {averageProgress}%
+            </span>
+          </div>
         </div>
 
         {projects.length > 0 ? (
@@ -115,6 +129,15 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
           </Button>
         ) : null}
       </div>
+
+      {partialError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs font-medium text-warning"
+        >
+          {partialError}
+        </div>
+      )}
 
       {projects.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-[26px] border border-dashed border-border/70 bg-card/55 px-4 py-14 text-center">
@@ -154,6 +177,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                   <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div className="min-w-0 flex-1 space-y-3">
                       <div className="flex flex-wrap items-center gap-2">
+                        <CompanyTag name={project.companyName} />
                         <span
                           className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
                             projectStatusStyles[project.status] ||

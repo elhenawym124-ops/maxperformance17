@@ -14,6 +14,7 @@ import {
   getPersonName,
 } from './types';
 import { TaskEmptyState } from './TaskInfoWidgets';
+import { inRecordCompany, useRecordCompanyId } from "../../../services/companyApi";
 
 interface TaskSubtasksTabProps {
   subtasks: TaskSubtask[];
@@ -34,6 +35,7 @@ export const TaskSubtasksTab: React.FC<TaskSubtasksTabProps> = ({
   onCreateSubtask,
   onUpdateSubtaskStatus,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
   return (
     <BusinessSectionPanel
       title="المهام الفرعية"
@@ -122,7 +124,7 @@ export const TaskSubtasksTab: React.FC<TaskSubtasksTabProps> = ({
                 </button>
                 <div className="min-w-0 space-y-1">
                   <Link
-                    to={`/tasks/${subtask.id}`}
+                    to={inRecordCompany(`/tasks/${subtask.id}`, recordCompanyId)}
                     className={cn(
                       "block text-sm font-semibold transition-colors hover:text-primary",
                       subtask.status === "COMPLETED"

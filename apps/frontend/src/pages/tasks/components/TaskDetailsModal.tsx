@@ -5,6 +5,8 @@ import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
+import { companyHeaders, inRecordCompany } from "../../../services/companyApi";
 import type { Task, TaskPriority, TaskUser } from "../types";
 import tokenManager from "../../../utils/tokenManager";
 import {
@@ -60,12 +62,14 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
   if (!show || !task) return null;
 
   const saveChange = async (body: Record<string, unknown>): Promise<boolean> => {
+    const companyId = task.companyId;
     try {
       const response = await fetch(buildApiUrl(`tasks/${task.id}`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${tokenManager.getAccessToken()}`,
+          ...companyHeaders(companyId),
         },
         body: JSON.stringify(body),
       });
@@ -91,6 +95,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
       size="xl"
       badge={
         <div className="flex flex-wrap items-center gap-2">
+          <CompanyTag name={task.companyName} />
           <span
             className={`rounded-full px-3 py-1 text-[11px] font-semibold ${getStatusColor(task.status)}`}
           >
@@ -115,7 +120,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
       }
       headerAside={
         <Link
-          to={`/tasks/${task.id}`}
+          to={inRecordCompany(`/tasks/${task.id}`, task.companyId)}
           className="inline-flex items-center gap-2 rounded-xl border border-border/60 bg-background/70 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
           <ArrowTopRightOnSquareIcon className="size-4" />

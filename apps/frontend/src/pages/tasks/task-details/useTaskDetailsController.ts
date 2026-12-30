@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import tokenManager from "../../../utils/tokenManager";
+import { companyHeaders, useRecordCompanyId } from "../../../services/companyApi";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import { uploadTaskAttachment } from "../uploadTaskAttachment";
 import { useTaskGateModals } from "../components/task-table/useTaskGateModals";
@@ -33,6 +34,7 @@ export const useTaskDetailsController = () => {
       (task?.createdBy === currentUserId || task?.createdByUser?.id === currentUserId)
   );
   const canApprove = isApprover || isTaskCreator;
+  const recordCompanyId = useRecordCompanyId();
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TaskTabKey>("subtasks");
   const [newComment, setNewComment] = useState("");
@@ -63,7 +65,7 @@ export const useTaskDetailsController = () => {
       const response = await fetch(buildApiUrl(path), {
         method,
         headers: {
-          Authorization: `Bearer ${getAccessToken()}`,
+          Authorization: `Bearer ${getAccessToken()}`, ...companyHeaders(recordCompanyId),
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -90,7 +92,7 @@ export const useTaskDetailsController = () => {
       if (loadedTaskIdRef.current !== id) setLoading(true);
       const token = getAccessToken();
       const response = await fetch(buildApiUrl(`tasks/${id}/details`), {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...companyHeaders(recordCompanyId) },
       });
       const data = await response.json();
 
@@ -108,13 +110,13 @@ export const useTaskDetailsController = () => {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, recordCompanyId]);
 
   const fetchRunningTimer = useCallback(async () => {
     try {
       const token = getAccessToken();
       const response = await fetch(buildApiUrl("tasks/running-timer"), {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...companyHeaders(recordCompanyId) },
       });
       const data = await response.json();
       setRunningTimer(toRunningTimer(data?.success ? data.data : null));
@@ -122,13 +124,13 @@ export const useTaskDetailsController = () => {
       console.error("Error fetching running timer:", error);
       setRunningTimer(null);
     }
-  }, []);
+  }, [recordCompanyId]);
 
   const fetchUsers = useCallback(async () => {
     try {
       const token = getAccessToken();
       const response = await fetch(buildApiUrl("tasks/company-users"), {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, ...companyHeaders(recordCompanyId) },
       });
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
@@ -151,7 +153,7 @@ export const useTaskDetailsController = () => {
     } catch (error) {
       console.error("Error fetching users:", error);
     }
-  }, []);
+  }, [recordCompanyId]);
 
   useEffect(() => {
     if (!id || !activeCompanyId) {
@@ -314,7 +316,7 @@ export const useTaskDetailsController = () => {
     if (!id) return;
     try {
       setUploading(true);
-      await uploadTaskAttachment(id, file);
+      await uploadTaskAttachment(id, file, recordCompanyId);
       fetchTaskDetails();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر رفع الملف");

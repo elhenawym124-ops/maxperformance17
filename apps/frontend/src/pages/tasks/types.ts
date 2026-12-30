@@ -48,6 +48,9 @@ export interface TaskCategory {
 
 export interface Task {
   id: string;
+  /** Set while the list shows the work of someone in several companies. */
+  companyId?: string;
+  companyName?: string;
   projectId: string;
   projectName: string;
   categoryId: string | null;
@@ -101,6 +104,8 @@ export interface Task {
 
 export interface Project {
   id: string;
+  companyId?: string;
+  companyName?: string;
   name: string;
   description: string;
   status: ProjectStatus;

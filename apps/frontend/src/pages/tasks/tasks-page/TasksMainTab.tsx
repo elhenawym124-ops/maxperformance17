@@ -9,9 +9,6 @@ import { TodayTasksFocusStrip } from "../components/TodayTasksFocusStrip";
 import { TaskProjectGroupView } from "../components/TaskProjectGroupView";
 import { TaskWorkspaceEmptyState } from "../components/TaskWorkspaceEmptyState";
 import {
-  createInitialTaskDraft,
-} from "./types";
-import {
   getStatusIcon,
   getStatusColor,
   getStatusText,
@@ -28,6 +25,16 @@ interface TasksMainTabProps {
 
 export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
   const {
+    work,
+    roleIn,
+    canApproveTask,
+    canCreateGoal,
+    filterProjects,
+    filterCategories,
+    partialError,
+    openCreateTaskModal,
+    openCreateProjectModal,
+    openCreateGoalModal,
     safeTasks,
     updateTaskStatus,
     setSelectedTask,
@@ -36,17 +43,12 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
     loadError,
     fetchTasks,
     reloadAll,
-    taskFilter,
     hasCommandState,
     selectedTasksCount,
     filteredAndSortedTasks,
     operatorHeadline,
-    operatorDescription,
     taskStats,
     setShowFilterSidebar,
-    setShowCreateTaskModal,
-    setShowCreateProjectModal,
-    setShowCreateGoalModal,
     exportToCSV,
     scrollToBulkActions,
     workspaceSettings,
@@ -61,13 +63,11 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
     setSortOrder,
     filters,
     setFilters,
+    taskFilter,
     projects,
-    categories,
     setTaskFilter,
     hideCompleted,
     setHideCompleted,
-    itemsPerPage,
-    setItemsPerPage,
     selectedTasks,
     bulkActionsRef,
     handleBulkStatusChange,
@@ -83,9 +83,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
     setEditingTask,
     setShowEditTaskModal,
     deleteTask,
-    activeUserId,
     user,
-    setNewTask,
     handleViewModeChange,
     isManagerOrAdmin,
     serverStats,
@@ -164,8 +162,18 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         </div>
       )}
 
+      {partialError && !loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-xs font-medium text-warning"
+        >
+          {partialError}
+        </div>
+      )}
+
       {/* Unified Single-Surface Cockpit Bar (Zero Duplicate Headers) */}
       <TaskWorkspaceControlBar
+        work={work}
         headline={operatorHeadline}
         taskStats={taskStats}
         visibleTasksCount={filteredAndSortedTasks.length}
@@ -175,13 +183,11 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         onScrollToBulkActions={scrollToBulkActions}
         onOpenCreateProject={
           workspaceSettings.showProjectShortcut
-            ? () => setShowCreateProjectModal(true)
+            ? () => openCreateProjectModal()
             : undefined
         }
         onOpenCreateGoal={
-          setShowCreateGoalModal
-            ? () => setShowCreateGoalModal(true)
-            : undefined
+          () => openCreateGoalModal()
         }
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -192,8 +198,8 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         setQuickFilter={setQuickFilter}
         filters={filters}
         setFilters={setFilters}
-        projects={projects}
-        categories={categories}
+        projects={filterProjects}
+        categories={filterCategories}
         users={users}
         hideCompleted={hideCompleted}
         setHideCompleted={setHideCompleted}
@@ -209,8 +215,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         goalsCount={goals?.length || 0}
         showGoalsStrip={isGoalsStripOpen}
         onToggleGoalsStrip={() => setIsGoalsStripOpen?.(!isGoalsStripOpen)}
-        onCreateTask={() => setShowCreateTaskModal(true)}
-        setShowCreateTaskModal={setShowCreateTaskModal}
+        onCreateTask={() => openCreateTaskModal()}
         onOpenFilters={() => setShowFilterSidebar(true)}
       />
 
@@ -233,7 +238,7 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
         <GoalProgressStrip
           goals={goals}
           onOpenCreateGoal={
-            isManagerOrAdmin ? () => setShowCreateGoalModal(true) : undefined
+            canCreateGoal ? () => openCreateGoalModal() : undefined
           }
           isExpanded={isGoalsStripOpen}
           onToggleExpand={() => setIsGoalsStripOpen?.(false)}
@@ -306,8 +311,8 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
 
       {safeTasks.length === 0 && !loading ? (
         <TaskWorkspaceEmptyState
-          onOpenCreateTask={() => setShowCreateTaskModal(true)}
-          onOpenCreateProject={() => setShowCreateProjectModal(true)}
+          onOpenCreateTask={() => openCreateTaskModal()}
+          onOpenCreateProject={() => openCreateProjectModal()}
           onApplyPresetTemplate={handleApplyPresetTemplate}
           hasActiveFilters={isFiltered || onlyHiddenTasks}
           onResetFilters={resetFilters}
@@ -332,28 +337,10 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
             setShowEditTaskModal(true);
           }}
           onDeleteTask={deleteTask}
-          onCreateTaskInProject={(projId) => {
-            setNewTask({
-              ...createInitialTaskDraft(
-                activeUserId || "",
-                user?.name || ""
-              ),
-              projectId: projId,
-            });
-            setShowCreateTaskModal(true);
-          }}
-          onOpenCreateTask={(projId) => {
-            setNewTask({
-              ...createInitialTaskDraft(
-                activeUserId || "",
-                user?.name || ""
-              ),
-              projectId: projId || "",
-            });
-            setShowCreateTaskModal(true);
-          }}
-          onCreateTaskStandalone={() => setShowCreateTaskModal(true)}
-          onCreateProject={() => setShowCreateProjectModal(true)}
+          onCreateTaskInProject={(projId) => openCreateTaskModal({ projectId: projId })}
+          onOpenCreateTask={(projId) => openCreateTaskModal({ projectId: projId })}
+          onCreateTaskStandalone={() => openCreateTaskModal()}
+          onCreateProject={() => openCreateProjectModal()}
           viewMode={viewMode}
           onToggleViewMode={handleViewModeChange}
           isApprover={isApprover}
@@ -372,6 +359,8 @@ export const TasksMainTab: React.FC<TasksMainTabProps> = ({ controller }) => {
           <TaskTable
             comfortable={workspaceSettings.density === "comfortable"}
             canApprove={isManagerOrAdmin}
+            canApproveTask={canApproveTask}
+            roleForTask={(task) => roleIn(task.companyId)}
             approverUserId={user?.id}
             userRole={user?.role}
             onReloadTasks={reloadAll || fetchTasks}

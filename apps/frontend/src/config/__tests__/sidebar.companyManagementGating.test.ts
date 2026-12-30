@@ -110,8 +110,8 @@ describe('My work in all companies', () => {
     });
 
     it('lists a page when any of the companies has its app, whichever is open', () => {
-        const items = section('AGENT', [one, { ...one, isCurrent: false, name: 'B', activeApps: ['whatsapp-business'] }])?.items ?? [];
-        expect(items.filter((item) => !item.hidden).map((item) => item.to)).toEqual(['/unified-inbox', '/whatsapp', '/orders', '/admin/agent-approvals']);
+        const items = section('AGENT', [one, { ...one, isCurrent: false, name: 'B', activeApps: ['whatsapp-business', 'business-tools'] }])?.items ?? [];
+        expect(items.filter((item) => !item.hidden).map((item) => item.to)).toEqual(['/unified-inbox', '/whatsapp', '/orders', '/tasks', '/admin/agent-approvals']);
     });
 
     it('is hidden from someone who works in one company', () => {

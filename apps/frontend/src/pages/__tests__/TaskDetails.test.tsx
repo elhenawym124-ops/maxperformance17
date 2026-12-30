@@ -145,15 +145,10 @@ const mockCompanyUsers = [
   },
 ];
 
-vi.mock("../../hooks/useAuthSimple", () => ({
-  useAuth: () => ({
-    user: {
-      id: "user-1",
-      companyId: "comp-1",
-      role: "COMPANY_ADMIN",
-    },
-  }),
-}));
+vi.mock("../../hooks/useAuthSimple", () => {
+  const useAuth = () => ({ user: { id: "user-1", companyId: "comp-1", role: "COMPANY_ADMIN" } });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 vi.mock("../../utils/tokenManager", () => {
   const tokenManager = { getAccessToken: () => "mock-token" };

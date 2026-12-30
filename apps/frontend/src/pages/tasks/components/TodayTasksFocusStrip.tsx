@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import { isOverdue as isTaskOverdue, toLocalDay } from "../tasks-page/helpers";
 import type { Task, TaskStatus } from "../types";
 
@@ -179,7 +180,8 @@ export const TodayTasksFocusStrip: React.FC<TodayTasksFocusStripProps> = ({
                   >
                     {task.title}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <CompanyTag name={task.companyName} />
                     {task.projectName ? (
                       <span className="truncate max-w-[120px]">{task.projectName}</span>
                     ) : null}

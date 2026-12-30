@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { companyHeaders, useRecordCompanyId } from "../../services/companyApi";
 import { buildApiUrl } from "../../utils/urlHelper";
 import tokenManager from "../../utils/tokenManager";
 import {
@@ -31,10 +32,10 @@ interface TaskChecklistProps {
   onUpdate?: () => void;
 }
 
-const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
-  tokenManager.createAuthHeaders(additionalHeaders);
-
 const TaskChecklist: React.FC<TaskChecklistProps> = ({ taskId, onUpdate }) => {
+  const recordCompanyId = useRecordCompanyId();
+  const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
+    tokenManager.createAuthHeaders({ ...additionalHeaders, ...companyHeaders(recordCompanyId) });
   const [checklists, setChecklists] = useState<Checklist[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddChecklist, setShowAddChecklist] = useState(false);
