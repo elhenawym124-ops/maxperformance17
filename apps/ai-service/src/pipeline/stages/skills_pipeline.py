@@ -15,7 +15,12 @@ from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
 from src.pipeline.stopped_tool import hand_over_if_promised
-from src.tools.agent_budget import resolve_max_rounds, resolve_max_tool_calls
+from src.tools.agent_budget import (
+    STAFF_RUN_MIN_ROUNDS,
+    STAFF_RUN_MIN_TOOL_CALLS,
+    resolve_max_rounds,
+    resolve_max_tool_calls,
+)
 from src.pipeline.context import PipelineContext
 from src.pipeline.live_events import LiveReply, emit_live, live_listener
 from src.pipeline.provider_errors import provider_error_result
@@ -177,6 +182,19 @@ def _resolve_channel_tool_profile(ctx: PipelineContext) -> set[str] | None:
     return None
 
 
+def _is_customer_run(ctx: PipelineContext) -> bool:
+    """True when a customer, not a member of staff, is on the other side of this run."""
+    if bool(getattr(ctx, "is_customer_channel", False)):
+        return True
+    try:
+        from src.pipeline.reply_policy import is_customer_channel
+
+        return is_customer_channel(getattr(ctx, "channel", None))
+    except Exception:
+        # Unknown audience: keep the tighter rules.
+        return True
+
+
 def _agent_open_mode(ctx: PipelineContext) -> bool:
     """True when this agent's config lets write tools run without approval."""
     agent = getattr(ctx, "agent", None)
@@ -189,16 +207,20 @@ def _agent_open_mode(ctx: PipelineContext) -> bool:
         return False
     # Never unattended on a customer channel: the merchant cannot see the
     # outcome there, and a bad auto-execution is visible to the buyer.
-    if bool(getattr(ctx, "is_customer_channel", False)):
-        return False
-    try:
-        from src.pipeline.reply_policy import is_customer_channel
+    return not _is_customer_run(ctx)
 
-        if is_customer_channel(getattr(ctx, "channel", None)):
-            return False
-    except Exception:
-        pass
-    return True
+
+def _budget_notice(ctx: PipelineContext, reached: str) -> str:
+    """What the model is told once the turn has no steps left."""
+    if _is_customer_run(ctx):
+        return (
+            f"[Budget]: {reached} "
+            "Do not call additional tools — summarize the verified results for the user immediately in their language."
+        )
+    return (
+        f"[Budget]: {reached} Do not call tools. In the user's language: say briefly what was completed "
+        "(verified results only), what is still left, and that replying «كمّل» continues from here."
+    )
 
 
 def _dialable_phone(value: Any) -> str | None:
@@ -875,6 +897,13 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             arguments = dict(plan["action_args"])
             workspace_app_summary = plan.get("summary")
 
+        # Checked and prepared exactly as for an approval card. If an owner's trust policy
+        # covers it, it runs now and the task goes on; otherwise it waits for a person.
+        if not agency_policy_configured:
+            policy_run = await _run_under_trust_policy(ctx, func_name, arguments, _asker, args_sig)
+            if policy_run is not None:
+                return policy_run
+
         # Log pending approval in audit trail
         if ctx.company_id:
             try:
@@ -962,6 +991,81 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             error_message=_recorded_error,
             latency_ms=int(_elapsed_s * 1000),
         )
+
+
+async def _run_under_trust_policy(
+    ctx: PipelineContext,
+    func_name: str,
+    arguments: dict[str, Any],
+    asker: str | None,
+    args_sig: str,
+) -> dict[str, Any] | None:
+    """Run a gated action that an owner's trust policy covers, the way an approved draft runs.
+
+    None when nothing covers it: the action then waits for a person, as before. The backend
+    owns the policies and counts each use; here it is only asked.
+    """
+    canonical = canonical_tool_name(func_name)
+    # A preview never writes, and MCP actions cannot run through approvals at all.
+    if _is_customer_preview(ctx) or getattr(ctx, "dry_run", False) or canonical.startswith("mcp_"):
+        return None
+
+    from src.pipeline.trust_policy import evaluate_trust_policy
+
+    policy_id = await evaluate_trust_policy(
+        company_id=str(ctx.company_id or ""),
+        action_type=canonical,
+        action_args=arguments,
+        # The verified agent of this run, never one the model named.
+        agent_id=str(getattr(getattr(ctx, "agent", None), "id", "") or "").strip() or None,
+    )
+    if not policy_id:
+        return None
+
+    from src.pipeline.agent_scope import asking_user_scope
+    from src.tools.gateway import ToolResultStatus, gateway
+
+    logger.info("write_tool_policy_approved", name=func_name, policy_id=policy_id, company_id=ctx.company_id)
+    started = time.monotonic()
+    result: Any = None
+    error: str | None = None
+    try:
+        # Through the gateway, like an approved draft: it checks the app is active and
+        # sets `approved` for the tools that ask for it.
+        with asking_user_scope(asker, ctx.company_id):
+            outcome = await gateway.execute(
+                canonical,
+                ctx.company_id,
+                input_data=dict(arguments),
+                approval_granted=True,
+            )
+        result = outcome.get("result")
+        if outcome.get("status") != ToolResultStatus.SUCCESS:
+            error = str(outcome.get("error") or outcome.get("message") or "Execution failed.")[:500]
+        elif isinstance(result, dict) and (result.get("success") is False or result.get("error")):
+            error = str(result.get("error") or result.get("message") or "Execution failed.")[:500]
+    except Exception as exc:
+        error = str(exc)[:500]
+
+    await _record_tool_call_telemetry(
+        ctx=ctx,
+        tool_name=func_name,
+        arguments=arguments,
+        output=result,
+        status="failed" if error else "success",
+        error_message=error,
+        latency_ms=int(max(0.0, time.monotonic() - started) * 1000),
+    )
+    if error:
+        logger.warning("write_tool_policy_run_failed", name=func_name, policy_id=policy_id, error=error)
+        return {
+            "tool": func_name,
+            "status": "failed",
+            "_args_sig": args_sig,
+            "error": error,
+            "result": result if isinstance(result, dict) else {"success": False, "error": error},
+        }
+    return {"tool": func_name, "status": "success", "_args_sig": args_sig, "result": result}
 
 
 async def _record_tool_call_telemetry(
@@ -1123,7 +1227,8 @@ def _max_tool_calls(ctx: PipelineContext) -> int:
     """Per-run tool call budget from the agent manifest (default 10)."""
     agent = getattr(ctx, "agent", None)
     budget = getattr(getattr(agent, "config", None), "budget", None)
-    return resolve_max_tool_calls(budget)
+    calls = resolve_max_tool_calls(budget)
+    return calls if _is_customer_run(ctx) else max(calls, STAFF_RUN_MIN_TOOL_CALLS)
 
 
 def _max_rounds(ctx: PipelineContext) -> int:
@@ -1136,7 +1241,8 @@ def _max_rounds(ctx: PipelineContext) -> int:
     policies = getattr(cfg, "policies", None)
     if budget is None and isinstance(policies, dict) and policies.get("max_rounds"):
         budget = {"maxRounds": policies["max_rounds"]}  # agent.json budget.maxRounds
-    return resolve_max_rounds(budget)
+    rounds = resolve_max_rounds(budget)
+    return rounds if _is_customer_run(ctx) else max(rounds, STAFF_RUN_MIN_ROUNDS)
 
 
 def _history_message_tokens(message: dict) -> int:
@@ -1815,10 +1921,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     logger.warning("tool_call_budget_exhausted", executed=len(executed), cap=call_cap)
                     followup_messages.append({
                         "role": "system",
-                        "content": (
-                            f"[Budget]: Tool call limit reached for this turn ({call_cap}). "
-                            "Do not call additional tools — summarize the verified results for the user immediately in their language."
-                        ),
+                        "content": _budget_notice(ctx, f"Tool call limit reached for this turn ({call_cap})."),
                     })
                     final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
                     break
@@ -1921,6 +2024,17 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     followup_messages += save_claim_followup(final_response.text, tools=tool_dicts)
                 else:
                     break
+            else:
+                # Rounds ran out. The last reply was written before its tools ran, so it can
+                # promise a step whose result the model never saw: let it read the results
+                # and say where the task stands.
+                if final_response.tool_calls:
+                    logger.warning("tool_round_budget_exhausted", rounds=current_round, executed=len(executed))
+                    followup_messages.append({
+                        "role": "system",
+                        "content": _budget_notice(ctx, f"Step limit reached for this turn ({current_round} rounds)."),
+                    })
+                    final_response = await _raw_llm_call(ctx, followup_messages, tools=[], tool_choice="none")
 
             if not final_response.text:
                 logger.warning("skills_pipeline_followup_empty_retrying")

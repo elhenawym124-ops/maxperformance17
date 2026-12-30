@@ -562,6 +562,55 @@ function summarizeApprovalArgs(actionType, args = {}) {
   return '';
 }
 
+/**
+ * Asked by the AI service before it parks a gated action: does an owner's trust policy let it run now?
+ * Any doubt answers no, and the action waits for a person as before.
+ */
+router.post('/internal/evaluate', async (req, res) => {
+  if (!req.user?.service) {
+    return res.status(403).json({ error: 'Service access only' });
+  }
+  const companyId = req.user?.companyId || req.headers['x-company-id'];
+  const { actionType, actionArgs, agentId } = req.body || {};
+  if (!companyId || !actionType) {
+    return res.status(400).json({ error: 'companyId and actionType are required' });
+  }
+  try {
+    const tool = String(actionType).trim().toLowerCase();
+    const label = APPROVAL_ACTION_LABELS[tool] || tool;
+    const detail = summarizeApprovalArgs(tool, actionArgs || {});
+    const result = await agentTrustPolicyService.evaluateAndRecord(companyId, {
+      tool,
+      args: actionArgs || {},
+      agentId: agentId || null,
+      summary: `${label}${detail ? ` — ${detail}` : ''}`,
+    });
+    if (!result.allowed) return res.json({ success: true, allowed: false });
+    try {
+      await getSharedPrismaClient().activityLog.create({
+        data: {
+          companyId,
+          userId: null,
+          category: 'GOVERNANCE',
+          action: 'AGENT_APPROVAL_AUTO_POLICY',
+          description: `نُفّذ «${label}» تلقائيًا ضمن سياسة اعتماد`,
+          targetType: 'POLICY',
+          targetId: result.policyId,
+          severity: 'MEDIUM',
+          isSuccess: true,
+          metadata: JSON.stringify({ tool, policyId: result.policyId, agentId: agentId || null }),
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[AgentApprovals] auto-policy audit failed:', auditErr.message);
+    }
+    return res.json({ success: true, allowed: true, policyId: result.policyId });
+  } catch (error) {
+    console.warn('[AgentApprovals] Trust policy evaluation failed, the action waits for a person:', error.message);
+    return res.json({ success: true, allowed: false });
+  }
+});
+
 router.post('/internal/notify', async (req, res) => {
   try {
     if (!req.user?.service) {

@@ -34,6 +34,16 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.redis)
 
 
+@pytest.fixture(autouse=True)
+def _no_trust_policy_calls(monkeypatch):
+    """The approval gate asks the backend about trust policies: no test may reach a real server."""
+    from unittest.mock import AsyncMock
+
+    import src.pipeline.trust_policy as trust_policy
+
+    monkeypatch.setattr(trust_policy, "evaluate_trust_policy", AsyncMock(return_value=None))
+
+
 @pytest.fixture
 def settings() -> Settings:
     get_settings.cache_clear()

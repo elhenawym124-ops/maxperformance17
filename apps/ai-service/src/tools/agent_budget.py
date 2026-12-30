@@ -3,8 +3,11 @@
 Handles extraction and safe bounds for per-run tool budgets and rounds limits:
 - Customer/default agents: maxRounds default 4, maxToolCallsPerRun default 10.
 - Internal operator/agency agents (MEDIA_BUYER, MARKETING, EXECUTIVE_ASSISTANT, ...):
-  default 10 rounds / 20 tool calls so multi-step end-to-end tasks finish in one run.
+  default 10 rounds / 20 tool calls, for callers that pass the role.
 - Hard safety caps: maxRounds <= 16, maxToolCallsPerRun <= 32.
+- Staff conversations (any run that is not on a customer channel) get the safety
+  caps as a floor: the chat pipeline passes a budget without a role, so the operator
+  defaults never reached it and every agent stopped after 4 rounds.
 """
 from __future__ import annotations
 
@@ -19,6 +22,10 @@ DEFAULT_MAX_TOOL_CALLS = 10
 OPERATOR_DEFAULT_MAX_TOOL_CALLS = 20
 SAFE_CAP_MAX_TOOL_CALLS = 32
 MIN_SAFE_TOOL_CALLS = 1
+
+# A member of staff asked for the task and watches it run: let it go as far as is safe.
+STAFF_RUN_MIN_ROUNDS = SAFE_CAP_MAX_ROUNDS
+STAFF_RUN_MIN_TOOL_CALLS = SAFE_CAP_MAX_TOOL_CALLS
 
 OPERATOR_ROLES: frozenset[str] = frozenset({
     "MEDIA_BUYER",

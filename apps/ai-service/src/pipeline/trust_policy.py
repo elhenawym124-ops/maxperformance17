@@ -1,0 +1,57 @@
+"""Ask the backend whether an owner's trust policy covers a gated action.
+
+The backend owns the policies (who made them, their ceilings and daily limits) and counts
+every use. This module only asks, and treats any doubt as "no".
+"""
+from __future__ import annotations
+
+import os
+from typing import Any
+
+import httpx
+import structlog
+
+logger = structlog.get_logger(__name__)
+
+_TIMEOUT_SECONDS = 3.0
+
+
+async def evaluate_trust_policy(
+    *,
+    company_id: str,
+    action_type: str,
+    action_args: dict[str, Any],
+    agent_id: str | None,
+) -> str | None:
+    """The id of the policy that lets this action run now, or None when it must wait for a person.
+
+    Never raises: a missing address or token, a timeout or any error means the action waits.
+    """
+    base = (os.getenv("MAXP_API_URL") or "").rstrip("/")
+    token = os.getenv("MAXP_SERVICE_TOKEN") or os.getenv("AI_SERVICE_TOKEN") or ""
+    if not base or not token or not company_id or not action_type:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                f"{base}/api/v1/agent/approvals/internal/evaluate",
+                json={
+                    "actionType": action_type,
+                    "actionArgs": action_args,
+                    **({"agentId": agent_id} if agent_id else {}),
+                },
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "X-Company-Id": company_id,
+                    "Content-Type": "application/json",
+                },
+            )
+        if response.status_code != 200:
+            return None
+        body = response.json()
+        if not isinstance(body, dict) or body.get("allowed") is not True:
+            return None
+        return str(body.get("policyId") or "") or None
+    except Exception as exc:
+        logger.warning("trust_policy_evaluation_failed", action_type=action_type, error=str(exc)[:200])
+        return None

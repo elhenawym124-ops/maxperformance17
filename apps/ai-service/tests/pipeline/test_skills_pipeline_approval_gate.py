@@ -213,6 +213,8 @@ def test_max_tool_calls_reads_agent_budget():
     from src.pipeline.stages.skills_pipeline import _max_tool_calls
 
     ctx = _ctx()
+    ctx.channel = "whatsapp"
+    ctx.is_customer_channel = True
     assert _max_tool_calls(ctx) == 10  # default without agent
     ctx.agent = SimpleNamespace(config=SimpleNamespace(budget={"maxToolCallsPerRun": 6}))
     assert _max_tool_calls(ctx) == 6
@@ -393,3 +395,131 @@ async def test_bulk_ad_action_is_checked_before_its_card(monkeypatch):
     assert waiting["action_args"]["summary"] == "إيقاف 1 حملة على حساب swan-2: «كتالوج»"
     # The stored arguments, text included, still run.
     assert fb.FacebookAdBulkActionInput(**waiting["action_args"]).ids == ["1"]
+
+
+# ── Trust policies: an owner's rule lets the action run inside the turn ──────
+
+
+def _policy(monkeypatch, answer) -> AsyncMock:
+    import src.pipeline.trust_policy as trust_policy
+
+    asked = AsyncMock(return_value=answer)
+    monkeypatch.setattr(trust_policy, "evaluate_trust_policy", asked)
+    return asked
+
+
+def _gateway(monkeypatch, outcome: dict) -> AsyncMock:
+    from src.tools.gateway import gateway
+
+    run = AsyncMock(return_value=outcome)
+    monkeypatch.setattr(gateway, "execute", run)
+    return run
+
+
+@pytest.mark.asyncio
+async def test_trust_policy_runs_the_write_tool_in_the_same_turn(monkeypatch):
+    from src.tools.gateway import ToolResultStatus
+
+    asked = _policy(monkeypatch, "pol_1")
+    run = _gateway(monkeypatch, {"status": ToolResultStatus.SUCCESS, "result": {"success": True, "code": "SALE10"}})
+    func = AsyncMock(side_effect=AssertionError("an approved action runs through the gateway"))
+    ctx = _open_ctx(agent_config={})
+
+    result = await _execute_one_tool(
+        ctx, _write_registry(func, "discount_create"), _tool_call("discount_create", {"discount_percent": 10, "agent_id": "someone_else"})
+    )
+
+    assert result["status"] == "success"
+    assert result["result"]["code"] == "SALE10"
+    # Exactly how an approved draft runs: through the gateway, with the approval granted by the caller.
+    assert run.await_args.args[:2] == ("discount_create", "comp1")
+    assert run.await_args.kwargs["approval_granted"] is True
+    assert run.await_args.kwargs["input_data"]["discount_percent"] == 10
+    sent = asked.await_args.kwargs
+    assert sent["action_type"] == "discount_create"
+    assert sent["company_id"] == "comp1"
+    assert sent["action_args"]["discount_percent"] == 10
+    # The agent of the run, not the one named in the arguments.
+    assert sent["agent_id"] == "agent_open_1"
+
+
+@pytest.mark.asyncio
+async def test_without_a_trust_policy_the_write_tool_still_waits(monkeypatch):
+    asked = _policy(monkeypatch, None)
+    func = AsyncMock(side_effect=AssertionError("must not execute"))
+
+    result = await _execute_one_tool(
+        _open_ctx(agent_config={}), _write_registry(func, "discount_create"), _tool_call("discount_create", {"discount_percent": 10})
+    )
+
+    asked.assert_awaited_once()
+    func.assert_not_awaited()
+    assert result["status"] == "awaiting_approval"
+
+
+@pytest.mark.asyncio
+async def test_a_refused_policy_run_is_a_failure_not_a_success(monkeypatch):
+    from src.tools.gateway import ToolResultStatus
+
+    _policy(monkeypatch, "pol_1")
+    _gateway(monkeypatch, {"status": ToolResultStatus.FORBIDDEN, "error": "app is not active for this company"})
+
+    result = await _execute_one_tool(
+        _open_ctx(agent_config={}),
+        _write_registry(AsyncMock(), "discount_create"),
+        _tool_call("discount_create", {"discount_percent": 10}),
+    )
+
+    assert result["status"] == "failed"
+    assert "not active" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_the_checks_before_an_approval_card_also_come_before_a_policy(monkeypatch):
+    """A price the business rules refuse is refused before anyone is asked, person or policy."""
+    asked = _policy(monkeypatch, "pol_1")
+    run = _gateway(monkeypatch, {"status": "success", "result": {"success": True}})
+    from src.policy.engine import policy_engine
+
+    refusal = SimpleNamespace(allowed=False, violations=[SimpleNamespace(message="السعر أقل من التكلفة")])
+    monkeypatch.setattr(policy_engine, "validate_action", lambda *a, **k: refusal)
+
+    result = await _execute_one_tool(
+        _open_ctx(agent_config={}),
+        _write_registry(AsyncMock(), "product_update_price"),
+        _tool_call("product_update_price", {"product_id": "c" + "a" * 24, "new_price": 5}),
+    )
+
+    assert result["status"] == "blocked_by_policy"
+    asked.assert_not_awaited()
+    run.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_preview_never_writes_whatever_the_policy_says(monkeypatch):
+    asked = _policy(monkeypatch, "pol_1")
+    func = AsyncMock(side_effect=AssertionError("must not execute"))
+    ctx = _open_ctx(agent_config={})
+    ctx.memory_context = {"chatMode": "customer_preview"}
+
+    result = await _execute_one_tool(ctx, _write_registry(func, "discount_create"), _tool_call("discount_create", {"discount_percent": 10}))
+
+    asked.assert_not_awaited()
+    func.assert_not_awaited()
+    # Refused before the gate: a preview has no write tools at all.
+    assert result["status"] == "forbidden"
+
+
+@pytest.mark.asyncio
+async def test_read_tools_never_ask_about_trust_policies(monkeypatch):
+    asked = _policy(monkeypatch, "pol_1")
+    func = AsyncMock(return_value={"success": True})
+    registry = SimpleNamespace(
+        resolve=lambda name: SimpleNamespace(
+            name=name, func=func, input_model=lambda **kw: SimpleNamespace(**kw), approval_mode="never_require"
+        )
+    )
+
+    await _execute_one_tool(_ctx(), registry, _tool_call("payment_settings_read"))
+
+    asked.assert_not_awaited()

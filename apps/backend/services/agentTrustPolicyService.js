@@ -233,6 +233,17 @@ async function recordAutoApproval(companyId, { policyId, tool, draftId = null, s
   return { id };
 }
 
+/**
+ * For an action about to run inside the agent's turn: is it covered, and if so count this use.
+ * Counted before it runs, so a policy's daily limit holds even when the action then fails.
+ */
+async function evaluateAndRecord(companyId, { tool, args = {}, agentId = null, summary = '' }) {
+  const result = await evaluatePolicy(companyId, { tool, args, agentId });
+  if (!result.allowed || !result.policy) return { allowed: false };
+  await recordAutoApproval(companyId, { policyId: result.policy.id, tool, summary });
+  return { allowed: true, policyId: result.policy.id };
+}
+
 async function listAutoApprovedToday(companyId, limit = 40) {
   await ensureTables();
   return getSharedPrismaClient().$queryRawUnsafe(
@@ -254,6 +265,7 @@ module.exports = {
   togglePolicy,
   deletePolicy,
   evaluatePolicy,
+  evaluateAndRecord,
   recordAutoApproval,
   listAutoApprovedToday,
 };

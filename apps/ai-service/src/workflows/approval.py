@@ -82,6 +82,7 @@ def _fire_created_notification(
     company_id: str,
     thread_id: str,
     expires_at: str,
+    agent_id: str | None = None,
 ) -> None:
     """Fire-and-forget: tell the Node backend so it can WhatsApp the merchant.
 
@@ -103,6 +104,8 @@ def _fire_created_notification(
                         "actionArgs": action_args,
                         "threadId": thread_id,
                         "expiresAt": expires_at,
+                        # Without it a trust policy saved for one agent never matches.
+                        **({"agentId": agent_id} if agent_id else {}),
                     },
                     headers={
                         "Authorization": f"Bearer {token}",
@@ -229,6 +232,7 @@ async def create_approval_draft(
             company_id=company_id,
             thread_id=thread_id,
             expires_at=expires_at.isoformat(),
+            agent_id=metadata.get("agentId"),
         )
 
     return {"draft_id": draft_id, "status": "pending", "expires_at": expires_at.isoformat()}
