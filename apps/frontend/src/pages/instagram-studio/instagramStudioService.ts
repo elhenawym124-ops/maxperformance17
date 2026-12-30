@@ -6,6 +6,7 @@
  */
 
 import type { AxiosError } from "axios";
+import { companyApi, type CompanyApi } from "../../contexts/RecordCompany";
 import { apiClient } from "../../services/apiClient";
 
 // ============================================
@@ -17,6 +18,9 @@ export interface InstagramTarget {
   igUsername: string | null;
   pageName: string;
   pageId: string;
+  /** The company it belongs to; set only for someone who works in several. */
+  companyId?: string;
+  companyName?: string;
 }
 
 export interface InstagramMediaItem {
@@ -121,11 +125,11 @@ const unwrap = <T>(envelope: ApiEnvelope<T>): T => {
 // instagram_basic
 // ============================================
 
-export const getTargets = async (): Promise<{
+export const getTargets = async (api: CompanyApi = companyApi()): Promise<{
   targets: InstagramTarget[];
   noAccountMessage: string | null;
 }> => {
-  const res = await apiClient.get<
+  const res = await api.get<
     ApiEnvelope<{ targets: InstagramTarget[]; noAccountMessage: string | null }>
   >("/instagram/targets");
   return unwrap(res.data);
@@ -134,11 +138,11 @@ export const getTargets = async (): Promise<{
 export const getMedia = async (params: {
   igAccountId?: string;
   limit?: number;
-}): Promise<{
+}, api: CompanyApi = companyApi()): Promise<{
   account: { igId: string; igUsername: string | null; pageName: string };
   media: InstagramMediaItem[];
 }> => {
-  const res = await apiClient.get<
+  const res = await api.get<
     ApiEnvelope<{
       account: { igId: string; igUsername: string | null; pageName: string };
       media: InstagramMediaItem[];
@@ -167,8 +171,9 @@ export const getMediaInsights = async (
 export const getComments = async (
   mediaId: string,
   igAccountId?: string,
+  api: CompanyApi = companyApi(),
 ): Promise<{ mediaId: string; comments: InstagramComment[] }> => {
-  const res = await apiClient.get<
+  const res = await api.get<
     ApiEnvelope<{ mediaId: string; comments: InstagramComment[] }>
   >(`/instagram/media/${encodeURIComponent(mediaId)}/comments`, {
     params: { igAccountId },
@@ -180,8 +185,9 @@ export const replyToComment = async (
   commentId: string,
   message: string,
   igAccountId?: string,
+  api: CompanyApi = companyApi(),
 ): Promise<{ id: string | null; text: string }> => {
-  const res = await apiClient.post<ApiEnvelope<{ id: string | null; text: string }>>(
+  const res = await api.post<ApiEnvelope<{ id: string | null; text: string }>>(
     `/instagram/comments/${encodeURIComponent(commentId)}/reply`,
     { message, igAccountId },
   );
@@ -192,8 +198,9 @@ export const hideComment = async (
   commentId: string,
   hide: boolean,
   igAccountId?: string,
+  api: CompanyApi = companyApi(),
 ): Promise<{ id: string; hidden: boolean }> => {
-  const res = await apiClient.post<ApiEnvelope<{ id: string; hidden: boolean }>>(
+  const res = await api.post<ApiEnvelope<{ id: string; hidden: boolean }>>(
     `/instagram/comments/${encodeURIComponent(commentId)}/hide`,
     { hide, igAccountId },
   );
@@ -203,8 +210,9 @@ export const hideComment = async (
 export const deleteComment = async (
   commentId: string,
   igAccountId?: string,
+  api: CompanyApi = companyApi(),
 ): Promise<{ id: string; deleted: boolean }> => {
-  const res = await apiClient.delete<ApiEnvelope<{ id: string; deleted: boolean }>>(
+  const res = await api.delete<ApiEnvelope<{ id: string; deleted: boolean }>>(
     `/instagram/comments/${encodeURIComponent(commentId)}`,
     { params: { igAccountId } },
   );

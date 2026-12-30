@@ -4,6 +4,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ChatRightPanel from '../../ChatRightPanel';
 import type { Contact } from '../../../../hooks/useWhatsAppQueries';
@@ -124,6 +125,8 @@ const mockContact: Contact = {
   lastMessageAt: '2026-10-24T09:00:00Z',
 };
 
+const renderPage = (page: React.ReactElement) => render(page, { wrapper: MemoryRouter });
+
 describe('ChatRightPanel Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -134,7 +137,7 @@ describe('ChatRightPanel Component', () => {
   });
 
   it('renders placeholder when contact is null', () => {
-    render(
+    renderPage(
       <QueryClientProvider client={mockQueryClient}>
         <ChatRightPanel
           contact={null}
@@ -149,7 +152,7 @@ describe('ChatRightPanel Component', () => {
   });
 
   it('renders contact details, tabs, and tags when contact is provided', () => {
-    render(
+    renderPage(
       <QueryClientProvider client={mockQueryClient}>
         <ChatRightPanel
           contact={mockContact}
@@ -168,7 +171,7 @@ describe('ChatRightPanel Component', () => {
   });
 
   it('switches to Orders tab and renders orders and service order badges', () => {
-    render(
+    renderPage(
       <QueryClientProvider client={mockQueryClient}>
         <ChatRightPanel
           contact={mockContact}
@@ -189,7 +192,7 @@ describe('ChatRightPanel Component', () => {
   });
 
   it('switches to Activity tab and renders timeline', () => {
-    render(
+    renderPage(
       <QueryClientProvider client={mockQueryClient}>
         <ChatRightPanel
           contact={mockContact}

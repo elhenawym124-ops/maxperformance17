@@ -1,12 +1,16 @@
 import { useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/services/apiClient';
+import { companyApi } from '@/contexts/RecordCompany';
+import type { MyCompany } from '@/hooks/useMyCompanies';
 import { parseInboxConversationMetadata } from '@/utils/inboxConversationMetadata';
 import type { InboxConversation, InboxTab } from '@/types/inbox.types';
 import { getApiError } from '../types/facebookInboxTypes';
 
 interface UseFacebookInboxUrlSyncParams {
   companyId: string | null | undefined;
+  openCompanyId?: string | null;
+  companies?: MyCompany[];
   conversations: InboxConversation[];
   selectConversation: (conversation: InboxConversation | null) => void;
   addConversationToList: (conv: InboxConversation) => void;
@@ -14,6 +18,8 @@ interface UseFacebookInboxUrlSyncParams {
 
 export function useFacebookInboxUrlSync({
   companyId,
+  openCompanyId,
+  companies,
   conversations,
   selectConversation,
   addConversationToList,
@@ -21,33 +27,74 @@ export function useFacebookInboxUrlSync({
   const { t } = useTranslation();
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
+  const companiesRef = useRef(companies);
+  companiesRef.current = companies;
+  const baseCompanyId = openCompanyId ?? companyId;
 
   const clearConversationUrlParam = useCallback(() => {
     if (typeof window === 'undefined') return;
     const currentUrl = new URL(window.location.href);
-    if (!currentUrl.searchParams.has('conversation')) return;
-    currentUrl.searchParams.delete('conversation');
+    let changed = false;
+    for (const key of ['conversation', 'conversationId', 'co']) {
+      if (currentUrl.searchParams.has(key)) {
+        currentUrl.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (!changed) return;
     const nextUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
     window.history.replaceState({}, '', nextUrl);
   }, []);
 
+  const syncConversationUrlParam = useCallback(
+    (conversation: InboxConversation | null) => {
+      if (typeof window === 'undefined') return;
+      const currentUrl = new URL(window.location.href);
+      if (!conversation) {
+        clearConversationUrlParam();
+        return;
+      }
+      currentUrl.searchParams.set('conversation', conversation.id);
+      currentUrl.searchParams.delete('conversationId');
+      if (
+        conversation.companyId &&
+        baseCompanyId &&
+        conversation.companyId !== baseCompanyId
+      ) {
+        currentUrl.searchParams.set('co', conversation.companyId);
+      } else {
+        currentUrl.searchParams.delete('co');
+      }
+      const nextUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    },
+    [baseCompanyId, clearConversationUrlParam],
+  );
+
   const loadSpecificConversation = useCallback(
-    async (conversationId: string) => {
-      if (!companyId || !conversationId) return;
+    async (conversationId: string, urlCompanyId?: string) => {
+      if ((!baseCompanyId && !urlCompanyId) || !conversationId) return;
+
+      const listCompanies = companiesRef.current || [];
+      const resolvedCo =
+        urlCompanyId || (listCompanies.length > 0 ? baseCompanyId ?? undefined : undefined);
 
       try {
         const existingConversation = conversationsRef.current.find(
-          (c) => c.id === conversationId,
+          (c) =>
+            c.id === conversationId &&
+            (!urlCompanyId || !c.companyId || c.companyId === urlCompanyId),
         );
         if (existingConversation) {
           selectConversation(existingConversation);
           return;
         }
 
-        const response = await apiClient.get(
-          `/conversations/${conversationId}`,
-          { params: { companyId } },
-        );
+        const response = urlCompanyId
+          ? await companyApi(urlCompanyId).get(`/conversations/${conversationId}`)
+          : await apiClient.get(`/conversations/${conversationId}`, {
+              params: { companyId: baseCompanyId },
+            });
 
         const convData = response.data?.data || response.data;
         if (!convData) {
@@ -56,9 +103,14 @@ export function useFacebookInboxUrlSync({
         }
 
         const metadata = parseInboxConversationMetadata(convData.metadata);
+        const coName = resolvedCo
+          ? listCompanies.find((c) => c.id === resolvedCo)?.name
+          : undefined;
 
         const formattedConversation: InboxConversation = {
           id: convData.id,
+          ...(resolvedCo ? { companyId: resolvedCo } : {}),
+          ...(coName ? { companyName: coName } : {}),
           customerId: convData.customerId,
           customerName:
             convData.customer?.name ||
@@ -135,24 +187,27 @@ export function useFacebookInboxUrlSync({
         }
       }
     },
-    [companyId, selectConversation, addConversationToList, clearConversationUrlParam, t],
+    [baseCompanyId, selectConversation, addConversationToList, clearConversationUrlParam, t],
   );
 
   const urlConversationLoadedRef = useRef(false);
   useEffect(() => {
-    if (urlConversationLoadedRef.current || !companyId) return;
+    if (urlConversationLoadedRef.current || !baseCompanyId) return;
     const urlParams = new URLSearchParams(window.location.search);
-    const conversationId = urlParams.get('conversation');
+    const conversationId =
+      urlParams.get('conversation') || urlParams.get('conversationId');
+    const urlCompanyId = urlParams.get('co') || undefined;
     if (conversationId) {
       urlConversationLoadedRef.current = true;
       setTimeout(() => {
-        loadSpecificConversation(conversationId);
+        loadSpecificConversation(conversationId, urlCompanyId);
       }, 500);
     }
-  }, [companyId, loadSpecificConversation]);
+  }, [baseCompanyId, loadSpecificConversation]);
 
   return {
     clearConversationUrlParam,
+    syncConversationUrlParam,
     loadSpecificConversation,
   };
 }

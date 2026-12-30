@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import CommentService from "../../services/commentService";
+import { inCompany, useCommentService } from "./useCommentService";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../../components/ui/card";
 import { Textarea } from "../../components/ui/textarea";
@@ -87,6 +87,7 @@ function MethodCard({ selected, onClick, icon: Icon, title, description, accent 
 const PostSettings = () => {
   const { t } = useTranslation();
   const { postId } = useParams();
+  const { service, companyId } = useCommentService();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -99,7 +100,7 @@ const PostSettings = () => {
 
   const fetchPostSettings = async () => {
     try {
-      const response = await CommentService.getPostResponseMethod(postId);
+      const response = await service.getPostResponseMethod(postId);
       if (response.success && response.data) {
         const responseMethod = response.data.responseMethod === "fixed" ? "fixed" : "manual";
         setPostSettings({
@@ -126,7 +127,7 @@ const PostSettings = () => {
 
     setSaving(true);
     try {
-      const response = await CommentService.setPostResponseMethod(postId, postSettings);
+      const response = await service.setPostResponseMethod(postId, postSettings);
       if (response.success) {
         toast.success(response.message || t("pageComments.savedSuccessfully"));
         if (response.message && response.message.includes("fallback")) {
@@ -151,7 +152,7 @@ const PostSettings = () => {
     }
 
     try {
-      const response = await CommentService.applyPostResponseMethod(postId);
+      const response = await service.applyPostResponseMethod(postId);
       if (response.success) {
         toast.success(`تمت معالجة ${response.data.processedComments} تعليق`);
       }
@@ -355,7 +356,7 @@ const PostSettings = () => {
                 </Button>
               )}
 
-              <Button variant="outline" size="lg" onClick={() => navigate(`/posts/${postId}/comments`)}>
+              <Button variant="outline" size="lg" onClick={() => navigate(inCompany(`/posts/${postId}/comments`, companyId))}>
                 <Eye className="w-4 h-4 ms-2" />
                 {t("postSettings.viewPostComments")}
               </Button>

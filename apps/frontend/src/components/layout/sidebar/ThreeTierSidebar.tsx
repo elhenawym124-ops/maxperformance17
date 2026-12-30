@@ -144,12 +144,16 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
 
   useEffect(() => {
     if (routeActiveSectionId) {
+      // A page listed in two sections stays in the one it was opened from.
+      const path = currentPath.split("?")[0];
       setActiveSectionId((prev) =>
-        prev === routeActiveSectionId ? prev : routeActiveSectionId,
+        visibleSectionsWithItems.some(({ id, visibleItems }) => id === prev && visibleItems.some(({ to }) => to === path))
+          ? prev
+          : routeActiveSectionId,
       );
       return;
     }
-  }, [routeActiveSectionId]);
+  }, [currentPath, routeActiveSectionId, visibleSectionsWithItems]);
 
   useEffect(() => {
     if (visibleSectionsWithItems.length === 0) {

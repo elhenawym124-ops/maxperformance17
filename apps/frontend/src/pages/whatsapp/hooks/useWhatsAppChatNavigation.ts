@@ -1,9 +1,17 @@
 import { useEffect, useRef, useCallback, type TouchEvent as ReactTouchEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiClient as api } from '@/services/apiClient';
-import type { Contact } from '@/hooks/useWhatsAppQueries';
+import { companyApi } from '@/contexts/RecordCompany';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
+import {
+  getSessionCompanyId,
+  getSessionCompanyName,
+  sessionApi,
+  type Contact,
+} from '@/hooks/useWhatsAppQueries';
 
 interface UseWhatsAppChatNavigationParams {
+  work?: WorkCompanies;
   selectedContact: Contact | null;
   setSelectedContact: (contact: Contact | null) => void;
   selectedSession: string;
@@ -16,6 +24,7 @@ interface UseWhatsAppChatNavigationParams {
 }
 
 export function useWhatsAppChatNavigation({
+  work,
   selectedContact,
   setSelectedContact,
   selectedSession,
@@ -217,17 +226,52 @@ export function useWhatsAppChatNavigation({
     const lookupAndApply = async () => {
       if (cleanPhone || conversationIdParam || targetJid) {
         try {
-          const res = await api.get<{ conversations?: Contact[] }>(
-            '/whatsapp/conversations',
-            {
-              params: {
-                search: cleanPhone || targetJid || conversationIdParam,
-                sessionId: sessionParam || 'all',
-                limit: 5,
+          let matched: Contact | undefined;
+          const searchValue = cleanPhone || targetJid || conversationIdParam;
+          if (sessionParam && sessionParam !== 'all') {
+            const res = await sessionApi(sessionParam).get<{ conversations?: Contact[] }>(
+              '/whatsapp/conversations',
+              {
+                params: { search: searchValue, sessionId: sessionParam, limit: 5 },
               },
-            },
-          );
-          const matched = res.data?.conversations?.[0];
+            );
+            const row = res.data?.conversations?.[0];
+            if (row) {
+              matched = {
+                ...row,
+                companyId: row.companyId || getSessionCompanyId(row.sessionId || sessionParam),
+                companyName:
+                  row.companyName || getSessionCompanyName(row.sessionId || sessionParam),
+              };
+            }
+          } else if (work && work.shown.length > 0) {
+            for (const company of work.shown) {
+              try {
+                const res = await companyApi(company.id).get<{ conversations?: Contact[] }>(
+                  '/whatsapp/conversations',
+                  {
+                    params: { search: searchValue, sessionId: 'all', limit: 5 },
+                    _skipErrorToast: true,
+                  },
+                );
+                const row = res.data?.conversations?.[0];
+                if (row) {
+                  matched = { ...row, companyId: company.id, companyName: company.name };
+                  break;
+                }
+              } catch {
+                // continue searching other shown companies
+              }
+            }
+          } else {
+            const res = await api.get<{ conversations?: Contact[] }>(
+              '/whatsapp/conversations',
+              {
+                params: { search: searchValue, sessionId: sessionParam || 'all', limit: 5 },
+              },
+            );
+            matched = res.data?.conversations?.[0];
+          }
           if (matched && !isCancelled) {
             deepLinkAppliedRef.current = true;
             setSearchParams({}, { replace: true });
@@ -255,6 +299,8 @@ export function useWhatsAppChatNavigation({
           id: targetJid,
           jid: targetJid,
           sessionId: fallbackSession,
+          companyId: getSessionCompanyId(fallbackSession),
+          companyName: getSessionCompanyName(fallbackSession),
           phoneNumber: cleanPhone,
           name: nameParam || null,
           pushName: nameParam || null,
@@ -298,6 +344,7 @@ export function useWhatsAppChatNavigation({
     setSearchParams,
     setSelectedContact,
     setSelectedSession,
+    work,
   ]);
 
   return {

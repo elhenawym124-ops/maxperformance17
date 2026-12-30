@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { Bot, Eye, Send, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 import { whatsappAIService } from "../../../services/whatsappAI";
 
 interface AiDecisionMeta {
@@ -43,6 +44,7 @@ export const AiDecisionTraceBanner: React.FC<AiDecisionTraceBannerProps> = ({
   conversationId,
   metadata,
 }) => {
+  const api = useCompanyApi();
   const [sending, setSending] = useState(false);
   const [dismissedShadow, setDismissedShadow] = useState(false);
 
@@ -63,7 +65,7 @@ export const AiDecisionTraceBanner: React.FC<AiDecisionTraceBannerProps> = ({
     if (!conversationId || !shadow?.replyText) return;
     try {
       setSending(true);
-      await whatsappAIService.sendShadowReply(conversationId, shadow.replyText);
+      await whatsappAIService.sendShadowReply(conversationId, shadow.replyText, api);
       setDismissedShadow(true);
       toast.success("تم إرسال الرد المقترح للعميل بنجاح");
     } catch (err: any) {

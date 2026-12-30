@@ -1,6 +1,7 @@
 import React from "react";
 import { CheckCircleIcon, PrinterIcon } from "@heroicons/react/24/outline";
 import { CreatedOrderDetails } from "./types";
+import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
 
 interface QuickOrderSuccessViewProps {
   createdOrder: CreatedOrderDetails;
@@ -27,6 +28,7 @@ export const QuickOrderSuccessView: React.FC<QuickOrderSuccessViewProps> = ({
   onClose,
   onReset,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center bg-muted/15">
       <div className="max-w-md w-full text-center space-y-5 p-6 sm:p-8 shadow-sm rounded-xl border border-border/70 bg-card">
@@ -81,7 +83,9 @@ export const QuickOrderSuccessView: React.FC<QuickOrderSuccessViewProps> = ({
             type="button"
             onClick={() => {
               window.open(
-                `/orders/${encodeURIComponent(createdOrder.id)}?print=true`,
+                recordCompanyId
+                  ? `/orders/${encodeURIComponent(createdOrder.id)}?print=true&switchCompany=${encodeURIComponent(recordCompanyId)}`
+                  : `/orders/${encodeURIComponent(createdOrder.id)}?print=true`,
                 "_blank",
               );
             }}
@@ -95,7 +99,9 @@ export const QuickOrderSuccessView: React.FC<QuickOrderSuccessViewProps> = ({
             type="button"
             onClick={() => {
               window.open(
-                `/orders/${encodeURIComponent(createdOrder.id)}`,
+                recordCompanyId
+                  ? `/orders/${encodeURIComponent(createdOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                  : `/orders/${encodeURIComponent(createdOrder.id)}`,
                 "_blank",
               );
             }}

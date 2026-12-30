@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { CustomerProfileHeader } from "../customer-profile/CustomerProfileHeader";
 import type { InboxConversation } from "../../../../types/inbox.types";
 
+jest.mock("../../../../services/apiClient", () => ({ apiClient: {} }));
+jest.mock("../../../../hooks/useAuthSimple", () => ({ AuthContext: jest.requireActual("react").createContext(undefined), useAuth: () => ({}), useOptionalAuth: () => undefined }));
 jest.mock("../../StatusDropdown/StatusDropdown", () => ({ __esModule: true, default: () => null }));
 jest.mock("../../AssignmentDropdown/AssignmentDropdown", () => ({ __esModule: true, default: () => null }));
 jest.mock("../../../../utils/imageUrl", () => ({

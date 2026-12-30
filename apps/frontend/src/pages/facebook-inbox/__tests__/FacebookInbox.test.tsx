@@ -8,19 +8,31 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import FacebookInbox from '../FacebookInbox';
 
 // Mock Auth
-const mockUser = {
+const mockUser = vi.hoisted(() => ({
   id: 'user_fb_1',
   name: 'Ahmed Support',
   role: 'COMPANY_ADMIN',
-};
-vi.mock('@/hooks/useAuthSimple', () => ({
-  useAuth: () => ({ user: mockUser, isAuthenticated: true }),
+  companyId: 'comp_123',
 }));
+vi.mock('@/hooks/useAuthSimple', async () => {
+  const { createContext, useContext } = await import('react');
+  const AuthContext = createContext<any>(undefined);
+  const value = { user: mockUser, isAuthenticated: true };
+  return {
+    AuthContext,
+    useOptionalAuth: () => value,
+    useAuth: () => useContext(AuthContext) ?? value,
+  };
+});
 
 // Mock Company
-vi.mock('@/contexts/CompanyContext', () => ({
-  useCompany: () => ({ companyId: 'comp_123' }),
-}));
+vi.mock('@/contexts/CompanyContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/contexts/CompanyContext')>();
+  return {
+    ...actual,
+    useCompany: () => ({ companyId: 'comp_123' }),
+  };
+});
 
 // Mock Socket
 vi.mock('@/hooks/useSocket', () => ({

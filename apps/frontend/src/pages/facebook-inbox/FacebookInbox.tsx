@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuthSimple';
-import { useCompany } from '@/contexts/CompanyContext';
+import { useWorkCompanies, type WorkCompanies } from '@/hooks/useWorkCompanies';
+import { RecordCompanyProvider } from '@/contexts/RecordCompany';
 import useSocket from '@/hooks/useSocket';
 import { useInboxConversations } from '@/hooks/inbox/useInboxConversations';
 import { getInboxCustomerAvatarUrl } from '@/utils/imageUrl';
@@ -25,23 +26,54 @@ import useInboxVerticalCapabilities, {
 } from './hooks/useInboxVerticalCapabilities';
 import useConversationVerticalContext from './hooks/useConversationVerticalContext';
 
-export const FacebookInbox: React.FC<FacebookInboxProps> = ({
+interface FacebookInboxInnerProps extends FacebookInboxProps {
+  work: WorkCompanies;
+  onRecordCompany: (companyId: string | null) => void;
+}
+
+const FacebookInboxInner: React.FC<FacebookInboxInnerProps> = ({
   channel = 'FACEBOOK',
   platform = 'facebook',
   inboxPath = '/facebook-inbox',
+  work,
+  onRecordCompany,
 }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { companyId } = useCompany();
+  const companyId = work.openId;
+  const showCompany = work.mine.length > 0;
+  const shownCompanyIds = useMemo(() => work.shown.map((c) => c.id), [work.shown]);
   const { socket, isConnected } = useSocket();
 
   const {
     conversations, selectedConversation, messages, loading, loadingMessages, error,
-    selectConversation, loadMessages, loadConversations, loadMoreMessages,
+    missingCompanies = [],
+    getConversationCompanyId,
+    selectConversation: rawSelectConversation, loadMessages, loadConversations, loadMoreMessages,
     addMessage, updateMessage, hasMore, hasMoreConversations, loadMoreConversations,
     updateSelectedConversation, updateConversationInList, selectedIds,
     toggleSelection, clearSelection, apiCounts, addConversationToList, markMessagesAsRead,
-  } = useInboxConversations();
+  } = useInboxConversations(work.shown, work.openId ?? undefined);
+
+  const resolveConversationCompanyId = useCallback(
+    (id: string) =>
+      getConversationCompanyId
+        ? getConversationCompanyId(id)
+        : conversations.find((c) => c.id === id)?.companyId,
+    [getConversationCompanyId, conversations],
+  );
+
+  const selectConversation = useCallback(
+    (conv: InboxConversation | null) => {
+      onRecordCompany(conv?.companyId ?? null);
+      return rawSelectConversation(conv);
+    },
+    [onRecordCompany, rawSelectConversation],
+  );
+
+  useEffect(() => {
+    onRecordCompany(selectedConversation?.companyId ?? null);
+  }, [selectedConversation?.id, selectedConversation?.companyId, onRecordCompany]);
 
   const modals = useFacebookInboxModals();
   const capabilities = useInboxVerticalCapabilities();
@@ -53,18 +85,23 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
   });
 
   const inboxData = useFacebookInboxData({
-    channel, companyId, conversations, selectedConversation, selectConversation,
-    messages, loadConversations, addConversationToList, updateSelectedConversation, apiCounts, user,
+    channel, companyId, openCompanyId: work.openId, companies: work.shown,
+    conversations, selectedConversation, selectConversation,
+    messages, loadConversations, addConversationToList, updateSelectedConversation,
+    updateConversationInList, apiCounts, user,
   });
 
   const socketData = useFacebookInboxSocket({
-    socket, isConnected, channel, selectedConversation, activeTab: inboxData.activeTab,
+    socket, isConnected, feed: work.feed, shownCompanyIds, openCompanyId: work.openId,
+    channel, selectedConversation, activeTab: inboxData.activeTab,
     addMessage, updateMessage, updateConversationInList, markMessagesAsRead,
     debouncedLoadConversations: inboxData.debouncedLoadConversations, loadMessages, userId: user?.id,
   });
 
   const actions = useFacebookInboxActions({
-    channel, companyId, inboxPath, selectedConversation, selectConversation,
+    channel, companyId, openCompanyId: work.openId, companies: work.shown,
+    getConversationCompanyId: resolveConversationCompanyId,
+    inboxPath, selectedConversation, selectConversation,
     activeTab: inboxData.activeTab, messages, addMessage, updateMessage, loadMessages, loadMoreMessages,
     hasMore, loadingMessages, loadConversations, debouncedSearchQuery: inboxData.debouncedSearchQuery,
     updateSelectedConversation, updateConversationInList, debouncedLoadConversations: inboxData.debouncedLoadConversations,
@@ -74,7 +111,7 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
     setShowProductPicker: modals.setShowProductPicker, setShowBlockModal: modals.setShowBlockModal,
     setBlockReason: modals.setBlockReason, blockReason: modals.blockReason,
     setIsBlocked: inboxData.setIsBlocked, setBlocking: inboxData.setBlocking,
-    blocking: inboxData.blocking, filters: inboxData.filters, isConnected,
+    blocking: inboxData.blocking, filters: inboxData.filters, isConnected: Boolean(work.feed || isConnected),
     setMessageToForward: modals.setMessageToForward, setForwardModalOpen: modals.setForwardModalOpen,
     setSnoozeModalOpen: modals.setSnoozeModalOpen, setComposerDraft: modals.setComposerDraft,
   });
@@ -87,9 +124,10 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
   const handleSelectConversationItem = useCallback(
     (conv: InboxConversation) => {
       selectConversation(conv);
+      inboxData.syncConversationUrlParam(conv);
       if (typeof window !== 'undefined' && window.innerWidth < 768) layout.setShowSidebar(false);
     },
-    [selectConversation, layout],
+    [selectConversation, inboxData.syncConversationUrlParam, layout],
   );
 
   const handleTriggerVerticalAction = useCallback(
@@ -137,10 +175,12 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
   const handleOrderCreated = useCallback(
     (_orderId: string, _order: any, confirmationMessage?: any) => {
       if (confirmationMessage && addMessage) addMessage(confirmationMessage);
-      if (selectedConversation?.id && loadMessages) loadMessages(selectedConversation.id);
+      if (selectedConversation?.id && loadMessages) {
+        loadMessages(selectedConversation.id, 1, selectedConversation.companyId);
+      }
       refetchVerticalContext();
     },
-    [addMessage, loadMessages, selectedConversation?.id, refetchVerticalContext],
+    [addMessage, loadMessages, selectedConversation?.id, selectedConversation?.companyId, refetchVerticalContext],
   );
 
   return (
@@ -171,6 +211,9 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
       >
         <FacebookConversationSidebar
           showSidebar={layout.showSidebar}
+          work={work}
+          missingCompanies={missingCompanies}
+          showCompany={showCompany}
           selectedIds={selectedIds}
           clearSelection={clearSelection}
           onBulkMarkDone={actions.handleBulkMarkDone}
@@ -201,6 +244,7 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
             <>
               <FacebookChatHeader
                 selectedConversation={selectedConversation}
+                showCompany={showCompany}
                 selectedConversationAvatarUrl={selectedConversationAvatarUrl}
                 onBackToConversationList={layout.handleBackToConversationList}
                 isMobileViewport={layout.isMobileViewport}
@@ -246,7 +290,10 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
                 onMessageReaction={actions.handleMessageReaction}
                 onReplyToMessage={actions.handleReplyToMessage}
                 onScrollToMessage={actions.handleScrollToMessage}
-                onReloadMessages={() => selectedConversation && loadMessages(selectedConversation.id)}
+                onReloadMessages={() =>
+                  selectedConversation &&
+                  loadMessages(selectedConversation.id, 1, selectedConversation.companyId)
+                }
                 userId={user?.id || ''}
                 isAiActive={actions.isAiActive}
                 isAiPaused={actions.isAiPaused}
@@ -281,6 +328,7 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
         {selectedConversation && (
           <FacebookContextDrawer
             selectedConversation={selectedConversation}
+            openCompanyId={work.openId}
             inboxPath={inboxPath}
             showPinnedContextPanel={layout.showPinnedContextPanel}
             showNotes={modals.showNotes}
@@ -365,6 +413,20 @@ export const FacebookInbox: React.FC<FacebookInboxProps> = ({
         onOrderCreated={handleOrderCreated}
       />
     </div>
+  );
+};
+
+export const FacebookInbox: React.FC<FacebookInboxProps> = (props) => {
+  const work = useWorkCompanies();
+  const [recordCompany, setRecordCompany] = useState<string | null>(null);
+  return (
+    <RecordCompanyProvider companyId={recordCompany}>
+      <FacebookInboxInner
+        {...props}
+        work={work}
+        onRecordCompany={setRecordCompany}
+      />
+    </RecordCompanyProvider>
   );
 };
 

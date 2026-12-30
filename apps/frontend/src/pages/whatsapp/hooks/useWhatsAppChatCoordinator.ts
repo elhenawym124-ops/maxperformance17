@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuthSimple';
 import useSocket from '@/hooks/useSocket';
-import type { Contact } from '@/hooks/useWhatsAppQueries';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
+import { getSessionCompanyId, type Contact } from '@/hooks/useWhatsAppQueries';
 import { useMarkAsRead } from '@/hooks/useWhatsAppMutations';
 
 import { useWhatsAppChatData } from './useWhatsAppChatData';
@@ -16,7 +17,7 @@ import {
   getContactPhoneNumber,
 } from '../whatsappContactDisplay';
 
-export const useWhatsAppChatCoordinator = () => {
+export const useWhatsAppChatCoordinator = (work?: WorkCompanies) => {
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const { socket } = useSocket();
   const queryClient = useQueryClient();
@@ -29,8 +30,27 @@ export const useWhatsAppChatCoordinator = () => {
   const markAsReadTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Modular Hooks
-  const chatData = useWhatsAppChatData();
+  const chatData = useWhatsAppChatData(work);
   const dialogs = useWhatsAppChatDialogs();
+
+  const recordCompanyId = useMemo(() => {
+    if (!work || work.mine.length === 0) return null;
+    if (chatData.selectedContact) {
+      return (
+        chatData.selectedContact.companyId ||
+        getSessionCompanyId(chatData.selectedContact.sessionId) ||
+        null
+      );
+    }
+    if (chatData.selectedSession && chatData.selectedSession !== 'all') {
+      const picked = chatData.sessions.find((s) => s.id === chatData.selectedSession);
+      return picked?.companyId || getSessionCompanyId(chatData.selectedSession) || null;
+    }
+    if (work.shown.length === 1) {
+      return work.shown[0]!.id;
+    }
+    return null;
+  }, [work, chatData.selectedContact, chatData.selectedSession, chatData.sessions]);
 
   const normalizeContactJid = useCallback((jid: string) => {
     if (!jid) return '';
@@ -49,6 +69,7 @@ export const useWhatsAppChatCoordinator = () => {
 
   // Actions Hook
   const chatActions = useWhatsAppChatActions({
+    work,
     selectedContact: chatData.selectedContact,
     setSelectedContact: chatData.setSelectedContact,
     selectedSession: chatData.selectedSession,
@@ -67,6 +88,7 @@ export const useWhatsAppChatCoordinator = () => {
 
   // Socket Hook
   useWhatsAppChatSocket({
+    work,
     socket,
     selectedContact: chatData.selectedContact,
     setSelectedContact: chatData.setSelectedContact,
@@ -129,6 +151,7 @@ export const useWhatsAppChatCoordinator = () => {
 
   // Navigation Hook
   const chatNav = useWhatsAppChatNavigation({
+    work,
     selectedContact: chatData.selectedContact,
     setSelectedContact: chatData.setSelectedContact,
     selectedSession: chatData.selectedSession,
@@ -145,6 +168,7 @@ export const useWhatsAppChatCoordinator = () => {
     : null;
 
   return {
+    recordCompanyId,
     user,
     authLoading,
     isAuthenticated,

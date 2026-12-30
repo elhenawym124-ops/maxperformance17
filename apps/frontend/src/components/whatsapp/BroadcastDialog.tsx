@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, Megaphone, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { tToast } from "../../utils/i18n-toast";
@@ -13,9 +13,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 import {
   getBestContactDisplayName,
   getContactDisplayPhone,
@@ -24,6 +31,8 @@ import {
 interface Contact {
   id: string;
   jid: string;
+  sessionId?: string;
+  companyId?: string;
   name: string | null;
   pushName: string | null;
   profilePicUrl: string | null;
@@ -35,6 +44,7 @@ interface BroadcastDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
   contacts: Contact[];
 }
 
@@ -42,29 +52,65 @@ const BroadcastDialog: React.FC<BroadcastDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
   contacts,
 }) => {
+  const realSessions = useMemo(
+    () => sessions.filter((s) => s.id !== "all"),
+    [sessions],
+  );
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [selectedContacts, setSelectedContacts] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+      setSelectedContacts([]);
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
+  const pickedSessionMeta = realSessions.find((s) => s.id === effectiveSessionId);
+
   const filteredContacts = useMemo(
     () =>
       contacts
-        .filter(
-          (contact) =>
-            !contact.isGroup &&
-            contact.jid &&
-            (contact.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              contact.pushName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-              (contact.phoneNumber || getContactDisplayPhone(contact)).includes(searchQuery)),
-        )
+        .filter((contact) => {
+          if (contact.isGroup || !contact.jid) return false;
+          if (effectiveSessionId && contact.sessionId && contact.sessionId !== effectiveSessionId) {
+            if (!pickedSessionMeta?.companyId || contact.companyId !== pickedSessionMeta.companyId) {
+              return false;
+            }
+          }
+          return (
+            contact.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            contact.pushName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (contact.phoneNumber || getContactDisplayPhone(contact)).includes(searchQuery)
+          );
+        })
         .filter(
           (contact, index, self) =>
             index === self.findIndex((item) => item.jid === contact.jid),
         ),
-    [contacts, searchQuery],
+    [contacts, searchQuery, effectiveSessionId, pickedSessionMeta?.companyId],
   );
 
   const reset = () => {
@@ -101,10 +147,13 @@ const BroadcastDialog: React.FC<BroadcastDialogProps> = ({
       return;
     }
 
+    if (!effectiveSessionId) return;
+
+    const targetSessionId = effectiveSessionId;
     setLoading(true);
     try {
-      await api.post("/whatsapp/broadcast/send", {
-        sessionId,
+      await sessionApi(targetSessionId).post("/whatsapp/broadcast/send", {
+        sessionId: targetSessionId,
         jids: selectedContacts,
         message,
       });
@@ -155,6 +204,30 @@ const BroadcastDialog: React.FC<BroadcastDialogProps> = ({
         <div className="grid gap-4 p-5 lg:grid-cols-[1.1fr_1fr] max-h-[70vh] overflow-y-auto">
           {/* Contacts selector */}
           <section className="space-y-3">
+            {needsSessionPicker && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">الجلسة</label>
+                <Select
+                  value={effectiveSessionId}
+                  onValueChange={(value) => {
+                    setPickedSessionId(value);
+                    setSelectedContacts([]);
+                  }}
+                >
+                  <SelectTrigger className="h-9.5 rounded-xl border-border/70 bg-background text-xs">
+                    <SelectValue placeholder="اختر الجلسة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {realSessions.map((s) => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {s.name}
+                        {s.companyName ? ` (${s.companyName})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <p className="text-xs font-semibold text-foreground">جهات الاتصال المستهدفة</p>
@@ -254,7 +327,7 @@ const BroadcastDialog: React.FC<BroadcastDialogProps> = ({
           <button
             type="button"
             onClick={handleSendBroadcast}
-            disabled={loading || selectedContacts.length === 0 || !message.trim()}
+            disabled={loading || !effectiveSessionId || selectedContacts.length === 0 || !message.trim()}
             className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
           >
             {loading ? (

@@ -2,6 +2,7 @@ import React from 'react';
 import { FileText, Pencil, Undo2 } from 'lucide-react';
 import EnhancedOrderModal from '../../../../components/orders/EnhancedOrderModal';
 import ReturnDetailsModal from '../../../returns/ReturnDetailsModal';
+import { useRecordCompanyId } from '../../../../contexts/RecordCompany';
 import type { ReturnRequest } from '../../../../services/returnService';
 import type { OrderContextMenuState } from './types';
 
@@ -30,6 +31,7 @@ export const ChatRightPanelOrderModals: React.FC<ChatRightPanelOrderModalsProps>
   selectedReturn,
   onCloseSelectedReturn,
 }) => {
+  const foreignCompanyId = useRecordCompanyId();
   return (
     <>
       {orderMenu && (
@@ -62,7 +64,12 @@ export const ChatRightPanelOrderModals: React.FC<ChatRightPanelOrderModalsProps>
               onClick={() => {
                 const code = orderMenu.orderNumber;
                 onCloseOrderMenu();
-                window.open(`/orders/${encodeURIComponent(code)}?edit=1`, '_blank');
+                window.open(
+                  foreignCompanyId
+                    ? `/orders/${encodeURIComponent(code)}?edit=1&switchCompany=${encodeURIComponent(foreignCompanyId)}`
+                    : `/orders/${encodeURIComponent(code)}?edit=1`,
+                  '_blank',
+                );
               }}
               className="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-muted"
             >

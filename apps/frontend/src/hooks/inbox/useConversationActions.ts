@@ -1,5 +1,9 @@
 import { useCallback, useState } from "react";
-import { apiClient } from "../../services/apiClient";
+import {
+  companyApi,
+  useCompanyApi,
+  type CompanyApi,
+} from "../../contexts/RecordCompany";
 import { ConversationStatus } from "../../types/inbox.types";
 
 const getActionErrorMessage = (error: unknown, fallback: string) => {
@@ -18,6 +22,7 @@ const getActionErrorMessage = (error: unknown, fallback: string) => {
 };
 
 export const useConversationActions = () => {
+  const apiClient = useCompanyApi();
   const [updating, setUpdating] = useState(false);
 
   // Update conversation status
@@ -26,13 +31,15 @@ export const useConversationActions = () => {
       conversationId: string,
       status: ConversationStatus,
       companyId: string,
+      targetCompanyId?: string,
     ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
-        await apiClient.put(`/conversations/${conversationId}`, {
+        await api.put(`/conversations/${conversationId}`, {
           status,
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
 
         return true;
@@ -43,7 +50,7 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Assign conversation to user
@@ -52,13 +59,15 @@ export const useConversationActions = () => {
       conversationId: string,
       userId: string | null,
       companyId: string,
+      targetCompanyId?: string,
     ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
-        await apiClient.put(`/conversations/${conversationId}`, {
+        await api.put(`/conversations/${conversationId}`, {
           assignedTo: userId,
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
 
         return true;
@@ -69,19 +78,24 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Mark conversation as done
   const markAsDone = useCallback(
-    async (conversationId: string, companyId: string) => {
+    async (
+      conversationId: string,
+      companyId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
-        await apiClient.put(`/conversations/${conversationId}`, {
+        await api.put(`/conversations/${conversationId}`, {
           status: "done",
           tab: "done",
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
 
         return true;
@@ -92,18 +106,24 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Toggle priority/star
   const togglePriority = useCallback(
-    async (conversationId: string, priority: boolean, companyId: string) => {
+    async (
+      conversationId: string,
+      priority: boolean,
+      companyId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
-        await apiClient.put(`/conversations/${conversationId}`, {
+        await api.put(`/conversations/${conversationId}`, {
           priority,
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
 
         return true;
@@ -114,7 +134,7 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Bulk update
@@ -124,7 +144,9 @@ export const useConversationActions = () => {
       action: string,
       value: unknown,
       _companyId?: string,
+      apiOverride?: CompanyApi,
     ) => {
+      const api = apiOverride ?? apiClient;
       try {
         setUpdating(true);
 
@@ -132,7 +154,7 @@ export const useConversationActions = () => {
         const updates: Record<string, unknown> = {};
         updates[action] = value;
 
-        const response = await apiClient.put("/conversations/bulk-update", {
+        const response = await api.put("/conversations/bulk-update", {
           conversationIds,
           updates,
         });
@@ -145,17 +167,22 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Delete conversation
   const deleteConversation = useCallback(
-    async (conversationId: string, companyId: string) => {
+    async (
+      conversationId: string,
+      companyId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
-        await apiClient.delete(`/conversations/${conversationId}`, {
-          params: { companyId },
+        await api.delete(`/conversations/${conversationId}`, {
+          params: targetCompanyId ? undefined : { companyId },
         });
 
         return true;
@@ -166,15 +193,20 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Delete message
   const deleteMessage = useCallback(
-    async (conversationId: string, messageId: string) => {
+    async (
+      conversationId: string,
+      messageId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
-        await apiClient.delete(
+        await api.delete(
           `/conversations/${conversationId}/messages/${messageId}`,
         );
         return true;
@@ -185,7 +217,7 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Forward message
@@ -199,7 +231,9 @@ export const useConversationActions = () => {
         fileName?: string;
       },
       companyId: string,
+      targetCompanyId?: string,
     ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         setUpdating(true);
 
@@ -208,12 +242,12 @@ export const useConversationActions = () => {
           message.fileUrl
         ) {
           // Forward image using send-existing-image
-          await apiClient.post(
+          await api.post(
             `/conversations/${targetConversationId}/send-existing-image`,
             {
               imageUrl: message.fileUrl,
               filename: message.fileName || "forwarded_image.jpg",
-              companyId,
+              ...(targetCompanyId ? {} : { companyId }),
             },
           );
         } else {
@@ -225,11 +259,11 @@ export const useConversationActions = () => {
               ? `File: ${message.fileUrl}`
               : "Forwarded message");
 
-          await apiClient.post(
+          await api.post(
             `/conversations/${targetConversationId}/messages`,
             {
               message: contentToSend,
-              companyId,
+              ...(targetCompanyId ? {} : { companyId }),
             },
           );
         }
@@ -243,15 +277,20 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Toggle message star
   const toggleMessageStar = useCallback(
-    async (conversationId: string, messageId: string) => {
+    async (
+      conversationId: string,
+      messageId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
         // Note: Optimistic update should be handled in the UI
-        const response = await apiClient.put(
+        const response = await api.put(
           `/conversations/${conversationId}/messages/${messageId}/star`,
         );
         return response.data.data.isStarred;
@@ -260,14 +299,20 @@ export const useConversationActions = () => {
         throw new Error(getActionErrorMessage(error, "فشل في تمييز الرسالة"));
       }
     },
-    [],
+    [apiClient],
   );
 
   // Toggle message reaction
   const toggleMessageReaction = useCallback(
-    async (conversationId: string, messageId: string, reaction: string) => {
+    async (
+      conversationId: string,
+      messageId: string,
+      reaction: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       try {
-        const response = await apiClient.put(
+        const response = await api.put(
           `/conversations/${conversationId}/messages/${messageId}/reaction`,
           { reaction },
         );
@@ -277,16 +322,22 @@ export const useConversationActions = () => {
         throw new Error(getActionErrorMessage(error, "فشل في تحديث التفاعل"));
       }
     },
-    [],
+    [apiClient],
   );
 
   const snoozeConversation = useCallback(
-    async (conversationId: string, until: Date, companyId: string) => {
+    async (
+      conversationId: string,
+      until: Date,
+      companyId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       setUpdating(true);
       try {
-        await apiClient.post(`/conversations/${conversationId}/snooze`, {
+        await api.post(`/conversations/${conversationId}/snooze`, {
           snoozeUntil: until.toISOString(),
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
       } catch (error) {
         console.error("Error snoozing conversation:", error);
@@ -295,17 +346,23 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Toggle AI agent auto-reply for conversation
   const toggleAi = useCallback(
-    async (conversationId: string, aiEnabled: boolean, companyId: string) => {
+    async (
+      conversationId: string,
+      aiEnabled: boolean,
+      companyId: string,
+      targetCompanyId?: string,
+    ) => {
+      const api = targetCompanyId ? companyApi(targetCompanyId) : apiClient;
       setUpdating(true);
       try {
-        await apiClient.put(`/conversations/${conversationId}`, {
+        await api.put(`/conversations/${conversationId}`, {
           aiEnabled,
-          companyId,
+          ...(targetCompanyId ? {} : { companyId }),
         });
         return true;
       } catch (error: unknown) {
@@ -315,7 +372,7 @@ export const useConversationActions = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   return {

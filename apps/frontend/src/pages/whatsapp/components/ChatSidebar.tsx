@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { getBestContactDisplayName } from '../whatsappContactDisplay';
+import { CompanyScopeSelect } from '@/components/common/CompanyScopeSelect';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
 import type { Contact } from '../../../hooks/useWhatsAppQueries';
 import {
   ChatSidebarContextMenu,
@@ -52,7 +54,12 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   conversationsError,
   onRetryConversations,
   onBulkDelete,
+  onBulkDeleteGroups,
   onDeleteAll,
+  disableDeleteAll = false,
+  work,
+  showCompanyTag = false,
+  missingCompanies = [],
   labels,
   filterType,
   onFilterTypeChange,
@@ -68,6 +75,40 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [multiSelectMode, setMultiSelectMode] = useState(false);
   const [selectedJids, setSelectedJids] = useState<Set<string>>(new Set());
+
+  const getSelectionKey = (contact: Contact) =>
+    contact.id || `${contact.sessionId || ''}:${contact.jid}`;
+
+  const handleBulkDeleteSelected = () => {
+    const selectedContacts = conversations.filter((c) => selectedJids.has(getSelectionKey(c)));
+    if (selectedContacts.length === 0) return;
+
+    const groupsMap = new Map<string, string[]>();
+    for (const c of selectedContacts) {
+      const sid =
+        (c.sessionId && c.sessionId !== 'all' ? c.sessionId : null) ||
+        (selectedSession && selectedSession !== 'all' ? selectedSession : null) ||
+        '';
+      if (!sid) continue;
+      const list = groupsMap.get(sid) || [];
+      list.push(c.jid);
+      groupsMap.set(sid, list);
+    }
+
+    const groups = Array.from(groupsMap.entries()).map(([sessionId, jids]) => ({
+      sessionId,
+      jids,
+    }));
+    if (groups.length === 0) return;
+
+    if (onBulkDeleteGroups) {
+      onBulkDeleteGroups(groups);
+    } else if (onBulkDelete) {
+      groups.forEach((g) => onBulkDelete(g.jids, g.sessionId));
+    }
+    setMultiSelectMode(false);
+    setSelectedJids(new Set());
+  };
 
   // Swipe-to-action states for mobile
   const [swipedContactId, setSwipedContactId] = useState<string | null>(null);
@@ -215,6 +256,12 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         className,
       )}
     >
+      {work && work.mine.length > 0 && (
+        <div className="border-b border-border/60 bg-muted/60 px-3 py-1.5 shrink-0">
+          <CompanyScopeSelect work={work} />
+        </div>
+      )}
+
       <ChatSidebarHeader
         multiSelectMode={multiSelectMode}
         selectedJids={selectedJids}
@@ -224,14 +271,19 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
           setSelectedJids(new Set());
         }}
         onToggleSelectAll={() => {
-          const allJids = conversations.map((c) => c.jid);
-          if (selectedJids.size === allJids.length) {
+          const allKeys = conversations.map(getSelectionKey);
+          if (selectedJids.size === allKeys.length) {
             setSelectedJids(new Set());
           } else {
-            setSelectedJids(new Set(allJids));
+            setSelectedJids(new Set(allKeys));
           }
         }}
         onBulkDelete={onBulkDelete}
+        onTriggerBulkDelete={
+          onBulkDeleteGroups || onBulkDelete ? handleBulkDeleteSelected : undefined
+        }
+        showCompanyTag={showCompanyTag}
+        disableDeleteAll={disableDeleteAll}
         currentUserProfile={currentUserProfile}
         onOpenProfile={onOpenProfile}
         isSelectedSessionConnected={isSelectedSessionConnected}
@@ -275,6 +327,15 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         translate={t}
       />
 
+      {missingCompanies.length > 0 && (
+        <div
+          role="alert"
+          className="mx-2 mt-1.5 rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-foreground shrink-0"
+        >
+          تعذر التحميل من: {missingCompanies.join('، ')}
+        </div>
+      )}
+
       <div
         className="wa-slim-scroll wa-safe-bottom min-h-0 flex-1 overflow-y-auto px-2 py-1 sm:py-2"
         onScroll={handleScroll}
@@ -311,35 +372,40 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         ) : isLoadingConversations && conversations.length === 0 ? (
           renderLoadingRows()
         ) : conversations.length === 0 ? (
-          <ChatSidebarEmptyState
-            icon={Users}
-            title={t('conversations.noConversations')}
-            description="جرّب تعديل البحث أو أظهر الأرشيف للعثور على محادثات إضافية."
-          />
+          missingCompanies.length > 0 ? null : (
+            <ChatSidebarEmptyState
+              icon={Users}
+              title={t('conversations.noConversations')}
+              description="جرّب تعديل البحث أو أظهر الأرشيف للعثور على محادثات إضافية."
+            />
+          )
         ) : (
           <div className="space-y-1">
-            {conversations.map((contact) => (
-              <ChatSidebarConversationItem
-                key={contact.id}
-                contact={contact}
-                contactName={getBestContactDisplayName(contact)}
-                isSelected={selectedContact?.id === contact.id}
-                showSessionBadge={resolvedSessionValue === 'all' && sessionOptions.length > 1}
-                multiSelectMode={multiSelectMode}
-                isSelectedInMulti={selectedJids.has(contact.jid)}
-                swipedContactId={swipedContactId}
-                swipeOffset={swipeOffset}
-                searchTerm={searchTerm}
-                labelsMap={labelsMap}
-                onSelectContact={onSelectContact}
-                onToggleSelectJid={(jid) => {
-                  setSelectedJids((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(jid)) next.delete(jid);
-                    else next.add(jid);
-                    return next;
-                  });
-                }}
+            {conversations.map((contact) => {
+              const selectionKey = getSelectionKey(contact);
+              return (
+                <ChatSidebarConversationItem
+                  key={contact.id}
+                  contact={contact}
+                  contactName={getBestContactDisplayName(contact)}
+                  isSelected={selectedContact?.id === contact.id}
+                  showSessionBadge={resolvedSessionValue === 'all' && sessionOptions.length > 1}
+                  showCompanyTag={showCompanyTag}
+                  multiSelectMode={multiSelectMode}
+                  isSelectedInMulti={selectedJids.has(selectionKey)}
+                  swipedContactId={swipedContactId}
+                  swipeOffset={swipeOffset}
+                  searchTerm={searchTerm}
+                  labelsMap={labelsMap}
+                  onSelectContact={onSelectContact}
+                  onToggleSelectJid={() => {
+                    setSelectedJids((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(selectionKey)) next.delete(selectionKey);
+                      else next.add(selectionKey);
+                      return next;
+                    });
+                  }}
                 onArchiveChat={onArchiveChat}
                 onContextMenu={(event, c) => {
                   setContextMenu({
@@ -355,10 +421,11 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                   setSwipedContactId(null);
                   setSwipeOffset(0);
                 }}
-                translate={t}
-                isRtl={isRtl}
-              />
-            ))}
+                  translate={t}
+                  isRtl={isRtl}
+                />
+              );
+            })}
 
             {isLoadingMoreConversations && (
               <div className="flex items-center justify-center py-2">

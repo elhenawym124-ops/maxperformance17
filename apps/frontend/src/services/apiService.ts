@@ -1,12 +1,9 @@
-import { apiClient as globalApiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
 
 /**
  * API Service for Conversations and Customer Management
  * Uses standardized apiClient for all requests
  */
-
-// Local apiClient alias for easier refactoring of existing methods
-const apiClient = globalApiClient;
 
 const hasStatusCode = (error: unknown, status: number): boolean =>
   (error as { response?: { status?: number } })?.response?.status === status;
@@ -106,9 +103,9 @@ export interface Order {
 // خدمات API
 export const apiService = {
   // جلب المحادثات
-  async getConversations(): Promise<Conversation[]> {
+  async getConversations(api: CompanyApi = companyApi()): Promise<Conversation[]> {
     try {
-      const response = await apiClient.get("/conversations");
+      const response = await api.get("/conversations");
       const conversations = unwrapData<Conversation[]>(response.data, []);
       return Array.isArray(conversations) ? conversations : [];
     } catch (error) {
@@ -121,9 +118,10 @@ export const apiService = {
   async updateConversation(
     conversationId: string,
     data: { aiEnabled?: boolean; status?: string },
+    api: CompanyApi = companyApi(),
   ): Promise<any> {
     try {
-      const response = await apiClient.put(`/conversations/${conversationId}`, data);
+      const response = await api.put(`/conversations/${conversationId}`, data);
       return response.data;
     } catch (error) {
       console.error("Error updating conversation:", error);
@@ -135,9 +133,10 @@ export const apiService = {
   async getMessages(
     conversationId: string,
     includeFacebookReplies: boolean = true,
+    api: CompanyApi = companyApi(),
   ): Promise<Message[]> {
     try {
-      const response = await apiClient.get(
+      const response = await api.get(
         `/conversations/${conversationId}/messages`,
         {
           params: { includeFacebookReplies },
@@ -157,9 +156,10 @@ export const apiService = {
   // إرسال رسالة
   async sendMessage(
     message: Omit<Message, "id" | "timestamp" | "status">,
+    api: CompanyApi = companyApi(),
   ): Promise<Message> {
     try {
-      const response = await apiClient.post("/messages", message);
+      const response = await api.post("/messages", message);
       return response.data;
     } catch (error) {
       console.error("Error sending message:", error);
@@ -168,9 +168,9 @@ export const apiService = {
   },
 
   // جلب الردود المحفوظة
-  async getSavedReplies(): Promise<SavedReply[]> {
+  async getSavedReplies(api: CompanyApi = companyApi()): Promise<SavedReply[]> {
     try {
-      const response = await apiClient.get("/saved-replies", {
+      const response = await api.get("/saved-replies", {
         _skipErrorToast: true,
       });
       const replies = unwrapData<SavedReply[]>(response.data, []);
@@ -186,9 +186,10 @@ export const apiService = {
   // إنشاء رد محفوظ
   async createSavedReply(
     reply: Omit<SavedReply, "id" | "createdAt">,
+    api: CompanyApi = companyApi(),
   ): Promise<SavedReply> {
     try {
-      const response = await apiClient.post("/saved-replies", reply);
+      const response = await api.post("/saved-replies", reply);
       return response.data;
     } catch (error) {
       console.error("Error creating saved reply:", error);
@@ -197,9 +198,12 @@ export const apiService = {
   },
 
   // حذف رد محفوظ
-  async deleteSavedReply(id: string): Promise<void> {
+  async deleteSavedReply(
+    id: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<void> {
     try {
-      await apiClient.delete(`/saved-replies/${id}`);
+      await api.delete(`/saved-replies/${id}`);
     } catch (error) {
       console.error("Error deleting saved reply:", error);
       throw error;
@@ -209,9 +213,10 @@ export const apiService = {
   // جلب ملف العميل
   async getCustomerProfile(
     customerId: string,
+    api: CompanyApi = companyApi(),
   ): Promise<CustomerProfile | null> {
     try {
-      const response = await apiClient.get(`/customers/${customerId}`, {
+      const response = await api.get(`/customers/${customerId}`, {
         _skipErrorToast: true,
       });
       return unwrapData<CustomerProfile | null>(response.data, null);
@@ -224,9 +229,12 @@ export const apiService = {
   },
 
   // حذف محادثة
-  async deleteConversation(conversationId: string): Promise<void> {
+  async deleteConversation(
+    conversationId: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<void> {
     try {
-      await apiClient.delete(`/conversations/${conversationId}`);
+      await api.delete(`/conversations/${conversationId}`);
     } catch (error) {
       console.error("Error deleting conversation:", error);
       throw error;
@@ -234,9 +242,12 @@ export const apiService = {
   },
 
   // جلب معلومات مستخدم Facebook
-  async getFacebookUserProfile(userId: string): Promise<any> {
+  async getFacebookUserProfile(
+    userId: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<any> {
     try {
-      const response = await apiClient.get(`/facebook/user/${userId}`);
+      const response = await api.get(`/facebook/user/${userId}`);
       return response.data;
     } catch (error) {
       console.error("Error fetching Facebook user profile:", error);
@@ -245,9 +256,12 @@ export const apiService = {
   },
 
   // جلب طلبات العميل
-  async getCustomerOrders(customerId: string): Promise<Order[]> {
+  async getCustomerOrders(
+    customerId: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<Order[]> {
     try {
-      const response = await apiClient.get(`/customers/${customerId}/orders`);
+      const response = await api.get(`/customers/${customerId}/orders`);
       return response.data.data || response.data || [];
     } catch (error) {
       console.error("Error fetching customer orders:", error);
@@ -261,9 +275,10 @@ export const apiService = {
     customerId: string,
     pageId: string,
     reason?: string,
+    api: CompanyApi = companyApi(),
   ): Promise<any> {
     try {
-      const response = await apiClient.post("/customers/block", {
+      const response = await api.post("/customers/block", {
         customerId,
         pageId,
         reason,
@@ -279,9 +294,10 @@ export const apiService = {
   async unblockCustomerOnPage(
     customerId: string,
     pageId: string,
+    api: CompanyApi = companyApi(),
   ): Promise<any> {
     try {
-      const response = await apiClient.post("/customers/unblock", {
+      const response = await api.post("/customers/unblock", {
         customerId,
         pageId,
       });
@@ -293,9 +309,12 @@ export const apiService = {
   },
 
   // 📋 جلب قائمة العملاء المحظورين على صفحة معينة
-  async getBlockedCustomersOnPage(pageId: string): Promise<any[]> {
+  async getBlockedCustomersOnPage(
+    pageId: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<any[]> {
     try {
-      const response = await apiClient.get(`/customers/blocked/${pageId}`);
+      const response = await api.get(`/customers/blocked/${pageId}`);
       return response.data.data || [];
     } catch (error) {
       console.error("Error fetching blocked customers:", error);
@@ -307,9 +326,10 @@ export const apiService = {
   async checkCustomerBlockStatus(
     customerId: string,
     pageId: string,
+    api: CompanyApi = companyApi(),
   ): Promise<{ isBlocked: boolean; data?: any }> {
     try {
-      const response = await apiClient.get("/customers/block-status", {
+      const response = await api.get("/customers/block-status", {
         params: { customerId, pageId },
       });
       return response.data;

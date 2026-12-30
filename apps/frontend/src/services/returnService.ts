@@ -1,4 +1,4 @@
-import { apiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
 
 export interface ReturnReason {
   id: string;
@@ -152,83 +152,103 @@ export type ReturnListSortBy = "createdAt" | "refundAmount" | "settlementAmount"
 export type ReturnListSortOrder = "asc" | "desc";
 
 export const returnService = {
-  getRequests: (params?: {
-    status?: string;
-    orderId?: string;
-    customerId?: string;
-    isReviewed?: boolean | string;
-    search?: string;
-    orderStatus?: string;
-    whatsappStatus?: string;
-    dateFrom?: string;
-    dateTo?: string;
-    startDate?: string;
-    responsibleParty?: string;
-    reasonId?: string;
-    sortBy?: ReturnListSortBy;
-    sortOrder?: ReturnListSortOrder;
-    page?: number;
-    limit?: number;
-  }) =>
-    apiClient.get<PaginatedResponse<ReturnRequest>>(
+  getRequests: (
+    params?: {
+      status?: string;
+      orderId?: string;
+      customerId?: string;
+      isReviewed?: boolean | string;
+      search?: string;
+      orderStatus?: string;
+      whatsappStatus?: string;
+      dateFrom?: string;
+      dateTo?: string;
+      startDate?: string;
+      responsibleParty?: string;
+      reasonId?: string;
+      sortBy?: ReturnListSortBy;
+      sortOrder?: ReturnListSortOrder;
+      page?: number;
+      limit?: number;
+    },
+    api: CompanyApi = companyApi(),
+  ) =>
+    api.get<PaginatedResponse<ReturnRequest>>(
       "/returns/requests",
       { params },
     ),
-  getRequest: (id: string) =>
-    apiClient.get<ReturnRequest>(`/returns/requests/${id}`),
-  createRequest: (data: any) => apiClient.post("/returns/requests", data),
-  updateRequest: (id: string, data: any) =>
-    apiClient.put(`/returns/requests/${id}`, data),
+  getRequest: (id: string, api: CompanyApi = companyApi()) =>
+    api.get<ReturnRequest>(`/returns/requests/${id}`),
+  createRequest: (data: any, api: CompanyApi = companyApi()) =>
+    api.post("/returns/requests", data),
+  updateRequest: (id: string, data: any, api: CompanyApi = companyApi()) =>
+    api.put(`/returns/requests/${id}`, data),
 
   // Categories
-  getCategories: () =>
-    apiClient.get<ReturnReasonCategory[]>("/returns/categories"),
-  createCategory: (data: { name: string; defaultRole: string }) =>
-    apiClient.post("/returns/categories", data),
-  updateCategory: (id: string, data: any) =>
-    apiClient.put(`/returns/categories/${id}`, data),
-  deleteCategory: (id: string) => apiClient.delete(`/returns/categories/${id}`),
+  getCategories: (api: CompanyApi = companyApi()) =>
+    api.get<ReturnReasonCategory[]>("/returns/categories"),
+  createCategory: (
+    data: { name: string; defaultRole: string },
+    api: CompanyApi = companyApi(),
+  ) => api.post("/returns/categories", data),
+  updateCategory: (id: string, data: any, api: CompanyApi = companyApi()) =>
+    api.put(`/returns/categories/${id}`, data),
+  deleteCategory: (id: string, api: CompanyApi = companyApi()) =>
+    api.delete(`/returns/categories/${id}`),
 
   // Reasons (Updated with categoryId)
-  getReasons: () => apiClient.get<ReturnReason[]>("/returns/reasons"),
-  createReason: (data: {
-    reason: string;
-    description?: string;
-    categoryId?: string;
-  }) => apiClient.post("/returns/reasons", data),
-  updateReason: (id: string, data: any) =>
-    apiClient.put(`/returns/reasons/${id}`, data),
-  deleteReason: (id: string) => apiClient.delete(`/returns/reasons/${id}`),
+  getReasons: (api: CompanyApi = companyApi()) =>
+    api.get<ReturnReason[]>("/returns/reasons"),
+  createReason: (
+    data: {
+      reason: string;
+      description?: string;
+      categoryId?: string;
+    },
+    api: CompanyApi = companyApi(),
+  ) => api.post("/returns/reasons", data),
+  updateReason: (id: string, data: any, api: CompanyApi = companyApi()) =>
+    api.put(`/returns/reasons/${id}`, data),
+  deleteReason: (id: string, api: CompanyApi = companyApi()) =>
+    api.delete(`/returns/reasons/${id}`),
 
   // Settings
-  getSettings: () => apiClient.get<ReturnSettingsData>("/returns/settings"),
-  updateSettings: (data: any) =>
-    apiClient.put<ReturnSettingsData>("/returns/settings", data),
-  getRatingHealth: () =>
-    apiClient.get<{ success: boolean; data: CustomerRatingHealthData }>("/returns/settings/rating-health"),
+  getSettings: (api: CompanyApi = companyApi()) =>
+    api.get<ReturnSettingsData>("/returns/settings"),
+  updateSettings: (data: any, api: CompanyApi = companyApi()) =>
+    api.put<ReturnSettingsData>("/returns/settings", data),
+  getRatingHealth: (api: CompanyApi = companyApi()) =>
+    api.get<{ success: boolean; data: CustomerRatingHealthData }>("/returns/settings/rating-health"),
 
   // Details & Logs
   addContactAttempt: (
     id: string,
     data: { method: string; result: string; notes?: string },
-  ) => apiClient.post(`/returns/requests/${id}/contact`, data),
-  getContactHistory: (id: string) =>
-    apiClient.get<ContactAttempt[]>(`/returns/requests/${id}/contacts`),
-  getActivityLog: (id: string) =>
-    apiClient.get<ActivityLog[]>(`/returns/requests/${id}/activity`),
+    api: CompanyApi = companyApi(),
+  ) => api.post(`/returns/requests/${id}/contact`, data),
+  getContactHistory: (id: string, api: CompanyApi = companyApi()) =>
+    api.get<ContactAttempt[]>(`/returns/requests/${id}/contacts`),
+  getActivityLog: (id: string, api: CompanyApi = companyApi()) =>
+    api.get<ActivityLog[]>(`/returns/requests/${id}/activity`),
 
   // Return Types (أنواع المرتجع حسب شركة الشحن)
-  getReturnTypes: (params?: { shippingCompanyId?: string; activeOnly?: boolean }) =>
-    apiClient.get<{ success: boolean; data: ReturnType[] }>("/returns/return-types", {
+  getReturnTypes: (
+    params?: { shippingCompanyId?: string; activeOnly?: boolean },
+    api: CompanyApi = companyApi(),
+  ) =>
+    api.get<{ success: boolean; data: ReturnType[] }>("/returns/return-types", {
       params,
     }),
-  createReturnType: (data: {
-    name: string;
-    code: ReturnTypeCode;
-    costModel: ReturnTypeCostModel;
-    fixedAmount?: number;
-    shippingCompanyId?: string;
-  }) => apiClient.post<{ success: boolean; data: ReturnType }>("/returns/return-types", data),
+  createReturnType: (
+    data: {
+      name: string;
+      code: ReturnTypeCode;
+      costModel: ReturnTypeCostModel;
+      fixedAmount?: number;
+      shippingCompanyId?: string;
+    },
+    api: CompanyApi = companyApi(),
+  ) => api.post<{ success: boolean; data: ReturnType }>("/returns/return-types", data),
   updateReturnType: (
     id: string,
     data: {
@@ -239,11 +259,15 @@ export const returnService = {
       shippingCompanyId?: string;
       isActive?: boolean;
     },
-  ) => apiClient.put<{ success: boolean; data: ReturnType }>(`/returns/return-types/${id}`, data),
-  deleteReturnType: (id: string) =>
-    apiClient.delete<{ success: boolean }>(`/returns/return-types/${id}`),
-  getReturnShippingCompanies: (params?: { activeOnly?: boolean }) =>
-    apiClient.get<{ success: boolean; data: ReturnShippingCompany[] }>(
+    api: CompanyApi = companyApi(),
+  ) => api.put<{ success: boolean; data: ReturnType }>(`/returns/return-types/${id}`, data),
+  deleteReturnType: (id: string, api: CompanyApi = companyApi()) =>
+    api.delete<{ success: boolean }>(`/returns/return-types/${id}`),
+  getReturnShippingCompanies: (
+    params?: { activeOnly?: boolean },
+    api: CompanyApi = companyApi(),
+  ) =>
+    api.get<{ success: boolean; data: ReturnShippingCompany[] }>(
       "/returns/return-shipping-companies",
       { params },
     ),

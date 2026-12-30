@@ -8,19 +8,31 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import WhatsAppChat from "../../WhatsAppChat";
 
 // Stable mock user
-const mockUser = {
-  id: "user-1",
-  name: "Sales Agent",
-  role: "COMPANY_ADMIN",
-};
-const mockAuthReturn = { user: mockUser, isLoading: false, isAuthenticated: true };
+const mockAuthReturn = vi.hoisted(() => {
+  const mockUser = {
+    id: "user-1",
+    name: "Sales Agent",
+    role: "COMPANY_ADMIN",
+  };
+  return { user: mockUser, isLoading: false, isAuthenticated: true };
+});
 
-vi.mock("@/hooks/useAuthSimple", () => ({
-  useAuth: () => mockAuthReturn,
-}));
-vi.mock("../../../../hooks/useAuthSimple", () => ({
-  useAuth: () => mockAuthReturn,
-}));
+vi.mock("@/hooks/useAuthSimple", async () => {
+  const { createContext } = await import("react");
+  return {
+    AuthContext: createContext<any>(mockAuthReturn),
+    useOptionalAuth: () => mockAuthReturn,
+    useAuth: () => mockAuthReturn,
+  };
+});
+vi.mock("../../../../hooks/useAuthSimple", async () => {
+  const { createContext } = await import("react");
+  return {
+    AuthContext: createContext<any>(mockAuthReturn),
+    useOptionalAuth: () => mockAuthReturn,
+    useAuth: () => mockAuthReturn,
+  };
+});
 
 // Mock useSocket
 vi.mock("@/hooks/useSocket", () => ({
@@ -89,7 +101,19 @@ const mockMessages = [
   },
 ];
 
+const mockSessionApiClient = {
+  get: vi.fn().mockResolvedValue({ data: {} }),
+  post: vi.fn().mockResolvedValue({ data: {} }),
+  put: vi.fn().mockResolvedValue({ data: {} }),
+  patch: vi.fn().mockResolvedValue({ data: {} }),
+  delete: vi.fn().mockResolvedValue({ data: {} }),
+};
+
 vi.mock("@/hooks/useWhatsAppQueries", () => ({
+  getSessionCompanyId: () => undefined,
+  getSessionCompanyName: () => undefined,
+  registerSessionCompany: vi.fn(),
+  sessionApi: () => mockSessionApiClient,
   useWhatsAppSessions: () => ({
     data: mockSessions,
     isLoading: false,

@@ -11,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { useRecordCompanyId } from '../../../../contexts/RecordCompany';
 import { getInboxExternalImageUrl } from '@/utils/imageUrl';
 import { getContactInitials } from '../../whatsappContactDisplay';
 import type { Contact } from '../../../../hooks/useWhatsAppQueries';
@@ -57,11 +58,17 @@ export const ChatRightPanelHero: React.FC<ChatRightPanelHeroProps> = ({
   const customerStatus = contact.customer?.status || 'LEAD';
   const statusMeta = STATUS_MAP[customerStatus] || STATUS_MAP.LEAD;
   const navigate = useNavigate();
+  const foreignCompanyId = useRecordCompanyId();
 
   // 🆕 Wave 2b-1: من شات واتساب → سجل الليد في CRM مباشرة
   const handleOpenCRMLead = () => {
     if (contact.customer?.id) {
-      navigate(`/customers/${contact.customer.id}`);
+      const path = `/customers/${contact.customer.id}`;
+      navigate(
+        foreignCompanyId
+          ? `${path}?switchCompany=${encodeURIComponent(foreignCompanyId)}`
+          : path,
+      );
     }
   };
 

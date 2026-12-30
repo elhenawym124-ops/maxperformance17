@@ -1,3 +1,4 @@
+import { companyApi } from "../contexts/RecordCompany";
 import { apiClient } from "./apiClient";
 
 /**
@@ -6,11 +7,28 @@ import { apiClient } from "./apiClient";
  * Uses standardized apiClient for all requests
  */
 
+const services = new Map();
+
 class CommentService {
+  static api = apiClient;
+
+  /** The same service for the pages and posts of one company; without one, of the open company. */
+  static in(companyId) {
+    if (!companyId) return CommentService;
+    let service = services.get(companyId);
+    if (!service) {
+      service = class extends CommentService {
+        static api = companyApi(companyId);
+      };
+      services.set(companyId, service);
+    }
+    return service;
+  }
+
   // Get all Facebook comments with filtering and pagination
   static async getFacebookComments(filters = {}) {
     try {
-      const response = await apiClient.get("/comments/facebook-comments", {
+      const response = await this.api.get("/comments/facebook-comments", {
         params: filters,
       });
       return response.data;
@@ -24,7 +42,7 @@ class CommentService {
   // NEW: Get all Facebook posts (comments grouped by postId)
   static async getFacebookPosts(filters = {}) {
     try {
-      const response = await apiClient.get("/comments/facebook-posts", {
+      const response = await this.api.get("/comments/facebook-posts", {
         params: filters,
       });
       return response.data;
@@ -36,7 +54,7 @@ class CommentService {
   // NEW: Get comments for a specific post
   static async getCommentsByPostId(postId, filters = {}) {
     try {
-      const response = await apiClient.get(
+      const response = await this.api.get(
         `/comments/facebook-posts/${postId}/comments`,
         {
           params: filters,
@@ -53,7 +71,7 @@ class CommentService {
   // Get a specific Facebook comment by ID
   static async getFacebookCommentById(id) {
     try {
-      const response = await apiClient.get(`/comments/facebook-comments/${id}`);
+      const response = await this.api.get(`/comments/facebook-comments/${id}`);
       return response.data;
     } catch (error) {
       throw new Error(error.response?.data?.error || "Failed to fetch comment");
@@ -63,7 +81,7 @@ class CommentService {
   // Update a Facebook comment response
   static async updateFacebookComment(id, responseText) {
     try {
-      const response = await apiClient.put(
+      const response = await this.api.put(
         `/comments/facebook-comments/${id}`,
         {
           response: responseText,
@@ -80,7 +98,7 @@ class CommentService {
   // NEW: Set response method for a post
   static async setPostResponseMethod(postId, settings) {
     try {
-      const response = await apiClient.post(
+      const response = await this.api.post(
         `/comments/facebook-posts/${postId}/response-method`,
         settings,
       );
@@ -95,7 +113,7 @@ class CommentService {
   // NEW: Get response method for a post
   static async getPostResponseMethod(postId) {
     try {
-      const response = await apiClient.get(
+      const response = await this.api.get(
         `/comments/facebook-posts/${postId}/response-method`,
       );
       return response.data;
@@ -109,7 +127,7 @@ class CommentService {
   // NEW: Apply response method to all pending comments of a post
   static async applyPostResponseMethod(postId) {
     try {
-      const response = await apiClient.post(
+      const response = await this.api.post(
         `/comments/facebook-posts/${postId}/apply-response-method`,
         {},
       );
@@ -124,7 +142,7 @@ class CommentService {
   // NEW: Send manual response to Facebook
   static async sendManualResponseToFacebook(id, responseText) {
     try {
-      const response = await apiClient.post(
+      const response = await this.api.post(
         `/comments/facebook-comments/${id}/send-response`,
         {
           response: responseText,
@@ -141,7 +159,7 @@ class CommentService {
   // Delete a Facebook comment
   static async deleteFacebookComment(id) {
     try {
-      const response = await apiClient.delete(
+      const response = await this.api.delete(
         `/comments/facebook-comments/${id}`,
       );
       return response.data;
@@ -155,7 +173,7 @@ class CommentService {
   // Bulk delete Facebook comments
   static async bulkDeleteFacebookComments(ids) {
     try {
-      const response = await apiClient.delete("/comments/facebook-comments", {
+      const response = await this.api.delete("/comments/facebook-comments", {
         data: { ids },
       });
       return response.data;
@@ -169,7 +187,7 @@ class CommentService {
   // Get comment statistics
   static async getCommentStats() {
     try {
-      const response = await apiClient.get("/comments/facebook-comments/stats");
+      const response = await this.api.get("/comments/facebook-comments/stats");
       return response.data;
     } catch (error) {
       throw new Error(
@@ -181,17 +199,17 @@ class CommentService {
   // NEW: Get all Facebook pages
   static async getFacebookPages() {
     try {
-      const response = await apiClient.get("/comments/facebook-pages");
+      const response = await this.api.get("/comments/facebook-pages");
       return response.data;
     } catch (error) {
-      throw new Error(error.response?.data?.error || "Failed to fetch pages");
+      throw Object.assign(new Error(error.response?.data?.error || "Failed to fetch pages"), { status: error.response?.status });
     }
   }
 
   // NEW: Get posts by page ID
   static async getPostsByPageId(pageId) {
     try {
-      const response = await apiClient.get(
+      const response = await this.api.get(
         `/comments/facebook-pages/${pageId}/posts`,
       );
       return response.data;
@@ -203,7 +221,7 @@ class CommentService {
   // NEW: Set page response method
   static async setPageResponseMethod(pageId, settings) {
     try {
-      const response = await apiClient.post(
+      const response = await this.api.post(
         `/comments/facebook-pages/${pageId}/response-method`,
         settings,
       );
@@ -218,7 +236,7 @@ class CommentService {
   // NEW: Get page response method
   static async getPageResponseMethod(pageId) {
     try {
-      const response = await apiClient.get(
+      const response = await this.api.get(
         `/comments/facebook-pages/${pageId}/response-method`,
       );
       return response.data;
@@ -232,7 +250,7 @@ class CommentService {
   // 🔄 Sync posts for a Facebook page (fire-and-forget)
   static async syncPagePosts(pageId) {
     try {
-      const response = await apiClient.post(`/facebook/posts/sync`, { pageId });
+      const response = await this.api.post(`/facebook/posts/sync`, { pageId });
       return response.data;
     } catch (error) {
       return { success: false, error: error.response?.data?.error || "Sync failed" };

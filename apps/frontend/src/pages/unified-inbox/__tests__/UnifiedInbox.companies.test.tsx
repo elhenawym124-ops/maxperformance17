@@ -17,7 +17,11 @@ vi.mock('@/services/apiClient', () => ({
 const i18n = vi.hoisted(() => ({ t: (key: string) => key, i18n: { language: 'ar', dir: () => 'rtl' } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => i18n, initReactI18next: { type: '3rdParty', init: () => {} } }));
 const auth = vi.hoisted(() => ({ user: null as object | null }));
-vi.mock('@/hooks/useAuthSimple', () => ({ useAuth: () => auth }));
+vi.mock('@/hooks/useAuthSimple', async () => {
+  const { createContext, useContext } = await import('react');
+  const AuthContext = createContext<any>(undefined);
+  return { AuthContext, useOptionalAuth: () => auth, useAuth: () => useContext(AuthContext) ?? auth };
+});
 const live = vi.hoisted(() => ({ feed: new Map<string, (payload: unknown) => void>(), shared: vi.fn(), joined: vi.fn() }));
 vi.mock('@/services/companyFeed', () => ({
   openCompanyFeed: (ids: string[]) => {
@@ -26,7 +30,10 @@ vi.mock('@/services/companyFeed', () => ({
   },
 }));
 vi.mock('@/services/socketService', () => ({ socketService: { connect: live.shared, on: vi.fn(), off: vi.fn() } }));
-vi.mock('@/components/facebook-inbox/Modals/QuickOrderModal', () => ({ default: () => <div>quick order form</div> }));
+vi.mock('@/components/facebook-inbox/Modals/QuickOrderModal', async () => {
+  const { useRecordCompanyId } = await import('@/contexts/RecordCompany');
+  return { default: () => <div>quick order form of {useRecordCompanyId() ?? 'open'}</div> };
+});
 vi.mock('@/components/facebook-inbox/TextGallery/TextGalleryModal', () => ({ default: ({ isOpen, companyId }: { isOpen: boolean; companyId?: string }) => (isOpen ? <div>texts of {companyId}</div> : null) }));
 vi.mock('@/components/facebook-inbox/ImageGallery/ImageGalleryModal', () => ({ default: () => null }));
 vi.mock('@/components/ai-reply/CatchUpLauncher', () => ({ CatchUpLauncher: () => <button type="button">catch up</button> }));
@@ -127,7 +134,7 @@ describe('the inbox of someone with several companies', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'unifiedInbox.company' }), { target: { value: 'b' } });
     await waitFor(() => expect(names()).toEqual(['هدى']));
     expect(list()[0].querySelector('.mp-list-row__company')).toBeNull();
-    expect(screen.queryByText('catch up')).toBeNull();
+    expect(screen.getByText('catch up')).toBeTruthy();
     cleanup();
     render(<MemoryRouter><UnifiedInbox /></MemoryRouter>);
     await screen.findByText('هدى');
@@ -139,14 +146,13 @@ describe('the inbox of someone with several companies', () => {
     await waitFor(() => expect(names()).toHaveLength(3));
     await open('هدى');
     fireEvent.click(screen.getAllByRole('button', { name: 'unifiedInbox.quickOrder' })[0]);
-    expect(screen.queryByText('quick order form')).toBeNull();
-    expect(screen.getByRole('status', { hidden: true }).textContent).toBe('?c=b2&order=1&switchCompany=b');
+    expect(await screen.findByText('quick order form of b')).toBeTruthy();
     cleanup();
     await start();
     await waitFor(() => expect(names()).toHaveLength(3));
     await open('منى');
     fireEvent.click(screen.getAllByRole('button', { name: 'unifiedInbox.quickOrder' })[0]);
-    expect(screen.getByText('quick order form')).toBeTruthy();
+    expect(await screen.findByText('quick order form of open')).toBeTruthy();
   });
 
   it('never shows a late answer in the conversation opened after it', async () => {

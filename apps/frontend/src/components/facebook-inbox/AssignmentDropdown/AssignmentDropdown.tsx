@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ChevronDown, User, Check, UserX } from "lucide-react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 
 interface TeamMember {
   id: string;
@@ -23,6 +23,7 @@ const AssignmentDropdown: React.FC<AssignmentDropdownProps> = ({
   onAssign,
   disabled = false,
 }) => {
+  const apiClient = useCompanyApi();
   const [isOpen, setIsOpen] = useState(false);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
@@ -52,7 +53,7 @@ const AssignmentDropdown: React.FC<AssignmentDropdownProps> = ({
       }
     };
     fetchTeamMembers();
-  }, []);
+  }, [apiClient]);
 
   const handleSelect = (userId: string | null, name?: string | null) => {
     onAssign(userId, name);

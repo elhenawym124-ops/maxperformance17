@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuthSimple";
-import { apiClient } from "@/services/apiClient";
+import { useCompanyApi } from "@/contexts/RecordCompany";
 import type { InboxConversation } from "@/types/inbox.types";
 
 interface StaffOption {
@@ -37,6 +37,7 @@ export const QuickAppointmentDialog: React.FC<QuickAppointmentDialogProps> = ({
   onCreated,
 }) => {
   const { user } = useAuth();
+  const apiClient = useCompanyApi();
   const [title, setTitle] = useState("موعد متابعة");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -69,7 +70,7 @@ export const QuickAppointmentDialog: React.FC<QuickAppointmentDialogProps> = ({
         }
       })
       .catch(() => {});
-  }, [isOpen, conversation?.customerName, conversation?.customerPhone, user?.id]);
+  }, [isOpen, conversation?.customerName, conversation?.customerPhone, user?.id, apiClient]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

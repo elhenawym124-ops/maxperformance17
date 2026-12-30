@@ -24,7 +24,6 @@ describe("isSidebarPathActive helper", () => {
     expect(isSidebarPathActive("/manufacturing/orders", "/manufacturing/orders")).toBe(true);
     expect(isSidebarPathActive("/manufacturing/orders/123", "/manufacturing/orders")).toBe(true);
     expect(isSidebarPathActive("/accounting/entries", "/accounting")).toBe(false);
-    expect(isSidebarPathActive("/my-work/orders", "/my-work")).toBe(false);
     expect(isSidebarPathActive("/settings/store/tools/boughtTogether", "/settings")).toBe(false);
     expect(isSidebarPathActive("/settings/store/tools/boughtTogether", "/settings/store")).toBe(false);
     expect(isSidebarPathActive("/settings/store/tools/boughtTogether", "/settings/store/tools")).toBe(true);

@@ -709,5 +709,3 @@ router.post('/internal/notify', async (req, res) => {
 });
 
 module.exports = router;
-module.exports.listCompanyApprovals = listCompanyApprovals;
-module.exports.mayApprove = mayApprove;

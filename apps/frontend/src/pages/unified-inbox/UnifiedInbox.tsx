@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import '@/styles/unified-inbox-base.css';
@@ -16,7 +15,8 @@ import { InboxStage } from './components/InboxStage';
 import { InboxCommentsPane } from './components/common/InboxCommentsPane';
 import { UnifiedInboxModalsHost } from './components/UnifiedInboxModalsHost';
 
-import { useInboxCompanies } from './hooks/useInboxCompanies';
+import { useWorkCompanies, type WorkCompanies } from '@/hooks/useWorkCompanies';
+import { RecordCompanyProvider } from '@/contexts/RecordCompany';
 import { useUnifiedInboxData } from './hooks/useUnifiedInboxData';
 import { useUnifiedInboxMessages } from './hooks/useUnifiedInboxMessages';
 import { useUnifiedInboxCustomerProfile } from './hooks/useUnifiedInboxCustomerProfile';
@@ -71,13 +71,12 @@ const readUrlState = () => {
  * Unified Inbox shell — composition root only (state, effects, wiring).
  * Panes live in InboxStage; modals in UnifiedInboxModalsHost.
  */
-export const UnifiedInbox: React.FC = () => {
+const Inbox: React.FC<{ work: WorkCompanies; onRecordCompany: (companyId: string | null) => void }> = ({ work, onRecordCompany }) => {
   const { t } = useTranslation() as unknown as {
     t: (key: string, options?: Record<string, unknown>) => string;
   };
   const initialUrl = useMemo(readUrlState, []);
-  const navigate = useNavigate();
-  const { mine, shown, openId, scope, setScope, feed } = useInboxCompanies();
+  const { mine, shown, openId, scope, setScope, feed } = work;
 
   const [mode, setMode] = useState<InboxMode>(initialUrl.mode);
   const [selectedConversation, setSelectedConversation] =
@@ -87,6 +86,9 @@ export const UnifiedInbox: React.FC = () => {
     if (typeof window === 'undefined') return true;
     return window.innerWidth >= 1280;
   });
+
+  const recordCompany = selectedConversation?.companyId ?? null;
+  useEffect(() => onRecordCompany(recordCompany), [onRecordCompany, recordCompany]);
 
   const modals = useUnifiedInboxModals();
 
@@ -203,14 +205,6 @@ export const UnifiedInbox: React.FC = () => {
     toast.success(t('unifiedInbox.markAllReadSuccess'));
   }, [data, shown.length, t]);
 
-  /** An order takes its products, prices and shipping from the open company, so it is made in the customer's. */
-  const openQuickOrder = useCallback(() => {
-    const { id, companyId } = selectedConversation ?? {};
-    if (id && companyId && companyId !== openId) {
-      navigate(`/unified-inbox?c=${encodeURIComponent(id)}&order=1&switchCompany=${encodeURIComponent(companyId)}`);
-    } else modals.openQuickOrder();
-  }, [modals, navigate, openId, selectedConversation]);
-
   const nextConversation = useCallback(
     (direction: 1 | -1) => {
       if (!data.conversations.length) return;
@@ -271,7 +265,6 @@ export const UnifiedInbox: React.FC = () => {
           companies={mine}
           company={scope}
           onCompanyChange={setScope}
-          canCatchUp={!mine.length || scope === openId}
           loading={data.loading}
           onRefresh={data.handleRefresh}
           selectMode={data.selectMode}
@@ -306,7 +299,7 @@ export const UnifiedInbox: React.FC = () => {
             showProfilePanel={showProfilePanel}
             onToggleProfilePanel={() => setShowProfilePanel((open) => !open)}
             onCloseProfilePanel={() => setShowProfilePanel(false)}
-            onOpenQuickOrder={openQuickOrder}
+            onOpenQuickOrder={modals.openQuickOrder}
             onOpenTextGallery={modals.openTextGallery}
             onOpenImageGallery={modals.openImageGallery}
             onForwardMessage={modals.openForward}
@@ -347,6 +340,17 @@ export const UnifiedInbox: React.FC = () => {
         onCloseShortcuts={() => setShowShortcuts(false)}
       />
     </>
+  );
+};
+
+/** The tools of the open conversation (orders, products, galleries) work in its company, whichever one is open. */
+export const UnifiedInbox: React.FC = () => {
+  const work = useWorkCompanies();
+  const [recordCompany, setRecordCompany] = useState<string | null>(null);
+  return (
+    <RecordCompanyProvider companyId={recordCompany}>
+      <Inbox work={work} onRecordCompany={setRecordCompany} />
+    </RecordCompanyProvider>
   );
 };
 

@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../contexts/RecordCompany";
 import { Note } from "../../types/inbox.types";
 
 export const useNotes = () => {
+  const apiClient = useCompanyApi();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +43,7 @@ export const useNotes = () => {
         setLoading(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Add a new note
@@ -79,7 +80,7 @@ export const useNotes = () => {
         setLoading(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Delete a note
@@ -96,7 +97,7 @@ export const useNotes = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiClient]);
 
   return {
     fetchNotes,

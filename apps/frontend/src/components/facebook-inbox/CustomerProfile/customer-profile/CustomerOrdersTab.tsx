@@ -16,6 +16,7 @@ import { getStatusDisplay } from "../../../../utils/statusRegistry";
 import { getOrderStatusTheme } from "./styles";
 import { CustomerOrdersPhoneBanner } from "./CustomerOrdersPhoneBanner";
 import { InboxConversation } from "../../../../types/inbox.types";
+import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
 
 interface CustomerOrdersTabProps {
   orders: any[];
@@ -55,6 +56,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
   setPreviewOrder,
 }) => {
   const { t } = useTranslation();
+  const recordCompanyId = useRecordCompanyId();
 
   return (
     <div className="space-y-4">
@@ -290,7 +292,11 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                   معاينة سريعة
                 </button>
                 <a
-                  href={`/orders/${order.orderNumber || order.id}`}
+                  href={
+                    recordCompanyId
+                      ? `/orders/${order.orderNumber || order.id}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      : `/orders/${order.orderNumber || order.id}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 bg-background text-foreground text-xs font-medium hover:bg-muted/50 transition-colors"

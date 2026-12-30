@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Check, Clock, MessageSquare, RefreshCw, SearchX, Settings, Zap } from "lucide-react";
 import CommentService from "../../../services/commentService";
+import { inCompany } from "../useCommentService";
 import { Button } from "../../../components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 
@@ -94,7 +95,7 @@ function SyncAction({ onSync, syncing }) {
   );
 }
 
-function PostRow({ post, onApplied }) {
+function PostRow({ post, companyId, onApplied }) {
   const { t } = useTranslation();
   const ago = useRelativeTime();
   const pending = post.pendingComments || 0;
@@ -107,7 +108,7 @@ function PostRow({ post, onApplied }) {
   const applyReplyToPending = async () => {
     setApplying(true);
     try {
-      const result = await CommentService.applyPostResponseMethod(post.postId);
+      const result = await CommentService.in(companyId).applyPostResponseMethod(post.postId);
       if (result && result.success === false) throw new Error(result.error || "apply failed");
       const processed = result?.data?.processedComments ?? 0;
       if (processed > 0) {
@@ -132,7 +133,7 @@ function PostRow({ post, onApplied }) {
   return (
     <li className="flex items-center gap-1 border-b border-border/70 transition-colors last:border-0 hover:bg-muted/40 focus-within:bg-muted/40">
       <Link
-        to={`/posts/${post.postId}/comments`}
+        to={inCompany(`/posts/${post.postId}/comments`, companyId)}
         aria-label={`${t("postsManagement.openComments")}: ${post.message || t("postsManagement.noText")}`}
         className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-petrol/40"
       >
@@ -229,7 +230,7 @@ function PostRow({ post, onApplied }) {
           </>
         ) : null}
         <Link
-          to={`/posts/${post.postId}/settings`}
+          to={inCompany(`/posts/${post.postId}/settings`, companyId)}
           aria-label={t("postsManagement.settings")}
           title={t("postsManagement.settings")}
           className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:h-8 md:w-8"
@@ -242,6 +243,7 @@ function PostRow({ post, onApplied }) {
 }
 
 export default function PostsList({
+  companyId,
   posts,
   totalPosts,
   selectedPage,
@@ -298,7 +300,7 @@ export default function PostsList({
     <div className="min-h-0 flex-1 overflow-y-auto">
       <ul>
         {posts.map((post) => (
-          <PostRow key={post.postId} post={post} onApplied={onApplied} />
+          <PostRow key={post.postId} post={post} companyId={companyId} onApplied={onApplied} />
         ))}
       </ul>
       {hasMore ? (

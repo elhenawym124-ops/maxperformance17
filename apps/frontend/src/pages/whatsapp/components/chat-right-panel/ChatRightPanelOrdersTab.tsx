@@ -7,6 +7,7 @@ import {
 import { format } from 'date-fns';
 import { arSA } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
+import { useRecordCompanyId } from '../../../../contexts/RecordCompany';
 import { getStatusDisplay } from '../../../../utils/statusRegistry';
 import type { OrderContextMenuState } from './types';
 
@@ -32,6 +33,7 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
   onOpenServiceOrder,
   onOrderContextMenu,
 }) => {
+  const foreignCompanyId = useRecordCompanyId();
   return (
     <div className="space-y-3">
       {orders.length > 0 ? (
@@ -77,7 +79,11 @@ export const ChatRightPanelOrdersTab: React.FC<ChatRightPanelOrdersTabProps> = (
                             <span>خدمة</span>
                           </span>
                           <a
-                            href={`/admin/service-orders/${order.id}`}
+                            href={
+                              foreignCompanyId
+                                ? `/admin/service-orders/${order.id}?switchCompany=${encodeURIComponent(foreignCompanyId)}`
+                                : `/admin/service-orders/${order.id}`
+                            }
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-0.5 text-[10px] text-primary hover:underline"

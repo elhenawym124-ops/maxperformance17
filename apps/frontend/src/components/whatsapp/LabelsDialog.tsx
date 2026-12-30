@@ -12,9 +12,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 
 interface Label {
   id: string;
@@ -26,6 +33,7 @@ interface LabelsDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
   contactJid?: string;
   initialLabels?: string[];
   onLabelsUpdated?: () => void;
@@ -53,10 +61,19 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
   contactJid,
   initialLabels = [],
   onLabelsUpdated,
 }) => {
+  const realSessions = sessions.filter((s) => s.id !== "all");
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [labels, setLabels] = useState<Label[]>([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -64,10 +81,30 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
   const [selectedColor, setSelectedColor] = useState(COLORS[0]);
   const [assignedLabels, setAssignedLabels] = useState<string[]>(initialLabels);
 
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
+
   const loadLabels = useCallback(async () => {
+    if (!effectiveSessionId) return;
     setLoading(true);
     try {
-      const response = await api.get("/whatsapp/labels", { params: { sessionId } });
+      const response = await sessionApi(effectiveSessionId).get("/whatsapp/labels", {
+        params: { sessionId: effectiveSessionId },
+      });
       setLabels(response.data.labels || []);
     } catch (error) {
       console.error("Error loading labels:", error);
@@ -75,23 +112,25 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [effectiveSessionId]);
 
   useEffect(() => {
-    if (open && sessionId) {
+    if (open && effectiveSessionId) {
       void loadLabels();
       setAssignedLabels(initialLabels);
+    } else if (open) {
+      setLabels([]);
     }
-  }, [initialLabels, loadLabels, open, sessionId]);
+  }, [initialLabels, loadLabels, open, effectiveSessionId]);
 
   const handleCreateLabel = async () => {
-    if (!newLabelName.trim()) {
+    if (!newLabelName.trim() || !effectiveSessionId) {
       return;
     }
 
     try {
-      await api.post("/whatsapp/labels", {
-        sessionId,
+      await sessionApi(effectiveSessionId).post("/whatsapp/labels", {
+        sessionId: effectiveSessionId,
         name: newLabelName,
         color: selectedColor,
       });
@@ -104,9 +143,12 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
   };
 
   const handleSync = async () => {
+    if (!effectiveSessionId) return;
     setSyncing(true);
     try {
-      const response = await api.post("/whatsapp/labels/sync", { sessionId });
+      const response = await sessionApi(effectiveSessionId).post("/whatsapp/labels/sync", {
+        sessionId: effectiveSessionId,
+      });
       setLabels(response.data.labels || []);
       toast.success(response.data.message || "تمت المزامنة");
       onLabelsUpdated?.();
@@ -118,12 +160,15 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
   };
 
   const handleDeleteLabel = async (labelId: string) => {
+    if (!effectiveSessionId) return;
     if (!window.confirm("هل أنت متأكد من حذف هذا التصنيف؟")) {
       return;
     }
 
     try {
-      await api.delete(`/whatsapp/labels/${labelId}`, { data: { sessionId } });
+      await sessionApi(effectiveSessionId).delete(`/whatsapp/labels/${labelId}`, {
+        data: { sessionId: effectiveSessionId },
+      });
       tToast.success("LabelsDialog.success_delete_eff8");
       await loadLabels();
     } catch {
@@ -132,7 +177,7 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
   };
 
   const toggleLabelAssignment = async (labelId: string) => {
-    if (!contactJid) {
+    if (!contactJid || !effectiveSessionId) {
       return;
     }
 
@@ -145,12 +190,12 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
 
     try {
       if (isAssigned) {
-        await api.delete(`/whatsapp/labels/${labelId}/chat/${contactJid}`, {
-          data: { sessionId },
+        await sessionApi(effectiveSessionId).delete(`/whatsapp/labels/${labelId}/chat/${contactJid}`, {
+          data: { sessionId: effectiveSessionId },
         });
       } else {
-        await api.post(`/whatsapp/labels/${labelId}/chat/${contactJid}`, {
-          sessionId,
+        await sessionApi(effectiveSessionId).post(`/whatsapp/labels/${labelId}/chat/${contactJid}`, {
+          sessionId: effectiveSessionId,
         });
       }
       onLabelsUpdated?.();
@@ -195,6 +240,24 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
         </DialogHeader>
 
         <div className="space-y-4 px-6 py-5">
+          {needsSessionPicker && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">الجلسة</label>
+              <Select value={effectiveSessionId} onValueChange={setPickedSessionId}>
+                <SelectTrigger className="h-9 rounded-lg border-border/70 bg-background text-xs">
+                  <SelectValue placeholder="اختر الجلسة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {realSessions.map((s) => (
+                    <SelectItem key={s.id} value={s.id} className="text-xs">
+                      {s.name}
+                      {s.companyName ? ` (${s.companyName})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {/* Create new label card */}
           <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-3">
             <div className="flex gap-2">
@@ -212,7 +275,7 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
               />
               <Button
                 onClick={handleCreateLabel}
-                disabled={!newLabelName.trim()}
+                disabled={!newLabelName.trim() || !effectiveSessionId}
                 size="sm"
                 className="shrink-0 h-9 rounded-lg px-3.5 gap-1.5"
               >
@@ -312,7 +375,7 @@ export const LabelsDialog: React.FC<LabelsDialogProps> = ({
             variant="outline"
             size="sm"
             onClick={handleSync}
-            disabled={syncing}
+            disabled={syncing || !effectiveSessionId}
             className="h-8 gap-1.5 rounded-lg border-border/70 text-xs font-mono tabular-nums"
           >
             <RefreshCw className={cn("size-3.5", syncing && "animate-spin")} />

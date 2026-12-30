@@ -99,7 +99,7 @@ describe('Company Management Sidebar Gating (إدارة شركاتي)', () => {
 });
 
 describe('My work in all companies', () => {
-    const one = { isCurrent: true, name: 'A', activeApps: [] };
+    const one = { isCurrent: true, name: 'A', activeApps: [] as string[] };
     const section = (role: string, companies: Array<typeof one>) =>
         createSidebarForUser({ role, companies }).find((s) => s.id === 'my-work');
 
@@ -107,6 +107,11 @@ describe('My work in all companies', () => {
         for (const role of ['OWNER', 'MANAGER', 'AGENT', 'CUSTOM_MODERATOR']) {
             expect(section(role, [one, { ...one, isCurrent: false, name: 'B' }])?.hidden).toBe(false);
         }
+    });
+
+    it('lists a page when any of the companies has its app, whichever is open', () => {
+        const items = section('AGENT', [one, { ...one, isCurrent: false, name: 'B', activeApps: ['whatsapp-business'] }])?.items ?? [];
+        expect(items.filter((item) => !item.hidden).map((item) => item.to)).toEqual(['/unified-inbox', '/whatsapp', '/my-work/orders', '/admin/agent-approvals']);
     });
 
     it('is hidden from someone who works in one company', () => {

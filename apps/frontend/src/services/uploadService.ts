@@ -1,4 +1,4 @@
-import { apiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
 
 export interface UploadResponse {
   success: boolean;
@@ -18,12 +18,15 @@ class UploadService {
   /**
    * Upload image for conversation (legacy method)
    */
-  async uploadConversationImage(file: File): Promise<UploadResponse> {
+  async uploadConversationImage(
+    file: File,
+    api: CompanyApi = companyApi(),
+  ): Promise<UploadResponse> {
     try {
       const formData = new FormData();
       formData.append("image", file);
 
-      const response = await apiClient.post(
+      const response = await api.post(
         "/upload/conversation-image",
         formData,
         {
@@ -55,6 +58,7 @@ class UploadService {
   async uploadConversationFile(
     conversationId: string,
     file: File,
+    api: CompanyApi = companyApi(),
   ): Promise<UploadResponse> {
     try {
       const formData = new FormData();
@@ -64,7 +68,7 @@ class UploadService {
         "🚀 [UploadService] Making request to conversation upload endpoint",
       );
 
-      const response = await apiClient.post(
+      const response = await api.post(
         `/conversations/${conversationId}/upload`,
         formData,
         {
@@ -96,6 +100,7 @@ class UploadService {
   async uploadConversationFiles(
     conversationId: string,
     files: File[],
+    api: CompanyApi = companyApi(),
   ): Promise<UploadResponse> {
     try {
       const formData = new FormData();
@@ -105,7 +110,7 @@ class UploadService {
 
       console.log("🚀 [UploadService] Making batch upload request");
 
-      const response = await apiClient.post(
+      const response = await api.post(
         `/conversations/${conversationId}/upload`,
         formData,
         {
@@ -137,13 +142,14 @@ class UploadService {
   async uploadMedia(
     file: File,
     onProgress?: (percent: number) => void,
+    api: CompanyApi = companyApi(),
   ): Promise<UploadResponse> {
     const formData = new FormData();
     // Use 'media' field name for the new media endpoint that supports both images and videos
     formData.append("media", file);
 
     try {
-      const response = await apiClient.post("/upload/media", formData, {
+      const response = await api.post("/upload/media", formData, {
         headers: {
           // boundary set by browser
         },
@@ -171,12 +177,15 @@ class UploadService {
   /**
    * Upload product image
    */
-  async uploadProductImage(file: File): Promise<UploadResponse> {
+  async uploadProductImage(
+    file: File,
+    api: CompanyApi = companyApi(),
+  ): Promise<UploadResponse> {
     try {
       const formData = new FormData();
       formData.append("image", file);
 
-      const response = await apiClient.post("/upload/single", formData, {
+      const response = await api.post("/upload/single", formData, {
         headers: {
           // boundary set by browser
         },
@@ -201,14 +210,17 @@ class UploadService {
   /**
    * Upload multiple images
    */
-  async uploadMultipleImages(files: File[]): Promise<UploadResponse> {
+  async uploadMultipleImages(
+    files: File[],
+    api: CompanyApi = companyApi(),
+  ): Promise<UploadResponse> {
     try {
       const formData = new FormData();
       files.forEach((file) => {
         formData.append("images", file);
       });
 
-      const response = await apiClient.post("/upload/multiple", formData, {
+      const response = await api.post("/upload/multiple", formData, {
         headers: {
           // boundary set by browser
         },
@@ -257,11 +269,14 @@ class UploadService {
   /**
    * Upload service file (audio/image/video)
    */
-  async uploadServiceFile(file: File): Promise<UploadResponse> {
+  async uploadServiceFile(
+    file: File,
+    api: CompanyApi = companyApi(),
+  ): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const response = await apiClient.post("/upload/service-file", formData, {
+      const response = await api.post("/upload/service-file", formData, {
         // boundary set by browser
         timeout: 120000,
       });

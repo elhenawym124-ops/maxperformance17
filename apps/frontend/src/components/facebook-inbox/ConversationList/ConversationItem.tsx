@@ -12,9 +12,11 @@ import {
 } from "lucide-react";
 import { InboxConversation } from "../../../types/inbox.types";
 import { getInboxCustomerAvatarUrl } from "../../../utils/imageUrl";
+import { CompanyTag } from "../../common/CompanyScopeSelect";
 
 interface ConversationItemProps {
   conversation: InboxConversation;
+  showCompany?: boolean;
   isSelected: boolean;
   isMultiSelected?: boolean;
   onToggleSelection?: (e: React.MouseEvent) => void;
@@ -24,6 +26,7 @@ interface ConversationItemProps {
 const ConversationItem: React.FC<ConversationItemProps> = memo(
   ({
     conversation,
+    showCompany,
     isSelected,
     isMultiSelected = false,
     onToggleSelection,
@@ -216,9 +219,14 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
             )}
 
             <div className="mb-0.5 flex items-center justify-between gap-2">
-              <h4 className="truncate text-xs font-semibold text-foreground">
-                {conversation.customerName}
-              </h4>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h4 className="truncate text-xs font-semibold text-foreground">
+                  {conversation.customerName}
+                </h4>
+                {showCompany && conversation.companyName && (
+                  <CompanyTag name={conversation.companyName} />
+                )}
+              </div>
               <span className="text-[10px] text-muted-foreground font-mono tabular-nums shrink-0">
                 {formatTime(conversation.lastMessageTime)}
               </span>
@@ -327,6 +335,9 @@ const ConversationItem: React.FC<ConversationItemProps> = memo(
   (prevProps, nextProps) => {
     return (
       prevProps.conversation.id === nextProps.conversation.id &&
+      prevProps.conversation.companyId === nextProps.conversation.companyId &&
+      prevProps.conversation.companyName === nextProps.conversation.companyName &&
+      prevProps.showCompany === nextProps.showCompany &&
       prevProps.conversation.lastMessage === nextProps.conversation.lastMessage &&
       prevProps.conversation.lastMessageTime.getTime() ===
         nextProps.conversation.lastMessageTime.getTime() &&

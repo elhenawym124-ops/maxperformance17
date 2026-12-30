@@ -20,8 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { apiClient as api } from "../../services/apiClient";
-import type { WhatsAppProvider, Session as SessionType } from "../../hooks/useWhatsAppQueries";
+import { sessionApi, type WhatsAppProvider, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 
 interface CheckNumberDialogProps {
   open: boolean;
@@ -60,29 +59,37 @@ const CheckNumberDialog: React.FC<CheckNumberDialogProps> = ({
   useEffect(() => {
     if (open) {
       setNumber("");
-      setSelectedSessionId(sessionId);
+      setSelectedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
       setError(null);
       setSuccessMessage(null);
       setLoading(false);
     }
-  }, [open, sessionId]);
+  }, [open, sessionId, realSessions.length]);
 
   const handleAddAndStartChat = async () => {
     if (!number || !selectedSessionId) return;
 
+    const targetSessionId = selectedSessionId;
+    const client = sessionApi(targetSessionId);
     setLoading(true);
     setError(null);
     setSuccessMessage(null);
 
     try {
-      const response = await api.post("/whatsapp/check-number", {
-        sessionId: selectedSessionId,
+      const response = await client.post("/whatsapp/check-number", {
+        sessionId: targetSessionId,
         number,
       });
 
       if (response.data.success && response.data.exists && response.data.jid) {
         setSuccessMessage("تم العثور على الرقم! جاري فتح المحادثة...");
-        onChatStart?.(response.data.jid, selectedSessionId);
+        onChatStart?.(response.data.jid, targetSessionId);
         setTimeout(() => onClose(), 400);
       } else if (response.data.success && !response.data.exists) {
         setError("الرقم غير مسجل على واتساب. تأكد من الرقم وحاول مرة أخرى.");
@@ -150,6 +157,11 @@ const CheckNumberDialog: React.FC<CheckNumberDialogProps> = ({
                     <SelectItem key={s.id} value={s.id} className="py-2 text-xs">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-foreground">{s.name}</span>
+                        {s.companyName && (
+                          <span className="text-[11px] text-muted-foreground">
+                            ({s.companyName})
+                          </span>
+                        )}
                         {s.phoneNumber && (
                           <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                             {s.phoneNumber}

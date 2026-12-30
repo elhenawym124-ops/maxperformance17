@@ -44,7 +44,7 @@ const InstagramAccountSelector: React.FC<InstagramAccountSelectorProps> = ({
                 <span className="font-medium tabular-nums" dir="ltr">
                   {target.igUsername ? `@${target.igUsername}` : target.igId}
                 </span>
-                <span className="text-muted-foreground">- {target.pageName}</span>
+                <span className="text-muted-foreground">- {[target.pageName, target.companyName].filter(Boolean).join(" · ")}</span>
               </span>
             </SelectItem>
           ))}
@@ -52,7 +52,7 @@ const InstagramAccountSelector: React.FC<InstagramAccountSelectorProps> = ({
       </Select>
       {selected && (
         <span className="text-[11px] text-muted-foreground truncate">
-          صفحة Facebook: {selected.pageName}
+          صفحة Facebook: {[selected.pageName, selected.companyName].filter(Boolean).join(" · ")}
         </span>
       )}
     </div>

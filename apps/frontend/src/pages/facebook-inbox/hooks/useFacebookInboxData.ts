@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { apiService } from '@/services/apiService';
-import { apiClient } from '@/services/apiClient';
+import { companyApi } from '@/contexts/RecordCompany';
+import type { MyCompany } from '@/hooks/useMyCompanies';
 import type { FilterState } from '@/components/facebook-inbox/FilterPanel/FilterPanel';
 import type {
   InboxConversation,
@@ -14,6 +15,8 @@ import useFacebookInboxSearch from './useFacebookInboxSearch';
 interface UseFacebookInboxDataParams {
   channel: string;
   companyId: string | null | undefined;
+  openCompanyId?: string | null;
+  companies?: MyCompany[];
   conversations: InboxConversation[];
   selectedConversation: InboxConversation | null;
   selectConversation: (conversation: InboxConversation | null) => void;
@@ -29,6 +32,7 @@ interface UseFacebookInboxDataParams {
   ) => void;
   addConversationToList: (conv: InboxConversation) => void;
   updateSelectedConversation: (updates: Partial<InboxConversation>) => void;
+  updateConversationInList?: (id: string, updates: Partial<InboxConversation>) => void;
   apiCounts: { total?: number; unreplied?: number; priority?: number };
   user: any;
 }
@@ -36,6 +40,8 @@ interface UseFacebookInboxDataParams {
 export function useFacebookInboxData({
   channel,
   companyId,
+  openCompanyId,
+  companies,
   conversations,
   selectedConversation,
   selectConversation,
@@ -43,9 +49,11 @@ export function useFacebookInboxData({
   loadConversations,
   addConversationToList,
   updateSelectedConversation,
+  updateConversationInList,
   apiCounts,
   user,
 }: UseFacebookInboxDataParams) {
+  const shownKey = (companies || []).map((c) => c.id).join(',');
   const [activeTab, setActiveTab] = useState<InboxTab>('unreplied');
   const [filters, setFilters] = useState<FilterState>({
     unreadOnly: false,
@@ -61,12 +69,15 @@ export function useFacebookInboxData({
   const [blocking, setBlocking] = useState(false);
 
   // Sub-hook 1: URL synchronization
-  const { clearConversationUrlParam } = useFacebookInboxUrlSync({
-    companyId,
-    conversations,
-    selectConversation,
-    addConversationToList,
-  });
+  const { clearConversationUrlParam, syncConversationUrlParam } =
+    useFacebookInboxUrlSync({
+      companyId,
+      openCompanyId,
+      companies,
+      conversations,
+      selectConversation,
+      addConversationToList,
+    });
 
   // Sub-hook 2: Search & filtering
   const {
@@ -192,28 +203,60 @@ export function useFacebookInboxData({
       isPriority,
       searchInMessages,
     );
-  }, [activeTab, debouncedSearchQuery, filters.priorityOnly, filters.searchInMessages, channel]);
+  }, [activeTab, debouncedSearchQuery, filters.priorityOnly, filters.searchInMessages, channel, shownKey, openCompanyId]);
+
+  // Rule 6: Close open conversation if its company is no longer shown
+  useEffect(() => {
+    if (
+      companies &&
+      companies.length > 0 &&
+      selectedConversation?.companyId &&
+      !companies.some((c) => c.id === selectedConversation.companyId)
+    ) {
+      selectConversation(null);
+      clearConversationUrlParam();
+    }
+  }, [shownKey, companies, selectedConversation?.companyId, selectConversation, clearConversationUrlParam]);
 
   // Check customer block status
+  const activeConvIdRef = useRef<string | null>(null);
+  activeConvIdRef.current = selectedConversation?.id ?? null;
+
   const checkBlockStatus = useCallback(async () => {
     if (!selectedConversation?.pageId || !selectedConversation?.customerId) {
       setIsBlocked(false);
       return;
     }
 
+    const convId = selectedConversation.id;
+    const targetCo = selectedConversation.companyId;
+    const api = companyApi(targetCo);
+
     try {
       setCheckingBlockStatus(true);
-      const status = await apiService.checkCustomerBlockStatus(
-        selectedConversation.customerId,
-        selectedConversation.pageId,
-      );
-      setIsBlocked(status.isBlocked);
+      const status = targetCo
+        ? await apiService.checkCustomerBlockStatus(
+            selectedConversation.customerId,
+            selectedConversation.pageId,
+            api,
+          )
+        : await apiService.checkCustomerBlockStatus(
+            selectedConversation.customerId,
+            selectedConversation.pageId,
+          );
+      if (activeConvIdRef.current === convId) {
+        setIsBlocked(status.isBlocked);
+      }
     } catch {
-      setIsBlocked(false);
+      if (activeConvIdRef.current === convId) {
+        setIsBlocked(false);
+      }
     } finally {
-      setCheckingBlockStatus(false);
+      if (activeConvIdRef.current === convId) {
+        setCheckingBlockStatus(false);
+      }
     }
-  }, [selectedConversation?.pageId, selectedConversation?.customerId]);
+  }, [selectedConversation?.id, selectedConversation?.companyId, selectedConversation?.pageId, selectedConversation?.customerId]);
 
   useEffect(() => {
     if (selectedConversation?.pageId && selectedConversation?.customerId) {
@@ -223,6 +266,7 @@ export function useFacebookInboxData({
     }
   }, [
     selectedConversation?.id,
+    selectedConversation?.companyId,
     selectedConversation?.pageId,
     selectedConversation?.customerId,
     checkBlockStatus,
@@ -230,32 +274,43 @@ export function useFacebookInboxData({
 
   // Lazy post details enrichment
   const fetchPostDetails = useCallback(
-    async (conversationId: string) => {
+    async (conversationId: string, targetCompanyId?: string) => {
+      const api = companyApi(targetCompanyId);
+      const applyUpdate = (updates: Partial<InboxConversation>) => {
+        if (updateConversationInList) {
+          updateConversationInList(conversationId, updates);
+        } else if (activeConvIdRef.current === conversationId) {
+          updateSelectedConversation(updates);
+        }
+      };
       try {
-        const response = await apiClient.get(
+        const response = await api.get(
           `/conversations/${conversationId}/post-details`,
+          { _skipErrorToast: true },
         );
+        if (activeConvIdRef.current !== conversationId) return;
         if (response.data?.success && response.data?.data) {
-          updateSelectedConversation({
+          applyUpdate({
             postDetails: response.data.data,
             postDetailsUnavailable: false,
           });
           return;
         }
         if (response.data?.success && response.data?.unavailable) {
-          updateSelectedConversation({
+          applyUpdate({
             postDetails: null,
             postDetailsUnavailable: true,
           });
         }
       } catch {
-        updateSelectedConversation({
+        if (activeConvIdRef.current !== conversationId) return;
+        applyUpdate({
           postDetails: null,
           postDetailsUnavailable: true,
         });
       }
     },
-    [updateSelectedConversation],
+    [updateSelectedConversation, updateConversationInList],
   );
 
   useEffect(() => {
@@ -264,10 +319,11 @@ export function useFacebookInboxData({
       !selectedConversation?.postDetails &&
       !selectedConversation?.postDetailsUnavailable
     ) {
-      fetchPostDetails(selectedConversation.id);
+      fetchPostDetails(selectedConversation.id, selectedConversation.companyId);
     }
   }, [
     selectedConversation?.id,
+    selectedConversation?.companyId,
     selectedConversation?.postId,
     selectedConversation?.postDetails,
     selectedConversation?.postDetailsUnavailable,
@@ -287,6 +343,7 @@ export function useFacebookInboxData({
     filteredConversations,
     debouncedLoadConversations,
     clearConversationUrlParam,
+    syncConversationUrlParam,
     isBlocked,
     setIsBlocked,
     checkingBlockStatus,

@@ -7,6 +7,7 @@ import {
   ShoppingBagIcon,
 } from "@heroicons/react/24/outline";
 import { CustomerLookupResult, PreviousOrder } from "../../../../hooks/useCustomerByPhone";
+import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
 
 interface QuickOrderCustomerHistoryDrawerProps {
   showHistoryDrawer: boolean;
@@ -37,6 +38,7 @@ export const QuickOrderCustomerHistoryDrawer: React.FC<
   previousOrders,
   loadingCustomerOrders,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
   if (!showHistoryDrawer) return null;
 
   return (
@@ -167,7 +169,11 @@ export const QuickOrderCustomerHistoryDrawer: React.FC<
 
               <div className="pt-1.5 flex justify-end">
                 <a
-                  href={`/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`}
+                  href={
+                    recordCompanyId
+                      ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      : `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="text-[11px] text-primary hover:underline font-medium inline-flex items-center gap-1"

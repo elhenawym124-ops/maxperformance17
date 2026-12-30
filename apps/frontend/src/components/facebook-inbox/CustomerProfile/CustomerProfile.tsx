@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { User, ShoppingBag, Activity, Sparkles } from "lucide-react";
 import { useCustomerProfile } from "../../../hooks/inbox/useCustomerProfile";
 import { ConversationStatus } from "../../../types/inbox.types";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 import EnhancedOrderModal from "../../orders/EnhancedOrderModal";
 import { AgentCoachPanel } from "../../agent-eval/AgentCoachPanel";
 import {
@@ -68,6 +68,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
   onOpenTasks,
   onInsertSnippet,
 }) => {
+  const apiClient = useCompanyApi();
   const [activeTab, setActiveTab] = useState<Tab>("timeline");
   const [syncingMessages, setSyncingMessages] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -156,7 +157,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
     setLegacyError(null);
     setLegacySuccessMsg(null);
     fetchLegacySuggestion(conversation?.id);
-  }, [conversation?.id, conversation?.platform]);
+  }, [conversation?.id, conversation?.platform, apiClient]);
 
   useEffect(() => {
     const onHistorySynced = (event: Event) => {
@@ -176,7 +177,7 @@ export const CustomerProfile: React.FC<CustomerProfileProps> = ({
 
     window.addEventListener("inbox:history-synced", onHistorySynced);
     return () => window.removeEventListener("inbox:history-synced", onHistorySynced);
-  }, [conversation?.id, conversation?.customerId, conversation?.customerPhone, customer?.phone, loadCustomerData]);
+  }, [conversation?.id, conversation?.customerId, conversation?.customerPhone, customer?.phone, loadCustomerData, apiClient]);
 
   const handleApproveLegacyOrder = async (overrides: Partial<LegacyOrderSuggestion>) => {
     if (!conversation?.id) return;

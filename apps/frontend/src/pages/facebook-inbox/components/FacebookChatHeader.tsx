@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import ConversationActionsBar from '@/components/facebook-inbox/ConversationActionsBar/ConversationActionsBar';
 import { CatchUpLauncher } from '@/components/ai-reply/CatchUpLauncher';
+import { CompanyTag } from '@/components/common/CompanyScopeSelect';
+import { useRecordCompanyId } from '@/contexts/RecordCompany';
 import type { InboxConversation } from '@/types/inbox.types';
 import type {
   InboxVerticalAction,
@@ -27,6 +29,7 @@ import FacebookChatHeaderMobileMenu from './FacebookChatHeaderMobileMenu';
 
 interface FacebookChatHeaderProps {
   selectedConversation: InboxConversation;
+  showCompany?: boolean;
   selectedConversationAvatarUrl: string | null;
   onBackToConversationList: () => void;
   isMobileViewport: boolean;
@@ -60,6 +63,7 @@ interface FacebookChatHeaderProps {
 
 export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
   selectedConversation,
+  showCompany,
   selectedConversationAvatarUrl,
   onBackToConversationList,
   isMobileViewport,
@@ -91,11 +95,15 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const recordCompanyId = useRecordCompanyId();
 
   // 🆕 Wave 2b-1: من المحادثة في الانبوكس → سجل الليد في CRM مباشرة
   const handleOpenCRMLead = () => {
     if (selectedConversation.customerId) {
-      navigate(`/customers/${selectedConversation.customerId}`);
+      const qs = recordCompanyId
+        ? `?switchCompany=${encodeURIComponent(recordCompanyId)}`
+        : '';
+      navigate(`/customers/${selectedConversation.customerId}${qs}`);
     }
   };
 
@@ -236,6 +244,9 @@ export const FacebookChatHeader: React.FC<FacebookChatHeaderProps> = ({
               <h2 className="truncate text-sm sm:text-base font-semibold leading-tight text-foreground">
                 {selectedConversation.customerName}
               </h2>
+              {showCompany && selectedConversation.companyName && (
+                <CompanyTag name={selectedConversation.companyName} />
+              )}
 
               {/* 24-hour Meta Window Status Pill */}
               {isFacebook && (
