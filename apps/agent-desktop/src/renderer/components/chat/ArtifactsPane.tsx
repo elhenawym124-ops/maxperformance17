@@ -1,18 +1,22 @@
-import React from "react";
-import { Copy, FileSpreadsheet, Image as ImageIcon, Layers, X } from "lucide-react";
+import React, { useState } from "react";
+import { Code2, Copy, Eye, FileSpreadsheet, Film, Image as ImageIcon, Layers, X } from "lucide-react";
 import { toast } from "sonner";
+import { sealInteractiveHtml } from "@/lib/libraryStore";
 import type { UnifiedChatMessage } from "./types";
 
 export interface ExtractedArtifact {
   id: string;
-  kind: "table" | "card" | "image";
+  kind: "table" | "card" | "image" | "html" | "video";
   title: string;
   csv?: string;
   previewText?: string;
   imageUrl?: string;
+  html?: string;
+  videoUrl?: string;
 }
 
 const TABLE_SEP = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$/;
+const VIDEO_URL_RE = /https?:\/\/[^\s)"'<>]+\.(?:mp4|webm|mov)(?:\?[^\s)"'<>]*)?/gi;
 
 function splitCells(line: string): string[] {
   return line
@@ -22,7 +26,7 @@ function splitCells(line: string): string[] {
     .map((c) => c.trim());
 }
 
-/** Extracts tables, A2UI cards, and images from a chat transcript into a previewable Artifacts list. */
+/** Extracts tables, A2UI cards, interactive HTML blocks, images, and videos from a chat transcript. */
 export function extractArtifacts(messages: UnifiedChatMessage[]): ExtractedArtifact[] {
   const artifacts: ExtractedArtifact[] = [];
   for (const msg of messages) {
@@ -39,9 +43,47 @@ export function extractArtifacts(messages: UnifiedChatMessage[]): ExtractedArtif
       }
     }
     if (msg.role !== "agent" || !msg.text) continue;
+
+    // Extract direct video links returned by AI Video Studio / media tools.
+    const videoMatches = msg.text.match(VIDEO_URL_RE);
+    if (videoMatches) {
+      [...new Set(videoMatches)].forEach((videoUrl, idx) => {
+        artifacts.push({
+          id: `vid:${msg.id}:${idx}`,
+          kind: "video",
+          title: `فيديو مولّد #${idx + 1}`,
+          videoUrl,
+          previewText: videoUrl,
+        });
+      });
+    }
+
     const lines = msg.text.split("\n");
     for (let i = 0; i < lines.length; i += 1) {
       const trimmed = (lines[i] ?? "").trim();
+
+      if (trimmed.startsWith("```html")) {
+        const buf: string[] = [];
+        let j = i + 1;
+        while (j < lines.length && !(lines[j] ?? "").trim().startsWith("```")) {
+          buf.push(lines[j] ?? "");
+          j += 1;
+        }
+        const html = buf.join("\n").trim();
+        if (html.length > 20) {
+          const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>|<h1[^>]*>([^<]+)<\/h1>/i);
+          artifacts.push({
+            id: `html:${msg.id}:${i}`,
+            kind: "html",
+            title: (titleMatch?.[1] || titleMatch?.[2] || "تقرير HTML تفاعلي").trim().slice(0, 70),
+            html,
+            previewText: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180),
+          });
+        }
+        i = j;
+        continue;
+      }
+
       if (trimmed.startsWith("```maxp-card") || trimmed.startsWith("```a2ui-card")) {
         const buf: string[] = [];
         let j = i + 1;
@@ -90,6 +132,8 @@ export function extractArtifacts(messages: UnifiedChatMessage[]): ExtractedArtif
 }
 
 export const ArtifactsPane: React.FC<{ artifacts: ExtractedArtifact[]; onClose: () => void }> = ({ artifacts, onClose }) => {
+  const [previewHtmlId, setPreviewHtmlId] = useState<string | null>(null);
+
   const downloadCsv = (art: ExtractedArtifact) => {
     if (!art.csv) return;
     const blob = new Blob([art.csv], { type: "text/csv;charset=utf-8" });
@@ -105,7 +149,7 @@ export const ArtifactsPane: React.FC<{ artifacts: ExtractedArtifact[]; onClose: 
   return (
     <aside
       aria-label="المخرجات والملفات"
-      className="flex w-[320px] shrink-0 flex-col border-s border-border/70 bg-surface-subtle max-[1180px]:w-[280px]"
+      className="flex w-[340px] shrink-0 flex-col border-s border-border/70 bg-surface-subtle max-[1180px]:w-[280px]"
     >
       <div className="flex items-center justify-between border-b border-border/60 px-3.5 py-2.5">
         <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
@@ -123,12 +167,16 @@ export const ArtifactsPane: React.FC<{ artifacts: ExtractedArtifact[]; onClose: 
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
         {artifacts.map((art) => (
-          <div key={art.id} className="rounded-xl border border-border/70 bg-card p-2.5 text-xs space-y-2">
+          <div key={art.id} className="space-y-2 rounded-xl border border-border/70 bg-card p-2.5 text-xs">
             <div className="flex items-center gap-1.5 font-medium text-foreground">
               {art.kind === "table" ? (
                 <FileSpreadsheet className="size-3.5 text-petrol" />
               ) : art.kind === "image" ? (
                 <ImageIcon className="size-3.5 text-petrol" />
+              ) : art.kind === "html" ? (
+                <Code2 className="size-3.5 text-petrol" />
+              ) : art.kind === "video" ? (
+                <Film className="size-3.5 text-petrol" />
               ) : (
                 <Layers className="size-3.5 text-petrol" />
               )}
@@ -137,7 +185,32 @@ export const ArtifactsPane: React.FC<{ artifacts: ExtractedArtifact[]; onClose: 
             {art.imageUrl && (
               <img src={art.imageUrl} alt={art.title} className="max-h-40 w-full rounded-lg border border-border/60 object-cover" />
             )}
-            {art.previewText && <p className="line-clamp-3 text-[11px] text-muted-foreground">{art.previewText}</p>}
+            {art.videoUrl && (
+              <video src={art.videoUrl} controls className="max-h-44 w-full rounded-lg border border-border/60 bg-canvas" />
+            )}
+            {art.kind === "html" && art.html && (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewHtmlId((prev) => (prev === art.id ? null : art.id))}
+                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface px-2 py-1 text-[11px] font-medium text-petrol hover:bg-petrol-tint cursor-pointer"
+                >
+                  <Eye className="size-3" />
+                  {previewHtmlId === art.id ? "إخفاء المعاينة" : "معاينة تفاعلية معزولة"}
+                </button>
+                {previewHtmlId === art.id && (
+                  <iframe
+                    title={art.title}
+                    sandbox="allow-scripts"
+                    srcDoc={sealInteractiveHtml(art.html)}
+                    className="h-64 w-full rounded-lg border border-border/70 bg-card"
+                  />
+                )}
+              </div>
+            )}
+            {art.previewText && art.kind !== "video" && (
+              <p className="line-clamp-3 text-[11px] text-muted-foreground">{art.previewText}</p>
+            )}
             {art.csv && (
               <div className="flex items-center gap-1.5">
                 <button

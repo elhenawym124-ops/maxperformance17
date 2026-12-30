@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Download, ExternalLink, FileDown } from 'lucide-react';
+import { Copy, Download, ExternalLink, FileDown, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ReportItem } from '@shared/contract';
 import { relativeAr } from '@/components/chat';
@@ -15,8 +15,9 @@ import { cn } from '@/lib/cn';
  * A report is a page someone else wrote: it is drawn without scripts, links or forms, and may load
  * nothing but the platform's own pictures, so opening it tells no one anything.
  */
-export function sealPage(html: string, serverUrl: string): string {
-  const policy = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: ${new URL(serverUrl).origin}`;
+export function sealPage(html: string, serverUrl: string, interactive = false): string {
+  const scriptRule = interactive ? " script-src 'unsafe-inline';" : '';
+  const policy = `default-src 'none';${scriptRule} style-src 'unsafe-inline'; font-src data:; img-src data: ${new URL(serverUrl).origin}`;
   // A link would otherwise replace the report with an error page: new windows are refused quietly instead.
   // Reports are written for a light page, whatever theme the app is in.
   return `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy}"><base target="_blank"><style>html{background:white;color:black}</style>${html}`;
@@ -32,6 +33,7 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
   const [problem, setProblem] = useState<string | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [page, setPage] = useState<{ id: string; html?: string; error?: string } | null>(null);
+  const [interactive, setInteractive] = useState(false);
 
   const load = async () => {
     setProblem(null);
@@ -128,6 +130,17 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
                 </Button>
               ) : (
                 <>
+                  <Button
+                    size="md"
+                    variant={interactive ? 'secondary' : 'ghost'}
+                    disabled={!shown?.html}
+                    aria-pressed={interactive}
+                    title="تفعيل التبويبات والفلاتر والرسوم التفاعلية داخل بيئة معزولة بلا إنترنت"
+                    onClick={() => setInteractive((v) => !v)}
+                  >
+                    <SlidersHorizontal />
+                    تفاعلي
+                  </Button>
                   <Button size="md" variant="ghost" disabled={!shown?.html} onClick={() => shown?.html && void savePdf(chosen, shown.html)}>
                     <FileDown />
                     حفظ PDF
@@ -151,10 +164,10 @@ export const ReportsView: React.FC<{ agents: AgentRecord[]; serverUrl: string }>
               </div>
             ) : shown?.html ? (
               <iframe
-                key={chosen.id}
+                key={`${chosen.id}:${interactive ? 'i' : 's'}`}
                 title={titleOf(chosen)}
-                sandbox=""
-                srcDoc={sealPage(shown.html, serverUrl)}
+                sandbox={interactive ? 'allow-scripts' : ''}
+                srcDoc={sealPage(shown.html, serverUrl, interactive)}
                 className="min-h-0 w-full flex-1 border-0"
               />
             ) : (

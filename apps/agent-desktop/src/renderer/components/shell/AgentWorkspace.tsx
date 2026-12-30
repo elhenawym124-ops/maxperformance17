@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { AgentInstructions, AgentRecord, CompanyOption } from '@shared/contract';
+import type { AgentInstructions, AgentRecord, CompanyOption, LayoutMode } from '@shared/contract';
 import { AgentChatPanel, useAgentChat } from '@/components/chat';
 import type { AgentChatController } from '@/components/chat';
 import { agentTitle } from '@/lib/agentPresentation';
@@ -36,6 +36,12 @@ export interface AgentWorkspaceProps {
   currentCompanyId?: string;
   onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
   onOpenSchedules: () => void;
+  onOpenSettings?: (section: 'connections' | 'local-servers') => void;
+  serverUrl?: string;
+  libraryScope?: string;
+  layoutMode?: LayoutMode;
+  enableSuggestions?: boolean;
+  enableRepeatOffers?: boolean;
   onSnapshot: (agentId: string, snapshot: ChatSnapshot) => void;
   onRunStart: (agentId: string, asked: string) => void;
   onRunStep: (agentId: string, step?: string) => void;
@@ -61,6 +67,12 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   currentCompanyId,
   onAgentSkillsUpdated,
   onOpenSchedules,
+  onOpenSettings,
+  serverUrl,
+  libraryScope,
+  layoutMode,
+  enableSuggestions,
+  enableRepeatOffers,
   onSnapshot,
   onRunStart,
   onRunStep,
@@ -168,10 +180,16 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
       currentCompanyId={currentCompanyId}
       onAgentSkillsUpdated={onAgentSkillsUpdated}
       onOpenSchedules={onOpenSchedules}
+      onOpenSettings={onOpenSettings}
       grace={grace}
       approvalsOpen={approvalsOpen}
       onApprovalsOpenChange={onApprovalsOpenChange}
       currentInstructions={instructions}
+      serverUrl={serverUrl}
+      libraryScope={libraryScope}
+      layoutMode={layoutMode}
+      enableSuggestions={enableSuggestions}
+      enableRepeatOffers={enableRepeatOffers}
     />
   );
 };

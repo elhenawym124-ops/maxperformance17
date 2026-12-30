@@ -17,6 +17,9 @@ const electronAPI: ElectronAPI = {
     getPlatform: () => invoke(IPC.APP_GET_PLATFORM),
     isShortcutActive: () => invoke(IPC.APP_SHORTCUT_ACTIVE),
     showLog: () => invoke(IPC.APP_SHOW_LOG),
+    getCrashState: () => invoke(IPC.APP_CRASH_STATE),
+    dismissCrash: () => invoke(IPC.APP_DISMISS_CRASH),
+    onCrashDetected: (callback) => subscribe(IPC_EVENTS.CRASH_DETECTED, callback),
     onServerReachable: (callback) => subscribe(IPC_EVENTS.SERVER_REACHABLE, callback),
   },
   settings: {
@@ -128,7 +131,9 @@ const electronAPI: ElectronAPI = {
   },
   os: {
     listScreens: () => invoke(IPC.OS_LIST_SCREENS),
+    listWindows: () => invoke(IPC.OS_LIST_WINDOWS),
     captureScreen: (displayId) => invoke(IPC.OS_CAPTURE_SCREEN, displayId),
+    captureWindow: (sourceId) => invoke(IPC.OS_CAPTURE_WINDOW, sourceId),
     captureRegion: (region) => invoke(IPC.OS_CAPTURE_REGION, region),
     peekClipboard: () => invoke(IPC.OS_CLIPBOARD_PEEK),
     openExternal: (url) => invoke(IPC.OS_OPEN_EXTERNAL, url),
@@ -153,6 +158,8 @@ const electronAPI: ElectronAPI = {
     openProfile: (profileId, url) => invoke(IPC.BROWSER_OPEN_PROFILE, profileId, url),
     listProfiles: () => invoke(IPC.BROWSER_LIST_PROFILES),
     closeProfile: (profileId) => invoke(IPC.BROWSER_CLOSE_PROFILE, profileId),
+    submitOtp: (requestId, code) => invoke(IPC.BROWSER_SUBMIT_OTP, requestId, code),
+    onOtpRequested: (callback) => subscribe(IPC_EVENTS.BROWSER_OTP_REQUESTED, callback),
   },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),

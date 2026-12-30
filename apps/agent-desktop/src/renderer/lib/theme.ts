@@ -1,5 +1,24 @@
-/** Resolves a theme preference ("system" follows the OS) and keeps the `<html>` class in sync. */
+/** Resolves theme, accent tint, and layout density and keeps `<html>` in sync. */
 export type ThemeMode = 'light' | 'dark';
+
+export interface AccentPreset {
+  id: string;
+  label: string;
+  /** CSS variable name defined in tokens.css (zero raw hex in TSX). */
+  cssVar: string;
+}
+
+export const ACCENT_PRESETS: readonly AccentPreset[] = [
+  { id: 'default', label: 'الافتراضي', cssVar: '--swatch-petrol' },
+  { id: 'company', label: 'لون الشركة', cssVar: '--company-primary' },
+  { id: 'persimmon', label: 'مرجاني', cssVar: '--swatch-persimmon' },
+  { id: 'emerald', label: 'زمردي', cssVar: '--swatch-emerald' },
+  { id: 'sapphire', label: 'أزرق عميق', cssVar: '--swatch-sapphire' },
+  { id: 'amber', label: 'كهرماني', cssVar: '--swatch-amber' },
+  { id: 'plum', label: 'بنفسجي هادئ', cssVar: '--swatch-plum' },
+];
+
+const SAFE_HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function resolveTheme(preference: 'light' | 'dark' | 'system'): ThemeMode {
   if (preference === 'system') {
@@ -10,6 +29,36 @@ export function resolveTheme(preference: 'light' | 'dark' | 'system'): ThemeMode
 
 export function applyTheme(mode: ThemeMode): void {
   document.documentElement.classList.toggle('dark', mode === 'dark');
+}
+
+export function applyAccentAndTint(opts: {
+  accentColor?: string | null;
+  companyPrimary?: string | null;
+  tintedCanvas?: boolean;
+}): void {
+  const root = document.documentElement;
+  const company = opts.companyPrimary && SAFE_HEX.test(opts.companyPrimary.trim()) ? opts.companyPrimary.trim() : null;
+  if (company) root.style.setProperty('--company-primary', company);
+  else root.style.removeProperty('--company-primary');
+
+  const raw = (opts.accentColor ?? '').trim();
+  const preset = ACCENT_PRESETS.find((p) => p.id === raw);
+  if (!raw || raw === 'default') {
+    if (company && opts.tintedCanvas !== false) {
+      root.style.setProperty('--active-accent', 'var(--company-primary)');
+    } else {
+      root.style.removeProperty('--active-accent');
+    }
+  } else if (preset) {
+    root.style.setProperty('--active-accent', `var(${preset.cssVar})`);
+  } else if (SAFE_HEX.test(raw)) {
+    root.style.setProperty('--active-accent', raw);
+  } else {
+    root.style.removeProperty('--active-accent');
+  }
+
+  const shouldTint = opts.tintedCanvas !== false && Boolean(company || (raw && raw !== 'default'));
+  root.dataset.tinted = shouldTint ? 'true' : 'false';
 }
 
 /** Returns a cleanup for the OS theme listener. */

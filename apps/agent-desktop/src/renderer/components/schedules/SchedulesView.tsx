@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { Inbox, Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
@@ -13,6 +13,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { EditScheduleDialog } from './EditScheduleDialog';
+import { countUnreadRoutines, RoutinesInbox } from './RoutinesInbox';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
 
@@ -26,9 +27,15 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
   </div>
 );
 
-/** Everything that runs by itself, soonest first, with what the last run said. */
-export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: AgentRecord, text: string) => void }> = ({ agents, onAsk }) => {
+/** Everything that runs by itself, soonest first, with what the last run said + a Results Inbox. */
+export const SchedulesView: React.FC<{
+  agents: AgentRecord[];
+  onAsk: (agent: AgentRecord, text: string) => void;
+  scope?: string;
+  onInboxChanged?: () => void;
+}> = ({ agents, onAsk, scope = 'default', onInboxChanged }) => {
   const { schedules, problem, load, saving, startedKeys, setEnabled, run, update, remove } = useSchedules();
+  const [subTab, setSubTab] = useState<'list' | 'inbox'>('list');
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
@@ -38,8 +45,10 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
   const [threshold, setThreshold] = useState(PRICE_CHANGED.threshold);
   const [targetTime, setTargetTime] = useState('09:00');
   const [instruction, setInstruction] = useState(PRICE_CHANGED.sample);
+  const [savePaused, setSavePaused] = useState(false);
   const [creating, setCreating] = useState(false);
   const closeEditor = useCallback(() => setEditingKey(null), []);
+  const unreadInbox = countUnreadRoutines(schedules, scope);
 
   const createAutomation = async () => {
     if (!instruction.trim()) {
@@ -60,8 +69,18 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
         toast.error(res.error || 'تعذر إنشاء الأتمتة');
         return;
       }
-      toast.success(mode === 'EVENT' ? 'تم تفعيل أتمتة الحدث بنجاح' : 'تمت جدولة المهمة اليومية');
+      if (savePaused && res.schedule?.id) {
+        await bridge().schedules.setEnabled(res.schedule.source || (mode === 'EVENT' ? 'event' : 'agent'), res.schedule.id, false);
+      }
+      toast.success(
+        savePaused
+          ? 'تم حفظ المهمة متوقفة مؤقتًا للمراجعة قبل التشغيل'
+          : mode === 'EVENT'
+            ? 'تم تفعيل أتمتة الحدث بنجاح'
+            : 'تمت جدولة المهمة اليومية',
+      );
       setBuilderOpen(false);
+      setSavePaused(false);
       await load();
     } finally {
       setCreating(false);
@@ -82,13 +101,53 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
         <h1 className="flex-1 text-lg font-semibold text-foreground">المهام المجدولة</h1>
+        <div role="tablist" aria-label="عرض المهام المجدولة" className="app-no-drag inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'list'}
+            onClick={() => setSubTab('list')}
+            className={cn(
+              'rounded-md px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+              subTab === 'list' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            الجداول
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'inbox'}
+            onClick={() => setSubTab('inbox')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+              subTab === 'inbox' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Inbox className="size-3.5" />
+            صندوق النتائج
+            {unreadInbox > 0 && (
+              <span className="rounded-full bg-persimmon-ink px-1.5 font-mono text-[10px] font-semibold tabular-nums text-on-persimmon">
+                {unreadInbox}
+              </span>
+            )}
+          </button>
+        </div>
         <Button size="md" className="app-no-drag" onClick={() => setBuilderOpen(true)}>
           <Plus />
           أتمتة جديدة
         </Button>
       </PageHeader>
 
-      {!chosen ? (
+      {subTab === 'inbox' ? (
+        <RoutinesInbox
+          scope={scope}
+          schedules={schedules ?? []}
+          agents={agents}
+          onReplyInChat={onAsk}
+          onSeenChange={onInboxChanged}
+        />
+      ) : !chosen ? (
         <div role="status" className="space-y-4 px-5 pt-10 text-[15px] text-muted-foreground">
           <p>{problem ?? (schedules ? 'لا توجد مهام مجدولة. اطلب من مدير النمو أو خبير الإعلانات أن يكرر عملًا في موعد ثابت.' : 'جارٍ التحميل…')}</p>
           {problem && (
@@ -304,12 +363,21 @@ export const SchedulesView: React.FC<{ agents: AgentRecord[]; onAsk: (agent: Age
             />
           </div>
 
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-subtle px-3 py-2">
+            <span className="text-[13px] text-foreground">حفظ متوقفًا مؤقتًا للمراجعة قبل أول تشغيل</span>
+            <Switch
+              ariaLabel="حفظ متوقفًا مؤقتًا"
+              checked={savePaused}
+              onCheckedChange={setSavePaused}
+            />
+          </div>
+
           <div className="flex justify-end gap-2">
             <Button size="md" variant="ghost" onClick={() => setBuilderOpen(false)}>
               إلغاء
             </Button>
             <Button size="md" disabled={creating} onClick={() => void createAutomation()}>
-              {creating ? 'جارٍ الحفظ…' : 'حفظ وتفعيل'}
+              {creating ? 'جارٍ الحفظ…' : savePaused ? 'حفظ متوقفًا' : 'حفظ وتفعيل'}
             </Button>
           </div>
         </div>

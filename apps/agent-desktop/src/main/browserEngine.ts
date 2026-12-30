@@ -14,25 +14,55 @@
  * - Bounded text extraction, element list size, and wait timeouts.
  */
 import { app, BrowserWindow } from 'electron';
+import { randomUUID } from 'crypto';
 import { readdir, rm } from 'fs/promises';
 import path from 'path';
+import { bus } from './bus';
 import { guardBrowserSession, validateBrowserUrl } from './browserGuard';
-import type { DesktopBrowserProfileInfo } from '../shared/contract';
+import type { BrowserBatchStep, BrowserOtpRequest, DesktopBrowserProfileInfo } from '../shared/contract';
 
 const MAX_PROFILES = 12;
 const NAV_TIMEOUT_MS = 25_000;
 const MAX_WAIT_MS = 10_000;
+const MAX_BATCH_STEPS = 16;
+const OTP_TIMEOUT_MS = 180_000;
+
+interface PendingOtp {
+  resolve: (code: string | null) => void;
+  timer: NodeJS.Timeout;
+}
+const pendingOtps = new Map<string, PendingOtp>();
+
+/** Delivers the user's private OTP code directly to the waiting browser automation without exposing it to the AI model. */
+export function submitBrowserOtp(requestId: string, code: string | null): boolean {
+  const entry = pendingOtps.get(requestId);
+  if (!entry) return false;
+  clearTimeout(entry.timer);
+  pendingOtps.delete(requestId);
+  entry.resolve(code);
+  return true;
+}
+
+export function cancelAllPendingOtps(): void {
+  for (const [id, entry] of pendingOtps.entries()) {
+    clearTimeout(entry.timer);
+    entry.resolve(null);
+    pendingOtps.delete(id);
+  }
+}
 
 interface ManagedBrowserProfile {
   scope: string;
   profileId: string;
+  tabId?: string;
   partition: string;
   window: BrowserWindow;
   lastUsedAt: number;
 }
 
 const profiles = new Map<string, ManagedBrowserProfile>();
-const keyOf = (scope: string, profileId: string) => `${scope}:${profileId}`;
+const keyOf = (scope: string, profileId: string, tabId?: string) =>
+  tabId ? `${scope}:${profileId}::${sanitizeProfileId(tabId).slice(0, 24)}` : `${scope}:${profileId}`;
 
 /** Sanitizes a client/profile identifier into a safe Electron partition suffix. */
 export function sanitizeProfileId(raw: unknown): string {
@@ -45,9 +75,10 @@ export function sanitizeProfileId(raw: unknown): string {
   return cleaned || 'default';
 }
 
-function getOrCreateProfile(scope: string, rawProfileId?: string, show = true): ManagedBrowserProfile {
+function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, rawTabId?: string): ManagedBrowserProfile {
   const profileId = sanitizeProfileId(rawProfileId);
-  const key = keyOf(scope, profileId);
+  const tabId = rawTabId ? sanitizeProfileId(rawTabId).slice(0, 24) : undefined;
+  const key = keyOf(scope, profileId, tabId);
   const existing = profiles.get(key);
   if (existing && !existing.window.isDestroyed()) {
     existing.lastUsedAt = Date.now();
@@ -68,12 +99,13 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true): 
     if (oldestKey) closeProfileWindow(oldestKey);
   }
 
+  // Same persistent cookies for this client profile, isolated window per open chat tab.
   const partition = `persist:maxp-${scope}-${profileId}`;
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
     show,
-    title: `MaxP Browser · ${profileId}`,
+    title: tabId ? `MaxP Browser · ${profileId} (${tabId})` : `MaxP Browser · ${profileId}`,
     autoHideMenuBar: true,
     webPreferences: {
       partition,
@@ -101,6 +133,7 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true): 
   const entry: ManagedBrowserProfile = {
     scope,
     profileId,
+    tabId,
     partition,
     window: win,
     lastUsedAt: Date.now(),
@@ -130,11 +163,12 @@ async function loadUrlWithTimeout(win: BrowserWindow, url: string): Promise<void
 export async function openBrowserUrl(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
   url: string;
   show?: boolean;
 }): Promise<{ profileId: string; url: string; title: string }> {
   const safeUrl = validateBrowserUrl(opts.url);
-  const profile = getOrCreateProfile(opts.scope, opts.profileId, opts.show !== false);
+  const profile = getOrCreateProfile(opts.scope, opts.profileId, opts.show !== false, opts.tabId);
   await loadUrlWithTimeout(profile.window, safeUrl);
   return {
     profileId: profile.profileId,
@@ -146,6 +180,7 @@ export async function openBrowserUrl(opts: {
 export async function snapshotBrowserPage(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
   maxTextChars?: number;
   maxElements?: number;
 }): Promise<{
@@ -165,7 +200,7 @@ export async function snapshotBrowserPage(opts: {
   }>;
 }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId));
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
   }
@@ -226,12 +261,13 @@ export async function snapshotBrowserPage(opts: {
 export async function clickBrowserElement(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
   selector?: string;
   text?: string;
   index?: number;
 }): Promise<{ profileId: string; clicked: boolean; target: string; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId));
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -291,13 +327,14 @@ export async function clickBrowserElement(opts: {
 export async function typeBrowserText(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
   selector: string;
   text: string;
   clear?: boolean;
   pressEnter?: boolean;
 }): Promise<{ profileId: string; typed: boolean; length: number; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId));
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -351,10 +388,11 @@ export async function typeBrowserText(opts: {
 export async function scrollBrowserPage(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
   deltaY?: number;
 }): Promise<{ profileId: string; scrollY: number; scrollHeight: number }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId));
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -377,9 +415,10 @@ export async function waitBrowser(opts: { profileId?: string; ms?: number }): Pr
 export async function captureBrowserScreenshot(opts: {
   scope: string;
   profileId?: string;
+  tabId?: string;
 }): Promise<{ profileId: string; url: string; title: string; dataUrl: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId));
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
   if (!profile || profile.window.isDestroyed()) {
     throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
   }
@@ -434,10 +473,120 @@ export async function deleteOldProfiles(): Promise<void> {
 }
 
 export function closeAllBrowserProfiles(): void {
+  cancelAllPendingOtps();
   for (const entry of profiles.values()) {
     if (!entry.window.isDestroyed()) entry.window.destroy();
   }
   profiles.clear();
+}
+
+/**
+ * Prompts the user locally for a one-time 2FA/OTP code and types it directly
+ * into the active browser input so the AI model never sees the secret digits.
+ */
+export async function requestBrowserOtp(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  selector?: string;
+  label?: string;
+  pressEnter?: boolean;
+}): Promise<{ profileId: string; filled: boolean; masked: true; cancelled?: boolean; url: string }> {
+  const profileId = sanitizeProfileId(opts.profileId);
+  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
+  if (!profile || profile.window.isDestroyed()) {
+    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
+  }
+  const requestId = randomUUID();
+  const payload: BrowserOtpRequest = {
+    requestId,
+    profileId,
+    url: profile.window.webContents.getURL(),
+    title: profile.window.webContents.getTitle(),
+    label: opts.label,
+  };
+  const code = await new Promise<string | null>((resolve) => {
+    const timer = setTimeout(() => {
+      pendingOtps.delete(requestId);
+      resolve(null);
+    }, OTP_TIMEOUT_MS);
+    pendingOtps.set(requestId, { resolve, timer });
+    bus.emit('browser:otp-requested', payload);
+  });
+  if (!code) {
+    return { profileId, filled: false, masked: true, cancelled: true, url: profile.window.webContents.getURL() };
+  }
+  const selector = opts.selector?.trim() || 'input:focus, input[autocomplete="one-time-code"], input[type="tel"], input[type="number"], input[type="text"]';
+  const typed = await typeBrowserText({
+    scope: opts.scope,
+    profileId,
+    tabId: opts.tabId,
+    selector,
+    text: code,
+    clear: true,
+    pressEnter: opts.pressEnter !== false,
+  });
+  return { profileId, filled: typed.typed, masked: true, url: typed.url };
+}
+
+/**
+ * Executes a planned sequence of up to 16 browser steps in a single round-trip,
+ * stopping immediately if any step fails and returning every step's outcome.
+ */
+export async function executeBrowserBatch(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  steps: BrowserBatchStep[];
+  finalSnapshot?: boolean;
+}): Promise<{
+  profileId: string;
+  completedSteps: number;
+  totalSteps: number;
+  failedAtStep?: number;
+  error?: string;
+  results: Array<{ step: number; action: string; ok: boolean; data?: unknown; error?: string }>;
+  snapshot?: unknown;
+}> {
+  const steps = Array.isArray(opts.steps) ? opts.steps.slice(0, MAX_BATCH_STEPS) : [];
+  if (!steps.length) throw new Error('قائمة خطوات المتصفح فارغة');
+  const profileId = sanitizeProfileId(opts.profileId);
+  const results: Array<{ step: number; action: string; ok: boolean; data?: unknown; error?: string }> = [];
+
+  for (let i = 0; i < steps.length; i += 1) {
+    const step = steps[i];
+    try {
+      const data = await executeBrowserCommand(
+        step.action,
+        { ...step, profileId, tabId: opts.tabId },
+        opts.scope,
+      );
+      results.push({ step: i + 1, action: step.action, ok: true, data });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      results.push({ step: i + 1, action: step.action, ok: false, error: message });
+      return {
+        profileId,
+        completedSteps: i,
+        totalSteps: steps.length,
+        failedAtStep: i + 1,
+        error: message,
+        results,
+      };
+    }
+  }
+
+  let snapshot: unknown;
+  if (opts.finalSnapshot) {
+    snapshot = await snapshotBrowserPage({ scope: opts.scope, profileId, tabId: opts.tabId }).catch(() => undefined);
+  }
+  return {
+    profileId,
+    completedSteps: steps.length,
+    totalSteps: steps.length,
+    results,
+    ...(snapshot ? { snapshot } : {}),
+  };
 }
 
 export async function executeBrowserCommand(
@@ -445,11 +594,13 @@ export async function executeBrowserCommand(
   payload: Record<string, unknown> = {},
   scope: string,
 ): Promise<unknown> {
+  const tabId = payload.tabId ? String(payload.tabId) : payload.sessionId ? String(payload.sessionId) : undefined;
   switch (String(action || '').trim().toLowerCase()) {
     case 'open':
       return openBrowserUrl({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
         url: String(payload.url || ''),
         show: payload.show !== false,
       });
@@ -457,6 +608,7 @@ export async function executeBrowserCommand(
       return snapshotBrowserPage({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
         maxTextChars: payload.maxTextChars ? Number(payload.maxTextChars) : undefined,
         maxElements: payload.maxElements ? Number(payload.maxElements) : undefined,
       });
@@ -464,6 +616,7 @@ export async function executeBrowserCommand(
       return clickBrowserElement({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
         selector: payload.selector ? String(payload.selector) : undefined,
         text: payload.text ? String(payload.text) : undefined,
         index: typeof payload.index === 'number' ? payload.index : undefined,
@@ -472,6 +625,7 @@ export async function executeBrowserCommand(
       return typeBrowserText({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
         selector: String(payload.selector || ''),
         text: String(payload.text ?? ''),
         clear: payload.clear !== false,
@@ -481,6 +635,7 @@ export async function executeBrowserCommand(
       return scrollBrowserPage({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
         deltaY: payload.deltaY ? Number(payload.deltaY) : undefined,
       });
     case 'wait':
@@ -492,6 +647,24 @@ export async function executeBrowserCommand(
       return captureBrowserScreenshot({
         scope,
         profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
+      });
+    case 'batch':
+      return executeBrowserBatch({
+        scope,
+        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
+        steps: Array.isArray(payload.steps) ? (payload.steps as BrowserBatchStep[]) : [],
+        finalSnapshot: Boolean(payload.finalSnapshot),
+      });
+    case 'otp_prompt':
+      return requestBrowserOtp({
+        scope,
+        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        tabId,
+        selector: payload.selector ? String(payload.selector) : undefined,
+        label: payload.label ? String(payload.label) : undefined,
+        pressEnter: payload.pressEnter !== false,
       });
     case 'list_profiles':
       return { profiles: listBrowserProfiles(scope) };

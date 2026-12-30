@@ -10,6 +10,7 @@ import type {
 } from "@shared/contract";
 import { APPROVAL_NOTE, approvalBelongsTo, toDraft } from "./approvalRows";
 import { settleDecision } from "./decide";
+import { savePromptToHistory } from "./promptSuggestions";
 import type {
   UnifiedApprovalDraft,
   UnifiedAttachment,
@@ -26,6 +27,8 @@ const RESUME_AFTER_APPROVAL_TEXT = "كمّل بعد الاعتماد";
 
 /** Unsent text and files, kept per conversation until the app closes. */
 const drafts = new Map<string, { input: string; attachments: UnifiedAttachment[] }>();
+/** Instant in-memory session cache so switching between recent agents never flashes blank. */
+const sessionsCache = new Map<string, UnifiedChatSession[]>();
 
 const uid = () => `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
@@ -137,6 +140,8 @@ export function useAgentChat({
   const [stopping, setStopping] = useState(false);
   /** True between auto-resume attempts after a dropped connection. */
   const [reconnecting, setReconnecting] = useState(false);
+  /** True when auto-resume is waiting for device internet connectivity to come back. */
+  const [waitingForNetwork, setWaitingForNetwork] = useState(false);
   /** The connection dropped while the agent may have been working: check before sending again. */
   const [interrupted, setInterrupted] = useState<{ text: string; hasAttachments: boolean } | null>(null);
   /** The conversation the agent is working in, known once its turn has started. */
@@ -219,15 +224,27 @@ export function useAgentChat({
   const refreshSessions = useCallback(
     async (pinnedSessionId?: string | null): Promise<UnifiedChatSession[] | null> => {
       const list = await loadSessions(pinnedSessionId);
-      if (list) setSessions(list);
+      if (list) {
+        sessionsCache.set(storageKey, list);
+        setSessions(list);
+      }
       return list;
     },
-    [loadSessions],
+    [loadSessions, storageKey],
   );
 
-  // Restore session on agent switch
+  // Restore session on agent switch (instant warm paint from cache if previously visited in this session)
   useEffect(() => {
     let alive = true;
+    const savedId = localStorage.getItem(storageKey);
+    const cached = savedId ? sessionsCache.get(storageKey) : undefined;
+    if (cached && !initialSessionRef.current) {
+      const hit = cached.find((s) => s.id === savedId);
+      if (hit) {
+        setSessions(cached);
+        applySession(hit);
+      }
+    }
     const viewAtLoad = viewRef.current;
     setHistoryReady(false);
     setPending([]);
@@ -337,6 +354,7 @@ export function useAgentChat({
       if (!keepDraft) {
         setAttachments([]);
         setInput("");
+        savePromptToHistory(text);
       }
       setFailedText(null);
       setInterrupted(null);
@@ -421,6 +439,7 @@ export function useAgentChat({
           if (stopAskedRef.current) void stopGeneration();
         } else if (evt.type === "reconnecting") {
           setReconnecting(true);
+          setWaitingForNetwork(Boolean(evt.waitingForNetwork));
         } else if (evt.type === "tool_call_start" && evt.tool) {
           const step: UnifiedToolExecution = {
             name: String(evt.tool),
@@ -469,6 +488,7 @@ export function useAgentChat({
         } else if (evt.type === "run_finished") {
           gotFinished = true;
           setReconnecting(false);
+          setWaitingForNetwork(false);
           // Only the server's reply counts: an empty one means the live draft was refused.
           const finalReply = String(evt.reply ?? streamedText).trim();
           const finalTools = normalizeToolCalls(evt.tool_calls);
@@ -501,6 +521,7 @@ export function useAgentChat({
         } else if (evt.type === "run_error") {
           gotFinished = true;
           setReconnecting(false);
+          setWaitingForNetwork(false);
           patchReply({ role: "error", text: readable(evt.error, "تعذر إرسال الرسالة للوكيل"), streaming: false });
           markFailed();
         }
@@ -564,6 +585,7 @@ export function useAgentChat({
         stopAskedRef.current = false;
         setStopping(false);
         setReconnecting(false);
+        setWaitingForNetwork(false);
         sendingRef.current = false;
         setSending(false);
       }
@@ -765,6 +787,7 @@ export function useAgentChat({
     sending,
     stopping,
     reconnecting,
+    waitingForNetwork,
     interrupted: interrupted !== null,
     checkInterrupted,
     reloadPending: loadPending,

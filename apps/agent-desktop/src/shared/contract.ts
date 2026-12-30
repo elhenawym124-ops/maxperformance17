@@ -248,7 +248,7 @@ export type ChatStreamEvent =
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
   | { type: 'run_error'; error: string }
   /** Local (main-process) notice between resume attempts, never from the server. */
-  | { type: 'reconnecting'; attempt: number }
+  | { type: 'reconnecting'; attempt: number; waitingForNetwork?: boolean }
   | { type: 'unknown'; event: string; data: Record<string, unknown> };
 
 /** POST /ai-sandbox/agents/:agentId/chat/feedback */
@@ -560,6 +560,40 @@ export interface ScreenDisplayInfo {
   primary: boolean;
 }
 
+export interface OpenWindowInfo {
+  id: string;
+  name: string;
+  thumbnail: string;
+}
+
+export interface CrashRecoveryInfo {
+  hadCrash: boolean;
+  reason: string;
+  at: string;
+}
+
+export interface BrowserOtpRequest {
+  requestId: string;
+  profileId: string;
+  url: string;
+  title: string;
+  label?: string;
+}
+
+export interface BrowserBatchStep {
+  action: 'open' | 'click' | 'type' | 'scroll' | 'wait' | 'snapshot' | 'screenshot';
+  url?: string;
+  selector?: string;
+  text?: string;
+  index?: number;
+  clear?: boolean;
+  pressEnter?: boolean;
+  deltaY?: number;
+  ms?: number;
+  maxTextChars?: number;
+  maxElements?: number;
+}
+
 export interface RealtimeEventPayload {
   type: string;
   companyId?: string;
@@ -664,6 +698,8 @@ export const IPC = {
   APP_GET_PLATFORM: 'app:get-platform',
   APP_SHORTCUT_ACTIVE: 'app:shortcut-active',
   APP_SHOW_LOG: 'app:show-log',
+  APP_CRASH_STATE: 'app:crash-state',
+  APP_DISMISS_CRASH: 'app:dismiss-crash',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
 
@@ -746,7 +782,9 @@ export const IPC = {
   QUICK_CONTINUE: 'quick:continue',
 
   OS_LIST_SCREENS: 'os:list-screens',
+  OS_LIST_WINDOWS: 'os:list-windows',
   OS_CAPTURE_SCREEN: 'os:capture-screen',
+  OS_CAPTURE_WINDOW: 'os:capture-window',
   OS_CAPTURE_REGION: 'os:capture-region',
   OS_CLIPBOARD_PEEK: 'os:clipboard-peek',
   OS_OPEN_EXTERNAL: 'os:open-external',
@@ -765,6 +803,7 @@ export const IPC = {
   BROWSER_OPEN_PROFILE: 'browser:open-profile',
   BROWSER_LIST_PROFILES: 'browser:list-profiles',
   BROWSER_CLOSE_PROFILE: 'browser:close-profile',
+  BROWSER_SUBMIT_OTP: 'browser:submit-otp',
 
   ACTIVITY_LIST: 'activity:list',
 
@@ -791,6 +830,8 @@ export const IPC_EVENTS = {
   REALTIME_EVENT: 'realtime:event',
   ACTIVITY_CHANGED: 'activity:changed',
   QUICK_DISMISS: 'quick:dismissed',
+  BROWSER_OTP_REQUESTED: 'browser:otp-requested',
+  CRASH_DETECTED: 'app:crash-detected',
 } as const;
 
 export interface ChatStreamEventEnvelope {
@@ -824,6 +865,9 @@ export interface UpdateStatusPayload {
   message?: string;
 }
 
+export type SidebarDensity = 'default' | 'compact' | 'extra-compact';
+export type LayoutMode = 'simple' | 'pro';
+
 export interface AppSettings {
   /** Hide to tray instead of quitting when the window is closed. */
   minimizeToTray: boolean;
@@ -838,6 +882,22 @@ export interface AppSettings {
   localMcpServers?: LocalMcpServerConfig[];
   /** Last app version whose "What's New" dialog the user acknowledged. */
   lastSeenVersion?: string | null;
+  /** Sidebar density mode inspired by modern multi-agent workspaces. */
+  sidebarDensity?: SidebarDensity;
+  /** Resizable secondary sidebar width in pixels (220–380). */
+  sidebarWidth?: number;
+  /** Simple merchant workspace vs full pro operator workspace. */
+  layoutMode?: LayoutMode;
+  /** Custom accent hex or `'company'` to follow company branding; null uses default Petrol. */
+  accentColor?: string | null;
+  /** Subtle background/border canvas tint derived from active accent/company color. */
+  tintedCanvas?: boolean;
+  /** Completion notification sound volume (0 = muted, 1–100). */
+  soundVolume?: number;
+  /** Inline next-prompt ghost text and past-prompt autocomplete in composer. */
+  promptSuggestions?: boolean;
+  /** Offer a dismissible schedule card after a repeatable task finishes. */
+  repeatTaskOffers?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -849,4 +909,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   localWorkspacePath: null,
   localMcpServers: [],
   lastSeenVersion: null,
+  sidebarDensity: 'default',
+  sidebarWidth: 272,
+  layoutMode: 'pro',
+  accentColor: null,
+  tintedCanvas: true,
+  soundVolume: 40,
+  promptSuggestions: true,
+  repeatTaskOffers: true,
 };

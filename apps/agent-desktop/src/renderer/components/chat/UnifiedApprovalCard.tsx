@@ -1,11 +1,44 @@
 import React, { useState } from "react";
-import { Check, ChevronDown, Loader2, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, Loader2, Monitor, ShieldCheck } from "lucide-react";
 import { NEVER_AUTOMATIC_TOOLS } from "@/components/approvals/TrustPolicyDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { approvalDetails, approvalToolLabel, broadcastPreview, describeApproval } from "./approvalDetails";
 import { relativeAr } from "./relativeTime";
 import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
+
+const LOCAL_EXECUTION_TOOL_RE = /^(?:desktop_browser|local_mcp|browser_|desktop_)/i;
+
+const DIFF_PAIRS: ReadonlyArray<{ oldKey: string; newKey: string; label: string }> = [
+  { oldKey: "old_price", newKey: "new_price", label: "السعر" },
+  { oldKey: "previous_price", newKey: "price", label: "السعر" },
+  { oldKey: "old_budget", newKey: "new_budget", label: "الميزانية" },
+  { oldKey: "previous_budget", newKey: "budget", label: "الميزانية" },
+  { oldKey: "old_status", newKey: "new_status", label: "الحالة" },
+  { oldKey: "current_status", newKey: "status", label: "الحالة" },
+  { oldKey: "before", newKey: "after", label: "القيمة" },
+  { oldKey: "old_value", newKey: "new_value", label: "القيمة" },
+];
+
+function extractValueDiffs(args: Record<string, unknown>): {
+  rows: Array<{ label: string; before: string; after: string }>;
+  usedKeys: string[];
+} {
+  const rows: Array<{ label: string; before: string; after: string }> = [];
+  const usedKeys: string[] = [];
+  for (const pair of DIFF_PAIRS) {
+    const rawOld = args[pair.oldKey];
+    const rawNew = args[pair.newKey];
+    if (rawOld === undefined || rawOld === null || rawNew === undefined || rawNew === null) continue;
+    const before = String(rawOld).trim();
+    const after = String(rawNew).trim();
+    if (!before && !after) continue;
+    if (before === after) continue;
+    rows.push({ label: pair.label, before, after });
+    usedKeys.push(pair.oldKey, pair.newKey);
+  }
+  return { rows, usedKeys };
+}
 
 interface UnifiedApprovalCardProps {
   approval: UnifiedApprovalDraft;
@@ -61,21 +94,48 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   // What the text boxes below show; anything else must appear in the list.
   const boxedKeys = isPatch ? (oldSnippet ? ["old_snippet", "new_snippet", "content"] : []) : [proposedKey];
   const preview = broadcastPreview(approval.tool, args);
+  const runsLocally = LOCAL_EXECUTION_TOOL_RE.test(approval.tool);
+  const { rows: valueDiffs, usedKeys: diffKeys } = extractValueDiffs(args);
   const canAutomate = Boolean(onDecide && onAlways && approval.tool && !NEVER_AUTOMATIC_TOOLS.has(approval.tool.toLowerCase()));
-  const details = approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]).filter(
+  const details = approvalDetails(approval.tool, args, [...boxedKeys, ...diffKeys, "rationale", "conflict_warnings", "previous_excerpt"]).filter(
     (row) => !(preview?.message && row.label === "الرسالة"),
   );
 
   return (
     <section className="space-y-3 p-4 text-foreground">
       <div>
-        <h3 className="text-[15px] font-semibold leading-snug">{toolLabel}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-[15px] font-semibold leading-snug">{toolLabel}</h3>
+          {runsLocally && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-petrol/30 bg-petrol-tint px-1.5 py-0.5 text-[11px] font-medium text-petrol">
+              <Monitor className="size-3" />
+              ينفّذ على جهازك
+            </span>
+          )}
+        </div>
         {(asked || closes || decided) && (
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             {[asked && `طُلب ${asked}`, closes && `ينتهي ${closes}`, decided && `صدر القرار ${decided}`].filter(Boolean).join("، ")}
           </p>
         )}
       </div>
+
+      {valueDiffs.length > 0 && (
+        <div aria-label="معاينة التغيير" className="space-y-1.5 rounded-lg border border-border/70 bg-surface-subtle p-2.5 text-[13px]">
+          {valueDiffs.map((d) => (
+            <div key={d.label + d.before + d.after} className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">{d.label}:</span>
+              <span className="rounded bg-destructive/10 px-1.5 py-0.5 font-mono text-[12px] text-destructive line-through tabular-nums">
+                {d.before}
+              </span>
+              <span aria-hidden="true" className="text-muted-foreground">←</span>
+              <span className="rounded bg-success/10 px-1.5 py-0.5 font-mono text-[12px] font-medium text-success tabular-nums">
+                {d.after}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {title !== toolLabel && <p className="break-words text-sm">{title}</p>}
 

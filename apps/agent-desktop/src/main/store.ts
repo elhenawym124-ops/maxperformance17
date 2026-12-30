@@ -2,7 +2,7 @@ import { app, safeStorage } from 'electron';
 import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { AppSettings, AuthUser, CompanyBranding, CompanyOption, DEFAULT_SETTINGS } from '../shared/contract';
+import { AppSettings, AuthUser, CompanyBranding, CompanyOption, CrashRecoveryInfo, DEFAULT_SETTINGS } from '../shared/contract';
 
 /** Same file name as v1 so existing logins and settings survive the upgrade. */
 const FILE_NAME = 'agent-studio-config.json';
@@ -239,8 +239,34 @@ export const companiesCache = {
   },
 };
 
+/** Tracks clean exit vs crash so the next launch can surface a calm recovery notice. */
+export const crashState = {
+  get(): CrashRecoveryInfo | null {
+    const info = store.get<CrashRecoveryInfo | null>('lastCrash', null);
+    return info?.hadCrash ? info : null;
+  },
+  record(reason: string): CrashRecoveryInfo {
+    const info: CrashRecoveryInfo = { hadCrash: true, reason, at: new Date().toISOString() };
+    store.set('lastCrash', info);
+    return info;
+  },
+  dismiss(): void {
+    store.delete('lastCrash');
+  },
+  markRunning(): void {
+    if (store.get<boolean>('sessionRunning', false) && !this.get()) {
+      this.record('انغلق التطبيق بشكل غير متوقع في الجلسة السابقة وتمت استعادة حالته.');
+    }
+    store.set('sessionRunning', true);
+  },
+  markCleanExit(): void {
+    store.set('sessionRunning', false);
+  },
+};
+
 export function initStore(): void {
   store.init();
+  crashState.markRunning();
   // Servers saved before the list was sealed are sealed on the first start.
   if (store.get<SavedSettings>('settings', {}).localMcpServers?.length) writeSettings(settings.get());
 }

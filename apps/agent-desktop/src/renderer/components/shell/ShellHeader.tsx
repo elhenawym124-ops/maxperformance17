@@ -7,7 +7,7 @@ const CONTROL =
   'inline-flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground';
 
 /** The frameless window's top edge: drags the window, and carries the open conversations beside its controls. */
-export const ShellHeader: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+export const ShellHeader: React.FC<{ children?: React.ReactNode; trailing?: React.ReactNode }> = ({ children, trailing }) => {
   const [maximized, setMaximized] = useState(false);
   const { window: frame } = bridge();
 
@@ -21,6 +21,7 @@ export const ShellHeader: React.FC<{ children?: React.ReactNode }> = ({ children
   return (
     <header className="app-drag flex h-11 shrink-0 bg-canvas shadow-[inset_0_-1px_0_var(--border)] select-none">
       <div className="flex min-w-0 flex-1">{children}</div>
+      {trailing}
       <div className="app-no-drag flex items-center">
         <button type="button" aria-label="تصغير" className={CONTROL} onClick={() => void frame.minimize()}>
           <Minus className="size-4" />

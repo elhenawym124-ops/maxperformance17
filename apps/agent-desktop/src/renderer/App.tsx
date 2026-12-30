@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Toaster } from 'sonner';
+import type { BrowserOtpRequest } from '@shared/contract';
 import { useAppState } from '@/hooks/useAppState';
 import { useUpdater } from '@/hooks/useUpdater';
+import { bridge } from '@/lib/desktopTransport';
 import { shouldShowWhatsNew } from '@/lib/releaseNotes';
-import { applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
+import { applyAccentAndTint, applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
 import type { ThemeMode } from '@/lib/theme';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
+import { OtpPromptDialog } from '@/components/shell/OtpPromptDialog';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { WhatsNewDialog } from '@/components/shell/WhatsNewDialog';
 
@@ -19,7 +22,13 @@ export default function App() {
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [otpRequest, setOtpRequest] = useState<BrowserOtpRequest | null>(null);
   const autoShownVersionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const off = bridge().browser?.onOtpRequested?.((req) => setOtpRequest(req));
+    return () => off?.();
+  }, []);
 
   useEffect(() => {
     if (app.status !== 'loggedIn' || !app.version) return;
@@ -48,6 +57,15 @@ export default function App() {
       setTheme(next);
     });
   }, [app.status, app.settings.theme]);
+
+  useEffect(() => {
+    if (app.status === 'booting') return;
+    applyAccentAndTint({
+      accentColor: app.settings.accentColor,
+      companyPrimary: app.branding?.primaryColor,
+      tintedCanvas: app.settings.tintedCanvas,
+    });
+  }, [app.status, app.settings.accentColor, app.settings.tintedCanvas, app.branding?.primaryColor]);
 
   useEffect(() => {
     document.title = app.branding?.name ? `${app.branding.name} — MaxP Agent Studio` : 'MaxP Agent Studio';
@@ -85,6 +103,13 @@ export default function App() {
       )}
 
       <WhatsNewDialog open={whatsNewOpen} version={app.version} onClose={handleCloseWhatsNew} />
+      <OtpPromptDialog
+        request={otpRequest}
+        onSubmit={(requestId, code) => {
+          setOtpRequest(null);
+          void bridge().browser?.submitOtp?.(requestId, code);
+        }}
+      />
     </>
   );
 }

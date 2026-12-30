@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AgentRecord, AuthUser } from '@shared/contract';
+import type { AgentRecord, AuthUser, CrashRecoveryInfo } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
+import { AgentHubView } from '@/components/agents/AgentHubView';
 import { ApprovalsCenter } from '@/components/approvals/ApprovalsCenter';
 import type { DecisionSection } from '@/components/approvals/ApprovalsCenter';
 import { useDecisionExtras } from '@/components/approvals/DecisionQueues';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
+import { LibraryView } from '@/components/library/LibraryView';
 import { ReportsView } from '@/components/reports/ReportsView';
+import { countUnreadRoutines } from '@/components/schedules/RoutinesInbox';
 import { SchedulesView } from '@/components/schedules/SchedulesView';
 import { ActivityView } from '@/components/activity/ActivityView';
 import { CreateAgentDialog } from '@/components/team/CreateAgentDialog';
@@ -18,6 +21,11 @@ import type { ChatSnapshot } from '@/components/shell/AgentWorkspace';
 import { ChatTabs } from '@/components/shell/ChatTabs';
 import { CommandPalette } from '@/components/shell/CommandPalette';
 import type { PaletteItem } from '@/components/shell/CommandPalette';
+import { CrashRecoveryBanner } from '@/components/shell/CrashRecoveryBanner';
+import { NavigationRail } from '@/components/shell/NavigationRail';
+import type { RailScreen } from '@/components/shell/NavigationRail';
+import { NotificationsTray } from '@/components/shell/NotificationsTray';
+import { SplitPane } from '@/components/shell/SplitPane';
 import { SettingsView } from '@/components/settings/SettingsView';
 import type { SettingsSection } from '@/components/settings/SettingsView';
 import { ErrorBoundary } from '@/components/shell/ErrorBoundary';
@@ -29,9 +37,12 @@ import { Button } from '@/components/ui/button';
 import { setTeam } from '@/lib/agentFace';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
+import { listLibraryArtifacts, subscribeLibrary } from '@/lib/libraryStore';
 import { usePins } from '@/lib/pins';
+import { playCompletionChime } from '@/lib/sound';
 import type { AppState } from '@/hooks/useAppState';
 import { useGrace } from '@/hooks/useGrace';
+import { useNotifications } from '@/hooks/useNotifications';
 import { replyNotice, useRuns } from '@/hooks/useRuns';
 import type { RunOutcome } from '@/hooks/useRuns';
 import { useRecent } from '@/hooks/useRecent';
@@ -39,6 +50,16 @@ import { useShortcuts } from '@/hooks/useShortcuts';
 import { isTab, useTabs } from '@/hooks/useTabs';
 import type { ChatTab } from '@/hooks/useTabs';
 import type { UpdaterState } from '@/hooks/useUpdater';
+
+const SPLIT_LABELS: Record<RailScreen, string> = {
+  today: 'اليوم',
+  approvals: 'الموافقات',
+  schedules: 'المهام المجدولة',
+  reports: 'التقارير',
+  team: 'غرفة الفريق',
+  library: 'المكتبة',
+  activity: 'النشاط',
+};
 
 const lastAgentKey = ({ id, companyId }: AuthUser) => `agent-studio:last-agent:${id}:${companyId}`;
 const COLLAPSED_KEY = 'agent-studio:sidebar-collapsed';
@@ -69,6 +90,62 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [agentsLoadKey, setAgentsLoadKey] = useState(0);
   const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user)));
   const [view, setView] = useState<View>('today');
+  const [splitView, setSplitView] = useState<RailScreen | null>(null);
+  const [hubAgentId, setHubAgentId] = useState<string | null>(null);
+  const [crashInfo, setCrashInfo] = useState<CrashRecoveryInfo | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => app.settings?.sidebarWidth ?? 272);
+  const scopeKey = `${user.id}:${user.companyId}`;
+  const layoutMode = app.settings?.layoutMode ?? 'pro';
+  const sidebarDensity = app.settings?.sidebarDensity ?? 'default';
+  const notifications = useNotifications(scopeKey);
+  const [libraryCount, setLibraryCount] = useState(() => listLibraryArtifacts(scopeKey).length);
+  const [unreadRoutines, setUnreadRoutines] = useState(0);
+  const [hiddenDeletes, setHiddenDeletes] = useState<string[]>([]);
+  const lastUndoDeleteRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    setLibraryCount(listLibraryArtifacts(scopeKey).length);
+    return subscribeLibrary(() => setLibraryCount(listLibraryArtifacts(scopeKey).length));
+  }, [scopeKey]);
+
+  const refreshUnreadRoutines = useCallback(() => {
+    if (!api.schedules?.list) return;
+    void api.schedules
+      .list()
+      .then((res) => {
+        if (res.success) setUnreadRoutines(countUnreadRoutines(res.schedules, scopeKey));
+      })
+      .catch(() => {});
+  }, [api, scopeKey]);
+
+  useEffect(() => {
+    refreshUnreadRoutines();
+  }, [refreshUnreadRoutines]);
+
+  useEffect(() => {
+    let alive = true;
+    void api.app.getCrashState?.().then((res) => {
+      if (alive && res?.success && res.crash?.hadCrash) setCrashInfo(res.crash);
+    });
+    const off = api.app.onCrashDetected?.((info) => setCrashInfo(info));
+    return () => {
+      alive = false;
+      off?.();
+    };
+  }, [api]);
+
+  useEffect(() => {
+    const onUndoKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey && lastUndoDeleteRef.current) {
+        const tag = (event.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        event.preventDefault();
+        lastUndoDeleteRef.current();
+      }
+    };
+    window.addEventListener('keydown', onUndoKey);
+    return () => window.removeEventListener('keydown', onUndoKey);
+  }, []);
   /** The kind of request picked on the Today screen. */
   const [reviewLabel, setReviewLabel] = useState<string>();
   const [decisionSection, setDecisionSection] = useState<DecisionSection>('approvals');
@@ -224,6 +301,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setActiveAgentId(agentId);
     setView('chat');
   }, []);
+  const openAgentHub = useCallback((agent: AgentRecord) => {
+    setHubAgentId(agent.id);
+    setActiveAgentId(agent.id);
+    setView('agent-hub');
+  }, []);
+  const toggleSplit = useCallback((screen: RailScreen) => {
+    setSplitView((prev) => (prev === screen ? null : screen));
+  }, []);
   const refreshAgents = useCallback(() => setAgentsLoadKey((key) => key + 1), []);
   const openCreateAgent = useCallback(() => setCreateOpen(true), []);
   const closeCreateAgent = useCallback(() => setCreateOpen(false), []);
@@ -264,6 +349,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   );
   const agentsRef = useRef(agents);
   agentsRef.current = agents;
+  const { push: pushNotification } = notifications;
   /** Files the reply, and says so wherever the user is looking. */
   const onRunEnd = useCallback(
     (agentId: string, asked: string, outcome: RunOutcome) => {
@@ -272,10 +358,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       const agent = agentsRef.current.find((item) => item.id === agentId);
       if (outcome === 'quiet' || !agent || isWatching(agentId)) return;
       const notice = replyNotice(agentTitle(agent).name, asked, outcome === 'failed');
+      pushNotification({
+        title: notice.title,
+        body: notice.body,
+        kind: 'reply',
+        clickPayload: { open: 'chat', agentId },
+      });
+      playCompletionChime(app.settings?.soundVolume ?? 40);
       if (document.hasFocus()) toast(notice.title, { description: notice.body, action: { label: 'فتح', onClick: () => openAgent(agentId) } });
       else void api.os.notify({ ...notice, clickPayload: { open: 'chat', agentId } });
     },
-    [api, isWatching, onEnd, openAgent, refreshRecent],
+    [api, app.settings?.soundVolume, isWatching, onEnd, openAgent, pushNotification, refreshRecent],
   );
   const { refresh } = inbox;
   const { refresh: refreshExtras } = extras;
@@ -345,6 +438,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     Digit4: () => setView('reports'),
     Digit5: () => setView('team'),
     Digit6: () => setView('activity'),
+    Digit7: () => setView('library'),
     KeyB: () => setCollapsed((value) => !value),
     KeyI: () => setAboutOpen((value) => !value),
     KeyW: () => current && closeTab(current),
@@ -363,6 +457,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:schedules', group: 'أوامر', label: 'المهام المجدولة', hint: 'Ctrl 3', keywords: 'schedules', run: () => setView('schedules') },
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
       { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
+      { id: 'command:library', group: 'أوامر', label: 'المكتبة (المخرجات والملفات)', hint: 'Ctrl 7', keywords: 'library artifacts files tables video', run: () => setView('library') },
+      { id: 'command:split', group: 'أوامر', label: splitView ? 'إغلاق العرض المقسّم' : 'فتح العرض المقسّم', keywords: 'split view side by side', run: () => setSplitView((prev) => (prev ? null : 'approvals')) },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: () => openSettings() },
@@ -404,7 +500,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   const conversations = (
     <SessionList
-      sessions={snapshot?.sessions ?? []}
+      sessions={(snapshot?.sessions ?? []).filter((s) => !hiddenDeletes.includes(s.id))}
       activeId={snapshot?.activeId ?? null}
       loading={!snapshot?.historyReady}
       pinnedIds={pins.pins.map((pin) => pin.id)}
@@ -416,16 +512,258 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         void refreshRecent();
       }}
       onDelete={async (id) => {
-        await snapshot?.deleteSession(id);
-        pins.remove(id);
-        if (activeAgent) dropTab({ agentId: activeAgent.id, id });
-        void refreshRecent();
+        setHiddenDeletes((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        let cancelled = false;
+        const timer = window.setTimeout(() => {
+          if (cancelled) return;
+          lastUndoDeleteRef.current = null;
+          void (async () => {
+            await snapshot?.deleteSession(id);
+            pins.remove(id);
+            if (activeAgent) dropTab({ agentId: activeAgent.id, id });
+            setHiddenDeletes((prev) => prev.filter((item) => item !== id));
+            void refreshRecent();
+          })();
+        }, 4500);
+        const undo = () => {
+          if (cancelled) return;
+          cancelled = true;
+          window.clearTimeout(timer);
+          lastUndoDeleteRef.current = null;
+          setHiddenDeletes((prev) => prev.filter((item) => item !== id));
+          toast.info('تم التراجع عن حذف المحادثة');
+        };
+        lastUndoDeleteRef.current = undo;
+        toast('سيُحذف سجل المحادثة خلال لحظات', {
+          duration: 4500,
+          action: { label: 'تراجع (Ctrl+Z)', onClick: undo },
+        });
       }}
     />
   );
 
+  const renderSecondaryScreen = (screen: RailScreen) => {
+    if (screen === 'activity') return <ActivityView companies={companies} />;
+    if (screen === 'library') return <LibraryView scope={scopeKey} serverUrl={app.serverUrl} onOpenChat={openChat} />;
+    if (screen === 'reports') return <ReportsView agents={agents} serverUrl={app.serverUrl} />;
+    if (screen === 'schedules') {
+      return <SchedulesView agents={agents} onAsk={askAgent} scope={scopeKey} onInboxChanged={refreshUnreadRoutines} />;
+    }
+    if (screen === 'team') return <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />;
+    if (screen === 'approvals') {
+      return (
+        <ApprovalsCenter
+          agents={agents}
+          waiting={inbox.cases}
+          missing={inbox.missing}
+          pendingProblem={inbox.problem}
+          onRefreshPending={() => void refresh()}
+          busyIds={grace.ids}
+          initialLabel={reviewLabel}
+          initialSection={decisionSection}
+          questions={extras.questions}
+          questionsMissing={extras.missingCompanies}
+          pendingLearned={extras.pendingLearned}
+          conflicts={extras.conflicts}
+          auditFindings={extras.auditFindings}
+          extrasLoading={extras.loading}
+          onAnswerQuestion={extras.answerQuestion}
+          onRejectQuestion={extras.rejectQuestion}
+          onDecideLearned={extras.decideLearned}
+          onResolveConflict={extras.resolveConflict}
+          onDecide={inbox.decide}
+          onAsk={askAgent}
+          onSwitchAndAsk={switchAndAsk}
+        />
+      );
+    }
+    if (!activeAgent) return null;
+    return (
+      <TodayView
+        agents={agents}
+        agentId={activeAgent.id}
+        recent={(recent ?? []).filter((chat) => agents.some((agent) => agent.id === chat.agentId)).slice(0, 4)}
+        waiting={inbox.cases}
+        questions={extras.questions}
+        pendingLearned={extras.pendingLearned}
+        conflicts={extras.conflicts}
+        onAnswerQuestion={extras.answerQuestion}
+        onOpenDecisionSection={(sec) => openApprovals(undefined, sec)}
+        running={runs.running}
+        finished={runs.finished}
+        onReview={(label) => openApprovals(label, 'approvals')}
+        onOpenAgent={openAgent}
+        onOpenChat={openChat}
+        onAsk={(agentId, send) => {
+          openAgent(agentId);
+          setWanted({ agentId, send });
+        }}
+        onOpenSchedules={() => setView('schedules')}
+        onOpenTeam={() => setView('team')}
+      />
+    );
+  };
+
+  const hubAgent = agents.find((a) => a.id === hubAgentId) ?? activeAgent;
+
+  const primaryContent = (
+    <>
+      {view === 'activity' && <ActivityView companies={companies} />}
+      {view === 'library' && <LibraryView scope={scopeKey} serverUrl={app.serverUrl} onOpenChat={openChat} />}
+      {view === 'settings' && (
+        <SettingsView
+          app={app}
+          updater={updater}
+          section={settingsSection}
+          onSectionChange={setSettingsSection}
+          onOpenWhatsNew={onOpenWhatsNew}
+        />
+      )}
+      {view === 'agent-hub' && hubAgent && (
+        <AgentHubView
+          agent={hubAgent}
+          onStartChat={(id, prompt) => {
+            openAgent(id);
+            if (prompt) setWanted({ agentId: id, ask: prompt });
+          }}
+          onOpenSession={(id, sessionId) => openChat({ agentId: id, id: sessionId })}
+          onOpenSplit={() => setSplitView('approvals')}
+        />
+      )}
+      {activeAgent && !agentsLoading ? (
+        <>
+          {view === 'today' && (
+            <TodayView
+              agents={agents}
+              agentId={activeAgent.id}
+              recent={(recent ?? []).filter((chat) => agents.some((agent) => agent.id === chat.agentId)).slice(0, 4)}
+              waiting={inbox.cases}
+              questions={extras.questions}
+              pendingLearned={extras.pendingLearned}
+              conflicts={extras.conflicts}
+              onAnswerQuestion={extras.answerQuestion}
+              onOpenDecisionSection={(sec) => openApprovals(undefined, sec)}
+              running={runs.running}
+              finished={runs.finished}
+              onReview={(label) => openApprovals(label, 'approvals')}
+              onOpenAgent={openAgent}
+              onOpenChat={openChat}
+              onAsk={(agentId, send) => {
+                openAgent(agentId);
+                setWanted({ agentId, send });
+              }}
+              onOpenSchedules={() => setView('schedules')}
+              onOpenTeam={() => setView('team')}
+            />
+          )}
+          {view === 'approvals' && (
+            <ApprovalsCenter
+              agents={agents}
+              waiting={inbox.cases}
+              missing={inbox.missing}
+              pendingProblem={inbox.problem}
+              onRefreshPending={() => void refresh()}
+              busyIds={grace.ids}
+              initialLabel={reviewLabel}
+              initialSection={decisionSection}
+              questions={extras.questions}
+              questionsMissing={extras.missingCompanies}
+              pendingLearned={extras.pendingLearned}
+              conflicts={extras.conflicts}
+              auditFindings={extras.auditFindings}
+              extrasLoading={extras.loading}
+              onAnswerQuestion={extras.answerQuestion}
+              onRejectQuestion={extras.rejectQuestion}
+              onDecideLearned={extras.decideLearned}
+              onResolveConflict={extras.resolveConflict}
+              onDecide={inbox.decide}
+              onAsk={askAgent}
+              onSwitchAndAsk={switchAndAsk}
+            />
+          )}
+          {view === 'schedules' && (
+            <SchedulesView agents={agents} onAsk={askAgent} scope={scopeKey} onInboxChanged={refreshUnreadRoutines} />
+          )}
+          {view === 'reports' && <ReportsView agents={agents} serverUrl={app.serverUrl} />}
+          {view === 'team' && <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />}
+          {agents
+            .filter((agent) => agent.id === activeAgent.id || runs.running.some((run) => run.agentId === agent.id))
+            .map((agent) => (
+              <ErrorBoundary key={agent.id}>
+                <AgentWorkspace
+                  agent={agent}
+                  userId={user.id}
+                  active={agent.id === activeAgent.id}
+                  visible={view === 'chat' && agent.id === activeAgent.id}
+                  grace={grace}
+                  approvalsOpen={approvalsOpen}
+                  onApprovalsOpenChange={setApprovalsOpen}
+                  aboutOpen={aboutOpen}
+                  onAboutOpenChange={setAboutOpen}
+                  conversations={conversations}
+                  companies={companies}
+                  currentCompanyId={user.companyId}
+                  onAgentSkillsUpdated={onAgentSkillsUpdated}
+                  onOpenSchedules={() => setView('schedules')}
+                  onOpenSettings={(sec) => openSettings(sec)}
+                  serverUrl={app.serverUrl}
+                  libraryScope={scopeKey}
+                  layoutMode={layoutMode}
+                  enableSuggestions={app.settings?.promptSuggestions !== false}
+                  enableRepeatOffers={app.settings?.repeatTaskOffers !== false}
+                  onSnapshot={onSnapshot}
+                  onRunStart={runs.onStart}
+                  onRunStep={runs.onStep}
+                  onRunEnd={onRunEnd}
+                />
+              </ErrorBoundary>
+            ))}
+        </>
+      ) : view === 'activity' || view === 'settings' || view === 'library' || view === 'agent-hub' ? null : (
+        <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
+          {agentsLoading ? (
+            <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>
+          ) : (
+            <>
+              <h2 className="text-xl font-semibold text-foreground">{agentsError ? 'تعذر تحميل الوكلاء' : 'لا يوجد وكلاء بعد'}</h2>
+              <p className="mt-1.5 text-[15px] text-muted-foreground">
+                {agentsError || 'فعّل أول وكيل لشركتك من المنصة، وسيظهر هنا خلال لحظات.'}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Button size="md" onClick={() => setAgentsLoadKey((key) => key + 1)}>
+                  إعادة المحاولة
+                </Button>
+                <Button size="md" variant="outline" onClick={() => void api.os.openExternal(app.serverUrl)}>
+                  <ExternalLink />
+                  فتح المنصة
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="flex h-full">
+      <NavigationRail
+        view={view}
+        layoutMode={layoutMode}
+        sidebarCollapsed={collapsed}
+        onToggleSidebar={() => setCollapsed((value) => !value)}
+        pendingApprovals={inbox.cases.length + extras.questions.length}
+        unreadRoutines={unreadRoutines}
+        libraryCount={libraryCount}
+        splitActive={splitView !== null}
+        connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
+        updateVersion={updateVersion}
+        onInstallUpdate={updater.install}
+        onOpenView={(next) => (next === 'approvals' ? openApprovals() : setView(next))}
+        onOpenSplit={toggleSplit}
+        onOpenSettings={() => openSettings()}
+      />
+
       <Sidebar
         view={view}
         user={user}
@@ -434,7 +772,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onSwitchCompany={goToCompany}
         serverUrl={app.serverUrl}
         collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((value) => !value)}
+        density={sidebarDensity}
+        width={sidebarWidth}
+        onWidthChange={(next) => {
+          setSidebarWidth(next);
+          void app.updateSettings?.({ sidebarWidth: next });
+        }}
         connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
         agents={agents}
         agentsError={agentsError}
@@ -443,24 +786,38 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         running={runs.running}
         unreadIds={runs.finished.map((run) => run.agentId)}
         waitingIds={inbox.waitingIds}
-        pendingApprovals={inbox.cases.length + extras.questions.length}
         pins={shownPins}
         recent={recent}
         updateVersion={updateVersion}
         onInstallUpdate={updater.install}
         activeSessionId={snapshot?.activeId ?? null}
         onSelectAgent={(agent) => openAgent(agent.id)}
+        onOpenAgentHub={openAgentHub}
         onOpenChat={openChat}
         onNewSession={newChat}
         onOpenSearch={() => onPaletteOpenChange(true)}
-        onOpenView={(next) => (next === 'approvals' ? openApprovals() : setView(next))}
-        onOpenSettings={() => openSettings()}
         onAddAgent={openCreateAgent}
         onRefreshAgents={refreshAgents}
       />
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-        <ShellHeader>
+        <ShellHeader
+          trailing={
+            <NotificationsTray
+              items={notifications.items}
+              unreadCount={notifications.unreadCount}
+              onSelect={(item) => {
+                notifications.markRead(item.id);
+                const p = item.clickPayload;
+                if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
+                else if (p?.open === 'approvals') openApprovals();
+                else if (p?.open === 'schedules') setView('schedules');
+              }}
+              onMarkAllRead={notifications.markAllRead}
+              onClear={notifications.clear}
+            />
+          }
+        >
           {shownTabs.length > 0 && (
             <ChatTabs
               tabs={shownTabs}
@@ -474,121 +831,34 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             />
           )}
         </ShellHeader>
-        {view === 'activity' && <ActivityView companies={companies} />}
-        {view === 'settings' && (
-          <SettingsView
-            app={app}
-            updater={updater}
-            section={settingsSection}
-            onSectionChange={setSettingsSection}
-            onOpenWhatsNew={onOpenWhatsNew}
+
+        {crashInfo?.hadCrash && (
+          <CrashRecoveryBanner
+            crash={crashInfo}
+            onOpenLog={() => void api.app.showLog?.().then((r) => r && !r.success && toast.error(r.error))}
+            onDismiss={() => {
+              setCrashInfo(null);
+              void api.app.dismissCrash?.();
+            }}
           />
         )}
-        {activeAgent && !agentsLoading ? (
-          <>
-            {view === 'today' && (
-              <TodayView
-                agents={agents}
-                agentId={activeAgent.id}
-                recent={(recent ?? []).filter((chat) => agents.some((agent) => agent.id === chat.agentId)).slice(0, 4)}
-                waiting={inbox.cases}
-                questions={extras.questions}
-                pendingLearned={extras.pendingLearned}
-                conflicts={extras.conflicts}
-                onAnswerQuestion={extras.answerQuestion}
-                onOpenDecisionSection={(sec) => openApprovals(undefined, sec)}
-                running={runs.running}
-                finished={runs.finished}
-                onReview={(label) => openApprovals(label, 'approvals')}
-                onOpenAgent={openAgent}
-                onOpenChat={openChat}
-                onAsk={(agentId, send) => {
-                  openAgent(agentId);
-                  setWanted({ agentId, send });
-                }}
-                onOpenSchedules={() => setView('schedules')}
-                onOpenTeam={() => setView('team')}
-              />
-            )}
-            {view === 'approvals' && (
-              <ApprovalsCenter
-                agents={agents}
-                waiting={inbox.cases}
-                missing={inbox.missing}
-                pendingProblem={inbox.problem}
-                onRefreshPending={() => void refresh()}
-                busyIds={grace.ids}
-                initialLabel={reviewLabel}
-                initialSection={decisionSection}
-                questions={extras.questions}
-                questionsMissing={extras.missingCompanies}
-                pendingLearned={extras.pendingLearned}
-                conflicts={extras.conflicts}
-                auditFindings={extras.auditFindings}
-                extrasLoading={extras.loading}
-                onAnswerQuestion={extras.answerQuestion}
-                onRejectQuestion={extras.rejectQuestion}
-                onDecideLearned={extras.decideLearned}
-                onResolveConflict={extras.resolveConflict}
-                onDecide={inbox.decide}
-                onAsk={askAgent}
-                onSwitchAndAsk={switchAndAsk}
-              />
-            )}
-            {view === 'schedules' && <SchedulesView agents={agents} onAsk={askAgent} />}
-            {view === 'reports' && <ReportsView agents={agents} serverUrl={app.serverUrl} />}
-            {view === 'team' && <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />}
-            {agents
-              .filter((agent) => agent.id === activeAgent.id || runs.running.some((run) => run.agentId === agent.id))
-              .map((agent) => (
-                <ErrorBoundary key={agent.id}>
-                  <AgentWorkspace
-                    agent={agent}
-                    userId={user.id}
-                    active={agent.id === activeAgent.id}
-                    visible={view === 'chat' && agent.id === activeAgent.id}
-                    grace={grace}
-                    approvalsOpen={approvalsOpen}
-                    onApprovalsOpenChange={setApprovalsOpen}
-                    aboutOpen={aboutOpen}
-                    onAboutOpenChange={setAboutOpen}
-                    conversations={conversations}
-                    companies={companies}
-                    currentCompanyId={user.companyId}
-                    onAgentSkillsUpdated={onAgentSkillsUpdated}
-                    onOpenSchedules={() => setView('schedules')}
-                    onSnapshot={onSnapshot}
-                    onRunStart={runs.onStart}
-                    onRunStep={runs.onStep}
-                    onRunEnd={onRunEnd}
-                  />
-                </ErrorBoundary>
-              ))}
-          </>
-        ) : view === 'activity' || view === 'settings' ? null : (
-          <>
-            <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
-              {agentsLoading ? (
-                <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>
-              ) : (
-                <>
-                  <h2 className="text-xl font-semibold text-foreground">{agentsError ? 'تعذر تحميل الوكلاء' : 'لا يوجد وكلاء بعد'}</h2>
-                  <p className="mt-1.5 text-[15px] text-muted-foreground">
-                    {agentsError || 'فعّل أول وكيل لشركتك من المنصة، وسيظهر هنا خلال لحظات.'}
-                  </p>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    <Button size="md" onClick={() => setAgentsLoadKey((key) => key + 1)}>
-                      إعادة المحاولة
-                    </Button>
-                    <Button size="md" variant="outline" onClick={() => void api.os.openExternal(app.serverUrl)}>
-                      <ExternalLink />
-                      فتح المنصة
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </>
+
+        {splitView ? (
+          <SplitPane
+            primary={primaryContent}
+            secondary={renderSecondaryScreen(splitView)}
+            secondaryTitle={SPLIT_LABELS[splitView]}
+            onSwap={() => {
+              if (view !== 'chat' && view !== 'settings' && view !== 'agent-hub') {
+                const prev = view;
+                setView(splitView);
+                setSplitView(prev);
+              }
+            }}
+            onClose={() => setSplitView(null)}
+          />
+        ) : (
+          primaryContent
         )}
       </main>
 

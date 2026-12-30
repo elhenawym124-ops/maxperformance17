@@ -3,6 +3,8 @@ import type { WebContents } from 'electron';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { bus } from './bus';
+import { crashState } from './store';
 
 const MAX_BYTES = 1024 * 1024;
 const MAX_LINE = 2000;
@@ -127,6 +129,7 @@ export function initLog(): void {
 
   process.on('uncaughtException', (err) => {
     console.error('[Crash] main process', err);
+    crashState.record('حدث خطأ غير متوقع في العملية الرئيسية وتم تسجيله.');
     flushLog();
     if (warned) return;
     warned = true;
@@ -137,11 +140,18 @@ export function initLog(): void {
     flushLog();
   });
   app.on('render-process-gone', (_event, contents, details) => {
-    if (details.reason !== 'clean-exit') console.error(`[Crash] page ${contents.getType()} ${details.reason} ${code(details.exitCode)}`);
+    if (details.reason !== 'clean-exit') {
+      console.error(`[Crash] page ${contents.getType()} ${details.reason} ${code(details.exitCode)}`);
+      const info = crashState.record('تمت استعادة واجهة التطبيق بعد تعثّر مفاجئ.');
+      bus.emit('crash-detected', info);
+    }
   });
   app.on('child-process-gone', (_event, details) => {
     if (details.reason !== 'clean-exit') console.error(`[Crash] ${details.type} ${details.name ?? ''} ${details.reason} ${code(details.exitCode)}`);
   });
-  app.on('will-quit', () => console.info('[App] quit'));
+  app.on('will-quit', () => {
+    crashState.markCleanExit();
+    console.info('[App] quit');
+  });
   process.on('exit', flushLog);
 }

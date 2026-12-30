@@ -320,19 +320,55 @@ export class ApiClient {
   /**
    * Streams a chat turn that survives a dropped connection: runs execute
    * detached server-side, so a mid-run drop resumes via resume_run_id +
-   * last_event_id (up to 3 attempts, 1s/2s/4s backoff) instead of losing
-   * the turn. Emits a local `reconnecting` notice between attempts.
+   * last_event_id instead of losing the turn. If the device loses internet,
+   * waits up to `maxOfflineWaitMs` (default 15m) until connectivity returns,
+   * then resumes immediately.
    */
   async streamResumable(
     path: string,
     body: unknown,
     onEvent: (event: ChatStreamEvent) => void,
     signal: AbortSignal,
+    options: {
+      maxAttempts?: number;
+      maxOfflineWaitMs?: number;
+      pollOfflineMs?: number;
+      isOnline?: () => boolean;
+    } = {},
   ): Promise<void> {
     let runId: string | null = null;
     let lastEventId = 0;
     let gotTerminal = false;
     let firstError: unknown = null;
+    const maxAttempts = options.maxAttempts ?? 4;
+    const maxOfflineWaitMs = options.maxOfflineWaitMs ?? 15 * 60_000;
+    const pollOfflineMs = options.pollOfflineMs ?? 2_000;
+    const checkOnline = options.isOnline ?? (() => (typeof net.isOnline === 'function' ? net.isOnline() : true));
+
+    const waitMs = (ms: number) =>
+      new Promise<void>((resolve) => {
+        if (signal.aborted) return resolve();
+        const onAbort = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, ms);
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+
+    const waitForConnectivity = async (): Promise<boolean> => {
+      if (checkOnline()) return true;
+      const deadline = Date.now() + maxOfflineWaitMs;
+      while (!signal.aborted && Date.now() < deadline) {
+        await waitMs(pollOfflineMs);
+        if (checkOnline()) return true;
+      }
+      return checkOnline();
+    };
+
     const track = (event: ChatStreamEvent) => {
       if (event.type === 'run_started' && event.run_id) runId = event.run_id;
       if (event.type === 'run_finished' || event.type === 'run_error') gotTerminal = true;
@@ -350,10 +386,17 @@ export class ApiClient {
       if (signal.aborted || gotTerminal || !runId) throw err;
       firstError = err;
     }
-    for (let attemptNo = 1; attemptNo <= 3 && !gotTerminal && runId && !signal.aborted; attemptNo += 1) {
-      onEvent({ type: 'reconnecting', attempt: attemptNo });
-      await new Promise((resolve) => setTimeout(resolve, 1000 * attemptNo));
-      if (signal.aborted) return;
+    for (let attemptNo = 1; attemptNo <= maxAttempts && !gotTerminal && runId && !signal.aborted; attemptNo += 1) {
+      const offline = !checkOnline();
+      onEvent({ type: 'reconnecting', attempt: attemptNo, ...(offline ? { waitingForNetwork: true } : {}) });
+      if (offline) {
+        const backOnline = await waitForConnectivity();
+        if (signal.aborted) return;
+        if (!backOnline) break;
+      } else {
+        await waitMs(1000 * attemptNo);
+        if (signal.aborted) return;
+      }
       try {
         await attempt({ resume_run_id: runId, last_event_id: lastEventId });
       } catch (err) {

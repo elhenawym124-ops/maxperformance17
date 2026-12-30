@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AppWindow, ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Headphones, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, Reply, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
 import { toast } from "sonner";
-import type { LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile, ScreenDisplayInfo } from "@shared/contract";
+import type { LayoutMode, LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile, ScreenDisplayInfo } from "@shared/contract";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,10 +17,14 @@ import { AttachmentIcon } from "./AttachmentIcon";
 import { ComposerMenu } from "./ComposerMenu";
 import { mentionAt, useLookup } from "./mentions";
 import type { Mention } from "./mentions";
+import { findPastPromptCompletion } from "./promptSuggestions";
 import { RegionSnipDialog } from "./RegionSnipDialog";
 import { SLASH_COMMANDS } from "./roleStarters";
 import { useAttachments } from "./useAttachments";
 import { useDictation } from "./useDictation";
+import type { MessageQuote } from "./UnifiedMessageBubble";
+import { VoiceWaveform } from "./VoiceWaveform";
+import { WindowPickerPopover } from "./WindowPickerPopover";
 import type { UnifiedAttachment, UnifiedChatMode } from "./types";
 
 interface UnifiedChatComposerProps {
@@ -36,6 +40,13 @@ interface UnifiedChatComposerProps {
   onSend: () => void;
   onStop: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement>;
+  replyTo?: MessageQuote | null;
+  onClearReply?: () => void;
+  ghostSuggestion?: string | null;
+  enableSuggestions?: boolean;
+  layoutMode?: LayoutMode;
+  voiceMode?: boolean;
+  onToggleVoiceMode?: () => void;
 }
 
 // Mirrors MAX_SANDBOX_MESSAGE_CHARS in the backend; past it the turn is rejected with 413.
@@ -63,6 +74,13 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   onSend,
   onStop,
   inputRef,
+  replyTo = null,
+  onClearReply,
+  ghostSuggestion = null,
+  enableSuggestions = true,
+  layoutMode = "pro",
+  voiceMode = false,
+  onToggleVoiceMode,
 }) => {
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const fieldRef = inputRef ?? ownRef;
@@ -71,6 +89,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const [cursor, setCursor] = useState(0);
   const [mention, setMention] = useState<Mention | null>(null);
   const [localPickerOpen, setLocalPickerOpen] = useState(false);
+  const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [localFiles, setLocalFiles] = useState<LocalWorkspaceFile[]>([]);
   const [loadingLocal, setLoadingLocal] = useState(false);
   const [snipping, setSnipping] = useState(false);
@@ -258,9 +277,33 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 
   const excess = input.trim().length - MAX_MESSAGE_CHARS;
   const canSend = !sending && dictation.state === "idle" && excess <= 0 && (input.trim().length > 0 || attachments.length > 0);
+  const pastCompletion = useMemo(
+    () => (enableSuggestions && !menu && input.trim().length >= 3 ? findPastPromptCompletion(input) : null),
+    [enableSuggestions, input, menu],
+  );
+  const activeGhost = enableSuggestions && !sending && !menu ? (input.trim() ? pastCompletion : ghostSuggestion) : null;
 
   return (
     <div className="relative rounded-2xl border border-border bg-card shadow-sm shadow-foreground/5 transition-colors focus-within:border-petrol/50">
+      {replyTo && (
+        <div className="flex items-center gap-2 border-b border-border/60 bg-surface-subtle/70 px-3.5 py-2 text-[12px] rounded-t-2xl">
+          <Reply className="size-3.5 shrink-0 text-petrol" />
+          <div className="min-w-0 flex-1 truncate text-muted-foreground">
+            <span className="font-medium text-foreground">ردًا على {replyTo.author}: </span>
+            {replyTo.excerpt}
+          </div>
+          {onClearReply && (
+            <button
+              type="button"
+              onClick={onClearReply}
+              aria-label="إلغاء الرد بالاقتباس"
+              className="rounded p-0.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+      )}
       {slashOpen && (
         <ComposerMenu
           label="أوامر سريعة"
@@ -355,15 +398,36 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               return;
             }
           }
+          if (activeGhost && !e.nativeEvent.isComposing) {
+            const atEnd = (e.currentTarget.selectionStart ?? input.length) === input.length;
+            if (e.key === "Tab" || (e.key === "ArrowRight" && atEnd && input.trim().length > 0)) {
+              e.preventDefault();
+              setInput(activeGhost);
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (canSend) onSend();
           }
         }}
-        placeholder={`اكتب لـ${agentName}، / للأوامر، @ لأوردر أو منتج أو عميل`}
+        placeholder={activeGhost && !input ? `${activeGhost}  (اضغط Tab للاستخدام)` : `اكتب لـ${agentName}، / للأوامر، @ لأوردر أو منتج أو عميل`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
         className="block max-h-[200px] min-h-12 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
       />
+
+      {pastCompletion && (
+        <div className="flex items-center justify-between gap-2 px-4 pt-1 text-[12px] text-muted-foreground">
+          <span className="truncate">إكمال مقترح: {pastCompletion}</span>
+          <button
+            type="button"
+            onClick={() => setInput(pastCompletion)}
+            className="shrink-0 rounded border border-border/70 px-1.5 py-0.5 font-mono text-[10px] text-petrol hover:bg-petrol-tint cursor-pointer"
+          >
+            Tab
+          </button>
+        </div>
+      )}
 
       {excess > 0 && (
         <p role="alert" className="px-4 pt-1 text-[13px] text-destructive">
@@ -461,6 +525,24 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         }}
       />
 
+      <WindowPickerPopover
+        open={windowPickerOpen}
+        onClose={() => setWindowPickerOpen(false)}
+        onCaptured={({ name, dataUrl }) => {
+          setAttachments((prev) => [
+            ...prev,
+            {
+              id: `win-${Date.now()}`,
+              type: "image",
+              mimeType: "image/jpeg",
+              name,
+              dataUrl,
+            },
+          ]);
+          toast.success(`تم إرفاق لقطة «${name}»`);
+        }}
+      />
+
       {localPickerOpen && (
         <div className="mx-3 mt-1 rounded-xl border border-border/70 bg-surface-subtle p-2.5 text-xs space-y-2">
           <div className="flex items-center justify-between">
@@ -518,14 +600,22 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
               <Crop />
               قص وطمس منطقة الشاشة
             </DropdownMenuItem>
+            {Boolean(window.electronAPI?.os?.listWindows) && (
+              <DropdownMenuItem disabled={full} onSelect={() => setWindowPickerOpen(true)}>
+                <AppWindow />
+                التقاط نافذة مفتوحة
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => void openLocalWorkspacePicker()}>
               <FolderOpen />
               ملف من المجلد المحلي
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void openLocalMcpPicker()}>
-              <Terminal />
-              أداة MCP محلية
-            </DropdownMenuItem>
+            {layoutMode === "pro" && (
+              <DropdownMenuItem onSelect={() => void openLocalMcpPicker()}>
+                <Terminal />
+                أداة MCP محلية
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => insertText(/(^|\s)$/.test(input.slice(0, fieldRef.current?.selectionStart ?? input.length)) ? "@" : " @")}>
               <AtSign />
               أوردر أو منتج أو عميل
@@ -563,10 +653,23 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         </DropdownMenu>
 
         <div className="ms-auto flex items-center gap-1">
+          {onToggleVoiceMode && dictation.state !== "recording" && (
+            <button
+              type="button"
+              onClick={onToggleVoiceMode}
+              aria-label={voiceMode ? "إيقاف وضع المحادثة الصوتية" : "تشغيل وضع المحادثة الصوتية"}
+              aria-pressed={voiceMode}
+              title={voiceMode ? "إيقاف المحادثة الصوتية" : "وضع المحادثة الصوتية (يقرأ الردود بصوت)"}
+              className={cn(ROUND, voiceMode && "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}
+            >
+              <Headphones className="size-4" />
+            </button>
+          )}
           {dictation.state === "recording" ? (
             <>
               <span role="status" aria-label="جارٍ التسجيل" className="flex items-center gap-2 px-2 text-sm tabular-nums text-foreground">
                 <span className="size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" />
+                <VoiceWaveform levels={dictation.levels} />
                 {Math.floor(dictation.seconds / 60)}:{String(dictation.seconds % 60).padStart(2, "0")}
               </span>
               <button type="button" onClick={() => dictation.finish(false)} aria-label="إلغاء التسجيل" title="إلغاء" className={ROUND}>
