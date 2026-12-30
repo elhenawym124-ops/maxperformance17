@@ -1,0 +1,36 @@
+// Per-Tenant External MCP Connectors Hub (MaxP as MCP Client).
+// Each company can connect curated presets or custom BYO-MCP servers
+// with AES-256-GCM encrypted credentials, per-tool autonomy policies, and agent role scoping.
+
+model CompanyMcpServer {
+  id                 String    @id @default(cuid())
+  companyId          String    @map("company_id")
+  userId             String?   @map("user_id")
+  slug               String
+  name               String
+  presetId           String?   @map("preset_id")
+  endpointUrl        String    @map("endpoint_url")
+  transport          String    @default("streamable_http")
+  authType           String    @default("none") @map("auth_type") // none | bearer | header | oauth
+  authHeaderName     String?   @map("auth_header_name")
+  encryptedAuthToken String?   @db.Text @map("encrypted_auth_token")
+  oauthClientId        String?   @map("oauth_client_id")
+  oauthScopes          String?   @map("oauth_scopes")
+  encryptedAccessToken  String?   @db.Text @map("encrypted_access_token")
+  encryptedRefreshToken String?   @db.Text @map("encrypted_refresh_token")
+  tokenExpiresAt        DateTime? @map("token_expires_at")
+  oauthMetadata         Json?     @map("oauth_metadata") // cached { authorizationEndpoint, tokenEndpoint, resource }
+  isEnabled          Boolean   @default(true) @map("is_enabled")
+  status             String    @default("PENDING") // CONNECTED | ERROR | PENDING | DISABLED
+  lastError          String?   @map("last_error")
+  lastSyncedAt       DateTime? @map("last_synced_at")
+  discoveredTools    Json      @default("[]") @map("discovered_tools")
+  toolPolicies       Json      @default("{}") @map("tool_policies")
+  allowedAgentRoles  Json      @default("[]") @map("allowed_agent_roles")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@unique([companyId, slug])
+  @@index([companyId, isEnabled])
+  @@map("company_mcp_servers")
+}
