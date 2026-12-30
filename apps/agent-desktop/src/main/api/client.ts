@@ -259,7 +259,14 @@ export class ApiClient {
   }
 
   /** Streams one chat turn as SSE. Its errors say whether the agent may already have the message. */
-  async stream(path: string, body: unknown, onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal): Promise<void> {
+  async stream(
+    path: string,
+    body: unknown,
+    onEvent: (event: ChatStreamEvent) => void,
+    signal: AbortSignal,
+    /** Raw-frame hook for resume bookkeeping (SSE sequence ids). */
+    onFrame?: (frame: SseFrame) => void,
+  ): Promise<void> {
     let response: Response;
     try {
       response = await this.openEventStream(path, body, signal);
@@ -290,6 +297,7 @@ export class ApiClient {
     const emit = (frame: SseFrame) => {
       const event = toChatStreamEvent(frame);
       if (event) onEvent(event);
+      onFrame?.(frame);
     };
 
     try {
@@ -307,6 +315,53 @@ export class ApiClient {
     } finally {
       reader.releaseLock();
     }
+  }
+
+  /**
+   * Streams a chat turn that survives a dropped connection: runs execute
+   * detached server-side, so a mid-run drop resumes via resume_run_id +
+   * last_event_id (up to 3 attempts, 1s/2s/4s backoff) instead of losing
+   * the turn. Emits a local `reconnecting` notice between attempts.
+   */
+  async streamResumable(
+    path: string,
+    body: unknown,
+    onEvent: (event: ChatStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    let runId: string | null = null;
+    let lastEventId = 0;
+    let gotTerminal = false;
+    let firstError: unknown = null;
+    const track = (event: ChatStreamEvent) => {
+      if (event.type === 'run_started' && event.run_id) runId = event.run_id;
+      if (event.type === 'run_finished' || event.type === 'run_error') gotTerminal = true;
+      onEvent(event);
+    };
+    const attempt = (extra: Record<string, unknown>) =>
+      this.stream(path, { ...(body as Record<string, unknown>), ...extra }, track, signal, (frame) => {
+        if (frame.id != null) lastEventId = frame.id;
+      });
+
+    try {
+      await attempt({});
+    } catch (err) {
+      // No run id means the turn never started server-side: nothing to resume.
+      if (signal.aborted || gotTerminal || !runId) throw err;
+      firstError = err;
+    }
+    for (let attemptNo = 1; attemptNo <= 3 && !gotTerminal && runId && !signal.aborted; attemptNo += 1) {
+      onEvent({ type: 'reconnecting', attempt: attemptNo });
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attemptNo));
+      if (signal.aborted) return;
+      try {
+        await attempt({ resume_run_id: runId, last_event_id: lastEventId });
+      } catch (err) {
+        if (signal.aborted) throw err;
+        firstError = firstError ?? err;
+      }
+    }
+    if (!gotTerminal && firstError) throw firstError;
   }
 
   private async openEventStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {

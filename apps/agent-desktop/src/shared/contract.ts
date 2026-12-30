@@ -240,13 +240,15 @@ export interface ChatStreamRequest {
 /** SSE frames emitted by the backend stream endpoint. Unknown types pass through. */
 export type ChatStreamEvent =
   | { type: 'session_ready'; sessionId: string; mode?: ChatMode }
-  | { type: 'run_started'; thread_id?: string }
+  | { type: 'run_started'; thread_id?: string; run_id?: string }
   | { type: 'tool_call_start'; tool: string; call_id?: string; args_preview?: Record<string, unknown> }
   | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string }
   | { type: 'text_delta'; delta: string; replace?: boolean }
   | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
   | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
   | { type: 'run_error'; error: string }
+  /** Local (main-process) notice between resume attempts, never from the server. */
+  | { type: 'reconnecting'; attempt: number }
   | { type: 'unknown'; event: string; data: Record<string, unknown> };
 
 /** POST /ai-sandbox/agents/:agentId/chat/feedback */

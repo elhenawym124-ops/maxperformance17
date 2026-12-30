@@ -593,7 +593,8 @@ export const api = {
     onEvent: (event: ChatStreamEvent) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    return client.stream(`${agentPath(request.agentId)}/chat/stream`, chatBody(request), onEvent, signal);
+    // Detached server-side runs: a dropped connection resumes where it stopped.
+    return client.streamResumable(`${agentPath(request.agentId)}/chat/stream`, chatBody(request), onEvent, signal);
   },
 
   sendChat(request: { agentId: string; sessionId?: string | null; message: string; mode: ChatMode; attachments?: ChatAttachment[] }): Promise<ChatSendResult> {

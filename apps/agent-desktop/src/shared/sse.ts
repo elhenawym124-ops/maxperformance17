@@ -4,10 +4,12 @@ import type { ChatStreamEvent } from './contract';
 export interface SseFrame {
   event: string | null;
   data: string;
+  /** SSE `id:` sequence from the server (resumable streams); null when absent. */
+  id: number | null;
 }
 
 /**
- * Incremental SSE parser for `data:` frames (tolerates `event:` lines, comments and CRLF).
+ * Incremental SSE parser for `data:` frames (tolerates `event:`/`id:` lines, comments and CRLF).
  * Pure and dependency-free so it runs in the main process and in unit tests.
  */
 export class SseParser {
@@ -42,14 +44,18 @@ export class SseParser {
 
   private static consume(raw: string): SseFrame | null {
     let event: string | null = null;
+    let id: number | null = null;
     const data: string[] = [];
     for (const line of raw.split('\n')) {
       if (line.startsWith(':')) continue; // keep-alive comment
       if (line.startsWith('event:')) event = line.slice(6).trim();
-      else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+      else if (line.startsWith('id:')) {
+        const seq = parseInt(line.slice(3).trim(), 10);
+        if (Number.isFinite(seq)) id = seq;
+      } else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
     }
     // Event-only or empty frames carry nothing to deliver.
-    return data.length ? { event, data: data.join('\n') } : null;
+    return data.length ? { event, data: data.join('\n'), id } : null;
   }
 }
 
@@ -74,7 +80,13 @@ export function toChatStreamEvent(frame: SseFrame): ChatStreamEvent | null {
         ...(record.mode ? { mode: record.mode as 'manager' | 'customer_preview' } : {}),
       };
     case 'run_started':
-      return { type, ...(record.thread_id ? { thread_id: String(record.thread_id) } : {}) };
+      return {
+        type,
+        ...(record.thread_id ? { thread_id: String(record.thread_id) } : {}),
+        ...(record.run_id ? { run_id: String(record.run_id) } : {}),
+      };
+    case 'reconnecting':
+      return { type, attempt: Number(record.attempt ?? 1) };
     case 'tool_call_start':
       return {
         type,

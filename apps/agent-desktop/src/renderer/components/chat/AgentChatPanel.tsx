@@ -92,6 +92,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     setAttachments,
     sending,
     stopping,
+    reconnecting,
     interrupted,
     checkInterrupted,
     decidingId,
@@ -244,7 +245,13 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 {sending && messages.some((message) => message.streaming) && (
                   <div role="status" className="flex items-center gap-2 ps-10 text-sm text-muted-foreground">
                     <Loader2 className="size-4 animate-spin text-petrol" />
-                    <span>{stopping ? "جاري الإيقاف…" : "جاري تجهيز الرد…"}</span>
+                    <span>
+                      {stopping
+                        ? "جاري الإيقاف…"
+                        : reconnecting
+                          ? "اتصالك انقطع — جاري استكمال الرد من حيث توقف…"
+                          : "جاري تجهيز الرد…"}
+                    </span>
                     {elapsed > 0 && <span className="tabular-nums">{elapsed} ث</span>}
                   </div>
                 )}

@@ -182,3 +182,53 @@ describe('ApiClient.request in the log', () => {
     warn.mockRestore();
   });
 });
+
+/** Detached server-side runs: a dropped connection resumes where it stopped. */
+describe('ApiClient.streamResumable', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+  });
+
+  const sse = (body: string) => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+
+  it('replays a dropped run with resume_run_id + last_event_id until it finishes', async () => {
+    // First stream: the run starts, a frame arrives, then the line dies.
+    fetchMock.mockResolvedValueOnce(
+      sse('data: {"type":"run_started","thread_id":"s-1","run_id":"r-9"}\n\nid: 7\ndata: {"type":"text_delta","delta":"جزء"}\n\n'),
+    );
+    // Resume: the server replays the rest and finishes.
+    fetchMock.mockResolvedValueOnce(sse('id: 9\ndata: {"type":"run_finished","reply":"تمام"}\n\n'));
+    const onEvent = vi.fn();
+    const client = new ApiClient();
+    await client.streamResumable('/chat/stream', { message: 'مرحبا' }, onEvent, new AbortController().signal);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const resumeBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
+    expect(resumeBody.resume_run_id).toBe('r-9');
+    expect(resumeBody.last_event_id).toBe(7);
+    expect(resumeBody.message).toBe('مرحبا');
+    const types = onEvent.mock.calls.map(([event]) => event.type);
+    expect(types).toContain('reconnecting');
+    expect(types).toContain('run_finished');
+    expect(onEvent).toHaveBeenCalledWith({ type: 'run_finished', reply: 'تمام' });
+  });
+
+  it('never resumes a run that never started', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('net::ERR_INTERNET_DISCONNECTED'));
+    const onEvent = vi.fn();
+    await expect(
+      new ApiClient().streamResumable('/chat/stream', {}, onEvent, new AbortController().signal),
+    ).rejects.toMatchObject({ uncertain: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'reconnecting' }));
+  });
+
+  it('passes the SSE sequence id to the frame hook', async () => {
+    fetchMock.mockResolvedValueOnce(sse('event: text_delta\nid: 42\ndata: {"type":"text_delta","delta":"x"}\n\n'));
+    const frames: Array<{ id: number | null }> = [];
+    await new ApiClient().stream('/chat/stream', {}, vi.fn(), new AbortController().signal, (frame) =>
+      frames.push({ id: frame.id }),
+    );
+    expect(frames).toEqual([{ id: 42 }]);
+  });
+});

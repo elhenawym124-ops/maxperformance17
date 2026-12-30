@@ -135,6 +135,8 @@ export function useAgentChat({
   const [reloadKey, setReloadKey] = useState(0);
 
   const [stopping, setStopping] = useState(false);
+  /** True between auto-resume attempts after a dropped connection. */
+  const [reconnecting, setReconnecting] = useState(false);
   /** The connection dropped while the agent may have been working: check before sending again. */
   const [interrupted, setInterrupted] = useState<{ text: string; hasAttachments: boolean } | null>(null);
   /** The conversation the agent is working in, known once its turn has started. */
@@ -417,6 +419,8 @@ export function useAgentChat({
         } else if (evt.type === "run_started") {
           runningIdRef.current = evt.thread_id || turnSessionId;
           if (stopAskedRef.current) void stopGeneration();
+        } else if (evt.type === "reconnecting") {
+          setReconnecting(true);
         } else if (evt.type === "tool_call_start" && evt.tool) {
           const step: UnifiedToolExecution = {
             name: String(evt.tool),
@@ -464,6 +468,7 @@ export function useAgentChat({
           );
         } else if (evt.type === "run_finished") {
           gotFinished = true;
+          setReconnecting(false);
           // Only the server's reply counts: an empty one means the live draft was refused.
           const finalReply = String(evt.reply ?? streamedText).trim();
           const finalTools = normalizeToolCalls(evt.tool_calls);
@@ -495,6 +500,7 @@ export function useAgentChat({
           if (!finalReply && status !== "awaiting_approval" && status !== "stopped") markFailed();
         } else if (evt.type === "run_error") {
           gotFinished = true;
+          setReconnecting(false);
           patchReply({ role: "error", text: readable(evt.error, "تعذر إرسال الرسالة للوكيل"), streaming: false });
           markFailed();
         }
@@ -557,6 +563,7 @@ export function useAgentChat({
         runningIdRef.current = null;
         stopAskedRef.current = false;
         setStopping(false);
+        setReconnecting(false);
         sendingRef.current = false;
         setSending(false);
       }
@@ -757,6 +764,7 @@ export function useAgentChat({
     setAttachments,
     sending,
     stopping,
+    reconnecting,
     interrupted: interrupted !== null,
     checkInterrupted,
     reloadPending: loadPending,
