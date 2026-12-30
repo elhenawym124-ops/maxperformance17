@@ -1,6 +1,6 @@
 {
   "name": "maxp-education-ops",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "MaxP Education Ops — standalone desktop operations cockpit for education centers on MaxP",
   "main": "dist/main/main/main.js",
   "author": "MaxP Cloud",

@@ -46,6 +46,16 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   const kpiText = await page.locator('section').first().innerText();
   if (!kpiText.includes('1,500')) errors.push('Today KPI missing daily collection 1,500');
 
+  step('Daily closing report');
+  await page.getByRole('button', { name: 'تقرير اليوم', exact: true }).click();
+  await page.waitForSelector('text=تقرير إغلاق اليوم');
+  await page.waitForSelector('text=الحصص والحضور');
+  await page.waitForSelector('text=مدفوعات اليوم');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, '02c-daily-report.png') });
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
+  await page.waitForTimeout(300);
+
   step('Assign a substitute teacher');
   await page.getByRole('button', { name: 'بديل', exact: true }).first().click();
   await page.waitForSelector('#sub-teacher');

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, CalendarX, DoorOpen, RefreshCw, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CalendarX, DoorOpen, FileText, RefreshCw, Wallet } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
 import { apiRequest } from '../api';
-import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, todayStr } from '../lib/format';
+import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, personName, todayStr } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { SessionLine } from '../components/SessionLine';
@@ -12,6 +12,7 @@ import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { Empty } from '../components/Empty';
 import { SkeletonRows } from '../components/Skeleton';
+import { DailyReportDialog } from '../components/DailyReportDialog';
 
 export function TodayPage({
   user,
@@ -30,6 +31,7 @@ export function TodayPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attendance, setAttendance] = useState<any>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -152,10 +154,16 @@ export function TodayPage({
           <h1 className="text-xl font-bold">لوحة اليوم</h1>
           <p className="mt-0.5 text-xs text-muted">{fmtDayLabel(new Date())}</p>
         </div>
-        <button type="button" className="btn btn-outline" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          تحديث
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn btn-outline" onClick={() => setReportOpen(true)}>
+            <FileText size={14} />
+            تقرير اليوم
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => void load()} disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            تحديث
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -304,6 +312,13 @@ export function TodayPage({
           onClose={() => setAttendance(null)}
           onDone={() => void load()}
           onNotice={(text, tone = 'success') => toast(text, tone)}
+        />
+      )}
+      {reportOpen && (
+        <DailyReportDialog
+          companyName={user.company?.name}
+          userName={personName(user.firstName, user.lastName) || user.email}
+          onClose={() => setReportOpen(false)}
         />
       )}
     </div>
