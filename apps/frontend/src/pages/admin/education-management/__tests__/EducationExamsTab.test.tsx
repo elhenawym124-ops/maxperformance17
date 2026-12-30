@@ -66,6 +66,18 @@ describe("EducationExamsTab", () => {
     expect(screen.getByText("50")).toBeInTheDocument();
   });
 
+  it("adds one exam for a double press", async () => {
+    render(<EducationExamsTab />);
+    await screen.findByText("اختبار الوحدة الأولى");
+    fireEvent.click(screen.getByText("إضافة امتحان"));
+    fireEvent.change(screen.getByLabelText("العنوان *"), { target: { value: "امتحان جديد" } });
+    const form = document.getElementById("edu-exam-form") as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(api.createExamApi).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the grade sheet and saves entered scores", async () => {
     render(<EducationExamsTab />);
     await screen.findByText("اختبار الوحدة الأولى");

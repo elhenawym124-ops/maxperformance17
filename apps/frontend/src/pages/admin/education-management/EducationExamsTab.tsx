@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Award,
@@ -152,12 +152,15 @@ export function EducationExamsTab() {
     }
   };
 
+  const creatingRef = useRef(false);
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingRef.current) return;
     if (!form.title.trim()) {
       toast.error(isEn ? "Title is required" : "عنوان الامتحان مطلوب");
       return;
     }
+    creatingRef.current = true;
     setCreating(true);
     try {
       await createExamApi({
@@ -173,6 +176,7 @@ export function EducationExamsTab() {
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Failed to create exam" : "فشل إنشاء الامتحان"));
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   };
@@ -593,16 +597,18 @@ export function EducationExamsTab() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <input
-                        type="number"
-                        min={0}
-                        max={activeExam.exam.maxScore}
-                        value={scores[student.studentId] ?? ""}
-                        onChange={(e) => setScores({ ...scores, [student.studentId]: e.target.value })}
-                        placeholder="…"
-                        aria-label={student.studentName}
-                        className={`${FIELD_CLS} w-20 text-center font-mono tabular-nums`}
-                      />
+                      <div className="w-20">
+                        <input
+                          type="number"
+                          min={0}
+                          max={activeExam.exam.maxScore}
+                          value={scores[student.studentId] ?? ""}
+                          onChange={(e) => setScores({ ...scores, [student.studentId]: e.target.value })}
+                          placeholder="…"
+                          aria-label={student.studentName}
+                          className={`${FIELD_CLS} text-center font-mono tabular-nums`}
+                        />
+                      </div>
                       <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
                         /{activeExam.exam.maxScore}
                       </span>
