@@ -149,6 +149,9 @@ const ADMIN_SHARED_CHUNK_RULES: Array<[RegExp, string]> = [
   // The courier app shares these with the office shipping pages. Inside route-shipping they made a courier's phone
   // download 68 files / 4.4MB, super-admin included, to show the sign-in form.
   [/\/src\/pages\/(?:courier-portal\/(?:LocationSharing|ProofPhotoInput|services\/(?:courierPortalApi|offlineQueue))|shipping\/couriers\/(?:recipient|parcelStatus))\.tsx?$/, 'courier-shared'],
+  // An education partner opens their page on a phone and borrows these small parts from the office screens. Inside
+  // route-admin they made it download 2.5MB; on a slow line that never finished and the page kept reloading.
+  [/\/src\/pages\/admin\/(?:education-management\/Education(?:StatStrip|Segments)\.tsx|education-partners\/format\.ts)$/, 'education-partner-shared'],
   // Page modules embedded by another route directory's pages.
   [/\/src\/pages\/admin\/OrderWorkflow\//, 'route-order-workflow'],
   [/\/src\/pages\/admin\/education-management\/(?:EducationSettingsTab|PortalInviteAndPushCard|EducationDiscountsSection|educationSettingsPresets|EducationModeSelector|EducationSectionRow|useEducationSettingsController|types|api|educationSharedHelpers)\.tsx?$/, 'route-education-settings'],
