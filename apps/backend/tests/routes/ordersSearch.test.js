@@ -110,8 +110,9 @@ describe('orders list search', () => {
   });
 
   it('uses the full condition, with one customer join, when too many orders match', async () => {
-    const many = Array.from({ length: MAX_SEARCH_IDS + 1 }, (_, i) => `o${i}`);
-    const { where } = await search('Ahmed', { byOrder: many });
+    // Neither side alone is over the limit; together they are.
+    const ids = (prefix) => Array.from({ length: MAX_SEARCH_IDS / 2 + 1 }, (_, i) => `${prefix}${i}`);
+    const { where } = await search('Ahmed', { byOrder: ids('o'), byCustomer: ids('c') });
     const [{ OR }] = where.AND;
     expect(OR).toContainEqual({ customerName: contains('Ahmed') });
     expect(OR.filter((condition) => condition.customer)).toEqual([

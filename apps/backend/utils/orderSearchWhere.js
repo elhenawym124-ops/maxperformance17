@@ -1,5 +1,5 @@
-// Above this many matches the id list costs more than it saves.
-const MAX_SEARCH_IDS = 2000;
+// A query takes at most 32,767 values, and the caller's other filters need some of them.
+const MAX_SEARCH_IDS = 20000;
 // The trigram indexes cannot answer a shorter search text.
 const MIN_INDEXED_LENGTH = 3;
 
@@ -23,9 +23,8 @@ async function buildOrderSearchWhere(prisma, { companyWhere, searchText, orderFi
     take: MAX_SEARCH_IDS + 1
   });
   const [byOrder, byCustomer] = await Promise.all([findIds({ OR: orderFields }), findIds(customerMatch)]);
-  if (byOrder.length > MAX_SEARCH_IDS || byCustomer.length > MAX_SEARCH_IDS) return fullCondition;
-
-  return { id: { in: [...new Set([...byOrder, ...byCustomer].map((order) => order.id))] } };
+  const ids = new Set([...byOrder, ...byCustomer].map((order) => order.id));
+  return ids.size > MAX_SEARCH_IDS ? fullCondition : { id: { in: [...ids] } };
 }
 
 module.exports = { buildOrderSearchWhere, MAX_SEARCH_IDS };
