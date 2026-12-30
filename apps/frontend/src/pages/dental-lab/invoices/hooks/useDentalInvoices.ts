@@ -16,7 +16,7 @@ import {
 } from "../../shared";
 import { useDateRangeParams } from "../../hooks/useDateRangeParams";
 import type { InvoicesDatePreset } from "../components/filter-bar/types";
-import { downloadInvoicesSheet, getInvoicesSheetRows } from "../utils/exportInvoicesSheet";
+import { downloadInvoicesSheet, getInvoicesPageRows } from "../utils/exportInvoicesSheet";
 
 /** First and last day of a month, counted from this one (0 = this month, -1 = the previous) */
 const monthRange = (offset: number): [string, string] => {
@@ -147,7 +147,7 @@ export function useDentalInvoices() {
   }, [activeDoctor, rows, uninvoicedSummary]);
 
   const handleExportInvoicesExcel = () => {
-    const sheetRows = getInvoicesSheetRows(rows);
+    const sheetRows = getInvoicesPageRows(rows);
     if (sheetRows.length === 0) {
       toast.error("لا توجد فواتير لتصديرها");
       return;

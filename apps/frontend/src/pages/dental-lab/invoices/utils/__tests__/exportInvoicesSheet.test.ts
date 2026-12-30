@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import type { DentalInvoice } from "../../../shared";
-import { buildInvoicesSheet, getInvoicesSheetRows } from "../exportInvoicesSheet";
+import { buildInvoicesSheet, getInvoicesPageRows, getInvoicesSheetRows } from "../exportInvoicesSheet";
 
 const doctor = { id: "d-1", name: "د. سارة", clinicName: "مركز الشروق" };
 const consolidated: DentalInvoice = {
@@ -49,6 +49,21 @@ describe("invoices Excel sheet", () => {
       ["11/20/26", "مركز الشروق", "د. سارة", "علي", "3", "زيركون", "300", "900"],
       ["11/25/26", "مركز الشروق", "د. سارة", "-", "1", "-", "150", "150"],
       ["", "", "", "", "", "", "الإجمالي", "3750"],
+    ]);
+  });
+
+  it("gives the invoices page file the dates and the order of its table, not the dates the cases came in", () => {
+    const rows = getInvoicesPageRows([
+      { ...single, createdAt: "2026-12-27T10:00:00Z" },
+      { ...cancelled, createdAt: "2026-12-22T10:00:00Z" },
+      { ...consolidated, createdAt: "2026-12-01T10:00:00Z" },
+      manual,
+    ]);
+    expect(rows.map((r) => [r.date?.slice(0, 10), r.patient, r.total])).toEqual([
+      ["2026-12-27", "علي", 900],
+      ["2026-12-01", "يوسف", 600],
+      ["2026-12-01", "منى", 2100],
+      ["2026-11-25", "-", 150],
     ]);
   });
 

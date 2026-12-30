@@ -33,6 +33,11 @@ export function getInvoicesSheetRows(invoices: DentalInvoice[]): SheetRow[] {
     .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 }
 
+/** The invoices page lists invoices by their own date: its file has the same dates in the same order. */
+export function getInvoicesPageRows(invoices: DentalInvoice[]): SheetRow[] {
+  return invoices.flatMap((inv) => getInvoicesSheetRows([inv]).map((row) => ({ ...row, date: inv.createdAt })));
+}
+
 // The free build of xlsx writes no colours, so the file gets its own style list. The look is the
 // lab's own paper sheet: yellow header and total, italic text, no lines.
 function stylesXml(discountFormats: string[]): string {
