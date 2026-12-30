@@ -15,10 +15,12 @@ export interface UseOrdersOperationsOptions {
   limit: number;
   setLimit: React.Dispatch<React.SetStateAction<number>>;
   selectedOrders: string[];
-  setSelectedOrders: (orders: string[]) => void;
+  setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
   setShowAdvancedFilters: React.Dispatch<React.SetStateAction<boolean>>;
+  canSelectOrder?: (order: Order) => boolean;
+  companyNames?: Map<string, string>;
   isTrashView?: boolean;
-  fetchOrders: () => void;
+  fetchOrders: () => Promise<void> | void;
   user: any;
   navigate: (path: string) => void;
   t: (key: string, options?: any) => string;
@@ -27,7 +29,7 @@ export interface UseOrdersOperationsOptions {
   isCancellationStatus: (status?: string | null) => boolean;
   getApiErrorMessage: (error: any, fallback: string) => string;
   selectedOrder: Order | null;
-  setSelectedOrder: (order: Order | null) => void;
+  setSelectedOrder: React.Dispatch<React.SetStateAction<Order | null>>;
 }
 
 export function useOrdersOperations({
@@ -43,6 +45,8 @@ export function useOrdersOperations({
   selectedOrders,
   setSelectedOrders,
   setShowAdvancedFilters,
+  canSelectOrder,
+  companyNames,
   isTrashView,
   fetchOrders,
   user,
@@ -67,16 +71,18 @@ export function useOrdersOperations({
     selectedOrders,
     setSelectedOrders,
     setShowAdvancedFilters,
+    canSelectOrder,
   });
 
   const bulkOperations = useOrdersBulkOperations({
     selectedOrders,
     setSelectedOrders,
-    isTrashView,
-    fetchOrders,
+    companyNames,
+    isTrashView: Boolean(isTrashView),
+    fetchOrders: async () => { await fetchOrders(); },
     user,
-    navigate,
-    t,
+    navigate: navigate as any,
+    t: t as any,
     getStatusDisplay,
     normalizeStatusCode,
     isCancellationStatus,

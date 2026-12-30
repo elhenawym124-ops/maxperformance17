@@ -1,8 +1,11 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import type { Socket } from "socket.io-client";
+import type { LiveSource } from "../../../services/companyFeed";
 import { transformOrder } from "../utils/orderTransformer";
 import type { Order, RawOrder } from "../utils/orderTransformer";
 import type { OrdersFilters } from "../ordersFilterTypes";
+
+const FEED_REFETCH_THROTTLE_MS = 2000;
 
 export type SocketOrderUpdate = Partial<Order> & {
   orderNumber: string;
@@ -12,6 +15,8 @@ export type SocketOrderUpdate = Partial<Order> & {
 export interface UseOrdersSocketListenersParams {
   socket: Socket | null;
   isConnected: boolean;
+  feed?: LiveSource | null;
+  hasMultipleCompanies?: boolean;
   page: number;
   limit: number;
   filtersRef: React.MutableRefObject<OrdersFilters>;
@@ -24,6 +29,8 @@ export interface UseOrdersSocketListenersParams {
 export function useOrdersSocketListeners({
   socket,
   isConnected,
+  feed,
+  hasMultipleCompanies = false,
   page,
   limit,
   filtersRef,
@@ -32,7 +39,44 @@ export function useOrdersSocketListeners({
   setOrders,
   setTotalOrders,
 }: UseOrdersSocketListenersParams): void {
+  const lastRefetchAtRef = useRef(0);
+  const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
+    if (hasMultipleCompanies) {
+      if (!feed) return;
+      const scheduleRefetch = () => {
+        const wait = lastRefetchAtRef.current + FEED_REFETCH_THROTTLE_MS - Date.now();
+        if (wait <= 0) {
+          lastRefetchAtRef.current = Date.now();
+          void fetchOrdersRef.current();
+          return;
+        }
+        if (refetchTimerRef.current) return;
+        refetchTimerRef.current = setTimeout(() => {
+          refetchTimerRef.current = null;
+          lastRefetchAtRef.current = Date.now();
+          void fetchOrdersRef.current();
+        }, wait);
+      };
+
+      feed.on("order:created", scheduleRefetch);
+      feed.on("order:updated", scheduleRefetch);
+      feed.on("order:updated_bulk", scheduleRefetch);
+      feed.on("order:deleted_bulk", scheduleRefetch);
+
+      return () => {
+        if (refetchTimerRef.current) {
+          clearTimeout(refetchTimerRef.current);
+          refetchTimerRef.current = null;
+        }
+        feed.off("order:created", scheduleRefetch);
+        feed.off("order:updated", scheduleRefetch);
+        feed.off("order:updated_bulk", scheduleRefetch);
+        feed.off("order:deleted_bulk", scheduleRefetch);
+      };
+    }
+
     if (!socket || !isConnected) return;
 
     const hasActiveFilters = () => {
@@ -109,6 +153,8 @@ export function useOrdersSocketListeners({
   }, [
     socket,
     isConnected,
+    feed,
+    hasMultipleCompanies,
     page,
     limit,
     filtersRef,

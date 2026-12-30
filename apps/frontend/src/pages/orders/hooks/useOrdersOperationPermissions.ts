@@ -8,6 +8,7 @@ import {
   hasAnyCompanyAppSlug,
   normalizeCompanyAppSlug,
 } from "../../../utils/companyApps";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 import type { OrdersFilters } from "../ordersFilterTypes";
 
 export interface UseOrdersOperationPermissionsParams {
@@ -21,6 +22,7 @@ export interface UseOrdersOperationPermissionsParams {
     settings?: any;
     activeApps?: any[];
   } | null;
+  adminCompanies?: MyCompany[];
   isAdmin: boolean;
   isMerchant: boolean;
   filters: OrdersFilters;
@@ -43,21 +45,29 @@ export interface UseOrdersOperationPermissionsReturn {
 export function useOrdersOperationPermissions({
   user,
   company,
+  adminCompanies,
   isAdmin,
   isMerchant,
   filters,
   merchantOptions,
   affiliateOptions,
 }: UseOrdersOperationPermissionsParams): UseOrdersOperationPermissionsReturn {
-  const activeCompanyAppSlugSet = useMemo(
-    () =>
-      new Set(
-        getCurrentCompanyActiveApps(user, company)
-          .map(normalizeCompanyAppSlug)
-          .filter(Boolean),
-      ),
-    [company, user],
-  );
+  const activeCompanyAppSlugSet = useMemo(() => {
+    if (adminCompanies) {
+      const union = new Set<string>();
+      adminCompanies.forEach(({ id }) => {
+        const match = user?.companies?.find((c: any) => c.id === id);
+        const apps = Array.isArray(match?.activeApps) ? match.activeApps : [];
+        apps.map(normalizeCompanyAppSlug).filter(Boolean).forEach((s: string) => union.add(s));
+      });
+      return union;
+    }
+    return new Set(
+      getCurrentCompanyActiveApps(user, company)
+        .map(normalizeCompanyAppSlug)
+        .filter(Boolean),
+    );
+  }, [adminCompanies, company, user]);
 
   const hasAffiliateOperationsApp = hasAnyCompanyAppSlug(
     activeCompanyAppSlugSet,
@@ -85,7 +95,9 @@ export function useOrdersOperationPermissions({
     filters.affiliateId && filters.affiliateId.length > 0,
   );
 
-  const canShowUnifiedOperationFilters = isAdmin && !isMerchant;
+  const canShowUnifiedOperationFilters = adminCompanies
+    ? adminCompanies.length > 0
+    : isAdmin && !isMerchant;
 
   const sourceFilterIsActive = Boolean(
     filters.sourceType && filters.sourceType.length > 0,

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { toast } from "sonner";
 import { tToast } from "../../../utils/i18n-toast";
@@ -17,6 +17,7 @@ export const useTurboShipping = (
   order: any,
   setOrder: (order: any) => void,
 ) => {
+  const apiClient = useCompanyApi();
   const { user } = useAuth();
 
   const [turboLoading, setTurboLoading] = useState(false);
@@ -86,7 +87,7 @@ export const useTurboShipping = (
     } finally {
       setTurboLoading(false);
     }
-  }, [order?.id, setOrder]);
+  }, [order?.id, setOrder, apiClient]);
 
   const cancelShipment = useCallback(async () => {
     if (!order?.id || (!order?.turboShipmentId && !order?.turboTrackingNumber)) {
@@ -114,7 +115,7 @@ export const useTurboShipping = (
       setTurboLoading(false);
     }
     return false;
-  }, [order?.id, order?.turboShipmentId, order?.turboTrackingNumber, setOrder]);
+  }, [order?.id, order?.turboShipmentId, order?.turboTrackingNumber, setOrder, apiClient]);
 
   const unlinkShipment = useCallback(async () => {
     const orderIdentifier = order?.id || order?.orderNumber;
@@ -155,7 +156,7 @@ export const useTurboShipping = (
       setTurboLoading(false);
     }
     return false;
-  }, [order?.id, order?.orderNumber, setOrder]);
+  }, [order?.id, order?.orderNumber, setOrder, apiClient]);
 
   const calculateShipping = useCallback(async (governorate: string, city: string) => {
     if (!governorate && !order?.shippingAddress) {
@@ -197,7 +198,7 @@ export const useTurboShipping = (
     } finally {
       setTurboLoading(false);
     }
-  }, [order?.id, order?.orderNumber, order?.city, order?.shippingAddress, order?.total, order?.finalTotal, order?.shipping, order?.shippingCost]);
+  }, [order?.id, order?.orderNumber, order?.city, order?.shippingAddress, order?.total, order?.finalTotal, order?.shipping, order?.shippingCost, apiClient]);
 
   const updateShipment = useCallback(async () => {
     if (!order?.id || (!order?.turboShipmentId && !order?.turboTrackingNumber)) {
@@ -232,7 +233,7 @@ export const useTurboShipping = (
       setTurboLoading(false);
     }
     return false;
-  }, [order?.id, order?.turboShipmentId, order?.turboTrackingNumber, setOrder]);
+  }, [order?.id, order?.turboShipmentId, order?.turboTrackingNumber, setOrder, apiClient]);
 
   const syncStatus = useCallback(async () => {
     if (!order?.id || (!order?.turboShipmentId && !order?.turboTrackingNumber)) {
@@ -286,7 +287,7 @@ export const useTurboShipping = (
       setTurboLoading(false);
     }
     return false;
-  }, [order?.id, order?.orderNumber, order?.turboShipmentId, order?.turboTrackingNumber, setOrder]);
+  }, [order?.id, order?.orderNumber, order?.turboShipmentId, order?.turboTrackingNumber, setOrder, apiClient]);
 
   return {
     turboLoading,

@@ -66,7 +66,7 @@ export const ChatRightPanelOrderModals: React.FC<ChatRightPanelOrderModalsProps>
                 onCloseOrderMenu();
                 window.open(
                   foreignCompanyId
-                    ? `/orders/${encodeURIComponent(code)}?edit=1&switchCompany=${encodeURIComponent(foreignCompanyId)}`
+                    ? `/orders/${encodeURIComponent(code)}?edit=1&co=${encodeURIComponent(foreignCompanyId)}`
                     : `/orders/${encodeURIComponent(code)}?edit=1`,
                   '_blank',
                 );

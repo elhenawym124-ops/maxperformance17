@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { apiClient, type ApiRequestConfig } from "./apiClient";
 
 const inCompany = (companyId: string, config?: ApiRequestConfig): ApiRequestConfig => ({ _companyId: companyId, ...config });
@@ -27,3 +28,12 @@ export const companyApi = (companyId?: string | null): CompanyApi => {
   }
   return api;
 };
+
+/** Filled by RecordCompanyProvider. Here, not there: the sign-in code itself reads it. */
+export const RecordCompanyContext = createContext<string | null>(null);
+
+/** The company of the record being worked on, or null for the open one. */
+export const useRecordCompanyId = () => useContext(RecordCompanyContext);
+
+/** The API client for the record being worked on. */
+export const useCompanyApi = (): CompanyApi => companyApi(useRecordCompanyId());

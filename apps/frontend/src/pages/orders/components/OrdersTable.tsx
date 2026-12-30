@@ -9,6 +9,7 @@ import {
 } from "./table/ordersTableTypes";
 import { OrdersTableHeader } from "./table/OrdersTableHeader";
 import { OrdersTableRow } from "./table/OrdersTableRow";
+import { orderKey } from "../utils/orderCompany";
 
 export type { OrdersTableHelpers, OrdersTableProps };
 
@@ -19,6 +20,7 @@ export const OrdersTable: React.FC<OrdersTableProps & { embedded?: boolean }> = 
   ordersLoadError,
   selectedOrders,
   canSelectOrders,
+  canSelectOrder,
   isMerchant,
   activeFilterCount,
   search,
@@ -56,6 +58,7 @@ export const OrdersTable: React.FC<OrdersTableProps & { embedded?: boolean }> = 
         <table className="w-full text-start border-collapse">
           <OrdersTableHeader
             canSelectOrders={canSelectOrders}
+            canSelectOrder={canSelectOrder}
             headerPadding={headerPadding}
             columns={columns}
             orders={orders}
@@ -88,10 +91,11 @@ export const OrdersTable: React.FC<OrdersTableProps & { embedded?: boolean }> = 
             ) : (
               dedupOrders(orders).map((order, idx) => (
                 <OrdersTableRow
-                  key={order.id || order.orderNumber || idx}
+                  key={orderKey(order) || order.id || idx}
                   order={order}
                   selectedOrders={selectedOrders}
                   canSelectOrders={canSelectOrders}
+                  canSelectOrder={canSelectOrder}
                   columns={columns}
                   cellPadding={cellPadding}
                   helpers={helpers}

@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { useCurrency } from "../../../hooks/useCurrency";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { useCompany } from "../../../contexts/CompanyContext";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../services/companyApi";
+import { inOrderCompany } from "../utils/orderCompany";
 import {
   ORDER_CAMPAIGN_ATTRIBUTION_APP_SLUGS,
   getCurrentCompanyActiveApps,
@@ -29,6 +30,8 @@ import {
 } from "./IncompleteCustomerEditModal";
 
 export function useIncompleteOrderDetailsData(decodedCartId: string) {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const { t, i18n } = useTranslation();
   const { formatPrice } = useCurrency();
   const navigate = useNavigate();
@@ -101,7 +104,7 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     };
 
     fetchDetails();
-  }, [decodedCartId, t, retryKey]);
+  }, [decodedCartId, t, retryKey, apiClient]);
 
   const customerInfo = useMemo(() => {
     const contact = getCustomerContact(order?.checkoutData);
@@ -244,7 +247,7 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
         }
         const orderNumber = data.data?.orderNumber || data.data?.id;
         if (orderNumber) {
-          navigate(`/orders/${encodeURIComponent(String(orderNumber))}`);
+          navigate(inOrderCompany(`/orders/${encodeURIComponent(String(orderNumber))}`, recordCompanyId));
         } else {
           navigate("/orders/incomplete");
         }
@@ -275,7 +278,7 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
               const orderNumber =
                 forced.data.data?.orderNumber || forced.data.data?.id;
               if (orderNumber) {
-                navigate(`/orders/${encodeURIComponent(String(orderNumber))}`);
+                navigate(inOrderCompany(`/orders/${encodeURIComponent(String(orderNumber))}`, recordCompanyId));
               } else {
                 navigate("/orders/incomplete");
               }

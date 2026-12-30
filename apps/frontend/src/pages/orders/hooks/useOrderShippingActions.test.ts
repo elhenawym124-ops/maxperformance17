@@ -2,6 +2,8 @@ import { renderHook, act } from "@testing-library/react";
 import { useOrderShippingActions } from "./useOrderShippingActions";
 import type { OrderDetailsType } from "../types";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+
 describe("useOrderShippingActions", () => {
   const mockCreateShipment = jest.fn();
   const mockGetWaybill = jest.fn();

@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Bell, BellRing, CheckCheck, ExternalLink, Settings } from "lucide-react";
 import { apiClient } from "../../../services/api";
+import { companyApi } from "../../../services/companyApi";
 import useSocket from "../../../hooks/useSocket";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
+import { inOrderCompany } from "../utils/orderCompany";
 
 export interface OrderStatusAlertItem {
   id: string;
@@ -12,6 +16,8 @@ export interface OrderStatusAlertItem {
   isRead?: boolean;
   createdAt?: string;
   orderNumber?: string;
+  companyId?: string;
+  companyName?: string;
   oldStatusLabel?: string;
   newStatusLabel?: string;
   changedByName?: string;
@@ -20,7 +26,10 @@ export interface OrderStatusAlertItem {
   url?: string;
 }
 
-function normalizeNotificationItem(raw: any): OrderStatusAlertItem | null {
+function normalizeNotificationItem(
+  raw: any,
+  company?: { id: string; name: string },
+): OrderStatusAlertItem | null {
   if (!raw || typeof raw !== "object") return null;
   const meta =
     raw.data && typeof raw.data === "object"
@@ -44,6 +53,8 @@ function normalizeNotificationItem(raw: any): OrderStatusAlertItem | null {
     isRead: Boolean(raw.isRead),
     createdAt: raw.createdAt || meta.timestamp,
     orderNumber,
+    companyId: company?.id,
+    companyName: company?.name,
     oldStatusLabel: meta.oldStatusLabel,
     newStatusLabel: meta.newStatusLabel,
     changedByName: meta.changedByName,
@@ -53,34 +64,70 @@ function normalizeNotificationItem(raw: any): OrderStatusAlertItem | null {
   };
 }
 
-export const OrderStatusAlertBell: React.FC = () => {
+export const OrderStatusAlertBell: React.FC<{
+  work?: Pick<WorkCompanies, "mine" | "shown" | "feed">;
+}> = ({ work }) => {
   const navigate = useNavigate();
   const { on, off } = useSocket();
   const [open, setOpen] = useState(false);
   const [alerts, setAlerts] = useState<OrderStatusAlertItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const hasMulti = Boolean(work?.mine.length);
+  const shown = work?.shown ?? [];
+  const shownKey = shown.map((c) => c.id).join(",");
 
   const loadRecentAlerts = useCallback(async () => {
-    try {
-      const res = await apiClient.get(
-        "/notifications/recent?type=order_status_alert&limit=15",
-      );
-      if (res.data?.success && Array.isArray(res.data?.notifications)) {
-        const mapped = res.data.notifications
-          .map(normalizeNotificationItem)
-          .filter(Boolean) as OrderStatusAlertItem[];
-        setAlerts(mapped);
-        setUnreadCount(
-          typeof res.data.unreadCount === "number"
-            ? res.data.unreadCount
-            : mapped.filter((item) => !item.isRead).length,
+    if (!hasMulti) {
+      try {
+        const res = await apiClient.get<any>(
+          "/notifications/recent?type=order_status_alert&limit=15",
         );
+        if (res.data?.success && Array.isArray(res.data?.notifications)) {
+          const mapped = res.data.notifications
+            .map((raw: any) => normalizeNotificationItem(raw))
+            .filter(Boolean) as OrderStatusAlertItem[];
+          setAlerts(mapped);
+          setUnreadCount(
+            typeof res.data.unreadCount === "number"
+              ? res.data.unreadCount
+              : mapped.filter((item) => !item.isRead).length,
+          );
+        }
+      } catch (error) {
+        console.warn("Failed to load recent order status alerts:", error);
       }
-    } catch (error) {
-      console.warn("Failed to load recent order status alerts:", error);
+      return;
     }
-  }, []);
+
+    const combined: OrderStatusAlertItem[] = [];
+    let totalUnread = 0;
+    await Promise.all(
+      shown.map(async (c) => {
+        try {
+          const res = await companyApi(c.id).get(
+            "/notifications/recent?type=order_status_alert&limit=15",
+            { _skipErrorToast: true },
+          );
+          if (res.data?.success && Array.isArray(res.data?.notifications)) {
+            const mapped = res.data.notifications
+              .map((raw: any) => normalizeNotificationItem(raw, c))
+              .filter(Boolean) as OrderStatusAlertItem[];
+            combined.push(...mapped);
+            totalUnread +=
+              typeof res.data.unreadCount === "number"
+                ? res.data.unreadCount
+                : mapped.filter((item) => !item.isRead).length;
+          }
+        } catch {
+          // Skip unavailable company silently in alert bell
+        }
+      }),
+    );
+    combined.sort((a, b) => (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0));
+    setAlerts(combined.slice(0, 30));
+    setUnreadCount(totalUnread);
+  }, [hasMulti, shownKey]);
 
   useEffect(() => {
     void loadRecentAlerts();
@@ -91,19 +138,29 @@ export const OrderStatusAlertBell: React.FC = () => {
       setOpen(false);
       if (!item.isRead && item.id && !item.id.startsWith("alert-") && !item.id.startsWith("test-alert-")) {
         setAlerts((prev) =>
-          prev.map((a) => (a.id === item.id ? { ...a, isRead: true } : a)),
+          prev.map((a) => (a.id === item.id && a.companyId === item.companyId ? { ...a, isRead: true } : a)),
         );
         setUnreadCount((c) => Math.max(0, c - 1));
         try {
-          await apiClient.post(`/notifications/${encodeURIComponent(item.id)}/read`);
+          const client = item.companyId ? companyApi(item.companyId) : apiClient;
+          await client.post(`/notifications/${encodeURIComponent(item.id)}/read`);
         } catch (_) {}
       }
-      navigate(item.url || "/orders");
+      const rawUrl = item.url || "/orders";
+      navigate(rawUrl.startsWith("/orders") ? inOrderCompany(rawUrl, item.companyId) : rawUrl);
     },
     [navigate],
   );
 
   useEffect(() => {
+    if (hasMulti) {
+      const feed = work?.feed;
+      if (!feed) return;
+      const handleFeedAlert = () => { void loadRecentAlerts(); };
+      feed.on("order:status_alert", handleFeedAlert);
+      return () => { feed.off("order:status_alert", handleFeedAlert); };
+    }
+
     const handleRealtimeAlert = (rawPayload: any) => {
       const item = normalizeNotificationItem(rawPayload);
       if (!item) return;
@@ -144,7 +201,7 @@ export const OrderStatusAlertBell: React.FC = () => {
     return () => {
       off("order:status_alert", handleRealtimeAlert);
     };
-  }, [on, off, handleOpenAlert]);
+  }, [hasMulti, work?.feed, loadRecentAlerts, on, off, handleOpenAlert]);
 
   useEffect(() => {
     if (!open) return;
@@ -161,16 +218,17 @@ export const OrderStatusAlertBell: React.FC = () => {
   }, [open]);
 
   const handleMarkAllRead = async () => {
-    const unreadIds = alerts.filter((a) => !a.isRead).map((a) => a.id);
-    if (unreadIds.length === 0) return;
+    const unread = alerts.filter((a) => !a.isRead && !a.id.startsWith("alert-") && !a.id.startsWith("test-alert-"));
+    if (unread.length === 0) return;
 
     setAlerts((prev) => prev.map((a) => ({ ...a, isRead: true })));
     setUnreadCount(0);
 
     await Promise.allSettled(
-      unreadIds
-        .filter((id) => !id.startsWith("alert-") && !id.startsWith("test-alert-"))
-        .map((id) => apiClient.post(`/notifications/${encodeURIComponent(id)}/read`)),
+      unread.map((item) => {
+        const client = item.companyId ? companyApi(item.companyId) : apiClient;
+        return client.post(`/notifications/${encodeURIComponent(item.id)}/read`);
+      }),
     );
   };
 
@@ -243,7 +301,7 @@ export const OrderStatusAlertBell: React.FC = () => {
             ) : (
               alerts.map((item) => (
                 <button
-                  key={item.id}
+                  key={`${item.companyId || ""}|${item.id}`}
                   type="button"
                   onClick={() => void handleOpenAlert(item)}
                   className={`w-full text-start px-3.5 py-2.5 hover:bg-muted/50 transition-colors flex items-start justify-between gap-2 cursor-pointer ${
@@ -256,6 +314,7 @@ export const OrderStatusAlertBell: React.FC = () => {
                         <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                       )}
                       <span className="truncate">{item.title}</span>
+                      <CompanyTag name={item.companyName} />
                     </div>
                     <p className="text-[11px] text-muted-foreground line-clamp-2">
                       {item.message}

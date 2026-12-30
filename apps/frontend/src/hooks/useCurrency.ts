@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useRecordCompanyId } from "../services/companyApi";
 import { authService } from "../services/authService";
 import { formatCurrency, DEFAULT_CURRENCY } from "../utils/currency";
 
@@ -18,6 +19,7 @@ export const useCurrency = (): UseCurrencyReturn => {
   const isEn = Boolean(i18n.language && i18n.language.startsWith("en"));
   const currentLocale = isEn ? "en-US" : "ar-EG";
 
+  const recordCompanyId = useRecordCompanyId();
   const [currency, setCurrency] = useState<string>(DEFAULT_CURRENCY);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export const useCurrency = (): UseCurrencyReturn => {
 
     const fetchCompanyCurrency = async () => {
       // Only run once and don't retry on failure
-      if (currency !== DEFAULT_CURRENCY) return;
+      if (currency !== DEFAULT_CURRENCY && !recordCompanyId) return;
 
       try {
         setIsLoading(true);
@@ -52,7 +54,8 @@ export const useCurrency = (): UseCurrencyReturn => {
           };
         }
 
-        if (!user?.companyId) {
+        const companyId = recordCompanyId || user?.companyId;
+        if (!companyId) {
           if (isMounted) setCurrency(DEFAULT_CURRENCY);
           return;
         }
@@ -66,7 +69,9 @@ export const useCurrency = (): UseCurrencyReturn => {
           headers["Authorization"] = `Bearer ${token}`;
         }
 
-        const response = await fetch(`/api/v1/companies/${user.companyId}`, {
+        if (recordCompanyId) headers["X-Company-Id"] = recordCompanyId;
+
+        const response = await fetch(`/api/v1/companies/${companyId}`, {
           method: "GET",
           headers,
         });
@@ -97,7 +102,7 @@ export const useCurrency = (): UseCurrencyReturn => {
     return () => {
       isMounted = false;
     };
-  }, []); // Only run once on mount
+  }, [recordCompanyId]); // Once on mount, and again for an order of another company
 
   const formatPrice = useCallback(
     (

@@ -1,17 +1,27 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuthSimple";
+import { useWorkCompanies, type WorkCompanies } from "../../hooks/useWorkCompanies";
 import { OrdersToolbarSection } from "./components/OrdersToolbarSection";
 import { OrdersTableSection } from "./components/OrdersTableSection";
 import { OrdersModalsContainer } from "./components/OrdersModalsContainer";
 import { OrderStatusAlertBell } from "./components/OrderStatusAlertBell";
 import { PolarisOrdersView } from "./PolarisOrdersView";
 import { useOrdersPageController } from "./hooks/useOrdersPageController";
+import { isRestrictedMultiCompanyRole } from "./utils/orderCompanyAccess";
 
 /* eslint-disable react-refresh/only-export-components */
 export * from "./ordersCompat";
 
 const Orders: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  const rawWork = useWorkCompanies();
+  const restricted = isRestrictedMultiCompanyRole(user?.role);
+  const work = useMemo<WorkCompanies>(
+    () => (restricted ? { ...rawWork, mine: [], shown: [], feed: null } : rawWork),
+    [rawWork, restricted],
+  );
   const urlLayout = searchParams.get("layout");
   const sessionLayout =
     typeof window !== "undefined"
@@ -20,11 +30,12 @@ const Orders: React.FC = () => {
   const isPolaris = urlLayout !== "legacy" && sessionLayout !== "legacy";
 
   const { toolbarSectionProps, tableSectionProps, modalsContainerProps } =
-    useOrdersPageController();
+    useOrdersPageController(work);
 
   if (isPolaris) {
     return (
       <PolarisOrdersView
+        work={work}
         toolbarSectionProps={toolbarSectionProps}
         tableSectionProps={tableSectionProps}
         modalsContainerProps={modalsContainerProps}
@@ -39,7 +50,7 @@ const Orders: React.FC = () => {
     >
       <div className="w-full max-w-none">
         <div className="flex justify-end mb-2">
-          <OrderStatusAlertBell />
+          <OrderStatusAlertBell work={work} />
         </div>
         <OrdersToolbarSection {...toolbarSectionProps} />
         <OrdersTableSection {...tableSectionProps} />

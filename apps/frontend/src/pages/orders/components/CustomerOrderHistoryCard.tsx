@@ -10,7 +10,7 @@ import {
   CustomerOrderHistoryData,
   CustomerOrderHistoryItem,
 } from "../types";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { useDateFormat } from "../../../hooks/useDateFormat";
 import { useCurrency } from "../../../hooks/useCurrency";
 import { getSuccessRateBadge } from "../utils/customerHistoryHelpers";
@@ -31,6 +31,7 @@ export const CustomerOrderHistoryCard: React.FC<CustomerOrderHistoryCardProps> =
   initialHistory,
   currency = "EGP",
 }) => {
+  const apiClient = useCompanyApi();
   const { formatDate } = useDateFormat();
   const { formatPrice } = useCurrency();
   const [history, setHistory] = useState<CustomerOrderHistoryData | null>(

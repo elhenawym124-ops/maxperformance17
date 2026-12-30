@@ -294,7 +294,7 @@ export const CustomerOrdersTab: React.FC<CustomerOrdersTabProps> = ({
                 <a
                   href={
                     recordCompanyId
-                      ? `/orders/${order.orderNumber || order.id}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      ? `/orders/${order.orderNumber || order.id}?co=${encodeURIComponent(recordCompanyId)}`
                       : `/orders/${order.orderNumber || order.id}`
                   }
                   target="_blank"

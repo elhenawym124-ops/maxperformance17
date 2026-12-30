@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 import { config } from "../../../config";
 import tokenManager from "../../../utils/tokenManager";
+import { useRecordCompanyId } from "../../../services/companyApi";
 import i18n from "../../../i18n";
 
 export interface UseTurboWaybillParams {
@@ -18,6 +19,7 @@ export const useTurboWaybill = ({
   order,
   setTurboLoading,
 }: UseTurboWaybillParams): UseTurboWaybillReturn => {
+  const recordCompanyId = useRecordCompanyId();
   const openPrintWindow = useCallback((htmlContent: string, title: string) => {
     const printWindow = window.open("", "_blank");
 
@@ -43,7 +45,7 @@ export const useTurboWaybill = ({
         const orderIdentifier = order.orderNumber || order.id;
         const baseWaybillUrl = `${config.apiUrl}/turbo/orders/${orderIdentifier}/waybill`;
         const authToken = tokenManager.getAccessToken();
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = recordCompanyId ? { "X-Company-Id": recordCompanyId } : {};
 
         if (authToken) {
           headers.Authorization = `Bearer ${authToken}`;
@@ -123,7 +125,7 @@ export const useTurboWaybill = ({
         setTurboLoading(false);
       }
     },
-    [order?.id, order?.orderNumber, setTurboLoading, openPrintWindow],
+    [order?.id, order?.orderNumber, setTurboLoading, openPrintWindow, recordCompanyId],
   );
 
   return {

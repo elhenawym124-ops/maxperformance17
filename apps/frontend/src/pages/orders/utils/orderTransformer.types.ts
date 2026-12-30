@@ -16,6 +16,8 @@ export interface AffiliateFilterOption {
   isPendingAffiliateRecord?: boolean;
   /** هل يمكن الفلترة على طلباته (يحتاج affiliateId حقيقي) */
   canFilterOrders?: boolean;
+  companyId?: string;
+  companyName?: string;
   user?: {
     firstName?: string;
     lastName?: string;
@@ -33,6 +35,8 @@ export interface AffiliateStoreOption {
   companyName: string;
   orderCount: number;
   activeMarketersCount: number;
+  sourceCompanyId?: string;
+  sourceCompanyName?: string;
 }
 
 export interface MerchantOrderScope {
@@ -91,6 +95,9 @@ export interface OrderItem {
 export interface Order {
   id: string;
   orderNumber: string;
+  companyId?: string | null;
+  companyName?: string | null;
+  currency?: string;
   customerName: string;
   customerEmail: string;
   customerPhone: string;

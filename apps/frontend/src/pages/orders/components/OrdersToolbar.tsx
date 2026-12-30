@@ -1,6 +1,8 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, FileSpreadsheet, Loader2 } from "lucide-react";
+import { CompanyScopeSelect } from "../../../components/common/CompanyScopeSelect";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import { FilterChips } from "./FilterChips";
 import { OrdersFilterDrawer } from "./OrdersFilterDrawer";
 import { OrdersSearchBar } from "./toolbar/OrdersSearchBar";
@@ -27,6 +29,8 @@ import {
 } from "../utils/toolbarOptions";
 
 export interface OrdersToolbarProps {
+  work?: WorkCompanies;
+  failedCompanies?: string[];
   filters: OrdersFilters;
   advancedFilterCount: number;
   ordersLoadError: string | null;
@@ -59,6 +63,8 @@ export interface OrdersToolbarProps {
 }
 
 export const OrdersToolbar: React.FC<OrdersToolbarProps> = ({
+  work,
+  failedCompanies = [],
   filters,
   advancedFilterCount,
   ordersLoadError,
@@ -141,11 +147,16 @@ export const OrdersToolbar: React.FC<OrdersToolbarProps> = ({
       <div className="space-y-2 rounded-xl border border-border/70 bg-card p-2 sm:p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03),inset_0_1px_0_rgba(255,255,255,0.8)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="flex flex-col gap-2 sm:gap-2.5">
           {/* Row 1: Unified Search & Action Bar */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2">
+            {work && work.mine.length > 0 && (
+              <CompanyScopeSelect work={work} className="w-full sm:w-52 shrink-0" />
+            )}
             <OrdersSearchBar
               search={filters.search}
               fieldClassName={fieldClassName}
               onSearchChange={(val) => onFilterChange("search", val)}
+              allowDirectOpen={!work || work.shown.length <= 1}
+              singleCompanyId={work?.shown.length === 1 ? work.shown[0]?.id : undefined}
             />
 
             <OrdersActionButtons
@@ -189,6 +200,22 @@ export const OrdersToolbar: React.FC<OrdersToolbarProps> = ({
             filters={filters}
             onApplyFilters={onApplyFilters}
           />
+
+          {failedCompanies.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
+              <div className="flex min-w-0 items-center gap-2">
+                <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                <span className="truncate">تعذر التحميل من: {failedCompanies.join("، ")}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onRetry}
+                className="rounded-lg border border-warning/30 px-2.5 py-1 font-semibold transition hover:bg-warning/15 cursor-pointer"
+              >
+                {t("orders.incompleteRetry")}
+              </button>
+            </div>
+          )}
 
           {ordersLoadError && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-1.5 text-[11px] text-destructive">

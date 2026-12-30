@@ -1,4 +1,5 @@
 import React from "react";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import { HeldOrdersBanner } from "./HeldOrdersBanner";
 import { OrdersToolbar } from "./OrdersToolbar";
 import { OrdersStatsBar } from "./OrdersStatsBar";
@@ -11,6 +12,8 @@ import type { OrdersFilters } from "../ordersFilterTypes";
 import type { AffiliateFilterOption, AffiliateStoreOption } from "../utils/orderTransformer";
 
 export interface OrdersToolbarSectionProps {
+  work?: WorkCompanies;
+  failedCompanies?: string[];
   filters: OrdersFilters;
   advancedFilterCount: number;
   ordersLoadError: string | null;
@@ -58,6 +61,8 @@ export interface OrdersToolbarSectionProps {
 }
 
 export const OrdersToolbarSection: React.FC<OrdersToolbarSectionProps> = ({
+  work,
+  failedCompanies,
   filters,
   advancedFilterCount,
   ordersLoadError,
@@ -99,9 +104,11 @@ export const OrdersToolbarSection: React.FC<OrdersToolbarSectionProps> = ({
 }) => {
   return (
     <>
-      <HeldOrdersBanner />
+      <HeldOrdersBanner work={work} />
 
       <OrdersToolbar
+        work={work}
+        failedCompanies={failedCompanies}
         filters={filters}
         advancedFilterCount={advancedFilterCount}
         ordersLoadError={ordersLoadError}

@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../services/companyApi";
 import { toast } from "sonner";
 import { config } from "../../../config";
 import tokenManager from "../../../utils/tokenManager";
 import i18n from "../../../i18n";
 
 export const useBostaShipping = (order: any, setOrder: (order: any) => void) => {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const [bostaLoading, setBostaLoading] = useState(false);
   const [bostaShipment, setBostaShipment] = useState<any>(null);
 
@@ -48,7 +50,7 @@ export const useBostaShipping = (order: any, setOrder: (order: any) => void) => 
     try {
       const token = tokenManager.getAccessToken();
       const url = `${config.apiUrl}/bosta/awb/${deliveryId}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(recordCompanyId ? { "X-Company-Id": recordCompanyId } : {}) } });
       const data = await res.json();
       if (data.success && data.data?.url) {
         window.open(data.data.url, "_blank");

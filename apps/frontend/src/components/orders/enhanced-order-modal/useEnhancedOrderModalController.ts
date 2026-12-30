@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrency } from "../../../hooks/useCurrency";
 import { useAuth } from "../../../hooks/useAuthSimple";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../services/companyApi";
+import { inOrderCompany } from "../orderCompany";
 import {
   cancellationService,
   CancellationReason,
@@ -22,6 +23,8 @@ export function useEnhancedOrderModalController({
   onOrderUpdate,
   canManagePaymentStatus = true,
 }: EnhancedOrderModalProps) {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const { formatPrice } = useCurrency();
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -152,7 +155,7 @@ export function useEnhancedOrderModalController({
     setCancellationReasonOptionsLoading(true);
 
     void cancellationService
-      .getReasons()
+      .getReasons(apiClient)
       .then((res) => {
         if (isMounted) {
           setCancellationReasonOptions(res.data);
@@ -190,7 +193,7 @@ export function useEnhancedOrderModalController({
     if (isOpen) {
       fetchGovernments();
     }
-  }, [isOpen]);
+  }, [isOpen, apiClient]);
 
   const handleUpdateStatus = async (newStatus: string, notes = "") => {
     const normalizedStatus = String(newStatus || "").trim().toUpperCase();
@@ -306,7 +309,7 @@ export function useEnhancedOrderModalController({
 
       if (response.data.success && response.data.data.invoices?.length > 0) {
         const invoice = response.data.data.invoices[0];
-        printWindow.location.href = `/orders/invoices/print-multiple?ids=${invoice.id}`;
+        printWindow.location.href = inOrderCompany(`/orders/invoices/print-multiple?ids=${invoice.id}`, recordCompanyId);
       } else if (
         response.data.success &&
         response.data.data.guestOrders?.length > 0
@@ -327,9 +330,10 @@ export function useEnhancedOrderModalController({
               >[0]["orders"][number],
           ),
         });
-        printWindow.location.href = `/orders/invoices/print-multiple?guestKey=${encodeURIComponent(
-          guestKey,
-        )}`;
+        printWindow.location.href = inOrderCompany(
+          `/orders/invoices/print-multiple?guestKey=${encodeURIComponent(guestKey)}`,
+          recordCompanyId,
+        );
       } else {
         printWindow.close();
         setError(

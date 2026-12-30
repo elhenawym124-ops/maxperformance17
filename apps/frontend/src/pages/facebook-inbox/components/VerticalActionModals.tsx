@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import CreateServiceOrderModal from "@/components/facebook-inbox/Modals/CreateServiceOrderModal";
 import QuickCreateTaskModal from "@/components/facebook-inbox/Modals/QuickCreateTaskModal";
 import QuickAppointmentDialog from "./QuickAppointmentDialog";
 import { EducationDemoDayLeadModal } from "./EducationDemoDayLeadModal";
+import { useRecordCompanyId } from "@/services/companyApi";
 import type { InboxConversation } from "@/types/inbox.types";
 
 const DentalQuickOrderModal = lazy(
@@ -40,6 +41,14 @@ export const VerticalActionModals: React.FC<VerticalActionModalsProps> = ({
   onInsertConfirmation,
   onVerticalRecordCreated,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
+  // The lab window works in the open company only, so for another one its own page is opened there.
+  useEffect(() => {
+    if (!showDentalCaseModal || !recordCompanyId) return;
+    window.open(`/dental-lab?switchCompany=${encodeURIComponent(recordCompanyId)}`, "_blank");
+    onCloseDentalCaseModal();
+  }, [showDentalCaseModal, recordCompanyId, onCloseDentalCaseModal]);
+
   return (
     <>
       <CreateServiceOrderModal
@@ -80,7 +89,7 @@ export const VerticalActionModals: React.FC<VerticalActionModalsProps> = ({
         onInsertConfirmation={onInsertConfirmation}
       />
 
-      {showDentalCaseModal && (
+      {showDentalCaseModal && !recordCompanyId && (
         <Suspense fallback={null}>
           <DentalQuickOrderModal
             onClose={onCloseDentalCaseModal}

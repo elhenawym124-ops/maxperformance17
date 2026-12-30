@@ -1,3 +1,4 @@
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 import type {
   AffiliateFilterOption,
   AffiliateStoreOption,
@@ -17,6 +18,8 @@ export interface MerchantFilterOption {
   name: string;
   email?: string;
   fulfillmentMode?: string;
+  companyId?: string;
+  companyName?: string;
 }
 
 export interface ActiveCarrierOption {
@@ -29,6 +32,9 @@ export interface ActiveCarrierOption {
 
 export interface UseOrdersLookupDataParams {
   companyId: string;
+  shownCompanies?: MyCompany[];
+  adminCompanies?: MyCompany[];
+  selectableCompanies?: MyCompany[];
   isAdmin: boolean;
   isMerchant: boolean;
   canSelectOrders: boolean;
@@ -46,6 +52,9 @@ export interface UseOrdersLookupDataReturn {
   paymentStatuses: OrderStatusDefinition[];
   orderStatusMap: Map<string, OrderStatusDefinition>;
   paymentStatusMap: Map<string, OrderStatusDefinition>;
+  orderStatusesByCompany: Map<string, OrderStatusDefinition[]>;
+  orderStatusMapByCompany: Map<string, Map<string, OrderStatusDefinition>>;
+  paymentStatusMapByCompany: Map<string, Map<string, OrderStatusDefinition>>;
   merchantOptions: MerchantFilterOption[];
   affiliateOptions: AffiliateFilterOption[];
   storeOptions: AffiliateStoreOption[];
@@ -57,6 +66,7 @@ export interface UseOrdersLookupDataReturn {
   merchantSettlementLoading: boolean;
   merchantSettlementError: string;
   activeCarriers: ActiveCarrierOption[];
+  activeCarriersByCompany: Map<string, ActiveCarrierOption[]>;
   hasActiveTurbo: boolean;
   hasActiveQpExpress: boolean;
   hasActiveBosta: boolean;

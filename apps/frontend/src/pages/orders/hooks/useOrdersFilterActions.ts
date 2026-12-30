@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { format, subDays } from "date-fns";
-import type { Order } from "../../../types/orders";
+import type { Order } from "../utils/orderTransformer";
 import type { OrdersFilters } from "../ordersFilterTypes";
 import { hasPostPurchaseOffer } from "../../../utils/postPurchaseOfferBadge";
+import { orderKey } from "../utils/orderCompany";
 
 export interface UseOrdersFilterActionsParams {
   orders: Order[];
@@ -16,6 +17,7 @@ export interface UseOrdersFilterActionsParams {
   selectedOrders: string[];
   setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
   setShowAdvancedFilters: React.Dispatch<React.SetStateAction<boolean>>;
+  canSelectOrder?: (order: Order) => boolean;
 }
 
 export function useOrdersFilterActions({
@@ -30,6 +32,7 @@ export function useOrdersFilterActions({
   selectedOrders,
   setSelectedOrders,
   setShowAdvancedFilters,
+  canSelectOrder,
 }: UseOrdersFilterActionsParams) {
   const setQuickDate = (range: string) => {
     const now = new Date();
@@ -166,19 +169,23 @@ export function useOrdersFilterActions({
     setPage(1);
   };
 
-  const toggleOrderSelection = (orderNumber: string) => {
+  const toggleOrderSelection = (key: string) => {
     setSelectedOrders((prev) =>
-      prev.includes(orderNumber)
-        ? prev.filter((id) => id !== orderNumber)
-        : [...prev, orderNumber],
+      prev.includes(key) ? prev.filter((id) => id !== key) : [...prev, key],
     );
   };
 
   const toggleAllSelection = () => {
-    if (displayedOrders.every((o) => selectedOrders.includes(o.orderNumber))) {
+    const selectableKeys = displayedOrders
+      .filter((o) => (canSelectOrder ? canSelectOrder(o) : true))
+      .map(orderKey);
+    if (
+      selectableKeys.length > 0 &&
+      selectableKeys.every((key) => selectedOrders.includes(key))
+    ) {
       setSelectedOrders([]);
     } else {
-      setSelectedOrders(displayedOrders.map((o) => o.orderNumber));
+      setSelectedOrders(selectableKeys);
     }
   };
 

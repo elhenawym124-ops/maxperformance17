@@ -194,7 +194,7 @@ export const QuickOrderCustomerForm: React.FC<QuickOrderCustomerFormProps> = ({
                         <a
                           href={
                             recordCompanyId
-                              ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                              ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?co=${encodeURIComponent(recordCompanyId)}`
                               : `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`
                           }
                           target="_blank"

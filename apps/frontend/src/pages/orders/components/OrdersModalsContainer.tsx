@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import ErrorBoundary from "../../../components/common/ErrorBoundary";
+import { RecordCompanyProvider } from "../../../contexts/RecordCompany";
 import type { Order } from "../utils/orderTransformer";
 import type { OrderStatusDefinition } from "../ordersConstants";
 
@@ -65,17 +66,19 @@ export const OrdersModalsContainer: React.FC<OrdersModalsContainerProps> = ({
               </div>
             }
           >
-            <EnhancedOrderModal
-              order={selectedOrder}
-              isOpen={showOrderModal}
-              canManagePaymentStatus={!isMerchant}
-              orderStatuses={orderStatuses}
-              onClose={() => {
-                setShowOrderModal(false);
-                setSelectedOrder(null);
-              }}
-              onOrderUpdate={onOrderUpdate}
-            />
+            <RecordCompanyProvider companyId={selectedOrder.companyId}>
+              <EnhancedOrderModal
+                order={selectedOrder}
+                isOpen={showOrderModal}
+                canManagePaymentStatus={!isMerchant}
+                orderStatuses={orderStatuses}
+                onClose={() => {
+                  setShowOrderModal(false);
+                  setSelectedOrder(null);
+                }}
+                onOrderUpdate={onOrderUpdate}
+              />
+            </RecordCompanyProvider>
           </React.Suspense>
         </ErrorBoundary>
       )}
@@ -107,10 +110,12 @@ export const OrdersModalsContainer: React.FC<OrdersModalsContainerProps> = ({
               </div>
             }
           >
-            <InvoiceModal
-              invoice={selectedInvoice}
-              onClose={() => setSelectedInvoice(null)}
-            />
+            <RecordCompanyProvider companyId={selectedInvoice.companyId}>
+              <InvoiceModal
+                invoice={selectedInvoice}
+                onClose={() => setSelectedInvoice(null)}
+              />
+            </RecordCompanyProvider>
           </React.Suspense>
         </ErrorBoundary>
       )}

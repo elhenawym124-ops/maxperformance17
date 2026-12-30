@@ -9,6 +9,7 @@ import {
 export interface ApiInvoice {
   id: string;
   invoiceNumber: string;
+  _companyId?: string;
   printCount?: number;
   printedAt?: string | null;
   lastPrintedBy?: string | null;

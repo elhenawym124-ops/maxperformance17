@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import api from "../../services/api";
+import { useCompanyApi } from "../../services/companyApi";
 import { PhoneCall, Play, Clock, AlertCircle, CheckCircle2, PhoneOff, PhoneForwarded } from "lucide-react";
 
 export interface CallAttemptItem {
@@ -34,6 +34,7 @@ interface OrderCallTimelineProps {
 const OTHER_RESULTS: Record<string, string> = { unreached: "لم يتم الرد", callback: "طلب معاودة الاتصال" };
 
 export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, className = "" }) => {
+  const api = useCompanyApi();
   const [logs, setLogs] = useState<CallAttemptItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -59,7 +60,7 @@ export const OrderCallTimeline: React.FC<OrderCallTimelineProps> = ({ orderId, c
     return () => {
       isMounted = false;
     };
-  }, [orderId]);
+  }, [orderId, api]);
 
   if (loading) {
     return (

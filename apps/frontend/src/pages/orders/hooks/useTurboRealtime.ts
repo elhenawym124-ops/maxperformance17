@@ -1,4 +1,6 @@
 import React, { useEffect } from "react";
+import { useRecordCompanyId } from "../../../services/companyApi";
+import { openCompanyFeed } from "../../../services/companyFeed";
 import { socketService } from "../../../services/socketService";
 import { toast } from "sonner";
 import i18n from "../../../i18n";
@@ -33,18 +35,21 @@ export const useTurboRealtime = ({
   setTurboTrackingData,
   setShippingComparison,
 }: UseTurboRealtimeParams): void => {
+  const recordCompanyId = useRecordCompanyId();
   // Socket Listener for Real-time Updates
   useEffect(() => {
     if (!order?.id || !user?.companyId) return;
+    // The shared connection feeds the whole app, so it never joins another company.
+    const feed = recordCompanyId ? openCompanyFeed([recordCompanyId]) : null;
 
-    if (!socketService.isConnected()) {
+    if (!feed && !socketService.isConnected()) {
       socketService.connect();
     }
 
-    const socket = socketService.getSocket();
-    if (!socket) return;
+    const socket = feed ? null : socketService.getSocket();
+    if (!feed && !socket) return;
 
-    if (!socket.connected) {
+    if (socket && !socket.connected) {
       socket.once("connect", () => {
         if (user.companyId) {
           socket.emit("join_company_room", { companyId: user.companyId });
@@ -53,7 +58,8 @@ export const useTurboRealtime = ({
     }
 
     const handleTurboUpdate = (data: any) => {
-      if (data.orderNumber === order.orderNumber || data.orderId === order.id) {
+      // The feed brings the open company too, which may use the same order number.
+      if ((!feed && data.orderNumber === order.orderNumber) || data.orderId === order.id) {
         setOrder((prev: any) =>
           prev
             ? {
@@ -93,6 +99,11 @@ export const useTurboRealtime = ({
       }
     };
 
+    if (feed) {
+      feed.on("turbo_shipment_update", handleTurboUpdate);
+      return () => feed.close();
+    }
+    if (!socket) return;
     socket.on("turbo_shipment_update", handleTurboUpdate);
 
     // Rejoin on reconnect
@@ -107,7 +118,7 @@ export const useTurboRealtime = ({
       socket.off("turbo_shipment_update", handleTurboUpdate);
       socket.off("connect", handleReconnect);
     };
-  }, [order?.id, order?.orderNumber, user?.companyId, setOrder, setTurboTrackingData]);
+  }, [order?.id, order?.orderNumber, user?.companyId, setOrder, setTurboTrackingData, recordCompanyId]);
 
   // Auto-initialize shipping comparison whenever order updates
   useEffect(() => {

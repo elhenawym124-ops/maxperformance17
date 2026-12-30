@@ -9,6 +9,7 @@ import type { TableDensity } from "../hooks/useOrdersTableSettings";
 
 export interface OrdersTableSectionProps {
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   selectedOrders: string[];
   bulkUpdatableStatuses: BulkStatusOption[];
   isTrashView?: boolean;
@@ -61,6 +62,7 @@ export interface OrdersTableSectionProps {
 
 export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
   canSelectOrders,
+  canSelectOrder,
   selectedOrders,
   bulkUpdatableStatuses,
   isTrashView,
@@ -162,6 +164,7 @@ export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
         ordersLoadError={ordersLoadError}
         selectedOrders={selectedOrders}
         canSelectOrders={canSelectOrders}
+        canSelectOrder={canSelectOrder}
         isMerchant={isMerchant}
         activeFilterCount={activeFilterCount}
         search={search}
@@ -180,6 +183,7 @@ export const OrdersTableSection: React.FC<OrdersTableSectionProps> = ({
         ordersLoadError={ordersLoadError}
         selectedOrders={selectedOrders}
         canSelectOrders={canSelectOrders}
+        canSelectOrder={canSelectOrder}
         isMerchant={isMerchant}
         activeFilterCount={activeFilterCount}
         search={search}

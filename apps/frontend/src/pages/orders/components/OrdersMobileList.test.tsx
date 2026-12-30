@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { OrdersMobileList, OrdersMobileListHelpers } from "./OrdersMobileList";
 import type { Order } from "../Orders";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: {} }));
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));

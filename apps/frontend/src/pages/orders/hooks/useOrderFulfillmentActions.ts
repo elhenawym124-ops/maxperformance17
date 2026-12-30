@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import type { OrderDetailsType } from "../types";
 
 export interface PostponeOrderData {
@@ -33,6 +33,7 @@ export function useOrderFulfillmentActions({
   updateStatus,
   t,
 }: UseOrderFulfillmentActionsParams): UseOrderFulfillmentActionsReturn {
+  const apiClient = useCompanyApi();
   const [showPostponeModal, setShowPostponeModal] = useState(false);
   const [postponing, setPostponing] = useState(false);
 

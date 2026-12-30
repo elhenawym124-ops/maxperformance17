@@ -84,7 +84,7 @@ export const QuickOrderSuccessView: React.FC<QuickOrderSuccessViewProps> = ({
             onClick={() => {
               window.open(
                 recordCompanyId
-                  ? `/orders/${encodeURIComponent(createdOrder.id)}?print=true&switchCompany=${encodeURIComponent(recordCompanyId)}`
+                  ? `/orders/${encodeURIComponent(createdOrder.id)}?print=true&co=${encodeURIComponent(recordCompanyId)}`
                   : `/orders/${encodeURIComponent(createdOrder.id)}?print=true`,
                 "_blank",
               );
@@ -100,7 +100,7 @@ export const QuickOrderSuccessView: React.FC<QuickOrderSuccessViewProps> = ({
             onClick={() => {
               window.open(
                 recordCompanyId
-                  ? `/orders/${encodeURIComponent(createdOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                  ? `/orders/${encodeURIComponent(createdOrder.id)}?co=${encodeURIComponent(recordCompanyId)}`
                   : `/orders/${encodeURIComponent(createdOrder.id)}`,
                 "_blank",
               );

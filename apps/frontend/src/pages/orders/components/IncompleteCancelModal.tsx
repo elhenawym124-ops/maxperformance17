@@ -10,7 +10,7 @@ import {
   Banknote,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { cancellationService } from "../../../services/cancellationService";
 import { useCurrency } from "../../../hooks/useCurrency";
 
@@ -33,6 +33,7 @@ const IncompleteCancelModal: React.FC<IncompleteCancelModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const apiClient = useCompanyApi();
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
 
@@ -48,7 +49,7 @@ const IncompleteCancelModal: React.FC<IncompleteCancelModalProps> = ({
       setSelectedReason("");
       setNote("");
       cancellationService
-        .getReasons()
+        .getReasons(apiClient)
         .then((res) => {
           if (active && res.data && Array.isArray(res.data)) {
             const reasons = res.data

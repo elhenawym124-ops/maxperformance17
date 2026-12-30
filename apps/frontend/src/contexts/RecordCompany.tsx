@@ -1,24 +1,16 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AuthContext, useOptionalAuth } from "../hooks/useAuthSimple";
 import { apiClient } from "../services/apiClient";
-import { companyApi, type CompanyApi } from "../services/companyApi";
+import { RecordCompanyContext } from "../services/companyApi";
 import { CompanyContext } from "./CompanyContext";
 
-export { companyApi, type CompanyApi };
+export { companyApi, useCompanyApi, useRecordCompanyId, type CompanyApi } from "../services/companyApi";
 
 /**
  * Lets a page work on a record (a chat, an order) of another company than the open one.
  * Everything inside the provider sees that company: its apps, and the role and permissions the
  * person holds there. Requests reach it through `useCompanyApi`.
  */
-const RecordCompanyContext = createContext<string | null>(null);
-
-/** The company of the record being worked on, or null for the open one. */
-export const useRecordCompanyId = () => useContext(RecordCompanyContext);
-
-/** The API client for the record being worked on. */
-export const useCompanyApi = (): CompanyApi => companyApi(useRecordCompanyId());
-
 const FINANCIAL_ROLES = ["OWNER", "COMPANY_ADMIN", "MANAGER", "SUPER_ADMIN"];
 
 /** Asked once per session and person: company id -> the permissions held there. */

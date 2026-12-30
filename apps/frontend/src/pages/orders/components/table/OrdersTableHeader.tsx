@@ -1,9 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { Order } from "../../Orders";
+import { orderKey } from "../../utils/orderCompany";
 
 interface OrdersTableHeaderProps {
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   headerPadding: string;
   columns: string[];
   orders: Order[];
@@ -13,6 +15,7 @@ interface OrdersTableHeaderProps {
 
 export const OrdersTableHeader: React.FC<OrdersTableHeaderProps> = ({
   canSelectOrders,
+  canSelectOrder,
   headerPadding,
   columns,
   orders,
@@ -21,9 +24,10 @@ export const OrdersTableHeader: React.FC<OrdersTableHeaderProps> = ({
 }) => {
   const { t } = useTranslation();
 
+  const selectableOrders = canSelectOrder ? orders.filter(canSelectOrder) : orders;
   const isAllSelected =
-    orders.length > 0 &&
-    orders.every((o) => selectedOrders.includes(o.orderNumber));
+    selectableOrders.length > 0 &&
+    selectableOrders.every((o) => selectedOrders.includes(orderKey(o)));
 
   return (
     <thead className="sticky top-0 z-10 bg-muted/95 border-b border-border/70">

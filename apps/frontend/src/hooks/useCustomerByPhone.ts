@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiClient } from "../services/apiClient";
+import { companyApi, type CompanyApi } from "../services/companyApi";
 
 export interface EligiblePreviousOrder {
   id: string;
@@ -137,6 +137,7 @@ export const phonesMatch = (
 export async function lookupCustomerByPhone(
   phone: string,
   conversationId?: string | null,
+  api: CompanyApi = companyApi(),
 ): Promise<CustomerLookupResult | null> {
   const query = toDigits(phone);
   if (query.length < 9) return null;
@@ -146,7 +147,7 @@ export async function lookupCustomerByPhone(
     if (conversationId) params.set("conversationId", conversationId);
     const queryString = params.toString() ? `?${params.toString()}` : "";
 
-    const response = await apiClient.get(
+    const response = await api.get(
       `/customers/by-phone/${encodeURIComponent(phone)}${queryString}`,
     );
 

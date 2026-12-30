@@ -1,11 +1,10 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import type { TFunction } from "i18next";
-import { apiClient } from "../../../services/apiClient";
-import {
-  useOrdersBulkInvoices,
-  type GeneratedInvoice,
-} from "./useOrdersBulkInvoices";
+import { companyApi } from "../../../services/companyApi";
+import { orderKey, orderNumbersByCompany } from "../utils/orderCompany";
+import { formatBulkFailureLine } from "../utils/bulkCompanyHelpers";
+import { useOrdersBulkInvoices, type GeneratedInvoice } from "./useOrdersBulkInvoices";
 import { useOrdersBulkShipments } from "./useOrdersBulkShipments";
 
 export type { GeneratedInvoice };
@@ -13,6 +12,7 @@ export type { GeneratedInvoice };
 export interface UseOrdersBulkOperationsParams {
   selectedOrders: string[];
   setSelectedOrders: React.Dispatch<React.SetStateAction<string[]>>;
+  companyNames?: Map<string, string>;
   isTrashView: boolean;
   fetchOrders: () => Promise<void>;
   user: any;
@@ -39,9 +39,17 @@ export interface UseOrdersBulkOperationsReturn {
   handleBulkCreateMegaShipments: () => Promise<void>;
 }
 
+interface FailedBulkItem {
+  key: string;
+  orderNumber: string;
+  companyName?: string;
+  error: string;
+}
+
 export const useOrdersBulkOperations = ({
   selectedOrders,
   setSelectedOrders,
+  companyNames,
   isTrashView,
   fetchOrders,
   user,
@@ -53,19 +61,10 @@ export const useOrdersBulkOperations = ({
   getApiErrorMessage,
 }: UseOrdersBulkOperationsParams): UseOrdersBulkOperationsReturn => {
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const inFlightRef = useRef(false);
 
-  const {
-    printingInvoices,
-    selectedInvoice,
-    setSelectedInvoice,
-    handleBulkPrintInvoices,
-  } = useOrdersBulkInvoices({
-    selectedOrders,
-    setSelectedOrders,
-    user,
-    navigate,
-    t,
-  });
+  const { printingInvoices, selectedInvoice, setSelectedInvoice, handleBulkPrintInvoices } =
+    useOrdersBulkInvoices({ selectedOrders, setSelectedOrders, companyNames, user, navigate, t });
 
   const {
     handleBulkCreateTurboShipments,
@@ -76,24 +75,124 @@ export const useOrdersBulkOperations = ({
   } = useOrdersBulkShipments({
     selectedOrders,
     setSelectedOrders,
+    companyNames,
     fetchOrders,
     setBulkProcessing,
     getApiErrorMessage,
     t,
   });
 
+  const runPerCompanyBulk = useCallback(
+    async ({
+      endpoint,
+      buildBody,
+      successMsg,
+      failedMsg,
+      errorMsg,
+      summaryKey,
+      summaryFallback,
+      failedLabelFallback,
+    }: {
+      endpoint: string;
+      buildBody: (orderIds: string[]) => Record<string, unknown>;
+      successMsg: string;
+      failedMsg: string;
+      errorMsg: string;
+      summaryKey: string;
+      summaryFallback: (s: number, total: number) => string;
+      failedLabelFallback: string;
+    }) => {
+      const uniqueSelected = Array.from(new Set(selectedOrders));
+      const groups = orderNumbersByCompany(uniqueSelected);
+      let totalSuccess = 0;
+      let totalRequested = 0;
+      const failedItems: FailedBulkItem[] = [];
+      let fallbackMessage = "";
+
+      for (const [cid, orderIds] of groups) {
+        const companyName = cid ? companyNames?.get(cid) : undefined;
+        const api = companyApi(cid || undefined);
+        totalRequested += orderIds.length;
+        try {
+          const response = await api.post(endpoint, buildBody(orderIds));
+          const data = response.data;
+          const results: Array<{ id?: string | number; success?: boolean; error?: string }> =
+            data.data?.results ?? [];
+          const failedResults = results.filter((r) => !r.success);
+          totalSuccess += Number(data.data?.successCount ?? 0);
+          if (!data.data?.totalRequested && data.message && !fallbackMessage) {
+            fallbackMessage = data.message;
+          }
+          failedResults.forEach((r) => {
+            const num = String(r.id ?? "");
+            failedItems.push({
+              key: orderKey({ companyId: cid || undefined, orderNumber: num }),
+              orderNumber: num,
+              companyName,
+              error: String(r.error || t("orders.unknownError", { defaultValue: "خطأ غير معروف" })),
+            });
+          });
+          if (!data.success && failedResults.length === 0) {
+            const err = String(data.message || failedMsg);
+            orderIds.forEach((num) =>
+              failedItems.push({ key: orderKey({ companyId: cid || undefined, orderNumber: num }), orderNumber: num, companyName, error: err }),
+            );
+          }
+        } catch (error: unknown) {
+          console.error(`Error in bulk request ${endpoint}:`, error);
+          const err = getApiErrorMessage(error, errorMsg);
+          orderIds.forEach((num) =>
+            failedItems.push({ key: orderKey({ companyId: cid || undefined, orderNumber: num }), orderNumber: num, companyName, error: err }),
+          );
+        }
+      }
+
+      if (totalSuccess > 0) {
+        if (failedItems.length === 0) {
+          alert(successMsg);
+        } else {
+          const orderLabel = t("orders.orderLabel", { defaultValue: "طلب" });
+          const unknownError = t("orders.unknownError", { defaultValue: "خطأ غير معروف" });
+          const summary = failedItems
+            .slice(0, 5)
+            .map((f) => formatBulkFailureLine({ orderNumber: f.orderNumber, companyName: f.companyName, error: f.error, orderLabel, unknownError }))
+            .join("\n");
+          const more =
+            failedItems.length > 5
+              ? `\n${t("orders.moreErrors", { count: failedItems.length - 5, defaultValue: `و ${failedItems.length - 5} أخطاء أخرى` })}`
+              : "";
+          alert(
+            `${t(summaryKey, { success: totalSuccess, total: totalRequested, defaultValue: summaryFallback(totalSuccess, totalRequested) })}\n\n${t("orders.failedOrdersLabel", { defaultValue: failedLabelFallback })}:\n${summary}${more}`,
+          );
+        }
+        await fetchOrders();
+        setSelectedOrders(failedItems.length > 0 ? failedItems.map((f) => f.key) : []);
+      } else {
+        const orderLabel = t("orders.orderLabel", { defaultValue: "طلب" });
+        const unknownError = t("orders.unknownError", { defaultValue: "خطأ غير معروف" });
+        const lines = failedItems.map((f) =>
+          f.companyName
+            ? formatBulkFailureLine({ orderNumber: f.orderNumber, companyName: f.companyName, error: f.error, orderLabel, unknownError })
+            : f.error,
+        );
+        alert(lines.length > 0 ? lines.join("\n") : fallbackMessage || failedMsg);
+        if (failedItems.length > 0) setSelectedOrders(failedItems.map((f) => f.key));
+      }
+    },
+    [selectedOrders, companyNames, fetchOrders, setSelectedOrders, getApiErrorMessage, t],
+  );
+
   const handleBulkStatusUpdate = useCallback(
     async (newStatus: string) => {
-      if (!newStatus) return;
+      if (!newStatus || inFlightRef.current) return;
       const normalizedStatus = normalizeStatusCode(newStatus);
       let notes = "";
 
       if (isCancellationStatus(normalizedStatus)) {
         const cancellationReason = window.prompt(
-          t("orders.cancellationReasonPrompt", { defaultValue: "سبب الإلغاء:" }),
+          String(t("orders.cancellationReasonPrompt", { defaultValue: "سبب الإلغاء:" })),
         );
         if (cancellationReason === null) return;
-
         notes = cancellationReason.trim();
         if (!notes) {
           alert(t("orders.cancellationReasonRequired", { defaultValue: "سبب الإلغاء مطلوب" }));
@@ -101,176 +200,83 @@ export const useOrdersBulkOperations = ({
         }
       }
 
+      const uniqueCount = new Set(selectedOrders).size;
       if (
         !window.confirm(
-          t("orders.confirmBulkUpdate", {
-            count: selectedOrders.length,
-            status: getStatusDisplay(normalizedStatus).label,
-            defaultValue: `هل أنت متأكد من تحديث ${selectedOrders.length} طلب إلى الحالة المختارة؟`,
-          }),
+          String(
+            t("orders.confirmBulkUpdate", {
+              count: uniqueCount,
+              status: getStatusDisplay(normalizedStatus).label,
+              defaultValue: `هل أنت متأكد من تحديث ${uniqueCount} طلب إلى الحالة المختارة؟`,
+            }),
+          ),
         )
       ) {
         return;
       }
 
+      inFlightRef.current = true;
+      setBulkProcessing(true);
       try {
-        setBulkProcessing(true);
-        const response = await apiClient.post("/orders-new/bulk/status", {
-          orderIds: selectedOrders,
-          status: normalizedStatus,
-          notes,
+        await runPerCompanyBulk({
+          endpoint: "/orders-new/bulk/status",
+          buildBody: (orderIds) => ({ orderIds, status: normalizedStatus, notes }),
+          successMsg: t("orders.ordersUpdated", { defaultValue: "تم تحديث الطلبات بنجاح" }),
+          failedMsg: t("orders.updateFailed", { defaultValue: "فشل التحديث" }),
+          errorMsg: t("orders.bulkUpdateError", { defaultValue: "خطأ أثناء التحديث الجماعي" }),
+          summaryKey: "orders.updatedOrdersSummary",
+          summaryFallback: (s, total) => `تم تحديث ${s} من أصل ${total} بنجاح`,
+          failedLabelFallback: "الطلبات المتعثرة:",
         });
-
-        const data = response.data;
-        const results = data.data?.results ?? [];
-        const failedResults = results.filter((r: Record<string, unknown>) => !r.success);
-        const failedCount = failedResults.length;
-        const successCount = data.data?.successCount ?? 0;
-        const totalRequested = data.data?.totalRequested ?? selectedOrders.length;
-
-        if (successCount > 0) {
-          if (failedCount === 0) {
-            alert(t("orders.ordersUpdated", { defaultValue: "تم تحديث الطلبات بنجاح" }));
-          } else {
-            const errorSummary = failedResults
-              .slice(0, 5)
-              .map(
-                (r: Record<string, unknown>) =>
-                  `${t("orders.orderLabel", { defaultValue: "طلب" })} ${r.id}: ${r.error || t("orders.unknownError", { defaultValue: "خطأ غير معروف" })}`,
-              )
-              .join("\n");
-            const moreText =
-              failedCount > 5
-                ? `\n${t("orders.moreErrors", { count: failedCount - 5, defaultValue: `و ${failedCount - 5} أخطاء أخرى` })}`
-                : "";
-            alert(
-              `${t("orders.updatedOrdersSummary", {
-                success: successCount,
-                total: totalRequested,
-                defaultValue: `تم تحديث ${successCount} من أصل ${totalRequested} بنجاح`,
-              })}\n\n${t("orders.failedOrdersLabel", { defaultValue: "الطلبات المتعثرة:" })}:\n${errorSummary}${moreText}`,
-            );
-          }
-          await fetchOrders();
-          const failedIds: string[] = failedResults.map((r: Record<string, unknown>) => String(r.id));
-          setSelectedOrders(failedIds.length > 0 ? failedIds : []);
-        } else {
-          const errors: string[] = failedResults.map((r: Record<string, unknown>) => String(r.error ?? ""));
-          alert(errors.length > 0 ? errors.join("\n") : data.message || t("orders.updateFailed", { defaultValue: "فشل التحديث" }));
-        }
-      } catch (error: unknown) {
-        console.error("Error bulk updating:", error);
-        const errorMessage = getApiErrorMessage(
-          error,
-          t("orders.bulkUpdateError", { defaultValue: "خطأ أثناء التحديث الجماعي" }),
-        );
-        alert(t("orders.updateFailedMsg", { error: errorMessage, defaultValue: `فشل التحديث: ${errorMessage}` }));
       } finally {
+        inFlightRef.current = false;
         setBulkProcessing(false);
       }
     },
-    [
-      normalizeStatusCode,
-      isCancellationStatus,
-      selectedOrders,
-      getStatusDisplay,
-      t,
-      fetchOrders,
-      setSelectedOrders,
-      getApiErrorMessage,
-    ],
+    [normalizeStatusCode, isCancellationStatus, selectedOrders, getStatusDisplay, t, runPerCompanyBulk],
   );
 
   const handleBulkDelete = useCallback(async () => {
-    const confirmKey = isTrashView
-      ? "orders.confirmBulkPermanentDelete"
-      : "orders.confirmBulkDelete";
-    const successKey = isTrashView
-      ? "orders.ordersPermanentlyDeleted"
-      : "orders.ordersDeleted";
-    const failedKey = isTrashView
-      ? "orders.permanentDeleteFailed"
-      : "orders.deleteFailed";
-    const errorKey = isTrashView
-      ? "orders.bulkPermanentDeleteError"
-      : "orders.bulkDeleteError";
-    const failedMessageKey = isTrashView
-      ? "orders.permanentDeleteFailedMsg"
-      : "orders.deleteFailedMsg";
-
+    if (inFlightRef.current) return;
+    const uniqueCount = new Set(selectedOrders).size;
+    const confirmKey = isTrashView ? "orders.confirmBulkPermanentDelete" : "orders.confirmBulkDelete";
     if (
       !window.confirm(
-        t(confirmKey, {
-          count: selectedOrders.length,
-          defaultValue: `هل أنت متأكد من حذف ${selectedOrders.length} طلب؟`,
-        }),
+        String(
+          t(confirmKey, {
+            count: uniqueCount,
+            defaultValue: `هل أنت متأكد من حذف ${uniqueCount} طلب؟`,
+          }),
+        ),
       )
     ) {
       return;
     }
 
+    inFlightRef.current = true;
+    setBulkProcessing(true);
     try {
-      setBulkProcessing(true);
-      const response = await apiClient.post("/orders-new/bulk/delete", {
-        orderIds: selectedOrders,
-        permanent: isTrashView,
+      await runPerCompanyBulk({
+        endpoint: "/orders-new/bulk/delete",
+        buildBody: (orderIds) => ({ orderIds, permanent: isTrashView }),
+        successMsg: t(isTrashView ? "orders.ordersPermanentlyDeleted" : "orders.ordersDeleted", {
+          defaultValue: "تم الحذف بنجاح",
+        }),
+        failedMsg: t(isTrashView ? "orders.permanentDeleteFailed" : "orders.deleteFailed", {
+          defaultValue: "تعذر الحذف",
+        }),
+        errorMsg: t(isTrashView ? "orders.bulkPermanentDeleteError" : "orders.bulkDeleteError", {
+          defaultValue: "خطأ أثناء الحذف",
+        }),
+        summaryKey: isTrashView ? "orders.permanentDeletedOrdersSummary" : "orders.deletedOrdersSummary",
+        summaryFallback: (s, total) => `تمت معالجة ${s} من ${total} بنجاح`,
+        failedLabelFallback: "الطلبات التي تعذر حذفها:",
       });
-
-      const data = response.data;
-      const results = data.data?.results ?? [];
-      const failedResults = results.filter((r: Record<string, unknown>) => !r.success);
-      const failedCount = failedResults.length;
-      const successCount = data.data?.successCount ?? 0;
-      const totalRequested = data.data?.totalRequested ?? selectedOrders.length;
-
-      if (successCount > 0) {
-        if (failedCount === 0) {
-          alert(t(successKey, { defaultValue: "تم الحذف بنجاح" }));
-        } else {
-          const errorSummary = failedResults
-            .slice(0, 5)
-            .map(
-              (r: Record<string, unknown>) =>
-                `${t("orders.orderLabel", { defaultValue: "طلب" })} ${r.id}: ${r.error || t("orders.unknownError", { defaultValue: "خطأ غير معروف" })}`,
-            )
-            .join("\n");
-          const moreText =
-            failedCount > 5
-              ? `\n${t("orders.moreErrors", { count: failedCount - 5, defaultValue: `و ${failedCount - 5} أخطاء أخرى` })}`
-              : "";
-          alert(
-            `${t(isTrashView ? "orders.permanentDeletedOrdersSummary" : "orders.deletedOrdersSummary", {
-              success: successCount,
-              total: totalRequested,
-              defaultValue: `تمت معالجة ${successCount} من ${totalRequested} بنجاح`,
-            })}\n\n${t("orders.failedOrdersLabel", { defaultValue: "الطلبات التي تعذر حذفها:" })}:\n${errorSummary}${moreText}`,
-          );
-        }
-        await fetchOrders();
-        const failedIds: string[] = failedResults.map((r: Record<string, unknown>) => String(r.id));
-        setSelectedOrders(failedIds.length > 0 ? failedIds : []);
-      } else {
-        const errors: string[] = failedResults.map((r: Record<string, unknown>) => String(r.error ?? ""));
-        alert(errors.length > 0 ? errors.join("\n") : data.message || t(failedKey, { defaultValue: "تعذر الحذف" }));
-      }
-    } catch (error: unknown) {
-      console.error("Error bulk deleting:", error);
-      const errorMessage = getApiErrorMessage(
-        error,
-        t(errorKey, { defaultValue: "خطأ أثناء الحذف" }),
-      );
-      alert(t(failedMessageKey, { error: errorMessage, defaultValue: `تعذر الحذف: ${errorMessage}` }));
     } finally {
+      inFlightRef.current = false;
       setBulkProcessing(false);
     }
-  }, [
-    isTrashView,
-    selectedOrders,
-    t,
-    fetchOrders,
-    setSelectedOrders,
-    getApiErrorMessage,
-  ]);
+  }, [isTrashView, selectedOrders, t, runPerCompanyBulk]);
 
   return {
     bulkProcessing,

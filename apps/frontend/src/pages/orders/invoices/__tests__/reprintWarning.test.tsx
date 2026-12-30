@@ -13,6 +13,9 @@ jest.mock("../../../../hooks/useInvoiceSettings", () => {
   const settings = {};
   return { useInvoiceSettings: () => ({ settings, loading: false }) };
 });
+jest.mock("../../../../hooks/useAuthSimple", () => ({
+  useOptionalAuth: () => undefined,
+}));
 jest.mock("react-i18next", () => {
   const i18n = { dir: () => "rtl", language: "ar" };
   const t = (key: string) => key;

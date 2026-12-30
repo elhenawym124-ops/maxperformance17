@@ -29,6 +29,7 @@ jest.mock("../../hooks/useDateFormat", () => ({
 }));
 
 jest.mock("../../hooks/useAuthSimple", () => ({
+  useOptionalAuth: () => undefined,
   useAuth: () => ({
     user: { id: "user-1", name: "Ahmed", role: "ADMIN" },
     isAuthenticated: true,

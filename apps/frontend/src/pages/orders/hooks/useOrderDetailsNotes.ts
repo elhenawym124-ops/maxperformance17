@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { toast } from "sonner";
 import { tToast } from "../../../utils/i18n-toast";
 
@@ -8,6 +8,7 @@ export interface UseOrderDetailsNotesParams {
 }
 
 export const useOrderDetailsNotes = ({ encodedOrderNumber }: UseOrderDetailsNotesParams) => {
+  const apiClient = useCompanyApi();
   const [orderNotes, setOrderNotes] = useState<any[]>([]);
   const [addingNote, setAddingNote] = useState(false);
   const [updatingNote, setUpdatingNote] = useState(false);

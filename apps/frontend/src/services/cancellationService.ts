@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "./companyApi";
 
 export interface CancellationReasonCategory {
   id: string;
@@ -26,8 +27,8 @@ export const cancellationService = {
   updateCategory: (id: string, data: { name?: string; isActive?: boolean }) =>
     apiClient.put(`/cancellations/categories/${id}`, data),
 
-  getReasons: () =>
-    apiClient.get<CancellationReason[]>("/cancellations/reasons"),
+  getReasons: (api: CompanyApi = companyApi()) =>
+    api.get<CancellationReason[]>("/cancellations/reasons"),
   createReason: (data: {
     reason: string;
     description?: string;

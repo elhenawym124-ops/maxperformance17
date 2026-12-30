@@ -7,6 +7,7 @@ import {
   Activity,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useCompanyApi } from "../../services/companyApi";
 import { telephonyClientService } from "../../services/telephonyService";
 import { useDevicePresence, refreshDevicePresence } from "../../hooks/useDevicePresence";
 import { socketService } from "../../services/socketService";
@@ -47,6 +48,7 @@ export const OrderCallButton: React.FC<OrderCallButtonProps> = ({
   onCallFinished,
 }) => {
   const { presence } = useDevicePresence();
+  const api = useCompanyApi();
   const [isLoading, setIsLoading] = useState(false);
   const [isDialing, setIsDialing] = useState(false);
   const [showDisposition, setShowDisposition] = useState(false);
@@ -161,7 +163,7 @@ export const OrderCallButton: React.FC<OrderCallButtonProps> = ({
 
     try {
       setIsLoading(true);
-      const res = await telephonyClientService.initiateCall(orderId, phoneToCall);
+      const res = await telephonyClientService.initiateCall(orderId, phoneToCall, api);
       setIsDialing(true);
       armDialWatchdog();
       setCooldown(20);

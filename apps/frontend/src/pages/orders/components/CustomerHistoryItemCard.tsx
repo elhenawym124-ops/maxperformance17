@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { useRecordCompanyId } from "../../../services/companyApi";
+import { inOrderCompany } from "../utils/orderCompany";
 import {
   ExternalLink,
   ChevronDown,
@@ -24,6 +26,7 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
   const [isExpanded, setIsExpanded] = useState(false);
   const statusDisplay = getOrderStatusDisplay({ status: ord.status });
   const items = ord.items || [];
+  const recordCompanyId = useRecordCompanyId();
 
   return (
     <div
@@ -37,7 +40,7 @@ export const CustomerHistoryItemCard: React.FC<CustomerHistoryItemCardProps> = (
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <Link
-            to={`/orders/${encodeURIComponent(ord.orderNumber)}`}
+            to={inOrderCompany(`/orders/${encodeURIComponent(ord.orderNumber)}`, recordCompanyId)}
             className="font-mono text-xs font-bold text-primary hover:underline flex items-center gap-1 group tabular-nums"
             title="فتح صفحة هذا الطلب"
           >

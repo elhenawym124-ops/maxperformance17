@@ -14,6 +14,10 @@ export interface UseOrdersViewDecoratorsOptions {
   paymentStatuses: Array<{ code: string; name: string }>;
   orderStatusMap: Map<string, OrderStatusDefinition>;
   paymentStatusMap: Map<string, { code: string; name: string }>;
+  orderStatusesByCompany?: Map<string, OrderStatusDefinition[]>;
+  orderStatusMapByCompany?: Map<string, Map<string, OrderStatusDefinition>>;
+  paymentStatusMapByCompany?: Map<string, Map<string, { code: string; name: string }>>;
+  selectedOrders?: string[];
   filters: OrdersFilters;
   showIncompleteInOrders: boolean;
   normalizeStatusCode: (status?: string | null) => string;
@@ -32,6 +36,10 @@ export function useOrdersViewDecorators({
   paymentStatuses,
   orderStatusMap,
   paymentStatusMap,
+  orderStatusesByCompany,
+  orderStatusMapByCompany,
+  paymentStatusMapByCompany,
+  selectedOrders,
   filters,
   showIncompleteInOrders,
   normalizeStatusCode,
@@ -69,6 +77,10 @@ export function useOrdersViewDecorators({
     paymentStatuses,
     orderStatusMap,
     paymentStatusMap,
+    orderStatusesByCompany,
+    orderStatusMapByCompany,
+    paymentStatusMapByCompany,
+    selectedOrders,
     filters,
     showIncompleteInOrders,
     normalizeStatusCode,

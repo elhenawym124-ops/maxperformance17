@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../../services/companyApi";
 import { printBostaAWB, printQpWaybill } from "./shippingPrintHelpers";
 import { ShippingCompany } from "./shippingCardTypes";
 
@@ -40,6 +40,8 @@ export function useShippingActions({
   turboAccounts = [],
   bostaAccounts = [],
 }: UseShippingActionsProps) {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const [manualTracking, setManualTracking] = useState("");
   const [manualNotes, setManualNotes] = useState("");
   const [qpNotes, setQpNotes] = useState("المعاينة في وجود المندوب ولا يوجد استرجاع إلا في حالة عيوب الصناعة");
@@ -92,7 +94,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, onOrderUpdated, turboAccounts, selectedCompanyId]);
+  }, [canManageShipments, order, onOrderUpdated, turboAccounts, selectedCompanyId, apiClient]);
 
   const handleMegaDirectShipment = useCallback(async () => {
     if (!canManageShipments) {
@@ -121,7 +123,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, onOrderUpdated]);
+  }, [canManageShipments, order, onOrderUpdated, apiClient]);
 
   const handleQpExpressDirectShipment = useCallback(async () => {
     if (!canManageShipments) {
@@ -146,7 +148,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, qpNotes, onOrderUpdated]);
+  }, [canManageShipments, order, qpNotes, onOrderUpdated, apiClient]);
 
   const handleBostaDirectShipment = useCallback(async () => {
     if (!canManageShipments) {
@@ -177,18 +179,18 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order, onOrderUpdated, bostaAccounts, selectedCompanyId]);
+  }, [canManageShipments, order, onOrderUpdated, bostaAccounts, selectedCompanyId, apiClient]);
 
   const handlePrintBostaAWB = useCallback(async () => {
     const deliveryId =
       shipmentMeta?.bostaDeliveryId ||
       shipment?.externalShipmentId ||
       existingTracking;
-    await printBostaAWB(deliveryId);
+    await printBostaAWB(deliveryId, apiClient);
   }, [shipmentMeta?.bostaDeliveryId, shipment?.externalShipmentId, existingTracking]);
 
   const handlePrintQpWaybill = useCallback(() => {
-    printQpWaybill(existingTracking);
+    printQpWaybill(existingTracking, recordCompanyId);
   }, [existingTracking]);
 
   const handleCreateShipment = useCallback(async () => {
@@ -217,7 +219,7 @@ export function useShippingActions({
     } finally {
       setLoading(false);
     }
-  }, [canManageShipments, order?.id, isManualCourier, selectedCompanyId, manualTracking, manualNotes, onOrderUpdated]);
+  }, [canManageShipments, order?.id, isManualCourier, selectedCompanyId, manualTracking, manualNotes, onOrderUpdated, apiClient]);
 
   const handleSyncStatus = useCallback(async () => {
     setSyncing(true);
@@ -271,7 +273,7 @@ export function useShippingActions({
     } finally {
       setSyncing(false);
     }
-  }, [isBosta, existingTracking, shipment?.id, isQpExpress, isMega, order?.turboTrackingNumber, order?.id, onOrderUpdated]);
+  }, [isBosta, existingTracking, shipment?.id, isQpExpress, isMega, order?.turboTrackingNumber, order?.id, onOrderUpdated, apiClient]);
 
   const handleCancelShipment = useCallback(async () => {
     setCancelling(true);
@@ -318,7 +320,7 @@ export function useShippingActions({
     } finally {
       setCancelling(false);
     }
-  }, [isBosta, shipmentMeta?.bostaDeliveryId, shipment?.externalShipmentId, shipment?.id, existingTracking, cancelReason, order?.turboTrackingNumber, order?.id, onOrderUpdated]);
+  }, [isBosta, shipmentMeta?.bostaDeliveryId, shipment?.externalShipmentId, shipment?.id, existingTracking, cancelReason, order?.turboTrackingNumber, order?.id, onOrderUpdated, apiClient]);
 
   const handleResendShipment = useCallback(async () => {
     if (!canManageShipments) {
@@ -400,7 +402,7 @@ export function useShippingActions({
     } finally {
       setResending(false);
     }
-  }, [canManageShipments, existingCarrierName, order, isQpExpress, isBosta, shipment?.id, qpNotes, onOrderUpdated]);
+  }, [canManageShipments, existingCarrierName, order, isQpExpress, isBosta, shipment?.id, qpNotes, onOrderUpdated, apiClient]);
 
   return {
     manualTracking,

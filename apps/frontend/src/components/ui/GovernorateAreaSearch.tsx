@@ -13,6 +13,7 @@ import {
   MapPin,
   Loader2,
 } from "lucide-react";
+import { useOptionalAuth } from "../../hooks/useAuthSimple";
 import { loadMegaAreas, searchMegaAreas, useAreaCarrier } from "./areaCarrier";
 
 export interface AreaSearchResult {
@@ -58,6 +59,7 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
   const abortRef = useRef<AbortController | null>(null);
   const [megaFailed, setMegaFailed] = useState(false);
   const { carrier, followsCarrier } = useAreaCarrier();
+  const signedInCompanyId = useOptionalAuth()?.user?.companyId;
 
   const grouped = useMemo(() => {
     const groups = new Map<string, AreaSearchResult[]>();
@@ -84,7 +86,7 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
       if (!publicMode && carrier !== "TURBO") {
         // Not known yet: the effect below searches again once it is.
         if (!carrier) return;
-        const rows = await loadMegaAreas().catch(() => null);
+        const rows = await loadMegaAreas(signedInCompanyId).catch(() => null);
         if (abortRef.current !== controller) return;
         setMegaFailed(!rows);
         setResults(rows ? searchMegaAreas(rows, q) : []);
@@ -103,8 +105,8 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
             ((payload as { data?: { matches?: AreaSearchResult[] } })?.data
               ?.matches as AreaSearchResult[] | undefined) || [];
         } else {
-          const { apiClient } = await import("../../services/apiClient");
-          const response = await apiClient.get<{
+          const { companyApi } = await import("../../services/companyApi");
+          const response = await companyApi(signedInCompanyId).get<{
             data?: { matches?: AreaSearchResult[] };
           }>("/turbo/search-area", {
             params: { q, limit: 25 },
@@ -121,7 +123,7 @@ const GovernorateAreaSearch: React.FC<GovernorateAreaSearchProps> = ({
         if (!controller.signal.aborted) setLoading(false);
       }
     },
-    [companyId, publicMode, carrier],
+    [companyId, signedInCompanyId, publicMode, carrier],
   );
 
   // Another carrier means another area list: drop the old results and search again.

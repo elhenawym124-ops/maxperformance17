@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../../services/apiClient";
+import { companyApi } from "../../../services/companyApi";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 
 export interface OrderTabCounts {
   all?: number;
@@ -9,73 +11,87 @@ export interface OrderTabCounts {
   cancelled?: number;
 }
 
-/**
- * Global per-tab order counts (Shopify-caliber): fetched once per mount,
- * unaffected by the active table filters. Any failure degrades silently -
- * tabs simply render without counts.
- *
- * The three requests behind these numbers are heavy (they scan the whole
- * orders table). They are deliberately deferred so they never compete with
- * the first page of the orders list for DB/CPU - the table renders first and
- * the tab counters fill in a moment later.
- */
-export const useOrderTabCounts = (refreshTrigger = 0): OrderTabCounts => {
+const fetchCountsForClient = async (
+  client: ReturnType<typeof companyApi>,
+  skipToast: boolean,
+): Promise<OrderTabCounts> => {
+  const cfg = skipToast ? { _skipErrorToast: true } : {};
+  const summaryPromise = client
+    .get("/analytics/status-summary", {
+      params: { statuses: "CONFIRMED,PROCESSING,DELIVERED,CANCELLED" },
+      ...cfg,
+    })
+    .then((res: any) => {
+      const rows: Array<{ status: string; ordersCount: number }> = res.data?.data?.rows || [];
+      const by = (codes: string[]) =>
+        rows.filter((r) => codes.includes(r.status)).reduce((s, r) => s + (r.ordersCount || 0), 0);
+      return {
+        unfulfilled: by(["CONFIRMED", "PROCESSING"]),
+        completed: by(["DELIVERED"]),
+        cancelled: by(["CANCELLED"]),
+      } as Partial<OrderTabCounts>;
+    })
+    .catch(() => ({}));
+
+  const unpaidPromise = client
+    .get("/orders-new/simple", { params: { paymentStatus: "PENDING", page: 1, limit: 1 }, ...cfg })
+    .then((res: any) => ({ unpaid: Number(res.data?.pagination?.total) || undefined }))
+    .catch(() => ({}));
+
+  const allPromise = client
+    .get("/orders-new/simple", { params: { page: 1, limit: 1 }, ...cfg })
+    .then((res: any) => ({ all: Number(res.data?.pagination?.total) || undefined }))
+    .catch(() => ({}));
+
+  const [summary, unpaid, all] = await Promise.all([summaryPromise, unpaidPromise, allPromise]);
+  return { ...summary, ...unpaid, ...all };
+};
+
+const sumOptional = (values: Array<number | undefined>): number | undefined => {
+  const defined = values.filter((v): v is number => typeof v === "number");
+  return defined.length > 0 ? defined.reduce((a, b) => a + b, 0) : undefined;
+};
+
+/** Global per-tab order counts, summed across shown companies when in multi-company mode. */
+export const useOrderTabCounts = (
+  refreshTrigger = 0,
+  shownCompanies?: MyCompany[],
+): OrderTabCounts => {
   const [counts, setCounts] = useState<OrderTabCounts>({});
+  const shownKey = shownCompanies?.map((c) => c.id).join(",") || "";
 
   useEffect(() => {
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       if (cancelled) return;
+      if (!shownCompanies || shownCompanies.length === 0) {
+        void fetchCountsForClient(apiClient as unknown as ReturnType<typeof companyApi>, false)
+          .then((res) => { if (!cancelled) setCounts(res); })
+          .catch(() => undefined);
+        return;
+      }
 
-      const summaryPromise = apiClient
-        .get("/analytics/status-summary", {
-          params: { statuses: "CONFIRMED,PROCESSING,DELIVERED,CANCELLED" },
+      void Promise.all(
+        shownCompanies.map((c) => fetchCountsForClient(companyApi(c.id), true)),
+      )
+        .then((list) => {
+          if (cancelled) return;
+          setCounts({
+            all: sumOptional(list.map((x) => x.all)),
+            unpaid: sumOptional(list.map((x) => x.unpaid)),
+            unfulfilled: sumOptional(list.map((x) => x.unfulfilled)),
+            completed: sumOptional(list.map((x) => x.completed)),
+            cancelled: sumOptional(list.map((x) => x.cancelled)),
+          });
         })
-        .then((res: any) => {
-          const rows: Array<{ status: string; ordersCount: number }> =
-            res.data?.data?.rows || [];
-          const by = (codes: string[]) =>
-            rows
-              .filter((r) => codes.includes(r.status))
-              .reduce((s, r) => s + (r.ordersCount || 0), 0);
-          return {
-            unfulfilled: by(["CONFIRMED", "PROCESSING"]),
-            completed: by(["DELIVERED"]),
-            cancelled: by(["CANCELLED"]),
-          } as Partial<OrderTabCounts>;
-        })
-        .catch(() => ({}));
-
-      const unpaidPromise = apiClient
-        .get("/orders-new/simple", { params: { paymentStatus: "PENDING", page: 1, limit: 1 } })
-        .then((res: any) => ({
-          unpaid: Number(res.data?.pagination?.total) || undefined,
-        }))
-        .catch(() => ({}));
-
-      const allPromise = apiClient
-        .get("/orders-new/simple", { params: { page: 1, limit: 1 } })
-        .then((res: any) => ({
-          all: Number(res.data?.pagination?.total) || undefined,
-        }))
-        .catch(() => ({}));
-
-      Promise.all([summaryPromise, unpaidPromise, allPromise])
-        .then(([summary, unpaid, all]) => {
-          if (!cancelled) setCounts({ ...summary, ...unpaid, ...all });
-        })
-        .catch(() => {
-          /* silent - tabs render without counts */
-        });
+        .catch(() => undefined);
     }, 1000);
 
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
     };
-  }, [refreshTrigger]);
+  }, [refreshTrigger, shownKey]);
 
   return counts;
 };

@@ -50,10 +50,15 @@ export interface GuestPrintCompanyInfo {
   companyLogo?: string | null;
 }
 
-/** حمولة الـ sessionStorage تحت مفتاح guestKey: { company, orders } */
+/** حمولة الـ sessionStorage تحت مفتاح guestKey: { company, orders, groups? } */
 export interface GuestPrintPayload {
   company: GuestPrintCompanyInfo;
   orders: GuestOrderPrint[];
+  groups?: Array<{
+    companyId?: string;
+    company: GuestPrintCompanyInfo;
+    orders: GuestOrderPrint[];
+  }>;
 }
 
 /** مفتاح prefix موحد لتبادل حمولة طباعة طلبات الضيف عبر sessionStorage */

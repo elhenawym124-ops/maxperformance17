@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, type TouchEvent as ReactTouchEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { apiClient as api } from '@/services/apiClient';
 import { companyApi } from '@/contexts/RecordCompany';
 import type { WorkCompanies } from '@/hooks/useWorkCompanies';
@@ -8,6 +9,7 @@ import {
   getSessionCompanyName,
   sessionApi,
   type Contact,
+  type Session,
 } from '@/hooks/useWhatsAppQueries';
 
 interface UseWhatsAppChatNavigationParams {
@@ -19,9 +21,12 @@ interface UseWhatsAppChatNavigationParams {
   setSelectedSession: (sessionId: string) => void;
   loadingSessions: boolean;
   conversations: Contact[];
+  sessions?: Session[];
   setNewMessage: React.Dispatch<React.SetStateAction<string>>;
   normalizeContactJid: (jid: string) => string;
 }
+
+const NO_SESSIONS: Session[] = [];
 
 export function useWhatsAppChatNavigation({
   work,
@@ -32,6 +37,7 @@ export function useWhatsAppChatNavigation({
   setSelectedSession,
   loadingSessions,
   conversations,
+  sessions = NO_SESSIONS,
   setNewMessage,
   normalizeContactJid,
 }: UseWhatsAppChatNavigationParams) {
@@ -162,6 +168,8 @@ export function useWhatsAppChatNavigation({
     const conversationIdParam =
       searchParams.get('conversationId') || searchParams.get('conversation');
     const nameParam = searchParams.get('name');
+    // Opened from an order: the same customer may also write to another of the companies.
+    const orderCompany = work?.mine.find(({ id }) => id === searchParams.get('co'));
     const orderNumberParam = searchParams.get('orderNumber') || searchParams.get('orderId');
 
     if (!sessionParam && !rawJidParam && !phoneParam && !conversationIdParam) return;
@@ -195,6 +203,7 @@ export function useWhatsAppChatNavigation({
     };
 
     const found = conversations.find((c) => {
+      if (orderCompany && c.companyId !== orderCompany.id) return false;
       if (
         conversationIdParam &&
         (c.id === conversationIdParam || c.jid === conversationIdParam)
@@ -245,7 +254,7 @@ export function useWhatsAppChatNavigation({
               };
             }
           } else if (work && work.shown.length > 0) {
-            for (const company of work.shown) {
+            for (const company of orderCompany ? [orderCompany] : work.shown) {
               try {
                 const res = await companyApi(company.id).get<{ conversations?: Contact[] }>(
                   '/whatsapp/conversations',
@@ -290,7 +299,13 @@ export function useWhatsAppChatNavigation({
       if (!isCancelled && targetJid) {
         deepLinkAppliedRef.current = true;
         setSearchParams({}, { replace: true });
+        const orderSession = orderCompany && sessions.find(({ companyId }) => companyId === orderCompany.id)?.id;
+        if (orderCompany && !orderSession) {
+          toast.error(`لا يوجد رقم واتساب في ${orderCompany.name}`);
+          return;
+        }
         const fallbackSession =
+          orderSession ||
           (sessionParam && sessionParam !== 'all' ? sessionParam : null) ||
           (selectedSession && selectedSession !== 'all' ? selectedSession : null) ||
           (activeSessionId && activeSessionId !== 'all' ? activeSessionId : null) ||
@@ -335,6 +350,7 @@ export function useWhatsAppChatNavigation({
     };
   }, [
     conversations,
+    sessions,
     loadingSessions,
     normalizeContactJid,
     searchParams,

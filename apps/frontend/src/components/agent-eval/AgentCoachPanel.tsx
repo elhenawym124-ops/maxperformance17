@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Send, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/services/apiClient';
+import { useRecordCompanyId } from '@/services/companyApi';
 
 /**
  * One panel for every conversation surface: judge the thread, correct the agent,
@@ -123,7 +124,7 @@ const errorLabel = (code: string | undefined, fallback: string): string =>
 
 export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
   conversationId,
-  companyId,
+  companyId: givenCompanyId,
   threadId,
   sessionId,
   messages,
@@ -132,6 +133,9 @@ export const AgentCoachPanel: React.FC<AgentCoachPanelProps> = ({
   withCommand = false,
   className,
 }) => {
+  // The chat's company: what is taught here must reach that company's agent.
+  const recordCompanyId = useRecordCompanyId();
+  const companyId = givenCompanyId ?? recordCompanyId ?? undefined;
   const [review, setReview] = useState<ConversationReview | null>(null);
   const [coverage, setCoverage] = useState<{ total: number; included: number } | null>(null);
   const [aiTurns, setAiTurns] = useState<number | null>(null);

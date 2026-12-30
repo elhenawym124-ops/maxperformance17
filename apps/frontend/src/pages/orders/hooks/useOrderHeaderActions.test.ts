@@ -4,6 +4,9 @@ import { printSingleShippingLabel } from "../../../utils/printShippingLabel";
 import tokenManager from "../../../utils/tokenManager";
 import type { OrderDetailsType } from "../types";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+jest.mock("../../../hooks/useMyCompanies", () => ({ useMyCompanies: () => ({ companies: [], openId: "open" }) }));
+
 jest.mock("../../../utils/printShippingLabel", () => ({
   printSingleShippingLabel: jest.fn(),
 }));

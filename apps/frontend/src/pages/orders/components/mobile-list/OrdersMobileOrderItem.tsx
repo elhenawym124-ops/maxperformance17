@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { toCompactRelativeTime, formatMobileOrderNumber } from "../../utils/mobileListHelpers";
+import { orderKey } from "../../utils/orderCompany";
 import { OrdersMobileCompactItem } from "./OrdersMobileCompactItem";
 import { OrdersMobileComfortableItem } from "./OrdersMobileComfortableItem";
 
@@ -53,7 +54,7 @@ export const OrdersMobileOrderItem: React.FC<OrdersMobileOrderItemProps> = ({
     const target = e.target as HTMLElement;
     if (target.closest('input[type="checkbox"]')) return;
     if (!order.isViewed) {
-      onMarkAsViewed(order.orderNumber);
+      onMarkAsViewed(orderKey(order));
     }
     onOpenOrder(order);
   };
@@ -62,7 +63,7 @@ export const OrdersMobileOrderItem: React.FC<OrdersMobileOrderItemProps> = ({
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (!order.isViewed) {
-        onMarkAsViewed(order.orderNumber);
+        onMarkAsViewed(orderKey(order));
       }
       onOpenOrder(order);
     }

@@ -3,6 +3,7 @@ import type { Order } from "../../../types/orders";
 import type { OrdersFilters } from "../ordersFilterTypes";
 import { getOrderStatusDisplay, getStatusDisplay } from "../../../utils/statusRegistry";
 import { isReturnStatusCode, isTurboReturnStatus } from "../utils/returnHelper";
+import { intersectBulkStatuses } from "../utils/bulkCompanyHelpers";
 
 export interface StatusOptionItem {
   code: string;
@@ -15,6 +16,10 @@ export interface UseOrdersStatusDisplaysParams {
   paymentStatuses: StatusOptionItem[];
   orderStatusMap: Map<string, StatusOptionItem>;
   paymentStatusMap: Map<string, StatusOptionItem>;
+  orderStatusesByCompany?: Map<string, StatusOptionItem[]>;
+  orderStatusMapByCompany?: Map<string, Map<string, StatusOptionItem>>;
+  paymentStatusMapByCompany?: Map<string, Map<string, StatusOptionItem>>;
+  selectedOrders?: string[];
   filters: OrdersFilters;
   showIncompleteInOrders: boolean;
   normalizeStatusCode: (code: string) => string;
@@ -26,14 +31,19 @@ export function useOrdersStatusDisplays({
   paymentStatuses,
   orderStatusMap,
   paymentStatusMap,
+  orderStatusesByCompany,
+  orderStatusMapByCompany,
+  paymentStatusMapByCompany,
+  selectedOrders,
   filters,
   showIncompleteInOrders,
   normalizeStatusCode,
   t,
 }: UseOrdersStatusDisplaysParams) {
   const getStatusBadgeStyle = useCallback(
-    (status: string): React.CSSProperties | undefined => {
-      const configuredColor = orderStatusMap.get(
+    (status: string, companyId?: string | null): React.CSSProperties | undefined => {
+      const map = (companyId && orderStatusMapByCompany?.get(companyId)) || orderStatusMap;
+      const configuredColor = map.get(
         normalizeStatusCode(status),
       )?.color;
 
@@ -47,7 +57,7 @@ export function useOrdersStatusDisplays({
         border: `1px solid ${configuredColor}`,
       };
     },
-    [orderStatusMap, normalizeStatusCode],
+    [orderStatusMap, orderStatusMapByCompany, normalizeStatusCode],
   );
 
   const getUnifiedStatusDisplay = useCallback(
@@ -74,8 +84,9 @@ export function useOrdersStatusDisplays({
         (order as any).customStatusCode ||
         order.status ||
         "";
-      const customStyle = getStatusBadgeStyle(effectiveStatusKey);
-      const configuredStatus = orderStatusMap.get(
+      const customStyle = getStatusBadgeStyle(effectiveStatusKey, order.companyId);
+      const map = (order.companyId && orderStatusMapByCompany?.get(order.companyId)) || orderStatusMap;
+      const configuredStatus = map.get(
         normalizeStatusCode(effectiveStatusKey),
       );
       const registryText = display.primary.labelKey
@@ -94,7 +105,7 @@ export function useOrdersStatusDisplays({
         style: customStyle,
       };
     },
-    [getStatusBadgeStyle, orderStatusMap, normalizeStatusCode, t],
+    [getStatusBadgeStyle, orderStatusMap, orderStatusMapByCompany, normalizeStatusCode, t],
   );
 
   const getPaymentStatusColor = useCallback((status: string) => {
@@ -114,9 +125,10 @@ export function useOrdersStatusDisplays({
   }, []);
 
   const getPaymentStatusText = useCallback(
-    (status: string) => {
+    (status: string, companyId?: string | null) => {
       const normalizedStatus = normalizeStatusCode(status);
-      const configuredStatus = paymentStatusMap.get(normalizedStatus);
+      const map = (companyId && paymentStatusMapByCompany?.get(companyId)) || paymentStatusMap;
+      const configuredStatus = map.get(normalizedStatus);
       if (configuredStatus?.name) {
         return configuredStatus.name;
       }
@@ -135,12 +147,13 @@ export function useOrdersStatusDisplays({
           return status;
       }
     },
-    [normalizeStatusCode, paymentStatusMap, t],
+    [normalizeStatusCode, paymentStatusMap, paymentStatusMapByCompany, t],
   );
 
   const getPaymentStatusBadgeStyle = useCallback(
-    (status: string): React.CSSProperties | undefined => {
-      const configuredColor = paymentStatusMap.get(
+    (status: string, companyId?: string | null): React.CSSProperties | undefined => {
+      const map = (companyId && paymentStatusMapByCompany?.get(companyId)) || paymentStatusMap;
+      const configuredColor = map.get(
         normalizeStatusCode(status),
       )?.color;
 
@@ -154,18 +167,19 @@ export function useOrdersStatusDisplays({
         border: `1px solid ${configuredColor}`,
       };
     },
-    [paymentStatusMap, normalizeStatusCode],
+    [paymentStatusMap, paymentStatusMapByCompany, normalizeStatusCode],
   );
 
   const getPaymentStatusDotStyle = useCallback(
-    (status: string): React.CSSProperties | undefined => {
-      const configuredColor = paymentStatusMap.get(
+    (status: string, companyId?: string | null): React.CSSProperties | undefined => {
+      const map = (companyId && paymentStatusMapByCompany?.get(companyId)) || paymentStatusMap;
+      const configuredColor = map.get(
         normalizeStatusCode(status),
       )?.color;
       if (!configuredColor) return undefined;
       return { backgroundColor: configuredColor };
     },
-    [paymentStatusMap, normalizeStatusCode],
+    [paymentStatusMap, paymentStatusMapByCompany, normalizeStatusCode],
   );
 
   const filterableOrderStatuses = useMemo(() => {
@@ -217,12 +231,16 @@ export function useOrdersStatusDisplays({
     return list;
   }, [paymentStatuses, filters.paymentStatus, normalizeStatusCode, getPaymentStatusText]);
 
-  const bulkUpdatableStatuses = useMemo(() => {
-    return orderStatuses.filter((s) => {
-      const code = normalizeStatusCode(s.code);
-      return code !== "TRASH" && code !== "DRAFT";
-    });
-  }, [orderStatuses, normalizeStatusCode]);
+  const bulkUpdatableStatuses = useMemo(
+    () =>
+      intersectBulkStatuses(
+        selectedOrders ?? [],
+        orderStatusesByCompany,
+        orderStatuses,
+        normalizeStatusCode,
+      ),
+    [selectedOrders, orderStatusesByCompany, orderStatuses, normalizeStatusCode],
+  );
 
   const getOrderSourceText = useCallback(
     (order: Order) => {

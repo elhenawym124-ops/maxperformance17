@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { isReturnStatusCode } from "../utils/returnHelper";
 import { cancellationService } from "../../../services/cancellationService";
 import type { CancellationReason } from "../../../services/cancellationService";
+import { useCompanyApi } from "../../../services/companyApi";
 import type { OrderDetailsType } from "../types";
 
 export const isCancellationStatus = (status?: string | null): boolean => {
@@ -75,6 +76,7 @@ export function useOrderStatusOperations({
   canUpdateOrderStatus,
   updateStatus,
 }: UseOrderStatusOperationsParams): UseOrderStatusOperationsReturn {
+  const api = useCompanyApi();
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [newStatus, setNewStatus] = useState("");
   const [statusNotes, setStatusNotes] = useState("");
@@ -97,7 +99,7 @@ export function useOrderStatusOperations({
     setCancellationReasonOptionsLoading(true);
 
     void cancellationService
-      .getReasons()
+      .getReasons(api)
       .then((res) => {
         if (isMounted) {
           setCancellationReasonOptions(res.data);

@@ -5,6 +5,8 @@ import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
 import { getOrderCarrierLabel, getSuggestedCarrierLabel } from "../../../../utils/carrierDisplay";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
+import { orderKey } from "../../utils/orderCompany";
 
 export interface OrdersMobileComfortableItemProps {
   order: Order;
@@ -67,7 +69,7 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
               )}
               className="h-4 w-4 rounded border-border text-primary focus:ring-primary shrink-0 cursor-pointer"
               checked={isSelected}
-              onChange={() => onToggleSelection(order.orderNumber)}
+              onChange={() => onToggleSelection(orderKey(order))}
               onClick={(e) => e.stopPropagation()}
             />
           )}
@@ -128,12 +130,13 @@ export const OrdersMobileComfortableItem: React.FC<OrdersMobileComfortableItemPr
           <span className="truncate text-xs sm:text-sm font-semibold text-foreground min-w-0 flex-1">
             {customerName}
           </span>
+          <CompanyTag name={order.companyName} />
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex flex-col items-end">
             <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-foreground shrink-0">
-              {formatPrice(getOrderAmount(order))}
+              {formatPrice(getOrderAmount(order), order.currency)}
             </span>
             {(() => {
               const dInfo = resolveOrderDiscountDisplay(order);

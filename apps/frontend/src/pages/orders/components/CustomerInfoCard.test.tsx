@@ -134,7 +134,7 @@ describe("CustomerInfoCard customer blocking", () => {
       email: "sara@example.com",
       source: "manual",
       paymentMethod: "cash_on_delivery",
-    });
+    }, expect.anything());
   });
 
   it("creates a block rule from the order customer data", async () => {
@@ -157,6 +157,7 @@ describe("CustomerInfoCard customer blocking", () => {
             orderNumber: "ORD-100",
           },
         }),
+        expect.anything(),
       );
     });
   });

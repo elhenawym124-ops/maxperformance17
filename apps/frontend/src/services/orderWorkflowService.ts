@@ -1,4 +1,5 @@
 import api from './api';
+import { companyApi, type CompanyApi } from './companyApi';
 
 export interface OrderWorkflowConfig {
     id: string;
@@ -79,8 +80,8 @@ const orderWorkflowService = {
     getAuditActors: () => api.get('/order-workflow/audit-actors').then(res => res.data),
     getAuditLogs: (orderId: string) => api.get(`/order-workflow/audit-logs/${orderId}`).then(res => res.data),
 
-    getAllowedTransitions: (currentStatusCode: string) =>
-        api.get(`/order-workflow/allowed-transitions?currentStatusCode=${encodeURIComponent(currentStatusCode)}`).then(res => res.data),
+    getAllowedTransitions: (currentStatusCode: string, client: CompanyApi = companyApi()) =>
+        client.get(`/order-workflow/allowed-transitions?currentStatusCode=${encodeURIComponent(currentStatusCode)}`).then(res => res.data),
 
     changeStatus: (orderId: string, statusId: string, reason?: string, isOverride: boolean = false) =>
         api.post('/order-workflow/change-status', { orderId, statusId, reason, isOverride }).then(res => res.data),

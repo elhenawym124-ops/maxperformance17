@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi } from "../../../../services/companyApi";
 import type { WorkspaceOrder, WorkspaceOrderItem } from "../types";
 import {
   matchVariantByAttributes,
@@ -19,6 +19,7 @@ export const useWorkspaceItemsEditorController = ({
   order,
   onSave,
 }: UseWorkspaceItemsEditorControllerProps) => {
+  const apiClient = useCompanyApi();
   const toEditableItems = (
     source: WorkspaceOrderItem[] | undefined
   ): WorkspaceOrderItem[] =>
@@ -91,7 +92,7 @@ export const useWorkspaceItemsEditorController = ({
           });
       }
     });
-  }, [items, productVariantsMap]);
+  }, [items, productVariantsMap, apiClient]);
 
   const handleVariantAttributeChange = (
     index: number,

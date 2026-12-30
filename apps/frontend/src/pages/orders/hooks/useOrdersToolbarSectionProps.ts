@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import type { OrdersToolbarSectionProps } from "../components/OrdersToolbarSection";
 import type {
   OrderStatusDefinition,
@@ -9,6 +10,8 @@ import type { OrdersFilters } from "../ordersFilterTypes";
 import type { AffiliateFilterOption, AffiliateStoreOption } from "../utils/orderTransformer";
 
 export interface UseOrdersToolbarSectionPropsParams {
+  work?: WorkCompanies;
+  failedCompanies?: string[];
   filters: OrdersFilters;
   advancedFilterCount: number;
   ordersLoadError: string | null;
@@ -57,6 +60,8 @@ export function useOrdersToolbarSectionProps(
 ): OrdersToolbarSectionProps {
   return useMemo<OrdersToolbarSectionProps>(
     () => ({
+      work: params.work,
+      failedCompanies: params.failedCompanies,
       filters: params.filters,
       advancedFilterCount: params.advancedFilterCount,
       ordersLoadError: params.ordersLoadError,
@@ -103,6 +108,8 @@ export function useOrdersToolbarSectionProps(
       },
     }),
     [
+      params.work,
+      params.failedCompanies,
       params.filters,
       params.advancedFilterCount,
       params.ordersLoadError,

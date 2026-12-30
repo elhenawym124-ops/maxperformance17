@@ -6,6 +6,8 @@ import type { Order } from "../../Orders";
 import type { OrdersMobileListHelpers } from "../OrdersMobileList";
 import { resolveOrderDiscountDisplay } from "../../utils/discountDisplay";
 import { getOrderCarrierLabel, getSuggestedCarrierLabel } from "../../../../utils/carrierDisplay";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
+import { orderKey } from "../../utils/orderCompany";
 
 export interface OrdersMobileCompactItemProps {
   order: Order;
@@ -62,7 +64,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
             )}
             className="h-4 w-4 rounded border-border text-primary focus:ring-primary shrink-0 cursor-pointer"
             checked={isSelected}
-            onChange={() => onToggleSelection(order.orderNumber)}
+            onChange={() => onToggleSelection(orderKey(order))}
             onClick={(e) => e.stopPropagation()}
           />
         )}
@@ -124,6 +126,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
           <span className="truncate text-xs font-semibold text-foreground">
             {customerName}
           </span>
+          <CompanyTag name={order.companyName} />
           <CustomerRatingBadge
             rating={order.customerRating || order.customer?.customerRating}
             healthScore={order.healthScore}
@@ -155,7 +158,7 @@ export const OrdersMobileCompactItem: React.FC<OrdersMobileCompactItemProps> = (
 
         <div className="flex flex-col items-end">
           <span className="text-xs font-bold font-mono tabular-nums text-foreground shrink-0">
-            {formatPrice(getOrderAmount(order))}
+            {formatPrice(getOrderAmount(order), order.currency)}
           </span>
           {(() => {
             const dInfo = resolveOrderDiscountDisplay(order);

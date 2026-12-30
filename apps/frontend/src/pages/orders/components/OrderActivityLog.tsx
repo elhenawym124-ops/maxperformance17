@@ -14,6 +14,7 @@ import {
 } from "./activity-log/OrderActivityLogItem";
 import { OrderActivityLogDeleteModal } from "./activity-log/OrderActivityLogDeleteModal";
 import { buildOrderActivities } from "./activity-log/buildOrderActivities";
+import { useCompanyApi } from "../../../services/companyApi";
 
 interface OrderActivityLogProps {
   order: OrderDetailsType;
@@ -40,6 +41,7 @@ export const OrderActivityLog: React.FC<OrderActivityLogProps> = ({
   currentUserId,
   statusNameMap,
 }) => {
+  const apiClient = useCompanyApi();
   const { t } = useTranslation();
   const { formatDateTime } = useDateFormat();
   const [note, setNote] = useState("");
@@ -61,7 +63,6 @@ export const OrderActivityLog: React.FC<OrderActivityLogProps> = ({
 
     const loadTimeline = async () => {
       try {
-        const { apiClient } = await import("../../../services/apiClient");
         const response = await apiClient.get<any>(`/orders-v2/${encodeURIComponent(String(orderKey))}/timeline`, {
           _skipErrorToast: true,
         } as any);
@@ -92,7 +93,7 @@ export const OrderActivityLog: React.FC<OrderActivityLogProps> = ({
     order?.updatedAt,
     order?.orderNotes?.length,
     order?.statusHistory?.length,
-    notesFingerprint,
+    notesFingerprint, apiClient,
   ]);
 
   const handleAddNote = () => {

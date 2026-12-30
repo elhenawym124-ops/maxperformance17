@@ -144,7 +144,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
                 <a
                   href={
                     recordCompanyId
-                      ? `/orders/${encodeURIComponent(orderNum)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      ? `/orders/${encodeURIComponent(orderNum)}?co=${encodeURIComponent(recordCompanyId)}`
                       : `/orders/${encodeURIComponent(orderNum)}`
                   }
                   target="_blank"

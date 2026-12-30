@@ -7,6 +7,8 @@ import {
 import { cancellationService } from "../../../services/cancellationService";
 import type { OrderDetailsType } from "../types";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+
 jest.mock("../../../services/cancellationService", () => ({
   cancellationService: {
     getReasons: jest.fn(),

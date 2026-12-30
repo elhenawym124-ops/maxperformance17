@@ -5,7 +5,7 @@ const PAGES = [
   { to: "/instagram-inbox", apps: ["instagram-business"] },
   { to: "/whatsapp", apps: ["whatsapp-business", "whatsapp-cloud-api"] },
   { to: "/unified-comments", apps: ["facebook-pages-connect", "facebook-ads-pro", "crm-lite", "crm-basic"] },
-  { to: "/my-work/orders", apps: [] },
+  { to: "/orders", apps: [] },
   { to: "/admin/agent-approvals", apps: [] },
 ] as const;
 

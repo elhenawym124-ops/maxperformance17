@@ -1,4 +1,4 @@
-import { apiClient } from "../../../services/apiClient";
+import { companyApi, type CompanyApi } from "../../../services/companyApi";
 import { buildOrdersExcelBase64, type OrdersExportHelpers } from "./ordersExport";
 import type { Order } from "./orderTransformer.types";
 
@@ -21,13 +21,14 @@ interface NativeDownloadHost {
 export const uploadOrdersExportForNativeDownload = async (
   orders: Order[],
   helpers: OrdersExportHelpers,
+  api: CompanyApi = companyApi(),
 ): Promise<string> => {
   const contentBase64 = buildOrdersExcelBase64(orders, helpers);
   if (!contentBase64) {
     throw new Error("No orders to export");
   }
 
-  const response = await apiClient.post<OrdersExportPackageResponse>(
+  const response = await api.post<OrdersExportPackageResponse>(
     "/orders-export/package",
     { contentBase64 },
   );

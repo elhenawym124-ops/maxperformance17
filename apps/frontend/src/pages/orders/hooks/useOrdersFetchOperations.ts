@@ -2,13 +2,24 @@ import React, { useCallback, useEffect, useRef } from "react";
 import i18n from "../../../i18n";
 import { apiClient } from "../../../services/apiClient";
 import { queryClient } from "../../../config/queryClient";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
 import { transformOrder, isRecord } from "../utils/orderTransformer";
 import type { Order } from "../utils/orderTransformer";
 import { getOrdersLoadErrorMessage } from "../utils/ordersTableHelpers";
 import type { OrdersFilters } from "../ordersFilterTypes";
+import {
+  fetchOrdersAcrossCompanies,
+  isAbortError,
+} from "../utils/companyOrdersFetch";
+import { orderKey } from "../utils/orderCompany";
+import type { UserAccessLike } from "../utils/orderCompanyAccess";
 
 export interface UseOrdersFetchOperationsParams {
   companyId: string;
+  cacheScope?: string;
+  mineCompanies?: MyCompany[];
+  shownCompanies?: MyCompany[];
+  user?: UserAccessLike | null;
   page: number;
   limit: number;
   filters: OrdersFilters;
@@ -22,6 +33,7 @@ export interface UseOrdersFetchOperationsParams {
   setPage: React.Dispatch<React.SetStateAction<number>>;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   setOrdersLoadError: React.Dispatch<React.SetStateAction<string | null>>;
+  setFailedCompanies?: React.Dispatch<React.SetStateAction<string[]>>;
   setLastUpdatedAt: React.Dispatch<React.SetStateAction<Date | null>>;
   setShowIncompleteInOrders?: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -33,6 +45,10 @@ export interface UseOrdersFetchOperationsReturn {
 
 export function useOrdersFetchOperations({
   companyId,
+  cacheScope,
+  mineCompanies,
+  shownCompanies,
+  user,
   page,
   limit,
   filters,
@@ -46,12 +62,15 @@ export function useOrdersFetchOperations({
   setPage,
   setLoading,
   setOrdersLoadError,
+  setFailedCompanies,
   setLastUpdatedAt,
   setShowIncompleteInOrders,
 }: UseOrdersFetchOperationsParams): UseOrdersFetchOperationsReturn {
   const fetchOrdersRef = useRef<() => Promise<void>>(async () => undefined);
   const abortControllerRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
+  const hasMulti = Boolean(mineCompanies && mineCompanies.length > 0 && shownCompanies && shownCompanies.length > 0);
+  const shownKey = shownCompanies?.map((c) => c.id).join(",") || "";
 
   const fetchOrders = useCallback(async () => {
     const requestId = ++requestSeqRef.current;
@@ -62,7 +81,7 @@ export function useOrdersFetchOperations({
     try {
       const orderListCacheKey = [
         "orders-page-cache",
-        companyId,
+        cacheScope || companyId,
         page,
         limit,
         effectiveFilters,
@@ -95,7 +114,65 @@ export function useOrdersFetchOperations({
       const useEnhanced =
         !isMerchant &&
         !usesUnifiedOperationFilters &&
-        (filters.extractionMethod || filters.minConfidence);
+        Boolean(filters.extractionMethod || filters.minConfidence);
+
+      if (hasMulti && shownCompanies) {
+        const result = await fetchOrdersAcrossCompanies({
+          companies: shownCompanies,
+          page,
+          limit,
+          filters,
+          effectiveFilters,
+          useEnhanced,
+          signal: controller.signal,
+          user,
+        });
+        if (requestId !== requestSeqRef.current || controller.signal.aborted) {
+          return;
+        }
+        if (result.allFailed) {
+          setFailedCompanies?.([]);
+          setOrdersLoadError(result.error || i18n.t("orders.failedToLoadOrdersShort"));
+          return;
+        }
+        setFailedCompanies?.(result.failedCompanies);
+        if (result.totalOrders === 0 && page !== 1) {
+          setOrders([]);
+          setTotalPages(0);
+          setTotalOrders(0);
+          setSelectedOrders([]);
+          setPage(1);
+          return;
+        }
+        if (result.totalPages > 0 && page > result.totalPages) {
+          setTotalPages(result.totalPages);
+          setTotalOrders(result.totalOrders);
+          setSelectedOrders([]);
+          setPage(result.totalPages);
+          return;
+        }
+        setOrders(result.orders);
+        setTotalPages(result.totalPages);
+        setTotalOrders(result.totalOrders);
+        if (result.failedCompanies.length === 0) {
+          queryClient.setQueryData(orderListCacheKey, {
+            orders: result.orders,
+            totalPages: result.totalPages,
+            totalOrders: result.totalOrders,
+          });
+        }
+        // Any company's new order reloads the list, so what the person ticked and still sees stays ticked.
+        const visible = new Set(result.orders.map(orderKey));
+        setSelectedOrders((keys) => (keys.every((key) => visible.has(key)) ? keys : keys.filter((key) => visible.has(key))));
+        setLastUpdatedAt(new Date());
+        setOrdersLoadError(null);
+        if (typeof result.showIncompleteCartsInOrders === "boolean") {
+          setShowIncompleteInOrders?.(result.showIncompleteCartsInOrders);
+        }
+        return;
+      }
+
+      setFailedCompanies?.([]);
 
       if (useEnhanced) {
         // Use enhanced orders API with apiClient
@@ -269,14 +346,7 @@ export function useOrdersFetchOperations({
         }
       }
     } catch (error: unknown) {
-      const errName = isRecord(error) && typeof error.name === "string" ? error.name : "";
-      const errCode = isRecord(error) && typeof error.code === "string" ? error.code : "";
-      if (
-        controller.signal.aborted ||
-        errName === "CanceledError" ||
-        errName === "AbortError" ||
-        errCode === "ERR_CANCELED"
-      ) {
+      if (controller.signal.aborted || isAbortError(error)) {
         return;
       }
       console.error("Error fetching orders:", error);
@@ -297,13 +367,16 @@ export function useOrdersFetchOperations({
       }
     }
   }, [
+    cacheScope,
     companyId,
     effectiveFilters,
     filters,
+    hasMulti,
     isMerchant,
     limit,
     ordersRef,
     page,
+    setFailedCompanies,
     setLastUpdatedAt,
     setLoading,
     setOrders,
@@ -313,13 +386,15 @@ export function useOrdersFetchOperations({
     setShowIncompleteInOrders,
     setTotalOrders,
     setTotalPages,
+    shownCompanies,
+    user,
   ]);
 
   fetchOrdersRef.current = fetchOrders;
 
   useEffect(() => {
     void fetchOrdersRef.current();
-  }, [page, limit, effectiveFilters]);
+  }, [page, limit, effectiveFilters, shownKey]);
 
   useEffect(() => {
     return () => {

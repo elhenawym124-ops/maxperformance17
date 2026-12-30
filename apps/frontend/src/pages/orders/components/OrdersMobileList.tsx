@@ -3,6 +3,7 @@ import { OrdersSkeleton } from "./OrdersSkeleton";
 import { OrdersEmptyState } from "./OrdersEmptyState";
 import { OrdersMobileOrderItem } from "./mobile-list/OrdersMobileOrderItem";
 import type { Order } from "../Orders";
+import { orderKey } from "../utils/orderCompany";
 
 export interface OrdersMobileListHelpers {
   getCustomerDisplayName: (order: Order) => string;
@@ -31,6 +32,7 @@ export interface OrdersMobileListProps {
   ordersLoadError: string | null;
   selectedOrders: string[];
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   isMerchant: boolean;
   activeFilterCount: number;
   search: string;
@@ -49,6 +51,7 @@ export const OrdersMobileList: React.FC<OrdersMobileListProps> = ({
   ordersLoadError,
   selectedOrders,
   canSelectOrders,
+  canSelectOrder,
   isMerchant,
   activeFilterCount,
   search,
@@ -75,15 +78,17 @@ export const OrdersMobileList: React.FC<OrdersMobileListProps> = ({
         <div className="flex flex-col gap-1.5">
           {orders.map((order, idx) => {
             if (!order) return null;
-            const isSelected = selectedOrders.includes(order.orderNumber);
-            const orderKey = `mobile-${order.id || order.orderNumber || idx}`;
+            const key = orderKey(order);
+            const isSelected = selectedOrders.includes(key);
+            const canSelectRow = canSelectOrders && (canSelectOrder ? canSelectOrder(order) : true);
+            const reactKey = `mobile-${key || order.id || idx}`;
 
             return (
               <OrdersMobileOrderItem
-                key={orderKey}
+                key={reactKey}
                 order={order}
                 isSelected={isSelected}
-                canSelectOrders={canSelectOrders}
+                canSelectOrders={canSelectRow}
                 density={density}
                 helpers={helpers}
                 onOpenOrder={onOpenOrder}

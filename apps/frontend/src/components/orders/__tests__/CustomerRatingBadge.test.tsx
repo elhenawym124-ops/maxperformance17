@@ -2,6 +2,8 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import CustomerRatingBadge from "../CustomerRatingBadge";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+
 describe("CustomerRatingBadge - 2026 Customer Health Score Standards", () => {
   it("renders 8px dot indicator for orders table with single-line tooltip when variant is dot", () => {
     const { container } = render(

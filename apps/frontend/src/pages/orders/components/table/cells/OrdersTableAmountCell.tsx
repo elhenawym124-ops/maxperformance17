@@ -5,7 +5,7 @@ import { resolveOrderDiscountDisplay } from "../../../utils/discountDisplay";
 interface OrdersTableAmountCellProps {
   order: Order;
   cellPadding: string;
-  formatPrice: (value: number) => string;
+  formatPrice: (value: number, currencyCode?: string) => string;
 }
 
 export const OrdersTableAmountCell: React.FC<OrdersTableAmountCellProps> = ({
@@ -53,15 +53,15 @@ export const OrdersTableAmountCell: React.FC<OrdersTableAmountCellProps> = ({
       <td className={`${cellPadding} whitespace-nowrap`}>
         <div className="flex flex-col items-start gap-0.5">
           <span className="text-sm font-bold font-mono tabular-nums text-foreground">
-            {formatPrice(amount)}
+            {formatPrice(amount, order.currency)}
           </span>
           {discount > 0 && (
             <div
               className="inline-flex items-center gap-1 text-[11px] font-medium text-destructive dark:text-destructive max-w-[160px] truncate"
-              title={`خصم: -${formatPrice(discount)} (${discountInfo.reasonLabelAr})`}
+              title={`خصم: -${formatPrice(discount, order.currency)} (${discountInfo.reasonLabelAr})`}
             >
               <span className="font-mono tabular-nums text-destructive dark:text-destructive">
-                -{formatPrice(discount)}
+                -{formatPrice(discount, order.currency)}
               </span>
               <span className="truncate text-foreground text-[10px] bg-destructive/10 px-1 py-0.5 rounded border border-destructive/25 font-normal">
                 {discountInfo.reasonLabelAr}
@@ -70,7 +70,7 @@ export const OrdersTableAmountCell: React.FC<OrdersTableAmountCellProps> = ({
           )}
           {discount === 0 && discountInfo.status === "PENDING" && discountInfo.pendingOnlineDiscount > 0 && (
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30">
-              خصم معلّق ({formatPrice(discountInfo.pendingOnlineDiscount)})
+              خصم معلّق ({formatPrice(discountInfo.pendingOnlineDiscount, order.currency)})
             </span>
           )}
           {discount === 0 && discountInfo.status === "CANCELLED" && (

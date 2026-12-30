@@ -1,7 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { CustomerRatingBadge } from "../../../../components/orders/CustomerRatingBadge";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
 import type { Order } from "../../Orders";
+import { orderKey } from "../../utils/orderCompany";
 import { OrdersTableHelpers, toStandardDigits } from "./ordersTableTypes";
 import OrdersTableOrderNumberCell from "./cells/OrdersTableOrderNumberCell";
 import OrdersTableAmountCell from "./cells/OrdersTableAmountCell";
@@ -12,18 +14,20 @@ interface OrdersTableRowProps {
   order: Order;
   selectedOrders: string[];
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   columns: string[];
   cellPadding: string;
   helpers: OrdersTableHelpers;
   onOpenOrder: (order: Order) => void;
-  onToggleSelection: (orderNumber: string) => void;
-  onMarkAsViewed: (orderNumber: string) => void;
+  onToggleSelection: (orderKey: string) => void;
+  onMarkAsViewed: (orderKey: string) => void;
 }
 
 export const OrdersTableRow: React.FC<OrdersTableRowProps> = ({
   order,
   selectedOrders,
   canSelectOrders,
+  canSelectOrder,
   columns,
   cellPadding,
   helpers,
@@ -49,7 +53,9 @@ export const OrdersTableRow: React.FC<OrdersTableRowProps> = ({
       ? `INC-${String(order.orderNumber || "").replace(/^cart_/, "").slice(0, 8).toUpperCase()}`
       : order.orderNumber;
 
-  const isSelected = selectedOrders.includes(order.orderNumber);
+  const rowKey = orderKey(order);
+  const isSelected = selectedOrders.includes(rowKey);
+  const canSelectThisRow = canSelectOrder ? canSelectOrder(order) : true;
 
   return (
     <tr
@@ -75,17 +81,19 @@ export const OrdersTableRow: React.FC<OrdersTableRowProps> = ({
           className={`${cellPadding} w-10`}
           onClick={(e) => e.stopPropagation()}
         >
-          <input
-            type="checkbox"
-            aria-label={String(t("orders.selectOrder", { orderNumber: displayOrderNumber }))}
-            className="h-4 w-4 text-primary border-border rounded focus:ring-primary/20 accent-primary cursor-pointer"
-            checked={isSelected}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => {
-              e.stopPropagation();
-              onToggleSelection(order.orderNumber);
-            }}
-          />
+          {canSelectThisRow && (
+            <input
+              type="checkbox"
+              aria-label={String(t("orders.selectOrder", { orderNumber: displayOrderNumber }))}
+              className="h-4 w-4 text-primary border-border rounded focus:ring-primary/20 accent-primary cursor-pointer"
+              checked={isSelected}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                e.stopPropagation();
+                onToggleSelection(rowKey);
+              }}
+            />
+          )}
         </td>
       )}
 
@@ -104,6 +112,7 @@ export const OrdersTableRow: React.FC<OrdersTableRowProps> = ({
               <span className="truncate max-w-[140px] text-sm font-medium text-foreground">
                 {getCustomerDisplayName(order)}
               </span>
+              <CompanyTag name={order.companyName} />
               {!columns.includes("customerRating") && (
                 <CustomerRatingBadge
                   rating={order.customerRating || order.customer?.customerRating}
@@ -183,9 +192,9 @@ export const OrdersTableRow: React.FC<OrdersTableRowProps> = ({
           >
             <span
               className="h-2 w-2 rounded-full shrink-0"
-              style={getPaymentStatusDotStyle?.(order.paymentStatus || "pending")}
+              style={getPaymentStatusDotStyle?.(order.paymentStatus || "pending", order.companyId)}
             />
-            {getPaymentStatusText((order.paymentStatus || "pending").toLowerCase())}
+            {getPaymentStatusText((order.paymentStatus || "pending").toLowerCase(), order.companyId)}
           </span>
         </td>
       )}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useRecordCompanyId } from "../../../../services/companyApi";
 import { authService } from "../../../../services/authService";
 import { config } from "../../../../config";
 import { tToast } from "../../../../utils/i18n-toast";
@@ -27,6 +28,7 @@ export function useProductSelectionData(
   const listContainerRef = useRef<HTMLDivElement>(null);
   const skipNextSearchRef = useRef(false);
 
+  const recordCompanyId = useRecordCompanyId();
   const fetchProducts = useCallback(
     async (query: string = "", targetPage: number = 1, append = false) => {
       try {
@@ -36,6 +38,7 @@ export function useProductSelectionData(
         const headers: HeadersInit = {
           "Content-Type": "application/json",
           ...(token && { Authorization: `Bearer ${token}` }),
+          ...(recordCompanyId ? { "X-Company-Id": recordCompanyId } : {}),
         };
 
         const params = new URLSearchParams({
@@ -86,7 +89,7 @@ export function useProductSelectionData(
         setLoadingMore(false);
       }
     },
-    [],
+    [recordCompanyId],
   );
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import type React from "react";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import type { OrdersToolbarSectionProps } from "../components/OrdersToolbarSection";
 import type { OrdersTableSectionProps } from "../components/OrdersTableSection";
 import type { OrdersModalsContainerProps } from "../components/OrdersModalsContainer";
@@ -18,6 +19,8 @@ import { useOrdersTableSectionProps } from "./useOrdersTableSectionProps";
 import { useOrdersModalsContainerProps } from "./useOrdersModalsContainerProps";
 
 export interface UseOrdersSectionsPropsOptions {
+  work?: WorkCompanies;
+  failedCompanies?: string[];
   filters: OrdersFilters;
   advancedFilterCount: number;
   activeFilterCount: number;
@@ -42,12 +45,14 @@ export interface UseOrdersSectionsPropsOptions {
 
   isAdmin: boolean;
   isMerchant: boolean;
+  selectedOrderIsMerchant?: boolean;
   merchantSettlementSummary: MerchantSettlementSummary | null;
   merchantSettlementLoading: boolean;
   merchantSettlementError: string | null;
   formatPrice: (amount: number | null | undefined, currencyCode?: string) => string;
 
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   selectedOrders: string[];
   isTrashView?: boolean;
   setSelectedOrders: (orders: string[]) => void;
@@ -66,6 +71,7 @@ export interface UseOrdersSectionsPropsOptions {
   changeTableDensity: (density: TableDensity) => void;
 
   orderStatuses: OrderStatusDefinition[];
+  orderStatusesByCompany?: Map<string, OrderStatusDefinition[]>;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   selectedOrder: Order | null;
@@ -84,6 +90,8 @@ export interface UseOrdersSectionsPropsReturn {
 }
 
 export function useOrdersSectionsProps({
+  work,
+  failedCompanies,
   filters,
   advancedFilterCount,
   activeFilterCount,
@@ -107,11 +115,13 @@ export function useOrdersSectionsProps({
   hasOrders,
   isAdmin,
   isMerchant,
+  selectedOrderIsMerchant,
   merchantSettlementSummary,
   merchantSettlementLoading,
   merchantSettlementError,
   formatPrice,
   canSelectOrders,
+  canSelectOrder,
   selectedOrders,
   isTrashView,
   setSelectedOrders,
@@ -129,6 +139,7 @@ export function useOrdersSectionsProps({
   limit,
   changeTableDensity,
   orderStatuses,
+  orderStatusesByCompany,
   orders,
   setOrders,
   selectedOrder,
@@ -139,6 +150,8 @@ export function useOrdersSectionsProps({
   decorators,
 }: UseOrdersSectionsPropsOptions): UseOrdersSectionsPropsReturn {
   const toolbarSectionProps = useOrdersToolbarSectionProps({
+    work,
+    failedCompanies,
     filters,
     advancedFilterCount,
     ordersLoadError,
@@ -177,6 +190,7 @@ export function useOrdersSectionsProps({
 
   const tableSectionProps = useOrdersTableSectionProps({
     canSelectOrders,
+    canSelectOrder,
     selectedOrders,
     bulkUpdatableStatuses: decorators.bulkUpdatableStatuses,
     isTrashView,
@@ -227,7 +241,9 @@ export function useOrdersSectionsProps({
     showOrderModal,
     setShowOrderModal,
     isMerchant,
+    selectedOrderIsMerchant,
     orderStatuses,
+    orderStatusesByCompany,
     orders,
     setOrders,
     selectedInvoice: operations.selectedInvoice,

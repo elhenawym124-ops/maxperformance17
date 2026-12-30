@@ -1,4 +1,4 @@
-import { type InvoiceData, getInvoicePages } from "../../../components/orders/InvoiceContent";
+import { type InvoiceData, type InvoicePrintSettings, getInvoicePages } from "../../../components/orders/InvoiceContent";
 
 /**
  * Print layout modes:
@@ -15,6 +15,8 @@ export interface PageSlot {
   key: string;
   /** Stable invoice identity (continues across continuation slots) */
   invoiceKey: string;
+  /** Per-company effective settings when printing across several companies */
+  settings?: Partial<InvoicePrintSettings>;
 }
 
 /** Smart auto-detect based on total slot count */

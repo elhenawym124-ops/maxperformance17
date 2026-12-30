@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCustomerProfile } from '../../../../hooks/inbox/useCustomerProfile';
+import { inOrderCompany } from '../../../../components/orders/orderCompany';
 import { useCompanyApi, useRecordCompanyId } from '../../../../contexts/RecordCompany';
 import { customerService } from '../../../../services/customerService';
 import { returnService, type ReturnRequest } from '../../../../services/returnService';
@@ -16,11 +17,6 @@ import type {
   OrderContextMenuState,
   RightPanelTab,
 } from './types';
-
-const withSwitchCompany = (path: string, foreignCompanyId: string | null) =>
-  !foreignCompanyId
-    ? path
-    : `${path}${path.includes('?') ? '&' : '?'}switchCompany=${encodeURIComponent(foreignCompanyId)}`;
 
 export function useChatRightPanelController({
   contact,
@@ -376,7 +372,7 @@ export function useChatRightPanelController({
       setOrderDetailsLoading(false);
     }
     window.open(
-      withSwitchCompany(`/orders/${encodeURIComponent(orderNumber)}`, foreignCompanyId),
+      inOrderCompany(`/orders/${encodeURIComponent(orderNumber)}`, foreignCompanyId),
       '_blank',
     );
   };

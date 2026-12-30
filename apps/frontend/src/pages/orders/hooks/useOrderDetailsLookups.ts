@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { OrderDetailsType, Government, Area } from "../types";
 import orderWorkflowService from "../../../services/orderWorkflowService";
 
@@ -18,6 +18,7 @@ export const useOrderDetailsLookups = ({
   isAuthenticated,
   onGovernmentSelect,
 }: UseOrderDetailsLookupsParams) => {
+  const apiClient = useCompanyApi();
   // Workflow State
   const [allowedTransitions, setAllowedTransitions] = useState<string[]>([]);
   const [workflowStatusDefs, setWorkflowStatusDefs] = useState<
@@ -80,7 +81,7 @@ export const useOrderDetailsLookups = ({
     } catch {
       setOrderStatuses(fallbackStatuses);
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchPaymentStatuses = useCallback(async () => {
     try {
@@ -95,11 +96,11 @@ export const useOrderDetailsLookups = ({
         { code: "FAILED", name: "فشل الدفع" },
       ]);
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchAllowedTransitions = useCallback(async (currentStatusCode: string) => {
     try {
-      const response = await orderWorkflowService.getAllowedTransitions(currentStatusCode);
+      const response = await orderWorkflowService.getAllowedTransitions(currentStatusCode, apiClient);
       const responseData = response as any;
       if (responseData.success && Array.isArray(responseData.data)) {
         setWorkflowStatusDefs(responseData.data);
@@ -126,7 +127,7 @@ export const useOrderDetailsLookups = ({
     } finally {
       setLoadingGovernments(false);
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchAreas = useCallback(async (governmentId: number) => {
     if (!governmentId) {
@@ -146,7 +147,7 @@ export const useOrderDetailsLookups = ({
     } finally {
       setLoadingAreas(false);
     }
-  }, []);
+  }, [apiClient]);
 
   useEffect(() => {
     if (

@@ -1,7 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import i18n from "../../../i18n";
 import { apiClient } from "../../../services/apiClient";
+import { companyApi } from "../../../services/companyApi";
 import { queryClient } from "../../../config/queryClient";
+import { computeActiveCarrierFlags } from "../utils/orderCompanyAccess";
+import {
+  fetchMultiCompanyAffiliates,
+  fetchMultiCompanyCarriers,
+  fetchMultiCompanyMerchants,
+  fetchMultiCompanyStatuses,
+} from "../utils/companyOrdersLookups";
 
 import type {
   OrderStatusDefinition,
@@ -23,9 +31,11 @@ export type {
   UseOrdersLookupDataReturn,
 };
 
-
 export const useOrdersLookupData = ({
   companyId,
+  shownCompanies,
+  adminCompanies,
+  selectableCompanies,
   isAdmin,
   isMerchant,
   canSelectOrders,
@@ -39,6 +49,9 @@ export const useOrdersLookupData = ({
 }: UseOrdersLookupDataParams): UseOrdersLookupDataReturn => {
   const [orderStatuses, setOrderStatuses] = useState<OrderStatusDefinition[]>(defaultOrderStatuses);
   const [paymentStatuses, setPaymentStatuses] = useState<OrderStatusDefinition[]>(defaultPaymentStatuses);
+  const [orderStatusesByCompany, setOrderStatusesByCompany] = useState<Map<string, OrderStatusDefinition[]>>(() => new Map());
+  const [orderStatusMapByCompany, setOrderStatusMapByCompany] = useState<Map<string, Map<string, OrderStatusDefinition>>>(() => new Map());
+  const [paymentStatusMapByCompany, setPaymentStatusMapByCompany] = useState<Map<string, Map<string, OrderStatusDefinition>>>(() => new Map());
   const [merchantOptions, setMerchantOptions] = useState<MerchantFilterOption[]>([]);
   const [affiliateOptions, setAffiliateOptions] = useState<AffiliateFilterOption[]>([]);
   const [storeOptions, setStoreOptions] = useState<AffiliateStoreOption[]>([]);
@@ -49,12 +62,33 @@ export const useOrdersLookupData = ({
   const [merchantSettlementLoading, setMerchantSettlementLoading] = useState(false);
   const [merchantSettlementError, setMerchantSettlementError] = useState("");
   const [activeCarriers, setActiveCarriers] = useState<ActiveCarrierOption[]>([]);
+  const [activeCarriersByCompany, setActiveCarriersByCompany] = useState<Map<string, ActiveCarrierOption[]>>(() => new Map());
 
-  // 1. Fetch Order and Payment Statuses
+  const hasMulti = Boolean(shownCompanies && shownCompanies.length > 0);
+  const shownKey = shownCompanies?.map((c) => c.id).join(",") || "";
+  const adminKey = adminCompanies?.map((c) => c.id).join(",") || "";
+  const selectableKey = selectableCompanies?.map((c) => c.id).join(",") || "";
+
+  // 1. Order & payment statuses
   useEffect(() => {
     let isMounted = true;
+    const run = async () => {
+      if (hasMulti && shownCompanies) {
+        const res = await fetchMultiCompanyStatuses({
+          companies: shownCompanies,
+          defaultOrderStatuses,
+          defaultPaymentStatuses,
+          normalizeStatusCode,
+        });
+        if (!isMounted) return;
+        setOrderStatuses(res.orderStatuses);
+        setPaymentStatuses(res.paymentStatuses);
+        setOrderStatusesByCompany(res.orderStatusesByCompany);
+        setOrderStatusMapByCompany(res.orderStatusMapByCompany);
+        setPaymentStatusMapByCompany(res.paymentStatusMapByCompany);
+        return;
+      }
 
-    const fetchOrderStatuses = async () => {
       try {
         const cacheKey = ["order-statuses", companyId];
         let fetchedStatuses = queryClient.getQueryData<
@@ -62,64 +96,47 @@ export const useOrdersLookupData = ({
         >(cacheKey);
 
         if (!fetchedStatuses || fetchedStatuses.length === 0) {
-          const response = await apiClient.get("/order-status", {
-            _skipErrorToast: true,
-          });
-          if (!response.data?.success) {
-            return;
-          }
+          const response = await apiClient.get<any>("/order-status", { _skipErrorToast: true });
+          if (!response.data?.success) return;
           fetchedStatuses = Array.isArray(response.data.data)
             ? (response.data.data as Array<Partial<OrderStatusDefinition> & { statusType?: string }>)
             : [];
-          if (fetchedStatuses.length > 0) {
-            queryClient.setQueryData(cacheKey, fetchedStatuses);
-          }
+          if (fetchedStatuses.length > 0) queryClient.setQueryData(cacheKey, fetchedStatuses);
         }
 
         const useDefaults = fetchedStatuses.length === 0;
-        const mergedOrderStatuses = new Map(
-          useDefaults ? defaultOrderStatuses.map((status) => [status.code, status]) : [],
-        );
-        const mergedPaymentStatuses = new Map(
-          useDefaults ? defaultPaymentStatuses.map((status) => [status.code, status]) : [],
-        );
+        const mergedOrder = new Map(useDefaults ? defaultOrderStatuses.map((s) => [s.code, s]) : []);
+        const mergedPayment = new Map(useDefaults ? defaultPaymentStatuses.map((s) => [s.code, s]) : []);
 
         fetchedStatuses.forEach((status) => {
-          const normalizedCode = normalizeStatusCode(status?.code);
-          if (!normalizedCode) return;
-
+          const code = normalizeStatusCode(status?.code);
+          if (!code) return;
           const def: OrderStatusDefinition = {
             ...status,
-            code: normalizedCode,
-            name: typeof status.name === "string" ? status.name : normalizedCode,
+            code,
+            name: typeof status.name === "string" ? status.name : code,
           };
-
-          if (status.statusType === "payment") {
-            mergedPaymentStatuses.set(normalizedCode, def);
-          } else {
-            mergedOrderStatuses.set(normalizedCode, def);
-          }
+          if (status.statusType === "payment") mergedPayment.set(code, def);
+          else mergedOrder.set(code, def);
         });
 
         if (isMounted) {
-          setOrderStatuses(Array.from(mergedOrderStatuses.values()));
-          setPaymentStatuses(Array.from(mergedPaymentStatuses.values()));
+          setOrderStatuses(Array.from(mergedOrder.values()));
+          setPaymentStatuses(Array.from(mergedPayment.values()));
         }
       } catch (error) {
         console.error("Failed to fetch order and payment statuses for list view:", error);
       }
     };
+    void run();
+    return () => { isMounted = false; };
+  }, [companyId, hasMulti, shownKey, defaultOrderStatuses, defaultPaymentStatuses, normalizeStatusCode]);
 
-    void fetchOrderStatuses();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [companyId, defaultOrderStatuses, defaultPaymentStatuses, normalizeStatusCode]);
-
-  // 2. Fetch Merchant & Affiliate Options
+  // 2. Merchant & Affiliate filter options
   useEffect(() => {
-    if (!isAdmin || isMerchant) {
+    const targetAdmins = hasMulti ? (adminCompanies ?? []) : [];
+    const allowed = hasMulti ? targetAdmins.length > 0 : isAdmin && !isMerchant;
+    if (!allowed) {
       setMerchantOptions([]);
       setAffiliateOptions([]);
       setStoreOptions([]);
@@ -129,138 +146,143 @@ export const useOrdersLookupData = ({
     }
 
     let isMounted = true;
-
-    const fetchMerchants = async () => {
-      const cacheKey = ["merchant-filter-options", companyId];
-      const cached = queryClient.getQueryData<MerchantFilterOption[]>(cacheKey);
-
-      if (cached) {
-        if (isMounted) setMerchantOptions(cached);
+    const run = async () => {
+      if (hasMulti) {
+        setAffiliateOptionsLoading(true);
+        const [merchants, affResult] = await Promise.all([
+          fetchMultiCompanyMerchants(targetAdmins),
+          fetchMultiCompanyAffiliates(targetAdmins),
+        ]);
+        if (!isMounted) return;
+        setMerchantOptions(merchants);
+        setAffiliateOptions(affResult.options);
+        setAffiliateOptionsError(affResult.error);
+        setAffiliateOptionsLoading(false);
         return;
       }
 
-      try {
-        const response = await apiClient.get<{ success: boolean; data?: MerchantFilterOption[] }>(
-          "/merchants",
-          { _skipErrorToast: true },
-        );
-        if (!isMounted) return;
-        const merchants =
-          response.data?.success && Array.isArray(response.data.data) ? response.data.data : [];
-        if (response.data?.success) {
-          queryClient.setQueryData(cacheKey, merchants);
+      const fetchMerchants = async () => {
+        const cacheKey = ["merchant-filter-options", companyId];
+        const cached = queryClient.getQueryData<MerchantFilterOption[]>(cacheKey);
+        if (cached) { if (isMounted) setMerchantOptions(cached); return; }
+        try {
+          const response = await apiClient.get<{ success: boolean; data?: MerchantFilterOption[] }>(
+            "/merchants",
+            { _skipErrorToast: true },
+          );
+          if (!isMounted) return;
+          const list = response.data?.success && Array.isArray(response.data.data) ? response.data.data : [];
+          if (response.data?.success) queryClient.setQueryData(cacheKey, list);
+          setMerchantOptions(list);
+        } catch (error) {
+          if (!isMounted) return;
+          setMerchantOptions([]);
+          console.warn("Failed to load merchant filter options:", error);
         }
-        setMerchantOptions(merchants);
-      } catch (error) {
-        if (!isMounted) return;
-        setMerchantOptions([]);
-        console.warn("Failed to load merchant filter options:", error);
-      }
-    };
+      };
 
-    // 🎯 مصدر الحقيقة: كل من يملك عمولة على طلبات الشركة (وليس الدور الوظيفي فقط)
-    const fetchAffiliateOptions = async () => {
-      setAffiliateOptionsLoading(true);
-      setAffiliateOptionsError("");
-
-      try {
-        const response = await apiClient.get<{
-          success: boolean;
-          data?: AffiliateFilterOption[];
-          message?: string;
-        }>("/affiliates/order-filter-options", {
-          _skipErrorToast: true,
-        });
-
-        if (!isMounted) return;
-
-        if (!response.data?.success || !Array.isArray(response.data.data)) {
-          throw new Error(response.data?.message || "Invalid affiliate filter payload");
-        }
-
-        setAffiliateOptions(response.data.data);
+      const fetchAffiliates = async () => {
+        setAffiliateOptionsLoading(true);
         setAffiliateOptionsError("");
-      } catch (error) {
-        if (!isMounted) return;
-        // لا نبتلع الخطأ: 403/500 يجب أن يظهر كرسالة إعادة محاولة بدل "لا توجد نتائج"
-        console.warn("Failed to load affiliate filter options:", error);
-        setAffiliateOptions([]);
-        setAffiliateOptionsError(
-          i18n.t("orders.affiliatesLoadError", {
-            defaultValue: "تعذّر تحميل المسوقين - إعادة المحاولة",
-          }),
-        );
-      } finally {
-        if (isMounted) setAffiliateOptionsLoading(false);
-      }
+        try {
+          const response = await apiClient.get<{
+            success: boolean;
+            data?: AffiliateFilterOption[];
+            message?: string;
+          }>("/affiliates/order-filter-options", { _skipErrorToast: true });
+          if (!isMounted) return;
+          if (!response.data?.success || !Array.isArray(response.data.data)) {
+            throw new Error(response.data?.message || "Invalid affiliate filter payload");
+          }
+          setAffiliateOptions(response.data.data);
+          setAffiliateOptionsError("");
+        } catch (error) {
+          if (!isMounted) return;
+          console.warn("Failed to load affiliate filter options:", error);
+          setAffiliateOptions([]);
+          setAffiliateOptionsError(
+            String(
+              i18n.t("orders.affiliatesLoadError", {
+                defaultValue: "تعذّر تحميل المسوقين - إعادة المحاولة",
+              }),
+            ),
+          );
+        } finally {
+          if (isMounted) setAffiliateOptionsLoading(false);
+        }
+      };
+
+      void fetchMerchants();
+      void fetchAffiliates();
     };
+    void run();
+    return () => { isMounted = false; };
+  }, [isAdmin, isMerchant, companyId, hasMulti, adminKey, affiliateRetryToken]);
 
-    void fetchMerchants();
-    void fetchAffiliateOptions();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isAdmin, isMerchant, companyId, affiliateRetryToken]);
-
-  // 2b. Fetch Affiliate Store Filter Options (re-fetches when affiliateFilterId changes to reflect marketer order counts)
+  // 2b. Affiliate Store Filter Options
   useEffect(() => {
     let isMounted = true;
-
-    const fetchStoreOptions = async () => {
+    const run = async () => {
+      if (hasMulti) {
+        setStoreOptions([]);
+        return;
+      }
       try {
         const params: Record<string, string> = {};
         if (affiliateFilterId && String(affiliateFilterId).trim()) {
-          params.affiliateId = String(affiliateFilterId).trim();
+          params["affiliateId"] = String(affiliateFilterId).trim();
         }
         const response = await apiClient.get<{ success: boolean; data?: AffiliateStoreOption[] }>(
           "/affiliates/stores",
           { params, _skipErrorToast: true },
         );
         if (!isMounted) return;
-        const stores =
-          response.data?.success && Array.isArray(response.data.data) ? response.data.data : [];
-        setStoreOptions(stores);
+        setStoreOptions(response.data?.success && Array.isArray(response.data.data) ? response.data.data : []);
       } catch (error) {
         if (!isMounted) return;
         setStoreOptions([]);
         console.warn("Failed to load affiliate store filter options:", error);
       }
     };
+    void run();
+    return () => { isMounted = false; };
+  }, [companyId, hasMulti, affiliateFilterId]);
 
-    void fetchStoreOptions();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [companyId, affiliateFilterId]);
-
-  // 3. Fetch Active Carriers
+  // 3. Active Carriers
   useEffect(() => {
-    if (!canSelectOrders) return;
+    const targets = hasMulti ? (selectableCompanies ?? []) : [];
+    const allowed = hasMulti ? targets.length > 0 : canSelectOrders;
+    if (!allowed) {
+      if (hasMulti) {
+        setActiveCarriers([]);
+        setActiveCarriersByCompany(new Map());
+      }
+      return;
+    }
     let isMounted = true;
-
-    const fetchActiveCarriers = async () => {
+    const run = async () => {
+      if (hasMulti) {
+        const res = await fetchMultiCompanyCarriers(targets);
+        if (!isMounted) return;
+        setActiveCarriersByCompany(res.byCompany);
+        setActiveCarriers(res.all);
+        return;
+      }
       const cacheKey = ["active-carriers", companyId];
-      // Paint the cached list, then always refetch: a carrier enabled/disabled in
-      // /shipping-companies must show up here without a full page reload.
       const cached = queryClient.getQueryData<ActiveCarrierOption[]>(cacheKey);
       if (cached && cached.length > 0 && isMounted) setActiveCarriers(cached);
-
       try {
         let activeList: ActiveCarrierOption[] = [];
         try {
-          const res = await apiClient.get<{ success: boolean; data?: typeof activeList }>(
+          const res = await apiClient.get<{ success: boolean; data?: ActiveCarrierOption[] }>(
             "/shipping-companies/active-carriers",
-            { _skipErrorToast: true } as any,
+            { _skipErrorToast: true },
           );
-          if (res.data?.success && Array.isArray(res.data.data)) {
-            activeList = res.data.data;
-          }
+          if (res.data?.success && Array.isArray(res.data.data)) activeList = res.data.data;
         } catch {
-          const fallbackRes = await apiClient.get<{ success: boolean; data?: typeof activeList }>(
+          const fallbackRes = await apiClient.get<{ success: boolean; data?: ActiveCarrierOption[] }>(
             "/shipping-companies?status=active&all=true",
-            { _skipErrorToast: true } as any,
+            { _skipErrorToast: true },
           );
           if (fallbackRes.data?.success && Array.isArray(fallbackRes.data.data)) {
             activeList = fallbackRes.data.data.filter((c) => c.isActive);
@@ -273,15 +295,11 @@ export const useOrdersLookupData = ({
         // Silently ignore
       }
     };
+    void run();
+    return () => { isMounted = false; };
+  }, [canSelectOrders, companyId, hasMulti, selectableKey]);
 
-    void fetchActiveCarriers();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [canSelectOrders, companyId]);
-
-  // 4. Fetch Merchant Settlement Summary if single merchant selected
+  // 4. Merchant Settlement Summary (single selected merchant, in that merchant's company)
   useEffect(() => {
     if (!isAdmin || isMerchant || merchantFilterLength !== 1 || !merchantFilterId) {
       setMerchantSettlementSummary(null);
@@ -289,28 +307,23 @@ export const useOrdersLookupData = ({
       setMerchantSettlementLoading(false);
       return;
     }
-
     let isMounted = true;
-
-    const fetchMerchantSettlementSummary = async () => {
+    const selectedMerchant = merchantOptions.find((m) => m.id === merchantFilterId);
+    const client = hasMulti ? companyApi(selectedMerchant?.companyId) : apiClient;
+    const run = async () => {
       try {
         setMerchantSettlementLoading(true);
         setMerchantSettlementError("");
-        const response = await apiClient.get<{
-          success?: boolean;
-          data?: any;
-          message?: string;
-        }>(`/merchants/${merchantFilterId}/settlement-summary`, {
-          _skipErrorToast: true,
-        });
-
+        const response = await client.get<{ success?: boolean; data?: any; message?: string }>(
+          `/merchants/${merchantFilterId}/settlement-summary`,
+          { _skipErrorToast: true },
+        );
         if (!isMounted) return;
-
         if (response.data?.success && response.data.data) {
           setMerchantSettlementSummary(response.data.data);
         } else {
           setMerchantSettlementSummary(null);
-          setMerchantSettlementError(response.data?.message || i18n.t("orders.merchantLoadError"));
+          setMerchantSettlementError(response.data?.message || String(i18n.t("orders.merchantLoadError")));
         }
       } catch (error: unknown) {
         if (!isMounted) return;
@@ -318,97 +331,31 @@ export const useOrdersLookupData = ({
         setMerchantSettlementSummary(null);
         setMerchantSettlementError(getApiErrorMessage(error, i18n.t("orders.merchantLoadError")));
       } finally {
-        if (isMounted) {
-          setMerchantSettlementLoading(false);
-        }
+        if (isMounted) setMerchantSettlementLoading(false);
       }
     };
+    void run();
+    return () => { isMounted = false; };
+  }, [merchantFilterId, merchantFilterLength, merchantOptions, hasMulti, isAdmin, isMerchant, getApiErrorMessage]);
 
-    void fetchMerchantSettlementSummary();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [merchantFilterId, merchantFilterLength, isAdmin, isMerchant, getApiErrorMessage]);
-
-  // Derived maps and carrier booleans
   const orderStatusMap = useMemo(
-    () =>
-      new Map(
-        orderStatuses.map((status) => [
-          normalizeStatusCode(status.code),
-          {
-            ...status,
-            code: normalizeStatusCode(status.code),
-          },
-        ]),
-      ),
+    () => new Map(orderStatuses.map((s) => [normalizeStatusCode(s.code), { ...s, code: normalizeStatusCode(s.code) }])),
     [orderStatuses, normalizeStatusCode],
   );
-
   const paymentStatusMap = useMemo(
-    () =>
-      new Map(
-        paymentStatuses.map((status) => [
-          normalizeStatusCode(status.code),
-          {
-            ...status,
-            code: normalizeStatusCode(status.code),
-          },
-        ]),
-      ),
+    () => new Map(paymentStatuses.map((s) => [normalizeStatusCode(s.code), { ...s, code: normalizeStatusCode(s.code) }])),
     [paymentStatuses, normalizeStatusCode],
   );
-
-  const hasActiveTurbo = useMemo(() => {
-    return activeCarriers.some(
-      (c) =>
-        c.isActive &&
-        (c.providerKey === "TURBO" ||
-          c.slug === "turbo" ||
-          c.name?.toLowerCase().includes("turbo") ||
-          c.name?.includes("تربو")),
-    );
-  }, [activeCarriers]);
-
-  const hasActiveQpExpress = useMemo(() => {
-    return activeCarriers.some(
-      (c) =>
-        c.isActive &&
-        (c.providerKey === "QP_EXPRESS" ||
-          c.slug === "qp-express" ||
-          c.name?.toLowerCase().includes("qp") ||
-          c.name?.includes("كيو بي")),
-    );
-  }, [activeCarriers]);
-
-  const hasActiveBosta = useMemo(() => {
-    return activeCarriers.some(
-      (c) =>
-        c.isActive &&
-        (c.providerKey === "BOSTA" ||
-          c.slug === "bosta" ||
-          c.name?.toLowerCase().includes("bosta") ||
-          c.name?.includes("بوستا")),
-    );
-  }, [activeCarriers]);
-
-  const hasActiveMega = useMemo(() => {
-    return activeCarriers.some(
-      (c) =>
-        c.isActive &&
-        (c.providerKey === "MEGA" ||
-          c.slug === "mega" ||
-          c.name?.toLowerCase().includes("mega") ||
-          c.name?.includes("ميجا")),
-    );
-  }, [activeCarriers]);
+  const carrierFlags = useMemo(() => computeActiveCarrierFlags(activeCarriers), [activeCarriers]);
 
   return {
     orderStatuses,
     paymentStatuses,
     orderStatusMap,
     paymentStatusMap,
+    orderStatusesByCompany,
+    orderStatusMapByCompany,
+    paymentStatusMapByCompany,
     merchantOptions,
     affiliateOptions,
     storeOptions,
@@ -419,10 +366,8 @@ export const useOrdersLookupData = ({
     merchantSettlementLoading,
     merchantSettlementError,
     activeCarriers,
-    hasActiveTurbo,
-    hasActiveQpExpress,
-    hasActiveBosta,
-    hasActiveMega,
+    activeCarriersByCompany,
+    ...carrierFlags,
   };
 };
 

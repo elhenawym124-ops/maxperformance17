@@ -2,6 +2,8 @@ import { renderHook, act } from "@testing-library/react";
 import { useTurboWaybill } from "./useTurboWaybill";
 import { toast } from "sonner";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+
 jest.mock("../../../config", () => ({
   config: {
     apiUrl: "https://api.example.com",

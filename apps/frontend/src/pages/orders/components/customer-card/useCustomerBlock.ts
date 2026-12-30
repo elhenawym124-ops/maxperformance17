@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useCompanyApi } from "../../../../services/companyApi";
 import { useAuth } from "../../../../hooks/useAuthSimple";
 import { OrderDetailsType } from "../types";
 import {
@@ -10,6 +11,7 @@ import {
 
 export function useCustomerBlock(order: OrderDetailsType) {
   const { user } = useAuth();
+  const api = useCompanyApi();
   const [customerBlock, setCustomerBlock] =
     useState<CustomerBlockEvaluation | null>(null);
   const [checkingBlock, setCheckingBlock] = useState(false);
@@ -51,7 +53,7 @@ export function useCustomerBlock(order: OrderDetailsType) {
           email: order.customerEmail || undefined,
           source: "manual",
           paymentMethod: order.paymentMethod,
-        });
+        }, api);
 
         if (!cancelled) {
           setCustomerBlock(result?.rule || result?.blocked ? result : null);
@@ -79,6 +81,7 @@ export function useCustomerBlock(order: OrderDetailsType) {
     order.customerId,
     order.customerPhone,
     order.paymentMethod,
+    api,
   ]);
 
   const handleBlockCustomer = async () => {
@@ -96,7 +99,7 @@ export function useCustomerBlock(order: OrderDetailsType) {
           source: "order_details",
           orderNumber: order.orderNumber,
         },
-      });
+      }, api);
 
       setCustomerBlock({
         blocked: true,
@@ -121,6 +124,7 @@ export function useCustomerBlock(order: OrderDetailsType) {
       await customerBlocklistService.liftRule(
         ruleId,
         `تم فك الحظر من تفاصيل الطلب ${order.orderNumber}`,
+        api,
       );
       setCustomerBlock(null);
     } catch (error: any) {

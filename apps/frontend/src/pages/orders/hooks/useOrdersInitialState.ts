@@ -10,12 +10,14 @@ import type { Order } from "../utils/orderTransformer";
 export interface UseOrdersInitialStateOptions {
   searchParams: URLSearchParams;
   companyId: string;
+  cacheScope?: string;
   userRole?: string;
 }
 
 export function useOrdersInitialState({
   searchParams,
   companyId,
+  cacheScope,
   userRole,
 }: UseOrdersInitialStateOptions) {
   const initialListViewState = useRef<OrdersListViewState | null>(null);
@@ -24,15 +26,16 @@ export function useOrdersInitialState({
   }
   const restoredListViewState = initialListViewState.current!;
 
+  const resolvedCacheScope = cacheScope || companyId;
   const initialCacheKey = useMemo(
     () => [
       "orders-page-cache",
-      companyId,
+      resolvedCacheScope,
       restoredListViewState.page,
       restoredListViewState.limit,
       { ...restoredListViewState.filters, search: restoredListViewState.filters.search },
     ],
-    [companyId, restoredListViewState],
+    [resolvedCacheScope, restoredListViewState],
   );
 
   const initialCachedData = queryClient.getQueryData<{

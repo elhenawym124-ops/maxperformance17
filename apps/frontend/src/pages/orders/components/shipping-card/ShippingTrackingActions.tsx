@@ -9,6 +9,8 @@ import {
   TicketIcon,
 } from "@heroicons/react/24/outline";
 import tokenManager from "../../../../utils/tokenManager";
+import { companyApi, useRecordCompanyId } from "../../../../services/companyApi";
+import { openCompanyFile } from "../../../../utils/openCompanyFile";
 
 export interface ShippingTrackingActionsProps {
   order: any;
@@ -57,6 +59,13 @@ export const ShippingTrackingActions: React.FC<
   const orderRef = encodeURIComponent(order?.orderNumber || order?.id || "");
   const waybillHref = `/api/v1/mega/orders/${orderRef}/waybill${authToken ? `?token=${encodeURIComponent(authToken)}` : ""}`;
   const turboWaybillHref = `/api/v1/turbo/orders/${orderRef}/waybill${authToken ? `?token=${encodeURIComponent(authToken)}` : ""}`;
+  const recordCompanyId = useRecordCompanyId();
+  // A link cannot name the company, so for another company the file is asked for and then shown.
+  const inCompany = (path: string) => (event: React.MouseEvent) => {
+    if (!recordCompanyId || !path.startsWith("/api/")) return;
+    event.preventDefault();
+    void openCompanyFile(companyApi(recordCompanyId), path.split("?")[0]!);
+  };
   const showMegaPrint = isMega && existingTracking;
   const showTurboPrint =
     isTurbo && Boolean(order?.turboTrackingNumber || order?.turboShipmentId || shipment?.trackingNumber);
@@ -66,6 +75,7 @@ export const ShippingTrackingActions: React.FC<
       {shipment?.labelUrl && (
         <a
           href={shipment.labelUrl}
+          onClick={inCompany(shipment.labelUrl)}
           target="_blank"
           rel="noopener noreferrer"
           className={PRIMARY_ACTION}
@@ -78,6 +88,7 @@ export const ShippingTrackingActions: React.FC<
       {showMegaPrint && (
         <a
           href={waybillHref}
+          onClick={inCompany(waybillHref)}
           target="_blank"
           rel="noopener noreferrer"
           className={PRIMARY_ACTION}
@@ -91,6 +102,7 @@ export const ShippingTrackingActions: React.FC<
       {showTurboPrint && (
         <a
           href={turboWaybillHref}
+          onClick={inCompany(turboWaybillHref)}
           target="_blank"
           rel="noopener noreferrer"
           className={PRIMARY_ACTION}

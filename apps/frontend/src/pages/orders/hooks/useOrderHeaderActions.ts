@@ -1,6 +1,9 @@
 import { useMemo, useCallback } from "react";
 import { printSingleShippingLabel } from "../../../utils/printShippingLabel";
+import { useRecordCompanyId } from "../../../services/companyApi";
+import { useMyCompanies } from "../../../hooks/useMyCompanies";
 import tokenManager from "../../../utils/tokenManager";
+import { inOrderCompany } from "../utils/orderCompany";
 import type { OrderDetailsType } from "../types";
 
 export interface UseOrderHeaderActionsParams {
@@ -27,6 +30,8 @@ export function useOrderHeaderActions({
   invoiceSettings,
   t,
 }: UseOrderHeaderActionsParams): UseOrderHeaderActionsReturn {
+  const recordCompanyId = useRecordCompanyId();
+  const { companies, openId: companyId } = useMyCompanies();
   const whatsappChatUrl = useMemo(() => {
     const rawPhone = order?.customerPhone || order?.alternativePhone;
     if (!rawPhone) return null;
@@ -45,6 +50,7 @@ export function useOrderHeaderActions({
     if (order?.conversationId) {
       params.set("conversationId", order.conversationId);
     }
+    if (companies.length && companyId) params.set("co", companyId);
     return `/whatsapp?${params.toString()}`;
   }, [
     order?.customerPhone,
@@ -52,6 +58,8 @@ export function useOrderHeaderActions({
     order?.customerName,
     order?.orderNumber,
     order?.conversationId,
+    companies.length,
+    companyId,
   ]);
 
   const handlePrintInvoice = useCallback(async () => {
@@ -91,6 +99,7 @@ export function useOrderHeaderActions({
           method: "POST",
           headers: tokenManager.createAuthHeaders({
             "Content-Type": "application/json",
+            ...(recordCompanyId ? { "X-Company-Id": recordCompanyId } : {}),
           }),
         },
       );
@@ -98,7 +107,7 @@ export function useOrderHeaderActions({
       const result = await response.json().catch(() => null);
 
       if (response.ok && result?.success && result?.data?.id) {
-        printWindow.location.href = `/orders/invoice/${result.data.id}?print=true`;
+        printWindow.location.href = inOrderCompany(`/orders/invoice/${result.data.id}?print=true`, recordCompanyId);
         return;
       }
 
@@ -120,7 +129,7 @@ export function useOrderHeaderActions({
         );
       }
     }
-  }, [order, user?.company?.name, user?.company?.logo, invoiceSettings, t]);
+  }, [order, user?.company?.name, user?.company?.logo, invoiceSettings, t, recordCompanyId]);
 
   const handlePrintPreparationSlip = useCallback(async () => {
     if (!order) return;
@@ -141,7 +150,7 @@ export function useOrderHeaderActions({
       console.error("Error generating preparation slip HTML:", error);
       alert(t("orderDetails.preparationSlipError", { error: error.message }));
     }
-  }, [order, user?.company?.name, user?.company?.logo, invoiceSettings, t]);
+  }, [order, user?.company?.name, user?.company?.logo, invoiceSettings, t, recordCompanyId]);
 
   return {
     handlePrintInvoice,

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { toast } from "sonner";
 
 export const useQpExpressShipping = (order: any, setOrder: (order: any) => void) => {
+  const apiClient = useCompanyApi();
   const [loading, setLoading] = useState(false);
   const [trackingData, setTrackingData] = useState<any>(null);
 

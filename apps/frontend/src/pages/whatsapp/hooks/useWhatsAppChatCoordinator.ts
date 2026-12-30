@@ -159,6 +159,7 @@ export const useWhatsAppChatCoordinator = (work?: WorkCompanies) => {
     setSelectedSession: chatData.setSelectedSession,
     loadingSessions: chatData.loadingSessions,
     conversations: chatData.conversations,
+    sessions: chatData.sessions,
     setNewMessage,
     normalizeContactJid,
   });

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../services/companyApi";
 import InvoiceContent from "./InvoiceContent";
 import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
@@ -49,6 +49,7 @@ interface Invoice {
 }
 
 const OrderInvoiceCompact: React.FC = () => {
+  const apiClient = useCompanyApi();
   const { invoiceId } = useParams();
   const [searchParams] = useSearchParams();
   const [invoice, setInvoice] = useState<Invoice | null>(null);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { toast } from "sonner";
 import { tToast } from "../../../utils/i18n-toast";
 import { OrderDetailsType } from "../types";
@@ -25,6 +25,7 @@ export const useOrderDetailsSave = ({
   fetchOrderDetails,
   setUpdating,
 }: UseOrderDetailsSaveParams) => {
+  const apiClient = useCompanyApi();
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<OrderDetailsEditForm>({
     customerName: "",

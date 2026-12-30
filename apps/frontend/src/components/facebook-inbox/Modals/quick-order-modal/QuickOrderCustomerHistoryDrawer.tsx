@@ -171,7 +171,7 @@ export const QuickOrderCustomerHistoryDrawer: React.FC<
                 <a
                   href={
                     recordCompanyId
-                      ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?co=${encodeURIComponent(recordCompanyId)}`
                       : `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`
                   }
                   target="_blank"

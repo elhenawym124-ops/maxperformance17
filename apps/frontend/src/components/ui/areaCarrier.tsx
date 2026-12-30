@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useOptionalAuth } from "../../hooks/useAuthSimple";
+import { companyApi, type CompanyApi } from "../../services/companyApi";
 import type { AreaSearchResult } from "./GovernorateAreaSearch";
 
 /** The carrier whose area list the order address picker searches. */
@@ -27,10 +28,9 @@ export const AreaCarrierProvider: React.FC<{ children: React.ReactNode }> = ({ c
 export const useSetAreaCarrier = () => useContext(AreaCarrierContext)?.setCarrier ?? ignoreCarrier;
 
 /** Same default as the shipping card: the company's first active carrier. */
-async function loadDefaultCarrier(): Promise<AreaCarrier> {
+async function loadDefaultCarrier(api: CompanyApi): Promise<AreaCarrier> {
   try {
-    const { apiClient } = await import("../../services/apiClient");
-    const response = await apiClient.get<{ data?: { providerKey?: string | null }[] }>(
+    const response = await api.get<{ data?: { providerKey?: string | null }[] }>(
       "/shipping-companies/active-carriers",
     );
     const first = response.data?.data?.[0];
@@ -42,7 +42,8 @@ async function loadDefaultCarrier(): Promise<AreaCarrier> {
 
 /** `followsCarrier` is false for every company but Swan; `carrier` is null while the default loads. */
 export function useAreaCarrier(): { carrier: AreaCarrier | null; followsCarrier: boolean } {
-  const followsCarrier = useOptionalAuth()?.user?.companyId === SWAN_COMPANY_ID;
+  const companyId = useOptionalAuth()?.user?.companyId;
+  const followsCarrier = companyId === SWAN_COMPANY_ID;
   const selected = useContext(AreaCarrierContext)?.carrier ?? null;
   const [fallback, setFallback] = useState<AreaCarrier | null>(null);
   const needsFallback = followsCarrier && !selected;
@@ -50,13 +51,13 @@ export function useAreaCarrier(): { carrier: AreaCarrier | null; followsCarrier:
   useEffect(() => {
     if (!needsFallback) return undefined;
     let cancelled = false;
-    void loadDefaultCarrier().then((carrier) => {
+    void loadDefaultCarrier(companyApi(companyId)).then((carrier) => {
       if (!cancelled) setFallback(carrier);
     });
     return () => {
       cancelled = true;
     };
-  }, [needsFallback]);
+  }, [needsFallback, companyId]);
 
   return { carrier: followsCarrier ? selected || fallback : "TURBO", followsCarrier };
 }
@@ -85,13 +86,15 @@ interface MegaSector {
   gov_name?: string | null;
 }
 
-let megaAreas: { at: number; rows: Promise<AreaSearchResult[]> } | null = null;
+/** Read with the account of the company, so kept per company. */
+const megaAreas = new Map<CompanyApi, { at: number; rows: Promise<AreaSearchResult[]> }>();
 
-export function loadMegaAreas(): Promise<AreaSearchResult[]> {
-  if (megaAreas && Date.now() - megaAreas.at < MEGA_AREAS_TTL_MS) return megaAreas.rows;
+export function loadMegaAreas(companyId?: string | null): Promise<AreaSearchResult[]> {
+  const api = companyApi(companyId);
+  const kept = megaAreas.get(api);
+  if (kept && Date.now() - kept.at < MEGA_AREAS_TTL_MS) return kept.rows;
   const rows = (async () => {
-    const { apiClient } = await import("../../services/apiClient");
-    const response = await apiClient.get<{ data?: MegaSector[] }>("/mega/sectors", {
+    const response = await api.get<{ data?: MegaSector[] }>("/mega/sectors", {
       params: { cached: 1 },
       _skipErrorToast: true,
     });
@@ -111,9 +114,9 @@ export function loadMegaAreas(): Promise<AreaSearchResult[]> {
     }
     return Array.from(unique.values());
   })();
-  megaAreas = { at: Date.now(), rows };
+  megaAreas.set(api, { at: Date.now(), rows });
   rows.catch(() => {
-    megaAreas = null;
+    megaAreas.delete(api);
   });
   return rows;
 }

@@ -3,6 +3,7 @@ import { OrderDetailsHeaderWrapper } from "./components/OrderDetailsHeaderWrappe
 import OrderDetailsMainContent from "./components/OrderDetailsMainContent";
 import OrderDetailsSidebar from "./components/OrderDetailsSidebar";
 import OrderReturnCard from "./components/OrderReturnCard";
+import { InOrderCompany } from "../../components/orders/InOrderCompany";
 import OrderCallTimeline from "../../components/orders/OrderCallTimeline";
 import { OrderDetailsModalsHost } from "./components/OrderDetailsModalsHost";
 import { OrderDetailsNotFound } from "./components/OrderDetailsNotFound";
@@ -248,9 +249,11 @@ export const OrderDetails: React.FC = () => {
 };
 
 const OrderDetailsPage: React.FC = () => (
-  <AreaCarrierProvider>
-    <OrderDetails />
-  </AreaCarrierProvider>
+  <InOrderCompany notFound={<OrderDetailsNotFound />}>
+    <AreaCarrierProvider>
+      <OrderDetails />
+    </AreaCarrierProvider>
+  </InOrderCompany>
 );
 
 export default OrderDetailsPage;

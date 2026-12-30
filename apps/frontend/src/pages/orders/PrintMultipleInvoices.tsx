@@ -156,7 +156,7 @@ const PrintMultipleInvoices: React.FC = () => {
             <div key={slot.key} className="a4-cell" data-invoice-key={slot.invoiceKey}>
               <InvoiceContent
                 invoice={slot.invoiceData}
-                settings={settings}
+                settings={slot.settings ?? settings}
                 compact={isCompact}
                 page={slot.page}
                 fitScale={labelFit[slot.invoiceKey]?.scale ?? 1}

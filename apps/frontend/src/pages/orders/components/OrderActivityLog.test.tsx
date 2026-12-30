@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import OrderActivityLog from "./OrderActivityLog";
 import { OrderDetailsType } from "../types";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn() } }));
+
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, string>) => {

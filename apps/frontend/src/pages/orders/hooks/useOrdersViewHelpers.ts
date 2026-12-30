@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
-import type { Order } from "../../../types/orders";
+import type { Order } from "../utils/orderTransformer";
+import { inOrderCompany, orderKey } from "../utils/orderCompany";
 
 export interface UseOrdersViewHelpersParams {
   navigate: (path: string) => void;
@@ -45,25 +46,24 @@ export function useOrdersViewHelpers({
   const handleOpenOrder = useCallback(
     (order: Order) => {
       if (order.metadata?.isIncompleteCart) {
-        navigate(
-          `/orders/incomplete/${encodeURIComponent(order.metadata.cartId || order.orderNumber)}`,
-        );
+        const path = `/orders/incomplete/${encodeURIComponent(order.metadata.cartId || order.orderNumber)}`;
+        navigate(inOrderCompany(path, order.companyId));
         return;
       }
       setSelectedOrder(order);
       setShowOrderModal(true);
       if (!order.isViewed) {
-        handleMarkAsViewed(order.orderNumber);
+        handleMarkAsViewed(orderKey(order));
       }
     },
     [navigate, setSelectedOrder, setShowOrderModal, handleMarkAsViewed],
   );
 
   const handleCustomerRatingChange = useCallback(
-    (orderNumber: string, newRating: string) => {
+    (key: string, newRating: string) => {
       setOrders((prev) =>
         prev.map((o) =>
-          o.orderNumber === orderNumber || o.id === orderNumber
+          orderKey(o) === key || o.orderNumber === key || o.id === key
             ? {
                 ...o,
                 customerRating: newRating,

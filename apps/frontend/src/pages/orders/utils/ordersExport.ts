@@ -10,10 +10,12 @@ export interface OrdersExportHelpers {
   getAffiliateDisplayName?: (affiliate?: Order["affiliate"]) => string;
   getOrderSourceText?: (order: Order) => string;
   getOrderAmount?: (order: Order) => number;
+  includeCompanyColumn?: boolean;
 }
 
 export interface OrdersExportRow {
   "رقم الأوردر": string;
+  "اسم الشركة"?: string;
   "التاريخ": string;
   "العميل": string;
   "الهاتف": string;
@@ -135,8 +137,9 @@ export const buildOrdersExportRows = (
         ? order.total
         : Number(order.total) || 0;
 
-    return {
+    const row: OrdersExportRow = {
       "رقم الأوردر": getDisplayOrderNumber(order),
+      ...(helpers.includeCompanyColumn ? { "اسم الشركة": order.companyName || "" } : {}),
       "التاريخ": getExportDate(order.createdAt, helpers.formatDate),
       "العميل": customerName,
       "الهاتف": toStandardDigits(rawPhone),
@@ -147,6 +150,7 @@ export const buildOrdersExportRows = (
       "مصدر الأوردر": source,
       "الإجمالي": total,
     };
+    return row;
   });
 };
 
@@ -167,6 +171,7 @@ const buildOrdersWorkbook = (
   const worksheet = XLSX.utils.json_to_sheet(rows);
   worksheet["!cols"] = [
     { wch: 20 },
+    ...(helpers.includeCompanyColumn ? [{ wch: 20 }] : []),
     { wch: 16 },
     { wch: 22 },
     { wch: 16 },

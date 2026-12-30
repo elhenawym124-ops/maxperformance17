@@ -9,7 +9,7 @@ import {
   ArrowTopRightOnSquareIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi } from "../../../../services/companyApi";
 import { GovernorateAreaSearch } from "../../../../components/ui/GovernorateAreaSearch";
 import { OrderDetailsType, Government } from "../types";
 
@@ -105,6 +105,7 @@ export const CustomerAddressSection: React.FC<CustomerAddressSectionProps> = ({
   setEditForm,
   governments,
 }) => {
+  const apiClient = useCompanyApi();
   const { t } = useTranslation();
   const [copiedAddr, setCopiedAddr] = useState(false);
   const [copiedLocationUrl, setCopiedLocationUrl] = useState(false);

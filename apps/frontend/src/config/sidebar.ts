@@ -1182,7 +1182,7 @@ export const getSidebarConfig = (
                 { to: '/instagram-inbox', icon: InstagramIcon, label: t('sidebar.instagramInbox') },
                 { to: '/whatsapp', icon: WhatsAppIcon, label: t('sidebar.whatsapp') },
                 { to: '/unified-comments', icon: MessageSquare, label: t('sidebar.unifiedComments') },
-                { to: '/my-work/orders', icon: Archive, label: isEn ? 'Orders of All Companies' : 'طلبات كل الشركات' },
+                { to: '/orders', icon: Archive, label: t('sidebar.orders') },
                 { to: '/admin/agent-approvals', icon: ListChecks, label: isEn ? 'Agent Approvals' : 'موافقات الوكلاء' },
             ].map((item) => ({ ...item, hidden: !workPages(user?.companies).find(({ to }) => to === item.to)?.open })),
             hidden: !hasMultipleCompanies

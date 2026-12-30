@@ -1,8 +1,10 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { apiClient } from "../../../services/apiClient";
-import type { Order } from "../../../types/orders";
+import { companyApi } from "../../../services/companyApi";
+import type { Order } from "../utils/orderTransformer";
 import { normalizeOrderStatus, normalizePaymentStatus } from "../utils/orderTransformer";
+import { orderKey } from "../utils/orderCompany";
+import { parseOrderRef } from "../utils/orderCompanyAccess";
 
 export interface UseOrdersSingleMutationsParams {
   orders: Order[];
@@ -26,16 +28,15 @@ export function useOrdersSingleMutations({
   t,
 }: UseOrdersSingleMutationsParams) {
   const handleUpdateStatus = useCallback(
-    async (orderNumber: string, newStatus: string) => {
+    async (ref: string, newStatus: string, explicitCompanyId?: string | null) => {
+      const { key, companyId, orderNumber } = parseOrderRef(ref, explicitCompanyId);
+      const api = companyApi(companyId);
       const normalizedStatus = normalizeStatusCode(newStatus);
       let notes = "";
 
       if (isCancellationStatus(normalizedStatus)) {
-        const cancellationReason = window.prompt(
-          t("orders.cancellationReasonPrompt"),
-        );
+        const cancellationReason = window.prompt(t("orders.cancellationReasonPrompt"));
         if (cancellationReason === null) return;
-
         notes = cancellationReason.trim();
         if (!notes) {
           toast.error(t("orders.cancellationReasonRequired"));
@@ -43,46 +44,48 @@ export function useOrdersSingleMutations({
         }
       }
 
-      // Snapshot previous state for optimistic rollback
-      const previousOrders = [...orders];
-      const previousSelectedOrder = selectedOrder ? { ...selectedOrder } : null;
+      const previousRow = orders.find((o) => orderKey(o) === key);
+      const previousSelectedStatus =
+        selectedOrder && orderKey(selectedOrder) === key ? selectedOrder.status : undefined;
       const displayStatus = normalizeOrderStatus(normalizedStatus);
 
-      // 1. Optimistic Update (Immediate UI response 0ms)
       setOrders((prev) =>
         prev.map((order) =>
-          order.orderNumber === orderNumber
-            ? { ...order, status: displayStatus }
-            : order,
+          orderKey(order) === key ? { ...order, status: displayStatus } : order,
         ),
       );
-      if (selectedOrder && selectedOrder.orderNumber === orderNumber) {
-        setSelectedOrder({
-          ...selectedOrder,
-          status: displayStatus,
-        });
+      if (selectedOrder && orderKey(selectedOrder) === key) {
+        setSelectedOrder({ ...selectedOrder, status: displayStatus });
       }
 
+      const rollback = () => {
+        if (previousRow) {
+          setOrders((prev) =>
+            prev.map((order) =>
+              orderKey(order) === key ? { ...order, status: previousRow.status } : order,
+            ),
+          );
+        }
+        if (previousSelectedStatus !== undefined) {
+          setSelectedOrder((prev) =>
+            prev && orderKey(prev) === key ? { ...prev, status: previousSelectedStatus } : prev,
+          );
+        }
+      };
+
       try {
-        const response = await apiClient.post(
-          `/orders-new/simple/${orderNumber}/status`,
-          {
-            status: normalizedStatus,
-            notes,
-          },
-        );
+        const response = await api.post(`/orders-new/simple/${orderNumber}/status`, {
+          status: normalizedStatus,
+          notes,
+        });
         const data = response.data;
         if (!data.success) {
-          // Rollback
-          setOrders(previousOrders);
-          if (previousSelectedOrder) setSelectedOrder(previousSelectedOrder);
+          rollback();
           toast.error(data.message || t("orders.statusUpdateFailed"));
         }
       } catch (error: unknown) {
         console.error("Error updating status:", error);
-        // Rollback
-        setOrders(previousOrders);
-        if (previousSelectedOrder) setSelectedOrder(previousSelectedOrder);
+        rollback();
         const errorMessage = getApiErrorMessage(error, t("orders.updateError"));
         toast.error(t("orders.statusUpdateFailedMsg", { error: errorMessage }));
       }
@@ -91,50 +94,57 @@ export function useOrdersSingleMutations({
   );
 
   const handleUpdatePaymentStatus = useCallback(
-    async (orderNumber: string, newStatus: string) => {
-      // Snapshot previous state for optimistic rollback
-      const previousOrders = [...orders];
-      const previousSelectedOrder = selectedOrder ? { ...selectedOrder } : null;
+    async (ref: string, newStatus: string, explicitCompanyId?: string | null) => {
+      const { key, companyId, orderNumber } = parseOrderRef(ref, explicitCompanyId);
+      const api = companyApi(companyId);
+      const previousRow = orders.find((o) => orderKey(o) === key);
+      const previousSelectedPayment =
+        selectedOrder && orderKey(selectedOrder) === key
+          ? selectedOrder.paymentStatus
+          : undefined;
       const normalizedStatus = normalizePaymentStatus(newStatus, false);
 
-      // 1. Optimistic Update (Immediate UI response 0ms)
       setOrders((prev) =>
         prev.map((order) =>
-          order.orderNumber === orderNumber
-            ? { ...order, paymentStatus: normalizedStatus }
-            : order,
+          orderKey(order) === key ? { ...order, paymentStatus: normalizedStatus } : order,
         ),
       );
-      if (selectedOrder && selectedOrder.orderNumber === orderNumber) {
-        setSelectedOrder({
-          ...selectedOrder,
-          paymentStatus: normalizedStatus,
-        });
+      if (selectedOrder && orderKey(selectedOrder) === key) {
+        setSelectedOrder({ ...selectedOrder, paymentStatus: normalizedStatus });
       }
 
+      const rollback = () => {
+        if (previousRow) {
+          setOrders((prev) =>
+            prev.map((order) =>
+              orderKey(order) === key
+                ? { ...order, paymentStatus: previousRow.paymentStatus }
+                : order,
+            ),
+          );
+        }
+        if (previousSelectedPayment !== undefined) {
+          setSelectedOrder((prev) =>
+            prev && orderKey(prev) === key
+              ? { ...prev, paymentStatus: previousSelectedPayment }
+              : prev,
+          );
+        }
+      };
+
       try {
-        const response = await apiClient.post(
-          `/orders-new/simple/${orderNumber}/payment-status`,
-          {
-            paymentStatus: newStatus,
-          },
-        );
+        const response = await api.post(`/orders-new/simple/${orderNumber}/payment-status`, {
+          paymentStatus: newStatus,
+        });
         const data = response.data;
         if (!data.success) {
-          // Rollback
-          setOrders(previousOrders);
-          if (previousSelectedOrder) setSelectedOrder(previousSelectedOrder);
+          rollback();
           toast.error(data.message || t("orders.paymentStatusUpdateFailed"));
         }
       } catch (error: unknown) {
         console.error("Error updating payment status:", error);
-        // Rollback
-        setOrders(previousOrders);
-        if (previousSelectedOrder) setSelectedOrder(previousSelectedOrder);
-        const errorMessage = getApiErrorMessage(
-          error,
-          t("orders.paymentUpdateError"),
-        );
+        rollback();
+        const errorMessage = getApiErrorMessage(error, t("orders.paymentUpdateError"));
         toast.error(t("orders.paymentUpdateFailedMsg", { error: errorMessage }));
       }
     },
@@ -142,22 +152,25 @@ export function useOrdersSingleMutations({
   );
 
   const handleMarkAsViewed = useCallback(
-    async (orderId: string) => {
+    async (ref: string, explicitCompanyId?: string | null) => {
+      const { key, companyId, orderNumber } = parseOrderRef(ref, explicitCompanyId);
+      const api = companyApi(companyId);
+
       setOrders((prev) =>
         prev.map((o) =>
-          o.id === orderId || o.orderNumber === orderId
+          orderKey(o) === key || (!companyId && o.id === orderNumber)
             ? { ...o, isViewed: true }
             : o,
         ),
       );
       setSelectedOrder((prev) =>
-        prev && (prev.id === orderId || prev.orderNumber === orderId)
+        prev && (orderKey(prev) === key || (!companyId && prev.id === orderNumber))
           ? { ...prev, isViewed: true }
           : prev,
       );
 
       try {
-        await apiClient.post(`/orders-new/simple/${orderId}/viewed`);
+        await api.post(`/orders-new/simple/${orderNumber}/viewed`);
       } catch (error) {
         console.error("Error marking order as viewed:", error);
       }

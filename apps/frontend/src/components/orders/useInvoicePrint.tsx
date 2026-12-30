@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../services/companyApi";
 import { printClean } from "../../utils/printClean";
 import { ReprintWarningDialog, wasPrinted, type PrintableInvoice } from "./ReprintWarningDialog";
 
 /** Prints the invoice shown on screen: warns when it was printed before, and records every print. */
 export function useInvoicePrint(invoiceId?: string) {
+  const apiClient = useCompanyApi();
   const [printing, setPrinting] = useState(false);
   const [printedBefore, setPrintedBefore] = useState<PrintableInvoice | null>(null);
 
@@ -13,7 +14,7 @@ export function useInvoicePrint(invoiceId?: string) {
       .post(`/order-invoices/${invoiceId}/print`)
       .catch((err) => console.error("Error recording invoice print:", err));
     printClean();
-  }, [invoiceId]);
+  }, [invoiceId, apiClient]);
 
   const requestPrint = useCallback(async () => {
     if (!invoiceId) {
@@ -35,7 +36,7 @@ export function useInvoicePrint(invoiceId?: string) {
     } finally {
       setPrinting(false);
     }
-  }, [invoiceId, recordAndPrint]);
+  }, [invoiceId, recordAndPrint, apiClient]);
 
   const reprintDialog = printedBefore && (
     <ReprintWarningDialog

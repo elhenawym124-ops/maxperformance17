@@ -412,6 +412,7 @@ export const storefrontSettingsService = {
         try {
           const response = await apiClient.get("/storefront-settings", {
             params: companyId ? { companyId } : undefined,
+            _companyId: companyId,
             _skipErrorToast: true,
           } as any);
           const normalized = normalizeSettings(

@@ -1,6 +1,7 @@
 import { registerPlugin } from "@capacitor/core";
 import { toast } from "sonner";
 import { apiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "./companyApi";
 import { socketService } from "./socketService";
 import { isCapacitorNative } from "../config/environment";
 import { tokenManager } from "../utils/tokenManager";
@@ -201,9 +202,9 @@ class TelephonyClientService {
   /**
    * طلب بدء مكالمة من الكمبيوتر (Outbound Click-to-Call)
    */
-  async initiateCall(orderId: string, targetPhone?: string): Promise<InitiateCallResponse> {
+  async initiateCall(orderId: string, targetPhone?: string, api: CompanyApi = companyApi()): Promise<InitiateCallResponse> {
     try {
-      const response = await apiClient.post<any>("/telephony/initiate", { orderId, targetPhone });
+      const response = await api.post<any>("/telephony/initiate", { orderId, targetPhone });
       if (!response.data?.success) {
         throw new Error(response.data?.message || "فشل بدء المكالمة");
       }
@@ -246,9 +247,9 @@ class TelephonyClientService {
   /**
    * جلب سجل مكالمات طلب معين
    */
-  async getOrderCallLogs(orderId: string): Promise<CallAttemptLogItem[]> {
+  async getOrderCallLogs(orderId: string, api: CompanyApi = companyApi()): Promise<CallAttemptLogItem[]> {
     try {
-      const response = await apiClient.get<any>(
+      const response = await api.get<any>(
         `/telephony/orders/${encodeURIComponent(orderId)}/logs`
       );
       return response.data?.data || [];

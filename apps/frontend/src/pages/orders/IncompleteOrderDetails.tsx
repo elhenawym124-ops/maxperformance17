@@ -18,6 +18,8 @@ import { IncompleteReasonCard } from "./incomplete/IncompleteReasonCard";
 import { IncompleteCheckoutMetadataCard } from "./incomplete/IncompleteCheckoutMetadataCard";
 import { IncompleteCommunicationTimeline } from "./incomplete/IncompleteCommunicationTimeline";
 import { useIncompleteOrderDetailsData } from "./incomplete/useIncompleteOrderDetailsData";
+import { InOrderCompany } from "../../components/orders/InOrderCompany";
+import { OrderDetailsNotFound } from "./components/OrderDetailsNotFound";
 
 export const IncompleteOrderDetails: React.FC = () => {
   const { t } = useTranslation();
@@ -232,4 +234,10 @@ export const IncompleteOrderDetails: React.FC = () => {
   );
 };
 
-export default IncompleteOrderDetails;
+const IncompleteOrderDetailsPage: React.FC = () => (
+  <InOrderCompany notFound={<OrderDetailsNotFound />}>
+    <IncompleteOrderDetails />
+  </InOrderCompany>
+);
+
+export default IncompleteOrderDetailsPage;

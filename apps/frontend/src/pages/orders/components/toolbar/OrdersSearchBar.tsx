@@ -3,17 +3,22 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Search, X, ArrowLeft } from "lucide-react";
 import { CommandPalette } from "../../../../components/common/CommandPalette";
+import { inOrderCompany } from "../../utils/orderCompany";
 
 export interface OrdersSearchBarProps {
   search: string;
   fieldClassName: string;
   onSearchChange: (val: string) => void;
+  allowDirectOpen?: boolean;
+  singleCompanyId?: string;
 }
 
 export const OrdersSearchBar: React.FC<OrdersSearchBarProps> = ({
   search,
   fieldClassName,
   onSearchChange,
+  allowDirectOpen = true,
+  singleCompanyId,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -34,12 +39,12 @@ export const OrdersSearchBar: React.FC<OrdersSearchBarProps> = ({
 
   const trimmedSearch = localSearch.trim();
   const looksLikeOrderCode =
-    /^ORD-/i.test(trimmedSearch) || /^\d{6,}$/.test(trimmedSearch);
+    allowDirectOpen && (/^ORD-/i.test(trimmedSearch) || /^\d{6,}$/.test(trimmedSearch));
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && looksLikeOrderCode) {
       e.preventDefault();
-      navigate(`/orders/${trimmedSearch}`);
+      navigate(inOrderCompany(`/orders/${trimmedSearch}`, singleCompanyId));
     }
   };
 
@@ -72,7 +77,7 @@ export const OrdersSearchBar: React.FC<OrdersSearchBarProps> = ({
         {looksLikeOrderCode && (
           <button
             type="button"
-            onClick={() => navigate(`/orders/${trimmedSearch}`)}
+            onClick={() => navigate(inOrderCompany(`/orders/${trimmedSearch}`, singleCompanyId))}
             className="absolute right-0 top-full z-20 mt-1.5 flex w-full min-w-[240px] items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm shadow-lg shadow-black/5 transition hover:bg-muted/80 text-foreground cursor-pointer"
           >
             <span className="flex items-center gap-2 font-semibold text-primary">

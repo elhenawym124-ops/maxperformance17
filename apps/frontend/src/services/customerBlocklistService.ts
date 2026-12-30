@@ -1,4 +1,5 @@
 import { apiClient } from "./apiClient";
+import { companyApi, type CompanyApi } from "./companyApi";
 
 export type CustomerBlockAction =
   | "BLOCK_ORDERS"
@@ -146,13 +147,13 @@ class CustomerBlocklistService {
     };
   }
 
-  async createRule(input: CustomerBlockRuleInput): Promise<CustomerBlockRule> {
-    const response = await apiClient.post("/customer-blocklist/rules", input);
+  async createRule(input: CustomerBlockRuleInput, api: CompanyApi = companyApi()): Promise<CustomerBlockRule> {
+    const response = await api.post("/customer-blocklist/rules", input);
     return response.data.data;
   }
 
-  async liftRule(ruleId: string, reason?: string): Promise<CustomerBlockRule> {
-    const response = await apiClient.patch(
+  async liftRule(ruleId: string, reason?: string, api: CompanyApi = companyApi()): Promise<CustomerBlockRule> {
+    const response = await api.patch(
       `/customer-blocklist/rules/${ruleId}/lift`,
       { reason },
     );
@@ -168,8 +169,8 @@ class CustomerBlocklistService {
     source?: string;
     paymentMethod?: string;
     allowOverride?: boolean;
-  }): Promise<CustomerBlockEvaluation> {
-    const response = await apiClient.post("/customer-blocklist/check", input, {
+  }, api: CompanyApi = companyApi()): Promise<CustomerBlockEvaluation> {
+    const response = await api.post("/customer-blocklist/check", input, {
       _skipErrorToast: true,
     });
     return response.data.data;

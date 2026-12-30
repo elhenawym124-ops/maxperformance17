@@ -1,16 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { toast } from "sonner";
-import { apiClient } from "../../../../services/apiClient";
+import { companyApi, type CompanyApi } from "../../../../services/companyApi";
+import { openCompanyFile } from "../../../../utils/openCompanyFile";
 import tokenManager from "../../../../utils/tokenManager";
 
-export async function printBostaAWB(deliveryId?: string | null) {
+export async function printBostaAWB(deliveryId: string | null | undefined, api: CompanyApi) {
   if (!deliveryId) {
     toast.error("لا يوجد رقم تسليم لطباعة بوليصة بوستا");
     return;
   }
 
   try {
-    const res: any = await apiClient.get(`/bosta/awb/${deliveryId}`);
+    const res: any = await api.get(`/bosta/awb/${deliveryId}`);
     const awbData = res.data?.data?.data || res.data?.data;
     if (typeof awbData === "string" && awbData.length > 50) {
       const byteCharacters = atob(awbData);
@@ -32,8 +33,12 @@ export async function printBostaAWB(deliveryId?: string | null) {
   }
 }
 
-export function printQpWaybill(existingTracking?: string | null) {
+export function printQpWaybill(existingTracking?: string | null, companyId?: string | null) {
   if (!existingTracking) return;
+  if (companyId) {
+    void openCompanyFile(companyApi(companyId), `/qp-express/waybill/${existingTracking}`, "width=450,height=400");
+    return;
+  }
   const token = tokenManager.getAccessToken();
   const printUrl = `/api/v1/qp-express/waybill/${existingTracking}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
   const w = window.open(printUrl, "_blank", "width=450,height=400");

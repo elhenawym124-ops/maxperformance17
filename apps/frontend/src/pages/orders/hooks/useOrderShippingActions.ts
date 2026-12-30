@@ -1,3 +1,5 @@
+import { companyApi, useRecordCompanyId } from "../../../services/companyApi";
+import { openCompanyFile } from "../../../utils/openCompanyFile";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { OrderDetailsType } from "../types";
@@ -47,6 +49,7 @@ export function useOrderShippingActions({
     }
   };
 
+  const recordCompanyId = useRecordCompanyId();
   const handlePrintWaybill = async () => {
     const isQp =
       order?.carrierType === "QP_EXPRESS" ||
@@ -58,7 +61,8 @@ export function useOrderShippingActions({
     const tracking = order?.trackingNumber || order?.turboTrackingNumber;
 
     if (isQp && tracking) {
-      window.open(`/api/v1/qp-express/waybill/${tracking}`, "_blank");
+      if (recordCompanyId) void openCompanyFile(companyApi(recordCompanyId), `/qp-express/waybill/${tracking}`);
+      else window.open(`/api/v1/qp-express/waybill/${tracking}`, "_blank");
       return;
     }
 

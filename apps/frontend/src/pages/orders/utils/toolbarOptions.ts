@@ -3,9 +3,8 @@ import type { MultiSelectOption } from "../components/MultiSelectFilter";
 import type {
   OrdersFilters,
   OrderStatusDefinition,
-  MerchantFilterOption,
-  AffiliateFilterOption,
 } from "../Orders";
+import type { AffiliateFilterOption, MerchantFilterOption } from "../hooks/useOrdersLookupData.types";
 import type { AffiliateStoreOption } from "./orderTransformer";
 
 export interface QuickViewItem {
@@ -121,17 +120,23 @@ export const buildSettlementOptions = (t: TFunction): MultiSelectOption[] => [
 
 export const buildMerchantOptionsList = (
   merchantOptions: MerchantFilterOption[],
-): MultiSelectOption[] =>
-  merchantOptions.map((merchantOption) => ({
-    code: merchantOption.id,
-    name: merchantOption.name || merchantOption.email || merchantOption.id,
-  }));
+): MultiSelectOption[] => {
+  const showCompany = new Set(merchantOptions.map((m) => m.companyId).filter(Boolean)).size > 1;
+  return merchantOptions.map((merchantOption) => {
+    const baseName = merchantOption.name || merchantOption.email || merchantOption.id;
+    return {
+      code: merchantOption.id,
+      name: showCompany && merchantOption.companyName ? `${baseName} (${merchantOption.companyName})` : baseName,
+    };
+  });
+};
 
 export const buildAffiliateOptionsList = (
   affiliateOptions: AffiliateFilterOption[],
   getAffiliateDisplayName: (affiliate: AffiliateFilterOption) => string,
-): MultiSelectOption[] =>
-  affiliateOptions.map((affiliateOption) => {
+): MultiSelectOption[] => {
+  const showCompany = new Set(affiliateOptions.map((a) => a.companyId).filter(Boolean)).size > 1;
+  return affiliateOptions.map((affiliateOption) => {
     const displayName =
       affiliateOption.name ||
       getAffiliateDisplayName(affiliateOption) ||
@@ -164,14 +169,16 @@ export const buildAffiliateOptionsList = (
       details.push("بانتظار التفعيل");
     }
 
+    const baseName = code ? `${displayName} - ${code}` : displayName;
     return {
       code: affiliateOption.affiliateId || affiliateOption.id,
-      name: code ? `${displayName} - ${code}` : displayName,
+      name: showCompany && affiliateOption.companyName ? `${baseName} (${affiliateOption.companyName})` : baseName,
       description: details.join(" · "),
       // صفوف "بانتظار التفعيل" لا تملك affiliateId فلا يمكن الفلترة عليها
       disabled: !affiliateOption.affiliateId && affiliateOption.canFilterOrders === false,
     };
   });
+};
 
 export const buildStoreOptionsList = (
   storeOptions: AffiliateStoreOption[],

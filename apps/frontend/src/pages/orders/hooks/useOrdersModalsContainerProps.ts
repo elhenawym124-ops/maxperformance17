@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import type { Order } from "../utils/orderTransformer";
 import type { OrderStatusDefinition } from "../ordersConstants";
 import type { OrdersModalsContainerProps } from "../components/OrdersModalsContainer";
+import { orderKey } from "../utils/orderCompany";
 
 export interface UseOrdersModalsContainerPropsOptions {
   selectedOrder: Order | null;
@@ -9,7 +10,9 @@ export interface UseOrdersModalsContainerPropsOptions {
   showOrderModal: boolean;
   setShowOrderModal: (val: boolean) => void;
   isMerchant: boolean;
+  selectedOrderIsMerchant?: boolean;
   orderStatuses: OrderStatusDefinition[];
+  orderStatusesByCompany?: Map<string, OrderStatusDefinition[]>;
   orders: Order[];
   setOrders: React.Dispatch<React.SetStateAction<Order[]>>;
   selectedInvoice: any | null;
@@ -22,7 +25,9 @@ export function useOrdersModalsContainerProps({
   showOrderModal,
   setShowOrderModal,
   isMerchant,
+  selectedOrderIsMerchant,
   orderStatuses,
+  orderStatusesByCompany,
   orders: _orders,
   setOrders,
   selectedInvoice,
@@ -30,15 +35,29 @@ export function useOrdersModalsContainerProps({
 }: UseOrdersModalsContainerPropsOptions): OrdersModalsContainerProps {
   const onOrderUpdate = useCallback(
     (updatedOrder: Order) => {
-      setSelectedOrder(updatedOrder);
+      const merged: Order =
+        selectedOrder && !updatedOrder.companyId && selectedOrder.companyId
+          ? {
+              ...updatedOrder,
+              companyId: selectedOrder.companyId,
+              companyName: updatedOrder.companyName ?? selectedOrder.companyName,
+            }
+          : updatedOrder;
+      const targetKey = orderKey(merged);
+      setSelectedOrder(merged);
       setOrders((prev) =>
-        prev.map((o) =>
-          o.orderNumber === updatedOrder.orderNumber ? updatedOrder : o,
-        ),
+        prev.map((o) => (orderKey(o) === targetKey ? merged : o)),
       );
     },
-    [setSelectedOrder, setOrders],
+    [selectedOrder, setSelectedOrder, setOrders],
   );
+
+  const resolvedOrderStatuses = useMemo(() => {
+    if (selectedOrder?.companyId && orderStatusesByCompany?.has(selectedOrder.companyId)) {
+      return orderStatusesByCompany.get(selectedOrder.companyId) ?? orderStatuses;
+    }
+    return orderStatuses;
+  }, [selectedOrder?.companyId, orderStatusesByCompany, orderStatuses]);
 
   return useMemo<OrdersModalsContainerProps>(
     () => ({
@@ -46,8 +65,8 @@ export function useOrdersModalsContainerProps({
       setSelectedOrder,
       showOrderModal,
       setShowOrderModal,
-      isMerchant,
-      orderStatuses,
+      isMerchant: selectedOrderIsMerchant ?? isMerchant,
+      orderStatuses: resolvedOrderStatuses,
       onOrderUpdate,
       selectedInvoice,
       setSelectedInvoice,
@@ -57,8 +76,9 @@ export function useOrdersModalsContainerProps({
       setSelectedOrder,
       showOrderModal,
       setShowOrderModal,
+      selectedOrderIsMerchant,
       isMerchant,
-      orderStatuses,
+      resolvedOrderStatuses,
       onOrderUpdate,
       selectedInvoice,
       setSelectedInvoice,

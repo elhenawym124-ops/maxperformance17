@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../services/companyApi";
 import { Button } from "@/components/ui/button";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { ArrowLeft, Download, Mail, Printer } from "lucide-react";
 import InvoiceContent from "./InvoiceContent";
 import { WaybillDisplayQuickControls } from "./WaybillDisplayQuickControls";
 import { useInvoiceSettings } from "../../hooks/useInvoiceSettings";
+import { InOrderCompany } from "./InOrderCompany";
 import { useInvoicePrint } from "./useInvoicePrint";
 import type { OrderDocumentDisplayOptions } from "../../utils/orderDocumentFormatting";
 
@@ -74,6 +75,7 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
   orderId,
   invoiceId,
 }) => {
+  const apiClient = useCompanyApi();
   const { t } = useTranslation();
   const params = useParams();
   const navigate = useNavigate();
@@ -115,7 +117,7 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
     } finally {
       setLoading(false);
     }
-  }, [finalInvoiceId, finalOrderId, t]);
+  }, [finalInvoiceId, finalOrderId, t, apiClient]);
 
   useEffect(() => {
     void fetchInvoice();
@@ -231,4 +233,10 @@ const OrderInvoice: React.FC<{ orderId?: string; invoiceId?: string }> = ({
   );
 };
 
-export default OrderInvoice;
+const OrderInvoicePage: React.FC<React.ComponentProps<typeof OrderInvoice>> = (props) => (
+  <InOrderCompany>
+    <OrderInvoice {...props} />
+  </InOrderCompany>
+);
+
+export default OrderInvoicePage;

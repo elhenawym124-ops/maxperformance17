@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRecordCompanyId } from "../services/companyApi";
 import { useInvoiceSettings } from "./useInvoiceSettings";
 import { storefrontSettingsService } from "../services/storefrontSettingsService";
 import { getPdpQuickOrderSettingsFromDesignTokens } from "../storefront/utils/pdpQuickOrderSettings";
@@ -27,6 +28,7 @@ export function useOrderCustomFieldsConfig(
   const { settings: fetchedInvoiceSettings, loading: invoiceLoading } = useInvoiceSettings();
   const effectiveInvoiceSettings = options?.invoiceSettings ?? fetchedInvoiceSettings;
 
+  const recordCompanyId = useRecordCompanyId();
   const [storefrontLoading, setStorefrontLoading] = useState(true);
   const [storefrontCustomField, setStorefrontCustomField] = useState<{
     enabled: boolean;
@@ -41,7 +43,7 @@ export function useOrderCustomFieldsConfig(
   useEffect(() => {
     let isMounted = true;
     void storefrontSettingsService
-      .getSettings()
+      .getSettings(recordCompanyId ?? undefined)
       .then((res) => {
         if (!isMounted) return;
         const tokens = res.data?.designTokens;

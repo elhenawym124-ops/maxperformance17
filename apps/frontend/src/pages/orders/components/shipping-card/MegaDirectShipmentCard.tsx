@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { TruckIcon, PaperAirplaneIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi } from "../../../../services/companyApi";
 import { useCurrency } from "../../../../hooks/useCurrency";
 
 interface MegaShipmentPreview {
@@ -26,6 +26,7 @@ export interface MegaDirectShipmentCardProps {
 
 export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = React.memo(
   ({ orderId, loading, onMegaDirectShipment }) => {
+  const apiClient = useCompanyApi();
     const { formatPrice } = useCurrency();
     const [preview, setPreview] = useState<MegaShipmentPreview | null>(null);
     const [requestError, setRequestError] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export const MegaDirectShipmentCard: React.FC<MegaDirectShipmentCardProps> = Rea
       return () => {
         cancelled = true;
       };
-    }, [orderId]);
+    }, [orderId, apiClient]);
 
     const problem = requestError || preview?.error || null;
     const sectorLabel = preview?.sectorName

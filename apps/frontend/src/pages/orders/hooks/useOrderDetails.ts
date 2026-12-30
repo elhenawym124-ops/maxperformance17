@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../services/companyApi";
 import { useAuth } from "../../../hooks/useAuthSimple";
 import { toast } from "sonner";
 import i18n from "../../../i18n";
@@ -15,6 +15,7 @@ import { useOrderDetailsLookups } from "./useOrderDetailsLookups";
 import { useOrderDetailsSave } from "./useOrderDetailsSave";
 
 export const useOrderDetails = (orderNumber: string | undefined) => {
+  const apiClient = useCompanyApi();
   const { isLoading: authLoading, isAuthenticated } = useAuth();
   const encodedOrderNumber = orderNumber
     ? encodeURIComponent(String(orderNumber))
@@ -152,7 +153,7 @@ export const useOrderDetails = (orderNumber: string | undefined) => {
     } finally {
       setLoading(false);
     }
-  }, [orderNumber, encodedOrderNumber, fetchAllowedTransitions, setOrderNotes, setEditForm]);
+  }, [orderNumber, encodedOrderNumber, fetchAllowedTransitions, setOrderNotes, setEditForm, apiClient]);
 
   useEffect(() => {
     if (!orderNumber || authLoading || !isAuthenticated) return;

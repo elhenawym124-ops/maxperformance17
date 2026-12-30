@@ -1,6 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { CompanyTag } from "../../../../components/common/CompanyScopeSelect";
+import { useOptionalAuth } from "../../../../hooks/useAuthSimple";
 import { useDateFormat } from "../../../../hooks/useDateFormat";
 import type { OrderDetailsType } from "../../types";
 import {
@@ -49,6 +51,8 @@ export const OrderHeaderTitle: React.FC<OrderHeaderTitleProps> = ({
   totalAmount,
 }) => {
   const { t } = useTranslation();
+  const user = useOptionalAuth()?.user;
+  const severalCompanies = (user?.companies?.filter(({ isActive }) => isActive !== false).length ?? 0) > 1;
   const { formatDateTime } = useDateFormat();
 
   return (
@@ -76,6 +80,7 @@ export const OrderHeaderTitle: React.FC<OrderHeaderTitleProps> = ({
                     .toUpperCase()}`
                 : order.orderNumber}
             </span>
+            {severalCompanies && <CompanyTag name={user?.company?.name} />}
             {Boolean(
               (order as any).orderSource === "AFFILIATE_DIRECT" ||
                 (typeof order.orderNumber === "string" && order.orderNumber.includes("-AFF-"))

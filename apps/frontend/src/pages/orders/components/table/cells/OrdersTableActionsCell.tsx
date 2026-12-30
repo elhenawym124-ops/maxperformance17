@@ -7,13 +7,14 @@ import {
   ShoppingBagIcon,
 } from "@heroicons/react/24/outline";
 import type { Order } from "../../../Orders";
+import { inOrderCompany, orderKey } from "../../../utils/orderCompany";
 
 interface OrdersTableActionsCellProps {
   order: Order;
   displayOrderNumber: string;
   cellPadding: string;
   onOpenOrder: (order: Order) => void;
-  onMarkAsViewed: (orderNumber: string) => void;
+  onMarkAsViewed: (orderKey: string) => void;
 }
 
 export const OrdersTableActionsCell: React.FC<OrdersTableActionsCellProps> = ({
@@ -42,15 +43,16 @@ export const OrdersTableActionsCell: React.FC<OrdersTableActionsCellProps> = ({
         </button>
 
         <Link
-          to={
+          to={inOrderCompany(
             order.metadata?.isIncompleteCart
               ? `/orders/incomplete/${encodeURIComponent(order.metadata.cartId || order.orderNumber)}`
-              : `/orders/${order.orderNumber}`
-          }
+              : `/orders/${order.orderNumber}`,
+            order.companyId,
+          )}
           onClick={(e) => {
             e.stopPropagation();
             if (!order.isViewed) {
-              onMarkAsViewed(order.orderNumber);
+              onMarkAsViewed(orderKey(order));
             }
           }}
           aria-label={`${t("orders.viewFullDetails")} ${displayOrderNumber}`}

@@ -135,26 +135,9 @@ export const useQuickOrderCustomer = ({
     setLoadingCustomerOrders(true);
     const timeoutId = setTimeout(async () => {
       try {
-        let customer: CustomerLookupResult | null = null;
-        if (recordCompanyId) {
-          const qs = convId ? `?conversationId=${encodeURIComponent(convId)}` : "";
-          const res = await apiClient.get(
-            `/customers/by-phone/${encodeURIComponent(phoneStr.trim())}${qs}`,
-          );
-          if (res.data?.success && res.data?.data) {
-            const { customer: c, previousOrders: prevOrders, eligiblePreviousOrders: eligible, exchangeReturnPolicy: policy } = res.data.data;
-            customer = c
-              ? {
-                  ...c,
-                  previousOrders: prevOrders || [],
-                  eligiblePreviousOrders: eligible || [],
-                  exchangeReturnPolicy: policy || null,
-                }
-              : null;
-          }
-        } else {
-          customer = await lookupCustomerByPhone(phoneStr, convId);
-        }
+        const customer = recordCompanyId
+          ? await lookupCustomerByPhone(phoneStr, convId, apiClient)
+          : await lookupCustomerByPhone(phoneStr, convId);
         if (cancelled || !customer) return;
 
         setCustomerProfile(customer);

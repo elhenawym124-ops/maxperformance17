@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiClient } from "../services/apiClient";
+import { companyApi, useRecordCompanyId } from "../services/companyApi";
 import {
   InvoicePrintSettings,
   DEFAULT_INVOICE_SETTINGS,
@@ -46,7 +46,8 @@ export const setCachedInvoiceSettings = (settings: InvoicePrintSettings, company
 };
 
 export function useInvoiceSettings() {
-  const currentCompanyId = getCurrentCompanyId();
+  const recordCompanyId = useRecordCompanyId() ?? undefined;
+  const currentCompanyId = getCurrentCompanyId(recordCompanyId);
   const cachedForCurrent = cachedInvoiceSettingsByCompany[currentCompanyId];
 
   const [settings, setSettings] = useState<InvoicePrintSettings>(
@@ -55,7 +56,7 @@ export function useInvoiceSettings() {
   const [loading, setLoading] = useState(!cachedForCurrent);
 
   const fetchSettings = useCallback(async (force = false) => {
-    const activeCompany = getCurrentCompanyId();
+    const activeCompany = getCurrentCompanyId(recordCompanyId);
     const cached = cachedInvoiceSettingsByCompany[activeCompany];
     if (cached && !force) {
       setSettings(cached);
@@ -65,7 +66,7 @@ export function useInvoiceSettings() {
 
     if (!inflightInvoiceSettingsPromise || force || inflightCompanyId !== activeCompany) {
       inflightCompanyId = activeCompany;
-      inflightInvoiceSettingsPromise = apiClient
+      inflightInvoiceSettingsPromise = companyApi(recordCompanyId)
         .get("/order-invoice-settings")
         .then((res) => {
           if (res.data?.success && res.data?.data) {
@@ -91,10 +92,10 @@ export function useInvoiceSettings() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [recordCompanyId]);
 
   useEffect(() => {
-    const activeCompany = getCurrentCompanyId();
+    const activeCompany = getCurrentCompanyId(recordCompanyId);
     if (!cachedInvoiceSettingsByCompany[activeCompany]) {
       void fetchSettings();
     } else {

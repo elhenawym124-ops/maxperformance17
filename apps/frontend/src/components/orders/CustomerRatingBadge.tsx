@@ -9,6 +9,7 @@ import {
   ArrowPathIcon,
 } from "@heroicons/react/20/solid";
 import { toast } from "sonner";
+import { useCompanyApi } from "../../services/companyApi";
 
 export type CustomerRatingLevel = "EXCELLENT" | "GOOD" | "AVERAGE" | "POOR" | "UNKNOWN";
 
@@ -336,6 +337,7 @@ export const CustomerRatingBadge: React.FC<CustomerRatingBadgeProps> = ({
   className = "",
   variant = "badge",
 }) => {
+  const apiClient = useCompanyApi();
   const [currentRating, setCurrentRating] = useState<CustomerRatingLevel>(() =>
     normalizeRatingLevel(rating)
   );
@@ -435,7 +437,6 @@ export const CustomerRatingBadge: React.FC<CustomerRatingBadgeProps> = ({
     if (orderNumber) {
       setIsUpdating(true);
       try {
-        const { apiClient } = await import("../../services/apiClient");
         const encoded = encodeURIComponent(orderNumber);
         const res = await apiClient.put(`/orders-new/simple/${encoded}/customer-rating`, {
           rating: newLevel,
@@ -464,7 +465,6 @@ export const CustomerRatingBadge: React.FC<CustomerRatingBadgeProps> = ({
 
     setIsRecalculating(true);
     try {
-      const { apiClient } = await import("../../services/apiClient");
       const encoded = encodeURIComponent(orderNumber);
       const res = await apiClient.post(`/orders-new/simple/${encoded}/recalculate-rating`);
       if (res?.data?.success && res.data.data) {

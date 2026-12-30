@@ -13,6 +13,15 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { ShopifyPageHeader } from "../../components/layout/ShopifyPageHeader";
+import { CompanyScopeSelect } from "../../components/common/CompanyScopeSelect";
+import { RecordCompanyProvider } from "../../contexts/RecordCompany";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
+import type { WorkCompanies } from "../../hooks/useWorkCompanies";
 import { OrderStatusAlertBell } from "./components/OrderStatusAlertBell";
 import { BulkActionBar } from "./components/BulkActionBar";
 import { OrdersBulkCommandPalette } from "./components/OrdersBulkCommandPalette";
@@ -44,12 +53,14 @@ const QuickOrderModal = React.lazy(
 );
 
 export interface PolarisOrdersViewProps {
+  work?: WorkCompanies;
   toolbarSectionProps: OrdersToolbarSectionProps;
   tableSectionProps: OrdersTableSectionProps;
   modalsContainerProps: OrdersModalsContainerProps;
 }
 
 export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
+  work,
   toolbarSectionProps,
   tableSectionProps,
   modalsContainerProps,
@@ -58,10 +69,12 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
   const navigate = useNavigate();
   const [showStats, setShowStats] = React.useState(false);
   const [showQuickOrderModal, setShowQuickOrderModal] = React.useState(false);
+  const [quickOrderCompanyId, setQuickOrderCompanyId] = React.useState<string | null>(null);
   const [tabCountsRefreshTick, setTabCountsRefreshTick] = React.useState(0);
-  const tabCounts = useOrderTabCounts(tabCountsRefreshTick);
+  const tabCounts = useOrderTabCounts(tabCountsRefreshTick, work?.mine.length ? work.shown : undefined);
 
   const {
+    failedCompanies = [],
     filters,
     advancedFilterCount,
     ordersLoadError,
@@ -102,6 +115,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
 
   const {
     canSelectOrders,
+    canSelectOrder,
     selectedOrders,
     bulkUpdatableStatuses,
     isTrashView,
@@ -231,7 +245,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
         }
         actions={
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full">
-            <OrderStatusAlertBell />
+            <OrderStatusAlertBell work={work} />
 
             {canShowMerchantStats && (
               <button
@@ -279,14 +293,41 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowQuickOrderModal(true)}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground px-3 text-xs font-semibold transition-all active:scale-95 shadow-xs cursor-pointer"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>إنشاء طلب</span>
-            </button>
+            {work && work.shown.length > 1 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground px-3 text-xs font-semibold transition-all active:scale-95 shadow-xs cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>إنشاء طلب</span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {work.shown.map((c) => (
+                    <DropdownMenuItem
+                      key={c.id}
+                      onClick={() => {
+                        setQuickOrderCompanyId(c.id);
+                        setShowQuickOrderModal(true);
+                      }}
+                    >
+                      {c.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickOrderCompanyId(work?.shown[0]?.id ?? null);
+                  setShowQuickOrderModal(true);
+                }}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground px-3 text-xs font-semibold transition-all active:scale-95 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>إنشاء طلب</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -307,6 +348,23 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
             onClearMerchantFilters={onClearMerchantFilters}
             onShowDueOrders={onShowDueOrders}
           />
+        </div>
+      )}
+
+      {/* Partial Company Failure Banner */}
+      {failedCompanies.length > 0 && (
+        <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-warning/30 bg-warning/10 text-warning text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span className="truncate">تعذر التحميل من: {failedCompanies.join("، ")}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-2.5 py-1 rounded bg-warning text-warning-foreground text-[11px] font-semibold hover:opacity-90 transition-opacity shrink-0"
+          >
+            إعادة المحاولة
+          </button>
         </div>
       )}
 
@@ -387,15 +445,20 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
               : ""
           }`}
         >
-          <div className="flex-1 min-w-[180px] max-w-md relative">
-            <Search className="absolute top-1/2 start-2.5 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => onFilterChange("search", e.target.value)}
-              placeholder="بحث برقم الطلب، العميل، الهاتف…"
-              className="w-full h-8 ps-8 pe-3 text-xs bg-card border border-border/70 rounded-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-all"
-            />
+          <div className="flex flex-1 flex-wrap items-center gap-2 min-w-0">
+            {work && work.mine.length > 0 && (
+              <CompanyScopeSelect work={work} className="w-full sm:w-52 shrink-0" />
+            )}
+            <div className="flex-1 min-w-[180px] max-w-md relative">
+              <Search className="absolute top-1/2 start-2.5 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => onFilterChange("search", e.target.value)}
+                placeholder="بحث برقم الطلب، العميل، الهاتف…"
+                className="w-full h-8 ps-8 pe-3 text-xs bg-card border border-border/70 rounded-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 transition-all"
+              />
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -485,6 +548,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
             ordersLoadError={ordersLoadError}
             selectedOrders={selectedOrders}
             canSelectOrders={canSelectOrders}
+            canSelectOrder={canSelectOrder}
             isMerchant={isMerchant}
             activeFilterCount={activeFilterCount}
             search={search}
@@ -517,6 +581,7 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
           ordersLoadError={ordersLoadError}
           selectedOrders={selectedOrders}
           canSelectOrders={canSelectOrders}
+          canSelectOrder={canSelectOrder}
           isMerchant={isMerchant}
           activeFilterCount={activeFilterCount}
           search={search}
@@ -595,16 +660,18 @@ export const PolarisOrdersView: React.FC<PolarisOrdersViewProps> = ({
       {/* Quick Order Modal (shared with Inbox) */}
       <Suspense fallback={null}>
         {showQuickOrderModal && (
-          <QuickOrderModal
-            isOpen={showQuickOrderModal}
-            onClose={() => setShowQuickOrderModal(false)}
-            platform="manual"
-            pageName="لوحة الطلبات"
-            onOrderCreated={() => {
-              setTabCountsRefreshTick((v) => v + 1);
-              onRefresh();
-            }}
-          />
+          <RecordCompanyProvider companyId={quickOrderCompanyId}>
+            <QuickOrderModal
+              isOpen={showQuickOrderModal}
+              onClose={() => setShowQuickOrderModal(false)}
+              platform="manual"
+              pageName="لوحة الطلبات"
+              onOrderCreated={() => {
+                setTabCountsRefreshTick((v) => v + 1);
+                onRefresh();
+              }}
+            />
+          </RecordCompanyProvider>
         )}
       </Suspense>
       </div>

@@ -1,15 +1,16 @@
 import React from "react";
 import type { Order } from "../../Orders";
+import { orderKey } from "../../utils/orderCompany";
 
 export interface OrdersTableHelpers {
   getCustomerDisplayName: (order: Order) => string;
   formatPrice: (amount: number | null | undefined, currencyCode?: string) => string;
   getRelativeTime: (dateString: string) => string;
   formatDate: (date: Date | string | number) => string;
-  getPaymentStatusBadgeStyle: (status: string) => React.CSSProperties | undefined;
-  getPaymentStatusDotStyle?: (status: string) => React.CSSProperties | undefined;
+  getPaymentStatusBadgeStyle: (status: string, companyId?: string | null) => React.CSSProperties | undefined;
+  getPaymentStatusDotStyle?: (status: string, companyId?: string | null) => React.CSSProperties | undefined;
   getPaymentStatusColor: (status: string) => string;
-  getPaymentStatusText: (status: string) => string;
+  getPaymentStatusText: (status: string, companyId?: string | null) => string;
   getUnifiedStatusDisplay: (
     order: Order,
     translate: (key: string) => string,
@@ -30,6 +31,7 @@ export interface OrdersTableProps {
   ordersLoadError: string | null;
   selectedOrders: string[];
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   isMerchant: boolean;
   activeFilterCount: number;
   search: string;
@@ -64,7 +66,10 @@ export const dedupOrders = (list: Order[]): Order[] => {
   const seen = new Set<string>();
   const out: Order[] = [];
   for (const order of list) {
-    const key = String(order.orderNumber || order.id || "").trim().toLowerCase();
+    const key = orderKey({
+      companyId: order.companyId,
+      orderNumber: String(order.orderNumber || order.id || "").trim().toLowerCase(),
+    });
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(order);

@@ -8,6 +8,7 @@ import type { TableDensity } from "./useOrdersTableSettings";
 
 export interface UseOrdersTableSectionPropsParams {
   canSelectOrders: boolean;
+  canSelectOrder?: (order: Order) => boolean;
   selectedOrders: string[];
   bulkUpdatableStatuses: OrderStatusDefinition[];
   isTrashView?: boolean;
@@ -63,6 +64,7 @@ export function useOrdersTableSectionProps(
   return useMemo<OrdersTableSectionProps>(
     () => ({
       canSelectOrders: params.canSelectOrders,
+      canSelectOrder: params.canSelectOrder,
       selectedOrders: params.selectedOrders,
       bulkUpdatableStatuses: params.bulkUpdatableStatuses,
       isTrashView: params.isTrashView,
@@ -109,6 +111,7 @@ export function useOrdersTableSectionProps(
     }),
     [
       params.canSelectOrders,
+      params.canSelectOrder,
       params.selectedOrders,
       params.bulkUpdatableStatuses,
       params.isTrashView,

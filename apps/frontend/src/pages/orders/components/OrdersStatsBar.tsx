@@ -14,6 +14,7 @@ import {
   formatMerchantPieces,
   payoutStatusLabels,
 } from "../utils/ordersTableHelpers";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import type {
   MerchantSettlementSummary,
   MerchantFilterOption,
@@ -175,8 +176,9 @@ export const OrdersStatsBar: React.FC<OrdersStatsBarProps> = ({
               </span>
             ) : null}
           </div>
-          <h2 className="mt-2 text-lg font-bold text-foreground">
-            {merchantName}
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-bold text-foreground">
+            <span>{merchantName}</span>
+            <CompanyTag name={(selectedMerchantOption as { companyName?: string } | undefined)?.companyName} />
           </h2>
           <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
             {t("orders.merchantSettlementDesc")}

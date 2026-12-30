@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi } from "../../../../services/companyApi";
 import type { ShipmentRowItem } from "../ShipmentStatementTable";
 import {
   type TicketCategory,
@@ -24,6 +24,7 @@ export function useCreateTicketModal({
   orderNumber,
   onSuccess,
 }: UseCreateTicketModalProps) {
+  const apiClient = useCompanyApi();
   const initialShipmentCode =
     shipment?.trackingNumber ||
     shipment?.externalShipmentId ||
@@ -114,7 +115,7 @@ export function useCreateTicketModal({
     };
 
     fetchCategories();
-  }, [isModalOpen, flattenCategories]);
+  }, [isModalOpen, flattenCategories, apiClient]);
 
   // 2. Fetch Existing Tickets for this order / code
   const fetchOrderTickets = useCallback(async () => {
@@ -136,7 +137,7 @@ export function useCreateTicketModal({
     } finally {
       setLoadingTickets(false);
     }
-  }, [initialShipmentCode, effectiveOrderNumber]);
+  }, [initialShipmentCode, effectiveOrderNumber, apiClient]);
 
   useEffect(() => {
     if (isModalOpen) {
@@ -158,7 +159,7 @@ export function useCreateTicketModal({
     } finally {
       setLoadingDetail(false);
     }
-  }, []);
+  }, [apiClient]);
 
   const handleOpenDetail = (t: OrderTicketItem) => {
     setSelectedTicketId(t.id);

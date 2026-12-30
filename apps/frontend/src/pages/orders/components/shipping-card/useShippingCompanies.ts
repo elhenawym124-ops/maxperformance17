@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useMemo, useRef } from "react";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi } from "../../../../services/companyApi";
 import { ShippingCompany, CourierMode } from "./shippingCardTypes";
 
 function getCourierModeForCompany(company: ShippingCompany): CourierMode {
@@ -24,6 +24,7 @@ function getCourierModeForCompany(company: ShippingCompany): CourierMode {
 }
 
 export function useShippingCompanies(order?: any) {
+  const apiClient = useCompanyApi();
   const [companies, setCompanies] = useState<ShippingCompany[]>([]);
   const [loadingCompanies, setLoadingCompanies] = useState(true);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
@@ -88,7 +89,7 @@ export function useShippingCompanies(order?: any) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [apiClient]);
 
   const qpCompany = useMemo(
     () => companies.find(
