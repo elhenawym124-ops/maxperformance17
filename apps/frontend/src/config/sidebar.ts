@@ -10,6 +10,7 @@ import {
 } from '../types/layout';
 import { APP_REGISTRY } from './appRegistry';
 import { STORE_APP_SLUGS } from '../utils/storeShortcut';
+import { companyAccess } from '../utils/companyAccess';
 import { workPages } from '../pages/my-work/workPages'
 import { getSuperAdminMenuGroups, type SuperAdminMenuGroup } from './superAdminMenuConfig';
 
@@ -917,6 +918,7 @@ export const getSidebarConfig = (
     const canManageTaskIntegrations = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER'].includes(user?.role || '');
     const isRadiologyManager = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER'].includes(user?.role || '');
     const financialsHidden = user?.canViewFinancials === false;
+    const trackingHidden = !companyAccess(user).canManageTracking;
     const isEducationOnlyCompany = isAppActive('education-app') && !isAppActive('order-core') && !isStoreActive();
 
     if (user?.role === 'MERCHANT') {
@@ -1677,13 +1679,13 @@ export const getSidebarConfig = (
                 },
                 // 4. التتبع وصفحات الهبوط
                 {
-                    to: '/advertising/facebook-pixel',
+                    to: trackingHidden ? '/advertising/product-landing-pages' : '/advertising/facebook-pixel',
                     icon: Target,
                     label: isEn ? 'Tracking & Landing Pages' : 'التتبع وصفحات الهبوط',
                     children: [
-                        { to: '/advertising/snapchat-pixel', label: isEn ? 'Snapchat Pixel' : 'بيكسل سناب شات' },
-                        { to: '/advertising/google-tag-manager', label: isEn ? 'Google Tag Manager' : t('sidebar.googleTagManager') },
-                        { to: '/advertising/google-analytics', label: isEn ? 'Google Analytics & Ads' : t('sidebar.googleAnalytics') },
+                        { to: '/advertising/snapchat-pixel', label: isEn ? 'Snapchat Pixel' : 'بيكسل سناب شات', hidden: trackingHidden },
+                        { to: '/advertising/google-tag-manager', label: isEn ? 'Google Tag Manager' : t('sidebar.googleTagManager'), hidden: trackingHidden },
+                        { to: '/advertising/google-analytics', label: isEn ? 'Google Analytics & Ads' : t('sidebar.googleAnalytics'), hidden: trackingHidden },
                         { to: '/advertising/product-landing-pages', label: isEn ? 'Product Landing Pages' : (t('sidebar.productLandingPages') || 'صفحات هبوط المنتجات') },
                         { to: '/advertising/funnel-wizard', label: isEn ? 'Quick Funnel' : (t('sidebar.quickFunnel') || 'مسار تحويل سريع') },
                     ],
@@ -1691,7 +1693,7 @@ export const getSidebarConfig = (
                 // 5. تيك توك (متقدم)
                 { to: '/tiktok/shop', icon: ShoppingBag, label: isEn ? 'TikTok Shop' : t('sidebar.tiktokShop'), hidden: !isAppActive('tiktok-integrations') },
                 { to: '/tiktok-inbox', icon: MessageSquare, label: isEn ? 'TikTok Inbox' : t('sidebar.tiktokInbox'), hidden: !isAppActive('tiktok-integrations') },
-                { to: '/advertising/tiktok-pixel', icon: Target, label: isEn ? 'TikTok Pixel' : 'بيكسل تيك توك', hidden: !isAppActive('tiktok-integrations') },
+                { to: '/advertising/tiktok-pixel', icon: Target, label: isEn ? 'TikTok Pixel' : 'بيكسل تيك توك', hidden: trackingHidden || !isAppActive('tiktok-integrations') },
                 { to: '/tiktok/settings', icon: Cog, label: isEn ? 'TikTok Settings' : t('sidebar.tiktokSettings'), hidden: !isAppActive('tiktok-integrations') },
                 // 6. حاسبات الربحية والتسعير
                 {

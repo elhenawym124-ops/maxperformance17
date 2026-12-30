@@ -2,6 +2,7 @@ import React, { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { Lock, AlertTriangle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthSimple";
+import { useCompanyAccess } from "../../hooks/useCompanyAccess";
 import { useCompany } from "../../contexts/CompanyContext";
 import AccessDenied from "./AccessDenied";
 import { normalizeRole, type RouteAccessUser } from "../../utils/routeAccess";
@@ -233,6 +234,12 @@ export const PermissionProtectedRoute: React.FC<PermissionProtectedRouteProps> =
   }
 
   return <>{children}</>;
+};
+
+/** Ads pixels and visit tracking. The server refuses the changes too. */
+export const TrackingRoute: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { canManageTracking } = useCompanyAccess();
+  return canManageTracking ? <>{children}</> : <AccessDenied message="إعدادات التتبع متاحة للإدارة ولمن لديه صلاحية الحملات" />;
 };
 
 /** Reports that are nothing but company money. The server refuses them too. */

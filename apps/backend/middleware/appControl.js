@@ -33,14 +33,25 @@ const canChangeAppSettings = async (req, res, next) => {
   }
 };
 
-// The ads pages save their tracking ids through the store settings too.
-const TRACKING_KEY = /^(facebook|pixel|capi|clarity|event(Dedup|Match)|gdprCompliant$|hashUserData$|last(Pixel|Capi))/;
+// Ads pixels and visit tracking are the marketing team's work.
+const canManageTracking = requireRole([...ADMINS, 'MANAGER'], ['marketing.campaigns', 'facebook.ads', 'settings.manage']);
+
+// One request can save several kinds of settings; each kind needs its own right.
+const TRACKING_KEY = /^(facebook|pixel|capi|tiktok|snap(Pixel|Track)|gtm|google(Ads|Analytics)|clarity|event(Dedup|Match)|gdprCompliant$|hashUserData$|last(Pixel|Capi))/;
 const PAYMENT_KEY = /payment|wallet|gateway/i;
+const OFFERS_KEY = 'hideUtilityBar'; // set on the free shipping page
 
 const canSaveStoreSettings = (req, res, next) => {
   const keys = Object.keys(req.body || {});
-  if (keys.length && keys.every((key) => TRACKING_KEY.test(key))) return next();
-  return (keys.some((key) => PAYMENT_KEY.test(key)) ? canControlApps : canDesignStore)(req, res, next);
+  const rest = keys.filter((key) => !TRACKING_KEY.test(key) && key !== OFFERS_KEY);
+  const checks = [];
+  if (keys.some((key) => TRACKING_KEY.test(key))) checks.push(canManageTracking);
+  if (keys.includes(OFFERS_KEY)) checks.push(canManageOffers);
+  if (rest.length || !keys.length) checks.push(rest.some((key) => PAYMENT_KEY.test(key)) ? canControlApps : canDesignStore);
+  const run = (index) => (index === checks.length ? next() : checks[index](req, res, () => run(index + 1)));
+  return run(0);
 };
 
-module.exports = { canControlApps, canDesignStore, canManageOffers, canChangeAppSettings, canSaveStoreSettings };
+module.exports = {
+  canControlApps, canDesignStore, canManageOffers, canManageTracking, canChangeAppSettings, canSaveStoreSettings,
+};

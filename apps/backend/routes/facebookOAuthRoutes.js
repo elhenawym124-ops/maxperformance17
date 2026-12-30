@@ -34,6 +34,7 @@ const {
 
 // Import authentication middleware
 const verifyToken = require("../utils/verifyToken");
+const { canManageTracking } = require("../middleware/appControl");
 const {
   authenticateToken,
   requireSuperAdmin,
@@ -3903,7 +3904,7 @@ router.get("/debug", verifyToken.authenticateToken, async (req, res) => {
  * GET /api/v1/facebook-oauth/pixel-authorize
  * ✅ REQUIRES AUTHENTICATION
  */
-router.get(["/pixel-authorize", "/auth"], verifyToken.authenticateToken, async (req, res) => {
+router.get(["/pixel-authorize", "/auth"], verifyToken.authenticateToken, canManageTracking, async (req, res) => {
   try {
     const requestedAppKey = (req.query?.app || req.query?.facebookAppKey || req.query?.appKey || "primary").trim().toLowerCase();
     const appConfig = getFacebookAppKeyConfig(requestedAppKey);
@@ -4686,7 +4687,7 @@ router.get("/pixels", verifyToken.authenticateToken, async (req, res) => {
  * POST /api/v1/facebook-oauth/generate-pixel-token
  * ✅ REQUIRES AUTHENTICATION
  */
-router.post(["/generate-pixel-token", "/token"], verifyToken.authenticateToken, async (req, res) => {
+router.post(["/generate-pixel-token", "/token"], verifyToken.authenticateToken, canManageTracking, async (req, res) => {
   try {
     const companyId = req.query?.companyId || req.user?.companyId || req.body?.companyId;
     const { pixelId, businessId } = req.body;

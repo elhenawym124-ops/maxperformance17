@@ -4,7 +4,7 @@ const storefrontSettingsController = require('../controller/storefrontSettingsCo
 const storefrontThemeCatalogController = require('../controller/storefrontThemeCatalogController');
 const verifyToken = require('../utils/verifyToken');
 const { createRateLimiter } = require('../middleware/rateLimiter');
-const { canControlApps, canDesignStore, canSaveStoreSettings } = require('../middleware/appControl');
+const { canControlApps, canDesignStore, canManageTracking, canSaveStoreSettings } = require('../middleware/appControl');
 
 const publicSettingsLimiter = createRateLimiter({
   endpoint: 'storefront_settings_public',
@@ -139,6 +139,7 @@ router.post(
   '/test-facebook-pixel',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.testFacebookPixel,
 );
 
@@ -146,6 +147,7 @@ router.post(
   '/test-facebook-capi',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.testFacebookCapi,
 );
 
@@ -153,6 +155,7 @@ router.post(
   '/send-test-event',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.sendTestEvent,
 );
 
@@ -167,6 +170,7 @@ router.post(
   '/check-token-permissions',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.checkTokenPermissions,
 );
 
@@ -181,6 +185,7 @@ router.post(
   '/pixels',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.addPixel,
 );
 
@@ -188,6 +193,7 @@ router.put(
   '/pixels/:id',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.updatePixel,
 );
 
@@ -195,6 +201,7 @@ router.delete(
   '/pixels/:id',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.deletePixel,
 );
 
@@ -202,6 +209,7 @@ router.post(
   '/pixels/:id/test',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.testPixelById,
 );
 
@@ -209,6 +217,7 @@ router.post(
   '/create-pixel',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageTracking,
   storefrontSettingsController.createFacebookPixel,
 );
 

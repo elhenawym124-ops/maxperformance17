@@ -29,7 +29,7 @@ import AppProviders from "./providers/AppProviders";
 import PerformanceOptimizer from "./components/PerformanceOptimizer";
 import { AndroidAppUpdateModal } from "./components/mobile/AndroidAppUpdateModal";
 import { MobileCallOverlay } from "./components/telephony/MobileCallOverlay";
-import { FinancialRoute, RoleProtectedRoute, PermissionProtectedRoute } from "./components/protection/CompanyProtectedRoute";
+import { FinancialRoute, TrackingRoute, RoleProtectedRoute, PermissionProtectedRoute } from "./components/protection/CompanyProtectedRoute";
 import { AppAccessRoute } from "./components/protection/AppAccessRoute";
 import { DefaultPageRedirect } from "./components/routing/DefaultPageRedirect";
 import { STORE_APP_SLUGS } from "./utils/storeShortcut";
@@ -5020,7 +5020,7 @@ const AppContent = () => {
                   path="/advertising/facebook-pixel"
                   element={
                     <Layout>
-                      <FacebookPixelSettings />
+                      <TrackingRoute><FacebookPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -5028,7 +5028,7 @@ const AppContent = () => {
                   path="/advertising/tiktok-pixel"
                   element={
                     <Layout>
-                      <TikTokPixelSettings />
+                      <TrackingRoute><TikTokPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -5036,7 +5036,7 @@ const AppContent = () => {
                   path="/advertising/snapchat-pixel"
                   element={
                     <Layout>
-                      <SnapPixelSettings />
+                      <TrackingRoute><SnapPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -5045,7 +5045,7 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <AppAccessRoute requiredAppSlugs={['google-tag-manager']}>
-                        <GoogleTagManagerSettings />
+                        <TrackingRoute><GoogleTagManagerSettings /></TrackingRoute>
                       </AppAccessRoute>
                     </Layout>
                   }
@@ -5054,7 +5054,7 @@ const AppContent = () => {
                   path="/advertising/google-analytics"
                   element={
                     <Layout>
-                      <GoogleAnalyticsSettings />
+                      <TrackingRoute><GoogleAnalyticsSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -7629,7 +7629,7 @@ const AppContent = () => {
                   path="/advertising/facebook-pixel"
                   element={
                     <Layout>
-                      <FacebookPixelSettings />
+                      <TrackingRoute><FacebookPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -7637,7 +7637,7 @@ const AppContent = () => {
                   path="/advertising/tiktok-pixel"
                   element={
                     <Layout>
-                      <TikTokPixelSettings />
+                      <TrackingRoute><TikTokPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -7645,7 +7645,7 @@ const AppContent = () => {
                   path="/advertising/snapchat-pixel"
                   element={
                     <Layout>
-                      <SnapPixelSettings />
+                      <TrackingRoute><SnapPixelSettings /></TrackingRoute>
                     </Layout>
                   }
                 />
@@ -7654,7 +7654,7 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <AppAccessRoute requiredAppSlugs={['google-tag-manager']}>
-                        <GoogleTagManagerSettings />
+                        <TrackingRoute><GoogleTagManagerSettings /></TrackingRoute>
                       </AppAccessRoute>
                     </Layout>
                   }
@@ -7663,7 +7663,7 @@ const AppContent = () => {
                   path="/advertising/google-analytics"
                   element={
                     <Layout>
-                      <GoogleAnalyticsSettings />
+                      <TrackingRoute><GoogleAnalyticsSettings /></TrackingRoute>
                     </Layout>
                   }
                 />

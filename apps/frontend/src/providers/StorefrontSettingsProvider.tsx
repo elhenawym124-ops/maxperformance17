@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   storefrontSettingsService,
   type StorefrontSettings,
@@ -21,6 +21,8 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
   const [settings, setSettings] = useState<StorefrontSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Only what was changed is sent, so a page saves its own settings and nobody else's.
+  const changed = useRef<Record<string, unknown>>({});
 
   const reload = async () => {
     try {
@@ -39,6 +41,7 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
   }, []);
 
   const updateSetting = (key: keyof StorefrontSettings | string, value: any) => {
+    changed.current = { ...changed.current, [key]: value };
     setSettings((current) => ({
       ...(current || ({} as StorefrontSettings)),
       [key]: value,
@@ -46,11 +49,15 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
   };
 
   const handleSave = async () => {
-    if (!settings) return;
+    const sent = changed.current;
+    if (!settings || Object.keys(sent).length === 0) return;
     try {
       setSaving(true);
-      const response = await storefrontSettingsService.updateSettings(settings);
-      setSettings(response?.data || settings);
+      const response = await storefrontSettingsService.updateSettings(sent as Partial<StorefrontSettings>);
+      changed.current = Object.fromEntries(
+        Object.entries(changed.current).filter(([key, value]) => sent[key] !== value),
+      );
+      setSettings({ ...(response?.data || settings), ...changed.current });
     } finally {
       setSaving(false);
     }
@@ -60,6 +67,7 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
     try {
       setSaving(true);
       const response = await storefrontSettingsService.resetSettings();
+      changed.current = {};
       setSettings(response?.data || null);
     } finally {
       setSaving(false);

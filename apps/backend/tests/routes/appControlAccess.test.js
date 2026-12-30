@@ -26,6 +26,8 @@ jest.mock('../../controller/companyAppsController', () => mockHandlers());
 jest.mock('../../controller/storefrontSettingsController', () => mockHandlers());
 jest.mock('../../controller/postPurchaseOfferController', () => mockHandlers());
 jest.mock('../../controller/promotionSettingsController', () => mockHandlers());
+jest.mock('../../controller/tiktokEventsController', () => mockHandlers());
+jest.mock('../../controller/snapchatEventsController', () => mockHandlers());
 
 const app = express();
 app.use(express.json());
@@ -34,6 +36,8 @@ app.use('/my-apps', require('../../routes/companyAppsRoutes'));
 app.use('/storefront-settings', require('../../routes/storefrontSettingsRoutes'));
 app.use('/post-purchase-offer', require('../../routes/postPurchaseOfferRoutes'));
 app.use('/promotion-settings', require('../../routes/promotionSettingsRoutes'));
+app.use('/tiktok', require('../../routes/tiktokEventsRoutes'));
+app.use('/snapchat', require('../../routes/snapchatEventsRoutes'));
 
 const as = (role, ...userPermissions) => { mockUser = { id: 'u1', companyId: 'c1', role, userPermissions }; };
 const call = async (route, body = {}) => {
@@ -55,6 +59,13 @@ const DESIGN = [
   'POST /storefront-settings/theme-catalog/t/activate',
 ];
 const OFFERS = ['PUT /post-purchase-offer', 'POST /promotion-settings', 'PUT /promotion-settings', 'POST /promotion-settings/reset'];
+
+const TRACKING = [
+  ...['pixels', 'pixels/1/test', 'create-pixel', 'test-facebook-pixel', 'test-facebook-capi', 'send-test-event', 'check-token-permissions']
+    .map((path) => `POST /storefront-settings/${path}`),
+  'PUT /storefront-settings/pixels/1', 'DELETE /storefront-settings/pixels/1',
+  ...['tiktok', 'snapchat'].flatMap((name) => [`POST /${name}/configs`, `PATCH /${name}/configs/1`, `DELETE /${name}/configs/1`, `POST /${name}/configs/1/test`]),
+];
 
 beforeEach(() => mockPrisma.companyApp.findFirst.mockReset().mockResolvedValue(null));
 
@@ -79,6 +90,14 @@ describe.each(OFFERS)('%s', (route) => {
     as('MANAGER'); expect(await call(route)).toBe(200);
     as('marketer', 'marketing.coupons'); expect(await call(route)).toBe(200);
     as('AGENT', 'products.view'); expect(await call(route)).toBe(403);
+  });
+});
+
+describe.each(TRACKING)('%s', (route) => {
+  it('is for management and the marketing team', async () => {
+    for (const role of ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'AI_SERVICE']) { as(role); expect(await call(route)).toBe(200); }
+    for (const permission of ['marketing.campaigns', 'facebook.ads', 'settings.manage']) { as('custom', permission); expect(await call(route)).toBe(200); }
+    as('AGENT', 'products.view', 'settings.view', 'storefront.theme'); expect(await call(route)).toBe(403);
   });
 });
 
@@ -110,6 +129,17 @@ describe('PUT /storefront-settings', () => {
     expect(await save({ facebookPixelId: '1', pixelTrackPurchase: true, capiTrackSearch: true, eventMatchQualityTarget: 8, hashUserData: true })).toBe(200);
     expect(await save({ clarityProjectId: 'x', clarityApiToken: 'y' })).toBe(200);
     expect(await save({ facebookPixelId: '1', themeId: 'x' })).toBe(403);
+    for (const key of ['tiktokPixelId', 'snapPixelId', 'snapTrackSearch', 'gtmContainerId', 'googleAnalyticsMeasurementId', 'googleAdsEnabled']) {
+      as('buyer', 'marketing.campaigns'); expect(await save({ [key]: 'x' })).toBe(200);
+      as('MANAGER'); expect(await save({ [key]: 'x' })).toBe(200);
+      as('designer', 'storefront.theme'); expect(await save({ [key]: 'x', themeId: 'x' })).toBe(403);
+    }
+  });
+
+  it('lets the offers page hide the top bar', async () => {
+    as('marketer', 'marketing.coupons');
+    expect(await save({ hideUtilityBar: true })).toBe(200);
+    expect(await save({ hideUtilityBar: true, themeId: 'x' })).toBe(403);
   });
 });
 

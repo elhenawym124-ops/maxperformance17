@@ -7,9 +7,11 @@
 const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
+const { canManageTracking } = require('../middleware/appControl');
 const snapchatEventsController = require('../controller/snapchatEventsController');
 
 router.use(verifyToken.authenticateToken);
+router.use((req, res, next) => (req.method === 'GET' ? next() : canManageTracking(req, res, next)));
 
 router.get('/configs', snapchatEventsController.listConfigs);
 router.post('/configs', snapchatEventsController.createConfig);
