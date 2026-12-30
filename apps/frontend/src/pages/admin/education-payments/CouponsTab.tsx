@@ -1,20 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createCoupon, deleteCoupon, fetchCoupons, fetchDiscountReport, toggleCoupon } from "./api";
+import { formatDate, money } from "./shared";
 import type { Coupon, DiscountReport } from "./types";
 import { EducationStatStrip } from "../education-management/EducationStatStrip";
-
-const money = (value: number) =>
-  (Math.round((Number(value) || 0) * 100) / 100).toLocaleString("en-EG", { maximumFractionDigits: 2 });
-
-const formatDate = (value?: string | null) => {
-  if (!value) return "…";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "…";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-};
+import { CouponModal, type CouponFormPayload } from "./forms/CouponModal";
 
 export interface CouponsTabProps {
   isEn: boolean;
@@ -41,15 +32,6 @@ export const CouponsTab: React.FC<CouponsTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    code: "",
-    type: "PERCENT",
-    value: 10,
-    maxUses: "",
-    perStudentLimit: 1,
-    validUntil: "",
-  });
 
   const load = useCallback(() => {
     let alive = true;
@@ -84,32 +66,16 @@ export const CouponsTab: React.FC<CouponsTabProps> = ({
     onLoadingChange?.(loading);
   }, [loading, onLoadingChange]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.code.trim()) {
-      toast.error(isEn ? "Code is required" : "كود الخصم مطلوب");
-      return;
-    }
-    setSaving(true);
+  const handleCreateCoupon = async (payload: CouponFormPayload) => {
     try {
-      await createCoupon({
-        code: form.code.trim(),
-        type: form.type,
-        value: Number(form.value),
-        maxUses: form.maxUses === "" ? null : Number(form.maxUses),
-        perStudentLimit: Number(form.perStudentLimit) || 1,
-        validUntil: form.validUntil || null,
-      });
+      await createCoupon(payload);
       toast.success(isEn ? "Coupon created" : "تم إنشاء كود الخصم");
       setOpen(false);
-      setForm({ code: "", type: "PERCENT", value: 10, maxUses: "", perStudentLimit: 1, validUntil: "" });
       load();
       onChanged?.();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
       toast.error(msg || (isEn ? "Failed to create coupon" : "فشل إنشاء كود الخصم"));
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -349,89 +315,7 @@ export const CouponsTab: React.FC<CouponsTabProps> = ({
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-3 backdrop-blur-xs sm:p-4">
-          <form
-            onSubmit={handleCreate}
-            className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-xl border border-border/70 bg-card p-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">{isEn ? "Add code" : "إضافة كود"}</h3>
-              <button type="button" onClick={() => setOpen(false)} aria-label={isEn ? "Close" : "إغلاق"}>
-                <X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
-            </div>
-            <label className="block text-[11px] text-muted-foreground">
-              {isEn ? "Code" : "الكود"}
-              <input
-                value={form.code}
-                onChange={(e) => setForm({ ...form, code: e.target.value })}
-                placeholder="EID25"
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs uppercase text-foreground"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Type" : "النوع"}
-                <select
-                  value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 text-xs text-foreground"
-                >
-                  <option value="PERCENT">{isEn ? "Percent" : "نسبة %"}</option>
-                  <option value="AMOUNT">{isEn ? "Fixed amount" : "مبلغ ثابت"}</option>
-                </select>
-              </label>
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Value" : "القيمة"}
-                <input
-                  type="number"
-                  min={1}
-                  value={form.value}
-                  onChange={(e) => setForm({ ...form, value: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
-                />
-              </label>
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Max uses" : "أقصى استخدام"}
-                <input
-                  type="number"
-                  min={1}
-                  value={form.maxUses}
-                  onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
-                  placeholder="∞"
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
-                />
-              </label>
-              <label className="block text-[11px] text-muted-foreground">
-                {isEn ? "Per student" : "لكل طالب"}
-                <input
-                  type="number"
-                  min={1}
-                  value={form.perStudentLimit}
-                  onChange={(e) => setForm({ ...form, perStudentLimit: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
-                />
-              </label>
-            </div>
-            <label className="block text-[11px] text-muted-foreground">
-              {isEn ? "Valid until" : "صالح حتى"}
-              <input
-                type="date"
-                value={form.validUntil}
-                onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-border/70 bg-background px-2.5 py-2 font-mono text-xs tabular-nums text-foreground"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-              <span>{isEn ? "Add code" : "إضافة كود"}</span>
-            </button>
-          </form>
-        </div>
+        <CouponModal isEn={isEn} onClose={() => setOpen(false)} onSave={handleCreateCoupon} />
       ) : null}
     </div>
   );

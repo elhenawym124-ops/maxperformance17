@@ -113,17 +113,12 @@ export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabA
       const data = await res.json();
       if (data.success) {
         toast.success(isEn ? `Installment #${installmentNumber} marked as paid!` : `تم تحصيل القسط رقم ${installmentNumber} بنجاح!`);
-        if (selectedEnrollmentForInstallments) {
-          const updated = {
-            ...selectedEnrollmentForInstallments,
-            installments: selectedEnrollmentForInstallments.installments?.map((inst) =>
-              inst.installmentNumber === installmentNumber
-                ? { ...inst, status: "PAID" as const, paidAt: new Date().toISOString() }
-                : inst
-            ),
-          };
-          setSelectedEnrollmentForInstallments(updated);
-        }
+        // The server's answer: collecting one can settle others and changes the paid total.
+        setSelectedEnrollmentForInstallments((prev) =>
+          prev && prev.id === enrollmentId
+            ? { ...prev, amountPaid: data.data?.amountPaid ?? prev.amountPaid, installments: data.data?.installments ?? prev.installments }
+            : prev
+        );
         onRefresh?.();
       } else {
         toast.error(data.error || (isEn ? "Failed to pay installment" : "فشل تحصيل القسط"));

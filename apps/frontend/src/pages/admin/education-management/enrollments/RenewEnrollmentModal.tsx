@@ -1,7 +1,17 @@
-import React from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X, RefreshCw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { EducationEnrollment } from "../types";
+import { EducationSegments } from "../EducationSegments";
+import { FormSheet } from "../forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../forms/fieldStyles";
 
 export interface RenewEnrollmentModalProps {
   renewTarget: EducationEnrollment;
@@ -32,101 +42,154 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
 }) => {
   const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
+  const uid = useId();
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" dir={isEn ? "ltr" : "rtl"}>
-      <div className="w-full max-w-md bg-card border border-border/80 rounded-xl shadow-xl">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border/70">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-foreground">{isEn ? "Renew subscription" : "تجديد الاشتراك"}</h3>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {renewTarget.student ? `${renewTarget.student.firstName} ${renewTarget.student.lastName || ""}` : ""} •{" "}
-              {renewTarget.package?.name}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-muted-foreground hover:bg-muted rounded-lg"
-            aria-label={isEn ? "Close" : "إغلاق"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+  const [amountText, setAmountText] = useState(String(renewAmount));
+  const [amountError, setAmountError] = useState<string | undefined>(undefined);
+  const [submitting, setSubmitting] = useState(false);
+  const savingRef = useRef(false);
+  const amountRef = useRef<HTMLInputElement>(null);
 
-        <div className="p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">{isEn ? "Months" : "المدة (شهور)"}</label>
-              <select
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-sm text-foreground"
-                value={renewMonths}
-                onChange={(e) => setRenewMonths(Number(e.target.value))}
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
-                    {isEn ? `${m} months` : `${m} شهور`}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">{isEn ? "Amount (EGP)" : "المبلغ (ج.م)"}</label>
-              <input
-                type="number"
-                min={0}
-                step="0.01"
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-sm font-mono tabular-nums text-foreground"
-                value={renewAmount}
-                onChange={(e) => setRenewAmount(Number(e.target.value))}
-              />
-            </div>
-          </div>
+  useEffect(() => {
+    setAmountText(String(renewAmount));
+  }, [renewAmount]);
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">{isEn ? "Payment method" : "طريقة الدفع"}</label>
-            <select
-              className="w-full bg-background border border-input rounded-xl px-3 py-2 text-sm text-foreground"
-              value={renewMethod}
-              onChange={(e) => setRenewMethod(e.target.value as "CASH" | "CARD" | "TRANSFER")}
-            >
-              <option value="CASH">{isEn ? "Cash" : "كاش"}</option>
-              <option value="CARD">{isEn ? "Card" : "بطاقة"}</option>
-              <option value="TRANSFER">{isEn ? "Transfer" : "تحويل"}</option>
-            </select>
-          </div>
+  const isSaving = renewSaving || submitting;
 
-          <div className="rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground space-y-0.5">
-            <div className="flex items-center justify-between">
-              <span>{isEn ? "Renewal covers until" : "التجديد يغطي حتى"}</span>
-              <span className="font-mono tabular-nums text-foreground">{renewPreviewDate}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>{isEn ? "Monthly collection paused" : "التحصيل الشهري متوقف"}</span>
-              <span className="text-foreground">{isEn ? "Yes, within the period" : "نعم، خلال المدة"}</span>
-            </div>
-          </div>
-        </div>
+  const studentName = renewTarget.student
+    ? `${renewTarget.student.firstName} ${renewTarget.student.lastName || ""}`.trim()
+    : "—";
+  const packageName = renewTarget.package?.name || "—";
 
-        <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border/70">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-border text-foreground hover:bg-muted"
-          >
-            {isEn ? "Cancel" : "إلغاء"}
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={renewSaving}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${renewSaving ? "animate-spin" : ""}`} />
-            {isEn ? "Confirm renewal" : "تأكيد التجديد"}
-          </button>
-        </div>
+  const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
+  if (renewMonths > 12 && !monthOptions.includes(renewMonths)) {
+    monthOptions.push(renewMonths);
+  }
+
+  const handleConfirm = async () => {
+    if (savingRef.current || isSaving) return;
+    const parsed = Number(amountText);
+    if (amountText.trim() === "" || !Number.isFinite(parsed) || parsed < 0) {
+      setAmountError(isEn ? "Enter a valid amount" : "أدخل مبلغاً صحيحاً");
+      focusAndScroll(amountRef.current);
+      return;
+    }
+    setAmountError(undefined);
+    savingRef.current = true;
+    setSubmitting(true);
+    try {
+      await onConfirm();
+    } finally {
+      savingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const monthsId = `${uid}-months`;
+  const amountId = `${uid}-amount`;
+
+  const footer = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 text-xs">
+        <span className="text-muted-foreground">
+          {isEn ? "Covers until:" : "يغطي حتى:"}
+        </span>{" "}
+        <span className="font-mono font-semibold text-foreground tabular-nums" dir="ltr">
+          {renewPreviewDate}
+        </span>
+      </div>
+      <div className="ms-auto flex items-center gap-2">
+        <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+          {isEn ? "Cancel" : "إلغاء"}
+        </button>
+        <button type="button" onClick={handleConfirm} disabled={isSaving} className={BTN_PRIMARY_CLS}>
+          {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          <span>
+            {isSaving
+              ? isEn ? "Saving..." : "جارٍ التجديد..."
+              : isEn ? "Confirm renewal" : "تأكيد التجديد"}
+          </span>
+        </button>
       </div>
     </div>
+  );
+
+  return (
+    <FormSheet
+      title={isEn ? "Renew subscription" : "تجديد الاشتراك"}
+      onClose={onClose}
+      footer={footer}
+      isEn={isEn}
+    >
+      <div className="space-y-3.5">
+        <dl className="divide-y divide-border/70 border-b border-border/70 text-xs">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Student" : "الطالب"}</dt>
+            <dd className="truncate font-semibold text-foreground">{studentName}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Package" : "الباقة"}</dt>
+            <dd className="truncate font-semibold text-foreground">{packageName}</dd>
+          </div>
+        </dl>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-1">
+            <label htmlFor={monthsId} className={LABEL_CLS}>
+              {isEn ? "Months" : "المدة (شهور)"} *
+            </label>
+            <select
+              id={monthsId}
+              className={FIELD_CLS}
+              value={renewMonths}
+              onChange={(e) => setRenewMonths(Number(e.target.value))}
+            >
+              {monthOptions.map((m) => (
+                <option key={m} value={m}>
+                  {isEn ? `${m} months` : `${m} شهور`}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={amountId} className={LABEL_CLS}>
+              {isEn ? "Amount (EGP)" : "المبلغ (ج.م)"} *
+            </label>
+            <input
+              ref={amountRef}
+              id={amountId}
+              type="number"
+              min={0}
+              step="0.01"
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+              value={amountText}
+              onChange={(e) => {
+                const next = e.target.value;
+                setAmountText(next);
+                if (amountError) setAmountError(undefined);
+                if (next.trim() !== "" && Number.isFinite(Number(next))) {
+                  setRenewAmount(Number(next));
+                }
+              }}
+            />
+            {amountError ? <p role="alert" className={ERROR_CLS}>{amountError}</p> : null}
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <span className={LABEL_CLS}>{isEn ? "Payment method" : "طريقة الدفع"}</span>
+          <EducationSegments<"CASH" | "CARD" | "TRANSFER">
+            value={renewMethod}
+            onChange={setRenewMethod}
+            label={isEn ? "Payment method" : "طريقة الدفع"}
+            options={[
+              { value: "CASH", label: isEn ? "Cash" : "كاش" },
+              { value: "CARD", label: isEn ? "Card" : "بطاقة" },
+              { value: "TRANSFER", label: isEn ? "Transfer" : "تحويل" },
+            ]}
+          />
+        </div>
+      </div>
+    </FormSheet>
   );
 };
