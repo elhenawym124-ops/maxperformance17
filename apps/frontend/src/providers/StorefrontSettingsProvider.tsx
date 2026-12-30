@@ -10,7 +10,8 @@ type StorefrontSettingsContextValue = {
   saving: boolean;
   updateSetting: (key: keyof StorefrontSettings | string, value: any) => void;
   handleSave: () => Promise<void>;
-  handleReset: () => Promise<void>;
+  /** Drops what was changed on the page and not saved yet. */
+  handleReset: () => void;
   reload: () => Promise<void>;
 };
 
@@ -23,12 +24,14 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
   const [saving, setSaving] = useState(false);
   // Only what was changed is sent, so a page saves its own settings and nobody else's.
   const changed = useRef<Record<string, unknown>>({});
+  const saved = useRef<StorefrontSettings | null>(null);
 
   const reload = async () => {
     try {
       setLoading(true);
       const response = await storefrontSettingsService.getSettings();
-      setSettings(response?.data || null);
+      saved.current = response?.data || null;
+      setSettings(saved.current);
     } catch {
       setSettings(null);
     } finally {
@@ -54,24 +57,19 @@ const useStorefrontSettingsController = (): StorefrontSettingsContextValue => {
     try {
       setSaving(true);
       const response = await storefrontSettingsService.updateSettings(sent as Partial<StorefrontSettings>);
+      saved.current = response?.data || settings;
       changed.current = Object.fromEntries(
         Object.entries(changed.current).filter(([key, value]) => sent[key] !== value),
       );
-      setSettings({ ...(response?.data || settings), ...changed.current });
+      setSettings({ ...saved.current, ...changed.current });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleReset = async () => {
-    try {
-      setSaving(true);
-      const response = await storefrontSettingsService.resetSettings();
-      changed.current = {};
-      setSettings(response?.data || null);
-    } finally {
-      setSaving(false);
-    }
+  const handleReset = () => {
+    changed.current = {};
+    setSettings(saved.current);
   };
 
   return useMemo(
