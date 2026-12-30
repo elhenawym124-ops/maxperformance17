@@ -388,6 +388,9 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/google/register',
   'GET /api/v1/google-ads/oauth/callback',
 
+  // Per-Tenant MCP Connectors Hub: browser OAuth callback (302 redirect, no token)
+  'GET /api/v1/connectors/mcp/oauth/callback',
+
   // Theme Developer Portal public auth routes
   'POST /api/v1/theme-developer/auth/register',
   'POST /api/v1/theme-developer/auth/login',
