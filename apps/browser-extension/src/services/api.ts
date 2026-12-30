@@ -101,7 +101,7 @@ export const sendAgentMessage = async (
 
   try {
     const response = await axios.post(
-      `${serverUrl}/api/ai-agent-chat/message`,
+      `${serverUrl}/api/v1/ai/chat/message`,
       {
         message: enrichedPrompt,
         agentSlug: agentSlug,
@@ -133,7 +133,7 @@ export const loginToMaxP = async (
 ): Promise<UserSession> => {
   const cleanUrl = serverUrl.replace(/\/+$/, '');
   const response = await axios.post(
-    `${cleanUrl}/api/auth/login`,
+    `${cleanUrl}/api/v1/auth/login`,
     {
       email,
       password: pass,
