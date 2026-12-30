@@ -68,6 +68,21 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('h1:has-text("الحصص")');
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(SHOTS, '04-sessions.png') });
+
+  step('Child check-in / check-out with pickup person (today group session)');
+  await page.getByRole('button', { name: 'تسجيل الحضور' }).first().click();
+  await page.waitForSelector('text=الكل حاضر');
+  const checkinDrawer = page.locator('aside').last();
+  await checkinDrawer.getByRole('button', { name: 'تسجيل دخول' }).first().click();
+  await checkinDrawer.getByRole('button', { name: 'تسجيل خروج' }).first().waitFor({ timeout: 10000 });
+  await checkinDrawer.getByRole('button', { name: 'تسجيل خروج' }).first().click();
+  await checkinDrawer.getByPlaceholder('اسم مستلم الطفل').fill('والدة الطالب');
+  await checkinDrawer.getByRole('button', { name: 'تأكيد الخروج' }).click();
+  await page.waitForSelector('text=استلم: والدة الطالب');
+  await page.screenshot({ path: path.join(SHOTS, '04b-checkin-out.png') });
+  await checkinDrawer.getByRole('button', { name: 'إغلاق' }).first().click();
+  await page.waitForTimeout(300);
+
   await page.getByRole('button', { name: 'فردية', exact: true }).click();
   const rowsAfterFilter = await page.locator('main .border-b.border-line-subdued').count();
   if (rowsAfterFilter === 0) errors.push('Private filter produced no rows');

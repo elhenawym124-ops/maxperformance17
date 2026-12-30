@@ -1255,6 +1255,7 @@ const recordSession = async (req, res) => {
 
     let sessionId = req.body.sessionId;
     const date = sessionDate ? new Date(sessionDate) : new Date();
+    let preservedAttendance = new Map();
 
     if (sessionId) {
       const existingSession = await prisma.$queryRawUnsafe(`
@@ -1295,6 +1296,12 @@ const recordSession = async (req, res) => {
         notes || null
       );
     } else {
+      // Keep check-in/out data captured during the day when attendance is re-recorded.
+      const previousAttendance = await prisma.educationGroupAttendance.findMany({
+        where: { sessionId, companyId },
+        select: { studentId: true, checkInAt: true, checkOutAt: true, pickedUpBy: true },
+      });
+      preservedAttendance = new Map((previousAttendance || []).map((row) => [String(row.studentId), row]));
       // Clear previous attendance for this session if re-recording/updating
       await prisma.$executeRawUnsafe(`
         DELETE FROM "education_group_attendance" WHERE "sessionId" = $1 AND "companyId" = $2
@@ -1351,11 +1358,13 @@ const recordSession = async (req, res) => {
           }
         }
 
+        const preserved = preservedAttendance.get(String(item.studentId));
         await prisma.$executeRawUnsafe(`
           INSERT INTO "education_group_attendance" (
-            "id", "companyId", "sessionId", "groupId", "studentId", "status", "notes", "notifiedParentAt", "createdAt"
+            "id", "companyId", "sessionId", "groupId", "studentId", "status", "notes", "notifiedParentAt",
+            "checkInAt", "checkOutAt", "pickedUpBy", "createdAt"
           ) VALUES (
-            $1, $2, $3, $4, $5, $6, $7, $8, NOW()
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW()
           )
         `,
           attId,
@@ -1365,7 +1374,10 @@ const recordSession = async (req, res) => {
           item.studentId,
           item.status || 'PRESENT',
           item.notes || null,
-          notifiedAt
+          notifiedAt,
+          preserved?.checkInAt || null,
+          preserved?.checkOutAt || null,
+          preserved?.pickedUpBy || null
         );
       }
     }
@@ -1379,6 +1391,148 @@ const recordSession = async (req, res) => {
     });
   } catch (err) {
     console.error('[EducationGroups] recordSession error:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+/**
+ * Stored attendance rows for one group session (includes check-in/out + pickup person).
+ * GET /education/groups/sessions/:sessionId/attendance
+ */
+const getSessionAttendance = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+    const { sessionId } = req.params;
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const session = await prisma.educationGroupSession.findFirst({
+      where: { id: sessionId, companyId },
+      select: { id: true },
+    });
+    if (!session) return res.status(404).json({ success: false, error: 'الحصة غير موجودة' });
+
+    const rows = await prisma.educationGroupAttendance.findMany({
+      where: { companyId, sessionId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return res.json({
+      success: true,
+      data: (rows || []).map((row) => ({
+        studentId: row.studentId,
+        status: row.status,
+        checkInAt: row.checkInAt,
+        checkOutAt: row.checkOutAt,
+        pickedUpBy: row.pickedUpBy,
+      })),
+    });
+  } catch (err) {
+    console.error('[EducationGroups] getSessionAttendance error:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+/**
+ * Child arrival at the center. Creates/updates today's attendance row in place.
+ * POST /education/groups/sessions/:sessionId/attendance/check-in  { studentId }
+ */
+const checkInGroupAttendance = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+    const { sessionId } = req.params;
+    const studentId = String(req.body?.studentId || '').trim();
+    if (!studentId) return res.status(400).json({ success: false, error: 'الطالب مطلوب' });
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const session = await prisma.educationGroupSession.findFirst({
+      where: { id: sessionId, companyId },
+      select: { id: true, groupId: true },
+    });
+    if (!session) return res.status(404).json({ success: false, error: 'الحصة غير موجودة' });
+
+    const member = await prisma.educationGroupMember.findFirst({
+      where: { companyId, groupId: session.groupId, studentId, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    if (!member) return res.status(400).json({ success: false, error: 'الطالب غير مسجل في هذه المجموعة' });
+
+    const existing = await prisma.educationGroupAttendance.findFirst({
+      where: { companyId, sessionId, studentId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (existing?.checkInAt) {
+      return res.json({ success: true, data: existing, message: 'الطالب مسجل الدخول بالفعل' });
+    }
+
+    const now = new Date();
+    const row = existing
+      ? await prisma.educationGroupAttendance.update({
+          where: { id: existing.id },
+          data: { checkInAt: now },
+        })
+      : await prisma.educationGroupAttendance.create({
+          data: {
+            id: generateAttId(),
+            companyId,
+            sessionId,
+            groupId: session.groupId,
+            studentId,
+            status: 'PRESENT',
+            checkInAt: now,
+          },
+        });
+    return res.json({ success: true, data: row, message: 'تم تسجيل دخول الطالب' });
+  } catch (err) {
+    console.error('[EducationGroups] checkInGroupAttendance error:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+/**
+ * Child pickup. Requires a prior check-in and the name of the person picking up.
+ * POST /education/groups/sessions/:sessionId/attendance/check-out  { studentId, pickedUpBy }
+ */
+const checkOutGroupAttendance = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+    const { sessionId } = req.params;
+    const studentId = String(req.body?.studentId || '').trim();
+    const pickedUpBy = String(req.body?.pickedUpBy || '').trim();
+    if (!studentId) return res.status(400).json({ success: false, error: 'الطالب مطلوب' });
+    if (pickedUpBy.length < 2) return res.status(400).json({ success: false, error: 'اسم مستلم الطفل مطلوب' });
+
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const session = await prisma.educationGroupSession.findFirst({
+      where: { id: sessionId, companyId },
+      select: { id: true },
+    });
+    if (!session) return res.status(404).json({ success: false, error: 'الحصة غير موجودة' });
+
+    const existing = await prisma.educationGroupAttendance.findFirst({
+      where: { companyId, sessionId, studentId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!existing || !existing.checkInAt) {
+      return res.status(400).json({ success: false, error: 'لم يتم تسجيل دخول الطالب بعد' });
+    }
+    if (existing.checkOutAt) {
+      return res.json({ success: true, data: existing, message: 'تم تسجيل خروج الطالب بالفعل' });
+    }
+
+    const row = await prisma.educationGroupAttendance.update({
+      where: { id: existing.id },
+      data: { checkOutAt: new Date(), pickedUpBy },
+    });
+    return res.json({ success: true, data: row, message: 'تم تسجيل خروج الطالب' });
+  } catch (err) {
+    console.error('[EducationGroups] checkOutGroupAttendance error:', err);
     return res.status(500).json({ success: false, error: err.message });
   }
 };
@@ -2780,5 +2934,8 @@ module.exports = {
   remindDueMembers,
   generateSessions,
   cancelGroupSession,
-  generateGroupSessionsInternal
+  generateGroupSessionsInternal,
+  getSessionAttendance,
+  checkInGroupAttendance,
+  checkOutGroupAttendance
 };

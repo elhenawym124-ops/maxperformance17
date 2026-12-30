@@ -29,29 +29,44 @@ export function AttendanceDrawer({
   const [notifyAbsent, setNotifyAbsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attRows, setAttRows] = useState<Record<string, any>>({});
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
+  const [checkoutFor, setCheckoutFor] = useState<string | null>(null);
+  const [checkoutName, setCheckoutName] = useState('');
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const res = await apiRequest('GET', `/api/v1/education/groups/${session.groupId}`);
+      const [gRes, aRes] = await Promise.all([
+        apiRequest('GET', `/api/v1/education/groups/${session.groupId}`),
+        apiRequest('GET', `/api/v1/education/groups/sessions/${session.id}/attendance`),
+      ]);
       if (!alive) return;
-      if (res.ok) {
-        const g = res.body?.data;
+      if (gRes.ok) {
+        const g = gRes.body?.data;
         setGroup(g);
+        const existing: Record<string, any> = {};
+        if (aRes.ok && Array.isArray(aRes.body?.data)) {
+          for (const row of aRes.body.data) existing[row.studentId] = row;
+        }
+        setAttRows(existing);
         const initial: Record<string, Mark> = {};
         for (const m of g?.members || []) {
-          if (String(m.status || '').toUpperCase() === 'ACTIVE') initial[m.studentId] = 'PRESENT';
+          if (String(m.status || '').toUpperCase() === 'ACTIVE') {
+            const status = String(existing[m.studentId]?.status || '').toUpperCase();
+            initial[m.studentId] = status === 'ABSENT' || status === 'EXCUSED' ? (status as Mark) : 'PRESENT';
+          }
         }
         setMarks(initial);
       } else {
-        setLoadError(res.error || 'تعذر تحميل المجموعة');
+        setLoadError(gRes.error || 'تعذر تحميل المجموعة');
       }
       setLoading(false);
     })();
     return () => {
       alive = false;
     };
-  }, [session.groupId]);
+  }, [session.groupId, session.id]);
 
   const activeMembers: any[] = (group?.members || []).filter(
     (m: any) => String(m.status || '').toUpperCase() === 'ACTIVE'
@@ -63,6 +78,63 @@ export function AttendanceDrawer({
     const next: Record<string, Mark> = {};
     for (const m of activeMembers) next[m.studentId] = 'PRESENT';
     setMarks(next);
+  };
+
+  const sessionDate = new Date(session.scheduledAt);
+  const nowRef = new Date();
+  const isToday =
+    sessionDate.getFullYear() === nowRef.getFullYear() &&
+    sessionDate.getMonth() === nowRef.getMonth() &&
+    sessionDate.getDate() === nowRef.getDate();
+
+  const checkIn = async (studentId: string) => {
+    setRowBusy(studentId);
+    setError('');
+    const res = await apiRequest(
+      'POST',
+      `/api/v1/education/groups/sessions/${session.id}/attendance/check-in`,
+      undefined,
+      { studentId }
+    );
+    setRowBusy(null);
+    if (res.ok) {
+      const row = res.body?.data;
+      if (row) setAttRows((prev) => ({ ...prev, [studentId]: row }));
+    } else {
+      setError(res.error || 'تعذر تسجيل دخول الطالب');
+    }
+  };
+
+  const beginCheckout = (studentId: string) => {
+    setCheckoutFor(studentId);
+    setCheckoutName('');
+    setError('');
+  };
+
+  const submitCheckout = async () => {
+    if (!checkoutFor) return;
+    if (checkoutName.trim().length < 2) {
+      setError('اسم مستلم الطفل مطلوب');
+      return;
+    }
+    const studentId = checkoutFor;
+    setRowBusy(studentId);
+    setError('');
+    const res = await apiRequest(
+      'POST',
+      `/api/v1/education/groups/sessions/${session.id}/attendance/check-out`,
+      undefined,
+      { studentId, pickedUpBy: checkoutName.trim() }
+    );
+    setRowBusy(null);
+    if (res.ok) {
+      const row = res.body?.data;
+      if (row) setAttRows((prev) => ({ ...prev, [studentId]: row }));
+      setCheckoutFor(null);
+      setCheckoutName('');
+    } else {
+      setError(res.error || 'تعذر تسجيل خروج الطالب');
+    }
   };
 
   const save = async () => {
@@ -133,37 +205,106 @@ export function AttendanceDrawer({
             <label className="label" htmlFor="att-topic">موضوع الحصة</label>
             <input id="att-topic" className="input w-full" value={topic} onChange={(e) => setTopic(e.target.value)} />
           </div>
-          {activeMembers.map((m: any) => (
-            <div key={m.studentId} className="flex items-center justify-between gap-3 border-b border-line-subdued px-4 py-2.5 last:border-b-0">
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold">{m.studentName}</p>
-                {m.guardianPhone && <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{m.guardianPhone}</p>}
-              </div>
-              <div className="flex shrink-0 overflow-hidden rounded-lg border border-line">
-                {ATTENDANCE_OPTIONS.map((opt) => {
-                  const selected = (marks[m.studentId] || 'PRESENT') === opt.value;
-                  const tone =
-                    selected && opt.value === 'PRESENT'
-                      ? 'bg-success text-white'
-                      : selected && opt.value === 'ABSENT'
-                        ? 'bg-danger text-white'
-                        : selected
-                          ? 'bg-warning text-white'
-                          : 'bg-surface text-muted hover:bg-hover';
-                  return (
+          {activeMembers.map((m: any) => {
+            const att = attRows[m.studentId];
+            return (
+              <div key={m.studentId} className="border-b border-line-subdued px-4 py-2.5 last:border-b-0">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold">{m.studentName}</p>
+                    {m.guardianPhone && <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{m.guardianPhone}</p>}
+                  </div>
+                  <div className="flex shrink-0 overflow-hidden rounded-lg border border-line">
+                    {ATTENDANCE_OPTIONS.map((opt) => {
+                      const selected = (marks[m.studentId] || 'PRESENT') === opt.value;
+                      const tone =
+                        selected && opt.value === 'PRESENT'
+                          ? 'bg-success text-white'
+                          : selected && opt.value === 'ABSENT'
+                            ? 'bg-danger text-white'
+                            : selected
+                              ? 'bg-warning text-white'
+                              : 'bg-surface text-muted hover:bg-hover';
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setMarks((prev) => ({ ...prev, [m.studentId]: opt.value as Mark }))}
+                          className={`px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-[0.97] ${tone}`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isToday && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                    {!att?.checkInAt ? (
+                      <button
+                        type="button"
+                        className="btn btn-outline !px-2 !py-1 text-petrol"
+                        disabled={rowBusy === m.studentId}
+                        onClick={() => void checkIn(m.studentId)}
+                      >
+                        {rowBusy === m.studentId ? <Spinner /> : 'تسجيل دخول'}
+                      </button>
+                    ) : (
+                      <span className="text-muted">
+                        دخول <span className="font-mono tabular-nums text-ink" dir="ltr">{fmtTime(att.checkInAt)}</span>
+                      </span>
+                    )}
+                    {att?.checkInAt && !att?.checkOutAt && checkoutFor !== m.studentId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline !px-2 !py-1 text-accent-ink"
+                        onClick={() => beginCheckout(m.studentId)}
+                      >
+                        تسجيل خروج
+                      </button>
+                    )}
+                    {att?.checkOutAt && (
+                      <span className="text-muted">
+                        خروج <span className="font-mono tabular-nums text-ink" dir="ltr">{fmtTime(att.checkOutAt)}</span>
+                        {att.pickedUpBy ? ` · استلم: ${att.pickedUpBy}` : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {checkoutFor === m.studentId && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      className="input h-8 min-w-[160px] flex-1 !py-1 text-[11px]"
+                      placeholder="اسم مستلم الطفل"
+                      value={checkoutName}
+                      onChange={(e) => setCheckoutName(e.target.value)}
+                      autoFocus
+                    />
                     <button
-                      key={opt.value}
                       type="button"
-                      onClick={() => setMarks((prev) => ({ ...prev, [m.studentId]: opt.value as Mark }))}
-                      className={`px-2.5 py-1 text-[11px] font-semibold transition-colors active:scale-[0.97] ${tone}`}
+                      className="btn btn-accent !py-1"
+                      disabled={rowBusy === m.studentId}
+                      onClick={() => void submitCheckout()}
                     >
-                      {opt.label}
+                      {rowBusy === m.studentId ? <Spinner /> : 'تأكيد الخروج'}
                     </button>
-                  );
-                })}
+                    <button
+                      type="button"
+                      className="btn btn-ghost !py-1"
+                      onClick={() => {
+                        setCheckoutFor(null);
+                        setCheckoutName('');
+                      }}
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Drawer>
