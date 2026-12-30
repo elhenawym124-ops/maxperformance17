@@ -27,6 +27,7 @@ AGENCY_APPROVAL_ACTIONS: frozenset[str] = frozenset(
         "agency_client_link_company",
         "agency_performance_record",
         "agency_payment_record",
+        "agency_payment_reverse",
         "agency_client_ad_profile_update",
         "agency_create_client_ad_draft",
         "agency_publish_client_ad",

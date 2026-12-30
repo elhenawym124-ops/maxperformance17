@@ -181,11 +181,23 @@ class AgencyPaymentRecordInput(BaseModel):
     client_id: str = Field(description="Agency client ID (from agency_clients_list)")
     amount: float = Field(gt=0, description="Amount received in EGP")
     month: str | None = Field(default=None, description="Month the payment settles, YYYY-MM")
-    method: str = Field(default="CASH", description="CASH, BANK_TRANSFER, WALLET or CARD")
-    kind: str = Field(default="INVOICE", description="INVOICE for fees, AD_CUSTODY for ad budget")
+    method: str = Field(default="CASH", description="CASH, BANK (or BANK_TRANSFER), WALLET or OTHER")
+    kind: str = Field(
+        default="INVOICE",
+        description="INVOICE, ADVANCE, or EXTRA for fees; AD_FUNDING (alias AD_CUSTODY) for ad custody/budget",
+    )
     date: str | None = Field(default=None, description="Payment date as YYYY-MM-DD")
     reference: str | None = Field(default=None, description="Receipt or transfer reference")
     note: str | None = Field(default=None, description="Free-text note")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPaymentReverseInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    payment_id: str = Field(
+        description="Payment ID to reverse/cancel (from agency_client_report, agency_invoices_list, or agency_collections)"
+    )
+    reason: str | None = Field(default=None, description="Optional reason for reversing/cancelling the payment")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
@@ -251,14 +263,20 @@ async def agency_performance_record(input_data: AgencyPerformanceRecordInput) ->
     )
 
 
+_PAYMENT_METHOD_ALIASES = {"BANK_TRANSFER": "BANK", "CARD": "OTHER"}
+_PAYMENT_KIND_ALIASES = {"AD_CUSTODY": "AD_FUNDING"}
+
+
 async def agency_payment_record(input_data: AgencyPaymentRecordInput) -> dict[str, Any]:
     client_id = (input_data.client_id or "").strip()
     if not client_id:
         return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    raw_method = (input_data.method or "CASH").strip().upper()
+    raw_kind = (input_data.kind or "INVOICE").strip().upper()
     body: dict[str, Any] = {
         "amount": input_data.amount,
-        "method": (input_data.method or "CASH").upper(),
-        "kind": (input_data.kind or "INVOICE").upper(),
+        "method": _PAYMENT_METHOD_ALIASES.get(raw_method, raw_method),
+        "kind": _PAYMENT_KIND_ALIASES.get(raw_kind, raw_kind),
     }
     for key, value in (
         ("month", input_data.month),
@@ -270,6 +288,24 @@ async def agency_payment_record(input_data: AgencyPaymentRecordInput) -> dict[st
             body[key] = value
     return await _agency_post(
         input_data.company_id or "", f"/clients/{client_id}/payments", body
+    )
+
+
+async def agency_payment_reverse(input_data: AgencyPaymentReverseInput) -> dict[str, Any]:
+    client_id = (input_data.client_id or "").strip()
+    if not client_id:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    payment_id = (input_data.payment_id or "").strip()
+    if not payment_id:
+        return {"success": False, "error": "PAYMENT_ID_REQUIRED"}
+    body: dict[str, Any] = {}
+    if input_data.reason and input_data.reason.strip():
+        body["reason"] = input_data.reason.strip()
+    return await _agency_write(
+        "DELETE",
+        input_data.company_id or "",
+        f"/clients/{client_id}/payments/{payment_id}",
+        body,
     )
 
 
@@ -300,12 +336,25 @@ agency_performance_record_tool = FunctionTool(
 agency_payment_record_tool = FunctionTool(
     name="agency_payment_record",
     description=(
-        "Record a payment received from an agency client (fees or ad custody). "
+        "Record a payment received from an agency client (fees: INVOICE/ADVANCE/EXTRA, or ad custody: AD_FUNDING). "
         "REQUIRES MERCHANT APPROVAL."
     ),
     func=agency_payment_record,
     input_model=AgencyPaymentRecordInput,
+    approval_mode="always_require",
     format_result=_panel_formatter("تسجيل دفعة العميل"),
+)
+
+agency_payment_reverse_tool = FunctionTool(
+    name="agency_payment_reverse",
+    description=(
+        "Reverse and delete an erroneously recorded agency client payment (reverses treasury posting and GL entry if posted). "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_payment_reverse,
+    input_model=AgencyPaymentReverseInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("عكس/إلغاء دفعة العميل"),
 )
 
 agency_invoice_share_link_tool = FunctionTool(
@@ -1146,6 +1195,7 @@ __all_tools__ = [
     agency_activity_list_tool,
     agency_performance_record_tool,
     agency_payment_record_tool,
+    agency_payment_reverse_tool,
     agency_invoice_share_link_tool,
     agency_client_create_tool,
     agency_client_update_tool,

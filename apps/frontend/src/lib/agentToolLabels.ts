@@ -169,6 +169,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   agency_invoice_share_link: "رابط فاتورة",
   agency_invoices_list: "فواتير الوكالة",
   agency_payment_record: "تسجيل دفعة",
+  agency_payment_reverse: "عكس/إلغاء دفعة",
   agency_performance_record: "تسجيل أداء عميل",
   agency_portfolio_ads_digest: "ملخص حملات عملاء الوكالة",
   agency_tasks_list: "مهام وأنشطة الوكالة",

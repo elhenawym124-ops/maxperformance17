@@ -31,6 +31,7 @@
     "agency.activity.list",
     "agency.performance.record",
     "agency.payment.record",
+    "agency.payment.reverse",
     "agency.invoice.share.link",
     "agency.client.create",
     "agency.client.update",

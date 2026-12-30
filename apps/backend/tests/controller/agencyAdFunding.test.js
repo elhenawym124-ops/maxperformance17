@@ -664,3 +664,73 @@ describe('retryCollection · إعادة محاولة ترحيل فاشل', () =>
     expect(ledger.posted).toHaveLength(0);
   });
 });
+
+describe('esc_615da3fb8adc / esc_534b4d216625 · AD_CUSTODY alias, paymentStatus & deleteClientPayment', () => {
+  it('normalizes AD_CUSTODY -> AD_FUNDING and BANK_TRANSFER -> BANK and updates adCustody balance', async () => {
+    const res = makeRes();
+    await agencyController.addClientPayment(
+      mockReq({ clientId: 'cli_1' }, { month, amount: 4000, kind: 'AD_CUSTODY', method: 'BANK_TRANSFER' }),
+      res,
+    );
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.kind).toBe('AD_FUNDING');
+    expect(res.body.data.method).toBe('BANK');
+    expect(client().payments[0].kind).toBe('AD_FUNDING');
+
+    const invRes = makeRes();
+    await agencyController.getInvoices(mockReq({}, {}, { month }), invRes);
+    const statement = invRes.body.data.statements[0];
+    expect(statement.paidAmount).toBe(0);
+    expect(statement.adFunding).toEqual({ funded: 4000, spent: 1800, balance: 2200, paymentsCount: 1 });
+    expect(statement.adCustody).toMatchObject({ funded: 4000, spent: 1800, balance: 2200, paymentsCount: 1 });
+  });
+
+  it('derives paymentStatus = paid (never partial) when totalAmount = 0 and paidAmount > 0', async () => {
+    seed([{ id: 'p_extra', month, amount: 8000, kind: 'INVOICE', method: 'CASH', date: '2026-12-02' }]);
+    client().monthlyRetainer = 0;
+
+    const invRes = makeRes();
+    await agencyController.getInvoices(mockReq({}, {}, { month }), invRes);
+    const statement = invRes.body.data.statements[0];
+    expect(statement.totalAmount).toBe(0);
+    expect(statement.paidAmount).toBe(8000);
+    expect(statement.remainingAmount).toBe(0);
+    expect(statement.paymentStatus).toBe('paid');
+    expect(statement.isPaid).toBe(true);
+
+    // Zero totalAmount with zero paidAmount remains unpaid
+    seed([]);
+    client().monthlyRetainer = 0;
+    const unpaidRes = makeRes();
+    await agencyController.getInvoices(mockReq({}, {}, { month }), unpaidRes);
+    expect(unpaidRes.body.data.statements[0].paymentStatus).toBe('unpaid');
+  });
+
+  it('deleteClientPayment reverses/removes existing payment and returns 404 when missing', async () => {
+    seed([
+      { id: 'p_wrong', month, amount: 4000, kind: 'INVOICE', method: 'OTHER', date: '2026-12-02' },
+    ]);
+
+    const missingRes = makeRes();
+    await agencyController.deleteClientPayment(
+      mockReq({ clientId: 'cli_1', paymentId: 'p_missing' }),
+      missingRes,
+    );
+    expect(missingRes.statusCode).toBe(404);
+    expect(missingRes.body.code).toBe('PAYMENT_NOT_FOUND');
+
+    const delRes = makeRes();
+    await agencyController.deleteClientPayment(
+      mockReq(
+        { clientId: 'cli_1', paymentId: 'p_wrong' },
+        { reason: 'سُجلت كفاتورة بالخطأ بدلاً من عهدة إعلانية' },
+      ),
+      delRes,
+    );
+    expect(delRes.statusCode).toBe(200);
+    expect(delRes.body.success).toBe(true);
+    expect(delRes.body.deletedPayment).toMatchObject({ id: 'p_wrong', amount: 4000, kind: 'INVOICE' });
+    expect(client().payments).toHaveLength(0);
+  });
+});
