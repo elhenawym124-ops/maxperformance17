@@ -289,6 +289,34 @@ describe('Education Enrollment & Student Controllers', () => {
     assert.strictEqual(capturedStudentData.lastName, 'أحمد');
   });
 
+  it('student create and update keep the age and a branch of the same company', async () => {
+    mockPrisma.customer.findFirst = async () => ({ id: 'cust-1' });
+    mockPrisma.customer.update = async ({ data }) => ({ id: 'cust-1', ...data });
+    mockPrisma.$queryRawUnsafe = async (sql, id, companyId) => (id === 'b-1' && companyId === 'comp-1' ? [{ id }] : []);
+    const saved = [];
+    mockPrisma.educationStudent.create = async ({ data }) => { saved.push(data); return { id: 'stu-1', ...data }; };
+    mockPrisma.educationStudent.update = async ({ data }) => { saved.push(data); return { id: 'stu-1', ...data }; };
+    const call = async (fn, body) => {
+      const out = { status: 200 };
+      const res = { status: (code) => { out.status = code; return res; }, json: (d) => { out.body = d; } };
+      await fn({ user: { companyId: 'comp-1' }, params: { id: 'stu-1' }, body }, res);
+      return out;
+    };
+    const base = { firstName: 'ليلى', guardianName: 'منى', guardianPhone: '01099998888' };
+
+    assert.strictEqual((await call(studentController.create, { ...base, age: 9, branchId: 'b-1' })).status, 200);
+    assert.deepStrictEqual([saved[0].age, saved[0].branchId], [9, 'b-1']);
+    assert.strictEqual((await call(studentController.create, { ...base, branchId: 'b-other' })).status, 400);
+    assert.strictEqual(saved.length, 1);
+
+    mockPrisma.educationStudent.findFirst = async () => ({ id: 'stu-1', companyId: 'comp-1', customerId: 'cust-1' });
+    await call(studentController.update, { age: null, branchId: null });
+    assert.deepStrictEqual([saved[1].age, saved[1].branchId], [null, null]);
+    await call(studentController.update, { firstName: 'ليلى' });
+    assert.deepStrictEqual([saved[2].age, saved[2].branchId], [undefined, undefined]);
+    mockPrisma.educationStudent.findFirst = async () => null;
+  });
+
   it('student create auto-creates self-guardian when isSelfGuardian is true', async () => {
     mockPrisma.customer.findFirst = async () => null;
     let capturedCustomerData = null;

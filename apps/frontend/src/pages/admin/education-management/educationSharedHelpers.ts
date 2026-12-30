@@ -288,8 +288,10 @@ export function calculateInstallmentSchedule(
 
   const part = Math.round(safeTotal / total);
   for (let i = 1; i <= total; i += 1) {
+    // From the 29th on, a shorter month takes its last day instead of moving into the next one.
     const due = new Date(baseDate);
     due.setMonth(due.getMonth() + (i - 1));
+    if (due.getDate() !== baseDate.getDate()) due.setDate(0);
     plans.push({
       installmentNumber: i,
       amount: i === total ? safeTotal - part * (total - 1) : part,

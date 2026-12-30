@@ -104,6 +104,8 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
               >
                 {["COMPLETED", "PAID"].includes(e.paymentStatus)
                   ? t("education.statuses.PAID", isEn ? "Paid" : "مدفوع")
+                  : e.paymentStatus === "PARTIALLY_PAID"
+                  ? (isEn ? "Partly paid" : "مدفوع جزئيًا")
                   : t("education.statuses.PENDING", isEn ? "Pending" : "معلق")}
                 {" "}({e.amountPaid || 0} {isEn ? "EGP" : "ج.م"})
               </span>

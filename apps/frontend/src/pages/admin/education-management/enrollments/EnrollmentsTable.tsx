@@ -173,6 +173,8 @@ export const EnrollmentsTable: React.FC<EnrollmentsTableProps> = ({
                     >
                       {["COMPLETED", "PAID"].includes(e.paymentStatus)
                         ? t("education.statuses.PAID", isEn ? "Paid" : "مدفوع")
+                        : e.paymentStatus === "PARTIALLY_PAID"
+                        ? (isEn ? "Partly paid" : "مدفوع جزئيًا")
                         : t("education.statuses.PENDING", isEn ? "Pending" : "معلق")}
                     </span>
                   </td>

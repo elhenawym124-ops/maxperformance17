@@ -26,4 +26,10 @@ describe("calculateInstallmentSchedule", () => {
     expect(plans[0].status).toBe("PAID");
     expect(plans[0].amount).toBe(500);
   });
+
+  it("keeps one installment in every month when it starts at the end of a month", () => {
+    const dates = (start: string, n: number) => calculateInstallmentSchedule(400, n, start).map((p) => p.dueDate);
+    expect(dates("2026-12-30T12:00:00", 4)).toEqual(["2026-12-30", "2027-01-30", "2027-02-28", "2027-03-30"]);
+    expect(dates("2027-01-31T12:00:00", 3)).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
+  });
 });

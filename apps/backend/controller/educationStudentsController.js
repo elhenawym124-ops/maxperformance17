@@ -381,6 +381,22 @@ const getById = async (req, res) => {
   }
 };
 
+/** Whole years, or null for empty and impossible values. */
+const normalizeAge = (value) => {
+  const age = Math.trunc(Number(value));
+  return age > 0 && age <= 120 ? age : null;
+};
+
+/** The branch id when it belongs to the company, null for none, false when it is not theirs. */
+const resolveBranchId = async (branchId, companyId) => {
+  const id = branchId ? String(branchId).trim() : '';
+  if (!id) return null;
+  const rows = await getSharedPrismaClient().$queryRawUnsafe(
+    'SELECT id FROM "branches" WHERE id = $1 AND "companyId" = $2 LIMIT 1', id, companyId
+  );
+  return rows?.length ? id : false;
+};
+
 const create = async (req, res) => {
   try {
     const companyId = req.user?.companyId || req.user?.effectiveCompanyId;
@@ -403,6 +419,8 @@ const create = async (req, res) => {
 
     const safeLastName = (lastName && typeof lastName === 'string' && lastName.trim()) ? lastName.trim() : '';
     const safeGender = normalizeGender(gender);
+    const safeBranchId = await resolveBranchId(req.body.branchId, companyId);
+    if (safeBranchId === false) return res.status(400).json({ success: false, error: 'الفرع غير موجود' });
     const safePhone = (phone && typeof phone === 'string' && phone.trim()) ? phone.trim() : null;
     const safePhone2 = (phone2 && typeof phone2 === 'string' && phone2.trim()) ? phone2.trim() : null;
     // تحقق من صيغة الهاتف (كان يقبل 9 أرقام) — أرقام غير صالحة تُفسد رسائل الواتساب
@@ -562,6 +580,8 @@ const create = async (req, res) => {
         phone2: safePhone2,
         address: safeAddress,
         gender: safeGender,
+        age: normalizeAge(req.body.age),
+        branchId: safeBranchId,
         grade: safeGrade,
         subjects: safeSubjects,
         currentLevel: currentLevel ? Number(currentLevel) : null,
@@ -664,6 +684,8 @@ const update = async (req, res) => {
 
     const safeLastName = lastName !== undefined ? ((lastName && typeof lastName === 'string' && lastName.trim()) ? lastName.trim() : '') : undefined;
     const safeGender = gender !== undefined ? normalizeGender(gender) : undefined;
+    const safeBranchId = req.body.branchId !== undefined ? await resolveBranchId(req.body.branchId, companyId) : undefined;
+    if (safeBranchId === false) return res.status(400).json({ success: false, error: 'الفرع غير موجود' });
     const safePhone = phone !== undefined ? ((phone && typeof phone === 'string' && phone.trim()) ? phone.trim() : null) : undefined;
     const safePhone2 = phone2 !== undefined ? ((phone2 && typeof phone2 === 'string' && phone2.trim()) ? phone2.trim() : null) : undefined;
     const safeAddress = address !== undefined ? ((address && typeof address === 'string' && address.trim()) ? address.trim() : null) : undefined;
@@ -696,6 +718,8 @@ const update = async (req, res) => {
         phone2: safePhone2,
         address: safeAddress,
         gender: safeGender,
+        age: req.body.age !== undefined ? normalizeAge(req.body.age) : undefined,
+        branchId: safeBranchId,
         grade: safeGrade,
         subjects: safeSubjects,
         notes: safeNotes,
