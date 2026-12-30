@@ -1,6 +1,18 @@
 import type { ReactNode } from "react";
 import type { ModifierOptionItem } from "../ItemModifierModal";
 
+/** A size, a colour, or both. */
+export interface ProductVariant {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  /** null = the product's own price. */
+  price: number | null;
+  stock: number;
+  trackInventory: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -12,6 +24,10 @@ export interface Product {
   sku: string;
   barcode?: string;
   trackInventory?: boolean;
+  variants?: ProductVariant[];
+  /** Set on a chosen size: the product it is a size of, and the size. */
+  productId?: string;
+  variantId?: string;
 }
 
 export interface CartItem extends Product {
@@ -76,6 +92,7 @@ export interface PosApiProduct {
   images?: unknown;
   stock?: number | string | null;
   trackInventory?: boolean | null;
+  variants?: ProductVariant[] | null;
 }
 
 export interface PosProductImageProps {

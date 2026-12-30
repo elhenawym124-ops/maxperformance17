@@ -10,6 +10,7 @@ import {
   PosReceiptModal,
   PosParkTableModal,
   PosShiftReportModal,
+  PosVariantModal,
 } from "./pos-page";
 import ItemModifierModal from "./ItemModifierModal";
 
@@ -51,6 +52,8 @@ const PosPage: React.FC = () => {
     setSelectedProductForModifier,
     showModifierModal,
     setShowModifierModal,
+    sizeProduct,
+    setSizeProduct,
     discountType,
     setDiscountType,
     discountPercent,
@@ -213,6 +216,16 @@ const PosPage: React.FC = () => {
         onResetShift={resetShift}
         locale={locale}
         t={t}
+      />
+
+      {/* Product Size Modal */}
+      <PosVariantModal
+        product={sizeProduct}
+        onPick={(size) => {
+          setSizeProduct(null);
+          addToCart(size);
+        }}
+        onClose={() => setSizeProduct(null)}
       />
 
       {/* Item Modifiers Modal */}

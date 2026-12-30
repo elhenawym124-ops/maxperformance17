@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { companyAwareApi } from "../../../services/companyAwareApi";
 import type { ModifierGroupItem, ModifierOptionItem } from "../ItemModifierModal";
 import {
@@ -13,6 +14,8 @@ import {
 import { usePosTabs } from "./usePosTabs";
 import { usePosShortcuts } from "./usePosShortcuts";
 import { usePosProducts } from "./usePosProducts";
+import { usePosScanner } from "./usePosScanner";
+import { findByCode } from "./posCodes";
 import { printReceipt, printKitchenTicket } from "./posPrintService";
 import { submitPosOrder } from "./posOrderService";
 import { usePosSettings } from "./usePosSettings";
@@ -78,6 +81,7 @@ export function usePosController() {
   const [modifierGroups, setModifierGroups] = useState<ModifierGroupItem[]>([]);
   const [selectedProductForModifier, setSelectedProductForModifier] = useState<Product | null>(null);
   const [showModifierModal, setShowModifierModal] = useState(false);
+  const [sizeProduct, setSizeProduct] = useState<Product | null>(null);
 
   // Discount state
   const [discountType, setDiscountType] = useState<"NONE" | "PERCENT" | "VIP_COMP">("NONE");
@@ -147,7 +151,7 @@ export function usePosController() {
       modifierGroups.filter(
         (g) =>
           (!g.productIds?.length && !g.categoryIds?.length) ||
-          g.productIds?.includes(p.id) ||
+          g.productIds?.includes(p.productId ?? p.id) ||
           (p.categoryId && g.categoryIds?.includes(p.categoryId)),
       ),
     [modifierGroups],
@@ -155,6 +159,10 @@ export function usePosController() {
 
   const addToCart = useCallback(
     (p: Product) => {
+      if (p.variants?.length) {
+        setSizeProduct(p);
+        return;
+      }
       if (p.trackInventory !== false && p.stock <= 0)
         return alert(t("posPage.notAvailable"));
       if (groupsFor(p).length > 0) {
@@ -173,11 +181,14 @@ export function usePosController() {
     notes: string,
     finalUnitPrice: number,
   ) => {
-    const uniqueCartId = `${product.id}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const productId = product.productId ?? product.id;
+    // Not the size's id too: an order line's id has to stay under 64 characters.
+    const uniqueCartId = `${productId}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const newCartItem: CartItem = {
       ...product,
       id: uniqueCartId,
       cartItemId: uniqueCartId,
+      productId,
       price: finalUnitPrice,
       selectedModifiers,
       itemNotes: notes,
@@ -208,14 +219,36 @@ export function usePosController() {
     setDiscountPercent(0);
   };
 
-  // Keyboard and Barcode shortcuts
+  const blocked =
+    showPayment ||
+    showShiftReport ||
+    showModifierModal ||
+    tabs.showParkModal ||
+    sizeProduct !== null;
+
+  usePosScanner({
+    searchRef,
+    blocked,
+    onCode: (codes) => {
+      setShowReceipt(false);
+      const found = findByCode(products, codes);
+      if (found) {
+        setSearchQuery("");
+        addToCart(found);
+      } else {
+        setSearchQuery(codes[0] || "");
+      }
+    },
+    onBlocked: () => {
+      toast.error("الباركود ما اتضافش. اقفل النافذة واقراه تاني.");
+    },
+  });
+
+  // Keyboard shortcuts
   usePosShortcuts({
-    products,
-    onAddToCart: addToCart,
-    onSearchQuery: setSearchQuery,
     searchRef,
     cartLength: cart.length,
-    total,
+    blocked,
     onOpenPayment: () => {
       setShowPayment(true);
       setCashReceived(Math.ceil(total));
@@ -223,8 +256,8 @@ export function usePosController() {
     onCloseModals: () => {
       setShowPayment(false);
       setShowReceipt(false);
+      setSizeProduct(null);
     },
-    t,
   });
 
   const checkout = async (): Promise<boolean> => {
@@ -389,6 +422,8 @@ export function usePosController() {
     setSelectedProductForModifier,
     showModifierModal,
     setShowModifierModal,
+    sizeProduct,
+    setSizeProduct,
     discountType,
     setDiscountType,
     discountPercent,

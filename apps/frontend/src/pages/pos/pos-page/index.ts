@@ -15,3 +15,4 @@ export { PosPaymentModal } from './PosPaymentModal';
 export { PosReceiptModal } from './PosReceiptModal';
 export { PosParkTableModal } from './PosParkTableModal';
 export { PosShiftReportModal } from './PosShiftReportModal';
+export { PosVariantModal } from './PosVariantModal';

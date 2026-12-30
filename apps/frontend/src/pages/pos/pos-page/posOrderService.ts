@@ -33,7 +33,7 @@ export async function submitPosOrder(
 
   const sanitizedCart = params.cart.map((i) => ({
     ...i,
-    productId: i.id.includes("_") ? i.id.split("_")[0] : i.id,
+    productId: i.productId ?? (i.id.includes("_") ? i.id.split("_")[0] : i.id),
   }));
 
   const res = await fetch(`${config.apiUrl}/pos/orders`, {
