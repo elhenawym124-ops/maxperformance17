@@ -3,6 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import ar from "../../../../locales/ar/sections/preparationExits.json";
+import en from "../../../../locales/en/sections/preparationExits.json";
 import PreparationHiddenNotice, { type PreparationHiddenNoticeProps } from "./PreparationHiddenNotice";
 
 vi.mock("react-i18next", () => ({
@@ -40,6 +42,12 @@ describe("PreparationHiddenNotice", () => {
   it("carries the search to the report", () => {
     show({ search: "ORD 12&3" });
     expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/preparation-exits?q=ORD%2012%263");
+  });
+
+  it("has its wording in the report's text file, in both languages", () => {
+    [ar, en].forEach((texts) => {
+      expect(texts.title && texts.hidden && texts.showAll && texts.searchEverywhere).toBeTruthy();
+    });
   });
 
   it("renders nothing for a merchant with nothing hidden", () => {

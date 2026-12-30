@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { usePreparationExits } from "./usePreparationExits";
 import { ExitsToolbar } from "./components/ExitsToolbar";
+import { ExitsAttention } from "./components/ExitsAttention";
 import { ExitsGroups } from "./components/ExitsGroups";
 import { ExitsContent } from "./components/ExitsContent";
 import { ExitsSelectionBar } from "./components/ExitsSelectionBar";
@@ -11,6 +12,9 @@ const PreparationExitsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "ar";
   const state = usePreparationExits(t, lang);
+
+  const shippedCount =
+    state.data?.groups.find((item) => item.key === "shipped")?.count ?? 0;
 
   return (
     <>
@@ -32,25 +36,47 @@ const PreparationExitsPage: React.FC = () => {
           onRangeChange={state.setRange}
         />
 
+        {!state.isSearching && (
+          <ExitsAttention
+            t={t}
+            items={state.data?.attention ?? []}
+            selectedFlag={state.flag}
+            onSelectFlag={state.selectFlag}
+          />
+        )}
+
         <div className={state.isSearching ? "" : "@6xl:flex"}>
           {!state.isSearching && (
             <ExitsGroups
               t={t}
               groups={state.data?.groups ?? []}
-              total={state.data?.total ?? 0}
+              notShipped={state.data?.notShipped ?? 0}
+              shippedEarly={state.data?.shippedEarly ?? 0}
+              inside={state.data?.inside ?? 0}
               selectedGroup={state.group}
+              selectedFlag={state.flag}
+              early={state.early}
+              filtersOpen={state.filtersOpen}
+              hasActiveFilter={state.hasActiveFilter}
               onSelectGroup={state.selectGroup}
+              onToggleFilters={state.toggleFilters}
             />
           )}
 
           <ExitsContent
             t={t}
             lang={lang}
+            statusNames={state.statusNames}
             isSearching={state.isSearching}
             isPending={state.isPending}
             isFetching={state.isFetching}
             isError={state.isError}
             truncated={state.data?.truncated ?? false}
+            selectedGroup={state.group}
+            selectedFlag={state.flag}
+            notShipped={state.data?.notShipped ?? 0}
+            shippedCount={shippedCount}
+            filtersOpen={state.filtersOpen}
             stage={state.stage}
             actor={state.actor}
             stages={state.data?.stages ?? []}
@@ -67,28 +93,21 @@ const PreparationExitsPage: React.FC = () => {
             onToggleSelect={state.toggleSelect}
             onToggleSelectAll={state.toggleSelectAll}
             onToggleExpand={state.toggleExpand}
-            onRequestReturn={(orderNumber) =>
-              state.requestReturn([orderNumber])
-            }
+            onRequestReturn={state.requestReturn}
           />
         </div>
 
         <ExitsSelectionBar
           t={t}
           selectedCount={state.selectedOrderNumbers.size}
-          onReturnSelected={() =>
-            state.requestReturn(Array.from(state.selectedOrderNumbers))
-          }
+          onReturnSelected={state.requestReturnSelected}
           onCopyNumbers={() => void state.copySelectedNumbers()}
           onClear={state.clearSelection}
         />
       </div>
 
       <ReturnConfirmDialog
-        open={
-          state.pendingReturnIds !== null && state.pendingReturnIds.length > 0
-        }
-        count={state.pendingReturnIds?.length ?? 0}
+        rows={state.pendingReturnRows}
         isSubmitting={state.isReturning}
         onCancel={state.cancelReturn}
         onConfirm={state.confirmReturn}

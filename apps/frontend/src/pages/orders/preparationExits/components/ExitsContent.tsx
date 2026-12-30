@@ -1,11 +1,13 @@
 import React from "react";
 import type { TFunction } from "i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getStatusDisplay } from "../../../../utils/statusRegistry";
 import {
   getActorDisplay,
+  getStatusInfo,
   type ExitActorSummary,
   type ExitStageSummary,
+  type FlagKey,
+  type GroupParam,
   type PreparationExitRow,
   type PreparationExitsPagination,
 } from "../preparationExitsApi";
@@ -15,11 +17,17 @@ import { ExitsMobileList } from "./ExitsMobileList";
 interface ExitsContentProps {
   t: TFunction;
   lang: string;
+  statusNames: Record<string, string>;
   isSearching: boolean;
   isPending: boolean;
   isFetching: boolean;
   isError: boolean;
   truncated: boolean;
+  selectedGroup: GroupParam;
+  selectedFlag: FlagKey | "";
+  notShipped: number;
+  shippedCount: number;
+  filtersOpen: boolean;
   stage: string;
   actor: string;
   stages: ExitStageSummary[];
@@ -36,17 +44,23 @@ interface ExitsContentProps {
   onToggleSelect: (orderNumber: string) => void;
   onToggleSelectAll: () => void;
   onToggleExpand: (rowId: string) => void;
-  onRequestReturn: (orderNumber: string) => void;
+  onRequestReturn: (row: PreparationExitRow) => void;
 }
 
 export const ExitsContent: React.FC<ExitsContentProps> = ({
   t,
   lang,
+  statusNames,
   isSearching,
   isPending,
   isFetching,
   isError,
   truncated,
+  selectedGroup,
+  selectedFlag,
+  notShipped,
+  shippedCount,
+  filtersOpen,
   stage,
   actor,
   stages,
@@ -66,21 +80,34 @@ export const ExitsContent: React.FC<ExitsContentProps> = ({
   onRequestReturn,
 }) => {
   const totalPages = pagination?.pages ?? 1;
+  const allShippedOnly =
+    !isSearching &&
+    !selectedFlag &&
+    selectedGroup === "not_shipped" &&
+    notShipped === 0 &&
+    shippedCount > 0 &&
+    !stage &&
+    !actor;
 
   return (
     <div className="min-w-0 flex-1">
       {!isSearching && (
-        <div className="grid grid-cols-2 gap-2 border-b border-border/70 px-3 py-2.5 sm:flex sm:px-5">
+        <div
+          data-testid="exits-filters-bar"
+          className={`${
+            filtersOpen ? "grid grid-cols-2" : "hidden"
+          } gap-2 border-b border-border/70 px-3 py-2.5 @4xl:flex @4xl:px-5`}
+        >
           <select
             aria-label={t("preparationExits.filters.wasIn")}
             value={stage}
             onChange={(e) => onStageChange(e.target.value)}
-            className="h-10 min-w-0 rounded-lg sm:h-9 sm:min-w-[180px] border border-border/70 bg-background px-2.5 text-sm text-foreground focus-visible:border-petrol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/30"
+            className="h-10 min-w-0 rounded-lg @4xl:h-9 @4xl:min-w-[180px] border border-border/70 bg-background px-2.5 text-sm text-foreground focus-visible:border-petrol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/30"
           >
             <option value="">{t("preparationExits.filters.anyStage")}</option>
             {stages.map((item) => (
               <option key={item.code} value={item.code}>
-                {`${getStatusDisplay(item.code).label} (${item.count})`}
+                {`${getStatusInfo(item.code, statusNames).label} (${item.count})`}
               </option>
             ))}
           </select>
@@ -88,7 +115,7 @@ export const ExitsContent: React.FC<ExitsContentProps> = ({
             aria-label={t("preparationExits.filters.movedBy")}
             value={actor}
             onChange={(e) => onActorChange(e.target.value)}
-            className="h-10 min-w-0 rounded-lg sm:h-9 sm:min-w-[180px] border border-border/70 bg-background px-2.5 text-sm text-foreground focus-visible:border-petrol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/30"
+            className="h-10 min-w-0 rounded-lg @4xl:h-9 @4xl:min-w-[180px] border border-border/70 bg-background px-2.5 text-sm text-foreground focus-visible:border-petrol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/30"
           >
             <option value="">{t("preparationExits.filters.anyActor")}</option>
             {actors.map((item) => {
@@ -143,13 +170,16 @@ export const ExitsContent: React.FC<ExitsContentProps> = ({
         <div className="px-4 py-12 text-center text-sm text-muted-foreground">
           {isSearching
             ? t("preparationExits.states.emptySearch")
-            : t("preparationExits.states.emptyPeriod")}
+            : allShippedOnly
+              ? t("preparationExits.states.emptyAllShipped")
+              : t("preparationExits.states.emptyPeriod")}
         </div>
       ) : (
         <>
           <ExitsTable
             t={t}
             lang={lang}
+            statusNames={statusNames}
             rows={rows}
             isSearching={isSearching}
             selectedOrderNumbers={selectedOrderNumbers}
@@ -162,6 +192,7 @@ export const ExitsContent: React.FC<ExitsContentProps> = ({
           <ExitsMobileList
             t={t}
             lang={lang}
+            statusNames={statusNames}
             rows={rows}
             isSearching={isSearching}
             selectedOrderNumbers={selectedOrderNumbers}

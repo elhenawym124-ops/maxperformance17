@@ -4531,18 +4531,31 @@ declare module 'react-i18next' {
           last7: string;
           last30: string;
         };
+        customDates: string;
         dateFrom: string;
         dateTo: string;
-        all: string;
         autoTag: string;
+        byCustomerTag: string;
         truncatedNotice: string;
+        attention: {
+          title: string;
+          cancelled_shipped: string;
+          cancelled_in_work: string;
+          shortage_expired: string;
+        };
+        badges: {
+          shippedAnyway: string;
+          shippedEarly: string;
+        };
         filters: {
+          button: string;
           wasIn: string;
           movedBy: string;
           anyStage: string;
           anyActor: string;
         };
         groups: {
+          not_shipped: string;
           to_confirm: string;
           cancelled: string;
           shortage: string;
@@ -4551,6 +4564,8 @@ declare module 'react-i18next' {
           other: string;
           returned: string;
           shipped: string;
+          shippedEarlyChip: string;
+          inside: string;
           in_queue: string;
           never: string;
         };
@@ -4573,8 +4588,6 @@ declare module 'react-i18next' {
           returnToPrep: string;
           toggleMoves: string;
           noMoves: string;
-          movedSummary: string;
-          wentSummary: string;
           inQueueAnswer: string;
           openInPrep: string;
         };
@@ -4592,9 +4605,15 @@ declare module 'react-i18next' {
         };
         confirmReturn: {
           title: string;
-          body: string;
+          bodySingle: string;
+          bodyMany: string;
+          packedSingle: string;
+          packedMany: string;
+          customerAskedWarning: string;
+          customerAskedCheckbox: string;
           reasonLabel: string;
           reasonPlaceholder: string;
+          confirmSingle: string;
           confirm: string;
           cancel: string;
           submitting: string;
@@ -4604,6 +4623,7 @@ declare module 'react-i18next' {
         };
         states: {
           emptyPeriod: string;
+          emptyAllShipped: string;
           emptySearch: string;
           error: string;
           retry: string;
@@ -4616,6 +4636,7 @@ declare module 'react-i18next' {
           wasIn: string;
           wentTo: string;
           toStatus: string;
+          note: string;
           movedBy: string;
           reason: string;
           when: string;

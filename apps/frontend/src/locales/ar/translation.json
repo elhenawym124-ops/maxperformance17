@@ -4526,18 +4526,31 @@
       "last7": "7 أيام",
       "last30": "30 يوم"
     },
+    "customDates": "تحديد فترة",
     "dateFrom": "من",
     "dateTo": "إلى",
-    "all": "الكل",
     "autoTag": "تلقائي",
+    "byCustomerTag": "العميل",
     "truncatedNotice": "تم عرض جزء من النتائج، ضيّق الفترة لعرض الكل",
+    "attention": {
+      "title": "محتاج تدخّل",
+      "cancelled_shipped": "اتلغت واتشحنت برضه",
+      "cancelled_in_work": "اتلغت وهي بتتجهز",
+      "shortage_expired": "نواقص مهلتها خلصت"
+    },
+    "badges": {
+      "shippedAnyway": "اتشحنت برضه",
+      "shippedEarly": "قبل ما تجهز"
+    },
     "filters": {
+      "button": "فلاتر",
       "wasIn": "كانت في",
       "movedBy": "مين نقلها",
       "anyStage": "كانت في: الكل",
       "anyActor": "مين نقلها: الكل"
     },
     "groups": {
+      "not_shipped": "خرجت من غير شحن",
       "to_confirm": "رجعت للتأكيد",
       "cancelled": "اتلغت",
       "shortage": "نواقص مهلتها خلصت",
@@ -4546,6 +4559,8 @@
       "other": "أخرى",
       "returned": "رجعت للتجهيز",
       "shipped": "مع شركة الشحن",
+      "shippedEarlyChip": "{{count}} قبل ما تجهز",
+      "inside": "غيّرت مرحلتها جوه التجهيز",
       "in_queue": "لسه في التجهيز",
       "never": "لسه مدخلتش التجهيز"
     },
@@ -4568,8 +4583,6 @@
       "returnToPrep": "رجّعه للتجهيز",
       "toggleMoves": "عرض سجل الحركات",
       "noMoves": "لا توجد حركات مسجلة",
-      "movedSummary": "{{from}} ← {{to}}",
-      "wentSummary": "{{to}}",
       "inQueueAnswer": "موجود في التجهيز",
       "openInPrep": "افتحه في التجهيز"
     },
@@ -4587,9 +4600,15 @@
     },
     "confirmReturn": {
       "title": "رجّع {{count}} طلب للتجهيز؟",
-      "body": "هيرجعوا «مؤكد»، وممكن تتعمل لهم بوليصة وتوصل للعميل رسالة حسب إعداداتك.",
+      "bodySingle": "هيرجع لأول التجهيز «مؤكد» وهيحتاج بوليصة جديدة، وممكن توصل للعميل رسالة.",
+      "bodyMany": "هيرجعوا لأول التجهيز «مؤكد» وهيحتاجوا بوليصة جديدة، وممكن توصل للعميل رسالة.",
+      "packedSingle": "كان متغلّف قبل ما يخرج.",
+      "packedMany": "المتغلّف منهم: {{count}}",
+      "customerAskedWarning": "العميل هو اللي طلب الإلغاء.",
+      "customerAskedCheckbox": "اتفقت معاه يرجع الطلب",
       "reasonLabel": "سبب الإرجاع (اختياري)",
       "reasonPlaceholder": "اكتب سبب مختصر...",
+      "confirmSingle": "رجّعه",
       "confirm": "رجّعهم",
       "cancel": "إلغاء",
       "submitting": "جاري الإرجاع...",
@@ -4599,6 +4618,7 @@
     },
     "states": {
       "emptyPeriod": "مفيش طلبات خرجت من التجهيز في الفترة دي",
+      "emptyAllShipped": "كل اللي خرج اتشحن",
       "emptySearch": "مفيش طلب بالرقم ده",
       "error": "تعذر تحميل البيانات",
       "retry": "إعادة المحاولة"
@@ -4611,6 +4631,7 @@
       "wasIn": "كانت في",
       "wentTo": "راحت فين",
       "toStatus": "الحالة المنقول إليها",
+      "note": "ملاحظة",
       "movedBy": "مين نقلها",
       "reason": "السبب",
       "when": "امتى",

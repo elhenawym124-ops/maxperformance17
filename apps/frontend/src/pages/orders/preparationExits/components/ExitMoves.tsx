@@ -1,19 +1,26 @@
 import React from "react";
 import type { TFunction } from "i18next";
-import { getStatusDisplay } from "../../../../utils/statusRegistry";
 import {
   formatExitDateTime,
   getActorDisplay,
+  getStatusInfo,
   type ExitMove,
 } from "../preparationExitsApi";
+import { StatusPill } from "./StatusPill";
 
 interface ExitMovesProps {
   t: TFunction;
   lang: string;
+  statusNames: Record<string, string>;
   moves: ExitMove[];
 }
 
-export const ExitMoves: React.FC<ExitMovesProps> = ({ t, lang, moves }) => {
+export const ExitMoves: React.FC<ExitMovesProps> = ({
+  t,
+  lang,
+  statusNames,
+  moves,
+}) => {
   if (moves.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
@@ -25,8 +32,8 @@ export const ExitMoves: React.FC<ExitMovesProps> = ({ t, lang, moves }) => {
   return (
     <ol className="relative ms-2 space-y-2.5 border-s border-border/70 ps-4">
       {moves.map((move, index) => {
-        const fromInfo = move.from ? getStatusDisplay(move.from) : null;
-        const toInfo = getStatusDisplay(move.to);
+        const fromInfo = move.from ? getStatusInfo(move.from, statusNames) : null;
+        const toInfo = getStatusInfo(move.to, statusNames);
         const actor = getActorDisplay(move.by, t);
 
         return (
@@ -39,29 +46,13 @@ export const ExitMoves: React.FC<ExitMovesProps> = ({ t, lang, moves }) => {
               <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
                 {fromInfo && (
                   <>
-                    <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${fromInfo.colorClass}`}
-                    >
-                      <span
-                        className={`size-1.5 rounded-full ${fromInfo.dotClass}`}
-                        aria-hidden="true"
-                      />
-                      {fromInfo.label}
-                    </span>
+                    <StatusPill info={fromInfo} compact />
                     <span className="text-muted-foreground" aria-hidden="true">
                       ←
                     </span>
                   </>
                 )}
-                <span
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${toInfo.colorClass}`}
-                >
-                  <span
-                    className={`size-1.5 rounded-full ${toInfo.dotClass}`}
-                    aria-hidden="true"
-                  />
-                  {toInfo.label}
-                </span>
+                <StatusPill info={toInfo} compact />
               </div>
 
               <span className="text-muted-foreground">

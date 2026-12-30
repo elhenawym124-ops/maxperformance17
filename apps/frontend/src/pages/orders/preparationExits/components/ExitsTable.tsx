@@ -2,22 +2,24 @@ import React from "react";
 import { Link } from "react-router-dom";
 import type { TFunction } from "i18next";
 import { ChevronDown, ChevronUp, ExternalLink, RotateCcw } from "lucide-react";
-import { getStatusDisplay } from "../../../../utils/statusRegistry";
 import {
   formatExitDateTime,
   getActorDisplay,
   getExactStatus,
-  getGroupLabel,
   getOrderDetailsPath,
   getPrepQueueSearchPath,
+  getRowDestination,
+  getStatusInfo,
   type PreparationExitRow,
 } from "../preparationExitsApi";
 import { forgetStoredCarrierFilter } from "../../preparation/usePreparationCarrierFilter";
 import { ExitMoves } from "./ExitMoves";
+import { RowFlagsBadges, StatusPill } from "./StatusPill";
 
 interface ExitsTableProps {
   t: TFunction;
   lang: string;
+  statusNames: Record<string, string>;
   rows: PreparationExitRow[];
   isSearching: boolean;
   selectedOrderNumbers: ReadonlySet<string>;
@@ -25,17 +27,17 @@ interface ExitsTableProps {
   onToggleSelect: (orderNumber: string) => void;
   onToggleSelectAll: () => void;
   onToggleExpand: (rowId: string) => void;
-  onRequestReturn: (orderNumber: string) => void;
+  onRequestReturn: (row: PreparationExitRow) => void;
 }
 
-const isInteractiveTarget = (target: EventTarget | null): boolean => {
-  if (!(target instanceof Element)) return false;
-  return Boolean(target.closest("a, button, input, label, select, textarea"));
-};
+const isInteractiveTarget = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  Boolean(target.closest("a, button, input, label, select, textarea"));
 
 export const ExitsTable: React.FC<ExitsTableProps> = ({
   t,
   lang,
+  statusNames,
   rows,
   isSearching,
   selectedOrderNumbers,
@@ -45,7 +47,9 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
   onToggleExpand,
   onRequestReturn,
 }) => {
-  const selectable = rows.filter((row) => row.canReturn);
+  const selectable = rows.filter(
+    (row) => row.canReturn && !row.customerAsked,
+  );
   const allSelected =
     selectable.length > 0 &&
     selectable.every((row) => selectedOrderNumbers.has(row.orderNumber));
@@ -66,55 +70,40 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                 />
               )}
             </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.order")}
-            </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.wasIn")}
-            </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.wentTo")}
-            </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.movedBy")}
-            </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.when")}
-            </th>
-            <th className="px-2 py-2.5 text-start">
-              {t("preparationExits.table.now")}
-            </th>
-            <th className="px-2 py-2.5 text-end">
-              {t("preparationExits.table.actions")}
-            </th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.order")}</th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.wasIn")}</th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.wentTo")}</th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.movedBy")}</th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.when")}</th>
+            <th className="px-2 py-2.5 text-start">{t("preparationExits.table.now")}</th>
+            <th className="px-2 py-2.5 text-end">{t("preparationExits.table.actions")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/70">
           {rows.map((row) => {
             const expanded = expandedRowId === row.id;
             const checked = selectedOrderNumbers.has(row.orderNumber);
+            const canSelect = row.canReturn && !row.customerAsked;
             const fromInfo = row.fromStage
-              ? getStatusDisplay(row.fromStage)
+              ? getStatusInfo(row.fromStage, statusNames)
               : null;
-            const exactStatus = getExactStatus(row);
-            const nowInfo = getStatusDisplay(row.nowStatus);
-            const groupLabel = getGroupLabel(row.group, t);
+            const destination = getRowDestination(row, statusNames, t);
+            const exactStatus = getExactStatus(row, statusNames);
+            const nowInfo = getStatusInfo(row.nowStatus, statusNames);
             const actor = getActorDisplay(row.by, t);
 
             return (
               <React.Fragment key={row.id}>
                 <tr
                   onClick={(e) => {
-                    if (!isInteractiveTarget(e.target)) {
-                      onToggleExpand(row.id);
-                    }
+                    if (!isInteractiveTarget(e.target)) onToggleExpand(row.id);
                   }}
                   className={`cursor-pointer transition-colors hover:bg-muted/40 ${
                     checked ? "bg-petrol-tint/40" : ""
                   }`}
                 >
                   <td className="px-2 py-3 align-top">
-                    {row.canReturn && (
+                    {canSelect && (
                       <input
                         type="checkbox"
                         checked={checked}
@@ -166,15 +155,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
 
                   <td className="px-2 py-3 align-top">
                     {fromInfo ? (
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${fromInfo.colorClass}`}
-                      >
-                        <span
-                          className={`size-1.5 rounded-full ${fromInfo.dotClass}`}
-                          aria-hidden="true"
-                        />
-                        {fromInfo.label}
-                      </span>
+                      <StatusPill info={fromInfo} />
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
@@ -182,13 +163,14 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
 
                   <td className="px-2 py-3 align-top">
                     <div className="font-medium text-foreground whitespace-nowrap">
-                      {groupLabel}
+                      {destination}
                     </div>
                     {exactStatus && (
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         {exactStatus}
                       </div>
                     )}
+                    <RowFlagsBadges row={row} t={t} />
                   </td>
 
                   <td className="px-2 py-3 align-top max-w-[220px]">
@@ -215,15 +197,15 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                   </td>
 
                   <td className="px-2 py-3 align-top">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${nowInfo.colorClass}`}
-                    >
-                      <span
-                        className={`size-1.5 rounded-full ${nowInfo.dotClass}`}
-                        aria-hidden="true"
-                      />
-                      {nowInfo.label}
-                    </span>
+                    <StatusPill info={nowInfo} />
+                    {row.trackingNumber && (
+                      <div
+                        dir="ltr"
+                        className="mt-1 w-fit font-mono tabular-nums text-xs text-muted-foreground"
+                      >
+                        {row.trackingNumber}
+                      </div>
+                    )}
                   </td>
 
                   <td className="px-2 py-3 align-top">
@@ -231,14 +213,13 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                       {row.canReturn && (
                         <button
                           type="button"
-                          onClick={() => onRequestReturn(row.orderNumber)}
+                          onClick={() => onRequestReturn(row)}
                           className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground whitespace-nowrap transition-transform hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/40"
                         >
                           <RotateCcw className="size-3.5" />
                           <span>{t("preparationExits.table.returnToPrep")}</span>
                         </button>
                       )}
-
                       <Link
                         to={getOrderDetailsPath(row.orderNumber)}
                         aria-label={t("preparationExits.table.openOrder")}
@@ -247,7 +228,6 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                       >
                         <ExternalLink className="size-3.5" />
                       </Link>
-
                       <button
                         type="button"
                         aria-expanded={expanded}
@@ -268,7 +248,12 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                 {expanded && (
                   <tr className="bg-muted/20">
                     <td colSpan={8} className="px-6 py-3">
-                      <ExitMoves t={t} lang={lang} moves={row.moves} />
+                      <ExitMoves
+                        t={t}
+                        lang={lang}
+                        statusNames={statusNames}
+                        moves={row.moves}
+                      />
                     </td>
                   </tr>
                 )}

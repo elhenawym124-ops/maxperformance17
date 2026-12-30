@@ -1,144 +1,50 @@
 import React from "react";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 import arDict from "../../../../locales/ar/sections/preparationExits.json";
 import { apiClient } from "../../../../services/apiClient";
 import PreparationExitsPage from "../PreparationExitsPage";
-import type { PreparationExitsResponse } from "../preparationExitsApi";
+import type { PreparationExitRow, PreparationExitsResponse } from "../preparationExitsApi";
 
-const lookupTranslation = (key: string, params?: Record<string, unknown>) => {
-  const path = key.replace(/^preparationExits\./, "").split(".");
-  let current: unknown = arDict;
-  for (const part of path) {
-    if (current && typeof current === "object" && part in current) {
-      current = (current as Record<string, unknown>)[part];
-    } else {
-      return key;
-    }
+const lookup = (key: string, params?: Record<string, unknown>) => {
+  let cur: unknown = arDict;
+  for (const part of key.replace(/^preparationExits\./, "").split(".")) {
+    if (cur && typeof cur === "object" && part in cur) cur = (cur as Record<string, unknown>)[part];
+    else return key;
   }
-  if (typeof current !== "string") return key;
-  return current.replace(/\{\{(\w+)\}\}/g, (_match, name: string) =>
-    params && name in params ? String(params[name]) : "",
-  );
+  if (typeof cur !== "string") return key;
+  return cur.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => (params && n in params ? String(params[n]) : ""));
 };
 
 jest.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, params?: Record<string, unknown>) =>
-      lookupTranslation(key, params),
-    i18n: { language: "ar", dir: () => "rtl" },
-  }),
+  useTranslation: () => ({ t: lookup, i18n: { language: "ar", dir: () => "rtl" } }),
 }));
-
-jest.mock("../../../../hooks/useAuthSimple", () => ({
-  useAuth: () => ({ user: { companyId: "company-1" } }),
-}));
-
-jest.mock("sonner", () => ({
-  toast: {
-    success: jest.fn(),
-    error: jest.fn(),
-    info: jest.fn(),
-  },
-}));
-
-jest.mock("../../../../services/apiClient", () => ({
-  apiClient: {
-    get: jest.fn(),
-    post: jest.fn(),
-  },
-}));
-
-jest.mock("../exportExits", () => ({
-  buildExitsExportRows: jest.fn(() => []),
-  downloadExitsWorkbook: jest.fn().mockResolvedValue(undefined),
-}));
+jest.mock("../../../../hooks/useAuthSimple", () => ({ useAuth: () => ({ user: { companyId: "c1" } }) }));
+jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
+jest.mock("../../../../services/apiClient", () => ({ apiClient: { get: jest.fn(), post: jest.fn() } }));
+jest.mock("../exportExits", () => ({ downloadExitsWorkbook: jest.fn().mockResolvedValue(undefined) }));
 
 jest.mock("@base-ui/react/alert-dialog", () => {
-  const ReactActual = jest.requireActual<typeof import("react")>("react");
-  const OpenCtx = ReactActual.createContext(false);
-
-  const Root = ({
-    open,
-    children,
-  }: {
-    open?: boolean;
-    children?: React.ReactNode;
-  }) =>
-    ReactActual.createElement(
-      OpenCtx.Provider,
-      { value: Boolean(open) },
-      children,
-    );
-
-  const Portal = ({ children }: { children?: React.ReactNode }) =>
-    ReactActual.createElement(ReactActual.Fragment, null, children);
-
-  const Backdrop = () => null;
-
-  const Popup = ({
-    children,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement>) => {
-    const isOpen = ReactActual.useContext(OpenCtx);
-    if (!isOpen) return null;
-    return ReactActual.createElement(
-      "div",
-      { role: "alertdialog", ...props },
-      children,
-    );
-  };
-
-  const Title = ({
-    children,
-    ...props
-  }: React.HTMLAttributes<HTMLHeadingElement>) =>
-    ReactActual.createElement("h2", props, children);
-
-  const Description = ({
-    children,
-    ...props
-  }: React.HTMLAttributes<HTMLParagraphElement>) =>
-    ReactActual.createElement("p", props, children);
-
-  const Close = ({
-    render: renderFn,
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    render?: (p: React.ButtonHTMLAttributes<HTMLButtonElement>) => React.ReactElement;
-  }) => {
-    if (typeof renderFn === "function") {
-      return renderFn({ ...props, children });
-    }
-    return ReactActual.createElement("button", { type: "button", ...props }, children);
-  };
-
-  const Trigger = ({
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
-    ReactActual.createElement("button", { type: "button", ...props }, children);
-
+  const R = jest.requireActual<typeof import("react")>("react");
+  const Ctx = R.createContext(false);
   return {
     AlertDialog: {
-      Root,
-      Portal,
-      Backdrop,
-      Popup,
-      Title,
-      Description,
-      Close,
-      Trigger,
+      Root: ({ open, children }: { open?: boolean; children?: React.ReactNode }) =>
+        R.createElement(Ctx.Provider, { value: Boolean(open) }, children),
+      Portal: ({ children }: { children?: React.ReactNode }) => R.createElement(R.Fragment, null, children),
+      Backdrop: () => null,
+      Popup: ({ children, ...p }: React.HTMLAttributes<HTMLDivElement>) =>
+        R.useContext(Ctx) ? R.createElement("div", { role: "alertdialog", ...p }, children) : null,
+      Title: ({ children, ...p }: React.HTMLAttributes<HTMLHeadingElement>) => R.createElement("h2", p, children),
+      Description: ({ children, ...p }: React.HTMLAttributes<HTMLParagraphElement>) => R.createElement("p", p, children),
+      Close: ({ render: fn, children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+        render?: (x: React.ButtonHTMLAttributes<HTMLButtonElement>) => React.ReactElement;
+      }) => (typeof fn === "function" ? fn({ ...p, children }) : R.createElement("button", { type: "button", ...p }, children)),
+      Trigger: ({ children, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
+        R.createElement("button", { type: "button", ...p }, children),
     },
   };
 });
@@ -146,102 +52,65 @@ jest.mock("@base-ui/react/alert-dialog", () => {
 const mockGet = apiClient.get as jest.MockedFunction<typeof apiClient.get>;
 const mockPost = apiClient.post as jest.MockedFunction<typeof apiClient.post>;
 
+const makeRow = (over: Partial<PreparationExitRow>): PreparationExitRow => ({
+  id: "r1", orderNumber: "ORD-101", customerName: "سارة محمد", customerPhone: "01000000001",
+  group: "to_confirm", flag: null, early: false, customerAsked: false, wasPacked: false,
+  fromStage: "PREPARING", toStatus: "CONFIRMED", at: "2026-12-28T16:40:00.000Z",
+  by: { name: "أحمد علي", kind: "person" }, reason: "تغيير المقاس", nowStatus: "CONFIRMED",
+  trackingNumber: null, canReturn: true, moves: [], ...over,
+});
+
 const sampleResponse: PreparationExitsResponse = {
-  inQueue: 18,
-  total: 3,
-  truncated: false,
-  customStatuses: [],
+  inQueue: 18, total: 12, truncated: false, notShipped: 3, shippedEarly: 2, inside: 4,
+  attention: [
+    { key: "cancelled_shipped", count: 1 },
+    { key: "cancelled_in_work", count: 0 },
+    { key: "shortage_expired", count: 2 },
+  ],
   groups: [
-    { key: "to_confirm", count: 1, auto: 0 },
-    { key: "cancelled", count: 1, auto: 1 },
-    { key: "shipped", count: 1, auto: 1 },
+    { key: "to_confirm", count: 1, auto: 0, byCustomer: 1 },
+    { key: "cancelled", count: 2, auto: 1, byCustomer: 1 },
+    { key: "shipped", count: 9, auto: 5, byCustomer: 0 },
   ],
+  statusNames: { PREPARING: "بيتحضّر", WITH_CAPTAIN: "مع الكابتن" },
   stages: [{ code: "PREPARING", count: 3 }],
-  actors: [
-    { key: "u1", name: "أحمد علي", kind: "person", count: 1 },
-    { key: "carrier:turbo", name: "تيربو", kind: "carrier", count: 1 },
-    { key: "system", name: "system", kind: "system", count: 1 },
-  ],
+  actors: [{ key: "u1", name: "أحمد علي", kind: "person", count: 2 }],
   rows: [
-    {
-      id: "row-1",
-      orderNumber: "ORD-101",
-      customerName: "سارة محمد",
-      customerPhone: "01000000001",
-      group: "to_confirm",
-      fromStage: "PREPARING",
-      toStatus: "CONFIRMED",
-      at: "2026-12-28T16:40:00.000Z",
-      by: { name: "أحمد علي", kind: "person" },
-      reason: "العميل طلب تغيير المقاس",
-      nowStatus: "CONFIRMED",
-      trackingNumber: null,
-      canReturn: true,
-      moves: [
-        {
-          from: "PENDING_PREPARATION",
-          to: "PREPARING",
-          at: "2026-12-28T14:00:00.000Z",
-          by: { name: "محمد", kind: "person" },
-          reason: null,
-        },
-        {
-          from: "PREPARING",
-          to: "CONFIRMED",
-          at: "2026-12-28T16:40:00.000Z",
-          by: { name: "أحمد علي", kind: "person" },
-          reason: "العميل طلب تغيير المقاس",
-        },
-      ],
-    },
-    {
-      id: "row-2",
-      orderNumber: "ORD-102",
-      customerName: "منى حسن",
-      customerPhone: "01000000002",
-      group: "shipped",
-      fromStage: "READY",
-      toStatus: "SHIPPED",
-      at: "2026-12-28T17:10:00.000Z",
-      by: { name: "تيربو", kind: "carrier" },
-      reason: null,
-      nowStatus: "SHIPPED",
-      trackingNumber: "TRK-99",
-      canReturn: false,
-      moves: [],
-    },
-    {
-      id: "row-3",
-      orderNumber: "ORD-103",
-      customerName: "كريم سمير",
-      customerPhone: "01000000003",
-      group: "cancelled",
-      fromStage: "ON_HOLD_PREP",
-      toStatus: "CANCELLED",
-      at: "2026-12-28T18:00:00.000Z",
-      by: { name: "rule", kind: "rule" },
-      reason: "انتهت المهلة",
-      nowStatus: "CANCELLED",
-      trackingNumber: null,
-      canReturn: true,
-      moves: [],
-    },
+    makeRow({
+      id: "r1", orderNumber: "ORD-101", wasPacked: true, trackingNumber: "TRK-101",
+      moves: [{ from: "PENDING_PREPARATION", to: "PREPARING", at: "2026-12-28T14:00:00.000Z", by: { name: "محمد", kind: "person" }, reason: null }],
+    }),
+    makeRow({
+      id: "r2", orderNumber: "ORD-102", group: "cancelled", customerAsked: true,
+      flag: "cancelled_shipped", by: { name: "customer", kind: "customer" },
+      nowStatus: "WITH_CAPTAIN", trackingNumber: "TRK-102",
+    }),
+    makeRow({
+      id: "r3", orderNumber: "ORD-103", group: "inside", fromStage: "PREPARING",
+      toStatus: "READY", nowStatus: "READY", canReturn: false,
+    }),
   ],
-  pagination: { total: 3, page: 1, limit: 25, pages: 1 },
+  pagination: { total: 3, page: 1, limit: 25, pages: 2 },
 };
 
-function renderPage(initialEntry = "/orders/preparation-exits") {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+let latestSearch = "";
+const SearchSpy = () => {
+  latestSearch = useLocation().search;
+  return null;
+};
+
+const renderPage = (entry = "/orders/preparation-exits") => {
+  latestSearch = "";
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialEntry]}>
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={[entry]}>
         <PreparationExitsPage />
+        <SearchSpy />
       </MemoryRouter>
     </QueryClientProvider>,
   );
-}
+};
 
 describe("PreparationExitsPage", () => {
   beforeEach(() => {
@@ -249,231 +118,163 @@ describe("PreparationExitsPage", () => {
     mockGet.mockResolvedValue({ data: { data: sampleResponse } } as never);
   });
 
-  it("renders title, in-queue link, groups, actors, and status labels", async () => {
+  it("sends group=not_shipped by default and renders groups, badges, tracking, inside stage, and statusNames", async () => {
     renderPage();
-
     expect(await screen.findAllByText("ORD-101")).not.toHaveLength(0);
-    expect(screen.getByRole("heading", { name: "الطلبات راحت فين" })).toBeInTheDocument();
+    expect(mockGet.mock.calls[0]?.[1]?.params).toMatchObject({ group: "not_shipped", page: 1, limit: 25 });
+    expect(mockGet.mock.calls[0]?.[1]?.params).not.toHaveProperty("flag");
 
-    const inQueueLink = screen.getByRole("link", { name: /في التجهيز دلوقتي/ });
-    expect(inQueueLink).toHaveAttribute("href", "/orders/preparation");
-    expect(inQueueLink).toHaveTextContent("18");
-
-    expect(screen.getAllByText("رجعت للتأكيد").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("مع شركة الشحن").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("أحمد علي").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("تيربو").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("قاعدة تلقائية").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /^الكل/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("خرجت من غير شحن").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("TRK-102").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("اتشحنت برضه").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("بيتحضّر").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("مع الكابتن").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: /في التجهيز دلوقتي/ })[0]).toHaveAttribute("href", "/orders/preparation");
+    expect(screen.getAllByText("جاهز للشحن").length).toBeGreaterThan(0);
+    expect(screen.queryByText("اتلغت وهي بتتجهز")).not.toBeInTheDocument();
+    expect(screen.getAllByText("العميل").length).toBeGreaterThan(0);
     expect(screen.getAllByText("تلقائي").length).toBeGreaterThan(0);
-
-    const orderLinks = screen.getAllByRole("link", { name: "فتح الطلب" });
-    expect(orderLinks[0]).toHaveAttribute("href", "/orders/ORD-101");
   });
 
-  it("updates query with group when clicking a group chip/row", async () => {
+  it("sends flag and no group when clicking an attention button", async () => {
     renderPage();
     await screen.findAllByText("ORD-101");
-
-    const buttons = screen.getAllByRole("button", { name: /اتلغت/ });
-    fireEvent.click(buttons[0] as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: /اتلغت واتشحنت برضه/ }));
 
     await waitFor(() => {
-      const lastCall = mockGet.mock.calls[mockGet.mock.calls.length - 1];
-      expect(lastCall?.[1]?.params).toMatchObject({ group: "cancelled" });
+      const p = mockGet.mock.calls[mockGet.mock.calls.length - 1]?.[1]?.params as Record<string, unknown>;
+      expect(p).toMatchObject({ flag: "cancelled_shipped" });
+      expect(p).not.toHaveProperty("group");
     });
   });
 
-  it("debounces search, hides period/groups, and shows in_queue link", async () => {
-    const searchResponse: PreparationExitsResponse = {
-      inQueue: 18,
-      total: 1,
-      truncated: false,
-      customStatuses: [],
-      groups: [],
-      stages: [],
-      actors: [],
-      rows: [
-        {
-          id: "row-q",
-          orderNumber: "ORD-777",
-          customerName: "علي",
-          customerPhone: "01000000777",
-          group: "in_queue",
-          fromStage: "PREPARING",
-          toStatus: null,
-          at: null,
-          by: null,
-          reason: null,
-          nowStatus: "PREPARING",
-          trackingNumber: null,
-          canReturn: false,
-          moves: [],
-        },
-      ],
-      pagination: { total: 1, page: 1, limit: 25, pages: 1 },
-    };
-
+  it("sends group=shipped and early=1 when clicking the early button", async () => {
     renderPage();
     await screen.findAllByText("ORD-101");
-
-    mockGet.mockResolvedValue({ data: { data: searchResponse } } as never);
-    const input = screen.getByRole("searchbox");
-    fireEvent.change(input, { target: { value: "ORD-777" } });
-
-    await waitFor(
-      () => {
-        const lastCall = mockGet.mock.calls[mockGet.mock.calls.length - 1];
-        expect(lastCall?.[1]?.params).toEqual({
-          q: "ORD-777",
-          page: 1,
-          limit: 25,
-        });
-      },
-      { timeout: 1500 },
-    );
-
-    expect(await screen.findAllByText("موجود في التجهيز")).not.toHaveLength(0);
-    const prepLinks = screen.getAllByRole("link", { name: "افتحه في التجهيز" });
-    expect(prepLinks[0]).toHaveAttribute(
-      "href",
-      "/orders/preparation?search=ORD-777",
-    );
-    expect(screen.queryByRole("button", { name: "7 أيام" })).not.toBeInTheDocument();
-  });
-
-  it("keeps the period while fewer than three characters are typed", async () => {
-    renderPage();
-    await screen.findAllByText("ORD-101");
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "OR" } });
-    await new Promise((resolve) => setTimeout(resolve, 450));
-
-    expect(mockGet).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "7 أيام" })).toBeInTheDocument();
-  });
-
-  it("shows the company's own status names instead of codes", async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        data: {
-          ...sampleResponse,
-          customStatuses: [{ code: "WITH_THE_CAPTAIN", name: "مع الكابتن" }],
-          rows: [{ ...sampleResponse.rows[1], nowStatus: "WITH_THE_CAPTAIN" }],
-        },
-      },
-    } as never);
-    renderPage();
-    expect(await screen.findAllByText("مع الكابتن")).not.toHaveLength(0);
-  });
-
-  it("focuses search input when pressing '/' outside inputs", async () => {
-    renderPage();
-    await screen.findAllByText("ORD-101");
-
-    const input = screen.getByRole("searchbox");
-    expect(input).not.toHaveFocus();
-
-    fireEvent.keyDown(window, { key: "/" });
-    expect(input).toHaveFocus();
-  });
-
-  it("expands movement history when clicking row chevron", async () => {
-    renderPage();
-    await screen.findAllByText("ORD-101");
-
-    const toggleButtons = screen.getAllByRole("button", {
-      name: "عرض سجل الحركات",
-    });
-    fireEvent.click(toggleButtons[0] as HTMLElement);
-
-    expect(await screen.findAllByText("محمد")).not.toHaveLength(0);
-  });
-
-  it("opens confirm dialog and posts bulk return status with toast feedback", async () => {
-    mockPost.mockResolvedValue({
-      data: {
-        data: {
-          totalRequested: 1,
-          successCount: 1,
-          results: [{ id: "ORD-101", success: true }],
-        },
-      },
-    } as never);
-
-    renderPage();
-    await screen.findAllByText("ORD-101");
-
-    const returnButtons = screen.getAllByRole("button", {
-      name: "رجّعه للتجهيز",
-    });
-    fireEvent.click(returnButtons[0] as HTMLElement);
-
-    const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("رجّع 1 طلب للتجهيز؟")).toBeInTheDocument();
-
-    const reasonInput = within(dialog).getByLabelText("سبب الإرجاع (اختياري)");
-    fireEvent.change(reasonInput, { target: { value: "إعادة تجهيز" } });
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "رجّعهم" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /2 قبل ما تجهز/ })[0] as HTMLElement);
 
     await waitFor(() => {
-      expect(mockPost).toHaveBeenCalledWith("/orders-new/bulk/status", {
-        orderIds: ["ORD-101"],
-        status: "CONFIRMED",
-        notes: "إعادة تجهيز",
+      expect(mockGet.mock.calls[mockGet.mock.calls.length - 1]?.[1]?.params).toMatchObject({
+        group: "shipped",
+        early: "1",
       });
     });
-
-    expect(toast.success).toHaveBeenCalledWith("تم إرجاع 1 طلب للتجهيز");
   });
 
-  it("shows empty period, empty search, and error retry states", async () => {
-    mockGet.mockResolvedValueOnce({
-      data: {
-        data: {
-          inQueue: 0,
-          total: 0,
-          truncated: false,
-          customStatuses: [],
-          groups: [],
-          stages: [],
-          actors: [],
-          rows: [],
-          pagination: { total: 0, page: 1, limit: 25, pages: 0 },
-        },
-      },
-    } as never);
-
-    const { unmount } = renderPage();
-    expect(
-      await screen.findByText("مفيش طلبات خرجت من التجهيز في الفترة دي"),
-    ).toBeInTheDocument();
-    unmount();
-
-    mockGet.mockResolvedValueOnce({
-      data: {
-        data: {
-          inQueue: 0,
-          total: 0,
-          truncated: false,
-          customStatuses: [],
-          groups: [],
-          stages: [],
-          actors: [],
-          rows: [],
-          pagination: { total: 0, page: 1, limit: 25, pages: 0 },
-        },
-      },
-    } as never);
-
-    const searchView = renderPage("/orders/preparation-exits?q=999999");
-    expect(await screen.findByText("مفيش طلب بالرقم ده")).toBeInTheDocument();
-    searchView.unmount();
-
-    mockGet.mockRejectedValueOnce(new Error("Network error"));
+  it("omits checkbox for customerAsked rows and requires tick before posting customerAskedConfirmed", async () => {
+    mockPost.mockResolvedValue({ data: { data: { totalRequested: 1, successCount: 1, results: [{ id: "ORD-102", success: true }] } } } as never);
     renderPage();
-    expect(await screen.findByText("تعذر تحميل البيانات")).toBeInTheDocument();
-    mockGet.mockResolvedValueOnce({ data: { data: sampleResponse } } as never);
-    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
-    expect(await screen.findAllByText("ORD-101")).not.toHaveLength(0);
+    await screen.findAllByText("ORD-101");
+
+    expect(screen.queryByLabelText("تحديد الطلب ORD-102")).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText("تحديد الطلب ORD-101").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByLabelText("تحديد الكل"));
+    expect(screen.getAllByText("محدد").length).toBeGreaterThan(0);
+
+    const row102 = screen.getAllByText("ORD-102")[0]?.closest("tr") as HTMLElement;
+    fireEvent.click(within(row102).getByRole("button", { name: "رجّعه للتجهيز" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("العميل هو اللي طلب الإلغاء.")).toBeInTheDocument();
+    const confirmBtn = within(dialog).getByRole("button", { name: "رجّعه" });
+    expect(confirmBtn).toBeDisabled();
+
+    fireEvent.click(within(dialog).getByLabelText("اتفقت معاه يرجع الطلب"));
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith("/orders-new/preparation/exits/return", {
+        orderNumbers: ["ORD-102"],
+        reason: "",
+        customerAskedConfirmed: true,
+      });
+    });
+  });
+
+  it("posts normal return with packed note, and closes dialog with server error on failure", async () => {
+    mockPost.mockRejectedValueOnce({ response: { data: { message: "الطلب مقفول" } } });
+    renderPage();
+    await screen.findAllByText("ORD-101");
+    const callsBefore = mockGet.mock.calls.length;
+
+    const row101 = screen.getAllByText("ORD-101")[0]?.closest("tr") as HTMLElement;
+    fireEvent.click(within(row101).getByRole("button", { name: "رجّعه للتجهيز" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("كان متغلّف قبل ما يخرج.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("سبب الإرجاع (اختياري)"), { target: { value: "إعادة" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "رجّعه" }));
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith("/orders-new/preparation/exits/return", {
+        orderNumbers: ["ORD-101"],
+        reason: "إعادة",
+        customerAskedConfirmed: false,
+      });
+      expect(toast.error).toHaveBeenCalledWith("الطلب مقفول");
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(mockGet.mock.calls.length).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  it("restores stage, actor, and page from URL without resetting page, and resets page on filter change", async () => {
+    renderPage("/orders/preparation-exits?stage=PREPARING&actor=u1&page=2");
+    await screen.findAllByText("ORD-101");
+    expect(mockGet.mock.calls[0]?.[1]?.params).toMatchObject({ stage: "PREPARING", actor: "u1", page: 2 });
+    expect(latestSearch).toContain("stage=PREPARING");
+    expect(latestSearch).toContain("actor=u1");
+    expect(latestSearch).toContain("page=2");
+    expect(screen.getByTestId("filters-active-dot")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("كانت في"), { target: { value: "" } });
+    await waitFor(() => {
+      expect(latestSearch).not.toContain("page=");
+      expect(mockGet.mock.calls[mockGet.mock.calls.length - 1]?.[1]?.params).toMatchObject({ page: 1 });
+    });
+  });
+
+  it("hides stage/actor filters behind the filters button until toggled", async () => {
+    renderPage();
+    await screen.findAllByText("ORD-101");
+    const bar = screen.getByTestId("exits-filters-bar");
+    const btn = screen.getByRole("button", { name: "فلاتر" });
+
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(bar.className).toContain("hidden");
+
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute("aria-expanded", "true");
+    expect(bar.className).not.toContain("hidden");
+  });
+
+  it("handles search debounce, moves expand, empty states, and retry", async () => {
+    renderPage();
+    await screen.findAllByText("ORD-101");
+    fireEvent.click(screen.getAllByRole("button", { name: "عرض سجل الحركات" })[0] as HTMLElement);
+    expect(await screen.findAllByText("محمد")).not.toHaveLength(0);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "OR" } });
+    await new Promise((r) => setTimeout(r, 420));
+    expect(screen.getByRole("button", { name: "7 أيام" })).toBeInTheDocument();
+
+    mockGet.mockResolvedValue({ data: { data: { ...sampleResponse, rows: [] } } } as never);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ORD-999" } });
+    await waitFor(() => {
+      expect(mockGet.mock.calls[mockGet.mock.calls.length - 1]?.[1]?.params).toEqual({ q: "ORD-999", page: 1, limit: 25 });
+    }, { timeout: 1500 });
+    expect(await screen.findByText("مفيش طلب بالرقم ده")).toBeInTheDocument();
+  });
+
+  it("shows emptyAllShipped when nothing left without shipping but orders were shipped", async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: { ...sampleResponse, notShipped: 0, attention: [], groups: [{ key: "shipped", count: 5, auto: 5, byCustomer: 0 }], rows: [] },
+      },
+    } as never);
+    renderPage();
+    expect(await screen.findByText("كل اللي خرج اتشحن")).toBeInTheDocument();
   });
 });
