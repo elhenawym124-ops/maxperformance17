@@ -899,6 +899,8 @@ const createClient = async (req, res) => {
             team,
             targets,
             acquisitionSource,
+            whatsappGroupId,
+            whatsappGroupName,
             notes,
         } = req.body;
 
@@ -953,6 +955,8 @@ const createClient = async (req, res) => {
                 cpa: Math.max(0, Number(targets?.cpa) || 0),
             },
             acquisitionSource: cleanAgencyText(acquisitionSource, 100),
+            whatsappGroupId: cleanAgencyText(whatsappGroupId, 120),
+            whatsappGroupName: cleanAgencyText(whatsappGroupName, 160),
             notes: (notes || '').trim(),
             extraServices: [],
             services: [],
@@ -1067,6 +1071,14 @@ const updateClient = async (req, res) => {
                     updates.acquisitionSource !== undefined
                         ? cleanAgencyText(updates.acquisitionSource, 100)
                         : (existing.acquisitionSource || ''),
+                whatsappGroupId:
+                    updates.whatsappGroupId !== undefined
+                        ? cleanAgencyText(updates.whatsappGroupId, 120)
+                        : (existing.whatsappGroupId || ''),
+                whatsappGroupName:
+                    updates.whatsappGroupName !== undefined
+                        ? cleanAgencyText(updates.whatsappGroupName, 160)
+                        : (existing.whatsappGroupName || ''),
                 updatedAt: new Date().toISOString(),
             };
 

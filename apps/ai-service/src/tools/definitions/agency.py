@@ -628,6 +628,8 @@ class AgencyClientCreateInput(BaseModel):
     monthly_budget: float = Field(default=0, ge=0, description="Client monthly ad budget in EGP")
     is_off_platform: bool = Field(default=False, description="True if the client does not have a MaxP store workspace yet")
     ad_account_id: str | None = Field(default=None, description="Optional Meta Ad Account ID (e.g. act_123456789)")
+    whatsapp_group_id: str | None = Field(default=None, description="Optional linked WhatsApp group conversation ID (e.g. 'wa_<contactId>')")
+    whatsapp_group_name: str | None = Field(default=None, description="Optional linked WhatsApp group name (e.g. 'Amazon Project')")
     status: str = Field(default="ACTIVE", description="ACTIVE | LEAD | PAUSED | COMPLETED")
     notes: str | None = Field(default=None, description="Contract or onboarding notes")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
@@ -663,6 +665,8 @@ class AgencyClientUpdateInput(BaseModel):
     target_cpa: float | None = Field(default=None, ge=0, description="Target CPA in EGP")
     is_off_platform: bool | None = Field(default=None, description="True if client does not have a MaxP store workspace")
     ad_account_id: str | None = Field(default=None, description="Optional Meta Ad Account ID (e.g. act_123456789)")
+    whatsapp_group_id: str | None = Field(default=None, description="Optional linked WhatsApp group conversation ID (e.g. 'wa_<contactId>'; pass '' to unlink)")
+    whatsapp_group_name: str | None = Field(default=None, description="Optional linked WhatsApp group name (e.g. 'Amazon Project')")
     status: str | None = Field(default=None, description="ACTIVE | LEAD | PAUSED | COMPLETED")
     notes: str | None = Field(default=None, description="Contract or onboarding notes")
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
@@ -702,6 +706,8 @@ async def agency_client_create(input_data: AgencyClientCreateInput) -> dict[str,
         ("phone", input_data.phone),
         ("acquisitionSource", input_data.acquisition_source),
         ("adAccountId", input_data.ad_account_id),
+        ("whatsappGroupId", input_data.whatsapp_group_id),
+        ("whatsappGroupName", input_data.whatsapp_group_name),
         ("notes", input_data.notes),
     ):
         if value:
@@ -763,6 +769,8 @@ async def agency_client_update(input_data: AgencyClientUpdateInput) -> dict[str,
         ("phone", input_data.phone),
         ("acquisitionSource", input_data.acquisition_source),
         ("adAccountId", input_data.ad_account_id),
+        ("whatsappGroupId", input_data.whatsapp_group_id),
+        ("whatsappGroupName", input_data.whatsapp_group_name),
         ("notes", input_data.notes),
     ):
         if value is not None:
