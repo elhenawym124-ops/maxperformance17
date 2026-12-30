@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { getSharedPrismaClient, executeWithRetry } = require('./sharedDatabase');
 const agencyFinanceBridge = require('./agencyFinanceBridgeService');
 const permissionService = require('./permissionService');
-const { recordAgencyActivity } = require('./agencyActivityLogService');
+const { logAgencyActivity } = require('./agencyActivityLogService');
 const { parseCompanySettings, serializeCompanySettings } = require('../utils/companyOnboarding');
 const agencyMetaSync = require('./agencyMetaSyncService');
 const { resolveSystemUserDirectToken } = require('./facebookSystemUserTokenService');
@@ -670,15 +670,15 @@ async function createPartnershipRequest({
     metadata: { clientCompanyId: targetCompany?.id || null, requestedModules: normalizedRequested },
   });
 
-  await recordAgencyActivity({
+  await logAgencyActivity({
     prisma,
     companyId: agencyCompanyId,
     userId: askingUserId,
     action: 'PARTNERSHIP_REQUEST_CREATED',
     clientId: partnership.clientId,
     clientName: targetCompany?.name || null,
-    summary: `طلب شراكة جديد${targetCompany ? ` لـ ${targetCompany.name}` : ''}`,
-    meta: { partnershipId, requestedModules: normalizedRequested },
+    description: `طلب شراكة جديد${targetCompany ? ` لـ ${targetCompany.name}` : ''}`,
+    metadata: { partnershipId, requestedModules: normalizedRequested },
   });
 
   return partnership;
@@ -1153,15 +1153,15 @@ async function approvePartnership({
       agencyName: agency.name,
       metadata: { clientCompanyId, approvedModules: finalModules },
     }),
-    recordAgencyActivity({
+    logAgencyActivity({
       prisma,
       companyId: agency.id,
       userId: approvingUserId,
       action: 'PARTNERSHIP_APPROVED',
       clientId: partnership.clientId,
       clientName: clientCompany.name,
-      summary: `تفعيل شراكة وكالة مع ${clientCompany.name}`,
-      meta: { partnershipId: partnership.id, clientCompanyId, approvedModules: finalModules },
+      description: `تفعيل شراكة وكالة مع ${clientCompany.name}`,
+      metadata: { partnershipId: partnership.id, clientCompanyId, approvedModules: finalModules },
     }),
   ]);
 
@@ -2491,15 +2491,15 @@ async function linkClientToPartnership({
     });
   });
 
-  await recordAgencyActivity({
+  await logAgencyActivity({
     prisma,
     companyId: agencyCompanyId,
     userId: actorUserId && actorUserId !== 'ai-service' ? actorUserId : null,
     action: 'CLIENT_PARTNERSHIP_LINKED',
     clientId: updatedClient.id,
     clientName: updatedClient.name,
-    summary: `ربط العميل "${updatedClient.name}" بالشراكة النشطة (${targetPart.id})`,
-    meta: {
+    description: `ربط العميل "${updatedClient.name}" بالشراكة النشطة (${targetPart.id})`,
+    metadata: {
       partnershipId: targetPart.id,
       clientCompanyId: targetPart.clientCompanyId,
       adAccountId: updatedClient.adAccountId || null,

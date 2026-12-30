@@ -55,10 +55,6 @@ jest.mock('../services/agencyFinanceBridgeService', () => ({
   withAgencyLock: async (prisma, _companyId, fn) => fn(prisma),
 }));
 
-jest.mock('../services/agencyActivityLogService', () => ({
-  recordAgencyActivity: jest.fn().mockResolvedValue(null),
-}));
-
 jest.mock('../services/email/EmailService', () => ({
   sendHtmlEmail: jest.fn().mockResolvedValue({ success: true, messageId: 'msg_1' }),
 }));
@@ -927,5 +923,91 @@ describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) 
         prisma: __mockPrisma,
       }),
     ).rejects.toMatchObject({ statusCode: 404, code: 'PARTNERSHIP_NOT_ACTIVE' });
+  });
+
+  test('esc_745287067091: linkClientToPartnership records AGENCY activity via real logAgencyActivity without throwing', async () => {
+    companySettingsStore.agency_1 = {
+      agencyData: {
+        clients: [
+          {
+            id: 'cli_swan',
+            name: 'Swan',
+            linkedCompanyId: 'client_1',
+            partnershipId: 'part_old',
+            partnershipStatus: 'ACTIVE',
+            partnershipModules: { ads: 'REPORT_ONLY', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+          },
+        ],
+        partnerships: [
+          {
+            id: 'part_full',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+            approvedAt: '2026-12-30T17:00:00.000Z',
+          },
+        ],
+      },
+    };
+    companySettingsStore.client_1 = {
+      managedByAgency: {
+        partnershipId: 'part_full',
+        agencyCompanyId: 'agency_1',
+        agencyName: 'H2m',
+        status: 'ACTIVE',
+        approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+      },
+      agencyPartnershipRequests: [
+        {
+          id: 'part_full',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m',
+          approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+        },
+      ],
+    };
+    __mockPrisma.userCompany.findUnique.mockImplementation(async ({ where }) => {
+      if (where?.userId_companyId?.userId === 'agency_owner' && where?.userId_companyId?.companyId === 'agency_1') {
+        return { isActive: true, role: 'OWNER', roleRef: { key: 'OWNER' } };
+      }
+      return null;
+    });
+
+    const result = await partnershipService.linkClientToPartnership({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_swan',
+      partnershipId: 'part_full',
+      actorUserId: 'agency_owner',
+      actorRole: 'AI_SERVICE',
+      prisma: __mockPrisma,
+    });
+
+    expect(result.client.partnershipId).toBe('part_full');
+    expect(result.client.partnershipModules.ads).toBe('MANAGE_SPEND');
+
+    const agencyLogCall = __mockPrisma.activityLog.create.mock.calls.find(
+      ([arg]) => arg?.data?.category === 'AGENCY' && arg?.data?.action === 'CLIENT_PARTNERSHIP_LINKED',
+    );
+    expect(agencyLogCall).toBeTruthy();
+    expect(agencyLogCall[0].data).toMatchObject({
+      companyId: 'agency_1',
+      userId: 'agency_owner',
+      category: 'AGENCY',
+      action: 'CLIENT_PARTNERSHIP_LINKED',
+      targetType: 'AGENCY_CLIENT',
+      targetId: 'cli_swan',
+      targetName: 'Swan',
+    });
+    expect(agencyLogCall[0].data.description).toContain('part_full');
+    const parsedMeta = JSON.parse(agencyLogCall[0].data.metadata);
+    expect(parsedMeta).toMatchObject({
+      partnershipId: 'part_full',
+      clientCompanyId: 'client_1',
+      label: 'ربط عميل بشراكة نشطة',
+    });
+    expect(parsedMeta.approvedModules.ads).toBe('MANAGE_SPEND');
   });
 });
