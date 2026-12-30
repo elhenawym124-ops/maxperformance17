@@ -799,4 +799,133 @@ describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) 
     expect(ordersSummary.feePreview.deliveredOrdersFee).toBe(400);
     expect(ordersSummary.feePreview.estimatedDeliveredTotalFee).toBe(400);
   });
+
+  test('esc_f1f5c3bfa9c9 edge case: syncs client managedByAgency on linkClientToPartnership & promotes remaining ACTIVE partnership on revokePartnership', async () => {
+    companySettingsStore.agency_1 = {
+      agencyData: {
+        clients: [
+          {
+            id: 'cli_swan',
+            name: 'Swan',
+            linkedCompanyId: 'client_1',
+            partnershipId: 'part_old_961b',
+            partnershipStatus: 'ACTIVE',
+            partnershipModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'REPORT_ONLY', hr: 'NONE' },
+          },
+        ],
+        partnerships: [
+          {
+            id: 'part_old_961b',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            scopedRoleId: 'role_old',
+            provisionedUserIds: ['op_1'],
+            approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'REPORT_ONLY', hr: 'NONE' },
+            approvedAt: '2026-12-30T15:16:12.617Z',
+          },
+          {
+            id: 'part_full_75e4',
+            status: 'ACTIVE',
+            agencyCompanyId: 'agency_1',
+            clientCompanyId: 'client_1',
+            clientName: 'Swan',
+            scopedRoleId: 'role_full',
+            provisionedUserIds: ['op_1'],
+            approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+            approvedAt: '2026-12-30T15:16:02.642Z',
+          },
+        ],
+      },
+    };
+    companySettingsStore.client_1 = {
+      managedByAgency: {
+        partnershipId: 'part_old_961b',
+        agencyCompanyId: 'agency_1',
+        agencyName: 'H2m',
+        status: 'ACTIVE',
+        approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'REPORT_ONLY', hr: 'NONE' },
+        approvedAt: '2026-12-30T15:16:12.617Z',
+      },
+      agencyPartnershipRequests: [
+        {
+          id: 'part_old_961b',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m',
+          scopedRoleId: 'role_old',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'REPORT_ONLY', hr: 'NONE' },
+          approvedAt: '2026-12-30T15:16:12.617Z',
+        },
+        {
+          id: 'part_full_75e4',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m',
+          scopedRoleId: 'role_full',
+          approvedModules: { ads: 'MANAGE_SPEND', orders_inventory: 'MANAGE_SPEND', inbox: 'MANAGE_SPEND', hr: 'MANAGE_SPEND' },
+          approvedAt: '2026-12-30T15:16:02.642Z',
+        },
+      ],
+    };
+    __mockPrisma.userCompany.findUnique.mockImplementation(async ({ where }) => {
+      if (where?.userId_companyId?.userId === 'agency_owner' && where?.userId_companyId?.companyId === 'agency_1') {
+        return { isActive: true, role: 'OWNER', roleRef: { key: 'OWNER' } };
+      }
+      return null;
+    });
+
+    // A) linkClientToPartnership switches client_1.managedByAgency strictly using client's ACTIVE request
+    const switched = await partnershipService.linkClientToPartnership({
+      agencyCompanyId: 'agency_1',
+      clientId: 'cli_swan',
+      partnershipId: 'part_full_75e4',
+      actorUserId: 'agency_owner',
+      actorRole: 'AI_SERVICE',
+      prisma: __mockPrisma,
+    });
+    expect(switched.syncedClientManagedBadge).toBe(true);
+    expect(companySettingsStore.client_1.managedByAgency.partnershipId).toBe('part_full_75e4');
+    expect(companySettingsStore.client_1.managedByAgency.approvedModules.hr).toBe('MANAGE_SPEND');
+
+    const hrAccess = await partnershipService.resolvePartnerClientAccess(__mockPrisma, {
+      agencyCompanyId: 'agency_1',
+      client: switched.client,
+      requiredModule: 'hr',
+      minLevel: 'MANAGE_SPEND',
+    });
+    expect(hrAccess.allowed).toBe(true);
+    expect(hrAccess.partnershipId).toBe('part_full_75e4');
+
+    // B) Revoking the active managed partnership promotes the remaining ACTIVE one instead of deleting managedByAgency
+    companySettingsStore.client_1.managedByAgency.partnershipId = 'part_old_961b';
+    companySettingsStore.agency_1.agencyData.clients[0].partnershipId = 'part_old_961b';
+    const revokedOld = await partnershipService.revokePartnership({
+      partnershipId: 'part_old_961b',
+      agencyCompanyIdHint: 'agency_1',
+      actorUserId: 'agency_owner',
+      actorRole: 'AI_SERVICE',
+      actorCompanyId: 'agency_1',
+      reason: 'استبدال بالشراكة الكاملة',
+      prisma: __mockPrisma,
+    });
+    expect(revokedOld.status).toBe('REVOKED');
+    expect(companySettingsStore.client_1.managedByAgency.partnershipId).toBe('part_full_75e4');
+    expect(companySettingsStore.client_1.managedByAgency.approvedModules.ads).toBe('MANAGE_SPEND');
+    expect(companySettingsStore.agency_1.agencyData.clients[0].partnershipId).toBe('part_full_75e4');
+    expect(companySettingsStore.agency_1.agencyData.clients[0].partnershipStatus).toBe('ACTIVE');
+
+    // C) Security invariant: refusing to link a partnership marked REVOKED on client's side
+    await expect(
+      partnershipService.linkClientToPartnership({
+        agencyCompanyId: 'agency_1',
+        clientId: 'cli_swan',
+        partnershipId: 'part_old_961b',
+        actorUserId: 'agency_owner',
+        actorRole: 'AI_SERVICE',
+        prisma: __mockPrisma,
+      }),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'PARTNERSHIP_NOT_ACTIVE' });
+  });
 });
