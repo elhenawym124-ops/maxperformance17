@@ -1259,8 +1259,12 @@ const convertAttendeeToStudent = async (req, res) => {
       discountType,
       discountAmount,
       finalAmount,
-      autoGenerateCredentials
+      autoGenerateCredentials,
+      username,
+      password
     } = req.body;
+    const enteredAge = parseInt(req.body.age, 10);
+    const studentAge = enteredAge > 0 && enteredAge <= 120 ? enteredAge : null;
 
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
@@ -1333,7 +1337,7 @@ const convertAttendeeToStudent = async (req, res) => {
           phone: attendee.phone,
           phone2: attendee.phone2,
           grade: level || attendee.grade || null,
-          age: attendee.age || null,
+          age: studentAge || attendee.age || null,
           branchId: branchId || attendee.branchId || null,
           notes: `طالب محول من ديمو داي`
         }
@@ -1342,6 +1346,7 @@ const convertAttendeeToStudent = async (req, res) => {
       // Update student grade/level and branch
       const updateData = {};
       if (level) updateData.grade = level;
+      if (studentAge) updateData.age = studentAge;
       if (branchId) updateData.branchId = branchId;
       if (Object.keys(updateData).length > 0) {
         student = await prisma.educationStudent.update({
@@ -1450,7 +1455,12 @@ const convertAttendeeToStudent = async (req, res) => {
     let credentials = null;
     if (autoGenerateCredentials !== false) {
       const { generateUserCredentials } = require('../services/educationAgeLevelService');
-      credentials = generateUserCredentials(attendee.studentName, attendee.phone, student.code);
+      // What the staff member saw, and may have sent to the family, is what gets saved.
+      const shownUsername = String(username || '').trim();
+      const shownPassword = String(password || '').trim();
+      credentials = shownUsername && shownPassword.length >= 6
+        ? { username: shownUsername, password: shownPassword }
+        : generateUserCredentials(attendee.studentName, attendee.phone, student.code);
       try {
         const hashPassword = async (pwd) => {
           try {

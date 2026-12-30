@@ -1,48 +1,19 @@
-import React, { useState, useEffect } from "react";
-import { X, Calendar, MapPin, Link2, Check, AlertCircle, Building2, ExternalLink } from "lucide-react";
-import { DemoDayEvent, DemoDayEventType } from "./types";
-import { educationBranchesService, EducationBranch, Classroom } from "../../../services/educationBranchesService";
-import { EventTypeField } from "./EventTypeField";
-import { resolveEventType, toAsciiDigits } from "./helpers";
-
-const DEMO_DAY_PRESETS = [
-  {
-    id: "free-trial",
-    labelAr: "يوم تجريبي مجاني",
-    labelEn: "Free trial",
-    titleAr: "ديمو داي — يوم تجريبي مجاني",
-    titleEn: "Demo Day — Free Trial Session",
-    descriptionAr: "تجربة عملية داخل القاعة: الطفل يبني أول مشروعه ويشوف النتيجة بنفسه.",
-    descriptionEn: "Hands-on session: the child ships a first project and sees the result live.",
-    durationMinutes: 45,
-    capacity: 20,
-    locationType: "OFFLINE" as const,
-  },
-  {
-    id: "first-game",
-    labelAr: "ورشة بناء أول لعبة",
-    labelEn: "First game",
-    titleAr: "ديمو داي — ورشة بناء أول لعبة",
-    titleEn: "Demo Day — Build Your First Game",
-    descriptionAr: "الطفل يبني أول لعبة بسيطة بنفسه ويشرحها في آخر الورشة.",
-    descriptionEn: "The child builds a first simple game and presents it at the end of the session.",
-    durationMinutes: 45,
-    capacity: 15,
-    locationType: "OFFLINE" as const,
-  },
-  {
-    id: "online-zoom",
-    labelAr: "أونلاين — زووم",
-    labelEn: "Online",
-    titleAr: "ديمو داي أونلاين — زووم",
-    titleEn: "Online Demo Day — Zoom",
-    descriptionAr: "نفس الورشة التجريبية أونلاين عبر زووم مع مدرب مباشر.",
-    descriptionEn: "Same trial workshop online on Zoom with a live instructor.",
-    durationMinutes: 45,
-    capacity: 25,
-    locationType: "ONLINE" as const,
-  },
-];
+import React, { useId, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import type { DemoDayEvent } from "./types";
+import { EducationSegments } from "../education-management/EducationSegments";
+import { FormSheet } from "../education-management/forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../education-management/forms/fieldStyles";
+import { resolveEventType } from "./helpers";
+import { DEMO_DAY_PRESETS, useDemoDayForm } from "./forms/useDemoDayForm";
+import { DemoDayExtraSections } from "./forms/DemoDayExtraSections";
 
 interface DemoDayModalProps {
   isOpen: boolean;
@@ -63,560 +34,283 @@ export function DemoDayModal({
   teachers,
   isEn = false,
 }: DemoDayModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [subjectId, setSubjectId] = useState("");
-  const [teacherId, setTeacherId] = useState("");
-  const [scheduledAt, setScheduledAt] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState(60);
-  const [locationType, setLocationType] = useState<"ONLINE" | "OFFLINE">("ONLINE");
-  const [eventType, setEventType] = useState<DemoDayEventType>("DEMO");
-  const [price, setPrice] = useState("");
-  const [meetingLink, setMeetingLink] = useState("");
-  const [branchId, setBranchId] = useState("");
-  const [classroomId, setClassroomId] = useState("");
-  const [googleMapsUrl, setGoogleMapsUrl] = useState("");
-  const [room, setRoom] = useState("");
-  const [capacity, setCapacity] = useState(20);
-  const [status, setStatus] = useState<"SCHEDULED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED">("SCHEDULED");
-  const [notes, setNotes] = useState("");
-  const [branches, setBranches] = useState<EducationBranch[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const scheduledId = `${uid}-scheduled`;
+  const durationId = `${uid}-duration`;
+  const capacityId = `${uid}-capacity`;
+  const meetingLinkId = `${uid}-meeting-link`;
+  const branchSelectId = `${uid}-branch`;
+  const classroomSelectId = `${uid}-classroom`;
+  const roomId = `${uid}-room`;
+  const mapsId = `${uid}-maps`;
+  const statusId = `${uid}-status`;
 
-  // Load branches
-  useEffect(() => {
-    if (!isOpen) return;
-    educationBranchesService
-      .getBranches()
-      .then((res) => {
-        setBranches(res.data || []);
-      })
-      .catch((err) => {
-        console.error("Failed to load branches for demo day modal:", err);
-      });
-  }, [isOpen]);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const scheduledRef = useRef<HTMLInputElement>(null);
+  const priceRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (event) {
-      setTitle(event.title || "");
-      setDescription(event.description || "");
-      setSubjectId(event.subjectId || "");
-      setTeacherId(event.teacherId || "");
-      if (event.scheduledAt) {
-        try {
-          const d = new Date(event.scheduledAt);
-          const pad = (n: number) => String(n).padStart(2, "0");
-          const localStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-          setScheduledAt(localStr);
-        } catch {
-          setScheduledAt("");
-        }
-      } else {
-        setScheduledAt("");
-      }
-      setDurationMinutes(event.durationMinutes || 60);
-      setLocationType(event.locationType || "ONLINE");
-      const resolvedType = resolveEventType(event.eventType);
-      setEventType(resolvedType);
-      setPrice(resolvedType === "CAMP" && event.price != null ? String(event.price) : "");
-      setMeetingLink(event.meetingLink || "");
-      setBranchId(event.branchId || "");
-      setClassroomId(event.classroomId || "");
-      setGoogleMapsUrl(event.googleMapsUrl || event.branchGoogleMapsUrl || "");
-      setRoom(event.room || "");
-      setCapacity(event.capacity || 20);
-      setStatus(event.status || "SCHEDULED");
-      setNotes(event.notes || "");
-    } else {
-      setTitle("");
-      setDescription("");
-      setSubjectId("");
-      setTeacherId("");
-      const now = new Date();
-      now.setDate(now.getDate() + 3);
-      now.setHours(17, 0, 0, 0);
-      const pad = (n: number) => String(n).padStart(2, "0");
-      setScheduledAt(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T17:00`);
-      setDurationMinutes(60);
-      setLocationType("ONLINE");
-      setEventType("DEMO");
-      setPrice("");
-      setMeetingLink("");
-      setBranchId("");
-      setClassroomId("");
-      setGoogleMapsUrl("");
-      setRoom("");
-      setCapacity(20);
-      setStatus("SCHEDULED");
-      setNotes("");
-    }
-    setError(null);
-  }, [event, isOpen]);
-
-  const selectedBranch = branches.find((b) => b.id === branchId);
-  const availableClassrooms: Classroom[] = selectedBranch?.classrooms || [];
-
-  const handleBranchChange = (newBranchId: string) => {
-    setBranchId(newBranchId);
-    setClassroomId("");
-    const branch = branches.find((b) => b.id === newBranchId);
-    if (branch) {
-      if (branch.googleMapsUrl) {
-        setGoogleMapsUrl(branch.googleMapsUrl);
-      }
-      if (branch.classrooms && branch.classrooms.length === 1) {
-        const single = branch.classrooms[0];
-        setClassroomId(single.id);
-        setRoom(single.name);
-        if (single.capacity) setCapacity(single.capacity);
-      } else if (!room) {
-        setRoom(branch.name);
-      }
-    }
-  };
-
-  const handleClassroomChange = (newClassroomId: string) => {
-    setClassroomId(newClassroomId);
-    const roomObj = availableClassrooms.find((c) => c.id === newClassroomId);
-    if (roomObj) {
-      setRoom(roomObj.name);
-      if (roomObj.capacity) {
-        setCapacity(roomObj.capacity);
-      }
-    }
-  };
-
-  const applyPreset = (preset: (typeof DEMO_DAY_PRESETS)[number]) => {
-    setTitle(isEn ? preset.titleEn : preset.titleAr);
-    setDescription(isEn ? preset.descriptionEn : preset.descriptionAr);
-    setDurationMinutes(preset.durationMinutes);
-    setCapacity(preset.capacity);
-    setLocationType(preset.locationType);
-    setEventType("DEMO");
-    setPrice("");
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !scheduledAt) {
-      setError(isEn ? "Event title and date are required" : "عنوان الفعالية وتاريخ الانعقاد مطلوبان");
-      return;
-    }
-
-    let normalizedPrice: number | null = null;
-    if (eventType === "CAMP") {
-      const parsedPrice = Number(toAsciiDigits(price).trim());
-      if (!price.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-        setError(
-          isEn
-            ? "Camp price is required and must be greater than 0"
-            : "سعر الكامب مطلوب ويجب أن يكون أكبر من 0"
-        );
-        return;
-      }
-      normalizedPrice = parsedPrice;
-    }
-
-    setLoading(true);
-    setError(null);
-    try {
-      await onSave({
-        title: title.trim(),
-        description: description.trim() || null,
-        subjectId: subjectId || null,
-        teacherId: teacherId || null,
-        scheduledAt: new Date(scheduledAt).toISOString(),
-        durationMinutes: Number(durationMinutes) || 60,
-        locationType,
-        eventType,
-        price: normalizedPrice,
-        meetingLink: locationType === "ONLINE" ? (meetingLink.trim() || null) : null,
-        branchId: locationType === "OFFLINE" ? (branchId || null) : null,
-        classroomId: locationType === "OFFLINE" ? (classroomId || null) : null,
-        googleMapsUrl: locationType === "OFFLINE" ? (googleMapsUrl.trim() || null) : null,
-        room: room.trim() || null,
-        capacity: Number(capacity) || 20,
-        status,
-        notes: notes.trim() || null,
-      });
-      onClose();
-    } catch (err: any) {
-      setError(err.message || (isEn ? "Failed to save Demo Day" : "فشل حفظ فعالية الديمو داي"));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const df = useDemoDayForm({ isOpen, event, isEn, onSave, onClose });
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-background/80 backdrop-blur-xs">
-      <div className="relative w-full max-w-xl bg-card border border-border/80 shadow-2xl rounded-xl flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border/60 bg-muted/20">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-foreground">
-                {event
-                  ? isEn ? "Edit Demo Day Workshop" : "تعديل يوم العرض التوضيحي (ديمو داي)"
-                  : isEn ? "Create New Demo Day Workshop" : "جدولة يوم تجريبي جديد (ديمو داي)"}
-              </h2>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-            aria-label="إغلاق"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+  const isEdit = Boolean(event);
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-destructive/10 text-destructive border border-destructive/20">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+  const handleSave = async () => {
+    const invalid = await df.submit();
+    if (invalid === "title") focusAndScroll(titleRef.current);
+    else if (invalid === "scheduledAt") focusAndScroll(scheduledRef.current);
+    else if (invalid === "price") focusAndScroll(priceRef.current);
+  };
 
-          {!event && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Event presets" : "قوالب جاهزة"}
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {DEMO_DAY_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className="rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary active:scale-[0.97]"
-                  >
-                    {isEn ? preset.labelEn : preset.labelAr}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+  const noticeText =
+    df.changeNotice === "cancelled"
+      ? isEn
+        ? "Cancelling will send a WhatsApp message to registered attendees."
+        : "إلغاء الفعالية سيبعث رسالة واتساب للمسجلين."
+      : df.changeNotice === "changed"
+        ? isEn
+          ? "Changing the time or place will send a WhatsApp message to registered attendees."
+          : "تغيير الموعد أو المكان سيبعث رسالة واتساب للمسجلين."
+        : null;
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">
-              {isEn ? "Event Title" : "عنوان اليوم التجريبي / الديمو"} <span className="text-destructive">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={isEn ? "e.g. AI for Kids - Free Demo Workshop" : "مثال: ورشة بايثون والذكاء الاصطناعي للأطفال - ديمو مجاني"}
-              className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-            />
-          </div>
-
-          <EventTypeField
-            eventType={eventType}
-            price={price}
-            onEventTypeChange={(nextType) => {
-              setEventType(nextType);
-              if (nextType !== "CAMP") setPrice("");
-            }}
-            onPriceChange={setPrice}
-            isEn={isEn}
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Subject / Track" : "المادة"}
-              </label>
-              <select
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-                aria-label={isEn ? "Subject or track" : "المادة"}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-              >
-                <option value="">{isEn ? "-- Select Subject (Optional) --" : "-- اختر المادة (اختياري) --"}</option>
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Instructor / Presenter" : "المدرس"}
-              </label>
-              <select
-                value={teacherId}
-                onChange={(e) => setTeacherId(e.target.value)}
-                aria-label={isEn ? "Instructor or presenter" : "المدرس"}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-              >
-                <option value="">{isEn ? "-- Select Instructor (Optional) --" : "-- اختر المدرب (اختياري) --"}</option>
-                {teachers.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">
-                {isEn ? "Date & Time" : "تاريخ ووقت الانعقاد"} <span className="text-destructive">*</span>
-              </label>
-              <input
-                type="datetime-local"
-                required
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Duration (Minutes)" : "مدة الجلسة (بالدقائق)"}
-              </label>
-              <input
-                type="number"
-                min="15"
-                max="300"
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono tabular-nums"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">
-                {isEn ? "Location Type" : "نوع الانعقاد"}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setLocationType("ONLINE")}
-                  className={`px-3 py-2 text-xs rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
-                    locationType === "ONLINE"
-                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-2xs"
-                      : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
-                  }`}
-                >
-                  <Link2 className="w-3.5 h-3.5" />
-                  {isEn ? "Online (Zoom/Meet)" : "أونلاين (رابط)"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocationType("OFFLINE")}
-                  className={`px-3 py-2 text-xs rounded-xl border transition-all flex items-center justify-center gap-1.5 ${
-                    locationType === "OFFLINE"
-                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-2xs"
-                      : "bg-muted/40 text-muted-foreground border-border hover:bg-muted"
-                  }`}
-                >
-                  <Building2 className="w-3.5 h-3.5" />
-                  {isEn ? "In-Person (Branch)" : "حضوري في الفرع"}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Maximum Capacity" : "السعة القصوى (المقاعد)"}
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="500"
-                value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value))}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono tabular-nums"
-              />
-            </div>
-          </div>
-
-          {locationType === "ONLINE" ? (
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Meeting Link (Zoom / Google Meet)" : "رابط البث أو الغرفة (Zoom / Google Meet)"}
-              </label>
-              <input
-                type="url"
-                value={meetingLink}
-                onChange={(e) => setMeetingLink(e.target.value)}
-                placeholder="https://meet.google.com/xyz or https://zoom.us/j/..."
-                dir="ltr"
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-              />
-            </div>
-          ) : (
-            <div className="p-3.5 rounded-xl border border-border/80 bg-muted/10 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-primary" />
-                    <span>{isEn ? "Branch / Center *" : "الفرع *"}</span>
-                  </label>
-                  <select
-                    value={branchId}
-                    onChange={(e) => handleBranchChange(e.target.value)}
-                    aria-label="الفرع التدريبي"
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                  >
-                    <option value="">{isEn ? "-- Select Branch --" : "-- اختر فرع المركز --"}</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} {b.city ? `(${b.city})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    {isEn ? "Classroom / Lab" : "القاعة أو المعمل"}
-                  </label>
-                  <select
-                    value={classroomId}
-                    onChange={(e) => handleClassroomChange(e.target.value)}
-                    disabled={availableClassrooms.length === 0}
-                    aria-label="القاعة أو المعمل"
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none disabled:opacity-50"
-                  >
-                    <option value="">{availableClassrooms.length > 0 ? (isEn ? "-- Select Classroom --" : "-- اختر القاعة أو المعمل --") : (isEn ? "No classrooms defined" : "لا توجد قاعات مضافة للفرع")}</option>
-                    {availableClassrooms.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} {c.capacity ? `(سعة ${c.capacity} طالب)` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    {isEn ? "Room / Hall Name" : "اسم القاعة / رقم الغرفة"}
-                  </label>
-                  <input
-                    type="text"
-                    value={room}
-                    onChange={(e) => setRoom(e.target.value)}
-                    placeholder={isEn ? "e.g. Lab 1 / Main Hall" : "مثال: معمل البرمجة 1 / القاعة الكبرى"}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-foreground flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span>{isEn ? "Google Maps Link" : "رابط خرائط Google"}</span>
-                    </label>
-                    {googleMapsUrl && (
-                      <a
-                        href={googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] text-primary hover:underline flex items-center gap-0.5"
-                      >
-                        <span>فتح الرابط</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
-                  <input
-                    type="url"
-                    value={googleMapsUrl}
-                    onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                    placeholder="https://maps.app.goo.gl/..."
-                    dir="ltr"
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
-              {isEn ? "Short Description / Highlights" : "وصف مختصر أو محاور اليوم التجريبي"}
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={isEn ? "What kids or parents will experience..." : "ما سيتعلمه الطفل خلال الورشة التجريبية..."}
-              className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none resize-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Event Status" : "حالة الفعالية"}
-              </label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as any)}
-                aria-label={isEn ? "Event status" : "حالة الفعالية"}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-              >
-                <option value="SCHEDULED">{isEn ? "Scheduled" : "مجدولة وقادمة"}</option>
-                <option value="IN_PROGRESS">{isEn ? "In Progress" : "جارية الآن"}</option>
-                <option value="COMPLETED">{isEn ? "Completed" : "مكتملة ومنتهية"}</option>
-                <option value="CANCELLED">{isEn ? "Cancelled" : "ملغاة"}</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Internal Notes" : "ملاحظات داخلية للمشرفين"}
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={isEn ? "e.g. Ensure 15 laptops ready" : "مثال: تجهيز 15 لابتوب وشاشات عرض"}
-                className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="pt-3 border-t border-border/60 flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="px-4 py-2 text-xs font-medium rounded-xl border border-border text-foreground hover:bg-muted/80 transition-colors disabled:opacity-50"
-            >
-              {isEn ? "Cancel" : "إلغاء"}
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-xs font-bold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center gap-1.5 shadow-2xs active:scale-[0.98] disabled:opacity-50"
-            >
-              {loading ? (
-                <div className="w-3.5 h-3.5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Check className="w-3.5 h-3.5" />
-              )}
-              <span>{event ? (isEn ? "Save Changes" : "حفظ التعديلات") : (isEn ? "Create Demo Day" : "إنشاء الديمو داي")}</span>
-            </button>
-          </div>
-        </form>
+  const footer = (
+    <div className="space-y-2">
+      {noticeText ? (
+        <p role="status" className="text-xs text-warning">
+          {noticeText}
+        </p>
+      ) : null}
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+          {isEn ? "Cancel" : "إلغاء"}
+        </button>
+        <button type="button" onClick={handleSave} disabled={df.saving} className={BTN_PRIMARY_CLS}>
+          {df.saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          <span>
+            {df.saving
+              ? isEn ? "Saving..." : "جارٍ الحفظ..."
+              : isEn ? "Save" : "حفظ"}
+          </span>
+        </button>
       </div>
     </div>
+  );
+
+  const modalTitle = isEdit
+    ? isEn ? "Edit Demo Day" : "تعديل ديمو داي"
+    : isEn ? "Add Demo Day" : "إضافة ديمو داي";
+
+  return (
+    <FormSheet title={modalTitle} onClose={onClose} footer={footer} isEn={isEn}>
+      <div key={event?.id || "new"} className="space-y-3.5">
+        {df.formError ? (
+          <p role="alert" className={ERROR_CLS}>
+            {df.formError}
+          </p>
+        ) : null}
+
+        {!isEdit ? (
+          <div className="space-y-1">
+            <span className={LABEL_CLS}>{isEn ? "Presets" : "قوالب جاهزة"}</span>
+            <div className="flex flex-wrap gap-1.5">
+              {DEMO_DAY_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => df.applyPreset(preset)}
+                  className="inline-flex min-h-10 items-center rounded-lg border border-border/70 bg-muted/40 px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted active:scale-[0.97] sm:min-h-8"
+                >
+                  {isEn ? preset.labelEn : preset.labelAr}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="space-y-1">
+          <label htmlFor={titleId} className={LABEL_CLS}>
+            {isEn ? "Title" : "العنوان"} *
+          </label>
+          <input
+            ref={titleRef}
+            id={titleId}
+            type="text"
+            value={df.title}
+            onChange={(e) => {
+              df.setTitle(e.target.value);
+              if (df.errors.title) df.setErrors((p) => ({ ...p, title: undefined }));
+            }}
+            className={FIELD_CLS}
+          />
+          {df.errors.title ? <p role="alert" className={ERROR_CLS}>{df.errors.title}</p> : null}
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor={scheduledId} className={LABEL_CLS}>
+            {isEn ? "Date & time" : "التاريخ والوقت"} *
+          </label>
+          <input
+            ref={scheduledRef}
+            id={scheduledId}
+            type="datetime-local"
+            value={df.scheduledAt}
+            onChange={(e) => {
+              df.setScheduledAt(e.target.value);
+              if (df.errors.scheduledAt) df.setErrors((p) => ({ ...p, scheduledAt: undefined }));
+            }}
+            className={`${FIELD_CLS} font-mono tabular-nums`}
+          />
+          {df.errors.scheduledAt ? <p role="alert" className={ERROR_CLS}>{df.errors.scheduledAt}</p> : null}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-1">
+            <label htmlFor={durationId} className={LABEL_CLS}>
+              {isEn ? "Minutes" : "المدة (دقيقة)"}
+            </label>
+            <input
+              id={durationId}
+              type="number"
+              min={15}
+              max={300}
+              value={df.durationMinutes}
+              onChange={(e) => df.setDurationMinutes(Number(e.target.value))}
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={capacityId} className={LABEL_CLS}>
+              {isEn ? "Seats" : "المقاعد"}
+            </label>
+            <input
+              id={capacityId}
+              type="number"
+              min={1}
+              max={500}
+              value={df.capacity}
+              onChange={(e) => df.setCapacity(Number(e.target.value))}
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <span className={LABEL_CLS}>{isEn ? "Place" : "المكان"}</span>
+          <EducationSegments<"ONLINE" | "OFFLINE">
+            label={isEn ? "Place" : "المكان"}
+            value={df.locationType}
+            onChange={(next) => df.setLocationType(next)}
+            options={[
+              { value: "ONLINE", label: isEn ? "Online" : "أونلاين" },
+              { value: "OFFLINE", label: isEn ? "At the center" : "في المركز" },
+            ]}
+          />
+        </div>
+
+        {df.locationType === "ONLINE" ? (
+          <div className="space-y-1">
+            <label htmlFor={meetingLinkId} className={LABEL_CLS}>
+              {isEn ? "Meeting link" : "رابط اللقاء"}
+            </label>
+            <input id={meetingLinkId} type="url" dir="ltr" value={df.meetingLink} onChange={(e) => df.setMeetingLink(e.target.value)} placeholder="https://zoom.us/j/..." className={`${FIELD_CLS} font-mono`} />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className={`grid gap-2.5 ${df.availableClassrooms.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <div className="space-y-1">
+                <label htmlFor={branchSelectId} className={LABEL_CLS}>
+                  {isEn ? "Branch" : "الفرع"}
+                </label>
+                <select id={branchSelectId} value={df.branchId} onChange={(e) => df.handleBranchChange(e.target.value)} className={FIELD_CLS}>
+                  <option value="">{isEn ? "-- Select --" : "-- اختر --"}</option>
+                  {df.branches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}{b.city ? ` (${b.city})` : ""}</option>
+                  ))}
+                </select>
+              </div>
+              {df.availableClassrooms.length > 0 ? (
+                <div className="space-y-1">
+                  <label htmlFor={classroomSelectId} className={LABEL_CLS}>
+                    {isEn ? "Classroom" : "القاعة"}
+                  </label>
+                  <select id={classroomSelectId} value={df.classroomId} onChange={(e) => df.handleClassroomChange(e.target.value)} className={FIELD_CLS}>
+                    <option value="">{isEn ? "-- Select --" : "-- اختر --"}</option>
+                    {df.availableClassrooms.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label htmlFor={roomId} className={LABEL_CLS}>
+                  {isEn ? "Room" : "اسم القاعة"}
+                </label>
+                <input id={roomId} type="text" value={df.room} onChange={(e) => df.setRoom(e.target.value)} className={FIELD_CLS} />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor={mapsId} className={LABEL_CLS}>
+                  {isEn ? "Maps link" : "رابط الخريطة"}
+                </label>
+                <input id={mapsId} type="url" dir="ltr" value={df.googleMapsUrl} onChange={(e) => df.setGoogleMapsUrl(e.target.value)} className={`${FIELD_CLS} font-mono`} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isEdit ? (
+          <div className="space-y-1">
+            <label htmlFor={statusId} className={LABEL_CLS}>
+              {isEn ? "Status" : "الحالة"}
+            </label>
+            <select
+              id={statusId}
+              value={df.status}
+              onChange={(e) => df.setStatus(e.target.value as DemoDayEvent["status"])}
+              className={FIELD_CLS}
+            >
+              <option value="SCHEDULED">{isEn ? "Scheduled" : "مجدولة"}</option>
+              <option value="IN_PROGRESS">{isEn ? "In progress" : "جارية"}</option>
+              <option value="COMPLETED">{isEn ? "Completed" : "مكتملة"}</option>
+              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغاة"}</option>
+            </select>
+          </div>
+        ) : null}
+
+        <DemoDayExtraSections
+          isEn={isEn}
+          isEdit={isEdit}
+          eventType={df.eventType}
+          onEventTypeChange={(next) => {
+            df.setEventType(next);
+            if (next !== "CAMP") df.setPrice("");
+            if (df.errors.price) df.setErrors((p) => ({ ...p, price: undefined }));
+          }}
+          price={df.price}
+          onPriceChange={(next) => {
+            df.setPrice(next);
+            if (df.errors.price) df.setErrors((p) => ({ ...p, price: undefined }));
+          }}
+          priceError={df.errors.price}
+          priceRef={priceRef}
+          hasEventTypeValue={resolveEventType(event?.eventType) !== "DEMO" || event?.price != null}
+          subjects={subjects}
+          teachers={teachers}
+          subjectId={df.subjectId}
+          onSubjectIdChange={df.setSubjectId}
+          teacherId={df.teacherId}
+          onTeacherIdChange={df.setTeacherId}
+          hasSubjectOrTeacher={Boolean(event?.subjectId || event?.teacherId)}
+          description={df.description}
+          onDescriptionChange={df.setDescription}
+          hasDescription={Boolean(event?.description)}
+          notes={df.notes}
+          onNotesChange={df.setNotes}
+          hasNotes={Boolean(event?.notes)}
+        />
+      </div>
+    </FormSheet>
   );
 }

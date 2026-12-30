@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../components/ui/dialog";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Skeleton } from "../../../../components/ui/skeleton";
+import { FormSheet } from "../../education-management/forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  focusAndScroll,
+} from "../../education-management/forms/fieldStyles";
 import { fetchDemoDays } from "../api";
 import type { DemoDayEvent } from "../types";
 import { formatEventTypeLabel } from "../helpers";
@@ -41,6 +43,8 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AssignResult | null>(null);
+  const savingRef = useRef(false);
+  const firstEventRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -75,60 +79,102 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
     };
   }, [open, isEn]);
 
+  if (!open) return null;
+
+  const handleClose = () => {
+    if (!savingRef.current) onClose();
+  };
+
   const handleSubmit = async () => {
-    if (submitting || !selectedId || leads.length === 0) return;
+    if (savingRef.current) return;
+    if (!selectedId) {
+      setError(isEn ? "Select an event" : "اختر فعالية");
+      focusAndScroll(firstEventRef.current);
+      return;
+    }
+    if (leads.length === 0) return;
+
+    savingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
       const res = await assignRequestsToEventApi(
         selectedId,
-        leads.map((lead) => lead.id)
+        leads.map((lead) => lead.id),
       );
       setResult({ assignedCount: res.assignedCount, skipped: res.skipped || [] });
       onDone();
     } catch (err) {
       setError(errorMessage(err, isEn ? "Could not place leads in the event" : "فشل تسكين الطلبات في الفعالية"));
     } finally {
+      savingRef.current = false;
       setSubmitting(false);
     }
   };
 
+  const footer = result ? (
+    <div className="flex items-center justify-end">
+      <button type="button" onClick={handleClose} className={BTN_PRIMARY_CLS}>
+        {isEn ? "Close" : "إغلاق"}
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={handleClose} className={BTN_SECONDARY_CLS}>
+        {isEn ? "Cancel" : "إلغاء"}
+      </button>
+      <button
+        type="button"
+        disabled={submitting}
+        onClick={() => void handleSubmit()}
+        className={BTN_PRIMARY_CLS}
+      >
+        {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {submitting
+            ? isEn ? "Placing..." : "جارٍ التسكين..."
+            : isEn ? "Place" : "تسكين"}
+        </span>
+      </button>
+    </div>
+  );
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen: boolean) => {
-        if (!nextOpen && !submitting) onClose();
-      }}
+    <FormSheet
+      title={isEn ? "Place in event" : "تسكين في فعالية"}
+      onClose={handleClose}
+      footer={footer}
+      isEn={isEn}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-xl border border-border/70 bg-card p-4 text-foreground sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-foreground">
-            {isEn ? "Place in event" : "تسكين في فعالية"}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="text-xs text-muted-foreground">
+      <div className="space-y-3">
+        <div className="border-b border-border/70 pb-2 text-xs text-muted-foreground">
           {isEn ? "Requests: " : "عدد الطلبات: "}
           <span className="font-mono tabular-nums text-foreground">{leads.length}</span>
-          {result ? null : isEn ? " · parents get a WhatsApp confirmation" : " · بيتبعت تأكيد واتساب لولي الأمر"}
+          {result
+            ? null
+            : isEn
+              ? " · WhatsApp confirmation will be sent"
+              : " · بيتبعت تأكيد واتساب"}
         </div>
 
         {result ? (
-          <div className="flex flex-col gap-3">
+          <div className="space-y-3">
             <p className="text-sm font-semibold text-success">
-              {isEn ? `Placed: ${result.assignedCount}` : `تم التسكين: ${result.assignedCount}`}
+              {isEn ? "Placed: " : "تم التسكين: "}
+              <span className="font-mono tabular-nums">{result.assignedCount}</span>
             </p>
             {result.skipped.length > 0 ? (
-              <div className="flex flex-col gap-1">
+              <div className="space-y-1">
                 <span className="text-xs font-semibold text-muted-foreground">
                   {isEn ? "Skipped" : "تم تخطيهم"}
                 </span>
-                <ul className="flex flex-col gap-1 border-t border-border/70">
+                <ul className="divide-y divide-border/70 border-t border-border/70">
                   {result.skipped.map((entry) => {
                     const lead = leads.find((item) => item.id === entry.requestId);
                     return (
                       <li
                         key={`${entry.requestId}-${entry.reason || ""}`}
-                        className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 py-1.5 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
                       >
                         <span className="font-medium text-foreground">
                           {entry.studentName || lead?.studentName || entry.requestId}
@@ -140,26 +186,17 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
                 </ul>
               </div>
             ) : null}
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex h-9 items-center rounded-lg border border-transparent bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {isEn ? "Close" : "إغلاق"}
-              </button>
-            </div>
           </div>
         ) : (
           <>
             {loading ? (
-              <div className="flex flex-col gap-2">
+              <div className="space-y-2">
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
               </div>
             ) : loadError ? (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className={ERROR_CLS}>
                 {loadError}
               </p>
             ) : events.length === 0 ? (
@@ -167,23 +204,31 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
                 {isEn ? "No available events" : "لا توجد فعاليات متاحة"}
               </p>
             ) : (
-              <div role="radiogroup" aria-label={isEn ? "Events" : "الفعاليات"} className="flex flex-col">
-                {events.map((event) => {
+              <div
+                role="radiogroup"
+                aria-label={isEn ? "Events" : "الفعاليات"}
+                className="divide-y divide-border/70"
+              >
+                {events.map((event, idx) => {
                   const active = selectedId === event.id;
                   const left = seatsLeft(event);
                   return (
                     <button
                       key={event.id}
+                      ref={idx === 0 ? firstEventRef : undefined}
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => setSelectedId(event.id)}
-                      className={`flex flex-col gap-1 border-t border-border/70 px-2 py-2.5 text-start transition-colors first:border-t-0 hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      onClick={() => {
+                        setSelectedId(event.id);
+                        if (error) setError(null);
+                      }}
+                      className={`flex min-h-11 w-full flex-col gap-1 px-2 py-2.5 text-start transition-colors hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         active ? "bg-primary/10" : ""
                       }`}
                     >
                       <span className="text-xs font-semibold text-foreground">{event.title}</span>
-                      <span className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{formatCairoDateTime(event.scheduledAt, isEn)}</span>
                         {event.branchName ? <span>{event.branchName}</span> : null}
                         <span>{formatEventTypeLabel(event.eventType, event.price, isEn)}</span>
@@ -201,32 +246,13 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
             )}
 
             {error ? (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className={ERROR_CLS}>
                 {error}
               </p>
             ) : null}
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={onClose}
-                className="inline-flex h-9 items-center rounded-lg border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-              >
-                {isEn ? "Cancel" : "إلغاء"}
-              </button>
-              <button
-                type="button"
-                disabled={submitting || loading || !selectedId}
-                onClick={handleSubmit}
-                className="inline-flex h-9 items-center rounded-lg border border-transparent bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isEn ? "Place" : "تسكين"}
-              </button>
-            </div>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormSheet>
   );
 }
