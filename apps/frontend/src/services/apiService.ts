@@ -1,4 +1,4 @@
-import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
+import { companyApi, type CompanyApi } from "./companyApi";
 
 /**
  * API Service for Conversations and Customer Management

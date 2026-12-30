@@ -1,4 +1,4 @@
-import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
+import { companyApi, type CompanyApi } from "./companyApi";
 import { apiClient } from "./apiClient";
 
 interface Customer {

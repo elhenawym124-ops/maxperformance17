@@ -1,4 +1,4 @@
-import { companyApi, type CompanyApi } from "../contexts/RecordCompany";
+import { companyApi, type CompanyApi } from "./companyApi";
 
 export interface UploadResponse {
   success: boolean;

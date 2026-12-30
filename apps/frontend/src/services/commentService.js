@@ -1,4 +1,4 @@
-import { companyApi } from "../contexts/RecordCompany";
+import { companyApi } from "./companyApi";
 import { apiClient } from "./apiClient";
 
 /**
