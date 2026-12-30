@@ -37,7 +37,7 @@ export const FormSheet: React.FC<FormSheetProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         dir={isEn ? "ltr" : "rtl"}
-        className="flex h-[100dvh] w-full flex-col bg-card text-foreground sm:h-auto sm:max-h-[90vh] sm:max-w-xl sm:rounded-xl sm:border sm:border-border/70 sm:shadow-xl"
+        className="flex h-[100dvh] w-full flex-col bg-card text-foreground sm:h-auto sm:max-h-[90vh] sm:max-w-xl sm:overflow-hidden sm:rounded-xl sm:border sm:border-border/70 sm:shadow-xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-4 py-3 sm:px-5">
           <h2 id={titleId} className="truncate text-sm font-semibold text-foreground">
