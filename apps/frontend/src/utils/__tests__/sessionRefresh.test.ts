@@ -76,6 +76,23 @@ describe("sessionRefresh helpers", () => {
     expect(shouldClearSessionOnRefreshFailure(result)).toBe(true);
   });
 
+  it("ends a renewal that never gets an answer, and keeps the session", async () => {
+    const original = AbortSignal.timeout;
+    AbortSignal.timeout = () => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), 1);
+      return controller.signal;
+    };
+    const neverAnswers = (_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new Error("timed out"))));
+
+    const result = await refreshSessionTokens(neverAnswers as unknown as typeof fetch);
+    AbortSignal.timeout = original;
+
+    expect(result).toEqual({ ok: false, reason: "transient_failure", message: "timed out" });
+    expect(shouldClearSessionOnRefreshFailure(result)).toBe(false);
+  });
+
   it("treats 503 refresh rejection as transient and preserves the session", async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: false,

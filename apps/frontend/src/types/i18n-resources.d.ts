@@ -11538,6 +11538,9 @@ declare module 'react-i18next' {
         };
         errors: {
           fetchFailed: string;
+          slow: string;
+          connection: string;
+          refreshFailed: string;
         };
         financials: {
           revenue: string;
@@ -21334,6 +21337,7 @@ declare module 'react-i18next' {
         clear: string;
         success: string;
         error: string;
+        retry: string;
         warning: string;
         info: string;
         create: string;

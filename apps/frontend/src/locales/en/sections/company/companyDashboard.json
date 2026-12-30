@@ -64,7 +64,10 @@
     "startedThisWeek": "started this week"
   },
   "errors": {
-    "fetchFailed": "Failed to fetch dashboard data"
+    "fetchFailed": "Failed to fetch dashboard data",
+    "slow": "Taking longer than usual…",
+    "connection": "The connection is slow or down. Check your internet and try again.",
+    "refreshFailed": "Could not refresh. Showing figures from {{time}}."
   },
   "financials": {
     "revenue": "Total Revenue",

@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import { AxiosError } from "axios";
 import MainDashboardPage from "../MainDashboardPage";
 
 // Mock dependencies
@@ -34,6 +35,7 @@ jest.mock("../../../hooks/useAuthSimple", () => ({
 }));
 
 let mockDashboardData: any = null;
+let mockQuery: Record<string, unknown> = {};
 
 jest.mock("../../../hooks/useDashboardData", () => ({
   useDashboardData: () => ({
@@ -42,6 +44,7 @@ jest.mock("../../../hooks/useDashboardData", () => ({
     isError: false,
     refetch: jest.fn(),
     isFetching: false,
+    ...mockQuery,
   }),
 }));
 
@@ -85,6 +88,34 @@ jest.mock("../SalesChart", () => ({ __esModule: true, default: ({ showSales }: {
 describe("MainDashboardPage Onboarding & Specialty Behavior", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockQuery = {};
+  });
+
+  it("keeps the figures on screen when a refresh fails, and says how old they are", () => {
+    mockUser = { role: "OWNER", company: { name: "My Fashion Store", activeApps: ["store"] }, companyId: "store-456" };
+    mockDashboardData = {
+      company: { id: "store-456", name: "My Fashion Store", slug: "my-fashion-store" },
+      counts: { orders: 9, products: 3, customers: 4 },
+      financials: { totalRevenue: 500 },
+    };
+    mockQuery = { isError: true, error: new Error("timeout of 12000ms exceeded"), dataUpdatedAt: Date.now() };
+
+    render(<MainDashboardPage />);
+
+    expect(screen.getByText("companyDashboard.overview.sales")).toBeInTheDocument();
+    expect(screen.getByText("companyDashboard.errors.refreshFailed")).toBeInTheDocument();
+    expect(screen.queryByText("companyDashboard.errors.fetchFailed")).not.toBeInTheDocument();
+  });
+
+  it("blames the connection, in the merchant's language, when nothing arrived at all", () => {
+    mockDashboardData = undefined;
+    mockQuery = { data: undefined, isError: true, error: new AxiosError("timeout of 12000ms exceeded", "ECONNABORTED") };
+
+    render(<MainDashboardPage />);
+
+    expect(screen.getByText("companyDashboard.errors.connection")).toBeInTheDocument();
+    expect(screen.queryByText(/timeout/)).not.toBeInTheDocument();
+    expect(screen.getByText("common.retry")).toBeInTheDocument();
   });
 
   it("does NOT show store onboarding checklist for dental labs even when counts are 0, and renders the specialty dashboard", () => {

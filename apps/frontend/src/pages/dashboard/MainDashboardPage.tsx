@@ -19,6 +19,7 @@ import { RecentOrders } from "./RecentOrders";
 import { SetupProgressBanner } from "./SetupProgressBanner";
 import { TopProducts } from "./TopProducts";
 import { buildCommerceKpis, buildSpecialtyKpis } from "./buildKpis";
+import { isConnectionFailure, refusalMessage } from "./loadFailure";
 import { loadPeriod, resolvePeriodDates, savePeriod, type PeriodPreset } from "./period";
 
 const SalesChart = lazy(() => import("./SalesChart"));
@@ -36,7 +37,7 @@ const INBOXES: Array<[app: string, path: string]> = [
 const SURFACE = "overflow-hidden rounded-xl border border-border/70 bg-card shadow-2xs";
 
 export default function MainDashboardPage() {
-  const { t: translate } = useTranslation();
+  const { t: translate, i18n } = useTranslation();
   const t = translate as (key: string, options?: Record<string, unknown>) => string;
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -48,10 +49,12 @@ export default function MainDashboardPage() {
   const [showApps, setShowApps] = useState(false);
 
   const dates = useMemo(() => resolvePeriodDates(period, custom), [period, custom]);
-  const { data, isLoading, isError, error, refetch, isFetching } = useDashboardData(dates);
-  useDashboardLiveSync(!isError);
-  const { data: widgetAppData } = useWidgetData(!isError);
+  const { data, isLoading, isError, error, refetch, isFetching, isPaused, dataUpdatedAt } = useDashboardData(dates);
   const dashboard = data?.data;
+  // A failed refresh keeps the figures already on screen.
+  const hasNothingToShow = isError && !dashboard;
+  useDashboardLiveSync(!hasNothingToShow);
+  const { data: widgetAppData } = useWidgetData(!hasNothingToShow);
 
   const activeApps = useMemo(
     () => filterAssignedApps(user, user?.company?.activeApps ?? [], (slug) => slug).map((slug) => slug.toLowerCase()),
@@ -70,13 +73,15 @@ export default function MainDashboardPage() {
 
   if (isLoading) return <DashboardSkeleton />;
 
-  if (isError || !dashboard) {
+  if (!dashboard) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <AlertCircle className="mb-3 size-8 text-destructive" aria-hidden />
         <h2 className="mb-1 text-lg font-bold text-foreground">{t("companyDashboard.errors.fetchFailed")}</h2>
         <p className="max-w-md text-sm text-muted-foreground">
-          {error instanceof Error ? error.message : t("common.error")}
+          {isPaused || isConnectionFailure(error)
+            ? t("companyDashboard.errors.connection")
+            : refusalMessage(error) ?? t("common.tryAgain")}
         </p>
         <button
           type="button"
@@ -111,6 +116,18 @@ export default function MainDashboardPage() {
         onRefresh={() => refetch()}
         onToggleApps={() => setShowApps((open) => !open)}
       />
+
+      {isError && (
+        <p role="status" className="flex items-center gap-2 text-xs text-warning">
+          <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+          {t("companyDashboard.errors.refreshFailed", {
+            time: new Date(dataUpdatedAt).toLocaleTimeString(
+              i18n.language?.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US",
+              { hour: "numeric", minute: "2-digit" },
+            ),
+          })}
+        </p>
+      )}
 
       {showApps ? (
         <InstalledAppsDashboard
