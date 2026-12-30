@@ -141,6 +141,8 @@ async function getConfirmationQueue({
       END ASC,
       CASE WHEN b."nextCallbackAt" IS NOT NULL AND b."nextCallbackAt" <= ${iNow}
         THEN b."nextCallbackAt" END ASC NULLS LAST,
+      -- A family that has just left its number is still interested: call it before the backlog.
+      CASE WHEN b."firstContactAt" IS NULL THEN b."createdAt" END DESC NULLS LAST,
       b."createdAt" ASC,
       b.id ASC
     LIMIT ${iLimit} OFFSET ${iOffset}`;
