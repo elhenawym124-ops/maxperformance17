@@ -4512,6 +4512,117 @@ declare module 'react-i18next' {
         k_26: string;
         bulkHoldOrderLabel: string;
       };
+      preparationExits: {
+        title: string;
+        hidden: string;
+        showAll: string;
+        searchEverywhere: string;
+        inQueueLabel: string;
+        refresh: string;
+        exportExcel: string;
+        exporting: string;
+        exportEmpty: string;
+        exportError: string;
+        searchPlaceholder: string;
+        clearSearch: string;
+        periods: {
+          today: string;
+          yesterday: string;
+          last7: string;
+          last30: string;
+        };
+        dateFrom: string;
+        dateTo: string;
+        all: string;
+        autoTag: string;
+        truncatedNotice: string;
+        filters: {
+          wasIn: string;
+          movedBy: string;
+          anyStage: string;
+          anyActor: string;
+        };
+        groups: {
+          to_confirm: string;
+          cancelled: string;
+          shortage: string;
+          on_hold: string;
+          removed: string;
+          other: string;
+          returned: string;
+          shipped: string;
+          in_queue: string;
+          never: string;
+        };
+        actors: {
+          customer: string;
+          rule: string;
+          system: string;
+        };
+        table: {
+          selectAll: string;
+          selectOrder: string;
+          order: string;
+          wasIn: string;
+          wentTo: string;
+          movedBy: string;
+          when: string;
+          now: string;
+          actions: string;
+          openOrder: string;
+          returnToPrep: string;
+          toggleMoves: string;
+          noMoves: string;
+          movedSummary: string;
+          wentSummary: string;
+          inQueueAnswer: string;
+          openInPrep: string;
+        };
+        pagination: {
+          previous: string;
+          next: string;
+        };
+        selection: {
+          selectedLabel: string;
+          returnSelected: string;
+          copyNumbers: string;
+          copied: string;
+          copyFailed: string;
+          clear: string;
+        };
+        confirmReturn: {
+          title: string;
+          body: string;
+          reasonLabel: string;
+          reasonPlaceholder: string;
+          confirm: string;
+          cancel: string;
+          submitting: string;
+          successToast: string;
+          failedToast: string;
+          requestFailed: string;
+        };
+        states: {
+          emptyPeriod: string;
+          emptySearch: string;
+          error: string;
+          retry: string;
+        };
+        export: {
+          sheetName: string;
+          orderNumber: string;
+          customerName: string;
+          customerPhone: string;
+          wasIn: string;
+          wentTo: string;
+          toStatus: string;
+          movedBy: string;
+          reason: string;
+          when: string;
+          now: string;
+          trackingNumber: string;
+        };
+      };
       PrivacySettingsDialog: {
         failed_fetch_6cd1: string;
         msg_0f47: string;
@@ -9377,6 +9488,7 @@ declare module 'react-i18next' {
         refresh: string;
         loadingPages: string;
         loadingPosts: string;
+        companiesMissing: string;
         loadError: string;
         postsLoadError: string;
         noPosts: string;
@@ -11878,7 +11990,7 @@ declare module 'react-i18next' {
           noOrdersYet: string;
           recentOrdersFailed: string;
           profitCoverage: string;
-          };
+        };
         attention: {
           title: string;
           empty: string;
@@ -13542,8 +13654,8 @@ declare module 'react-i18next' {
         perUnit: string;
         alerts: string;
         alertLiftNotEnough: string;
-        alertEveryOrderLosesMsg: string;
         alertLiftNotEnoughMsg: string;
+        alertEveryOrderLosesMsg: string;
         alertProfitDown: string;
         alertProfitDownMsg: string;
         alertProfitUp: string;
@@ -19265,6 +19377,7 @@ declare module 'react-i18next' {
         orders: string;
         orderConfirmations: string;
         orderPreparation: string;
+        preparationExits: string;
         orderPreparationHold: string;
         incompleteOrders: string;
         ordersSection: string;

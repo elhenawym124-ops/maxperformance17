@@ -355,6 +355,7 @@
   "orders": "Orders",
   "orderConfirmations": "Orders Needing Confirmation",
   "orderPreparation": "Order Preparation",
+  "preparationExits": "Where Orders Went",
   "orderPreparationHold": "On-Hold Preparation",
   "incompleteOrders": "Incomplete Orders",
   "ordersSection": "Orders Management",

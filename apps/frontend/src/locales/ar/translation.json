@@ -4507,6 +4507,117 @@
     "k_26": "كل الطلبات الظاهرة تخالف قواعد التجهيز الحالية",
     "bulkHoldOrderLabel": "المحدد ({{count}} طلب)"
   },
+  "preparationExits": {
+    "title": "الطلبات راحت فين",
+    "hidden": "{{count}} طلب مخفي بالبحث أو الفلاتر",
+    "showAll": "اعرض الكل",
+    "searchEverywhere": "دوّر على «{{search}}» في كل الطلبات",
+    "inQueueLabel": "في التجهيز دلوقتي",
+    "refresh": "تحديث",
+    "exportExcel": "Excel",
+    "exporting": "جاري التصدير...",
+    "exportEmpty": "مفيش طلبات للتصدير",
+    "exportError": "فشل تصدير ملف الإكسيل",
+    "searchPlaceholder": "رقم طلب، موبايل، بوليصة",
+    "clearSearch": "مسح البحث",
+    "periods": {
+      "today": "النهارده",
+      "yesterday": "امبارح",
+      "last7": "7 أيام",
+      "last30": "30 يوم"
+    },
+    "dateFrom": "من",
+    "dateTo": "إلى",
+    "all": "الكل",
+    "autoTag": "تلقائي",
+    "truncatedNotice": "تم عرض جزء من النتائج، ضيّق الفترة لعرض الكل",
+    "filters": {
+      "wasIn": "كانت في",
+      "movedBy": "مين نقلها",
+      "anyStage": "كانت في: الكل",
+      "anyActor": "مين نقلها: الكل"
+    },
+    "groups": {
+      "to_confirm": "رجعت للتأكيد",
+      "cancelled": "اتلغت",
+      "shortage": "نواقص مهلتها خلصت",
+      "on_hold": "اتأجلت",
+      "removed": "مكررة أو محذوفة",
+      "other": "أخرى",
+      "returned": "رجعت للتجهيز",
+      "shipped": "مع شركة الشحن",
+      "in_queue": "لسه في التجهيز",
+      "never": "لسه مدخلتش التجهيز"
+    },
+    "actors": {
+      "customer": "العميل",
+      "rule": "قاعدة تلقائية",
+      "system": "النظام"
+    },
+    "table": {
+      "selectAll": "تحديد الكل",
+      "selectOrder": "تحديد الطلب {{orderNumber}}",
+      "order": "الطلب",
+      "wasIn": "كانت في",
+      "wentTo": "راحت فين",
+      "movedBy": "مين نقلها",
+      "when": "امتى",
+      "now": "دلوقتي",
+      "actions": "إجراءات",
+      "openOrder": "فتح الطلب",
+      "returnToPrep": "رجّعه للتجهيز",
+      "toggleMoves": "عرض سجل الحركات",
+      "noMoves": "لا توجد حركات مسجلة",
+      "movedSummary": "{{from}} ← {{to}}",
+      "wentSummary": "{{to}}",
+      "inQueueAnswer": "موجود في التجهيز",
+      "openInPrep": "افتحه في التجهيز"
+    },
+    "pagination": {
+      "previous": "السابق",
+      "next": "التالي"
+    },
+    "selection": {
+      "selectedLabel": "محدد",
+      "returnSelected": "رجّعها للتجهيز",
+      "copyNumbers": "انسخ الأرقام",
+      "copied": "تم نسخ الأرقام",
+      "copyFailed": "فشل نسخ الأرقام",
+      "clear": "إلغاء التحديد"
+    },
+    "confirmReturn": {
+      "title": "رجّع {{count}} طلب للتجهيز؟",
+      "body": "هيرجعوا «مؤكد»، وممكن تتعمل لهم بوليصة وتوصل للعميل رسالة حسب إعداداتك.",
+      "reasonLabel": "سبب الإرجاع (اختياري)",
+      "reasonPlaceholder": "اكتب سبب مختصر...",
+      "confirm": "رجّعهم",
+      "cancel": "إلغاء",
+      "submitting": "جاري الإرجاع...",
+      "successToast": "تم إرجاع {{count}} طلب للتجهيز",
+      "failedToast": "فشل إرجاع {{count}} طلب: {{details}}",
+      "requestFailed": "تعذر إرجاع الطلبات للتجهيز"
+    },
+    "states": {
+      "emptyPeriod": "مفيش طلبات خرجت من التجهيز في الفترة دي",
+      "emptySearch": "مفيش طلب بالرقم ده",
+      "error": "تعذر تحميل البيانات",
+      "retry": "إعادة المحاولة"
+    },
+    "export": {
+      "sheetName": "خروج التجهيز",
+      "orderNumber": "رقم الطلب",
+      "customerName": "اسم العميل",
+      "customerPhone": "الموبايل",
+      "wasIn": "كانت في",
+      "wentTo": "راحت فين",
+      "toStatus": "الحالة المنقول إليها",
+      "movedBy": "مين نقلها",
+      "reason": "السبب",
+      "when": "امتى",
+      "now": "دلوقتي",
+      "trackingNumber": "كود الشحن"
+    }
+  },
   "PrivacySettingsDialog": {
     "failed_fetch_6cd1": "فشل جلب قائمة المحظورين",
     "msg_0f47": "تم إلغاء الحظر بنجاح",
@@ -19420,6 +19531,7 @@
     "orders": "الطلبات",
     "orderConfirmations": "طلبات تحتاج تأكيد",
     "orderPreparation": "تجهيز الطلبات",
+    "preparationExits": "الطلبات راحت فين",
     "orderPreparationHold": "تجهيز الطلبات المعلقة",
     "incompleteOrders": "الطلبات غير المكتملة",
     "ordersSection": "إدارة الطلبات",

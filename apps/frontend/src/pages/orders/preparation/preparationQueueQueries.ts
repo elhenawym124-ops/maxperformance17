@@ -121,6 +121,7 @@ export const EMPTY_PAGINATION: PreparationQueuePagination = {
 };
 
 export const EMPTY_SUMMARY: PreparationQueueSummary = {
+  queueTotal: 0,
   filteredTotal: 0,
   visibleTotal: 0,
   stageCounts: EMPTY_STAGE_COUNTS,
@@ -227,6 +228,7 @@ export const fetchOrdersData = async (
       pages: Math.max(1, Number(pagination?.pages || 1)),
     },
     summary: {
+      queueTotal: Number(summary?.queueTotal || 0),
       filteredTotal: Number(summary?.filteredTotal || 0),
       visibleTotal: Number(summary?.visibleTotal || 0),
       stageCounts: {

@@ -355,6 +355,7 @@
   "orders": "الطلبات",
   "orderConfirmations": "طلبات تحتاج تأكيد",
   "orderPreparation": "تجهيز الطلبات",
+  "preparationExits": "الطلبات راحت فين",
   "orderPreparationHold": "تجهيز الطلبات المعلقة",
   "incompleteOrders": "الطلبات غير المكتملة",
   "ordersSection": "إدارة الطلبات",

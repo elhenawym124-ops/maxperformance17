@@ -6172,6 +6172,27 @@ router.get('/preparation/queue', verifyToken.authenticateToken, async (req, res)
   }
 });
 
+// «الطلبات راحت فين»: every order that left the preparation queue, where it went and who moved it
+const requireExportPermission = requireDbPermission('orders.export');
+router.get('/preparation/exits', verifyToken.authenticateToken, (req, res, next) => (
+  req.query.all === '1' ? requireExportPermission(req, res, next) : next()
+), async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    if (isMerchantUser(req.user) || !companyId) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    const { getPreparationExits } = require('../services/preparationExitsService');
+    const { hasPermission } = require('../services/permissionService');
+    const canChangeStatus = ['OWNER', 'SUPER_ADMIN'].includes(req.user.role) ||
+      hasPermission(req.user.userPermissions, 'orders.status.change');
+    res.json({ success: true, data: await getPreparationExits({ companyId, query: req.query, canChangeStatus }) });
+  } catch (error) {
+    console.error('❌ Error fetching preparation exits:', error);
+    res.status(500).json({ success: false, message: 'خطأ في جلب حركة الطلبات' });
+  }
+});
+
 // إحصائيات الطلبات البسيطة
 router.get('/simple/stats', verifyToken.authenticateToken, hideFinancials, async (req, res) => {
   try {

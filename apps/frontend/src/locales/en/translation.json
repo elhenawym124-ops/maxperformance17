@@ -4507,6 +4507,117 @@
     "k_26": "All visible orders violate current preparation rules",
     "bulkHoldOrderLabel": "Selected ({{count}} orders)"
   },
+  "preparationExits": {
+    "title": "Where did the orders go?",
+    "hidden": "{{count}} orders hidden by search or filters",
+    "showAll": "Show all",
+    "searchEverywhere": "Look for “{{search}}” in all orders",
+    "inQueueLabel": "In preparation now",
+    "refresh": "Refresh",
+    "exportExcel": "Excel",
+    "exporting": "Exporting...",
+    "exportEmpty": "No orders to export",
+    "exportError": "Failed to export Excel file",
+    "searchPlaceholder": "Order, phone, or tracking number",
+    "clearSearch": "Clear search",
+    "periods": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7": "7 days",
+      "last30": "30 days"
+    },
+    "dateFrom": "From",
+    "dateTo": "To",
+    "all": "All",
+    "autoTag": "Auto",
+    "truncatedNotice": "Only part of the results are shown; narrow the date range to see all",
+    "filters": {
+      "wasIn": "Was in",
+      "movedBy": "Moved by",
+      "anyStage": "Was in: all",
+      "anyActor": "Moved by: all"
+    },
+    "groups": {
+      "to_confirm": "Back to confirmation",
+      "cancelled": "Cancelled",
+      "shortage": "Shortage expired",
+      "on_hold": "Postponed",
+      "removed": "Duplicate or deleted",
+      "other": "Other",
+      "returned": "Back in preparation",
+      "shipped": "With the carrier",
+      "in_queue": "Still in preparation",
+      "never": "Not in preparation yet"
+    },
+    "actors": {
+      "customer": "Customer",
+      "rule": "Auto rule",
+      "system": "System"
+    },
+    "table": {
+      "selectAll": "Select all",
+      "selectOrder": "Select order {{orderNumber}}",
+      "order": "Order",
+      "wasIn": "Was in",
+      "wentTo": "Went to",
+      "movedBy": "Moved by",
+      "when": "When",
+      "now": "Now",
+      "actions": "Actions",
+      "openOrder": "Open order",
+      "returnToPrep": "Return to prep",
+      "toggleMoves": "Toggle movement history",
+      "noMoves": "No moves recorded",
+      "movedSummary": "{{from}} → {{to}}",
+      "wentSummary": "{{to}}",
+      "inQueueAnswer": "Currently in preparation",
+      "openInPrep": "Open in preparation"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "selection": {
+      "selectedLabel": "Selected",
+      "returnSelected": "Return to preparation",
+      "copyNumbers": "Copy numbers",
+      "copied": "Order numbers copied",
+      "copyFailed": "Failed to copy order numbers",
+      "clear": "Clear selection"
+    },
+    "confirmReturn": {
+      "title": "Return {{count}} orders to preparation?",
+      "body": "They will return to Confirmed, and a waybill or customer message may be triggered based on your settings.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "Write a short reason...",
+      "confirm": "Return",
+      "cancel": "Cancel",
+      "submitting": "Returning...",
+      "successToast": "Returned {{count}} orders to preparation",
+      "failedToast": "Failed to return {{count}} orders: {{details}}",
+      "requestFailed": "Could not return orders to preparation"
+    },
+    "states": {
+      "emptyPeriod": "No orders left preparation during this period",
+      "emptySearch": "No order found matching this search",
+      "error": "Failed to load data",
+      "retry": "Retry"
+    },
+    "export": {
+      "sheetName": "Preparation exits",
+      "orderNumber": "Order number",
+      "customerName": "Customer name",
+      "customerPhone": "Phone",
+      "wasIn": "Was in",
+      "wentTo": "Went to",
+      "toStatus": "Target status",
+      "movedBy": "Moved by",
+      "reason": "Reason",
+      "when": "When",
+      "now": "Now",
+      "trackingNumber": "Tracking code"
+    }
+  },
   "PrivacySettingsDialog": {
     "failed_fetch_6cd1": "فشل جلب قائمة المحظورين",
     "msg_0f47": "تم إلغاء الحظر بنجاح",
@@ -19414,6 +19525,7 @@
     "orders": "Orders",
     "orderConfirmations": "Orders Needing Confirmation",
     "orderPreparation": "Order Preparation",
+    "preparationExits": "Where Orders Went",
     "orderPreparationHold": "On-Hold Preparation",
     "incompleteOrders": "Incomplete Orders",
     "ordersSection": "Orders Management",

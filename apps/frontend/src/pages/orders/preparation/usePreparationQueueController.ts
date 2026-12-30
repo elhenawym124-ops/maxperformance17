@@ -358,12 +358,40 @@ export function usePreparationQueueController() {
     onChange: carrierFilterState.setCarrierFilter,
   };
 
+  const showAllOrders = () => {
+    uiActions.setActiveStage("ALL");
+    uiActions.setSearch("");
+    uiActions.setSelectedWarehouse("");
+    uiActions.setStockFilter("all");
+    uiActions.setShortageReasonFilter("all");
+    uiActions.setShortageFollowUpFilter("all");
+    uiActions.setShortageOwnerFilter("");
+    uiActions.setProductFilter("");
+    uiActions.setProductColorFilter("");
+    uiActions.setProductSizeFilter("");
+    uiActions.setProductIdFilter("");
+    uiActions.setVariantIdFilter("");
+    uiActions.setItemCountFilter("all");
+    uiActions.setNotPrintedFilter("all");
+    uiActions.setNoShippingCodeFilter("all");
+    uiActions.setWorkTypeFilter("all");
+    carrierFilterState.setCarrierFilter("");
+  };
+
+  const hiddenNoticeProps = {
+    hiddenCount: Math.max(0, summary.queueTotal - summary.filteredTotal),
+    search: deferredSearch.trim(),
+    showExitsLink: !isMerchantUser,
+    onShowAll: showAllOrders,
+  };
+
   return {
     isMerchantUser,
     formatPrice,
     formatDate,
     alertBannersProps,
     filtersContainerProps,
+    hiddenNoticeProps,
     carrierFilterProps,
     selectionBarProps,
     ordersContainerProps,
