@@ -19,7 +19,7 @@ const parseInstallments = (value) => {
  * The installments as they stand after `amountPaid` of `finalAmount`. Those already
  * covered come back PAID; one covered in part carries `dueAmount`, what is left of it.
  * `paidAt` is written on the ones settled now. `reopen` is for a reversed payment: the
- * last paid ones open again as far as the money taken back reaches.
+ * last paid ones open again for the money taken back, the last of them in part.
  */
 const settleInstallments = ({ installments, finalAmount, amountPaid }, { paidAt = null, reopen = false } = {}) => {
   const list = parseInstallments(installments).map(({ dueAmount, ...inst }) => inst);
@@ -41,12 +41,14 @@ const settleInstallments = ({ installments, finalAmount, amountPaid }, { paidAt 
     covered = money(covered - amount);
   }
 
-  for (let i = list.length - 1; reopen && i >= 0; i -= 1) {
+  for (let i = list.length - 1; reopen && covered < -0.009 && i >= 0; i -= 1) {
     const amount = money(list[i].amount);
-    if (!isPaid(list[i]) || amount <= 0 || -covered < amount - 0.009) continue;
+    if (!isPaid(list[i]) || amount <= 0) continue;
+    const takenBack = Math.min(amount, -covered);
     list[i].status = 'PENDING';
     delete list[i].paidAt;
-    covered = money(covered + amount);
+    if (takenBack < amount - 0.009) list[i].dueAmount = takenBack;
+    covered = money(covered + takenBack);
   }
   return list;
 };

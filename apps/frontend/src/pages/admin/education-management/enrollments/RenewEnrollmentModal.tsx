@@ -12,6 +12,7 @@ import {
   LABEL_CLS,
   focusAndScroll,
 } from "../forms/fieldStyles";
+import { monthsLabel } from "./enrollmentHelpers";
 
 export interface RenewEnrollmentModalProps {
   renewTarget: EducationEnrollment;
@@ -26,13 +27,6 @@ export interface RenewEnrollmentModalProps {
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
-
-const monthsLabel = (months: number, isEn: boolean): string => {
-  if (isEn) return months === 1 ? "1 month" : `${months} months`;
-  if (months === 1) return "شهر";
-  if (months === 2) return "شهرين";
-  return months <= 10 ? `${months} شهور` : `${months} شهر`;
-};
 
 export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
   renewTarget,

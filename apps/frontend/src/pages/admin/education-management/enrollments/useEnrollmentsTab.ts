@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { api, getAuthHeaders } from "../api";
 import type { EducationEnrollment } from "../types";
 import { computeRenewalExpiry } from "../educationSharedHelpers";
+import { monthsLabel } from "./enrollmentHelpers";
 import type { EnrollmentActivationFilter, RenewalSummary } from "./types";
 
 interface UseEnrollmentsTabArgs {
   enrollments: EducationEnrollment[];
-  onRefresh?: () => void;
+  onRefresh: () => void;
 }
 
 export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabArgs) => {
@@ -93,11 +94,11 @@ export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabA
       if (data.success) {
         toast.success(
           isEn
-            ? `Renewed for ${renewMonths} months until ${data.meta?.newExpiry?.slice(0, 10) || renewPreviewDate}`
-            : `تم التجديد ${renewMonths} شهور حتى ${data.meta?.newExpiry?.slice(0, 10) || renewPreviewDate}`
+            ? `Renewed for ${monthsLabel(renewMonths, isEn)} until ${data.meta?.newExpiry?.slice(0, 10) || renewPreviewDate}`
+            : `تم التجديد ${monthsLabel(renewMonths, isEn)} حتى ${data.meta?.newExpiry?.slice(0, 10) || renewPreviewDate}`
         );
         setRenewTarget(null);
-        onRefresh?.();
+        onRefresh();
       } else {
         toast.error(data.error || (isEn ? "Could not renew" : "تعذّر تجديد الاشتراك"));
       }
@@ -124,7 +125,7 @@ export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabA
             ? { ...prev, amountPaid: data.data?.amountPaid ?? prev.amountPaid, installments: data.data?.installments ?? prev.installments }
             : prev
         );
-        onRefresh?.();
+        onRefresh();
       } else {
         toast.error(data.error || (isEn ? "Failed to pay installment" : "فشل تحصيل القسط"));
       }

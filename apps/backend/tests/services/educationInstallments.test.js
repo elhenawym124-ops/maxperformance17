@@ -34,7 +34,11 @@ describe('installments against what is still owed', () => {
     const paid = plan([500, 'PAID'], [500, 'PAID'], [500]);
     assert.deepStrictEqual(states(settle(paid, 1500, 500)), ['PAID', 'PAID', 'PENDING']);
     assert.deepStrictEqual(states(settle(paid, 1500, 500, { reopen: true })), ['PAID', 'PENDING', 'PENDING']);
-    assert.deepStrictEqual(states(settle(paid, 1500, 950, { reopen: true })), ['PAID', 'PAID', 'PENDING']);
+    const part = settle(paid, 1500, 950, { reopen: true });
+    assert.deepStrictEqual(states(part), ['PAID', 'PENDING', 'PENDING']);
+    assert.strictEqual(installmentDue(part[1]), 50);
+    assert.strictEqual(installmentDue(settle(part, 1500, 950)[1]), 50);
+    assert.strictEqual(installmentDue(settle(paid, 1500, 300, { reopen: true })[0]), 200);
   });
 
   it('leaves the plan alone without a total, and reads saved text', () => {
