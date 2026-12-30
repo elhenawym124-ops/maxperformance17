@@ -119,6 +119,21 @@ function toCanonicalE164(value) {
   return `+${digits}`;
 }
 
+/**
+ * A number a message can really reach. toCanonicalE164 never refuses anything (it also has to match odd
+ * stored values), and libphonenumber's small metadata accepts an Egyptian mobile with a missing digit.
+ */
+function isValidPhone(value) {
+  // A 12-digit number that Excel wrote as 2.01012E+11 has lost its last digits.
+  if (/\de\+?\d/i.test(String(value || ''))) return false;
+  const e164 = toCanonicalE164(value);
+  if (!e164) return false;
+  if (e164.startsWith('+20')) return /^\+20(1[0125]\d{8}|[2-9]\d{7,8})$/.test(e164);
+  if (!parsePhoneNumberFromString) return /^\+[1-9]\d{7,14}$/.test(e164);
+  const parsed = parsePhoneNumberFromString(e164);
+  return Boolean(parsed && parsed.isValid());
+}
+
 function getCanonicalKey(companyId, phone) {
   const canonical = toCanonicalE164(phone);
   if (!canonical) return null;
@@ -130,6 +145,7 @@ module.exports = {
   normalizePhone,
   getPhoneVariants,
   toCanonicalE164,
+  isValidPhone,
   getCanonicalKey,
   toAsciiDigits,
   toArabicDigits,

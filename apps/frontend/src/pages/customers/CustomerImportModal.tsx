@@ -10,23 +10,13 @@ import {
 } from "@heroicons/react/24/outline";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../../services/apiClient";
-import * as XLSX from "xlsx";
+import { readSheetRows } from "../../utils/contactSheet";
+import { rowsToCustomers, type ParsedCustomer } from "./customerSheet";
 
 interface CustomerImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-}
-
-interface ParsedCustomer {
-  firstName: string;
-  lastName: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-  city?: string;
-  country?: string;
-  status?: string;
 }
 
 const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
@@ -44,177 +34,26 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
   const [parsedData, setParsedData] = useState<ParsedCustomer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{
-    success: boolean;
-    count: number;
-  } | null>(null);
+  const [tag, setTag] = useState("");
+  const [result, setResult] = useState<{ count: number; skipped: number; invalid: number } | null>(null);
 
-  const parseHeadersAndRows = (headers: string[], rows: any[][]): ParsedCustomer[] => {
-    const customers: ParsedCustomer[] = [];
-
-    for (let i = 0; i < rows.length; i++) {
-      const values = rows[i];
-      if (!values || values.length === 0) continue;
-      const customer: any = {};
-
-      headers.forEach((header, index) => {
-        const value = String(values[index] ?? "").trim();
-        // Map common header names
-        if (header.includes("first") || header === "الاسم الأول")
-          customer.firstName = value;
-        else if (header.includes("last") || header === "الاسم الأخير")
-          customer.lastName = value;
-        else if (header.includes("name") || header === "الاسم") {
-          const parts = value.split(" ");
-          customer.firstName = parts[0];
-          customer.lastName = parts.slice(1).join(" ");
-        } else if (header.includes("email") || header === "البريد")
-          customer.email = value;
-        else if (
-          header.includes("phone") ||
-          header.includes("mobile") ||
-          header === "الهاتف"
-        )
-          customer.phone = value;
-        else if (header.includes("address") || header === "العنوان")
-          customer.address = value;
-        else if (header.includes("city") || header === "المدينة")
-          customer.city = value;
-        else if (header.includes("country") || header === "البلد")
-          customer.country = value;
-        else if (header.includes("status") || header === "الحالة")
-          customer.status = value.toUpperCase();
-      });
-
-      if (customer.firstName || customer.phone || customer.email) {
-        customers.push(customer);
-      }
-    }
-    return customers;
-  };
-
-  const parseCSV = (text: string): ParsedCustomer[] => {
-    const lines = text.trim().split("\n");
-    if (lines.length < 2) return [];
-
-    const firstLine = lines[0];
-    if (!firstLine) return [];
-
-    const headers = firstLine
-      .split(",")
-      .map((h) => h.trim().toLowerCase().replace(/['"]/g, ""));
-    
-    const rows = lines.slice(1).map(line => 
-      line.split(",").map(v => v.trim().replace(/['"]/g, ""))
-    );
-
-    return parseHeadersAndRows(headers, rows);
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (!selectedFile) return;
-
-    setFile(selectedFile);
+  const parse = async (source: File | string) => {
     setError("");
     setResult(null);
-
-    const isExcel = selectedFile.name.endsWith(".xlsx") || selectedFile.name.endsWith(".xls");
-
-    const reader = new FileReader();
-    if (isExcel) {
-      reader.onload = (event) => {
-        try {
-          if (!event.target || !event.target.result) {
-            setError(t("customers.import.readError") as string);
-            return;
-          }
-          const data = new Uint8Array(event.target.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: "array" });
-          const sheetName = workbook.SheetNames[0];
-          if (!sheetName) {
-            setError(t("customers.import.noValidData") as string);
-            return;
-          }
-          const worksheet = workbook.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
-          
-          if (!jsonData || jsonData.length < 2) {
-            setError(t("customers.import.noValidData") as string);
-            return;
-          }
-
-          const headers = ((jsonData[0] as any) || []).map((h: any) => String(h || "").trim().toLowerCase());
-          const rows = jsonData.slice(1);
-          const parsed = parseHeadersAndRows(headers, rows);
-          setParsedData(parsed);
-
-          if (parsed.length === 0) {
-            setError(t("customers.import.noValidData") as string);
-          }
-        } catch (err) {
-          setError(t("customers.import.readError") as string);
-        }
-      };
-      reader.readAsArrayBuffer(selectedFile);
-    } else {
-      reader.onload = (event) => {
-        try {
-          if (!event.target || typeof event.target.result !== "string") {
-            setError(t("customers.import.readError") as string);
-            return;
-          }
-          const text = event.target.result;
-          const parsed = parseCSV(text);
-          setParsedData(parsed);
-          if (parsed.length === 0) {
-            setError(t("customers.import.noValidData") as string);
-          }
-        } catch (err) {
-          setError(t("customers.import.readError") as string);
-        }
-      };
-      reader.readAsText(selectedFile);
-    }
-  };
-
-  const handlePasteParse = () => {
-    setError("");
-    setResult(null);
-
-    if (!pastedText.trim()) {
-      setError(t("customers.import.noValidData") as string);
-      return;
-    }
-
     try {
-      const lines = pastedText.trim().split("\n");
-      if (lines.length < 2 || !lines[0]) {
-        setError(t("customers.import.noValidData") as string);
-        return;
-      }
-
-      // Auto-detect delimiter: tab for Excel sheet copies, comma for CSV paste
-      const firstLine = lines[0];
-      const delimiter = firstLine.includes("\t") ? "\t" : ",";
-
-      const headers = firstLine
-        .split(delimiter)
-        .map((h) => h.trim().toLowerCase().replace(/['"]/g, ""));
-
-      const rows = lines.slice(1).map(line =>
-        line.split(delimiter).map(v => v.trim().replace(/['"]/g, ""))
-      );
-
-      const parsed = parseHeadersAndRows(headers, rows);
-      setParsedData(parsed);
-
-      if (parsed.length === 0) {
-        setError(t("customers.import.noValidData") as string);
-      }
-    } catch (err) {
+      const customers = rowsToCustomers(await readSheetRows(source));
+      setParsedData(customers);
+      if (customers.length === 0) setError(t("customers.import.noValidData") as string);
+    } catch {
+      setParsedData([]);
       setError(t("customers.import.readError") as string);
     }
+  };
+
+  const pickFile = (selectedFile?: File) => {
+    if (!selectedFile) return;
+    setFile(selectedFile);
+    void parse(selectedFile);
   };
 
   const handleImport = async () => {
@@ -226,12 +65,13 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
     try {
       const response: any = await apiClient.post("/customers/import", {
         customers: parsedData,
+        tag: tag.trim() || undefined,
       });
       setResult({
-        success: true,
-        count: response.data?.importedCount || parsedData.length,
+        count: response.data?.importedCount ?? 0,
+        skipped: response.data?.skippedDuplicates ?? 0,
+        invalid: response.data?.invalidPhones ?? 0,
       });
-      onSuccess();
     } catch (err: any) {
       setError(err.response?.data?.message || (t("customers.deleteError") as string));
     } finally {
@@ -240,17 +80,20 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
   };
 
   const handleClose = () => {
+    // The page reloads after the result was read: it replaces itself while an empty list loads.
+    if (result) onSuccess();
     setFile(null);
     setParsedData([]);
     setError("");
     setResult(null);
     setPastedText("");
+    setTag("");
     setActiveTab("file");
     onClose();
   };
 
   const downloadTemplate = () => {
-    const headers = "\u0627\u0644\u0627\u0633\u0645,\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a,\u0627\u0644\u0647\u0627\u062a\u0641,\u0627\u0644\u0639\u0646\u0648\u0627\u0646,\u0627\u0644\u0645\u062f\u064a\u0646\u0629,\u0627\u0644\u062b\u0627\u0646\u064a\u0629,\u0627\u0644\u062d\u0627\u0644\u0629\n";
+    const headers = "\u0627\u0644\u0627\u0633\u0645,\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a,\u0627\u0644\u0647\u0627\u062a\u0641,\u0627\u0644\u0639\u0646\u0648\u0627\u0646,\u0627\u0644\u0645\u062f\u064a\u0646\u0629,\u0627\u0644\u0628\u0644\u062f,\u0627\u0644\u062d\u0627\u0644\u0629\n";
     const example = "\u0645\u062d\u0645\u062f \u0623\u062d\u0645\u062f,mohamed@example.com,01012345678,\u0634\u0627\u0631\u0639 \u0627\u0644\u062a\u062d\u0631\u064a\u0631,\u0627\u0644\u0642\u0627\u0647\u0631\u0629,\u0645\u0635\u0631,LEAD\n";
     const blob = new Blob(["\uFEFF" + headers + example], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -332,13 +175,21 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
             <>
               <div
                 onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  pickFile(e.dataTransfer.files[0]);
+                }}
                 className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary transition-colors"
               >
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept=".csv,.xlsx,.xls"
-                  onChange={handleFileChange}
+                  onChange={(e) => {
+                    pickFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
                   className="hidden"
                 />
                 <DocumentArrowUpIcon className="h-12 w-12 mx-auto text-muted-foreground" />
@@ -373,12 +224,23 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
               />
               <button
                 type="button"
-                onClick={handlePasteParse}
+                onClick={() => void parse(pastedText)}
                 className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
               >
                 {t("customers.import.parseButton")}
               </button>
             </div>
+          )}
+
+          {parsedData.length > 0 && !result && (
+            <input
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              maxLength={50}
+              placeholder={t("customers.import.tagPlaceholder") as string}
+              aria-label={t("customers.import.tagPlaceholder") as string}
+              className="w-full px-3 py-2 border border-border rounded-lg bg-card text-foreground placeholder-muted-foreground focus:ring-primary focus:border-primary text-sm"
+            />
           )}
 
           {/* Preview */}
@@ -418,12 +280,22 @@ const CustomerImportModal: React.FC<CustomerImportModalProps> = ({
           )}
 
           {/* Success Result */}
-          {result?.success && (
+          {result && (
             <div className="text-center py-8">
               <CheckCircleIcon className="h-16 w-16 mx-auto text-success" />
               <p className="mt-4 text-lg font-medium text-foreground">
                 {t("customers.import.success", { count: result.count })}
               </p>
+              {result.skipped > 0 && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {t("customers.import.skipped", { count: result.skipped })}
+                </p>
+              )}
+              {result.invalid > 0 && (
+                <p className="mt-1 text-sm text-destructive">
+                  {t("customers.import.invalid", { count: result.invalid })}
+                </p>
+              )}
             </div>
           )}
 

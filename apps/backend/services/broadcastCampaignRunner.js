@@ -147,7 +147,7 @@ async function sendOneTemplate({ prisma, campaign, waSessionId, ctx, recipient }
 
   const bodyParams = buildBroadcastBodyParams(
     ctx.templateBodyText,
-    customer,
+    customer || { firstName: recipient.name, phone },
     ctx.boundLocalVariables,
     orderForCustomer,
   );

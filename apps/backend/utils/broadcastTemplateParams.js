@@ -48,6 +48,15 @@ function hasOrderVariables(localVariables) {
 }
 
 /**
+ * A customer saved without a name carries the phone number or "غير معروف" as the first name.
+ * Neither may be used to greet them.
+ */
+function withoutPlaceholderName(customer) {
+  const first = String(customer?.firstName || '').trim();
+  return /^[+\d\s-]+$/.test(first) || first === 'غير معروف' ? { ...customer, firstName: '' } : customer || {};
+}
+
+/**
  * يُحل قيمة متغير محلي حسب اسمه من بيانات العميل وأحدث طلب (إن وُجد).
  * يعالج متغيرات العميل (customerName/firstName/customerPhone...) و متغيرات
  * الطلب (orderNumber/total/status...) — حتى لا يُرسَل اسم العميل أو لقبه
@@ -59,6 +68,7 @@ function hasOrderVariables(localVariables) {
  * @returns {string}
  */
 function resolveBroadcastVariableValue(name, customer = {}, order = null) {
+  customer = withoutPlaceholderName(customer);
   const n = String(name || '').toLowerCase();
   const fullName = `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'عزيزي العميل';
 
@@ -105,6 +115,7 @@ function resolveBroadcastVariableValue(name, customer = {}, order = null) {
 function buildBroadcastBodyParams(templateBodyText, customer = {}, localVariables = null, order = null) {
   const paramCount = countTemplateParams(templateBodyText);
   if (paramCount === 0) return [];
+  customer = withoutPlaceholderName(customer);
 
   const fullName =
     `${customer.firstName || ''} ${customer.lastName || ''}`.trim() ||

@@ -6,7 +6,7 @@ const { sendFacebookMessage } = require('../utils/allFunctions');
 const WhatsAppMessageHandler = require('../services/whatsapp').WhatsAppMessageHandler;
 const MetaCloudProvider = require('../services/whatsapp/providers/MetaCloudProvider');
 const socketService = require('../services/socketService');
-const { prepareCampaignRecipients, executeCampaignSendInBackground } = require('../services/broadcastCampaignExecutionService');
+const { resolveCustomersForPhones, prepareCampaignRecipients, executeCampaignSendInBackground } = require('../services/broadcastCampaignExecutionService');
 const { recordSentMessageStat } = require('../utils/statsRecorder');
 const { buildBroadcastBodyParams, countTemplateParams, hasOrderVariables, getTemplateHeaderFormat, buildBroadcastHeaderParams } = require('../utils/broadcastTemplateParams');
 const { isUnsubscribed } = require('../services/botUnsubscribeService');
@@ -87,6 +87,7 @@ exports.createCampaign = async (req, res) => {
       maxRecipientsPerRun = 500,
       failureRateThreshold = 5,
       manualPhones,
+      manualNames,
     } = req.body;
 
     // Validation for audienceMode
@@ -295,26 +296,35 @@ exports.createCampaign = async (req, res) => {
             phoneArr = manualPhones.split(/[\r\n,]+/).map(p => p.trim()).filter(Boolean);
           }
         }
+        // Tied to customers here so that every way of sending (now, scheduled, recurring) greets and
+        // unsubscribes the same person.
+        let names = {};
+        try { names = JSON.parse(manualNames || '{}') || {}; } catch { /* the names are optional */ }
+        const customers = await resolveCustomersForPhones({
+          companyId,
+          phones: phoneArr,
+          names: new Map(Object.entries(names).map(([phone, name]) => [toCanonicalE164(phone), name])),
+        });
         for (const p of phoneArr) {
           const raw = String(p || '').trim();
-          if (!raw) continue;
           const canonical = toCanonicalE164(raw);
-          if (canonical && !seenPhones.has(canonical)) {
-            seenPhones.add(canonical);
-            snapshotsToCreate.push({
-              id: generateId(),
-              campaignId: campaign.id,
-              phone: raw,
-              phoneNormalized: canonical,
-              customerName: null,
-              customerId: null,
-            });
-          }
+          const customer = customers.get(canonical);
+          if (!customer || seenPhones.has(canonical)) continue;
+          seenPhones.add(canonical);
+          snapshotsToCreate.push({
+            id: generateId(),
+            campaignId: campaign.id,
+            phone: raw,
+            phoneNormalized: canonical,
+            customerName: [customer.firstName, customer.lastName].filter(Boolean).join(' ') || null,
+            customerId: customer.id,
+          });
         }
       }
 
       // 2) من قائمة العملاء (audienceListId أو targetAudience المطابق لقائمة)
-      const listIdToFetch = audienceListId || (targetAudience !== 'manual' && targetAudience !== 'all' ? targetAudience : null);
+      // The page sends everyone who is still selected, so the list may not bring back a removed person.
+      const listIdToFetch = snapshotsToCreate.length > 0 ? null : audienceListId || (targetAudience !== 'manual' && targetAudience !== 'all' ? targetAudience : null);
       if (listIdToFetch) {
         try {
           const list = await getSharedPrismaClient().customerList.findFirst({
@@ -352,6 +362,13 @@ exports.createCampaign = async (req, res) => {
       }
 
       if (snapshotsToCreate.length > 0) {
+        // The per-run limit guards lists that grow by themselves; these people were picked one by one.
+        if (snapshotsToCreate.length > maxRecNum) {
+          await getSharedPrismaClient().broadcastCampaign.update({
+            where: { id: campaign.id },
+            data: { maxRecipientsPerRun: snapshotsToCreate.length },
+          });
+        }
         await getSharedPrismaClient().broadcastCampaignSnapshot.createMany({
           data: snapshotsToCreate,
         });

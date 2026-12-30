@@ -2,6 +2,7 @@ import React from 'react';
 import {
   CheckCircle,
   Clock,
+  FileSpreadsheet,
   Image as ImageIcon,
   Loader2,
   Megaphone,
@@ -40,6 +41,8 @@ import { TemplatePicker } from './TemplatePicker';
 import { BroadcastResult, CustomerList, LeadCategory, MetaTemplate, Session } from '../types';
 
 type AudienceMode = 'fixed' | 'dynamic';
+
+const RECIPIENTS_SHOWN = 200;
 type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly';
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
@@ -81,6 +84,8 @@ interface CreateCampaignTabProps {
   recipients: string[];
   addRecipients: () => void;
   removeRecipient: (phone: string) => void;
+  clearRecipients: () => void;
+  openSheet: (file: File) => void;
   sending: boolean;
   handleCreateCampaign: (extra?: Record<string, unknown>) => void;
   handleUploadHeaderMedia: (file: File) => void;
@@ -121,6 +126,8 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
   recipients,
   addRecipients,
   removeRecipient,
+  clearRecipients,
+  openSheet,
   sending,
   handleCreateCampaign,
   handleUploadHeaderMedia,
@@ -128,6 +135,7 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
   sendProgress,
   onGoToCampaigns,
 }) => {
+  const sheetInputRef = React.useRef<HTMLInputElement>(null);
   const [audienceMode, setAudienceMode] = React.useState<AudienceMode>('fixed');
   const [onlyNew, setOnlyNew] = React.useState(false);
   const [recurrence, setRecurrence] = React.useState<Recurrence>('none');
@@ -150,7 +158,8 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
 
   React.useEffect(() => {
     const listId = selectedListId && selectedListId !== 'manual' ? selectedListId : undefined;
-    if (!listId) {
+    // A fixed audience is the recipients card itself, which already shows its count.
+    if (!listId || audienceMode === 'fixed') {
       setPreview(null);
       return;
     }
@@ -160,8 +169,8 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
         setPreviewLoading(true);
         const res: any = await broadcastService.previewAudience({
           audienceMode,
-          audienceListId: audienceMode === 'dynamic' ? listId : undefined,
-          onlyNew: audienceMode === 'dynamic' ? onlyNew : false,
+          audienceListId: listId,
+          onlyNew,
           maxRecipients: 500,
         });
         if (!cancelled) {
@@ -609,19 +618,47 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
               placeholder="اكتب أرقام الهواتف مفصولة بفاصلة أو سطر جديد..."
               className="min-h-[70px] rounded-lg text-xs font-mono"
             />
-            <Button
-              onClick={addRecipients}
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 rounded-lg text-xs"
-            >
-              <UserPlus className="size-3.5" />
-              إضافة الأرقام للقائمة
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={addRecipients}
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 rounded-lg text-xs"
+              >
+                <UserPlus className="size-3.5" />
+                إضافة الأرقام للقائمة
+              </Button>
+              <Button
+                onClick={() => sheetInputRef.current?.click()}
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 rounded-lg text-xs"
+              >
+                <FileSpreadsheet className="size-3.5" />
+                رفع شيت
+              </Button>
+              <input
+                ref={sheetInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="hidden"
+                aria-label="رفع شيت"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) openSheet(file);
+                }}
+              />
+              {recipients.length > 0 && (
+                <Button onClick={clearRecipients} variant="ghost" size="sm" className="ms-auto h-7 rounded-lg text-xs">
+                  مسح الكل
+                </Button>
+              )}
+            </div>
 
             {recipients.length > 0 && (
               <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
-                {recipients.map((phone) => (
+                {recipients.slice(0, RECIPIENTS_SHOWN).map((phone) => (
                   <Badge
                     key={phone}
                     variant="secondary"
@@ -637,6 +674,11 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
                     </button>
                   </Badge>
                 ))}
+                {recipients.length > RECIPIENTS_SHOWN && (
+                  <span className="px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">
+                    و {recipients.length - RECIPIENTS_SHOWN} غيرهم
+                  </span>
+                )}
               </div>
             )}
           </div>

@@ -10,6 +10,7 @@ import {
   CreateCampaignTab,
   CustomerListsTab,
   DeleteListConfirmDialog,
+  SheetRecipientsDialog,
   useWhatsAppTemplateBroadcastController,
 } from './template-broadcast';
 
@@ -81,6 +82,11 @@ const WhatsAppTemplateBroadcast: React.FC<WhatsAppTemplateBroadcastProps> = ({
     filteredCustomerLists,
     addRecipients,
     removeRecipient,
+    clearRecipients,
+    sheetRows,
+    openSheet,
+    closeSheet,
+    addSheetContacts,
     handleSelectList,
     handleListSelectForSend,
     handleSelectTag,
@@ -186,6 +192,8 @@ const WhatsAppTemplateBroadcast: React.FC<WhatsAppTemplateBroadcastProps> = ({
             recipients={recipients}
             addRecipients={addRecipients}
             removeRecipient={removeRecipient}
+            clearRecipients={clearRecipients}
+            openSheet={openSheet}
             sending={sending}
             handleCreateCampaign={handleCreateCampaign}
             handleUploadHeaderMedia={handleUploadHeaderMedia}
@@ -193,6 +201,14 @@ const WhatsAppTemplateBroadcast: React.FC<WhatsAppTemplateBroadcastProps> = ({
             sendProgress={sendProgress}
             onGoToCampaigns={() => setActiveTab('campaigns')}
           />
+          {sheetRows && (
+            <SheetRecipientsDialog
+              rows={sheetRows}
+              existing={recipients}
+              onClose={closeSheet}
+              onConfirm={addSheetContacts}
+            />
+          )}
         </TabsContent>
 
         {/* Previous Campaigns Tab */}

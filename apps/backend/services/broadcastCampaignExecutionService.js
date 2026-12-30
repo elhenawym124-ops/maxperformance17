@@ -12,7 +12,7 @@ const {
   buildBroadcastHeaderParams
 } = require('../utils/broadcastTemplateParams');
 const { isUnsubscribed } = require('./botUnsubscribeService');
-const { toCanonicalE164 } = require('../utils/phoneNormalization');
+const { isValidPhone, normalizePhone, stripPhone, toCanonicalE164 } = require('../utils/phoneNormalization');
 
 const generateId = () => 'cm' + Math.random().toString(36).substr(2, 9) + Math.random().toString(36).substr(2, 9);
 
@@ -29,6 +29,74 @@ function replaceMessageVariables(message, customer) {
   const lastName = customer.lastName || '';
   personalizedMessage = personalizedMessage.replace(/{lastName}/g, lastName);
   return personalizedMessage;
+}
+
+/**
+ * The company's customer for each phone, created when missing.
+ *
+ * @param {Map<string, string>} [names] - canonical phone -> name, used only for customers it creates
+ * @returns {Promise<Map<string, Object>>} canonical phone -> customer; a malformed new number has no entry
+ */
+async function resolveCustomersForPhones({ companyId, phones, names = new Map() }) {
+  const prisma = getSharedPrismaClient();
+  const canonicals = [...new Set(phones.map(toCanonicalE164).filter(Boolean))];
+  const found = new Map();
+
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < canonicals.length; i += CHUNK_SIZE) {
+    const chunk = canonicals.slice(i, i + CHUNK_SIZE);
+    const existing = await prisma.customer.findMany({
+      where: {
+        companyId,
+        OR: [
+          { phoneNormalized: { in: chunk } },
+          { phone: { in: chunk.flatMap(c => [stripPhone(c), normalizePhone(c)]) } }
+        ]
+      }
+    });
+    for (const customer of existing) {
+      for (const phone of [customer.phone, customer.phoneNormalized]) {
+        if (phone) found.set(toCanonicalE164(phone), customer);
+      }
+    }
+  }
+
+  const toCreate = [];
+  for (const phoneNormalized of canonicals) {
+    if (found.has(phoneNormalized) || !isValidPhone(phoneNormalized)) continue;
+    const phone = normalizePhone(phoneNormalized);
+    const [firstName, ...rest] = String(names.get(phoneNormalized) || phone).trim().split(/\s+/);
+    toCreate.push({
+      id: generateId(),
+      companyId,
+      phone,
+      phoneNormalized,
+      firstName,
+      lastName: rest.join(' '),
+      metadata: JSON.stringify({ source: 'manual_campaign' })
+    });
+  }
+
+  if (toCreate.length > 0) {
+    console.log(`➕ [BROADCAST-SERVICE] إنشاء ${toCreate.length} عميل جديد للأرقام اليدوية`);
+    try {
+      await prisma.customer.createMany({ data: toCreate, skipDuplicates: true });
+      for (const c of toCreate) found.set(c.phoneNormalized, c);
+    } catch (createErr) {
+      for (const c of toCreate) {
+        try {
+          found.set(c.phoneNormalized, await prisma.customer.create({ data: c }));
+        } catch (singleErr) {
+          const existing = await prisma.customer.findFirst({
+            where: { companyId, OR: [{ phone: c.phone }, { phoneNormalized: c.phoneNormalized }] }
+          });
+          if (existing) found.set(c.phoneNormalized, existing);
+        }
+      }
+    }
+  }
+
+  return new Map(canonicals.filter(c => found.has(c)).map(c => [c, found.get(c)]));
 }
 
 /**
@@ -57,97 +125,10 @@ async function prepareCampaignRecipients({
   if (hasManualPhones) {
     console.log(`📱 [BROADCAST-SERVICE] تم استلام ${manualPhonesList.length} رقم يدوي - جاري التجهيز الدفعي`);
 
-    const seenClean = new Set();
-    const uniqueCleanPhones = [];
-    for (const phone of manualPhonesList) {
-      const clean = String(phone).replace(/[^0-9]/g, '');
-      if (clean && !seenClean.has(clean)) {
-        seenClean.add(clean);
-        uniqueCleanPhones.push(clean);
-      }
-    }
-
-    const phoneToCanonical = new Map();
-    for (const clean of uniqueCleanPhones) {
-      const canon = toCanonicalE164(clean);
-      if (canon) phoneToCanonical.set(clean, canon);
-    }
-
-    const customerMapByPhone = new Map();
-    const CHUNK_SIZE = 500;
-    for (let i = 0; i < uniqueCleanPhones.length; i += CHUNK_SIZE) {
-      const chunkClean = uniqueCleanPhones.slice(i, i + CHUNK_SIZE);
-      const chunkCanonical = chunkClean.map(c => phoneToCanonical.get(c)).filter(Boolean);
-
-      const existingCustomers = await getSharedPrismaClient().customer.findMany({
-        where: {
-          companyId,
-          OR: [
-            { phone: { in: chunkClean } },
-            { phoneNormalized: { in: chunkCanonical } }
-          ]
-        }
-      });
-
-      for (const cust of existingCustomers) {
-        if (cust.phone) customerMapByPhone.set(cust.phone.replace(/[^0-9]/g, ''), cust);
-        if (cust.phoneNormalized) customerMapByPhone.set(cust.phoneNormalized.replace(/[^0-9]/g, ''), cust);
-      }
-    }
-
-    const customersToCreate = [];
-    for (const clean of uniqueCleanPhones) {
-      const canon = phoneToCanonical.get(clean);
-      const cleanCanon = canon ? canon.replace(/[^0-9]/g, '') : null;
-      if (!customerMapByPhone.has(clean) && (!cleanCanon || !customerMapByPhone.has(cleanCanon))) {
-        customersToCreate.push({
-          id: generateId(),
-          companyId,
-          phone: clean,
-          phoneNormalized: canon || null,
-          firstName: clean,
-          lastName: '',
-          metadata: JSON.stringify({ source: 'manual_campaign' })
-        });
-      }
-    }
-
-    if (customersToCreate.length > 0) {
-      console.log(`➕ [BROADCAST-SERVICE] إنشاء ${customersToCreate.length} عميل جديد للأرقام اليدوية`);
-      try {
-        await getSharedPrismaClient().customer.createMany({
-          data: customersToCreate,
-          skipDuplicates: true
-        });
-        for (const c of customersToCreate) {
-          customerMapByPhone.set(c.phone, c);
-        }
-      } catch (createErr) {
-        for (const c of customersToCreate) {
-          try {
-            const created = await getSharedPrismaClient().customer.create({ data: c });
-            customerMapByPhone.set(c.phone, created);
-          } catch (singleErr) {
-            const existing = await getSharedPrismaClient().customer.findFirst({
-              where: { companyId, OR: [{ phone: c.phone }, { phoneNormalized: c.phoneNormalized }] }
-            });
-            if (existing) customerMapByPhone.set(c.phone, existing);
-          }
-        }
-      }
-    }
-
-    const customerByPhone = [];
-    const customerIdsSet = new Set();
-    for (const clean of uniqueCleanPhones) {
-      const canon = phoneToCanonical.get(clean);
-      const cleanCanon = canon ? canon.replace(/[^0-9]/g, '') : null;
-      const cust = customerMapByPhone.get(clean) || (cleanCanon ? customerMapByPhone.get(cleanCanon) : null);
-      if (cust) {
-        customerByPhone.push(cust);
-        customerIdsSet.add(cust.id);
-      }
-    }
+    const customerByPhone = [
+      ...new Set((await resolveCustomersForPhones({ companyId, phones: manualPhonesList })).values())
+    ];
+    const customerIdsSet = new Set(customerByPhone.map(c => c.id));
 
     const customerIdList = Array.from(customerIdsSet);
     const convMapByCustomerId = new Map();
@@ -834,6 +815,7 @@ async function executeCampaignSendInBackground({
 }
 
 module.exports = {
+  resolveCustomersForPhones,
   prepareCampaignRecipients,
   executeCampaignSendInBackground,
   replaceMessageVariables

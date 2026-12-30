@@ -12270,6 +12270,9 @@ declare module 'react-i18next' {
           foundCount: string;
           success: string;
           importing: string;
+          tagPlaceholder: string;
+          skipped: string;
+          invalid: string;
           importButton: string;
           noValidData: string;
           readError: string;

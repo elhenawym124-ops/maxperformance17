@@ -2203,6 +2203,7 @@ const getCustomerLookupByPhone = async (req, res) => {
 // 📥 استيراد عملاء من CSV (JSON array)
 const importCustomersFromCSV = async (req, res) => {
   try {
+    const { isValidPhone, toCanonicalE164 } = require('../utils/phoneNormalization');
     const companyId = req.user?.companyId;
     const userRole = req.user?.role;
 
@@ -2214,7 +2215,7 @@ const importCustomersFromCSV = async (req, res) => {
     }
 
     // فقط المديرين يمكنهم الاستيراد
-    if (userRole !== 'SUPER_ADMIN' && userRole !== 'COMPANY_ADMIN' && userRole !== 'MANAGER') {
+    if (!['SUPER_ADMIN', 'OWNER', 'COMPANY_ADMIN', 'MANAGER'].includes(userRole)) {
       return res.status(403).json({
         success: false,
         message: 'غير مصرح لك باستيراد العملاء - يتطلب صلاحيات مدير'
@@ -2222,6 +2223,7 @@ const importCustomersFromCSV = async (req, res) => {
     }
 
     const { customers } = req.body;
+    const tag = String(req.body.tag || '').trim().slice(0, 50);
 
     if (!customers || !Array.isArray(customers) || customers.length === 0) {
       return res.status(400).json({
@@ -2230,81 +2232,109 @@ const importCustomersFromCSV = async (req, res) => {
       });
     }
 
-    // معالجة البيانات وإضافة companyId
-    const customersToCreate = customers.map(c => {
-      const metadataObj = {
-        address: c.address || null,
-        city: c.city || null,
-        country: c.country || null
-      };
+    const prisma = getSharedPrismaClient();
+    const existingCustomers = await prisma.customer.findMany({
+      where: { companyId },
+      select: { id: true, phoneNormalized: true, phone: true, tags: true }
+    });
+    const existingByPhone = new Map();
+    for (const row of existingCustomers) {
+      if (row.phone) existingByPhone.set(row.phone, row);
+      if (row.phoneNormalized) existingByPhone.set(row.phoneNormalized, row);
+    }
 
-      return {
+    const customersToCreate = [];
+    const seenPhones = new Set();
+    const alreadyRegistered = new Map();
+    let skippedDuplicates = 0;
+    let invalidPhones = 0;
+
+    for (const c of customers) {
+      const phone = String(c.phone || c.mobile || '').trim() || null;
+      if (phone && !isValidPhone(phone)) {
+        invalidPhones++;
+        continue;
+      }
+      const phoneNormalized = phone ? toCanonicalE164(phone) : null;
+      if (phone) {
+        const existing = existingByPhone.get(phoneNormalized) || existingByPhone.get(phone);
+        if (existing) alreadyRegistered.set(existing.id, existing);
+        if (existing || seenPhones.has(phoneNormalized)) {
+          skippedDuplicates++;
+          continue;
+        }
+        seenPhones.add(phoneNormalized);
+      }
+
+      const status = String(c.status || '').trim().toUpperCase();
+      const tags = [...new Set([...(Array.isArray(c.tags) ? c.tags : []), ...(tag ? [tag] : [])])];
+      customersToCreate.push({
         firstName: c.firstName || c.first_name || c.name?.split(' ')[0] || 'غير معروف',
         lastName: c.lastName || c.last_name || c.name?.split(' ').slice(1).join(' ') || '',
         email: c.email || null,
-        phone: c.phone || c.mobile || null,
-        phoneNormalized: (c.phone || c.mobile) ? require('../utils/phoneNormalization').toCanonicalE164(c.phone || c.mobile) : null,
-        status: c.status || 'LEAD',
-        tags: c.tags ? JSON.stringify(c.tags) : '[]',
+        phone,
+        phoneNormalized,
+        status: ['LEAD', 'ACTIVE', 'INACTIVE', 'BLOCKED'].includes(status) ? status : 'LEAD',
+        tags: JSON.stringify(tags),
         notes: c.notes || null,
-        metadata: JSON.stringify(metadataObj),
+        metadata: JSON.stringify({
+          address: c.address || null,
+          city: c.city || null,
+          country: c.country || null
+        }),
         companyId
-      };
-    });
-
-    // منع التكرار: نفلتر الأرقام الموجودة بالفعل (phoneNormalized أو الرقم الخام)
-    const { buildPhoneWhere } = require('../utils/customerIdentity');
-    const existingCustomers = await getSharedPrismaClient().customer.findMany({
-      where: { companyId },
-      select: { phoneNormalized: true, phone: true }
-    });
-    const existingNorm = new Set(existingCustomers.map(r => r.phoneNormalized).filter(Boolean));
-    const existingRaw = new Set(existingCustomers.map(r => r.phone).filter(Boolean));
-    const before = customersToCreate.length;
-    const uniqueCustomers = customersToCreate.filter(c => {
-      if (c.phoneNormalized && existingNorm.has(c.phoneNormalized)) return false;
-      if (c.phone && existingRaw.has(c.phone)) return false;
-      return true;
-    });
-    // نضيف الجدد للـ existing عشان دفعات الاستيراد المتتالية في نفس الطلب ميتكررش الرقم جواهم
-    for (const c of uniqueCustomers) {
-      if (c.phoneNormalized) existingNorm.add(c.phoneNormalized);
-      if (c.phone) existingRaw.add(c.phone);
-    }
-    const skippedDuplicates = before - uniqueCustomers.length;
-
-    // إنشاء العملاء بالجملة
-    const result = await getSharedPrismaClient().customer.createMany({
-      data: uniqueCustomers,
-      skipDuplicates: true
-    });
-
-    console.log(`📥 Imported ${result.count} customers for company ${companyId} (skipped ${skippedDuplicates} existing phones)`);
-
-    // إنشاء محافظ للعملاء الجدد
-    try {
-      const createdCustomers = await getSharedPrismaClient().customer.findMany({
-        where: { companyId },
-        select: { id: true }
       });
-
-      for (const customer of createdCustomers) {
-        await WalletService.createWallet(customer.id, companyId);
-      }
-
-      console.log(`💰 Created wallets for ${createdCustomers.length} customers`);
-    } catch (walletError) {
-      console.error('❌ Error creating wallets:', walletError);
-      // لا نمنع العملية إذا فشلت المحافظ
     }
+
+    const created = customersToCreate.length
+      ? await prisma.customer.createManyAndReturn({
+        data: customersToCreate,
+        skipDuplicates: true,
+        select: { id: true }
+      })
+      : [];
+
+    // إنشاء محافظ للعملاء الجدد فقط
+    if (created.length > 0) {
+      try {
+        await prisma.customerWallet.createMany({
+          data: created.map(({ id }) => ({ customerId: id, companyId })),
+          skipDuplicates: true
+        });
+      } catch (walletError) {
+        console.error('❌ Error creating wallets:', walletError);
+        // لا نمنع العملية إذا فشلت المحافظ
+      }
+    }
+
+    // The tag marks everyone in the sheet, so customers who were already registered get it too.
+    if (tag) {
+      const idsByTags = new Map();
+      for (const { id, tags: saved } of alreadyRegistered.values()) {
+        let current = [];
+        try { current = JSON.parse(saved || '[]'); } catch { /* unreadable tags start over */ }
+        if (!Array.isArray(current)) current = [];
+        if (current.includes(tag)) continue;
+        const next = JSON.stringify([...current, tag]);
+        if (!idsByTags.has(next)) idsByTags.set(next, []);
+        idsByTags.get(next).push(id);
+      }
+      for (const [tags, ids] of idsByTags) {
+        await prisma.customer.updateMany({ where: { id: { in: ids }, companyId }, data: { tags } });
+        await prisma.whatsAppContact.updateMany({ where: { customerId: { in: ids } }, data: { tags } });
+      }
+    }
+
+    console.log(`📥 Imported ${created.length} customers for company ${companyId} (skipped ${skippedDuplicates} existing phones, ${invalidPhones} invalid)`);
 
     res.json({
       success: true,
-      importedCount: result.count,
+      importedCount: created.length,
       skippedDuplicates,
+      invalidPhones,
       message: skippedDuplicates > 0
-        ? `تم استيراد ${result.count} عميل بنجاح وتخطي ${skippedDuplicates} برقم مسجل بالفعل`
-        : `تم استيراد ${result.count} عميل بنجاح`
+        ? `تم استيراد ${created.length} عميل بنجاح وتخطي ${skippedDuplicates} برقم مسجل بالفعل`
+        : `تم استيراد ${created.length} عميل بنجاح`
     });
   } catch (error) {
     console.error('❌ Error importing customers:', error);

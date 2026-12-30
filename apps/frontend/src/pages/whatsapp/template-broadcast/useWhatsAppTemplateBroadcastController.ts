@@ -6,6 +6,8 @@ import { apiClient, type ApiRequestConfig } from '../../../services/apiClient';
 import { broadcastService } from '../../../services/broadcastService';
 import { customerService } from '../../../services/customerService';
 import { socketService } from '../../../services/socketService';
+import { cleanPhone, readSheetRows } from '../../../utils/contactSheet';
+import type { SheetContact } from './dialogs/SheetRecipientsDialog';
 import {
   BroadcastResult,
   Campaign,
@@ -49,6 +51,8 @@ export function useWhatsAppTemplateBroadcastController({
   const [selectedLeadCategoryId, setSelectedLeadCategoryId] = useState('');
   const [recipientsText, setRecipientsText] = useState('');
   const [recipients, setRecipients] = useState<string[]>([]);
+  const [recipientNames, setRecipientNames] = useState<Record<string, string>>({});
+  const [sheetRows, setSheetRows] = useState<string[][] | null>(null);
   const [availableTags, setAvailableTags] = useState<{ name: string; count: number }[]>([]);
   const [selectedTag, setSelectedTag] = useState('');
 
@@ -300,15 +304,48 @@ export function useWhatsAppTemplateBroadcastController({
     };
   }, [fetchCampaigns]);
 
+  // One spelling per number, so the same person is never counted twice.
+  const mergeRecipients = useCallback((phones: string[]) => {
+    setRecipients((prev) => [...new Set([...prev, ...phones.map((p) => cleanPhone(p) ?? p)])]);
+  }, []);
+
   const addRecipients = useCallback(() => {
-    const phones = recipientsText
-      .split(/[\n,;]+/)
-      .map((p) => p.trim())
-      .filter((p) => p.length > 0);
-    const unique = [...new Set([...recipients, ...phones])];
-    setRecipients(unique);
-    setRecipientsText('');
-  }, [recipientsText, recipients]);
+    // Cells copied from a sheet come with tabs: names and row numbers beside the phone are dropped.
+    const parts = recipientsText.split(/[\n\t,;،؛]+/).filter((p) => /\p{Nd}/u.test(p));
+    const wrong = parts.filter((p) => !cleanPhone(p) && p.replace(/\P{Nd}/gu, '').length >= 5);
+    mergeRecipients(parts.filter((p) => cleanPhone(p)));
+    setRecipientsText(wrong.join('\n'));
+    if (wrong.length > 0) toast.warning(`${wrong.length} رقم غلط ماتضافش`);
+  }, [recipientsText, mergeRecipients]);
+
+  const openSheet = useCallback(async (file: File) => {
+    try {
+      const rows = await readSheetRows(file);
+      if (rows.length === 0) toast.warning('الشيت فاضي');
+      else setSheetRows(rows);
+    } catch {
+      toast.error('تعذر قراءة الملف');
+    }
+  }, []);
+
+  const closeSheet = useCallback(() => setSheetRows(null), []);
+
+  const addSheetContacts = useCallback(
+    (contacts: SheetContact[]) => {
+      mergeRecipients(contacts.map((c) => c.phone));
+      setRecipientNames((prev) => ({
+        ...prev,
+        ...Object.fromEntries(contacts.filter((c) => c.name).map((c) => [c.phone, c.name])),
+      }));
+      setSheetRows(null);
+    },
+    [mergeRecipients]
+  );
+
+  const clearRecipients = useCallback(() => {
+    setRecipients([]);
+    setRecipientNames({});
+  }, []);
 
   const removeRecipient = useCallback((phone: string) => {
     setRecipients((prev) => prev.filter((p) => p !== phone));
@@ -342,13 +379,13 @@ export function useWhatsAppTemplateBroadcastController({
           toast.warning('لا يوجد أرقام هواتف في هذه القائمة');
           return;
         }
-        setRecipients((prev) => [...new Set([...prev, ...phones])]);
+        mergeRecipients(phones);
         toast.success(`تم تحميل ${phones.length} عميل من القائمة`);
       } catch {
         tToast.error('WhatsAppTemplateBroadcast.failed_load_914a');
       }
     },
-    [fetchAllListPhones]
+    [fetchAllListPhones, mergeRecipients]
   );
 
   const handleListSelectForSend = useCallback(
@@ -387,15 +424,19 @@ export function useWhatsAppTemplateBroadcastController({
     setSelectedTag(tagName);
     if (!tagName || tagName === 'none') return;
     try {
-      const res = await customerService.getCustomers({ tag: tagName, limit: 1000 });
-      const customers = res.data || [];
-      const phones = customers.map((c: any) => c.phone).filter(Boolean);
-      setRecipients((prev) => [...new Set([...prev, ...phones])]);
+      const phones: string[] = [];
+      for (let page = 1, more = true; more; page += 1) {
+        const res = await customerService.getCustomers({ tag: tagName, page, limit: 1000 });
+        const customers = res.data || [];
+        phones.push(...customers.map((c: any) => c.phone).filter(Boolean));
+        more = customers.length === 1000;
+      }
+      mergeRecipients(phones);
       toast.success(`تم تحميل ${phones.length} عميل يحمل الوسم: ${tagName}`);
     } catch {
       tToast.error('WhatsAppTemplateBroadcast.failed_load_914a');
     }
-  }, []);
+  }, [mergeRecipients]);
 
   const handleImportFromCategory = useCallback(
     async (categoryId: string, categoryName: string) => {
@@ -411,7 +452,7 @@ export function useWhatsAppTemplateBroadcastController({
           toast.warning(`لا يوجد جهات اتصال في تصنيف "${categoryName}"`);
           return;
         }
-        setRecipients((prev) => [...new Set([...prev, ...phones])]);
+        mergeRecipients(phones);
         toast.success(`تم استيراد ${phones.length} جهة اتصال من "${categoryName}"`);
         setActiveTab('create');
       } catch {
@@ -420,7 +461,7 @@ export function useWhatsAppTemplateBroadcastController({
         setImportingCategoryId(null);
       }
     },
-    [withCompanyConfig]
+    [withCompanyConfig, mergeRecipients]
   );
 
   const handleCreateCampaign = useCallback(async (extraData?: Record<string, any>) => {
@@ -467,6 +508,7 @@ export function useWhatsAppTemplateBroadcastController({
         headerMediaUrl: waHeaderMediaUrl || undefined,
         whatsAppSessionId: selectedSessionId,
         manualPhones: JSON.stringify(recipients),
+        manualNames: JSON.stringify(recipientNames),
         sendNow,
         scheduledAt: scheduleAt || undefined,
         ...(extraData || {}),
@@ -540,6 +582,7 @@ export function useWhatsAppTemplateBroadcastController({
     templates,
     languageCode,
     recipients,
+    recipientNames,
     selectedListId,
     templateVars,
     scheduleAt,
@@ -658,6 +701,11 @@ export function useWhatsAppTemplateBroadcastController({
     filteredCustomerLists,
     addRecipients,
     removeRecipient,
+    clearRecipients,
+    sheetRows,
+    openSheet,
+    closeSheet,
+    addSheetContacts,
     handleSelectList,
     handleListSelectForSend,
     handleSelectTag,

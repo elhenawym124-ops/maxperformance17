@@ -162,6 +162,38 @@ describe('WhatsAppTemplateBroadcast (Batch 427)', () => {
     });
   });
 
+  it('adds the people of an uploaded sheet after showing what is wrong in it', async () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <WhatsAppTemplateBroadcast />
+      </MemoryRouter>
+    );
+
+    const csv = 'الاسم,رقم الموبايل\nأحمد علي,01012345678\nسارة,0101234567\nمنى,01112345678\nأحمد علي,+201012345678';
+    const sheet = { name: 'people.csv', arrayBuffer: async () => new TextEncoder().encode(csv).slice().buffer };
+    fireEvent.change(screen.getByLabelText('رفع شيت', { selector: 'input' }), { target: { files: [sheet] } });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'إضافة 2 مستلم' }));
+    expect(await screen.findByText('2 مستلم محدد')).toBeInTheDocument();
+    expect(screen.getByText('201012345678')).toBeInTheDocument();
+    expect(screen.getByText('201112345678')).toBeInTheDocument();
+  });
+
+  it('drops names and row numbers from pasted cells and keeps the wrong numbers for fixing', async () => {
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <WhatsAppTemplateBroadcast />
+      </MemoryRouter>
+    );
+
+    const textarea = screen.getByPlaceholderText(/اكتب أرقام الهواتف/);
+    fireEvent.change(textarea, { target: { value: '1\tأحمد\t01012345678\n2\tسارة\t0101234567' } });
+    fireEvent.click(screen.getByRole('button', { name: /إضافة الأرقام للقائمة/ }));
+
+    expect(await screen.findByText('1 مستلم محدد')).toBeInTheDocument();
+    expect(textarea).toHaveValue('0101234567');
+  });
+
   it('loads sessions and lists in select options', async () => {
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
