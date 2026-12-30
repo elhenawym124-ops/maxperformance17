@@ -21,6 +21,9 @@ import type {
 
 const approvalNoteRole = (text: string): "note" | "error" => (text.includes("لكن التنفيذ فشل") ? "error" : "note");
 
+/** Sent after an approval succeeds so the agent resumes the paused task automatically. */
+const RESUME_AFTER_APPROVAL_TEXT = "كمّل بعد الاعتماد";
+
 /** Unsent text and files, kept per conversation until the app closes. */
 const drafts = new Map<string, { input: string; attachments: UnifiedAttachment[] }>();
 
@@ -141,6 +144,10 @@ export function useAgentChat({
   const viewRef = useRef(0);
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
+  const sendingRef = useRef(false);
+  const pendingRef = useRef<UnifiedApprovalDraft[]>([]);
+  pendingRef.current = pending;
+  const resumedApprovalIdsRef = useRef<Set<string>>(new Set());
 
   const initialSessionRef = useRef<string | null>(initialSessionId);
   const onApprovalRaisedRef = useRef(onApprovalRaised);
@@ -319,15 +326,19 @@ export function useAgentChat({
   }, []);
 
   const sendMessage = useCallback(
-    async (rawText?: string) => {
-      const text = String(rawText ?? input).trim();
-      if ((!text && attachments.length === 0) || sending) return;
+    async (rawText?: string, options?: { keepDraft?: boolean }) => {
+      const keepDraft = Boolean(options?.keepDraft);
+      const text = String(rawText ?? (keepDraft ? "" : input)).trim();
+      const currentAttachments = keepDraft ? [] : [...attachments];
+      if ((!text && currentAttachments.length === 0) || sendingRef.current) return;
 
-      const currentAttachments = [...attachments];
-      setAttachments([]);
+      if (!keepDraft) {
+        setAttachments([]);
+        setInput("");
+      }
       setFailedText(null);
       setInterrupted(null);
-      setInput("");
+      sendingRef.current = true;
       setSending(true);
 
       const userMsgId = uid();
@@ -359,7 +370,9 @@ export function useAgentChat({
       const markFailed = () => {
         if (!onScreen()) return;
         setFailedText(text);
-        setAttachments((now) => (now.length ? now : currentAttachments));
+        if (!keepDraft && currentAttachments.length) {
+          setAttachments((now) => (now.length ? now : currentAttachments));
+        }
       };
       const patchReply = (patch: Partial<UnifiedChatMessage>) =>
         setMessages((prev) => prev.map((m) => (m.id === agentMsgId ? { ...m, ...patch } : m)));
@@ -388,7 +401,7 @@ export function useAgentChat({
       /** Pins the turn's conversation, unless the user has opened another one meanwhile. */
       const pinSession = (sessionId: string) => {
         turnSessionId = sessionId;
-        drafts.delete(draftKey(null));
+        if (!keepDraft) drafts.delete(draftKey(null));
         // A new conversation shows in the list as soon as the server confirms it, not when the turn ends.
         void refreshSessions();
         if (!onScreen()) return;
@@ -544,6 +557,7 @@ export function useAgentChat({
         runningIdRef.current = null;
         stopAskedRef.current = false;
         setStopping(false);
+        sendingRef.current = false;
         setSending(false);
       }
 
@@ -567,12 +581,14 @@ export function useAgentChat({
       mode,
       notifySessionId,
       refreshSessions,
-      sending,
       stopGeneration,
       storageKey,
       transport,
     ],
   );
+
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
 
   /** After a dropped connection: shows what the server has, and offers a resend only if the message never arrived. */
   const checkInterrupted = useCallback(async () => {
@@ -625,7 +641,23 @@ export function useAgentChat({
           { id: uid(), role: outcome.kind === "failed" ? "error" : "note", text: outcome.text, at: new Date().toISOString() },
         ]);
         // A failed run may be back in the queue: only the server knows.
-        if (outcome.kind !== "failed" || !(await loadPending())) setPending((prev) => prev.filter((item) => item.id !== approval.id));
+        if (outcome.kind !== "failed" || !(await loadPending())) {
+          pendingRef.current = pendingRef.current.filter((item) => item.id !== approval.id);
+          setPending((prev) => prev.filter((item) => item.id !== approval.id));
+        }
+        const shouldResume =
+          approved &&
+          outcome.kind === "done" &&
+          Boolean(approval.threadId) &&
+          approval.threadId === activeIdRef.current &&
+          !pendingRef.current.some((item) => item.threadId === approval.threadId) &&
+          !sendingRef.current &&
+          !runningIdRef.current &&
+          !resumedApprovalIdsRef.current.has(approval.id);
+        if (shouldResume) {
+          resumedApprovalIdsRef.current.add(approval.id);
+          void sendMessageRef.current(RESUME_AFTER_APPROVAL_TEXT, { keepDraft: true });
+        }
         return outcome.kind !== "failed";
       } catch (err) {
         const msg = err instanceof Error ? err.message : "تعذر تنفيذ القرار";

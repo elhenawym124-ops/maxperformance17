@@ -3,6 +3,7 @@ import { Layers, Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgentRecord, CompanyOption } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
+import { TrustPolicyDialog } from "@/components/approvals/TrustPolicyDialog";
 import type { Grace } from "@/hooks/useGrace";
 import { approvalToolLabel } from "./approvalDetails";
 import { AgentPanel } from "./AgentPanel";
@@ -15,7 +16,7 @@ import { UnifiedChatComposer } from "./UnifiedChatComposer";
 import { UnifiedMessageBubble } from "./UnifiedMessageBubble";
 import { useAttachments } from "./useAttachments";
 import type { AgentChatController } from "./useAgentChat";
-import type { UnifiedChatMessage, UnifiedInstructionSnapshot } from "./types";
+import type { UnifiedApprovalDraft, UnifiedChatMessage, UnifiedInstructionSnapshot } from "./types";
 
 export interface AgentChatPanelProps {
   chat: AgentChatController;
@@ -107,9 +108,14 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
 
   const { addFiles } = useAttachments(attachments, setAttachments);
   const [artifactsOpen, setArtifactsOpen] = useState(false);
+  const [policyDraft, setPolicyDraft] = useState<UnifiedApprovalDraft | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickRef = useRef(true);
+
+  useEffect(() => {
+    setPolicyDraft(null);
+  }, [agent.id]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -139,6 +145,10 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const panelOpen = approvalsOpen && pending.length > 0;
   const showArtifacts = !panelOpen && artifactsOpen && artifacts.length > 0;
   const mood = sending ? "busy" : pending.length ? "waiting" : "ready";
+  const scheduleDecision = (item: UnifiedApprovalDraft, ok: boolean, reason?: string) =>
+    grace.schedule([item.id], `${ok ? "سيُنفَّذ" : "سيُرفض"} بعد 5 ثوانٍ: ${approvalToolLabel(item.tool, item.args)}`, () =>
+      decideApproval(item, ok, reason),
+    );
 
   return (
     <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
@@ -279,11 +289,8 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             pending={pending}
             busyIds={decidingId ? [...grace.ids, decidingId] : grace.ids}
             currentInstructions={currentInstructions}
-            onDecide={(item, ok, reason) =>
-              grace.schedule([item.id], `${ok ? "سيُنفَّذ" : "سيُرفض"} بعد 5 ثوانٍ: ${approvalToolLabel(item.tool, item.args)}`, () =>
-                decideApproval(item, ok, reason),
-              )
-            }
+            onDecide={scheduleDecision}
+            onAlways={(item) => setPolicyDraft(item)}
             onClose={() => onApprovalsOpenChange(false)}
           />
         )}
@@ -303,6 +310,17 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
           </AgentPanel>
         )}
       </div>
+      <TrustPolicyDialog
+        open={Boolean(policyDraft)}
+        onClose={() => setPolicyDraft(null)}
+        tool={policyDraft?.tool ?? ""}
+        label={policyDraft ? approvalToolLabel(policyDraft.tool, policyDraft.args) : ""}
+        agentId={agent.id}
+        saveLabel="تفعيل واعتماد هذا الطلب"
+        onSaved={() => {
+          if (policyDraft) scheduleDecision(policyDraft, true);
+        }}
+      />
     </div>
   );
 };
