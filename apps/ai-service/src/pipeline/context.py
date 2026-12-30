@@ -40,6 +40,9 @@ class PipelineContext:
     attachments: list[dict[str, Any]] = field(default_factory=list)
     # Preview mode (merchant "generate reply"): no tools bound, nothing persisted.
     dry_run: bool = False
+    # Cross-company agency partner query: read-only & scoped to partnership modules.
+    partner_read_only: bool = False
+    partner_approved_modules: dict[str, str] | None = None
 
     # Context Assembly (SOTA 2026)
     rag_evidence: str = ""  # Dynamic RAG evidence from company knowledge base

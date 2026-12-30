@@ -1501,6 +1501,85 @@ async def strip_answered_question(ctx: PipelineContext) -> PipelineContext:
     return ctx
 
 
+_PARTNER_ADS_PREFIXES = (
+    "facebook_ad_",
+    "tiktok_ads_",
+    "google_ads_",
+    "ads_",
+    "competitor_",
+    "content_",
+)
+_PARTNER_ADS_EXACT = frozenset({"storefront_pixel_inspect", "orders_campaign_attribution_report"})
+
+_PARTNER_COMMERCE_PREFIXES = (
+    "order_",
+    "orders_",
+    "product_",
+    "inventory_",
+    "sales_",
+    "shipping_",
+    "shipment_",
+    "return_",
+    "conversion_tool",
+    "offers_list_",
+    "affiliate",
+)
+_PARTNER_COMMERCE_EXACT = frozenset({
+    "delayed_orders_check",
+    "abandoned_carts",
+    "store_profit_analytics",
+    "coupon_validate",
+    "category_list",
+    "payment_settings_read",
+    "company_snapshot",
+    "pipeline_overview",
+    "followup_suggestions",
+    "lead_score",
+    "deal_params",
+    "purchase_prediction",
+    "customer_info",
+})
+
+_PARTNER_INBOX_PREFIXES = ("whatsapp_", "facebook_pages_")
+_PARTNER_INBOX_EXACT = frozenset({
+    "inspect_channel_conversations",
+    "unanswered_conversations_check",
+    "unified_inbox_manage",
+    "customer_chat_history",
+})
+
+_PARTNER_HR_PREFIXES = ("hr_", "team_", "employee_")
+
+
+def _filter_tools_by_partner_modules(
+    allowed_names: set[str], partner_modules: dict[str, str]
+) -> set[str]:
+    """Restrict a partner agent's tools to modules approved in the active agency partnership."""
+    def _is_enabled(mod_key: str) -> bool:
+        return str(partner_modules.get(mod_key) or "NONE").upper() != "NONE"
+
+    ads_ok = _is_enabled("ads")
+    commerce_ok = _is_enabled("orders_inventory")
+    inbox_ok = _is_enabled("inbox")
+    hr_ok = _is_enabled("hr")
+
+    filtered: set[str] = set()
+    for name in allowed_names:
+        low = name.lower()
+        if low.startswith("agency_"):
+            continue
+        if not ads_ok and (low.startswith(_PARTNER_ADS_PREFIXES) or low in _PARTNER_ADS_EXACT):
+            continue
+        if not commerce_ok and (low.startswith(_PARTNER_COMMERCE_PREFIXES) or low in _PARTNER_COMMERCE_EXACT):
+            continue
+        if not inbox_ok and (low.startswith(_PARTNER_INBOX_PREFIXES) or low in _PARTNER_INBOX_EXACT):
+            continue
+        if not hr_ok and low.startswith(_PARTNER_HR_PREFIXES):
+            continue
+        filtered.add(name)
+    return filtered
+
+
 def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
     """Tools offered to this agent: allowed_skills manifests ∪ allowed_tools
     ∪ catalog role grants (active ai.agent_tool_catalog rows granted to the
@@ -1621,6 +1700,27 @@ def _filter_skills_for_agent(ctx: PipelineContext, registry: Any) -> list:
         from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
 
         allowed_names -= set(DIRECT_WRITE_TOOL_NAMES) | set(WRITE_TOOL_NAMES)
+
+    # Cross-company partner queries (agency -> partnered client agent) are strictly
+    # read-only and scoped to the partnership's approvedModules.
+    if getattr(ctx, "partner_read_only", False) or str(getattr(ctx, "channel", "")).lower() == "agency_partner_a2a":
+        from src.tools.registry import DIRECT_WRITE_TOOL_NAMES, WRITE_TOOL_NAMES
+
+        allowed_names -= set(DIRECT_WRITE_TOOL_NAMES) | set(WRITE_TOOL_NAMES)
+        allowed_names -= {
+            "delegate_task",
+            "handoff_to_agent",
+            "agency_partner_agent_ask",
+            "agency_partner_agents_list",
+            "my_companies_read",
+            "report_platform_request",
+        }
+        all_available = [s for s in all_available if s.name.lower() in allowed_names]
+
+    partner_modules = getattr(ctx, "partner_approved_modules", None)
+    if isinstance(partner_modules, dict) and allowed_names:
+        allowed_names = _filter_tools_by_partner_modules(allowed_names, partner_modules)
+        all_available = [s for s in all_available if s.name.lower() in allowed_names]
 
     if not allowed_names:
         if getattr(ctx, "is_customer_channel", False) or _is_customer_or_preview(ctx):
