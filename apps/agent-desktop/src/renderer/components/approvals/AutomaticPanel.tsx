@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, AutomaticOverview, StandingRuleItem, TrustPolicyItem } from '@shared/contract';
-import { approvalToolLabel } from '@/components/chat';
+import { approvalToolLabel, relativeAr } from '@/components/chat';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
+import { policyDisplayTitle } from './policyProfiles';
 
 /** The rules of a playbook without its heading, which is written for the model. */
 function ruleLines(instructions: string): string[] {
@@ -122,7 +123,7 @@ export const AutomaticPanel: React.FC<{ agents: AgentRecord[] }> = ({ agents }) 
           <h2 className={heading}>إجراءات تُعتمد تلقائيًا</h2>
           <ul>
             {data.policies.map((item) => {
-              const label = approvalToolLabel(item.tool, {});
+              const label = policyDisplayTitle(item, approvalToolLabel(item.tool, {}));
               return (
                 <Row
                   key={item.id}
@@ -132,12 +133,29 @@ export const AutomaticPanel: React.FC<{ agents: AgentRecord[] }> = ({ agents }) 
                   note={
                     <>
                       {whose(item)}
-                      {item.maxValue != null && (
+                      {item.maxPercent != null && (
                         <>
-                          ، حتى <span className="tabular-nums">{item.maxValue.toLocaleString('en-US')}</span>
+                          ، حتى <span className="tabular-nums">{item.maxPercent}%</span>
                         </>
                       )}
-                      ، بحد أقصى <span className="tabular-nums">{item.dailyLimit}</span> يوميًا
+                      {item.maxValue != null && (
+                        <>
+                          ، حتى <span className="tabular-nums">{item.maxValue.toLocaleString('en-US')}</span> ج.م
+                        </>
+                      )}
+                      {item.dailyAmountLimit != null && (
+                        <>
+                          ، بإجمالي يومي <span className="tabular-nums">{item.dailyAmountLimit.toLocaleString('en-US')}</span> ج.م
+                        </>
+                      )}
+                      {item.dailyLimit != null ? (
+                        <>
+                          ، بحد أقصى <span className="tabular-nums">{item.dailyLimit}</span> يوميًا
+                        </>
+                      ) : (
+                        <>، بدون حد يومي</>
+                      )}
+                      {item.expiresAt && <>، ينتهي {relativeAr(item.expiresAt)}</>}
                     </>
                   }
                 >

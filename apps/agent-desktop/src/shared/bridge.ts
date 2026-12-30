@@ -29,6 +29,7 @@ import type {
   ConnectionProvider,
   CopyAgentPreview,
   CreateScheduleInput,
+  CreateTrustPolicyInput,
   DesktopBrowserProfileInfo,
   InboundEmailRecord,
   KnowledgeOverview,
@@ -127,7 +128,7 @@ export interface ElectronAPI {
     previewSkillImport(input: { markdown?: string; url?: string }): Promise<Result<{ report: SkillImportReport }>>;
     commitSkillImport(input: { markdown?: string; url?: string; name?: string }): Promise<Result<{ report: SkillImportReport }>>;
     listAutomatic(): Promise<Result<AutomaticOverview>>;
-    createTrustPolicy(input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string): Promise<Result<{ policy: TrustPolicyItem }>>;
+    createTrustPolicy(input: CreateTrustPolicyInput, companyId?: string): Promise<Result<{ policy: TrustPolicyItem }>>;
     toggleTrustPolicy(id: string, enabled: boolean, companyId?: string): Promise<Result<Record<string, never>>>;
     deleteTrustPolicy(id: string, companyId?: string): Promise<Result<Record<string, never>>>;
     listConnections(): Promise<Result<{ connections: CompanyConnectionItem[] }>>;

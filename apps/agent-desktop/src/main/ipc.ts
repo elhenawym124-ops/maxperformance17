@@ -40,6 +40,7 @@ import type {
   ConnectionProvider,
   CreateAgentInput,
   CreateScheduleInput,
+  CreateTrustPolicyInput,
   LoginPayload,
   LocalMcpServerConfig,
   ScheduleChanges,
@@ -370,7 +371,7 @@ export function registerIpcHandlers(): void {
   handle(IPC.AUTOMATIC_LIST, async () => ({ success: true, ...(await api.listAutomatic()) }));
   handle(
     IPC.TRUST_POLICIES_CREATE,
-    async (input: { tool: string; agentId?: string | null; maxValue?: number | null; dailyLimit?: number }, companyId?: string) => ({
+    async (input: CreateTrustPolicyInput, companyId?: string) => ({
       success: true,
       policy: await api.createTrustPolicy(input, companyId),
     }),

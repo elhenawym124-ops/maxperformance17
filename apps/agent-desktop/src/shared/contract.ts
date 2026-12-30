@@ -386,14 +386,30 @@ export interface CreateScheduleInput {
   instruction: string;
 }
 
+export interface CreateTrustPolicyInput {
+  tool: string;
+  agentId?: string | null;
+  maxValue?: number | null;
+  maxPercent?: number | null;
+  dailyAmountLimit?: number | null;
+  dailyLimit?: number | null;
+  unlimitedDaily?: boolean;
+  allowAllTools?: boolean;
+  expiresInDays?: number | null;
+}
+
 export interface TrustPolicyItem {
   id: string;
   companyId: string;
   agentId?: string | null;
   tool: string;
   maxValue?: number | null;
-  dailyLimit: number;
+  maxPercent?: number | null;
+  dailyAmountLimit?: number | null;
+  dailyLimit: number | null;
+  allowAllTools?: boolean;
   enabled: boolean;
+  expiresAt?: string | null;
   createdAt?: string;
   /** Named when the user works in several. */
   companyName?: string;

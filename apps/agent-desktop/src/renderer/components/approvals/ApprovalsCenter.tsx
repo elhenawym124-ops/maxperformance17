@@ -373,6 +373,7 @@ export const ApprovalsCenter: React.FC<ApprovalsCenterProps> = ({
         tool={chosen?.drafts[0]?.tool ?? ''}
         label={chosen?.label ?? ''}
         agentId={chosen?.agent?.id}
+        agentName={chosen?.agent ? agentTitle(chosen.agent).name : undefined}
         companyId={chosen?.elsewhere ? chosen.companyId : undefined}
         toastAction={{ label: 'عرضها', onClick: () => setSection('automatic') }}
       />

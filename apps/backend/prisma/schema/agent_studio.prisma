@@ -34,30 +34,36 @@ model AgentStudioMessage {
 }
 
 model AgentApprovalPolicy {
-  id         String   @id
-  companyId  String
-  agentId    String?
-  tool       String
-  maxValue   Float?
-  dailyLimit Int      @default(20)
-  enabled    Boolean   @default(true)
-  expiresAt  DateTime?
-  createdBy  String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now()) @updatedAt
+  id               String    @id
+  companyId        String
+  agentId          String?
+  tool             String
+  maxValue         Float?
+  maxPercent       Float?
+  dailyAmountLimit Float?
+  dailyLimit       Int?      @default(20)
+  allowAllTools    Boolean   @default(false)
+  enabled          Boolean   @default(true)
+  expiresAt        DateTime?
+  createdBy        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
 
   @@index([companyId, tool, enabled], map: "agent_approval_policies_company_idx")
   @@map("agent_approval_policies")
 }
 
 model AgentAutoApprovedLog {
-  id        String   @id
-  companyId String
-  policyId  String
-  tool      String
-  draftId   String?
-  summary   String?
-  createdAt DateTime @default(now())
+  id          String   @id
+  companyId   String
+  policyId    String
+  tool        String
+  draftId     String?
+  summary     String?
+  amount      Float    @default(0)
+  actorUserId String?
+  actorRole   String?
+  createdAt   DateTime @default(now())
 
   @@map("agent_auto_approved_log")
 }

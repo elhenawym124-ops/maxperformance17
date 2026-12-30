@@ -523,3 +523,91 @@ async def test_read_tools_never_ask_about_trust_policies(monkeypatch):
     await _execute_one_tool(_ctx(), registry, _tool_call("payment_settings_read"))
 
     asked.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_default_agency_human_mode_does_not_block_explicit_trust_policy(monkeypatch):
+    from src.pipeline import agency_approval_policy
+    from src.tools.gateway import ToolResultStatus
+
+    monkeypatch.setattr(
+        agency_approval_policy,
+        "resolve_agency_approval_decision",
+        AsyncMock(return_value={"configured": True, "auto_execute": False, "mode": "HUMAN", "fallback_reason": None}),
+    )
+    asked = _policy(monkeypatch, "pol_full_1")
+    run = _gateway(monkeypatch, {"status": ToolResultStatus.SUCCESS, "result": {"success": True}})
+    ctx = _open_ctx(agent_config={})
+    ctx.external_memory_context = {"userRole": "OWNER", "chatMode": "training"}
+
+    result = await _execute_one_tool(
+        ctx,
+        _write_registry(AsyncMock(), "agency_client_update"),
+        _tool_call("agency_client_update", {"client_id": "cl_1", "base_retainer": 20000}),
+    )
+
+    assert result["status"] == "success"
+    asked.assert_awaited_once()
+    assert asked.await_args.kwargs["actor_role"] == "OWNER"
+    assert asked.await_args.kwargs["channel_type"] == "owner_studio"
+    run.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_explicit_agency_auto_with_limits_cap_breach_still_waits_for_human(monkeypatch):
+    from src.pipeline import agency_approval_policy
+
+    monkeypatch.setattr(
+        agency_approval_policy,
+        "resolve_agency_approval_decision",
+        AsyncMock(
+            return_value={
+                "configured": True,
+                "auto_execute": False,
+                "mode": "AUTO_WITH_LIMITS",
+                "fallback_reason": "المبلغ يتجاوز السقف",
+            }
+        ),
+    )
+    asked = _policy(monkeypatch, "pol_full_1")
+    ctx = _open_ctx(agent_config={})
+    ctx.external_memory_context = {"userRole": "OWNER", "chatMode": "training"}
+
+    result = await _execute_one_tool(
+        ctx,
+        _write_registry(AsyncMock(), "agency_payment_record"),
+        _tool_call("agency_payment_record", {"client_id": "cl_1", "amount": 50000}),
+    )
+
+    assert result["status"] == "awaiting_approval"
+    asked.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_instruction_update_runs_when_unrestricted_full_permissions_policy_allows(monkeypatch):
+    from src.tools.definitions import tenant_learning
+    from src.tools.gateway import ToolResultStatus
+
+    monkeypatch.setattr(
+        tenant_learning,
+        "prepare_instruction_update_draft",
+        AsyncMock(
+            return_value={
+                "status": "awaiting_approval",
+                "action_args": {"target": "SOUL", "mode": "append", "content": "قاعدة جديدة"},
+            }
+        ),
+    )
+    asked = _policy(monkeypatch, "pol_unrestricted")
+    run = _gateway(monkeypatch, {"status": ToolResultStatus.SUCCESS, "result": {"success": True}})
+    ctx = _open_ctx(agent_config={})
+
+    result = await _execute_one_tool(
+        ctx,
+        _write_registry(AsyncMock(), "update_agent_instructions"),
+        _tool_call("update_agent_instructions", {"target": "SOUL", "mode": "append", "content": "قاعدة جديدة"}),
+    )
+
+    assert result["status"] == "success"
+    asked.assert_awaited_once()
+    run.assert_awaited_once()

@@ -323,6 +323,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         tool={policyDraft?.tool ?? ""}
         label={policyDraft ? approvalToolLabel(policyDraft.tool, policyDraft.args) : ""}
         agentId={agent.id}
+        agentName={agentName}
         saveLabel="تفعيل واعتماد هذا الطلب"
         onSaved={() => {
           if (policyDraft) scheduleDecision(policyDraft, true);
