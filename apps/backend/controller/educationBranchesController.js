@@ -262,6 +262,26 @@ const updateBranch = async (req, res) => {
       }
     }
 
+    // A room that running groups use would leave them without a place and a capacity.
+    const keptRooms = new Set(JSON.parse(finalClassroomsJson || '[]').map((room) => String(room.id)));
+    const oldRooms = Array.isArray(current.classrooms) ? current.classrooms : JSON.parse(current.classrooms || '[]');
+    const removedRooms = oldRooms.map((room) => String(room.id)).filter((roomId) => !keptRooms.has(roomId));
+    if (removedRooms.length) {
+      const [used] = await prisma.$queryRawUnsafe(`
+        SELECT name, "classroomId" FROM "education_groups"
+        WHERE "companyId" = $1 AND "classroomId" = ANY($2::text[])
+          AND UPPER(COALESCE(status, 'OPEN')) NOT IN ('COMPLETED', 'CANCELLED', 'ARCHIVED')
+        LIMIT 1
+      `, companyId, removedRooms);
+      if (used) {
+        const room = oldRooms.find((item) => String(item.id) === String(used.classroomId));
+        return res.status(409).json({
+          success: false,
+          error: `القاعة «${room?.name || ''}» عليها مجموعة «${used.name}». انقل المجموعة لقاعة تانية الأول`
+        });
+      }
+    }
+
     const updatedName = name !== undefined ? name.trim() : current.name;
     const updatedAddress = address !== undefined ? (address ? String(address).trim() : null) : current.address;
     const updatedCity = city !== undefined ? (city ? String(city).trim() : null) : current.city;

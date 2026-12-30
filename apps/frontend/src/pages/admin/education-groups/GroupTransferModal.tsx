@@ -1,7 +1,16 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { EducationGroup, GroupMember } from "./types";
+import { FormSheet } from "../education-management/forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../education-management/forms/fieldStyles";
 
 export interface GroupTransferModalProps {
   activeGroup: EducationGroup;
@@ -25,68 +34,95 @@ export function GroupTransferModal({
   groups,
 }: GroupTransferModalProps) {
   const { t } = useTranslation();
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [error, setError] = useState<string | undefined>();
+  const targetGroupRef = useRef<HTMLSelectElement>(null);
+
+  const handleSubmit = async () => {
+    if (savingRef.current) return;
+    if (!targetGroupId) {
+      setError(isEn ? "Target group is required" : "اختيار المجموعة البديلة مطلوب");
+      focusAndScroll(targetGroupRef.current);
+      return;
+    }
+    setError(undefined);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await handleTransferMember({ preventDefault: () => {} } as React.FormEvent);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const title = isEn ? "Transfer student" : "نقل طالب";
+
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={() => setTransferModalOpen(false)} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={saving} className={BTN_PRIMARY_CLS}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {saving
+            ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...")
+            : isEn ? "Confirm transfer" : "تأكيد النقل"}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" dir={isEn ? "ltr" : "rtl"}>
-          <div className="bg-card border border-border rounded-xl shadow-2xl p-6 w-full max-w-md mx-auto space-y-4 font-sans">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="text-base font-bold text-foreground">
-                {t("education.groups.transferStudentTitle", isEn ? "Transfer Student" : "نقل الطالب")} ({transferStudent.studentName})
-              </h3>
-              <button
-                type="button"
-                onClick={() => setTransferModalOpen(false)}
-                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleTransferMember} className="space-y-4 text-xs">
-              <p className="text-muted-foreground">
-                {isEn
-                  ? `Student will be transferred from current group (${activeGroup.name}) to the target group selected below along with enrollment record.`
-                  : `سيتم نقل الطالب من المجموعة الحالية (${activeGroup.name}) إلى المجموعة المحددة أدناه مع نقل سجل اشتراكه.`}
-              </p>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-foreground">
-                  {t("education.groups.selectTargetGroupLabel", isEn ? "Select Target Group *" : "اختر المجموعة البديلة *")}
-                </label>
-                <select
-                  required
-                  value={targetGroupId}
-                  onChange={(e) => setTargetGroupId(e.target.value)}
-                  className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                >
-                  <option value="">{t("education.groups.selectGroupPrompt", isEn ? "Select Group..." : "اختر المجموعة...")}</option>
-                  {groups
-                    .filter((g) => g.id !== activeGroup.id)
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name} - ({g.subjectName}) - {isEn ? "Vacant:" : "شاغر:"} {g.capacity - (g.activeMembers || 0)}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setTransferModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-border text-foreground hover:bg-muted"
-                >
-                  {t("education.common.cancel", isEn ? "Cancel" : "إلغاء")}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary"
-                >
-                  {t("education.groups.confirmTransferBtn", isEn ? "Confirm Instant Transfer" : "تأكيد النقل الفوري")}
-                </button>
-              </div>
-            </form>
+    <FormSheet title={title} onClose={() => setTransferModalOpen(false)} footer={footer} isEn={isEn}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
+        className="space-y-3.5"
+      >
+        <dl className="divide-y divide-border/70 border-b border-border/70 text-xs">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Student" : "الطالب"}</dt>
+            <dd className="truncate font-semibold text-foreground">{transferStudent.studentName}</dd>
           </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Current group" : "المجموعة الحالية"}</dt>
+            <dd className="truncate font-semibold text-foreground">{activeGroup.name}</dd>
+          </div>
+        </dl>
+
+        <div className="space-y-1">
+          <label htmlFor="group-transfer-target" className={LABEL_CLS}>
+            {isEn ? "Target group *" : "المجموعة البديلة *"}
+          </label>
+          <select
+            ref={targetGroupRef}
+            id="group-transfer-target"
+            value={targetGroupId}
+            onChange={(e) => {
+              setTargetGroupId(e.target.value);
+              if (error) setError(undefined);
+            }}
+            className={FIELD_CLS}
+          >
+            <option value="">{isEn ? "Select group" : "اختر المجموعة"}</option>
+            {groups
+              .filter((g) => g.id !== activeGroup.id)
+              .map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                  {g.subjectName ? ` - ${g.subjectName}` : ""} ({Math.max(0, g.capacity - (g.activeMembers || 0))})
+                </option>
+              ))}
+          </select>
+          {error ? <p role="alert" className={ERROR_CLS}>{error}</p> : null}
         </div>
+      </form>
+    </FormSheet>
   );
 }

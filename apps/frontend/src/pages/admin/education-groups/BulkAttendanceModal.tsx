@@ -1,7 +1,17 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { EducationGroup, GroupDetails } from "./types";
+import { EducationSegments } from "../education-management/EducationSegments";
+import { FormSheet } from "../education-management/forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../education-management/forms/fieldStyles";
 
 export interface BulkAttendanceModalProps {
   activeGroup: EducationGroup;
@@ -15,7 +25,9 @@ export interface BulkAttendanceModalProps {
   sessionHomework: string;
   setSessionHomework: React.Dispatch<React.SetStateAction<string>>;
   attendanceRecords: Record<string, { status: "PRESENT" | "ABSENT" | "EXCUSED"; notes: string }>;
-  setAttendanceRecords: React.Dispatch<React.SetStateAction<Record<string, { status: "PRESENT" | "ABSENT" | "EXCUSED"; notes: string }>>>;
+  setAttendanceRecords: React.Dispatch<
+    React.SetStateAction<Record<string, { status: "PRESENT" | "ABSENT" | "EXCUSED"; notes: string }>>
+  >;
   groupDetails: GroupDetails | null;
   notifyWhatsApp: boolean;
   setNotifyWhatsApp: React.Dispatch<React.SetStateAction<boolean>>;
@@ -39,225 +51,210 @@ export function BulkAttendanceModal({
   setNotifyWhatsApp,
 }: BulkAttendanceModalProps) {
   const { t } = useTranslation();
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [dateError, setDateError] = useState<string | undefined>();
+  const dateRef = useRef<HTMLInputElement>(null);
+
+  const activeMembers = groupDetails?.members?.filter((m) => m.status === "ACTIVE") || [];
+  const presentCount = Object.values(attendanceRecords).filter((r) => r.status === "PRESENT").length;
+  const absentCount = Object.values(attendanceRecords).filter((r) => r.status === "ABSENT").length;
+
+  const setAllStatus = (status: "PRESENT" | "ABSENT") => {
+    const updated: Record<string, { status: "PRESENT" | "ABSENT" | "EXCUSED"; notes: string }> = {};
+    Object.keys(attendanceRecords).forEach((id) => {
+      updated[id] = { status, notes: "" };
+    });
+    setAttendanceRecords(updated);
+  };
+
+  const handleSubmit = async () => {
+    if (savingRef.current) return;
+    if (!sessionDate?.trim()) {
+      setDateError(isEn ? "Session date is required" : "تاريخ الحصة مطلوب");
+      focusAndScroll(dateRef.current);
+      return;
+    }
+    setDateError(undefined);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await handleSaveAttendance({ preventDefault: () => {} } as React.FormEvent);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const title = t(
+    "education.groups.bulkAttendanceModalTitle",
+    isEn ? "Group attendance" : "تسجيل حضور المجموعة"
+  );
+  const dateFieldCls = `${FIELD_CLS} font-mono tabular-nums`;
+  const bulkBtnCls =
+    "inline-flex min-h-10 items-center rounded-lg bg-muted px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/80 active:scale-[0.97] sm:min-h-8";
+
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={() => setAttendanceModalOpen(false)} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={saving} className={BTN_PRIMARY_CLS}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {saving
+            ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...")
+            : t("education.groups.saveAttendanceBtn", isEn ? "Save attendance" : "حفظ الحضور")}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" dir={isEn ? "ltr" : "rtl"}>
-          <div className="bg-card border border-border rounded-xl shadow-2xl p-6 w-full max-w-2xl mx-auto space-y-4 max-h-[90vh] overflow-y-auto font-sans">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div>
-                <h3 className="text-base font-bold text-foreground">
-                  {t("education.groups.bulkAttendanceModalTitle", isEn ? "Log Session & Bulk Attendance" : "تسجيل حضور المجموعة")} ({activeGroup.name})
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  {t("education.groups.instructor", isEn ? "Instructor" : "المدرس")}: {activeGroup.teacherName || (isEn ? "Unassigned" : "غير معين")} • {t("education.common.date", isEn ? "Date" : "التاريخ")}: {sessionDate}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAttendanceModalOpen(false)}
-                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg"
-              >
-                <XCircle className="w-5 h-5" />
-              </button>
+    <FormSheet title={title} onClose={() => setAttendanceModalOpen(false)} footer={footer} isEn={isEn}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
+        className="space-y-3.5"
+      >
+        <dl className="divide-y divide-border/70 border-b border-border/70 text-xs">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Group" : "المجموعة"}</dt>
+            <dd className="truncate font-semibold text-foreground">{activeGroup.name}</dd>
+          </div>
+          {activeGroup.teacherName ? (
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-muted-foreground">{isEn ? "Teacher" : "المدرس"}</dt>
+              <dd className="truncate font-semibold text-foreground">{activeGroup.teacherName}</dd>
             </div>
+          ) : null}
+        </dl>
 
-            <form onSubmit={handleSaveAttendance} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.sessionDateField", isEn ? "Session Date *" : "تاريخ الحصة *")}
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={sessionDate}
-                    onChange={(e) => setSessionDate(e.target.value)}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="attendance-session-date" className={LABEL_CLS}>
+              {t("education.groups.sessionDateField", isEn ? "Session Date *" : "تاريخ الحصة *")}
+            </label>
+            <input
+              ref={dateRef}
+              id="attendance-session-date"
+              type="date"
+              dir="ltr"
+              value={sessionDate || ""}
+              onChange={(e) => {
+                setSessionDate(e.target.value);
+                if (dateError) setDateError(undefined);
+              }}
+              className={dateFieldCls}
+            />
+            {dateError ? <p role="alert" className={ERROR_CLS}>{dateError}</p> : null}
+          </div>
 
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.sessionTopicField", isEn ? "Lesson Topic (Topic)" : "موضوع الدرس المشروح (Topic)")}
-                  </label>
-                  <input
-                    type="text"
-                    value={sessionTopic}
-                    onChange={(e) => setSessionTopic(e.target.value)}
-                    placeholder={t("education.groups.topicPlaceholder", isEn ? "e.g. Unit 1 Review & Exercises" : "مثال: مراجعة الوحدة الأولى وحل التمارين")}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.sessionHomeworkField", isEn ? "Homework (Homework)" : "الواجب المنزلي (Homework)")}
-                  </label>
-                  <input
-                    type="text"
-                    value={sessionHomework}
-                    onChange={(e) => setSessionHomework(e.target.value)}
-                    placeholder={t("education.groups.homeworkPlaceholder", isEn ? "e.g. Solve pages 24-25 in Workbook" : "مثال: حل صفحة 24 و25 في كتاب التدريبات")}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-              </div>
-
-              {/* Bulk Attendance Checklist */}
-              <div className="space-y-2 pt-2 border-t border-border">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-foreground">
-                      {t("education.groups.rosterChecklist", isEn ? "Attendance Roster:" : "كشف حضور الطلاب:")}
-                    </span>
-                    <span className="text-[11px] font-semibold text-success bg-success/10 px-2 py-0.5 rounded-full">
-                      {t("education.groups.present", isEn ? "Present" : "حاضر")}: {Object.values(attendanceRecords).filter((r) => r.status === "PRESENT").length}
-                    </span>
-                    <span className="text-[11px] font-semibold text-destructive bg-destructive/10 px-2 py-0.5 rounded-full">
-                      {t("education.groups.absent", isEn ? "Absent" : "غائب")}: {Object.values(attendanceRecords).filter((r) => r.status === "ABSENT").length}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated: any = {};
-                        Object.keys(attendanceRecords).forEach((id) => {
-                          updated[id] = { status: "PRESENT", notes: "" };
-                        });
-                        setAttendanceRecords(updated);
-                      }}
-                      className="px-2.5 py-1 bg-success/10 text-success rounded-lg text-[11px] font-semibold hover:bg-success/20"
-                    >
-                      {t("education.groups.markAllPresent", isEn ? "Mark All Present" : "تحضير الكل")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const updated: any = {};
-                        Object.keys(attendanceRecords).forEach((id) => {
-                          updated[id] = { status: "ABSENT", notes: "" };
-                        });
-                        setAttendanceRecords(updated);
-                      }}
-                      className="px-2.5 py-1 bg-destructive/10 text-destructive rounded-lg text-[11px] font-semibold hover:bg-destructive/20"
-                    >
-                      {t("education.groups.markAllAbsent", isEn ? "Mark All Absent" : "تغييب الكل")}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 max-h-56 overflow-y-auto p-1">
-                  {groupDetails?.members
-                    ?.filter((m) => m.status === "ACTIVE")
-                    .map((member) => {
-                      const record = attendanceRecords[member.studentId] || { status: "PRESENT", notes: "" };
-                      return (
-                        <div
-                          key={member.studentId}
-                          className="flex items-center justify-between gap-3 p-2 bg-muted/40 rounded-xl"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-foreground">{member.studentName}</span>
-                            {member.studentCode && (
-                              <span className="text-[10px] font-mono text-muted-foreground">({member.studentCode})</span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAttendanceRecords({
-                                  ...attendanceRecords,
-                                  [member.studentId]: { ...record, status: "PRESENT" },
-                                })
-                              }
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                                record.status === "PRESENT"
-                                  ? "bg-success text-white shadow-xs"
-                                  : "bg-muted text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {t("education.groups.present", isEn ? "Present" : "حاضر")}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAttendanceRecords({
-                                  ...attendanceRecords,
-                                  [member.studentId]: { ...record, status: "ABSENT" },
-                                })
-                              }
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                                record.status === "ABSENT"
-                                  ? "bg-destructive text-white shadow-xs"
-                                  : "bg-muted text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {t("education.groups.absent", isEn ? "Absent" : "غائب")}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAttendanceRecords({
-                                  ...attendanceRecords,
-                                  [member.studentId]: { ...record, status: "EXCUSED" },
-                                })
-                              }
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-                                record.status === "EXCUSED"
-                                  ? "bg-warning text-white shadow-xs"
-                                  : "bg-muted text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {t("education.groups.excused", isEn ? "Excused" : "معتذر")}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
-
-              {/* WhatsApp Notification toggle */}
-              <div className="flex items-center gap-2 p-3 bg-success/10 border border-success/20 rounded-xl">
-                <input
-                  type="checkbox"
-                  id="whatsappToggle"
-                  checked={notifyWhatsApp}
-                  onChange={(e) => setNotifyWhatsApp(e.target.checked)}
-                  className="rounded text-primary focus:ring-primary w-4 h-4 cursor-pointer"
-                />
-                <label htmlFor="whatsappToggle" className="cursor-pointer font-medium text-success dark:text-success">
-                  {t(
-                    "education.groups.whatsappNotifyDesc",
-                    isEn
-                      ? "Automatically send instant WhatsApp absence notification to guardians of absent students"
-                      : "إرسال إشعار غياب فوري عبر واتساب لأولياء أمور الطلاب الغائبين تلقائياً"
-                  )}
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setAttendanceModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-border text-foreground hover:bg-muted"
-                >
-                  {t("education.common.cancel", isEn ? "Cancel" : "إلغاء")}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-success shadow-md shadow-primary/20"
-                >
-                  {t("education.groups.saveAttendanceBtn", isEn ? "Save Session & Attendance" : "حفظ الحضور")}
-                </button>
-              </div>
-            </form>
+          <div className="space-y-1">
+            <label htmlFor="attendance-session-topic" className={LABEL_CLS}>
+              {isEn ? "Lesson topic" : "موضوع الحصة"}
+            </label>
+            <input
+              id="attendance-session-topic"
+              type="text"
+              value={sessionTopic}
+              onChange={(e) => setSessionTopic(e.target.value)}
+              className={FIELD_CLS}
+            />
           </div>
         </div>
+
+        <div className="space-y-1">
+          <label htmlFor="attendance-session-homework" className={LABEL_CLS}>
+            {isEn ? "Homework" : "الواجب المنزلي"}
+          </label>
+          <input
+            id="attendance-session-homework"
+            type="text"
+            value={sessionHomework}
+            onChange={(e) => setSessionHomework(e.target.value)}
+            className={FIELD_CLS}
+          />
+        </div>
+
+        <div className="space-y-2 border-t border-border/70 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3 text-xs">
+              <span className="font-semibold text-success">
+                {t("education.groups.present", isEn ? "Present" : "حاضر")}{" "}
+                <span className="font-mono tabular-nums">{presentCount}</span>
+              </span>
+              <span className="font-semibold text-destructive">
+                {t("education.groups.absent", isEn ? "Absent" : "غائب")}{" "}
+                <span className="font-mono tabular-nums">{absentCount}</span>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => setAllStatus("PRESENT")} className={bulkBtnCls}>
+                {t("education.groups.markAllPresent", isEn ? "All present" : "تحضير الكل")}
+              </button>
+              <button type="button" onClick={() => setAllStatus("ABSENT")} className={bulkBtnCls}>
+                {t("education.groups.markAllAbsent", isEn ? "All absent" : "تغييب الكل")}
+              </button>
+            </div>
+          </div>
+
+          <div className="divide-y divide-border/70">
+            {activeMembers.map((member) => {
+              const record = attendanceRecords[member.studentId] || { status: "PRESENT", notes: "" };
+              return (
+                <div
+                  key={member.studentId}
+                  className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-2 text-xs">
+                    <span className="truncate font-semibold text-foreground">{member.studentName}</span>
+                    {member.studentCode ? (
+                      <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums" dir="ltr">
+                        #{member.studentCode}
+                      </span>
+                    ) : null}
+                  </div>
+                  <EducationSegments<"PRESENT" | "ABSENT" | "EXCUSED">
+                    value={record.status}
+                    onChange={(status) =>
+                      setAttendanceRecords({
+                        ...attendanceRecords,
+                        [member.studentId]: { ...record, status },
+                      })
+                    }
+                    label={member.studentName}
+                    options={[
+                      { value: "PRESENT", label: t("education.groups.present", isEn ? "Present" : "حاضر") },
+                      { value: "ABSENT", label: t("education.groups.absent", isEn ? "Absent" : "غائب") },
+                      { value: "EXCUSED", label: t("education.groups.excused", isEn ? "Excused" : "معتذر") },
+                    ]}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <label
+          htmlFor="attendance-whatsapp-notify"
+          className="flex min-h-10 cursor-pointer items-center gap-2.5 border-t border-border/70 pt-3 text-xs font-medium text-foreground select-none"
+        >
+          <input
+            type="checkbox"
+            id="attendance-whatsapp-notify"
+            checked={notifyWhatsApp}
+            onChange={(e) => setNotifyWhatsApp(e.target.checked)}
+            className="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-primary"
+          />
+          <span>
+            {isEn ? "Send WhatsApp notice to absent guardians" : "إرسال إشعار واتساب لأولياء أمور الغائبين"}
+          </span>
+        </label>
+      </form>
+    </FormSheet>
   );
 }

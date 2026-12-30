@@ -647,7 +647,9 @@ const update = async (req, res) => {
     const existingGroup = existingRows[0];
     const effectiveTeacherId = teacherId !== undefined ? teacherId : existingGroup.teacherId;
     const effectiveRoom = room !== undefined ? String(room || '').trim() : String(existingGroup.room || '').trim();
-    const effectiveClassroomId = classroomId !== undefined ? classroomId : existingGroup.classroomId;
+    // Sent empty means cleared; not sent means unchanged.
+    const effectiveClassroomId = classroomId !== undefined ? (String(classroomId || '').trim() || null) : existingGroup.classroomId;
+    const effectiveBranchId = branchId !== undefined ? (String(branchId || '').trim() || null) : existingGroup.branchId;
     const effectiveSlots = safeSlots.length
       ? normalizeGroupSlots({
         scheduleSlots: safeSlots,
@@ -661,7 +663,7 @@ const update = async (req, res) => {
     const classroom = await getClassroomCapacity(
       prisma,
       companyId,
-      branchId || existingGroup.branchId,
+      effectiveBranchId,
       effectiveClassroomId
     );
     const requestedCapacity = capacity !== undefined ? parseInt(capacity, 10) : parseInt(existingGroup.capacity, 10);
@@ -677,7 +679,7 @@ const update = async (req, res) => {
       teacherId: effectiveTeacherId || null,
       room: effectiveRoom,
       classroomId: effectiveClassroomId || null,
-      branchId: branchId || existingGroup.branchId || null,
+      branchId: effectiveBranchId || null,
       slots: effectiveSlots
     });
     if (conflicts.length && !allowConflicts) {
@@ -727,8 +729,8 @@ const update = async (req, res) => {
         "startDate" = $17,
         "endDate" = $18,
         "notes" = $19,
-        "branchId" = COALESCE($20, "branchId"),
-        "classroomId" = COALESCE($21, "classroomId"),
+        "branchId" = $20,
+        "classroomId" = $21,
         "ageFrom" = COALESCE($22, "ageFrom"),
         "ageTo" = COALESCE($23, "ageTo"),
         "updatedAt" = NOW()
@@ -753,8 +755,8 @@ const update = async (req, res) => {
       startDate ? new Date(startDate) : null,
       endDate ? new Date(endDate) : null,
       notes || null,
-      branchId ? String(branchId).trim() : null,
-      classroomId ? String(classroomId).trim() : null,
+      effectiveBranchId || null,
+      effectiveClassroomId || null,
       ageFrom ? parseInt(ageFrom, 10) : null,
       ageTo ? parseInt(ageTo, 10) : null,
       id,

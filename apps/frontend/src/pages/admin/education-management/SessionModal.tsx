@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X, AlertCircle, Loader2, CheckCircle2, UserCheck, Calendar } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type {
   EducationSession,
   EducationTeacher,
@@ -8,7 +8,21 @@ import type {
   EducationEnrollment,
   EducationStudent,
 } from "./types";
-import { MODAL_CLS, INPUT_CLS, SESSION_STATUS, getSessionStatus } from "./types";
+import { EducationSegments } from "./EducationSegments";
+import { FormSheet } from "./forms/FormSheet";
+import { FormSection } from "./forms/FormSection";
+import { SessionEnrollmentField } from "./forms/study/SessionEnrollmentField";
+import { SessionReadOnlyView } from "./forms/study/SessionReadOnlyView";
+import { formatSessionType, toLocalDatetimeInput } from "./forms/study/sessionHelpers";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  TEXTAREA_CLS,
+  focusAndScroll,
+} from "./forms/fieldStyles";
 
 export interface SessionModalProps {
   session?: Partial<EducationSession> | null;
@@ -20,10 +34,15 @@ export interface SessionModalProps {
   onSave: (d: Partial<EducationSession>) => Promise<void>;
 }
 
+type FieldErrors = {
+  enrollmentId?: string;
+  teacherId?: string;
+  scheduledAt?: string;
+};
+
 export const SessionModal: React.FC<SessionModalProps> = ({
   session,
   teachers,
-  subjects,
   enrollments,
   students,
   onClose,
@@ -31,389 +50,290 @@ export const SessionModal: React.FC<SessionModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
-  const isEdit = !!session?.id;
+  const uid = useId();
+  const isEdit = Boolean(session?.id);
+  const isLocked = isEdit && session?.status !== "SCHEDULED";
 
-  // Helper: sensible default for scheduledAt (local YYYY-MM-DDTHH:mm)
-  const getDefaultScheduledAt = (): string => {
-    if (session?.scheduledAt) {
-      const d = new Date(session.scheduledAt);
-      if (!isNaN(d.getTime())) {
-        const pad = (n: number) => String(n).padStart(2, "0");
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      }
-    }
-    const d = new Date();
-    // Default to tomorrow 10:00 AM local time
-    d.setDate(d.getDate() + 1);
-    d.setHours(10, 0, 0, 0);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`;
-  };
-
-  const initialEnrollment = enrollments.find((e) => e.id === session?.enrollmentId);
-  const initialTeacherId =
-    session?.teacherId ||
-    initialEnrollment?.teacherId ||
-    initialEnrollment?.teacher?.id ||
-    "";
-
-  const [form, setForm] = useState({
-    ...session,
-    enrollmentId: session?.enrollmentId || "",
-    teacherId: initialTeacherId,
-    sessionType: (session?.sessionType as "PRIVATE" | "GROUP") || ((initialEnrollment?.package as any)?.packageType === "GROUP" ? "GROUP" : "PRIVATE"),
-    scheduledAt: getDefaultScheduledAt(),
-    plannedDuration: session?.plannedDuration || 60,
-    topic: session?.topic || "",
-    notes: session?.notes || "",
-  });
-
-  const [saving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  const selectedEnrollment = enrollments.find(
-    (e) => e.id === form.enrollmentId
+  const initialEnrollment = useMemo(
+    () => enrollments.find((e) => e.id === session?.enrollmentId) || null,
+    [enrollments, session?.enrollmentId]
   );
 
-  const handleEnrollmentChange = (newEnrollmentId: string) => {
-    const enr = enrollments.find((e) => e.id === newEnrollmentId);
-    setForm((prev) => ({
-      ...prev,
-      enrollmentId: newEnrollmentId,
-      teacherId: enr?.teacherId || enr?.teacher?.id || prev.teacherId || "",
-    }));
-    setFieldErrors((prev) => ({ ...prev, enrollmentId: "", teacherId: "" }));
-  };
+  const [enrollmentId, setEnrollmentId] = useState(session?.enrollmentId || "");
+  const [teacherId, setTeacherId] = useState(
+    session?.teacherId || initialEnrollment?.teacherId || initialEnrollment?.teacher?.id || ""
+  );
+  const [sessionType, setSessionType] = useState<"PRIVATE" | "GROUP">(
+    session?.sessionType === "GROUP" ||
+      (!session?.sessionType &&
+        (initialEnrollment?.package as { packageType?: string } | undefined)?.packageType === "GROUP")
+      ? "GROUP"
+      : "PRIVATE"
+  );
+  const [scheduledAt, setScheduledAt] = useState(() => toLocalDatetimeInput(session?.scheduledAt));
+  const [plannedDuration, setPlannedDuration] = useState<string>(
+    session?.plannedDuration ? String(session.plannedDuration) : "60"
+  );
+  const [topic, setTopic] = useState(session?.topic || "");
+  const [notes, setNotes] = useState(session?.notes || "");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const activeTeachers = teachers.filter((t) => t.isActive !== false);
+  const savingRef = useRef(false);
+  const enrollmentSearchRef = useRef<HTMLInputElement>(null);
+  const teacherRef = useRef<HTMLSelectElement>(null);
+  const scheduledAtRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setErrorMessage(null);
-    const errors: Record<string, string> = {};
+  const selectedEnrollment = useMemo(
+    () => enrollments.find((e) => e.id === enrollmentId) || null,
+    [enrollments, enrollmentId]
+  );
 
-    if (!isEdit && !form.enrollmentId) {
-      errors.enrollmentId = isEn ? "Please select the enrollment / subscription first" : "اختر الاشتراك أولاً";
-    }
+  const teacherOptions = useMemo(
+    () => teachers.filter((tc) => tc.isActive !== false || tc.id === teacherId),
+    [teachers, teacherId]
+  );
 
-    if (!form.scheduledAt) {
-      errors.scheduledAt = isEn ? "Please set session date and time" : "يرجى تحديد موعد الحصة (التاريخ والوقت)";
-    } else if (isNaN(new Date(form.scheduledAt).getTime())) {
-      errors.scheduledAt = isEn ? "Invalid session date and time" : "تاريخ ووقت الحصة غير صالح";
+  const studentLabel = session?.groupName
+    ? session.groupName
+    : session?.student
+    ? `${session.student.firstName} ${session.student.lastName || ""}`.trim()
+    : selectedEnrollment?.student
+    ? `${selectedEnrollment.student.firstName} ${selectedEnrollment.student.lastName || ""}`.trim()
+    : "—";
+
+  const packageLabel = selectedEnrollment?.package?.name || session?.subject?.name || "";
+  const subscriptionText = packageLabel ? `${studentLabel} - ${packageLabel}` : studentLabel;
+
+  if (isLocked) {
+    return (
+      <SessionReadOnlyView
+        isEn={isEn}
+        session={session}
+        teachers={teachers}
+        subscriptionText={subscriptionText}
+        closeLabel={t("education.actions.close", isEn ? "Close" : "إغلاق")}
+        onClose={onClose}
+      />
+    );
+  }
+
+  const handleSubmit = async () => {
+    if (savingRef.current) return;
+    setSubmitError(null);
+
+    const nextErrors: FieldErrors = {};
+    let firstInvalid: HTMLElement | null = null;
+
+    if (!isEdit && !enrollmentId) {
+      nextErrors.enrollmentId = isEn ? "Subscription is required" : "اختيار الاشتراك مطلوب";
+      firstInvalid = firstInvalid || enrollmentSearchRef.current;
     }
 
     const resolvedTeacherId =
-      form.teacherId ||
-      selectedEnrollment?.teacherId ||
-      selectedEnrollment?.teacher?.id;
+      teacherId || selectedEnrollment?.teacherId || selectedEnrollment?.teacher?.id || "";
 
     if (!resolvedTeacherId) {
-      errors.teacherId = isEn
-        ? "Please select the assigned teacher"
-        : "يرجى اختيار المدرس المعين للحصة";
+      nextErrors.teacherId = isEn ? "Teacher is required" : "اختيار المدرس مطلوب";
+      firstInvalid = firstInvalid || teacherRef.current;
     }
 
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
+    if (!scheduledAt || Number.isNaN(new Date(scheduledAt).getTime())) {
+      nextErrors.scheduledAt = isEn ? "Valid date and time required" : "تاريخ ووقت الحصة غير صالح";
+      firstInvalid = firstInvalid || scheduledAtRef.current;
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      focusAndScroll(firstInvalid);
       return;
     }
 
+    setErrors({});
+    savingRef.current = true;
     setSaving(true);
     try {
-      await onSave({
-        ...form,
-        teacherId: resolvedTeacherId,
-      });
-    } catch (err: any) {
-      setErrorMessage(err?.message || (isEn ? "Error saving session, please try again" : "حدث خطأ أثناء حفظ الحصة، يرجى المحاولة مرة أخرى"));
+      const durationNum = Number(plannedDuration) || 60;
+      // With its time zone: the server would read a bare time in its own.
+      const when = new Date(scheduledAt).toISOString();
+      if (isEdit) {
+        await onSave({
+          id: session!.id,
+          teacherId: resolvedTeacherId,
+          scheduledAt: when,
+          plannedDuration: durationNum,
+          topic: (topic.trim() || null) as unknown as string | undefined,
+          notes: (notes.trim() || null) as unknown as string | undefined,
+        });
+      } else {
+        await onSave({
+          ...(session || {}),
+          enrollmentId,
+          teacherId: resolvedTeacherId,
+          sessionType,
+          scheduledAt: when,
+          plannedDuration: durationNum,
+          topic: topic.trim(),
+          notes: notes.trim(),
+        });
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setSubmitError(message || (isEn ? "Failed to save session" : "تعذر حفظ الحصة"));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className={MODAL_CLS + " max-h-[92vh] overflow-y-auto"}
-        onClick={(e) => e.stopPropagation()}
-        dir={isEn ? "ltr" : "rtl"}
-        role="dialog"
-        aria-modal="true"
-        aria-label={
-          isEdit
-            ? t("education.sessions.modalTitleEdit", isEn ? "Session Details & Information" : "تفاصيل وبيانات الحصة")
-            : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "إضافة حصة")
-        }
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-border/80">
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-primary" />
-            {isEdit
-              ? t("education.sessions.modalTitleEdit", isEn ? "Session Details & Information" : "تفاصيل وبيانات الحصة")
-              : t("education.sessions.modalTitleNew", isEn ? "Schedule New Session" : "إضافة حصة")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+  const title = isEdit
+    ? isEn ? "Edit session" : "تعديل حصة"
+    : isEn ? "Add session" : "إضافة حصة";
 
-        {errorMessage && (
-          <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-xl flex items-start gap-2.5 text-xs text-destructive dark:text-destructive">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="font-semibold">{t("education.sessions.errorSave", isEn ? "Unable to save session" : "تعذر حفظ الحصة")}</p>
-              <p className="text-[11px] leading-relaxed">{errorMessage}</p>
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={saving} className={BTN_PRIMARY_CLS}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>{saving ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...") : t("education.actions.save", isEn ? "Save" : "حفظ")}</span>
+      </button>
+    </div>
+  );
+
+  return (
+    <FormSheet title={title} onClose={onClose} footer={footer} isEn={isEn}>
+      <div className="space-y-3.5">
+        {submitError ? (
+          <p role="alert" className={ERROR_CLS}>
+            {submitError}
+          </p>
+        ) : null}
+
+        {isEdit ? (
+          <dl className="divide-y divide-border/70 border-b border-border/70 text-xs">
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-muted-foreground">{isEn ? "Subscription" : "الاشتراك"}</dt>
+              <dd className="text-end font-semibold text-foreground">{subscriptionText}</dd>
             </div>
-          </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-muted-foreground">{isEn ? "Type" : "النوع"}</dt>
+              <dd className="font-semibold text-foreground">
+                {formatSessionType(session?.sessionType, isEn)}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <SessionEnrollmentField
+            isEn={isEn}
+            inputId={`${uid}-enrollment`}
+            enrollments={enrollments}
+            students={students}
+            selectedEnrollment={selectedEnrollment}
+            onSelect={(enr) => {
+              setEnrollmentId(enr.id);
+              const nextTeacher = enr.teacherId || enr.teacher?.id || "";
+              setTeacherId(nextTeacher);
+              setErrors((p) => ({ ...p, enrollmentId: undefined, teacherId: undefined }));
+            }}
+            onClear={() => setEnrollmentId("")}
+            error={errors.enrollmentId}
+            searchInputRef={enrollmentSearchRef}
+          />
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          {/* Session Type (Private vs Group) */}
-          <div className="space-y-1.5 p-2.5 rounded-xl bg-muted/40 border border-border/70">
-            <label className="text-xs font-semibold text-foreground block">
-              {isEn ? "Session Type" : "نظام الحصة"} *
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, sessionType: "PRIVATE" })}
-                className={`p-2 rounded-lg text-xs font-bold transition-all border ${
-                  form.sessionType === "PRIVATE"
-                    ? "bg-primary text-white border-primary shadow-xs"
-                    : "bg-card border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {isEn ? "Private (1-on-1)" : "حصة فردية"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, sessionType: "GROUP" })}
-                className={`p-2 rounded-lg text-xs font-bold transition-all border ${
-                  form.sessionType === "GROUP"
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-card border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {isEn ? "Group Session" : "حصة مجموعة"}
-              </button>
-            </div>
-          </div>
+        <div className="space-y-1">
+          <label htmlFor={`${uid}-teacher`} className={LABEL_CLS}>
+            {isEn ? "Teacher" : "المدرس"} *
+          </label>
+          <select
+            ref={teacherRef}
+            id={`${uid}-teacher`}
+            className={FIELD_CLS}
+            value={teacherId}
+            onChange={(e) => {
+              setTeacherId(e.target.value);
+              if (errors.teacherId) setErrors((p) => ({ ...p, teacherId: undefined }));
+            }}
+          >
+            <option value="">{isEn ? "Select teacher" : "اختر المدرس"}</option>
+            {teacherOptions.map((tc) => (
+              <option key={tc.id} value={tc.id}>
+                {tc.name}
+              </option>
+            ))}
+          </select>
+          {errors.teacherId ? <p role="alert" className={ERROR_CLS}>{errors.teacherId}</p> : null}
+        </div>
 
-          {!isEdit && (
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Subscription *" : "الاشتراك *"}
-              </label>
-              <select
-                className={`${INPUT_CLS} ${fieldErrors.enrollmentId ? "border-destructive focus:ring-destructive" : ""}`}
-                value={form.enrollmentId}
-                onChange={(e) => handleEnrollmentChange(e.target.value)}
-              >
-                <option value="">{t("education.sessions.selectEnrollment", isEn ? "-- Select Enrollment --" : "-- اختر الاشتراك --")}</option>
-                {enrollments
-                  .filter((e) => e.isActive !== false && e.remainingHours > 0)
-                  .map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.student?.code ? `[#${e.student.code}] ` : ""}{e.student?.firstName} {e.student?.lastName || ""} -{" "}
-                      {e.package?.name || (isEn ? "Package" : "باقة")} ({e.remainingHours}/{e.totalHours} {isEn ? "hrs left" : "س متبقية"})
-                    </option>
-                  ))}
-              </select>
-              {fieldErrors.enrollmentId && (
-                <p className="text-[11px] text-destructive font-medium">{fieldErrors.enrollmentId}</p>
-              )}
-              {selectedEnrollment && (
-                <div className="p-2.5 bg-muted/40 border border-border/60 rounded-lg text-xs space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">{t("education.enrollments.student", isEn ? "Student:" : "الطالب:")}</span>
-                    <span className="font-semibold text-foreground">
-                      {selectedEnrollment.student?.code ? `[#${selectedEnrollment.student.code}] ` : ""}
-                      {selectedEnrollment.student?.firstName} {selectedEnrollment.student?.lastName || ""}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">{isEn ? "Package & Subject:" : "الباقة والمادة:"}</span>
-                    <span className="text-foreground">
-                      {selectedEnrollment.package?.name} {selectedEnrollment.package?.subject?.name ? `(${selectedEnrollment.package.subject.name})` : ""}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground">{isEn ? "Remaining Balance:" : "الرصيد المتبقي:"}</span>
-                    <span className="text-success dark:text-success font-semibold">
-                      {isEn ? `${selectedEnrollment.remainingHours} of ${selectedEnrollment.totalHours} hours` : `${selectedEnrollment.remainingHours} من ${selectedEnrollment.totalHours} ساعة`}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Teacher Selection */}
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2.5 sm:grid-cols-[minmax(0,1fr)_8rem]">
           <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">
-                {isEn ? "Assigned Teacher *" : "المدرس المعين للحصة *"}
-              </label>
-              {selectedEnrollment?.teacher && (
-                <span className="text-[10px] text-success dark:text-success flex items-center gap-1 font-medium">
-                  <CheckCircle2 className="w-3 h-3" />
-                  {isEn ? "Enrollment Teacher:" : "مدرس التسجيل:"} {selectedEnrollment.teacher.name}
-                </span>
-              )}
-            </div>
-            <select
-              className={`${INPUT_CLS} ${fieldErrors.teacherId ? "border-destructive focus:ring-destructive" : ""}`}
-              value={form.teacherId}
-              onChange={(e) => {
-                setForm({ ...form, teacherId: e.target.value });
-                setFieldErrors((prev) => ({ ...prev, teacherId: "" }));
-              }}
-              disabled={isEdit && session?.status !== "SCHEDULED"}
-            >
-              <option value="">{t("education.sessions.selectTeacher", isEn ? "-- Select Teacher --" : "-- اختر المدرس للحصة --")}</option>
-              {activeTeachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} {t.phone ? `(${t.phone})` : ""}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.teacherId && (
-              <p className="text-[11px] text-destructive font-medium">{fieldErrors.teacherId}</p>
-            )}
-            {selectedEnrollment && !selectedEnrollment.teacher && (
-              <p className="text-[11px] text-warning dark:text-warning flex items-center gap-1 mt-1">
-                <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                {t("education.sessions.autoAssignTeacherNotice", isEn
-                  ? "This enrollment has no assigned teacher yet - the teacher chosen here will be assigned automatically."
-                  : "هذا الاشتراك بدون مدرس - المدرس الذي تختاره هنا سيتم تعيينه تلقائياً لهذا التسجيل وهذه الحصة.")}
-              </p>
-            )}
-          </div>
-
-          {/* Date & Time */}
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.sessions.dateAndTime", isEn ? "Session Date & Time *" : "تاريخ ووقت الحصة *")}
+            <label htmlFor={`${uid}-when`} className={LABEL_CLS}>
+              {isEn ? "Date & time" : "التاريخ والوقت"} *
             </label>
             <input
-              type="datetime-local"
-              className={`${INPUT_CLS} ${fieldErrors.scheduledAt ? "border-destructive focus:ring-destructive" : ""}`}
-              value={form.scheduledAt}
-              onChange={(e) => {
-                setForm({ ...form, scheduledAt: e.target.value });
-                setFieldErrors((prev) => ({ ...prev, scheduledAt: "" }));
-              }}
-              disabled={isEdit && session?.status !== "SCHEDULED"}
+              ref={scheduledAtRef} id={`${uid}-when`} type="datetime-local" dir="ltr"
+              className={`${FIELD_CLS} font-mono tabular-nums`} value={scheduledAt}
+              onChange={(e) => { setScheduledAt(e.target.value); if (errors.scheduledAt) setErrors((p) => ({ ...p, scheduledAt: undefined })); }}
             />
-            {fieldErrors.scheduledAt && (
-              <p className="text-[11px] text-destructive font-medium">{fieldErrors.scheduledAt}</p>
-            )}
+            {errors.scheduledAt ? <p role="alert" className={ERROR_CLS}>{errors.scheduledAt}</p> : null}
           </div>
 
-          {/* Planned Duration */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.sessions.plannedDuration", isEn ? "Planned Duration (minutes)" : "المدة المخططة (بالدقائق)")}
+            <label htmlFor={`${uid}-duration`} className={LABEL_CLS}>
+              {isEn ? "Minutes" : "الدقائق"}
+            </label>
+            <input id={`${uid}-duration`} type="number" min={15} step={15} dir="ltr" className={`${FIELD_CLS} font-mono tabular-nums`} value={plannedDuration} onChange={(e) => setPlannedDuration(e.target.value)} />
+          </div>
+        </div>
+
+        {!isEdit ? (
+          <div className="space-y-1">
+            <span className={LABEL_CLS}>{isEn ? "Type" : "النوع"}</span>
+            <EducationSegments<"PRIVATE" | "GROUP">
+              value={sessionType}
+              onChange={setSessionType}
+              label={isEn ? "Session type" : "نوع الحصة"}
+              options={[
+                { value: "PRIVATE", label: isEn ? "Private" : "حصة فردية" },
+                { value: "GROUP", label: isEn ? "Group" : "مجموعة" },
+              ]}
+            />
+          </div>
+        ) : null}
+
+        <FormSection
+          label={isEn ? "Details" : "تفاصيل"}
+          defaultOpen={Boolean(isEdit && (session?.topic || session?.notes))}
+        >
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-topic`} className={LABEL_CLS}>
+              {isEn ? "Topic" : "الموضوع"}
             </label>
             <input
-              type="number"
-              min={15}
-              step={15}
-              className={INPUT_CLS}
-              value={form.plannedDuration}
-              onChange={(e) =>
-                setForm({ ...form, plannedDuration: Number(e.target.value) || 60 })
-              }
-              disabled={isEdit && session?.status !== "SCHEDULED"}
+              id={`${uid}-topic`}
+              type="text"
+              className={FIELD_CLS}
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
             />
           </div>
-
-          {/* Topic */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.sessions.topic", isEn ? "Session Topic & Lesson" : "موضوع الحصة والدرس")}
-            </label>
-            <input
-              className={INPUT_CLS}
-              placeholder={t("education.sessions.topicPlaceholder", isEn ? "e.g. Lesson 1 - Introduction & Exercises" : "مثال: الدرس الأول - مقدمة وتدريبات")}
-              value={form.topic || ""}
-              onChange={(e) => setForm({ ...form, topic: e.target.value })}
-            />
-          </div>
-
-          {/* Notes */}
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.sessions.notes", isEn ? "Additional Notes" : "ملاحظات إضافية")}
+            <label htmlFor={`${uid}-notes`} className={LABEL_CLS}>
+              {isEn ? "Notes" : "ملاحظات"}
             </label>
             <textarea
-              className={INPUT_CLS}
+              id={`${uid}-notes`}
               rows={2}
-              placeholder={t("education.sessions.notesPlaceholder", isEn ? "Any notes regarding preparation or homework..." : "أي ملاحظات خاصة بالتحضير أو الواجب...")}
-              value={form.notes || ""}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className={TEXTAREA_CLS}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
             />
           </div>
-
-          {session?.status && (
-            <div className="p-3 bg-muted/40 border border-border/60 rounded-xl space-y-1 text-xs">
-              <p className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">{t("education.sessions.sessionStatus", isEn ? "Session Status:" : "حالة الحصة:")}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] border ${
-                    getSessionStatus(session.status, isEn).color
-                  }`}
-                >
-                  {getSessionStatus(session.status, isEn).label}
-                </span>
-              </p>
-              {session.actualDuration && (
-                <p className="text-[11px] text-muted-foreground tabular-nums">
-                  {t("education.sessions.actualDuration", { duration: session.actualDuration, defaultValue: isEn ? `Actual duration: ${session.actualDuration} minutes` : `المدة الفعلية: ${session.actualDuration} دقيقة` })}
-                </p>
-              )}
-              <p className="text-[11px] text-muted-foreground">
-                {isEn
-                  ? "This session is locked - only scheduled sessions can be edited."
-                  : "هذه الحصة مقفلة - التعديل متاح للحصص المجدولة فقط."}
-              </p>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2.5 pt-3 border-t border-border/80">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="px-3.5 py-1.5 text-xs rounded-lg bg-muted text-foreground hover:bg-muted/80 disabled:opacity-50"
-            >
-              {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
-            </button>
-            {(!isEdit || session?.status === "SCHEDULED") && (
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 shadow-xs"
-              >
-                {saving && <Loader2 className="w-3 h-3 animate-spin" />}
-                {saving
-                  ? t("education.sessions.savingSession", isEn ? "Saving..." : "جاري الحفظ...")
-                  : isEdit
-                  ? t("education.sessions.saveChanges", isEn ? "Save Changes" : "حفظ التعديلات")
-                  : t("education.sessions.saveSession", isEn ? "Save Session" : "حفظ الحصة")}
-              </button>
-            )}
-          </div>
-        </form>
+        </FormSection>
       </div>
-    </div>
+    </FormSheet>
   );
 };

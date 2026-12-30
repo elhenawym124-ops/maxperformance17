@@ -1,9 +1,20 @@
-import React from "react";
+import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { GroupAvailabilityPanel } from "../GroupAvailabilityPanel";
 import type { BranchWithClassrooms, EducationGroup } from "./types";
 import { ScheduleBuilder } from "./ScheduleBuilder";
+import { FormSheet } from "../education-management/forms/FormSheet";
+import { FormSection } from "../education-management/forms/FormSection";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../education-management/forms/fieldStyles";
+import { useGroupModalForm, type GroupFieldErrors } from "./forms/useGroupModalForm";
 
 export interface GroupModalProps {
   editingGroup: Partial<EducationGroup>;
@@ -33,282 +44,304 @@ export function GroupModal({
   isEn,
 }: GroupModalProps) {
   const { t } = useTranslation();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const subjectRef = useRef<HTMLSelectElement>(null);
+  const capacityRef = useRef<HTMLInputElement>(null);
+  const endDateRef = useRef<HTMLInputElement>(null);
+
+  const gf = useGroupModalForm({
+    editingGroup,
+    setEditingGroup,
+    enableSubjects,
+    branches,
+    handleSaveGroup,
+    isEn,
+  });
+
+  const handleSubmit = async () => {
+    const invalid = await gf.submit();
+    if (invalid) {
+      const refs: Record<keyof GroupFieldErrors, React.RefObject<HTMLElement>> = {
+        name: nameRef,
+        subjectId: subjectRef,
+        capacity: capacityRef,
+        endDate: endDateRef,
+      };
+      focusAndScroll(refs[invalid].current);
+    }
+  };
+
+  const title = editingGroup.id
+    ? isEn ? "Edit group" : "تعديل مجموعة"
+    : isEn ? "Add group" : "إضافة مجموعة";
+  const monoFieldCls = `${FIELD_CLS} font-mono tabular-nums`;
+
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={() => setGroupModalOpen(false)} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={gf.saving} className={BTN_PRIMARY_CLS}>
+        {gf.saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {gf.saving
+            ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...")
+            : t("education.actions.save", isEn ? "Save" : "حفظ")}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" dir={isEn ? "ltr" : "rtl"}>
-          <div className="bg-card border border-border rounded-xl shadow-2xl p-6 w-full max-w-xl mx-auto space-y-4 max-h-[90vh] overflow-y-auto font-sans">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="text-base font-bold text-foreground">
-                {editingGroup.id
-                  ? t("education.groups.editGroupTitle", isEn ? "Edit Study Group" : "تعديل بيانات المجموعة")
-                  : t("education.groups.createGroupTitle", isEn ? "Create New Study Group" : "إنشاء مجموعة جديدة")}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setGroupModalOpen(false)}
-                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg"
+    <FormSheet title={title} onClose={() => setGroupModalOpen(false)} footer={footer} isEn={isEn}>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit();
+        }}
+        className="space-y-3.5"
+      >
+        <div className="space-y-1">
+          <label htmlFor="group-name" className={LABEL_CLS}>
+            {t("education.groups.fieldName", isEn ? "Group Name *" : "اسم المجموعة *")}
+          </label>
+          <input
+            ref={nameRef}
+            id="group-name"
+            type="text"
+            value={editingGroup.name || ""}
+            onChange={(e) => {
+              setEditingGroup({ ...editingGroup, name: e.target.value });
+              if (gf.errors.name) gf.setErrors((p) => ({ ...p, name: undefined }));
+            }}
+            className={FIELD_CLS}
+          />
+          {gf.errors.name ? <p role="alert" className={ERROR_CLS}>{gf.errors.name}</p> : null}
+        </div>
+
+        <div className={`grid gap-2.5 ${enableSubjects ? "grid-cols-2" : "grid-cols-1"}`}>
+          {enableSubjects ? (
+            <div className="space-y-1">
+              <label htmlFor="group-subject" className={LABEL_CLS}>
+                {t("education.groups.fieldSubject", isEn ? "Subject *" : "المادة *")}
+              </label>
+              <select
+                ref={subjectRef}
+                id="group-subject"
+                value={editingGroup.subjectId || ""}
+                onChange={(e) => {
+                  setEditingGroup({ ...editingGroup, subjectId: e.target.value });
+                  if (gf.errors.subjectId) gf.setErrors((p) => ({ ...p, subjectId: undefined }));
+                }}
+                className={FIELD_CLS}
               >
-                <XCircle className="w-5 h-5" />
-              </button>
+                <option value="">{isEn ? "Select subject" : "اختر المادة"}</option>
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+              {gf.errors.subjectId ? <p role="alert" className={ERROR_CLS}>{gf.errors.subjectId}</p> : null}
             </div>
+          ) : null}
 
-            <form onSubmit={handleSaveGroup} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1 sm:col-span-2">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldName", isEn ? "Group Name *" : "اسم المجموعة *")}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingGroup.name || ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, name: e.target.value })}
-                    placeholder={t("education.groups.namePlaceholder", isEn ? "e.g. English - Elementary Heroes - Level 1" : "مثال: لغة إنجليزية - أبطال الابتدائي - ليفل 1")}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldCode", isEn ? "Group Code" : "كود المجموعة")}
-                  </label>
-                  <input
-                    type="text"
-                    value={editingGroup.code || ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, code: e.target.value })}
-                    placeholder="GRP-101"
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                {enableSubjects && (
-                  <div className="space-y-1">
-                    <label className="font-semibold text-foreground">
-                      {t("education.groups.fieldSubject", isEn ? "Subject *" : "المادة *")}
-                    </label>
-                    <select
-                      required={enableSubjects}
-                      value={editingGroup.subjectId || ""}
-                      onChange={(e) => setEditingGroup({ ...editingGroup, subjectId: e.target.value })}
-                      className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                    >
-                      <option value="">{t("education.groups.selectSubjectPrompt", isEn ? "Select Subject..." : "اختر المادة...")}</option>
-                      {subjects.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                    {subjects.length === 0 && (
-                      <span className="text-[10px] text-warning dark:text-warning block">
-                        {t("education.groups.noSubjectsAlert", isEn ? "No subjects registered yet. Add a subject first." : "لا توجد مواد مسجلة بعد. أضف مادة أولاً من تبويب المواد.")}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldTeacher", isEn ? "Assigned Instructor" : "المدرس")}
-                  </label>
-                  <select
-                    value={editingGroup.teacherId || ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, teacherId: e.target.value })}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  >
-                    <option value="">{t("education.groups.selectTeacherOptional", isEn ? "Select Instructor (Optional)..." : "اختر المدرس (اختياري)...")}</option>
-                    {teachers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                  {teachers.length === 0 && (
-                    <span className="text-[10px] text-muted-foreground block">
-                      ({t("education.groups.assignTeacherLater", isEn ? "You can assign instructor later" : "يمكنك إنشاء المجموعة وتعيين المدرس لاحقاً")})
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldLevel", isEn ? "Level / Grade" : "المستوى / المرحلة")}
-                  </label>
-                  <input
-                    type="text"
-                    value={editingGroup.level || ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, level: e.target.value })}
-                    placeholder="Grade 4 / Level 2"
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldCapacity", isEn ? "Capacity (Maximum Students) *" : "الطاقة الاستيعابية (الحد الأقصى) *")}
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={editingGroup.capacity || 15}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, capacity: parseInt(e.target.value, 10) })}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {t("education.groups.fieldBranch", isEn ? "Educational Branch" : "الفرع")}
-                  </label>
-                  <select
-                    value={editingGroup.branchId || ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, branchId: e.target.value || null })}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  >
-                    <option value="">{isEn ? "-- Select Branch (Optional) --" : "-- اختر الفرع (اختياري) --"}</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {isEn ? "Classroom" : "القاعة"}
-                  </label>
-                  <select
-                    value={editingGroup.classroomId || ""}
-                    onChange={(e) => {
-                      const roomId = e.target.value || null;
-                      const room = (branches.find((b) => b.id === editingGroup.branchId)?.classrooms || []).find(
-                        (c) => c.id === roomId
-                      );
-                      setEditingGroup({
-                        ...editingGroup,
-                        classroomId: roomId,
-                        room: room ? room.name : editingGroup.room,
-                        capacity:
-                          room && room.capacity
-                            ? Math.min(editingGroup.capacity || room.capacity, room.capacity)
-                            : editingGroup.capacity,
-                        scheduleSlots: (editingGroup.scheduleSlots || []).map((s) => ({
-                          ...s,
-                          room: room ? room.name : s.room,
-                        })),
-                      });
-                    }}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  >
-                    <option value="">
-                      {isEn ? "-- No specific classroom (manual room text) --" : "-- بدون قاعة محددة (اسم القاعة يدوياً) --"}
-                    </option>
-                    {(branches.find((b) => b.id === editingGroup.branchId)?.classrooms || [])
-                      .filter((c) => c.isActive !== false)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                          {c.capacity ? ` - ${c.capacity} ${isEn ? "seats" : "مقعد"}` : ""}
-                        </option>
-                      ))}
-                  </select>
-                  {!editingGroup.branchId && (
-                    <p className="text-[10px] text-muted-foreground">
-                      {isEn ? "Select a branch first to list its classrooms." : "اختر الفرع أولاً لعرض قاعاته."}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {isEn ? "Course Start Date" : "تاريخ بداية المجموعة"}
-                  </label>
-                  <input
-                    type="date"
-                    value={editingGroup.startDate ? String(editingGroup.startDate).split("T")[0] : ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, startDate: e.target.value })}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">
-                    {isEn ? "Course End Date" : "تاريخ نهاية المجموعة"}
-                  </label>
-                  <input
-                    type="date"
-                    value={editingGroup.endDate ? String(editingGroup.endDate).split("T")[0] : ""}
-                    onChange={(e) => setEditingGroup({ ...editingGroup, endDate: e.target.value })}
-                    className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-              </div>
-
-              {/* Multi-Slot Schedule Builder */}
-              <ScheduleBuilder
-                editingGroup={editingGroup}
-                setEditingGroup={setEditingGroup}
-                weekDays={weekDays}
-                isEn={isEn}
-              />
-              {/* Available / busy times for the chosen teacher or classroom */}
-              <GroupAvailabilityPanel
-                teacherId={editingGroup.teacherId || null}
-                classroomId={editingGroup.classroomId || null}
-                room={editingGroup.room || null}
-                branchId={editingGroup.branchId || null}
-                excludeGroupId={editingGroup.id || null}
-                isEn={isEn}
-                onPickSlot={handlePickAvailabilitySlot}
-              />
-
-              {/* Location / Room */}
-              <div className="space-y-1">
-                <label className="font-semibold text-foreground">
-                  {t("education.groups.fieldRoom", isEn ? "Classroom or Online Link" : "القاعة أو رابط الأونلاين")}
-                </label>
-                <input
-                  type="text"
-                  value={editingGroup.room || ""}
-                  onChange={(e) => setEditingGroup({ ...editingGroup, room: e.target.value })}
-                  placeholder={t("education.groups.roomPlaceholder", isEn ? "Room 3, 2nd Floor or Zoom link" : "مثال: قاعة 3 - الدور الثاني أو رابط Zoom")}
-                  className="w-full bg-background border border-input rounded-xl px-3 py-2 text-xs text-foreground focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              {/* Auto Generate Toggle */}
-              <div className="flex items-center gap-2.5 bg-primary/5 p-3 rounded-xl border border-primary/20">
-                <input
-                  type="checkbox"
-                  id="autoGenSessions"
-                  checked={!!editingGroup.autoGenerateSessions}
-                  onChange={(e) => setEditingGroup({ ...editingGroup, autoGenerateSessions: e.target.checked })}
-                  className="rounded border-input text-primary focus:ring-primary size-4"
-                />
-                <label htmlFor="autoGenSessions" className="text-xs font-semibold text-foreground cursor-pointer select-none">
-                  {isEn ? "Auto-generate scheduled sessions for this period and assign to teacher" : "إنشاء جدول الحصص تلقائياً لهذه الفترة وتعيينها للمدرس"}
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setGroupModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-border text-foreground hover:bg-muted"
-                >
-                  {t("education.common.cancel", isEn ? "Cancel" : "إلغاء")}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 shadow-sm"
-                >
-                  {editingGroup.id
-                    ? t("education.groups.updateGroupBtn", isEn ? "Update Group" : "تحديث المجموعة")
-                    : t("education.groups.createGroupBtn", isEn ? "Create Group" : "إنشاء المجموعة")}
-                </button>
-              </div>
-            </form>
+          <div className="space-y-1">
+            <label htmlFor="group-teacher" className={LABEL_CLS}>
+              {isEn ? "Teacher" : "المدرس"}
+            </label>
+            <select
+              id="group-teacher"
+              value={editingGroup.teacherId || ""}
+              onChange={(e) => setEditingGroup({ ...editingGroup, teacherId: e.target.value || null })}
+              className={FIELD_CLS}
+            >
+              <option value="">{isEn ? "No teacher" : "بدون مدرس"}</option>
+              {teachers.map((tc) => (
+                <option key={tc.id} value={tc.id}>{tc.name}</option>
+              ))}
+            </select>
           </div>
         </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-1">
+            <label htmlFor="group-level" className={LABEL_CLS}>
+              {t("education.groups.fieldLevel", isEn ? "Level / Grade" : "المستوى / المرحلة")}
+            </label>
+            <input
+              id="group-level"
+              type="text"
+              value={editingGroup.level || ""}
+              onChange={(e) => setEditingGroup({ ...editingGroup, level: e.target.value })}
+              className={FIELD_CLS}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="group-capacity" className={LABEL_CLS}>
+              {isEn ? "Capacity *" : "السعة *"}
+            </label>
+            <input
+              ref={capacityRef}
+              id="group-capacity"
+              type="number"
+              min={1}
+              value={gf.capacityText}
+              onChange={(e) => gf.handleCapacityChange(e.target.value)}
+              className={monoFieldCls}
+            />
+            {gf.errors.capacity ? <p role="alert" className={ERROR_CLS}>{gf.errors.capacity}</p> : null}
+          </div>
+        </div>
+
+        <div className={`grid gap-2.5 ${gf.showClassroom ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className="space-y-1">
+            <label htmlFor="group-branch" className={LABEL_CLS}>
+              {isEn ? "Branch" : "الفرع"}
+            </label>
+            <select
+              id="group-branch"
+              value={editingGroup.branchId || ""}
+              onChange={(e) => gf.handleBranchChange(e.target.value)}
+              className={FIELD_CLS}
+            >
+              <option value="">{isEn ? "No branch" : "بدون فرع"}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {gf.showClassroom ? (
+            <div className="space-y-1">
+              <label htmlFor="group-classroom" className={LABEL_CLS}>
+                {isEn ? "Classroom" : "القاعة"}
+              </label>
+              <select
+                id="group-classroom"
+                value={editingGroup.classroomId || ""}
+                onChange={(e) => gf.handleClassroomChange(e.target.value)}
+                className={FIELD_CLS}
+              >
+                <option value="">{isEn ? "Manual room" : "يدوي / أونلاين"}</option>
+                {gf.branchClassrooms.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}{c.capacity ? ` (${c.capacity})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </div>
+
+        {!editingGroup.classroomId || !gf.showClassroom ? (
+          <div className="space-y-1">
+            <label htmlFor="group-room" className={LABEL_CLS}>
+              {t("education.groups.fieldRoom", isEn ? "Room or online link" : "القاعة أو رابط الأونلاين")}
+            </label>
+            <input
+              id="group-room"
+              type="text"
+              value={editingGroup.room || ""}
+              onChange={(e) => setEditingGroup({ ...editingGroup, room: e.target.value })}
+              className={FIELD_CLS}
+            />
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-1">
+            <label htmlFor="group-start-date" className={LABEL_CLS}>
+              {isEn ? "Start date" : "تاريخ البداية"}
+            </label>
+            <input
+              id="group-start-date"
+              type="date"
+              dir="ltr"
+              value={gf.startDateVal}
+              onChange={(e) => {
+                setEditingGroup({ ...editingGroup, startDate: e.target.value || null });
+                if (gf.errors.endDate) gf.setErrors((p) => ({ ...p, endDate: undefined }));
+              }}
+              className={monoFieldCls}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="group-end-date" className={LABEL_CLS}>
+              {isEn ? "End date" : "تاريخ النهاية"}
+            </label>
+            <input
+              ref={endDateRef}
+              id="group-end-date"
+              type="date"
+              dir="ltr"
+              value={gf.endDateVal}
+              onChange={(e) => {
+                setEditingGroup({ ...editingGroup, endDate: e.target.value || null });
+                if (gf.errors.endDate) gf.setErrors((p) => ({ ...p, endDate: undefined }));
+              }}
+              className={monoFieldCls}
+            />
+            {gf.errors.endDate ? <p role="alert" className={ERROR_CLS}>{gf.errors.endDate}</p> : null}
+          </div>
+        </div>
+
+        <FormSection label={isEn ? "Schedule" : "المواعيد"} value={String(gf.slotsCount)} defaultOpen>
+          <ScheduleBuilder
+            editingGroup={editingGroup}
+            setEditingGroup={setEditingGroup}
+            weekDays={weekDays}
+            isEn={isEn}
+          />
+          <GroupAvailabilityPanel
+            teacherId={editingGroup.teacherId || null}
+            classroomId={editingGroup.classroomId || null}
+            room={editingGroup.room || null}
+            branchId={editingGroup.branchId || null}
+            excludeGroupId={editingGroup.id || null}
+            isEn={isEn}
+            onPickSlot={handlePickAvailabilitySlot}
+          />
+          <label
+            htmlFor="group-auto-gen-sessions"
+            className="flex min-h-10 cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground select-none"
+          >
+            <input
+              type="checkbox"
+              id="group-auto-gen-sessions"
+              checked={Boolean(editingGroup.autoGenerateSessions)}
+              onChange={(e) =>
+                setEditingGroup({ ...editingGroup, autoGenerateSessions: e.target.checked })
+              }
+              className="h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-primary"
+            />
+            <span>
+              {isEn ? "Create sessions for this period" : "إنشاء الحصص تلقائياً لهذه الفترة"}
+            </span>
+          </label>
+        </FormSection>
+
+        <FormSection
+          label={t("education.groups.fieldCode", isEn ? "Group code" : "كود المجموعة")}
+          value={editingGroup.code || undefined}
+          defaultOpen={Boolean(editingGroup.id && editingGroup.code)}
+        >
+          <div className="space-y-1">
+            <label htmlFor="group-code" className={LABEL_CLS}>
+              {t("education.groups.fieldCode", isEn ? "Group code" : "كود المجموعة")}
+            </label>
+            <input
+              id="group-code"
+              type="text"
+              dir="ltr"
+              value={editingGroup.code || ""}
+              onChange={(e) => setEditingGroup({ ...editingGroup, code: e.target.value })}
+              className={monoFieldCls}
+            />
+          </div>
+        </FormSection>
+      </form>
+    </FormSheet>
   );
 }

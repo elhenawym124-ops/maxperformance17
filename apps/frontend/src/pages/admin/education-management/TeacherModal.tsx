@@ -1,12 +1,24 @@
-import React, { useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { EducationTeacher, EducationSubject } from "./types";
-import { MODAL_CLS, INPUT_CLS } from "./types";
+import { FormSheet } from "./forms/FormSheet";
+import { FormSection } from "./forms/FormSection";
+import { TeacherRatesSection, type TeacherRateItem } from "./forms/study/TeacherRatesSection";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  TEXTAREA_CLS,
+  focusAndScroll,
+} from "./forms/fieldStyles";
 
 export interface TeacherModalProps {
   teacher?: Partial<EducationTeacher> | null;
   subjects: EducationSubject[];
+  enableSubjects?: boolean;
   onClose: () => void;
   onSave: (d: Partial<EducationTeacher>) => Promise<void>;
 }
@@ -14,230 +26,215 @@ export interface TeacherModalProps {
 export const TeacherModal: React.FC<TeacherModalProps> = ({
   teacher,
   subjects,
+  enableSubjects,
   onClose,
   onSave,
 }) => {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
+  const isEdit = Boolean(teacher?.id);
+  const uid = useId();
 
   const [name, setName] = useState(teacher?.name || "");
   const [phone, setPhone] = useState(teacher?.phone || "");
   const [email, setEmail] = useState(teacher?.email || "");
   const [bio, setBio] = useState(teacher?.bio || "");
-  const [qualifications, setQualifications] = useState(
-    teacher?.qualifications || ""
-  );
+  const [qualifications, setQualifications] = useState(teacher?.qualifications || "");
   const [password, setPassword] = useState("");
-  const [subjectRates, setSubjectRates] = useState<
-    { subjectId: string; hourlyRate: number }[]
-  >(
+  const [subjectRates, setSubjectRates] = useState<TeacherRateItem[]>(
     teacher?.subjectRates?.map((sr) => ({
       subjectId: sr.subjectId,
       hourlyRate: sr.hourlyRate,
     })) || []
   );
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const savingRef = useRef(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const activeSubjects = subjects.filter((s) => s.isActive);
+  const showRates = (enableSubjects !== false && activeSubjects.length > 0) || subjectRates.length > 0;
+  const hasProfile = Boolean(isEdit && (teacher?.bio?.trim() || teacher?.qualifications?.trim()));
 
   const addRate = (subjectId: string) => {
     if (subjectRates.some((sr) => sr.subjectId === subjectId)) return;
-    setSubjectRates([...subjectRates, { subjectId, hourlyRate: 0 }]);
-  };
-  const updRate = (subjectId: string, hourlyRate: number) => {
-    setSubjectRates(
-      subjectRates.map((sr) =>
-        sr.subjectId === subjectId ? { ...sr, hourlyRate } : sr
-      )
-    );
-  };
-  const delRate = (subjectId: string) => {
-    setSubjectRates(subjectRates.filter((sr) => sr.subjectId !== subjectId));
+    setSubjectRates((prev) => [...prev, { subjectId, hourlyRate: 0 }]);
   };
 
-  const remainingSubjects = subjects.filter(
-    (s) => s.isActive && !subjectRates.some((sr) => sr.subjectId === s.id)
+  const updRate = (subjectId: string, hourlyRate: number) => {
+    setSubjectRates((prev) =>
+      prev.map((sr) => (sr.subjectId === subjectId ? { ...sr, hourlyRate } : sr))
+    );
+  };
+
+  const delRate = (subjectId: string) => {
+    setSubjectRates((prev) => prev.filter((sr) => sr.subjectId !== subjectId));
+  };
+
+  const handleSubmit = async () => {
+    if (savingRef.current) return;
+    if (!name.trim()) {
+      setNameError(isEn ? "Teacher name is required" : "اسم المدرس مطلوب");
+      focusAndScroll(nameRef.current);
+      return;
+    }
+
+    setNameError(null);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSave({
+        ...(teacher || {}),
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        password: password || undefined,
+        bio: bio.trim(),
+        qualifications: qualifications.trim(),
+        subjectRates,
+      });
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const title = isEdit
+    ? isEn ? "Edit teacher" : "تعديل مدرس"
+    : isEn ? "Add teacher" : "إضافة مدرس";
+
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={saving} className={BTN_PRIMARY_CLS}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {saving
+            ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...")
+            : t("education.actions.save", isEn ? "Save" : "حفظ")}
+        </span>
+      </button>
+    </div>
   );
 
   return (
-    <div
-      className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className={MODAL_CLS + " max-h-[90vh] overflow-y-auto"}
-        onClick={(e) => e.stopPropagation()}
-        dir={isEn ? "ltr" : "rtl"}
-      >
-        <div className="flex items-center justify-between pb-3 border-b border-border/80">
-          <h3 className="text-sm font-bold text-foreground">
-            {teacher?.id
-              ? t("education.teachers.modalTitleEdit", isEn ? "Edit Teacher Details" : "تعديل بيانات المدرس")
-              : t("education.teachers.modalTitleNew", isEn ? "Add New Teacher" : "إضافة مدرس جديد")}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <FormSheet title={title} onClose={onClose} footer={footer} isEn={isEn}>
+      <div className="space-y-3.5">
+        <div className="space-y-1">
+          <label htmlFor={`${uid}-name`} className={LABEL_CLS}>
+            {isEn ? "Teacher name" : "اسم المدرس"} *
+          </label>
+          <input
+            ref={nameRef}
+            id={`${uid}-name`}
+            type="text"
+            className={FIELD_CLS}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (nameError) setNameError(null);
+            }}
+          />
+          {nameError ? <p role="alert" className={ERROR_CLS}>{nameError}</p> : null}
         </div>
-        <div className="space-y-3">
+
+        <div className="grid grid-cols-2 gap-2.5">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.teachers.name", isEn ? "Teacher Name *" : "اسم المدرس *")}
+            <label htmlFor={`${uid}-phone`} className={LABEL_CLS}>
+              {t("education.teachers.phone", isEn ? "Phone" : "الهاتف")}
             </label>
             <input
-              className={INPUT_CLS}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={isEn ? "e.g. Sarah Mitchell" : "مثال: أ. سارة أحمد"}
+              id={`${uid}-phone`}
+              type="tel"
+              dir="ltr"
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">
-                {t("education.teachers.phone", isEn ? "Phone Number" : "الهاتف")}
-              </label>
-              <input
-                className={INPUT_CLS}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="01xxxxxxxxx"
-                dir="ltr"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">
-                {t("education.teachers.email", isEn ? "Email Address" : "البريد الإلكتروني")}
-              </label>
-              <input
-                className={INPUT_CLS}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="instructor@example.com"
-                dir="ltr"
-              />
-            </div>
-          </div>
+
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.teachers.bio", isEn ? "Biography & Overview" : "السيرة الذاتية والنبذة")}
-            </label>
-            <textarea
-              className={INPUT_CLS}
-              rows={2}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder={isEn ? "Brief introduction, teaching philosophy, or experience..." : "نبذة مختصرة عن المدرس وخبراته..."}
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.teachers.qualifications", isEn ? "Academic Qualifications & Experience" : "المؤهلات العلمية والخبرات")}
-            </label>
-            <textarea
-              className={INPUT_CLS}
-              rows={2}
-              value={qualifications}
-              onChange={(e) => setQualifications(e.target.value)}
-              placeholder={isEn ? "Degrees, certifications, relevant accreditations..." : "الشهادات والاعتمادات وسنوات الخبرة..."}
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">
-              {teacher?.id
-                ? t("education.teachers.passwordNew", isEn ? "New Password (leave blank to keep current)" : "كلمة المرور الجديدة (اتركها فارغة للتخطي)")
-                : t("education.teachers.password", isEn ? "Password (for Instructor Portal)" : "كلمة المرور (لبوابة المدرس)")}
+            <label htmlFor={`${uid}-email`} className={LABEL_CLS}>
+              {t("education.teachers.email", isEn ? "Email" : "البريد الإلكتروني")}
             </label>
             <input
+              id={`${uid}-email`}
+              type="email"
+              dir="ltr"
+              className={`${FIELD_CLS} font-mono`}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {showRates ? (
+          <TeacherRatesSection
+            isEn={isEn}
+            uid={uid}
+            subjects={subjects}
+            subjectRates={subjectRates}
+            defaultOpen={isEdit && subjectRates.length > 0}
+            onAdd={addRate}
+            onUpdate={updRate}
+            onDelete={delRate}
+          />
+        ) : null}
+
+        <FormSection label={isEn ? "Teacher portal login" : "دخول بوابة المدرس"}>
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-password`} className={LABEL_CLS}>
+              {isEn ? "Password" : "كلمة المرور"}
+            </label>
+            <input
+              id={`${uid}-password`}
               type="password"
-              className={INPUT_CLS}
+              dir="ltr"
+              autoComplete="new-password"
+              className={`${FIELD_CLS} font-mono`}
+              placeholder={
+                isEdit
+                  ? isEn
+                    ? "Leave empty to keep current password"
+                    : "اتركها فارغة للإبقاء على كلمة المرور الحالية"
+                  : undefined
+              }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              dir="ltr"
             />
           </div>
-          <div className="space-y-2 pt-2 border-t border-border/60">
-            <label className="text-xs font-medium text-foreground">
-              {t("education.teachers.ratesTitle", isEn ? "Subject Pricing (Hourly Rate)" : "تسعير المواد (سعر الساعة)")}
+        </FormSection>
+
+        <FormSection label={isEn ? "Profile" : "نبذة"} defaultOpen={hasProfile}>
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-bio`} className={LABEL_CLS}>
+              {isEn ? "Bio" : "النبذة"}
             </label>
-            {subjectRates.map((sr) => {
-              const subj = subjects.find((s) => s.id === sr.subjectId);
-              return (
-                <div key={sr.subjectId} className="flex items-center gap-2">
-                  <span className="text-xs w-28 text-foreground truncate">
-                    {subj?.name || "…"}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    className="bg-background border border-input rounded-lg px-2.5 py-1 text-xs w-24 text-foreground font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-                    value={sr.hourlyRate}
-                    onChange={(e) =>
-                      updRate(sr.subjectId, Number(e.target.value))
-                    }
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    {t("education.teachers.perHour", isEn ? "EGP/hr" : "ج.م/س")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => delRate(sr.subjectId)}
-                    className="p-1 text-destructive hover:bg-destructive/10 rounded"
-                    aria-label={t("education.actions.delete", isEn ? "Delete" : "حذف")} title={t("education.actions.delete", isEn ? "Delete" : "حذف")}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-            {remainingSubjects.length > 0 && (
-              <select
-                className={INPUT_CLS + " mt-1"}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addRate(e.target.value);
-                }}
-              >
-                <option value="">{t("education.teachers.addSubjectRate", isEn ? "+ Add subject and set hourly rate" : "+ إضافة مادة وتحديد سعر الساعة")}</option>
-                {remainingSubjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <textarea
+              id={`${uid}-bio`}
+              rows={2}
+              className={TEXTAREA_CLS}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+            />
           </div>
-        </div>
-        <div className="flex justify-end gap-2.5 pt-3 border-t border-border/80">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 text-xs rounded-lg bg-muted text-foreground hover:bg-muted/80"
-          >
-            {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onSave({
-                ...teacher,
-                name,
-                phone,
-                email,
-                password: password || undefined,
-                bio,
-                qualifications,
-                subjectRates,
-              })
-            }
-            disabled={!name.trim()}
-            className="px-4 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90 disabled:opacity-50"
-          >
-            {t("education.actions.save", isEn ? "Save" : "حفظ")}
-          </button>
-        </div>
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-qualifications`} className={LABEL_CLS}>
+              {isEn ? "Qualifications" : "المؤهلات"}
+            </label>
+            <textarea
+              id={`${uid}-qualifications`}
+              rows={2}
+              className={TEXTAREA_CLS}
+              value={qualifications}
+              onChange={(e) => setQualifications(e.target.value)}
+            />
+          </div>
+        </FormSection>
       </div>
-    </div>
+    </FormSheet>
   );
 };

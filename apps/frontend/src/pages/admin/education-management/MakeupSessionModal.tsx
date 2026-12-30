@@ -1,8 +1,19 @@
-import React, { useState } from "react";
+import React, { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X, CalendarPlus, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { EducationSession, EducationTeacher } from "./types";
-import { MODAL_CLS, INPUT_CLS } from "./types";
+import { FormSheet } from "./forms/FormSheet";
+import { FormSection } from "./forms/FormSection";
+import { toLocalDatetimeInput } from "./forms/study/sessionHelpers";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  TEXTAREA_CLS,
+  focusAndScroll,
+} from "./forms/fieldStyles";
 
 export interface MakeupSessionModalProps {
   session: Partial<EducationSession>;
@@ -18,13 +29,6 @@ export interface MakeupSessionModalProps {
   }) => Promise<string | null>;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const toLocalInput = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
-
 export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
   session,
   teachers,
@@ -33,50 +37,49 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
+  const uid = useId();
 
-  const defaultDate = React.useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(10, 0, 0, 0);
-    return toLocalInput(d);
-  }, []);
-
-  const [scheduledAt, setScheduledAt] = useState(defaultDate);
+  const [scheduledAt, setScheduledAt] = useState(() => toLocalDatetimeInput());
   const [plannedDuration, setPlannedDuration] = useState(
-    String(session.actualDuration || session.plannedDuration || 60),
+    String(session.actualDuration || session.plannedDuration || 60)
   );
   const [teacherId, setTeacherId] = useState(session.teacherId || session.teacher?.id || "");
   const [topic, setTopic] = useState(session.topic || "");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const savingRef = useRef(false);
+  const scheduledAtRef = useRef<HTMLInputElement>(null);
 
   const studentLabel = session.student
     ? `${session.student.firstName} ${session.student.lastName || ""}`.trim()
     : session.groupName || (isEn ? "Session" : "حصة");
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !saving) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, saving]);
+  const activeTeachers = useMemo(
+    () => teachers.filter((teacher) => teacher.isActive !== false || teacher.id === teacherId),
+    [teachers, teacherId]
+  );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+  const handleSubmit = async () => {
+    if (savingRef.current) return;
+    setDateError(null);
+    setSubmitError(null);
 
     const parsed = new Date(scheduledAt);
     if (!scheduledAt || Number.isNaN(parsed.getTime())) {
-      setError(isEn ? "Pick a valid date and time" : "اختر تاريخ ووقت صحيحين");
+      setDateError(isEn ? "Pick a valid date and time" : "اختر تاريخ ووقت صحيحين");
+      focusAndScroll(scheduledAtRef.current);
       return;
     }
     if (parsed.getTime() < Date.now() - 60 * 1000) {
-      setError(isEn ? "Make-up session must be in the future" : "موعد التعويض لازم يكون في المستقبل");
+      setDateError(isEn ? "Make-up session must be in the future" : "موعد التعويض يجب أن يكون في المستقبل");
+      focusAndScroll(scheduledAtRef.current);
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       const message = await onSave({
@@ -86,145 +89,135 @@ export const MakeupSessionModal: React.FC<MakeupSessionModalProps> = ({
         topic: topic.trim() || undefined,
         notes: notes.trim() || undefined,
       });
-      if (message) setError(message);
-    } catch (err: any) {
-      setError(err?.message || (isEn ? "Failed to schedule make-up" : "تعذر حفظ حصة التعويض"));
+      if (message) setSubmitError(message);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setSubmitError(msg || (isEn ? "Failed to schedule make-up" : "تعذر حفظ حصة التعويض"));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
-  const activeTeachers = teachers.filter((teacher) => teacher.isActive !== false);
+  const title = isEn ? "Add make-up session" : "إضافة حصة تعويض";
+
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+        {t("education.actions.cancel", isEn ? "Cancel" : "إلغاء")}
+      </button>
+      <button type="button" onClick={handleSubmit} disabled={saving} className={BTN_PRIMARY_CLS}>
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {saving
+            ? t("education.actions.saving", isEn ? "Saving..." : "جارٍ الحفظ...")
+            : t("education.actions.save", isEn ? "Save" : "حفظ")}
+        </span>
+      </button>
+    </div>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4"
-      dir={isEn ? "ltr" : "rtl"}
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className={MODAL_CLS + " max-h-[90vh] overflow-y-auto"}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-0.5">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-              <CalendarPlus className="w-4 h-4 text-primary" />
-              {t("education.sessions.scheduleMakeup", isEn ? "Schedule make-up session" : "إضافة حصة تعويض")}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">{studentLabel}</p>
+    <FormSheet title={title} onClose={onClose} footer={footer} isEn={isEn}>
+      <div className="space-y-3.5">
+        <dl className="divide-y divide-border/70 border-b border-border/70 text-xs">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-muted-foreground">{isEn ? "Student" : "الطالب"}</dt>
+            <dd className="font-semibold text-foreground">{studentLabel}</dd>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-            aria-label={t("common.close", isEn ? "Close" : "إغلاق")}
-          >
-            <X className="w-4 h-4" />
-          </button>
+        </dl>
+
+        {submitError ? (
+          <p role="alert" className={ERROR_CLS}>
+            {submitError}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2.5 sm:grid-cols-[minmax(0,1fr)_8rem]">
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-when`} className={LABEL_CLS}>
+              {isEn ? "Date & time" : "التاريخ والوقت"} *
+            </label>
+            <input
+              ref={scheduledAtRef}
+              id={`${uid}-when`}
+              type="datetime-local"
+              dir="ltr"
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+              value={scheduledAt}
+              onChange={(e) => {
+                setScheduledAt(e.target.value);
+                if (dateError) setDateError(null);
+              }}
+            />
+            {dateError ? <p role="alert" className={ERROR_CLS}>{dateError}</p> : null}
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-duration`} className={LABEL_CLS}>
+              {isEn ? "Minutes" : "الدقائق"}
+            </label>
+            <input
+              id={`${uid}-duration`}
+              type="number"
+              min={15}
+              max={300}
+              step={15}
+              dir="ltr"
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+              value={plannedDuration}
+              onChange={(e) => setPlannedDuration(e.target.value)}
+            />
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {t("education.sessions.dateAndTime", isEn ? "Date & time" : "التاريخ والوقت")}
-              </span>
-              <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className={INPUT_CLS}
-                required
-              />
-            </label>
-            <label className="space-y-1 block">
-              <span className="text-[11px] font-medium text-muted-foreground">
-                {t("education.sessions.plannedDuration", isEn ? "Duration (min)" : "المدة (دقيقة)")}
-              </span>
-              <input
-                type="number"
-                min={15}
-                max={300}
-                step={15}
-                value={plannedDuration}
-                onChange={(e) => setPlannedDuration(e.target.value)}
-                className={INPUT_CLS}
-              />
-            </label>
-          </div>
-
-          <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t("education.enrollments.teacher", isEn ? "Teacher" : "المدرس")}
-            </span>
-            <select
-              value={teacherId}
-              onChange={(e) => setTeacherId(e.target.value)}
-              className={INPUT_CLS}
-            >
-              <option value="">
-                {isEn ? "Same teacher as original session" : "نفس مدرس الحصة الأصلية"}
-              </option>
-              {activeTeachers.map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>
-                  {teacher.name}
-                </option>
-              ))}
-            </select>
+        <div className="space-y-1">
+          <label htmlFor={`${uid}-teacher`} className={LABEL_CLS}>
+            {isEn ? "Teacher" : "المدرس"}
           </label>
+          <select
+            id={`${uid}-teacher`}
+            className={FIELD_CLS}
+            value={teacherId}
+            onChange={(e) => setTeacherId(e.target.value)}
+          >
+            <option value="">{isEn ? "Same teacher as original session" : "نفس مدرس الحصة الأصلية"}</option>
+            {activeTeachers.map((teacher) => (
+              <option key={teacher.id} value={teacher.id}>
+                {teacher.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {isEn ? "Topic (optional)" : "الموضوع (اختياري)"}
-            </span>
+        <FormSection label={isEn ? "Details" : "تفاصيل"} value={topic.trim() || undefined}>
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-topic`} className={LABEL_CLS}>
+              {isEn ? "Topic" : "الموضوع"}
+            </label>
             <input
+              id={`${uid}-topic`}
               type="text"
+              className={FIELD_CLS}
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              placeholder={session.topic || (isEn ? "Make-up of lesson" : "تعويض حصة")}
-              className={INPUT_CLS}
             />
-          </label>
-
-          <label className="space-y-1 block">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {isEn ? "Note (optional)" : "ملاحظة (اختياري)"}
-            </span>
-            <input
-              type="text"
+          </div>
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-notes`} className={LABEL_CLS}>
+              {isEn ? "Notes" : "ملاحظات"}
+            </label>
+            <textarea
+              id={`${uid}-notes`}
+              rows={2}
+              className={TEXTAREA_CLS}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className={INPUT_CLS}
             />
-          </label>
-
-          {error && (
-            <p className="text-[11px] text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-2.5 py-1.5">
-              {error}
-            </p>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted rounded-lg transition-colors disabled:opacity-50"
-            >
-              {t("common.cancel", isEn ? "Cancel" : "إلغاء")}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CalendarPlus className="w-3.5 h-3.5" />}
-              {isEn ? "Schedule make-up" : "حفظ حصة التعويض"}
-            </button>
           </div>
-        </form>
+        </FormSection>
       </div>
-    </div>
+    </FormSheet>
   );
 };
 
