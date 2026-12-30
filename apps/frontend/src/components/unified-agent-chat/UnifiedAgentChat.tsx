@@ -58,6 +58,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
     attachments,
     setAttachments,
     sending,
+    reconnecting,
     activeToolName,
     decidingId,
     historyReady,
@@ -269,9 +270,11 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
               <span>
                 {stopping
                   ? "جاري الإيقاف…"
-                  : activeToolName
-                    ? `جاري تنفيذ: ${getAgentToolLabel(activeToolName)}…`
-                    : "جاري التفكير وتجهيز الرد…"}
+                  : reconnecting
+                    ? "اتصالك انقطع — جاري استكمال الرد من حيث توقف…"
+                    : activeToolName
+                      ? `جاري تنفيذ: ${getAgentToolLabel(activeToolName)}…`
+                      : "جاري التفكير وتجهيز الرد…"}
               </span>
               {elapsed > 0 && <span className="font-mono tabular-nums">({elapsed}s)</span>}
             </div>

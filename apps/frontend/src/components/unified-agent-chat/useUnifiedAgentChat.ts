@@ -100,6 +100,11 @@ export function useUnifiedAgentChat({
   /** The conversation the agent is working in, known once its turn has started. */
   const runningIdRef = useRef<string | null>(null);
   const stopAskedRef = useRef(false);
+  // Resumable streams: the server run id + last SSE sequence let a dropped
+  // connection pick up exactly where it stopped instead of losing the turn.
+  const runIdRef = useRef<string | null>(null);
+  const lastEventIdRef = useRef<number | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
   const storageKey = `agent-chat-session:${agentId}`;
 
   const applySession = useCallback(
@@ -311,7 +316,8 @@ export function useUnifiedAgentChat({
       };
 
       try {
-        const res = await fetch(buildApiUrl(`ai-sandbox/agents/${encodeURIComponent(agentId)}/chat/stream`), {
+        const streamUrl = buildApiUrl(`ai-sandbox/agents/${encodeURIComponent(agentId)}/chat/stream`);
+        const res = await fetch(streamUrl, {
           method: "POST",
           headers: {
             ...tokenManager.createAuthHeaders(),
@@ -361,24 +367,22 @@ export function useUnifiedAgentChat({
           return;
         }
 
-        const reader = res.body.getReader();
         const decoder = new TextDecoder();
-        let buffer = "";
         let streamedText = "";
         let finalTools: UnifiedToolExecution[] = [];
         const turnApprovals: UnifiedApprovalDraft[] = [];
         let gotFinished = false;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const frames = buffer.split("\n\n");
-          buffer = frames.pop() || "";
-
+        const processFrames = (frames: string[]) => {
           for (const frame of frames) {
-            const dataLine = frame.split("\n").find((l) => l.startsWith("data: "));
+            const lines = frame.split("\n");
+            const dataLine = lines.find((l) => l.startsWith("data: "));
             if (!dataLine) continue;
+            const idLine = lines.find((l) => l.startsWith("id: "));
+            if (idLine) {
+              const seq = parseInt(idLine.slice(4), 10);
+              if (Number.isFinite(seq)) lastEventIdRef.current = seq;
+            }
             let evt: Record<string, unknown>;
             try {
               evt = JSON.parse(dataLine.slice(6));
@@ -392,6 +396,7 @@ export function useUnifiedAgentChat({
               localStorage.setItem(storageKey, sid);
             } else if (type === "run_started" && evt.thread_id) {
               runningIdRef.current = String(evt.thread_id);
+              if (typeof evt.run_id === "string" && evt.run_id) runIdRef.current = evt.run_id;
               if (stopAskedRef.current) void stopGeneration();
             } else if (type === "tool_call_start" && evt.tool) {
               const step: UnifiedToolExecution = {
@@ -478,7 +483,59 @@ export function useUnifiedAgentChat({
                 ),
               );
               setFailedText(text);
+            } else if (type === "run_not_found") {
+              // The resumed run no longer exists; keep whatever text arrived.
+              gotFinished = true;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === agentMsgId ? { ...m, streaming: false } : m)),
+              );
             }
+          }
+        };
+
+        const readInto = async (reader: ReadableStreamDefaultReader<Uint8Array>) => {
+          let buffer = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const frames = buffer.split("\n\n");
+            buffer = frames.pop() || "";
+            processFrames(frames);
+            if (gotFinished) break;
+          }
+        };
+
+        await readInto(res.body.getReader());
+
+        // Dropped mid-run? The server kept executing — resume where it stopped.
+        let resumeAttempts = 0;
+        while (!gotFinished && runIdRef.current && !stopAskedRef.current && resumeAttempts < 3) {
+          resumeAttempts += 1;
+          setReconnecting(true);
+          await new Promise((resolve) => setTimeout(resolve, 1000 * resumeAttempts));
+          try {
+            const resumeRes = await fetch(streamUrl, {
+              method: "POST",
+              headers: {
+                ...tokenManager.createAuthHeaders(),
+                "Content-Type": "application/json",
+                Accept: "text/event-stream",
+              },
+              body: JSON.stringify({
+                ...payload,
+                sessionId: localStorage.getItem(storageKey) || activeId || undefined,
+                resumeRunId: runIdRef.current,
+                lastEventId: lastEventIdRef.current ?? 0,
+              }),
+            });
+            const resumeType = resumeRes.headers.get("content-type") || "";
+            if (!resumeRes.ok || !resumeRes.body || !resumeType.includes("text/event-stream")) break;
+            await readInto(resumeRes.body.getReader());
+          } catch {
+            break;
+          } finally {
+            setReconnecting(false);
           }
         }
 
@@ -628,6 +685,7 @@ export function useUnifiedAgentChat({
     setAttachments,
     sending,
     stopping,
+    reconnecting,
     activeToolName:
       messages.find((m) => m.streaming)?.toolCalls?.find((step) => step.status === "running")?.name ?? null,
     decidingId,

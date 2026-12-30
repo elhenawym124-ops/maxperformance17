@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class AgentTemplateRead(BaseModel):
@@ -158,7 +158,7 @@ class AgentChatAttachment(BaseModel):
 class AgentChatRequest(BaseModel):
     company_id: str = Field(..., min_length=1)
     agent_id: str = Field(..., min_length=1)
-    message: str = Field(..., min_length=1)
+    message: str = Field(default="", description="Required for new runs; ignored when resuming")
     thread_id: str | None = None
     conversation_id: str | None = None
     customer_id: str | None = None
@@ -167,6 +167,15 @@ class AgentChatRequest(BaseModel):
     memory_context: dict[str, Any] | None = None
     attachments: list[AgentChatAttachment] = Field(default_factory=list)
     request_id: str | None = Field(default=None, description="Correlation ID linking incoming request to execution")
+    # Stream resume: replay a dropped run's events from last_event_id onward.
+    resume_run_id: str | None = Field(default=None, description="run_id from a previous stream's run_started to resume")
+    last_event_id: int | None = Field(default=None, description="Last SSE id: sequence the client received")
+
+    @model_validator(mode="after")
+    def _message_required_unless_resuming(self) -> AgentChatRequest:
+        if not self.resume_run_id and not (self.message or "").strip():
+            raise ValueError("message is required unless resuming a run")
+        return self
 
 
 class AgentChatStopRequest(BaseModel):

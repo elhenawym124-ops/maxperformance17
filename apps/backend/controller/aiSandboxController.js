@@ -2817,6 +2817,9 @@ async function streamAgentChatMessage(req, res) {
     const companyId = await resolveEffectiveCompanyId(req, agentId);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId required' });
 
+    const resumeRunId = String(req.body?.resumeRunId || '').trim();
+    const lastEventId = Number(req.body?.lastEventId);
+
     const resolvedInput = await resolveSandboxMessageAndAudio({
       message: req.body?.message,
       attachments: req.body?.attachments,
@@ -2860,11 +2863,14 @@ async function streamAgentChatMessage(req, res) {
       return res.end();
     }
 
-    await agentStudioSessionService.appendMessage(companyId, sessionId, {
-      sender: 'user',
-      text: effectiveMessage,
-      images: sessionChatAttachments(attachments),
-    }, domain);
+    // A resume replays an existing run: the user message is already in the session.
+    if (!resumeRunId) {
+      await agentStudioSessionService.appendMessage(companyId, sessionId, {
+        sender: 'user',
+        text: effectiveMessage,
+        images: sessionChatAttachments(attachments),
+      }, domain);
+    }
 
     const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
     const memoryContext = mode === 'customer_preview'
@@ -2884,6 +2890,8 @@ async function streamAgentChatMessage(req, res) {
       channel: mode === 'customer_preview' ? 'store_chat' : 'dashboard',
       memoryContext,
       attachments: attachments.length > 0 ? attachments : undefined,
+      resumeRunId: resumeRunId || undefined,
+      lastEventId: Number.isFinite(lastEventId) ? lastEventId : undefined,
     });
 
     if (!upstream.ok || !upstream.body) {

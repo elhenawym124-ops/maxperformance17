@@ -70,6 +70,7 @@ from src.pipeline.live_events import live_listener
 from src.tools.controls import ALL_COMPANIES, refresh_controls, set_control, tool_description
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_all_tools
+from src.services import agent_run_registry as run_registry
 from src.services.model_resolver import resolver as model_resolver
 from src.workflows.approval import create_approval_draft
 
@@ -77,6 +78,10 @@ logger = structlog.get_logger(__name__)
 router = APIRouter()
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+# SSE keep-alive cadence: proxies (nginx) cut idle streams; a comment frame
+# every 15s keeps the pipe open without touching any parser.
+STREAM_HEARTBEAT_SECONDS = 15
 
 
 EVALUATION_FALLBACK_SCORES = {
@@ -1274,90 +1279,215 @@ async def stop_agent_chat(body: AgentChatStopRequest) -> dict[str, bool]:
 
 @router.post("/agents/chat/stream")
 async def chat_with_agent_stream(body: AgentChatRequest):
-    """AG-UI SSE streaming endpoint for agent-profile & studio unified chat."""
+    """AG-UI SSE streaming endpoint for agent-profile & studio unified chat.
+
+    Runs execute detached from the HTTP connection (agent_run_registry): a
+    dropped client no longer kills the turn, every frame carries an ``id:``
+    sequence, silence is bridged with ``: ping`` comments, and ``resume_run_id``
+    + ``last_event_id`` replay whatever the client missed — including runs
+    that finished while nobody was listening.
+    """
     from fastapi.responses import StreamingResponse
 
     thread_id = body.thread_id or f"agent-chat-{uuid.uuid4()}"
 
-    def _sse(event_type: str, data: dict[str, Any]) -> str:
+    def _sse(event_type: str, data: dict[str, Any], seq: int | None = None) -> str:
         payload = {"type": event_type, "thread_id": thread_id, **data}
-        return f"event: {event_type}\ndata: {json.dumps(payload, ensure_ascii=False, default=str)}\n\n"
+        lines = [f"event: {event_type}"]
+        if seq is not None:
+            lines.append(f"id: {seq}")
+        lines.append(f"data: {json.dumps(payload, ensure_ascii=False, default=str)}")
+        return "\n".join(lines) + "\n\n"
 
-    # Tools and reply text arrive here while the agent works; None = turn over.
-    events: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+    sse_headers = {
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    # --- Resume path: replay missed events, then tail the run live. ---
+    if body.resume_run_id:
+        handle = await run_registry.resolve_resume(body.resume_run_id, body.company_id, body.last_event_id or 0)
+        if handle.kind == "not_found":
+
+            def _not_found_gen():
+                yield _sse("run_not_found", {"resume_run_id": body.resume_run_id})
+
+            return StreamingResponse(_not_found_gen(), media_type="text/event-stream", headers=sse_headers)
+
+        async def _resume_gen():
+            yield _sse("run_resumed", {"run_id": body.resume_run_id, "replayed": len(handle.replay)})
+            last_sent = body.last_event_id or 0
+            for event in handle.replay:
+                yield _sse(event.name, event.data, event.seq)
+                last_sent = max(last_sent, event.seq)
+                if event.name in run_registry.TERMINAL_EVENTS:
+                    return
+            if handle.finished:
+                if handle.final:
+                    yield _sse("run_finished", handle.final)
+                return
+            run = handle.run
+            if run is not None:
+                # Same-process live run: subscribe first (no gap), flush by seq.
+                queue = run_registry.subscribe(run)
+                getter = asyncio.ensure_future(queue.get())
+                try:
+                    while True:
+                        done, _ = await asyncio.wait({getter}, timeout=STREAM_HEARTBEAT_SECONDS)
+                        if not done:
+                            for event in run.events:
+                                if event.seq > last_sent:
+                                    yield _sse(event.name, event.data, event.seq)
+                                    last_sent = event.seq
+                                    if event.name in run_registry.TERMINAL_EVENTS:
+                                        return
+                            yield ": ping\n\n"
+                            continue
+                        item = getter.result()
+                        getter = asyncio.ensure_future(queue.get())
+                        if item is None:
+                            for event in run.events:
+                                if event.seq > last_sent and event.name not in run_registry.TERMINAL_EVENTS:
+                                    yield _sse(event.name, event.data, event.seq)
+                                    last_sent = event.seq
+                            if run.final and not any(
+                                e.name in run_registry.TERMINAL_EVENTS for e in run.events
+                            ):
+                                yield _sse("run_finished", run.final)
+                            return
+                        if item.seq > last_sent:
+                            last_sent = item.seq
+                            yield _sse(item.name, item.data, item.seq)
+                finally:
+                    getter.cancel()
+                    run_registry.unsubscribe(run, queue)
+            else:
+                # Redis-mirrored run executing in another worker.
+                async for event in run_registry.tail_redis(body.resume_run_id, handle.last_entry_id or "$"):
+                    if event is None:
+                        yield ": ping\n\n"
+                        continue
+                    yield _sse(event.name, event.data, event.seq)
+                    if event.name in run_registry.TERMINAL_EVENTS:
+                        return
+
+        return StreamingResponse(_resume_gen(), media_type="text/event-stream", headers=sse_headers)
+
+    # --- New-run path: execute detached, record every event, stream live. ---
+    run_state = await run_registry.create_run(body.company_id, thread_id, body.agent_id)
+    shown_parts: list[str] = []
+    finished_tools: list[dict[str, Any]] = []
+
+    def _track(name: str, data: dict[str, Any]) -> None:
+        if name == "text_delta":
+            if data.get("replace"):
+                shown_parts.clear()
+            shown_parts.append(str(data.get("delta") or ""))
+        elif name == "tool_call_end" and data.get("status") != "awaiting_approval":
+            finished_tools.append({"tool": data.get("tool"), "status": data.get("status")})
+
+    def _publish_terminal(name: str, frame: dict[str, Any], status_key: str) -> None:
+        run_state.terminal_published = True
+        run_registry.publish(run_state, name, frame)
+        run_registry.spawn(run_registry.finish_run(run_state, status_key, frame))
+        run_registry.close(run_state)
 
     async def _run() -> AgentChatResponse:
-        with live_listener(lambda event, data: events.put_nowait((event, data))):
+        def _on_event(event: str, data: dict[str, Any]) -> None:
+            _track(event, data)
+            run_registry.publish(run_state, event, data)
+
+        with live_listener(_on_event):
             async with fresh_session() as stream_session:
                 return await chat_with_agent(body, stream_session)
 
+    def _on_done(task: asyncio.Task) -> None:
+        if run_state.terminal_published:
+            run_registry.close(run_state)
+            return
+        shown = "".join(shown_parts).strip()
+        if task.cancelled():
+            # Saved as the reply, so the next turn knows this one was cut short.
+            _publish_terminal("run_finished", {
+                "status": "stopped",
+                "reply": f"{shown}\n\nتم إيقاف الرد.".strip(),
+                "agent_id": body.agent_id,
+                "tool_calls": finished_tools,
+            }, "finished")
+            return
+        exc = task.exception()
+        if exc is not None:
+            if isinstance(exc, HTTPException):
+                _publish_terminal("run_error", {"error": str(exc.detail), "status_code": exc.status_code}, "error")
+            else:
+                logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
+                _publish_terminal("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."}, "error")
+            return
+        resp = task.result()
+        for tc in resp.tool_calls or []:
+            if isinstance(tc, dict) and tc.get("draft_id"):
+                run_registry.publish(run_state, "approval_required", {
+                    "draft_id": tc.get("draft_id"),
+                    "action_type": tc.get("action_type") or tc.get("tool") or tc.get("name"),
+                    "action_args": tc.get("action_args") or tc.get("arguments") or {},
+                })
+        if resp.telegram_setup_card:
+            run_registry.publish(run_state, "telegram_setup_card", {"reason": "tool_requested"})
+        _publish_terminal("run_finished", {
+            "status": resp.status,
+            "reply": resp.reply or "",
+            "error": resp.error,
+            "error_code": resp.error_code,
+            "draft_id": resp.draft_id,
+            "agent_id": resp.agent_id,
+            "agent_role": resp.agent_role,
+            "tool_calls": resp.tool_calls or [],
+            "telegram_setup_card": resp.telegram_setup_card,
+            "response_attachments": resp.response_attachments,
+        }, "finished" if resp.status != "error" else "error")
+
     async def _gen():
         run = asyncio.create_task(_run())
-        run.add_done_callback(lambda _: events.put_nowait(None))
+        run.add_done_callback(_on_done)
         turn_key = (body.company_id, thread_id)
         _running_turns[turn_key] = run
-        shown, finished_tools = "", []
+        queue = run_registry.subscribe(run_state)
+        getter = asyncio.ensure_future(queue.get())
         try:
-            yield _sse("run_started", {"agent_id": body.agent_id, "channel": body.channel or "dashboard"})
-            while (event := await events.get()) is not None:
-                name, data = event
-                if name == "text_delta":
-                    shown = data["delta"] if data.get("replace") else shown + data["delta"]
-                elif name == "tool_call_end" and data["status"] != "awaiting_approval":
-                    finished_tools.append({"tool": data["tool"], "status": data["status"]})
-                yield _sse(name, data)
-            if run.cancelled():
-                # Saved as the reply, so the next turn knows this one was cut short.
-                yield _sse("run_finished", {
-                    "status": "stopped",
-                    "reply": f"{shown}\n\nتم إيقاف الرد.".strip(),
-                    "agent_id": body.agent_id,
-                    "tool_calls": finished_tools,
-                })
-                return
-            resp = run.result()
-            tool_calls = resp.tool_calls or []
-            for tc in tool_calls:
-                if isinstance(tc, dict) and tc.get("draft_id"):
-                    yield _sse("approval_required", {
-                        "draft_id": tc.get("draft_id"),
-                        "action_type": tc.get("action_type") or tc.get("tool") or tc.get("name"),
-                        "action_args": tc.get("action_args") or tc.get("arguments") or {},
-                    })
-
-            if resp.telegram_setup_card:
-                yield _sse("telegram_setup_card", {"reason": "tool_requested"})
-
-            yield _sse("run_finished", {
-                "status": resp.status,
-                "reply": resp.reply or "",
-                "error": resp.error,
-                "error_code": resp.error_code,
-                "draft_id": resp.draft_id,
-                "agent_id": resp.agent_id,
-                "agent_role": resp.agent_role,
-                "tool_calls": tool_calls,
-                "telegram_setup_card": resp.telegram_setup_card,
-                "response_attachments": resp.response_attachments,
+            # Published into the queue (subscribed above) so it streams exactly once.
+            run_registry.publish(run_state, "run_started", {
+                "run_id": run_state.run_id,
+                "agent_id": body.agent_id,
+                "channel": body.channel or "dashboard",
             })
-        except HTTPException as http_exc:
-            yield _sse("run_error", {"error": str(http_exc.detail), "status_code": http_exc.status_code})
+            while True:
+                done, _ = await asyncio.wait({getter}, timeout=STREAM_HEARTBEAT_SECONDS)
+                if not done:
+                    yield ": ping\n\n"
+                    continue
+                item = getter.result()
+                getter = asyncio.ensure_future(queue.get())
+                if item is None:
+                    return
+                yield _sse(item.name, item.data, item.seq)
+        except GeneratorExit:
+            # Client dropped mid-run: the task keeps executing; _on_done finalizes.
+            raise
         except Exception as exc:
             logger.error("agent_chat_stream_failed", error=str(exc), agent_id=body.agent_id)
-            yield _sse("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."})
+            if not run_state.terminal_published:
+                _publish_terminal("run_error", {"error": "تعذر توليد رد من الوكيل — أعد المحاولة."}, "error")
         finally:
-            run.cancel()
+            getter.cancel()
+            run_registry.unsubscribe(run_state, queue)
             if _running_turns.get(turn_key) is run:
                 del _running_turns[turn_key]
 
     return StreamingResponse(
         _gen(),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "X-Accel-Buffering": "no",
-        },
+        headers=sse_headers,
     )
 
 

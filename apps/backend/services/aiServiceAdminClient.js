@@ -130,13 +130,19 @@ function sanitizeAgentChatAttachments(attachments) {
  * regression suite can assert that attachments pass through the sanitizer at
  * the actual call-site, not just in isolation.
  */
-function buildAgentChatRequestBody({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, attachments, requestId }) {
+function buildAgentChatRequestBody({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, attachments, requestId, resumeRunId, lastEventId }) {
   const body = {
     company_id: companyId,
     agent_id: agentId,
-    message,
     thread_id: threadId,
   };
+  // Resume turns replay an existing run; the message belongs to the original one.
+  if (resumeRunId) {
+    body.resume_run_id = resumeRunId;
+    if (Number.isFinite(lastEventId)) body.last_event_id = lastEventId;
+  } else {
+    body.message = message;
+  }
   if (requestId) body.request_id = requestId;
   if (conversationId) body.conversation_id = conversationId;
   if (customerId) body.customer_id = customerId;
@@ -176,6 +182,8 @@ async function streamChatWithAgent({
   attachments,
   requestId,
   signal,
+  resumeRunId,
+  lastEventId,
 }) {
   const incomingMemoryContext = memoryContext || memory_context || null;
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
@@ -183,6 +191,7 @@ async function streamChatWithAgent({
   const body = buildAgentChatRequestBody({
     companyId, agentId, message, threadId, conversationId, customerId,
     channel, agentConfig, memoryContext: enrichedContext, attachments, requestId,
+    resumeRunId, lastEventId,
   });
   const url = `${getBaseUrl()}/admin/agents/chat/stream`;
   // Match the non-stream timeout: agent turns that write drafts or run several
