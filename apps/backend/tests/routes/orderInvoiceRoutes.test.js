@@ -53,7 +53,7 @@ jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClientAsync: async () => mockPrisma,
   executeWithRetry: (operation) => operation(),
 }));
-jest.mock('../../services/permissionService', () => ({ getUserPermissions: async () => [] }));
+jest.mock('../../services/permissionService', () => ({ getUserPermissions: async () => [], hasPermission: () => false }));
 jest.mock('../../middleware/checkAppAccess', () => ({ checkAppAccess: () => (req, res, next) => next() }));
 
 const ENDPOINTS = [

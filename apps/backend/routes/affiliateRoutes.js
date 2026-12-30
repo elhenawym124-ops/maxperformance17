@@ -6,6 +6,7 @@ const commissionService = require("../services/commissionService");
 const dropshippingService = require("../services/dropshippingService");
 const internalSyncService = require("../services/internalSyncService");
 const verifyToken = require("../utils/verifyToken");
+const { withoutCost } = require("../middleware/productCostAccess");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
 const companyConnectionController = require("../controller/companyConnectionController");
 const {
@@ -1311,7 +1312,7 @@ router.post(
       res.json({
         success: true,
         message: "تم إنشاء الطلب بنجاح",
-        data: order,
+        data: withoutCost(order),
       });
     } catch (error) {
       console.error("❌ [AFFILIATE-ROUTES] Error creating order:", error);

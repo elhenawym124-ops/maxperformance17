@@ -3,6 +3,9 @@ const router = express.Router();
 const orderInvoiceController = require('../controller/orderInvoiceController');
 const verifyToken = require("../utils/verifyToken");
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { hideCostOfProducts } = require('../middleware/productCostAccess');
+
+const signedIn = [verifyToken.authenticateToken, hideCostOfProducts];
 const { getSharedPrismaClient, executeWithRetry } = require('../services/sharedDatabase');
 
 // Answers 404 unless the invoice belongs to the signed-in company.
@@ -23,32 +26,32 @@ const companyInvoice = async (req, res, next) => {
   }
 };
 
-router.get('/', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), orderInvoiceController.getAllInvoices);
+router.get('/', signedIn, checkAppAccess('order-invoicing'), orderInvoiceController.getAllInvoices);
 
-router.get('/stats', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), orderInvoiceController.getInvoiceStats);
+router.get('/stats', signedIn, checkAppAccess('order-invoicing'), orderInvoiceController.getInvoiceStats);
 
 // Generate invoice for an order
-router.post('/generate/:orderId', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), orderInvoiceController.generateInvoice);
+router.post('/generate/:orderId', signedIn, checkAppAccess('order-invoicing'), orderInvoiceController.generateInvoice);
 
 // Bulk generate invoices for multiple orders
-router.post('/bulk-generate', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), orderInvoiceController.bulkGenerateInvoices);
+router.post('/bulk-generate', signedIn, checkAppAccess('order-invoicing'), orderInvoiceController.bulkGenerateInvoices);
 
 // Get invoice by order ID
-router.get('/order/:orderId', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceByOrderId);
+router.get('/order/:orderId', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceByOrderId);
 
-router.get('/number/:invoiceNumber', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceByNumber);
+router.get('/number/:invoiceNumber', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceByNumber);
 
-router.get('/:invoiceId', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceById);
+router.get('/:invoiceId', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.getInvoiceById);
 
-router.put('/:invoiceId', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.updateInvoice);
+router.put('/:invoiceId', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.updateInvoice);
 
-router.put('/:invoiceId/payment-status', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.updatePaymentStatus);
+router.put('/:invoiceId/payment-status', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.updatePaymentStatus);
 
-router.post('/:invoiceId/print', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.markAsPrinted);
+router.post('/:invoiceId/print', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.markAsPrinted);
 
-router.post('/:invoiceId/email', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.markAsEmailed);
+router.post('/:invoiceId/email', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.markAsEmailed);
 
-router.delete('/:invoiceId', verifyToken.authenticateToken, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.deleteInvoice);
+router.delete('/:invoiceId', signedIn, checkAppAccess('order-invoicing'), companyInvoice, orderInvoiceController.deleteInvoice);
 
 module.exports = router;
 
