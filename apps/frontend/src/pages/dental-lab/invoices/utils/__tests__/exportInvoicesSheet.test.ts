@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import type { DentalInvoice } from "../../../shared";
+import { chooseRows } from "../deliveryChoice";
 import { buildInvoicesSheet, getInvoicesPageRows, getInvoicesSheetRows } from "../exportInvoicesSheet";
 
 const doctor = { id: "d-1", name: "د. سارة", clinicName: "مركز الشروق" };
@@ -65,6 +66,43 @@ describe("invoices Excel sheet", () => {
       ["2026-12-01", "منى", 2100],
       ["2026-11-25", "-", 150],
     ]);
+  });
+
+  it("lists the chosen cases with their delivery state, and a total for each kind", () => {
+    const read = (choice: "DELIVERED" | "PENDING" | "ALL") => {
+      const chosen = chooseRows(
+        getInvoicesPageRows([
+          { ...single, case: { ...single.case!, status: "READY" } },
+          { ...consolidated, caseStatuses: { "c-1": "DELIVERED", "c-2": "DESIGN" } },
+          manual,
+        ]),
+        choice
+      );
+      return XLSX.read(buildInvoicesSheet(chosen, choice), { type: "array", cellFormula: true }).Sheets["الفواتير"];
+    };
+    const lines = (sheet: XLSX.WorkSheet) =>
+      (XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" }) as unknown[][]).map((r) => [r[3], r[6], r[7], r[8]]);
+
+    expect(lines(read("DELIVERED"))).toEqual([
+      ["المريض", "السعر", "الإجمالي", "التسليم"],
+      ["منى", 300, 2100, "متسلم"],
+      ["", "الإجمالي", 2100, ""],
+    ]);
+    expect(lines(read("PENDING")).slice(1)).toEqual([
+      ["علي", 300, 900, "غير متسلم"],
+      ["يوسف", 300, 600, "غير متسلم"],
+      ["", "الإجمالي", 1500, ""],
+    ]);
+    const both = read("ALL");
+    expect(lines(both).slice(1)).toEqual([
+      ["منى", 300, 2100, "متسلم"],
+      ["-", 150, 150, "-"],
+      ["علي", 300, 900, "غير متسلم"],
+      ["يوسف", 300, 600, "غير متسلم"],
+      ["", "إجمالي المتسلم", 2250, ""],
+      ["", "إجمالي غير المتسلم", 1500, ""],
+    ]);
+    expect([both.H6.f, both.H7.f]).toEqual(["SUM(H2:H3)", "SUM(H4:H5)"]);
   });
 
   it("keeps amounts as numbers so the total follows edits, right to left", () => {

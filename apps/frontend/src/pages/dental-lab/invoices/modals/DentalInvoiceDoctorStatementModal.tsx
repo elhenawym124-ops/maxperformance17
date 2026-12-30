@@ -7,6 +7,7 @@ import { StatementDateFilter } from "./statement/components/StatementDateFilter"
 import { StatementTotalsSummary } from "./statement/components/StatementTotalsSummary";
 import { StatementInvoicesTable } from "./statement/components/StatementInvoicesTable";
 import { StatementCasesTable } from "./statement/components/StatementCasesTable";
+import { InvoiceSheetTable } from "../components/InvoiceSheetTable";
 import { StatementPrintableFooter } from "./statement/components/StatementPrintableFooter";
 
 export interface DentalInvoiceDoctorStatementModalProps {
@@ -35,6 +36,9 @@ export function DentalInvoiceDoctorStatementModal({
     handleExportStatementExcel,
     handleShareWhatsApp,
     handleClearDates,
+    delivery,
+    setDelivery,
+    sheetRows,
   } = useDoctorStatement({ doctor });
 
   return (
@@ -49,7 +53,7 @@ export function DentalInvoiceDoctorStatementModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Printable Official Header */}
-        <StatementPrintableHeader doctor={doctor} from={from} to={to} />
+        <StatementPrintableHeader doctor={doctor} from={from} to={to} delivery={delivery} />
 
         {/* Screen Header */}
         <StatementScreenHeader
@@ -70,42 +74,61 @@ export function DentalInvoiceDoctorStatementModal({
           onFromChange={setFrom}
           onToChange={setTo}
           onClear={handleClearDates}
+          delivery={delivery}
+          onDeliveryChange={setDelivery}
         />
 
         {/* Totals Summary */}
-        <StatementTotalsSummary statement={statement} />
+        <StatementTotalsSummary
+          statement={
+            delivery && statement
+              ? {
+                  ...statement,
+                  totals: {
+                    ...statement.totals,
+                    totalCards: sheetRows.length,
+                    totalUnits: sheetRows.reduce((sum, row) => sum + row.units, 0),
+                  },
+                }
+              : statement
+          }
+        />
 
         {/* Tab switch */}
-        <div className="flex items-center gap-2 border-b dark:border-border mb-3 print:hidden">
-          <button
-            type="button"
-            onClick={() => setTab("invoices")}
-            className={`pb-2 px-3 text-xs font-bold border-b-2 transition-colors ${
-              tab === "invoices"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            سجل الفواتير ({statement?.invoices?.length || 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("cases")}
-            className={`pb-2 px-3 text-xs font-bold border-b-2 transition-colors ${
-              tab === "cases"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            سجل الحالات ({statement?.cases?.length || 0})
-          </button>
-        </div>
+        {!delivery && (
+          <div className="flex items-center gap-2 border-b dark:border-border mb-3 print:hidden">
+            <button
+              type="button"
+              onClick={() => setTab("invoices")}
+              className={`pb-2 px-3 text-xs font-bold border-b-2 transition-colors ${
+                tab === "invoices"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              سجل الفواتير ({statement?.invoices?.length || 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("cases")}
+              className={`pb-2 px-3 text-xs font-bold border-b-2 transition-colors ${
+                tab === "cases"
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              سجل الحالات ({statement?.cases?.length || 0})
+            </button>
+          </div>
+        )}
 
         {/* Content Table */}
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
+        ) : delivery ? (
+          <InvoiceSheetTable rows={sheetRows} delivery={delivery} />
         ) : tab === "invoices" ? (
           <StatementInvoicesTable invoices={statement?.invoices || []} />
         ) : (

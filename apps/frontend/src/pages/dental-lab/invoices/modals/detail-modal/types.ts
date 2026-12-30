@@ -12,6 +12,7 @@ export interface ConsolidatedItem {
   caseId?: string;
   caseNumber?: string;
   receivedDate?: string;
+  status?: string;
   patientName?: string;
   doctorName?: string;
   workTypeName?: string;

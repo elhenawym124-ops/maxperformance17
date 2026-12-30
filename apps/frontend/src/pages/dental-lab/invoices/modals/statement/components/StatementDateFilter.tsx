@@ -1,5 +1,7 @@
 import React from "react";
 import { DateInput } from '../../../../../../components/ui/DateInput';
+import { DeliverySelect } from "../../../components/DeliverySelect";
+import type { DeliveryChoice } from "../../../utils/deliveryChoice";
 
 interface StatementDateFilterProps {
   from: string;
@@ -7,6 +9,8 @@ interface StatementDateFilterProps {
   onFromChange: (val: string) => void;
   onToChange: (val: string) => void;
   onClear: () => void;
+  delivery: DeliveryChoice;
+  onDeliveryChange: (choice: DeliveryChoice) => void;
 }
 
 export const StatementDateFilter: React.FC<StatementDateFilterProps> = ({
@@ -15,6 +19,8 @@ export const StatementDateFilter: React.FC<StatementDateFilterProps> = ({
   onFromChange,
   onToChange,
   onClear,
+  delivery,
+  onDeliveryChange,
 }) => {
   return (
     <div className="flex flex-wrap items-center gap-2.5 pb-3 border-b dark:border-border text-xs print:hidden">
@@ -48,6 +54,7 @@ export const StatementDateFilter: React.FC<StatementDateFilterProps> = ({
           عرض الكل
         </button>
       )}
+      <DeliverySelect value={delivery} onChange={onDeliveryChange} className="px-2 py-1 text-xs" />
     </div>
   );
 };

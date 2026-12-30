@@ -1,16 +1,19 @@
 import React from "react";
 import { fmtDate, type DentalLabDoctor } from "../../../../shared";
+import { DELIVERY_LABELS, type DeliveryChoice } from "../../../utils/deliveryChoice";
 
 interface StatementPrintableHeaderProps {
   doctor: DentalLabDoctor;
   from: string;
   to: string;
+  delivery: DeliveryChoice;
 }
 
 export const StatementPrintableHeader: React.FC<StatementPrintableHeaderProps> = ({
   doctor,
   from,
   to,
+  delivery,
 }) => {
   return (
     <div className="hidden print:block pb-4 mb-4 border-b-2 border-border">
@@ -33,6 +36,7 @@ export const StatementPrintableHeader: React.FC<StatementPrintableHeaderProps> =
           </p>
           {from && <p>الفترة من: {fmtDate(from)}</p>}
           {to && <p>إلى: {fmtDate(to)}</p>}
+          {delivery && <p className="font-sans">الحالات: {DELIVERY_LABELS[delivery]}</p>}
         </div>
       </div>
     </div>

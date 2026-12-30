@@ -1,4 +1,4 @@
-const { generateDoctorStatementPdf, getStatementRows } = require('../../services/dentalWorkOrderService');
+const { generateDoctorStatementPdf, getDeliveryBlocks, getStatementRows } = require('../../services/dentalWorkOrderService');
 
 const clinic = { name: 'سعد', clinicName: 'رشيد' };
 const invoices = [
@@ -35,5 +35,36 @@ describe('doctor statement PDF', () => {
       expect(pageCount(buffer)).toBe(1);
       expect(buffer.toString('latin1')).not.toContain('/Subtype /Image'); // no QR code
     }
+  });
+
+  describe('delivered / not delivered', () => {
+    const [single, grouped, manual] = invoices;
+    const withStages = [
+      { ...single, case: { ...single.case, status: 'READY' } }, // has its invoice, still at the lab
+      { ...grouped, caseStatuses: { c1: 'CLOSED' } },
+      manual,
+    ];
+    const uninvoicedCases = [
+      { doctorName: 'سعد', doctor: clinic, patientName: 'هدى', unitsCount: 2, workTypeName: 'PFM', unitPrice: 300, total: 600, status: 'DESIGN', receivedDate: new Date('2026-11-10T10:00:00Z') },
+    ];
+    const blocks = (delivery) =>
+      getDeliveryBlocks(withStages, uninvoicedCases, delivery).map((b) => [b.label, b.rows.map((r) => [r.cells[3], r.total, r.cells[8]])]);
+
+    test('lists only the chosen cases, also those with no invoice yet', () => {
+      expect(blocks('DELIVERED')).toEqual([['الإجمالي', [['اسماء', 750, 'متسلم']]]]);
+      expect(blocks('PENDING')).toEqual([['الإجمالي', [['هدى', 600, 'غير متسلم'], ['صفاء خليل', 2100, 'غير متسلم']]]]);
+    });
+
+    test('gives each kind its own total when both are chosen, and keeps amounts that have no case', () => {
+      expect(blocks('ALL')).toEqual([
+        ['إجمالي المتسلم', [['اسماء', 750, 'متسلم'], ['-', 412.5, '-']]],
+        ['إجمالي غير المتسلم', [['هدى', 600, 'غير متسلم'], ['صفاء خليل', 2100, 'غير متسلم']]],
+      ]);
+    });
+
+    test('prints on one page', async () => {
+      const { buffer } = await generateDoctorStatementPdf({ company: {}, doctor: clinic, statement: { invoices: withStages, uninvoicedCases, totals: {} }, delivery: 'ALL' });
+      expect(pageCount(buffer)).toBe(1);
+    });
   });
 });

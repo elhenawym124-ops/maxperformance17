@@ -1,13 +1,16 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
   fetchDoctorStatement,
   fetchDoctorStatementPdf,
+  type DentalInvoice,
   type DentalLabDoctor,
   type DoctorStatement,
 } from "../../../../shared";
 import { shareStatementWhatsApp } from "../../../types/dentalInvoicesTypes";
+import { chooseRows, type DeliveryChoice } from "../../../utils/deliveryChoice";
 import { downloadInvoicesSheet, getInvoicesSheetRows } from "../../../utils/exportInvoicesSheet";
+import { fetchUninvoicedCases } from "../../../utils/uninvoicedCases";
 
 interface UseDoctorStatementOptions {
   doctor: DentalLabDoctor;
@@ -20,6 +23,8 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
   const [to, setTo] = useState("");
   const [tab, setTab] = useState<"invoices" | "cases">("invoices");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [delivery, setDelivery] = useState<DeliveryChoice>("");
+  const [uninvoiced, setUninvoiced] = useState<DentalInvoice[] | null>(null);
 
   const loadStatement = useCallback(async () => {
     setLoading(true);
@@ -41,6 +46,33 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
     loadStatement();
   }, [loadStatement]);
 
+  // Cases with no invoice yet are only needed once a delivery choice is made
+  const needsUninvoiced = delivery !== "";
+  useEffect(() => {
+    if (!needsUninvoiced) return;
+    let current = true;
+    setUninvoiced(null);
+    fetchUninvoicedCases({ doctorId: doctor.id, from: from || undefined, to: to || undefined })
+      .then((cases) => current && setUninvoiced(cases))
+      .catch(() => {
+        if (!current) return;
+        toast.error("فشل جلب الحالات اللي ملهاش فواتير");
+        setDelivery("");
+      });
+    return () => {
+      current = false;
+    };
+  }, [needsUninvoiced, doctor.id, from, to]);
+
+  const sheetRows = useMemo(
+    () =>
+      chooseRows(
+        getInvoicesSheetRows([...(statement?.invoices || []), ...((needsUninvoiced && uninvoiced) || [])]),
+        delivery
+      ),
+    [statement?.invoices, uninvoiced, needsUninvoiced, delivery]
+  );
+
   const handlePrint = useCallback(() => {
     window.print();
   }, []);
@@ -52,6 +84,7 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
         doctorId: doctor.id,
         from: from ? new Date(from).toISOString() : undefined,
         to: to ? new Date(to).toISOString() : undefined,
+        delivery: delivery || undefined,
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -68,20 +101,22 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
     } finally {
       setDownloadingPdf(false);
     }
-  }, [doctor.id, doctor.name, from, to]);
+  }, [doctor.id, doctor.name, from, to, delivery]);
 
+  const loadingUninvoiced = needsUninvoiced && !uninvoiced;
   const handleExportStatementExcel = useCallback(() => {
-    const sheetRows = getInvoicesSheetRows(statement?.invoices || []);
+    if (loadingUninvoiced) return;
     if (sheetRows.length === 0) {
-      toast.error("لا توجد فواتير لتصديرها في هذه الفترة");
+      toast.error(delivery ? "لا توجد حالات لتصديرها في هذه الفترة" : "لا توجد فواتير لتصديرها في هذه الفترة");
       return;
     }
     downloadInvoicesSheet(
       sheetRows,
-      `كشف_حساب_${(doctor.name || "doctor").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`
+      `كشف_حساب_${(doctor.name || "doctor").replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`,
+      delivery
     );
     toast.success("تم تصدير كشف الحساب إلى Excel بنجاح");
-  }, [statement?.invoices, doctor.name]);
+  }, [loadingUninvoiced, sheetRows, delivery, doctor.name]);
 
   const handleShareWhatsApp = useCallback(() => {
     shareStatementWhatsApp(doctor.name, doctor.phone, statement?.totals || {});
@@ -94,7 +129,10 @@ export function useDoctorStatement({ doctor }: UseDoctorStatementOptions) {
 
   return {
     statement,
-    loading,
+    loading: loading || loadingUninvoiced,
+    delivery,
+    setDelivery,
+    sheetRows,
     from,
     setFrom,
     to,
