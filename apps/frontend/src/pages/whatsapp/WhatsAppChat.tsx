@@ -2,13 +2,16 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+import { RecordCompanyProvider } from '@/contexts/RecordCompany';
+import { useWorkCompanies } from '@/hooks/useWorkCompanies';
 import ChatSidebar from './components/ChatSidebar';
 import ChatWindow from './components/ChatWindow';
 import ChatRightPanel from './components/ChatRightPanel';
 import { ChatActionDialogsHost } from './components/dialogs/ChatActionDialogsHost';
 import { useWhatsAppChatCoordinator } from './hooks/useWhatsAppChatCoordinator';
 
-const WhatsAppChatContent: React.FC = () => {
+export const WhatsAppChat: React.FC = () => {
+  const work = useWorkCompanies();
   const {
     user,
     authLoading,
@@ -26,7 +29,12 @@ const WhatsAppChatContent: React.FC = () => {
     getContactName,
     getParticipantName,
     selectedContactPhoneNumber,
-  } = useWhatsAppChatCoordinator();
+    recordCompanyId,
+  } = useWhatsAppChatCoordinator(work);
+
+  const showCompanyTag = work.mine.length > 0;
+  const disableDeleteAll =
+    work.shown.length > 1 && (!chatData.selectedSession || chatData.selectedSession === 'all');
 
   if (authLoading || chatData.loadingSessions) {
     return (
@@ -41,6 +49,7 @@ const WhatsAppChatContent: React.FC = () => {
   }
 
   return (
+    <RecordCompanyProvider companyId={recordCompanyId}>
     <div
       className={cn(
         'whatsapp-workspace-root whatsapp-theme-transition flex h-full min-h-0 flex-col overflow-hidden',
@@ -91,7 +100,12 @@ const WhatsAppChatContent: React.FC = () => {
             dialogs.setLabelDialogOpen(true);
           }}
           onBulkDelete={chatActions.handleBulkDeleteChats}
+          onBulkDeleteGroups={chatActions.handleBulkDeleteGroups}
           onDeleteAll={chatActions.handleDeleteAllChats}
+          disableDeleteAll={disableDeleteAll}
+          work={work}
+          showCompanyTag={showCompanyTag}
+          missingCompanies={chatData.missingCompanies}
           labels={chatData.labels}
           filterType={chatData.chatFilter}
           onFilterTypeChange={chatData.setChatFilter}
@@ -105,6 +119,7 @@ const WhatsAppChatContent: React.FC = () => {
         <div className="relative flex h-full min-h-0 flex-1 overflow-hidden ltr:lg:order-2 rtl:lg:order-2">
           <ChatWindow
             sessions={chatData.sessions}
+            showCompanyTag={showCompanyTag}
             showRightPanel={dialogs.showRightPanel}
             onToggleRightPanel={() => dialogs.setShowRightPanel((prev) => !prev)}
             className={cn(
@@ -246,9 +261,8 @@ const WhatsAppChatContent: React.FC = () => {
         t={t}
       />
     </div>
+    </RecordCompanyProvider>
   );
 };
-
-export const WhatsAppChat: React.FC = () => <WhatsAppChatContent />;
 
 export default WhatsAppChat;

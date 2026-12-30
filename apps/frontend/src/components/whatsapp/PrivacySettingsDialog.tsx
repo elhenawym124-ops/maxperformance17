@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 import {
   getBestContactDisplayName,
   getContactDisplayPhone,
@@ -29,6 +29,8 @@ import {
 interface Contact {
   id: string;
   jid: string;
+  sessionId?: string;
+  companyId?: string;
   name: string | null;
   pushName: string | null;
   profilePicUrl: string | null;
@@ -39,6 +41,7 @@ interface PrivacySettingsDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
   contacts: Contact[];
 }
 
@@ -68,8 +71,20 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
   contacts,
 }) => {
+  const realSessions = useMemo(
+    () => sessions.filter((s) => s.id !== "all"),
+    [sessions],
+  );
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [tabValue, setTabValue] = useState("blocked");
   const [loading, setLoading] = useState(false);
   const [blocklist, setBlocklist] = useState<string[]>([]);
@@ -83,11 +98,30 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
   });
   const [blockSearchQuery, setBlockSearchQuery] = useState("");
 
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
+  const pickedSessionMeta = realSessions.find((s) => s.id === effectiveSessionId);
+
   const fetchBlocklist = useCallback(async () => {
+    if (!effectiveSessionId) return;
     setLoading(true);
     try {
-      const response = await api.get("/whatsapp/privacy/blocklist", {
-        params: { sessionId },
+      const response = await sessionApi(effectiveSessionId).get("/whatsapp/privacy/blocklist", {
+        params: { sessionId: effectiveSessionId },
       });
       setBlocklist(response.data?.blocklist || []);
     } catch (error) {
@@ -96,12 +130,13 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [effectiveSessionId]);
 
   const fetchPrivacySettings = useCallback(async () => {
+    if (!effectiveSessionId) return;
     try {
-      const response = await api.get("/whatsapp/privacy/settings", {
-        params: { sessionId },
+      const response = await sessionApi(effectiveSessionId).get("/whatsapp/privacy/settings", {
+        params: { sessionId: effectiveSessionId },
       });
       if (response.data?.settings) {
         setSettings((prev) => ({
@@ -112,19 +147,20 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
     } catch (error) {
       console.error("Error fetching privacy settings:", error);
     }
-  }, [sessionId]);
+  }, [effectiveSessionId]);
 
   useEffect(() => {
-    if (open && sessionId) {
+    if (open && effectiveSessionId) {
       void fetchBlocklist();
       void fetchPrivacySettings();
     }
-  }, [fetchBlocklist, fetchPrivacySettings, open, sessionId]);
+  }, [fetchBlocklist, fetchPrivacySettings, open, effectiveSessionId]);
 
   const handleBlock = async (jid: string) => {
+    if (!effectiveSessionId) return;
     try {
-      await api.post("/whatsapp/privacy/block", {
-        sessionId,
+      await sessionApi(effectiveSessionId).post("/whatsapp/privacy/block", {
+        sessionId: effectiveSessionId,
         jid,
         action: "block",
       });
@@ -138,9 +174,10 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
   };
 
   const handleUnblock = async (jid: string) => {
+    if (!effectiveSessionId) return;
     try {
-      await api.post("/whatsapp/privacy/block", {
-        sessionId,
+      await sessionApi(effectiveSessionId).post("/whatsapp/privacy/block", {
+        sessionId: effectiveSessionId,
         jid,
         action: "unblock",
       });
@@ -156,9 +193,10 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
     key: keyof PrivacySettings,
     value: PrivacySettings[keyof PrivacySettings],
   ) => {
+    if (!effectiveSessionId) return;
     try {
-      await api.post("/whatsapp/privacy/settings", {
-        sessionId,
+      await sessionApi(effectiveSessionId).post("/whatsapp/privacy/settings", {
+        sessionId: effectiveSessionId,
         setting: key,
         value,
       });
@@ -173,7 +211,15 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
   const blockedContacts = useMemo(
     () =>
       contacts
-        .filter((c) => !blocklist.includes(c.jid))
+        .filter((c) => {
+          if (blocklist.includes(c.jid)) return false;
+          if (effectiveSessionId && c.sessionId && c.sessionId !== effectiveSessionId) {
+            if (!pickedSessionMeta?.companyId || c.companyId !== pickedSessionMeta.companyId) {
+              return false;
+            }
+          }
+          return true;
+        })
         .filter(
           (c) =>
             c.name?.toLowerCase().includes(blockSearchQuery.toLowerCase()) ||
@@ -181,7 +227,7 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
             c.phoneNumber?.includes(blockSearchQuery) ||
             c.jid.includes(blockSearchQuery),
         ),
-    [contacts, blocklist, blockSearchQuery],
+    [contacts, blocklist, blockSearchQuery, effectiveSessionId, pickedSessionMeta?.companyId],
   );
 
   const getBlockedContactLabel = (jid: string) => {
@@ -224,6 +270,24 @@ const PrivacySettingsDialog: React.FC<PrivacySettingsDialogProps> = ({
         </DialogHeader>
 
         <div className="p-5 max-h-[70vh] overflow-y-auto">
+          {needsSessionPicker && (
+            <div className="mb-4 space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">الجلسة</label>
+              <Select value={effectiveSessionId} onValueChange={setPickedSessionId}>
+                <SelectTrigger className="h-9 rounded-xl border-border/70 bg-background text-xs">
+                  <SelectValue placeholder="اختر الجلسة" />
+                </SelectTrigger>
+                <SelectContent>
+                  {realSessions.map((s) => (
+                    <SelectItem key={s.id} value={s.id} className="text-xs">
+                      {s.name}
+                      {s.companyName ? ` (${s.companyName})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <Tabs value={tabValue} onValueChange={setTabValue}>
             <TabsList className="mb-4 h-9 rounded-xl border border-border/70 bg-muted/30 p-1">
               <TabsTrigger

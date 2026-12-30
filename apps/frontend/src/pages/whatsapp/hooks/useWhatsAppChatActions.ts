@@ -2,9 +2,10 @@ import { useState, useCallback, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { apiClient as api } from '@/services/apiClient';
+import { companyApi } from '@/contexts/RecordCompany';
 import { tToast } from '@/utils/i18n-toast';
 import { buildWhatsAppMediaUrl } from '../utils/mediaUrl';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
 import {
   useSendMessage,
   useSendMedia,
@@ -13,8 +14,12 @@ import {
   useDeleteAllConversations,
   useArchiveConversation,
 } from '@/hooks/useWhatsAppMutations';
-import { usePostStatus } from '@/hooks/useWhatsAppStatuses';
-import type { Contact, Message } from '@/hooks/useWhatsAppQueries';
+import {
+  getSessionCompanyId,
+  sessionApi,
+  type Contact,
+  type Message,
+} from '@/hooks/useWhatsAppQueries';
 import type {
   ButtonsData,
   CatalogProduct,
@@ -28,6 +33,7 @@ import type {
 import type { InteractiveButtonInput } from '../components/InteractiveButtonsModal';
 
 interface UseWhatsAppChatActionsParams {
+  work?: WorkCompanies;
   selectedContact: Contact | null;
   setSelectedContact: (contact: Contact | null | ((prev: Contact | null) => Contact | null)) => void;
   selectedSession: string;
@@ -45,6 +51,7 @@ interface UseWhatsAppChatActionsParams {
 }
 
 export function useWhatsAppChatActions({
+  work,
   selectedContact,
   setSelectedContact,
   selectedSession,
@@ -69,7 +76,7 @@ export function useWhatsAppChatActions({
   const deleteConversationsBulkMutation = useDeleteConversationsBulk();
   const deleteAllConversationsMutation = useDeleteAllConversations();
   const archiveConversationMutation = useArchiveConversation();
-  const { mutate: postStatus, isPending: postingStatus } = usePostStatus();
+  const [postingStatus, setPostingStatus] = useState(false);
 
   const [isDirectUploading, setIsDirectUploading] = useState(false);
   const [isSyncingHistory, setIsSyncingHistory] = useState(false);
@@ -115,9 +122,11 @@ export function useWhatsAppChatActions({
   // History sync
   const handleSyncHistory = useCallback(async () => {
     if (!selectedSession || selectedSession === 'all' || isSyncingHistory) return;
+    const targetSid = selectedSession;
+    const client = sessionApi(targetSid);
     try {
       setIsSyncingHistory(true);
-      const response = await api.post(`/whatsapp/sessions/${selectedSession}/history-sync`);
+      const response = await client.post(`/whatsapp/sessions/${targetSid}/history-sync`);
       const message = response.data?.alreadyRunning
         ? 'المزامنة تعمل بالفعل لهذه الجلسة'
         : 'تم طلب المزامنة. سيظهر التقدم في إعدادات واتساب.';
@@ -226,14 +235,16 @@ export function useWhatsAppChatActions({
         formData.append('userId', user.id);
       }
 
+      const client = sessionApi(targetSid);
+      const targetJid = selectedContact.jid;
       setIsDirectUploading(true);
       try {
-        await api.post('/whatsapp/messages/upload-send', formData, {
+        await client.post('/whatsapp/messages/upload-send', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
         tToast.success("whatsappChat.success_send_ba8a");
         setReplyingTo(null);
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', selectedContact.jid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', targetJid] });
         queryClient.invalidateQueries({ queryKey: ['whatsapp', 'conversations'] });
       } catch (error: any) {
         console.error('Failed to upload/send file:', error);
@@ -365,16 +376,18 @@ export function useWhatsAppChatActions({
         },
       );
 
+      const client = sessionApi(targetSid);
+      const targetJid = selectedContact.jid;
       try {
-        const res = await api.post('/whatsapp/messages/send-reaction', {
+        const res = await client.post('/whatsapp/messages/send-reaction', {
           sessionId: targetSid,
-          to: selectedContact.jid,
+          to: targetJid,
           messageId,
           emoji: emojiToSend,
         });
         if ((res as any)?.data?.reactions) {
           queryClient.setQueriesData<MessagesCache>(
-            { queryKey: ['whatsapp', 'messages', selectedContact.jid] },
+            { queryKey: ['whatsapp', 'messages', targetJid] },
             (old) => {
               if (!old) return old;
               return {
@@ -421,15 +434,17 @@ export function useWhatsAppChatActions({
         return;
       }
 
+      const client = sessionApi(sid);
+      const targetJid = selectedContact.jid;
       try {
-        await api.post(`/whatsapp/messages/${message.messageId}/pin`, {
+        await client.post(`/whatsapp/messages/${message.messageId}/pin`, {
           sessionId: sid,
-          jid: selectedContact.jid,
+          jid: targetJid,
           duration,
         });
         tToast.success('تم تثبيت الرسالة بنجاح');
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', selectedContact.jid] });
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'pinned', selectedContact.jid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', targetJid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'pinned', targetJid] });
       } catch {
         tToast.error('فشل تثبيت الرسالة');
       } finally {
@@ -449,16 +464,18 @@ export function useWhatsAppChatActions({
         return;
       }
 
+      const client = sessionApi(sid);
+      const targetJid = selectedContact.jid;
       try {
-        await api.delete(`/whatsapp/messages/${messageId}/pin`, {
+        await client.delete(`/whatsapp/messages/${messageId}/pin`, {
           data: {
             sessionId: sid,
-            jid: selectedContact.jid,
+            jid: targetJid,
           },
         });
         tToast.success('تم إلغاء تثبيت الرسالة');
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', selectedContact.jid] });
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'pinned', selectedContact.jid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', targetJid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'pinned', targetJid] });
       } catch {
         tToast.error('فشل إلغاء تثبيت الرسالة');
       } finally {
@@ -493,8 +510,9 @@ export function useWhatsAppChatActions({
     async (message: Message) => {
       if (!selectedSession || !selectedContact) return;
       const targetSid = selectedContact.sessionId || selectedSession;
+      const client = sessionApi(targetSid);
       try {
-        await api.post('/whatsapp/messages/star', {
+        await client.post('/whatsapp/messages/star', {
           sessionId: targetSid,
           key: {
             remoteJid: message.remoteJid,
@@ -524,8 +542,10 @@ export function useWhatsAppChatActions({
       if (!targetSid) return;
       if (!window.confirm('هل أنت متأكد من حذف هذه الرسالة للجميع؟')) return;
 
+      const client = sessionApi(targetSid);
+      const targetJid = selectedContact.jid;
       try {
-        await api.post('/whatsapp/messages/delete', {
+        await client.post('/whatsapp/messages/delete', {
           sessionId: targetSid,
           to: message.remoteJid,
           key: {
@@ -537,7 +557,7 @@ export function useWhatsAppChatActions({
         tToast.success("whatsappChat.success_delete_57de");
 
         queryClient.setQueryData<MessagesCache>(
-          ['whatsapp', 'messages', selectedContact.jid, targetSessionId],
+          ['whatsapp', 'messages', targetJid, targetSessionId],
           (old) => {
             if (!old) return old;
             const newPages = old.pages.map((page) => ({
@@ -568,13 +588,15 @@ export function useWhatsAppChatActions({
         (selectedSession !== 'all' ? selectedSession : activeSessionId);
       if (!targetSid) return;
 
+      const client = sessionApi(targetSid);
+      const messageId = selectedMessageForMenu.messageId;
       try {
         await Promise.all(
           targetJids.map((jid) =>
-            api.post('/whatsapp/messages/forward', {
+            client.post('/whatsapp/messages/forward', {
               sessionId: targetSid,
               to: jid,
-              messageId: selectedMessageForMenu.messageId,
+              messageId,
             }),
           ),
         );
@@ -595,13 +617,14 @@ export function useWhatsAppChatActions({
         (contact.sessionId && contact.sessionId !== 'all' ? contact.sessionId : null) ||
         (selectedSession !== 'all' ? selectedSession : activeSessionId);
       if (!targetSid) return;
+      const client = sessionApi(targetSid);
       setConfirmData({
         open: true,
         title: t('whatsapp.dialogs.clearChatTitle'),
         content: t('whatsapp.dialogs.clearChatContent'),
         onConfirm: async () => {
           try {
-            await api.post(`/whatsapp/conversations/${contact.jid}/clear`, {
+            await client.post(`/whatsapp/conversations/${contact.jid}/clear`, {
               sessionId: targetSid,
             });
             toast.success(t('whatsapp.dialogs.success'));
@@ -645,7 +668,11 @@ export function useWhatsAppChatActions({
             },
             {
               onSuccess: () => {
-                if (selectedContact?.jid === contact.jid) {
+                if (
+                  selectedContact?.jid === contact.jid &&
+                  (!selectedContact.sessionId ||
+                    selectedContact.sessionId === (contact.sessionId || selectedSession))
+                ) {
                   setSelectedContact(null);
                 }
                 setConfirmData((prev) => ({ ...prev, open: false }));
@@ -689,15 +716,55 @@ export function useWhatsAppChatActions({
     [deleteConversationsBulkMutation, selectedContact, setSelectedContact],
   );
 
+  const handleBulkDeleteGroups = useCallback(
+    (groups: Array<{ sessionId: string; jids: string[] }>) => {
+      const validGroups = groups.filter((g) => g.sessionId && g.jids.length > 0);
+      if (validGroups.length === 0) return;
+      const total = validGroups.reduce((sum, g) => sum + g.jids.length, 0);
+      setConfirmData({
+        open: true,
+        title: 'حذف المحادثات المحددة',
+        content: `هل أنت متأكد من حذف ${total} محادثة نهائياً؟`,
+        onConfirm: async () => {
+          try {
+            for (const group of validGroups) {
+              await deleteConversationsBulkMutation.mutateAsync({
+                sessionId: group.sessionId,
+                jids: group.jids,
+              });
+            }
+            if (
+              selectedContact &&
+              validGroups.some(
+                (g) =>
+                  g.sessionId === selectedContact.sessionId &&
+                  g.jids.includes(selectedContact.jid),
+              )
+            ) {
+              setSelectedContact(null);
+            }
+            toast.success(`تم حذف ${total} محادثة بنجاح`);
+            setConfirmData((prev) => ({ ...prev, open: false }));
+          } catch {
+            tToast.error("whatsappChat.failed_delete_6e98");
+          }
+        },
+      });
+    },
+    [deleteConversationsBulkMutation, selectedContact, setSelectedContact],
+  );
+
   const handleDeleteAllChats = useCallback(
     (sessionId?: string) => {
+      if (work && work.shown.length > 1 && !sessionId) return;
+      const companyId = work?.shown[0]?.id;
       setConfirmData({
         open: true,
         title: t('whatsapp.dialogs.deleteAllChatsTitle'),
         content: t('whatsapp.dialogs.deleteAllChatsContent'),
         onConfirm: () => {
           deleteAllConversationsMutation.mutate(
-            { sessionId },
+            { sessionId, companyId },
             {
               onSuccess: () => {
                 setSelectedContact(null);
@@ -712,7 +779,7 @@ export function useWhatsAppChatActions({
         },
       });
     },
-    [deleteAllConversationsMutation, t, setSelectedContact],
+    [work, deleteAllConversationsMutation, t, setSelectedContact],
   );
 
   const handleArchiveChat = useCallback(
@@ -730,9 +797,10 @@ export function useWhatsAppChatActions({
   const handlePinChat = useCallback(
     async (contact: Contact) => {
       if (!selectedSession) return;
+      const targetSid = contact.sessionId || selectedSession;
       try {
-        await api.post(`/whatsapp/chats/pin`, {
-          sessionId: contact.sessionId || selectedSession,
+        await sessionApi(targetSid).post(`/whatsapp/chats/pin`, {
+          sessionId: targetSid,
           jid: contact.jid,
           pin: !contact.isPinned,
         });
@@ -748,9 +816,10 @@ export function useWhatsAppChatActions({
   const handleMuteChat = useCallback(
     async (contact: Contact) => {
       if (!selectedSession) return;
+      const targetSid = contact.sessionId || selectedSession;
       try {
-        await api.post(`/whatsapp/chats/mute`, {
-          sessionId: contact.sessionId || selectedSession,
+        await sessionApi(targetSid).post(`/whatsapp/chats/mute`, {
+          sessionId: targetSid,
           jid: contact.jid,
           mute: !contact.isMuted,
         });
@@ -771,10 +840,11 @@ export function useWhatsAppChatActions({
         activeSessionId;
       if (!sessionId || !contact.jid) return;
 
+      const client = sessionApi(sessionId);
       const isUnread = (contact.unreadCount || 0) > 0;
       try {
         if (isUnread) {
-          await api.post('/whatsapp/messages/read', {
+          await client.post('/whatsapp/messages/read', {
             sessionId,
             remoteJid: contact.jid,
           });
@@ -805,7 +875,7 @@ export function useWhatsAppChatActions({
           );
           tToast.success("whatsapp.sidebar.markedAsReadSuccess", { defaultValue: "تم تحديد المحادثة كمقروءة" });
         } else {
-          await api.post('/whatsapp/chats/unread', {
+          await client.post('/whatsapp/chats/unread', {
             sessionId,
             jid: contact.jid,
             unread: true,
@@ -848,9 +918,10 @@ export function useWhatsAppChatActions({
   const handleBlockContact = useCallback(
     async (contact: Contact) => {
       if (!selectedSession) return;
+      const targetSid = contact.sessionId || selectedSession;
       try {
-        await api.post('/whatsapp/contacts/block', {
-          sessionId: contact.sessionId || selectedSession,
+        await sessionApi(targetSid).post('/whatsapp/contacts/block', {
+          sessionId: targetSid,
           jid: contact.jid,
         });
         toast.success('تم حظر جهة الاتصال');
@@ -865,9 +936,10 @@ export function useWhatsAppChatActions({
   const handleUnblockContact = useCallback(
     async (contact: Contact) => {
       if (!selectedSession) return;
+      const targetSid = contact.sessionId || selectedSession;
       try {
-        await api.post('/whatsapp/contacts/unblock', {
-          sessionId: contact.sessionId || selectedSession,
+        await sessionApi(targetSid).post('/whatsapp/contacts/unblock', {
+          sessionId: targetSid,
           jid: contact.jid,
         });
         toast.success('تم إلغاء حظر جهة الاتصال');
@@ -886,8 +958,9 @@ export function useWhatsAppChatActions({
         return;
       }
       const conversationId = contact.customer.conversations[0]!.id;
+      const client = companyApi(contact.companyId || getSessionCompanyId(contact.sessionId));
       try {
-        await api.put(`/conversations/${conversationId}`, { aiEnabled });
+        await client.put(`/conversations/${conversationId}`, { aiEnabled });
         toast.success(aiEnabled ? 'تم تفعيل الرد الآلي' : 'تم إيقاف الرد الآلي');
         setSelectedContact((prev: Contact | null) => {
           if (!prev || prev.id !== contact.id) return prev;
@@ -923,7 +996,7 @@ export function useWhatsAppChatActions({
         return;
       }
       try {
-        await api.post('/whatsapp/messages/send-poll', {
+        await sessionApi(targetSid).post('/whatsapp/messages/send-poll', {
           sessionId: targetSid,
           to: selectedContact.jid,
           pollData: {
@@ -950,7 +1023,7 @@ export function useWhatsAppChatActions({
         return;
       }
       try {
-        await api.post('/whatsapp/messages/send-buttons', {
+        await sessionApi(targetSid).post('/whatsapp/messages/send-buttons', {
           sessionId: targetSid,
           to: selectedContact.jid,
           text: buttonsData.text,
@@ -974,7 +1047,7 @@ export function useWhatsAppChatActions({
       if (!selectedSession || !selectedContact || !listData.text.trim()) return;
       const targetSid = selectedContact.sessionId || selectedSession;
       try {
-        await api.post('/whatsapp/messages/send-list', {
+        await sessionApi(targetSid).post('/whatsapp/messages/send-list', {
           sessionId: targetSid,
           to: selectedContact.jid,
           text: listData.text,
@@ -1004,7 +1077,7 @@ export function useWhatsAppChatActions({
       if (!selectedSession || !selectedContact) return;
       const targetSid = selectedContact.sessionId || selectedSession;
       try {
-        await api.post('/whatsapp/messages/send-product', {
+        await sessionApi(targetSid).post('/whatsapp/messages/send-product', {
           sessionId: targetSid,
           to: selectedContact.jid,
           product: {
@@ -1029,7 +1102,7 @@ export function useWhatsAppChatActions({
         return;
       const targetSid = selectedContact.sessionId || selectedSession;
       try {
-        await api.post('/whatsapp/messages/send-location', {
+        await sessionApi(targetSid).post('/whatsapp/messages/send-location', {
           sessionId: targetSid,
           to: selectedContact.jid,
           location: {
@@ -1073,7 +1146,7 @@ export function useWhatsAppChatActions({
       }
 
       try {
-        await api.post('/whatsapp-templates/messages/send-template', {
+        await sessionApi(targetSid).post('/whatsapp-templates/messages/send-template', {
           sessionId: targetSid,
           to: selectedContact.jid,
           templateName: template.name,
@@ -1089,21 +1162,29 @@ export function useWhatsAppChatActions({
   );
 
   const handlePostStatusAction = useCallback(
-    async (content: string) => {
-      if (!content.trim() || !selectedSession || selectedSession === 'all') return;
-      postStatus(
-        { sessionId: selectedSession, content },
-        {
-          onSuccess: () => {
-            tToast.success("whatsappChat.success_publish_5ce3");
-          },
-          onError: () => {
-            tToast.error("whatsappChat.failed_publish_960d");
-          },
-        },
-      );
+    async (content: string, explicitSessionId?: string) => {
+      const targetSid =
+        explicitSessionId && explicitSessionId !== 'all'
+          ? explicitSessionId
+          : selectedSession && selectedSession !== 'all'
+            ? selectedSession
+            : '';
+      if (!content.trim() || !targetSid) return;
+      const client = sessionApi(targetSid);
+      const formData = new FormData();
+      formData.append('content', content);
+      setPostingStatus(true);
+      try {
+        await client.post(`/whatsapp/${targetSid}/status`, formData);
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'statuses', targetSid] });
+        tToast.success("whatsappChat.success_publish_5ce3");
+      } catch {
+        tToast.error("whatsappChat.failed_publish_960d");
+      } finally {
+        setPostingStatus(false);
+      }
     },
-    [selectedSession, postStatus],
+    [selectedSession, queryClient],
   );
 
   const handleSendInteractive = useCallback(
@@ -1115,14 +1196,16 @@ export function useWhatsAppChatActions({
         return;
       }
 
+      const client = sessionApi(sid);
+      const targetJid = selectedContact.jid;
       try {
-        await api.post('/whatsapp/messages/send-interactive', {
+        await client.post('/whatsapp/messages/send-interactive', {
           sessionId: sid,
-          to: selectedContact.jid,
+          to: targetJid,
           ...data,
         });
         tToast.success('تم إرسال الرسالة التفاعلية بنجاح');
-        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', selectedContact.jid] });
+        queryClient.invalidateQueries({ queryKey: ['whatsapp', 'messages', targetJid] });
       } catch (error: any) {
         const msg = error?.response?.data?.message || 'فشل إرسال الرسالة التفاعلية';
         tToast.error(msg);
@@ -1281,6 +1364,7 @@ export function useWhatsAppChatActions({
     handleClearChat,
     handleDeleteChat,
     handleBulkDeleteChats,
+    handleBulkDeleteGroups,
     handleDeleteAllChats,
     handleArchiveChat,
     handlePinChat,

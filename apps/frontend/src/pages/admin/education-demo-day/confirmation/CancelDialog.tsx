@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../components/ui/dialog";
+import { useEffect, useId, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import type { QueueItem } from "./types";
+import { FormSheet } from "../../education-management/forms/FormSheet";
+import {
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  focusAndScroll,
+} from "../../education-management/forms/fieldStyles";
 import { cancelReasonOptions, errorMessage } from "./format";
 
 interface CancelDialogProps {
@@ -27,11 +30,16 @@ export function CancelDialog({
   onClose,
   onSubmit,
 }: CancelDialogProps) {
+  const uid = useId();
+  const otherInputId = `${uid}-other`;
   const options = cancelReasonOptions(isEn);
   const [selectedKey, setSelectedKey] = useState("");
   const [otherText, setOtherText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const savingRef = useRef(false);
+  const firstRadioRef = useRef<HTMLButtonElement>(null);
+  const otherInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -39,6 +47,14 @@ export function CancelDialog({
     setOtherText("");
     setError(null);
   }, [open, lead?.kind, lead?.id]);
+
+  if (!open) return null;
+
+  const isSaving = busy || submitting;
+
+  const handleClose = () => {
+    if (!savingRef.current && !busy) onClose();
+  };
 
   const buildReason = (): string | null => {
     const selected = options.find((option) => option.key === selectedKey);
@@ -48,7 +64,7 @@ export function CancelDialog({
   };
 
   const handleSubmit = async () => {
-    if (busy || submitting) return;
+    if (savingRef.current || busy) return;
     const reason = buildReason();
     if (requireReason && !reason) {
       setError(
@@ -58,102 +74,132 @@ export function CancelDialog({
             : "اكتب سبب الإلغاء"
           : isEn
             ? "Cancel reason is required"
-            : "سبب الإلغاء مطلوب"
+            : "سبب الإلغاء مطلوب",
       );
+      focusAndScroll(selectedKey === "other" ? otherInputRef.current : firstRadioRef.current);
       return;
     }
+
+    savingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
       await onSubmit(reason);
     } catch (err) {
-      setError(errorMessage(err, isEn ? "Could not cancel the lead" : "فشل إلغاء الليد"));
+      setError(errorMessage(err, isEn ? "Could not cancel the lead" : "فشل إلغاء الحجز"));
     } finally {
+      savingRef.current = false;
       setSubmitting(false);
     }
   };
 
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen: boolean) => {
-        if (!nextOpen && !busy && !submitting) onClose();
-      }}
-    >
-      <DialogContent className="rounded-xl border border-border/70 bg-card p-4 text-foreground sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-foreground">
-            {isEn ? "Cancel lead" : "إلغاء الليد"}
-          </DialogTitle>
-        </DialogHeader>
-        {lead ? <div className="text-xs font-semibold text-foreground">{lead.studentName}</div> : null}
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={handleClose} className={BTN_SECONDARY_CLS}>
+        {isEn ? "Close" : "إغلاق"}
+      </button>
+      <button
+        type="button"
+        disabled={isSaving}
+        onClick={() => void handleSubmit()}
+        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-destructive px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-destructive/90 active:scale-[0.97] disabled:opacity-60 sm:min-h-9"
+      >
+        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {isSaving
+            ? isEn ? "Cancelling..." : "جارٍ الإلغاء..."
+            : isEn ? "Cancel lead" : "إلغاء الحجز"}
+        </span>
+      </button>
+    </div>
+  );
 
-        <div role="radiogroup" aria-label={isEn ? "Cancel reason" : "سبب الإلغاء"} className="flex flex-wrap gap-1.5">
-          {options.map((option) => {
-            const active = selectedKey === option.key;
-            return (
-              <button
-                key={option.key}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                disabled={busy || submitting}
-                onClick={() => {
-                  setSelectedKey(option.key);
-                  setError(null);
-                }}
-                className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
-                  active
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border/70 bg-card text-foreground hover:bg-muted"
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
+  return (
+    <FormSheet
+      title={isEn ? "Cancel lead" : "إلغاء الحجز"}
+      onClose={handleClose}
+      footer={footer}
+      isEn={isEn}
+    >
+      <div className="space-y-3.5">
+        {lead ? (
+          <div className="border-b border-border/70 pb-2.5 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{lead.studentName}</span>
+            {lead.phone ? (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span dir="ltr" className="font-mono tabular-nums text-foreground">
+                  {lead.phone}
+                </span>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="space-y-1.5">
+          <span className={LABEL_CLS}>
+            {isEn ? "Reason" : "السبب"}
+            {requireReason ? " *" : ""}
+          </span>
+          <div
+            role="radiogroup"
+            aria-label={isEn ? "Cancel reason" : "سبب الإلغاء"}
+            className="flex flex-wrap gap-1.5"
+          >
+            {options.map((option, idx) => {
+              const active = selectedKey === option.key;
+              return (
+                <button
+                  key={option.key}
+                  ref={idx === 0 ? firstRadioRef : undefined}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={isSaving}
+                  onClick={() => {
+                    setSelectedKey(option.key);
+                    setError(null);
+                  }}
+                  className={`inline-flex min-h-10 items-center rounded-lg border px-3 text-xs font-semibold transition-colors active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 sm:min-h-9 ${
+                    active
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border/70 bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {selectedKey === "other" ? (
-          <input
-            type="text"
-            value={otherText}
-            disabled={busy || submitting}
-            onChange={(event) => {
-              setOtherText(event.target.value);
-              setError(null);
-            }}
-            aria-label={isEn ? "Cancel reason details" : "تفاصيل سبب الإلغاء"}
-            placeholder={isEn ? "Write the reason" : "اكتب السبب"}
-            className="h-9 w-full rounded-lg border border-border/70 bg-card px-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          />
+          <div className="space-y-1">
+            <label htmlFor={otherInputId} className={LABEL_CLS}>
+              {isEn ? "Cancel reason details" : "تفاصيل سبب الإلغاء"}
+              {requireReason ? " *" : ""}
+            </label>
+            <input
+              ref={otherInputRef}
+              id={otherInputId}
+              type="text"
+              value={otherText}
+              disabled={isSaving}
+              onChange={(e) => {
+                setOtherText(e.target.value);
+                setError(null);
+              }}
+              className={FIELD_CLS}
+            />
+          </div>
         ) : null}
 
         {error ? (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className={ERROR_CLS}>
             {error}
           </p>
         ) : null}
-
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={busy || submitting}
-            onClick={onClose}
-            className="inline-flex h-9 items-center rounded-lg border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          >
-            {isEn ? "Close" : "إغلاق"}
-          </button>
-          <button
-            type="button"
-            disabled={busy || submitting}
-            onClick={handleSubmit}
-            className="inline-flex h-9 items-center rounded-lg border border-transparent bg-destructive px-3.5 text-xs font-semibold text-primary-foreground hover:bg-destructive/90 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          >
-            {isEn ? "Cancel lead" : "إلغاء الليد"}
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormSheet>
   );
 }

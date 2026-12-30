@@ -1,3 +1,7 @@
+jest.mock('../../services/educationChatLeadService', () => ({
+  ensureChatLeadRequest: jest.fn().mockResolvedValue({ status: 'created' }),
+}));
+const { ensureChatLeadRequest } = require('../../services/educationChatLeadService');
 const {
   extractCustomerPhone,
   upsertCustomerByPhone,
@@ -210,6 +214,17 @@ describe('capturePhoneFromInboundMessage', () => {
     });
     expect(second).toMatchObject({ captured: false, reason: 'ALREADY_HAS_PHONE' });
     expect(state.updates).toHaveLength(1);
+    // A number on a known card still reaches the team's list.
+    expect(ensureChatLeadRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it('still saves the number when the follow-up list fails', async () => {
+    ensureChatLeadRequest.mockRejectedValueOnce(new Error('down'));
+    const { prisma } = createFakePrisma({ customer: { id: 'cust-1', companyId: 'comp-1', phone: '' } });
+    const result = await capturePhoneFromInboundMessage(prisma, {
+      companyId: 'comp-1', customerId: 'cust-1', text: '01149336241',
+    });
+    expect(result).toMatchObject({ captured: true });
   });
 
   it('ignores messages without a mobile number', async () => {

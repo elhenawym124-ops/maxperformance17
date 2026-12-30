@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../../contexts/RecordCompany";
 import {
   lookupCustomerByPhone,
   EligiblePreviousOrder,
@@ -32,6 +32,8 @@ export const useQuickOrderCustomer = ({
   paymentMethod,
 }: UseQuickOrderCustomerProps) => {
   const { user } = useAuth();
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const canOverrideBlockedCustomer = [
     "OWNER",
     "COMPANY_ADMIN",
@@ -83,7 +85,7 @@ export const useQuickOrderCustomer = ({
     return () => {
       active = false;
     };
-  }, [isOpen]);
+  }, [isOpen, apiClient]);
 
   // Sync customer data when modal opens or props change
   useEffect(() => {
@@ -133,7 +135,26 @@ export const useQuickOrderCustomer = ({
     setLoadingCustomerOrders(true);
     const timeoutId = setTimeout(async () => {
       try {
-        const customer = await lookupCustomerByPhone(phoneStr, convId);
+        let customer: CustomerLookupResult | null = null;
+        if (recordCompanyId) {
+          const qs = convId ? `?conversationId=${encodeURIComponent(convId)}` : "";
+          const res = await apiClient.get(
+            `/customers/by-phone/${encodeURIComponent(phoneStr.trim())}${qs}`,
+          );
+          if (res.data?.success && res.data?.data) {
+            const { customer: c, previousOrders: prevOrders, eligiblePreviousOrders: eligible, exchangeReturnPolicy: policy } = res.data.data;
+            customer = c
+              ? {
+                  ...c,
+                  previousOrders: prevOrders || [],
+                  eligiblePreviousOrders: eligible || [],
+                  exchangeReturnPolicy: policy || null,
+                }
+              : null;
+          }
+        } else {
+          customer = await lookupCustomerByPhone(phoneStr, convId);
+        }
         if (cancelled || !customer) return;
 
         setCustomerProfile(customer);
@@ -185,7 +206,7 @@ export const useQuickOrderCustomer = ({
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [isOpen, phone, convId]);
+  }, [isOpen, phone, convId, recordCompanyId, apiClient]);
 
   // Customer Blocklist check
   useEffect(() => {
@@ -200,11 +221,23 @@ export const useQuickOrderCustomer = ({
     const timeoutId = window.setTimeout(async () => {
       try {
         setCheckingBlock(true);
-        const result = await customerBlocklistService.check({
-          phone: String(phone),
-          source: "manual",
-          paymentMethod,
-        });
+        const result = recordCompanyId
+          ? (
+              await apiClient.post(
+                "/customer-blocklist/check",
+                {
+                  phone: String(phone),
+                  source: "manual",
+                  paymentMethod,
+                },
+                { _skipErrorToast: true },
+              )
+            ).data?.data
+          : await customerBlocklistService.check({
+              phone: String(phone),
+              source: "manual",
+              paymentMethod,
+            });
 
         if (!isCancelled) {
           setCustomerBlock(result?.rule || result?.blocked ? result : null);
@@ -228,7 +261,7 @@ export const useQuickOrderCustomer = ({
       isCancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [isOpen, phone, paymentMethod]);
+  }, [isOpen, phone, paymentMethod, recordCompanyId, apiClient]);
 
   return {
     phone,

@@ -143,12 +143,12 @@ async function replaceMailbox(companyId, { label, config, createdBy = null }) {
   await ensureTables();
   const prisma = getSharedPrismaClient();
   const id = `conn_${crypto.randomBytes(6).toString('hex')}`;
-  await prisma.$transaction([
-    prisma.$executeRawUnsafe(
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(
       `DELETE FROM public.agent_company_connections WHERE "companyId" = $1 AND provider = 'email_smtp'`,
       String(companyId),
-    ),
-    prisma.$executeRawUnsafe(
+    );
+    await tx.$executeRawUnsafe(
       `INSERT INTO public.agent_company_connections (id, "companyId", provider, label, status, config, enabled, "createdBy")
        VALUES ($1, $2, 'email_smtp', $3, 'connected', $4::jsonb, TRUE, $5)`,
       id,
@@ -156,8 +156,8 @@ async function replaceMailbox(companyId, { label, config, createdBy = null }) {
       label,
       JSON.stringify(config),
       createdBy ? String(createdBy) : null,
-    ),
-  ]);
+    );
+  });
   return { id, companyId: String(companyId), provider: 'email_smtp', label, status: 'connected', config: redactConfig(config), enabled: true };
 }
 

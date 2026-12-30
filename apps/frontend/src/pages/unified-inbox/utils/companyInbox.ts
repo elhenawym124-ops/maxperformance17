@@ -1,5 +1,6 @@
 /** Pure helpers for showing the conversations of several companies as one list. */
 import type { ApiRequestConfig } from '@/services/apiClient';
+import { mergeCompanyRows, nextCompany, readCompanyPage, type CompanyPage } from '@/utils/companyPages';
 import type { UnifiedConversation } from '../types/unifiedInboxTypes';
 import { EMPTY_COUNTS, type InboxCounts } from '../types/unifiedInboxViewTypes';
 
@@ -11,48 +12,16 @@ export const inCompany = (
   return companyId ? { _companyId: companyId } : {};
 };
 
-/** How far one company's conversations are loaded. `tail` is the time of the last one. */
-export interface CompanyPage {
-  page: number;
-  hasMore: boolean;
-  tail: number;
-}
+export { nextCompany, type CompanyPage };
 
 const timeOf = (row: Pick<UnifiedConversation, 'lastMessageTime'>): number =>
   Date.parse(row.lastMessageTime ?? '') || 0;
 
-export const readPage = (
-  rows: UnifiedConversation[],
-  page: number,
-  hasMore: boolean,
-): CompanyPage => {
-  const last = rows[rows.length - 1];
-  return { page, hasMore: hasMore && Boolean(last), tail: last ? timeOf(last) : 0 };
-};
+export const readPage = (rows: UnifiedConversation[], page: number, hasMore: boolean): CompanyPage =>
+  readCompanyPage(rows, page, hasMore, timeOf);
 
-/**
- * Newest first across companies. A row older than another company's loaded part waits until that
- * part goes on: conversations still to come would land above it.
- */
-export const mergeCompanies = (
-  rows: UnifiedConversation[],
-  pages: Map<string, CompanyPage>,
-): UnifiedConversation[] => {
-  const limit = Math.max(
-    0,
-    ...[...pages.values()].filter((page) => page.hasMore).map((page) => page.tail),
-  );
-  return rows
-    .filter((row) => timeOf(row) >= limit)
-    .sort((first, second) => timeOf(second) - timeOf(first));
-};
-
-/** The company to read on when the list is scrolled to its end: the one holding the others back. */
-export const nextCompany = (pages: Map<string, CompanyPage>): string | null => {
-  const waiting = [...pages].filter(([, page]) => page.hasMore);
-  waiting.sort(([, first], [, second]) => second.tail - first.tail);
-  return waiting[0]?.[0] ?? null;
-};
+export const mergeCompanies = (rows: UnifiedConversation[], pages: Map<string, CompanyPage>): UnifiedConversation[] =>
+  mergeCompanyRows(rows, pages, timeOf);
 
 /** Puts fresh rows in place of the ones already loaded, and keeps the rest. */
 export const upsertRows = (

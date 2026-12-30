@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiClient } from '../../../services/apiClient';
+import { useCompanyApi } from '../../../contexts/RecordCompany';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,6 +52,7 @@ interface Props {
  * مرتبة من الأحدث للأقدم بتصميم Timeline عمودي.
  */
 const CustomerMessageTimeline: React.FC<Props> = ({ open, onClose, customerId: presetId, customerName: presetName }) => {
+  const apiClient = useCompanyApi();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,7 +73,7 @@ const CustomerMessageTimeline: React.FC<Props> = ({ open, onClose, customerId: p
     } catch { /* ignore */ } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiClient]);
 
   useEffect(() => {
     if (open && presetId) {
@@ -104,7 +105,7 @@ const CustomerMessageTimeline: React.FC<Props> = ({ open, onClose, customerId: p
       } catch { setSearchResults([]); } finally { setSearching(false); }
     }, 350);
     return () => clearTimeout(t);
-  }, [searchQuery, searchOpen]);
+  }, [searchQuery, searchOpen, apiClient]);
 
   const grouped = useMemo(() => {
     // تجميع باليوم

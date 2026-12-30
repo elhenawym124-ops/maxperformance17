@@ -150,3 +150,27 @@ it('answers a tray check again even when the version was already announced', asy
   updater.emit('update-downloaded', { version: '1.0.1' });
   expect(mocks.notify).toHaveBeenCalledTimes(2);
 });
+
+it('keeps a check made while offline out of the errors, and every other failure in', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const logger = (updater as unknown as { logger: Record<'info' | 'warn' | 'error', (message: string) => void> }).logger;
+
+  for (const offline of [
+    'Error: Error: net::ERR_NAME_NOT_RESOLVED\n    at SimpleURLLoaderWrapper.<anonymous>',
+    'Error: getaddrinfo ENOTFOUND maxp.online',
+    'Error: net::ERR_INTERNET_DISCONNECTED',
+    'Error: connect ETIMEDOUT',
+  ])
+    logger.error(offline);
+  expect(error).not.toHaveBeenCalled();
+
+  logger.error('Error: sha512 checksum mismatch, expected abc, got def');
+  logger.error('Error: Cannot find latest.yml in the latest release artifacts');
+  expect(error).toHaveBeenCalledTimes(2);
+
+  logger.info('Checking for update');
+  expect(info).toHaveBeenCalledWith('Checking for update');
+  error.mockRestore();
+  info.mockRestore();
+});

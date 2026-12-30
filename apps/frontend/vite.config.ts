@@ -99,7 +99,7 @@ const APP_I18N_MODULE_PATTERN = /\/src\/i18n\/index\.ts$/;
 // (~3.5MB / 80 files) on every page — public landings included. Guarded by
 // scripts/check-entry-chunks.cjs rule 1b.
 const APP_SHARED_CORE_MODULE_PATTERN =
-  /\/src\/(?:config\/(?:index|environment|appRegistry|appSettingsSupport|templates|themes\/index)|services\/(?:api|apiClient|uploadService|pushNotificationService|appUpdateService|errorTracking|orderSoundPatterns|socketService|telephonyService)|hooks\/(?:useAuthSimple|useDebounce|useCompanyLink|useMyCompanies)|utils\/(?:pushNotifications|statusRegistry|tokenManager|imageUrl|urlHelper|storeShortcut|storeUrl|deviceFingerprint|sessionRefresh|portalSessionManager|textEncoding|browserNotifications|notificationSettings))\.tsx?$/;
+  /\/src\/(?:config\/(?:index|environment|appRegistry|appSettingsSupport|templates|themes\/index)|services\/(?:api|apiClient|companyApi|uploadService|pushNotificationService|appUpdateService|errorTracking|orderSoundPatterns|socketService|telephonyService)|hooks\/(?:useAuthSimple|useDebounce|useCompanyLink|useMyCompanies)|utils\/(?:pushNotifications|statusRegistry|tokenManager|imageUrl|urlHelper|storeShortcut|storeUrl|deviceFingerprint|sessionRefresh|portalSessionManager|textEncoding|browserNotifications|notificationSettings))\.tsx?$/;
 
 // Admin widgets shared by the shell and by pages. They import the ~650KB Arabic
 // admin dictionary, so they must stay out of app-shared-core: stores load that
@@ -117,7 +117,7 @@ const APP_TRACKING_MODULE_PATTERN =
 
 // Core context providers and wrappers (isolated from route chunks)
 const APP_PROVIDERS_CORE_MODULE_PATTERN =
-  /\/src\/(?:providers\/AppProviders|contexts\/(?:CompanyContext|TimerContext|VisualThemeContext)|templates\/Template(?:Provider|ComponentRegistry|Slot)|components\/ErrorBoundary)\.tsx?$/;
+  /\/src\/(?:providers\/AppProviders|contexts\/(?:CompanyContext|RecordCompany|TimerContext|VisualThemeContext)|hooks\/useWorkCompanies|services\/companyFeed|utils\/companyPages|pages\/my-work\/workPages|templates\/Template(?:Provider|ComponentRegistry|Slot)|components\/ErrorBoundary)\.tsx?$/;
 
 // Route guards and post-auth navigation utilities (isolated from page chunks)
 const APP_ROUTE_GUARDS_MODULE_PATTERN =

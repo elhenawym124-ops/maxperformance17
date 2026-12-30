@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AlertCircle, Bot, Facebook, MessageSquare, RefreshCw, Search } from "lucide-react";
+import { CompanyScopeSelect } from "../../components/common/CompanyScopeSelect";
+import { useWorkScope } from "../../hooks/useWorkCompanies";
 import CommentService from "../../services/commentService";
 import PageReplySettings from "./components/PageReplySettings";
 import PagesRail from "./components/PagesRail";
@@ -22,6 +24,13 @@ const FILTERS = [
  */
 const PostsManagement = ({ embedded = false }) => {
   const { t, i18n } = useTranslation();
+  const work = useWorkScope();
+  const { shown } = work;
+  const pagesRef = useRef([]);
+  const serviceOf = useCallback(
+    (pageId) => CommentService.in(pagesRef.current.find((page) => page.pageId === pageId)?.companyId),
+    [],
+  );
 
   const [pages, setPages] = useState([]);
   const [posts, setPosts] = useState([]);
@@ -49,7 +58,7 @@ const PostsManagement = ({ embedded = false }) => {
       if (!pageId) return;
       if (!silent) setLoading(true);
       try {
-        const response = await CommentService.getPostsByPageId(pageId);
+        const response = await serviceOf(pageId).getPostsByPageId(pageId);
         if (activePageRef.current !== pageId) return;
         setPosts(response?.data || []);
         setLastSyncAt(new Date());
@@ -66,16 +75,33 @@ const PostsManagement = ({ embedded = false }) => {
         if (!silent && activePageRef.current === pageId) setLoading(false);
       }
     },
-    [t],
+    [serviceOf, t],
   );
 
+  const pagesRequestRef = useRef(0);
   const loadPages = useCallback(async () => {
+    pagesRequestRef.current += 1;
+    const request = pagesRequestRef.current;
     setLoadingPages(true);
     setError(null);
     try {
-      const response = await CommentService.getFacebookPages();
-      const list = response?.data || [];
+      const answers = await Promise.allSettled(
+        shown.length
+          ? shown.map(async ({ id, name }) =>
+              ((await CommentService.in(id).getFacebookPages())?.data || []).map((page) => ({ ...page, companyId: id, companyName: name })))
+          : [CommentService.getFacebookPages().then((response) => response?.data || [])],
+      );
+      if (request !== pagesRequestRef.current) return;
+      const failed = answers.filter(({ status }) => status === "rejected");
+      if (failed.length === answers.length) throw failed[0].reason;
+      const list = answers.flatMap((answer) => (answer.status === "fulfilled" ? answer.value : []));
+      pagesRef.current = list;
       setPages(list);
+      const lost = shown.filter((_, index) => answers[index].status === "rejected" && answers[index].reason?.status !== 403);
+      if (lost.length) {
+        setError(t("postsManagement.companiesMissing", { names: lost.map(({ name }) => name).join("، ") }));
+        setErrorType("pages");
+      }
       setSelectedPage((current) => {
         if (current && list.some((page) => page.pageId === current)) return current;
         const withPosts = list.find((page) => (page.totalPosts || 0) > 0);
@@ -83,17 +109,18 @@ const PostsManagement = ({ embedded = false }) => {
       });
     } catch (loadError) {
       console.error("Error fetching pages:", loadError);
+      if (request !== pagesRequestRef.current) return;
       setError(t("postsManagement.loadError"));
       setErrorType("pages");
     } finally {
-      setLoadingPages(false);
+      if (request === pagesRequestRef.current) setLoadingPages(false);
     }
-  }, [t]);
+  }, [shown, t]);
 
   const loadSettings = useCallback(async (pageId) => {
     if (!pageId) return;
     try {
-      const response = await CommentService.getPageResponseMethod(pageId);
+      const response = await serviceOf(pageId).getPageResponseMethod(pageId);
       const data = response?.data;
       if (activePageRef.current !== pageId) return;
       setPageSettings(data || null);
@@ -102,14 +129,14 @@ const PostsManagement = ({ embedded = false }) => {
       // Page settings are optional; the workspace still works without them.
       console.error("Error fetching page settings:", settingsError);
     }
-  }, []);
+  }, [serviceOf]);
 
   const runSync = useCallback(
     async (pageId, { silent = false } = {}) => {
       if (!pageId) return;
       setSyncing(true);
       try {
-        const result = await CommentService.syncPagePosts(pageId);
+        const result = await serviceOf(pageId).syncPagePosts(pageId);
         if (result && result.success === false) throw new Error(result.error || "sync failed");
         await loadPosts(pageId);
         if (!silent) toast.success(t("postsManagement.syncDone"));
@@ -120,7 +147,7 @@ const PostsManagement = ({ embedded = false }) => {
         setSyncing(false);
       }
     },
-    [loadPosts, t],
+    [loadPosts, serviceOf, t],
   );
 
   useEffect(() => {
@@ -164,7 +191,7 @@ const PostsManagement = ({ embedded = false }) => {
     setDelayReply(next);
     setSavingSettings(true);
     try {
-      const result = await CommentService.setPageResponseMethod(selectedPage, {
+      const result = await serviceOf(selectedPage).setPageResponseMethod(selectedPage, {
         ...(pageSettings || {}),
         delayReply: next,
       });
@@ -257,6 +284,7 @@ const PostsManagement = ({ embedded = false }) => {
           {selectedPageObj && hasPages ? (
             <span className="hidden truncate text-[11px] text-muted-foreground sm:inline">
               · {selectedPageObj.pageName}
+              {selectedPageObj.companyName ? ` · ${selectedPageObj.companyName}` : ""}
             </span>
           ) : null}
         </div>
@@ -293,6 +321,7 @@ const PostsManagement = ({ embedded = false }) => {
             </button>
           </div>
         ) : null}
+        <CompanyScopeSelect work={work} className="md:w-48 md:shrink-0" />
       </header>
 
       {error ? (
@@ -422,6 +451,7 @@ const PostsManagement = ({ embedded = false }) => {
                 posts={visiblePosts}
                 totalPosts={posts.length}
                 selectedPage={selectedPage}
+                companyId={selectedPageObj?.companyId}
                 loading={loading || loadingPages}
                 search={search}
                 filter={filter}
@@ -442,6 +472,7 @@ const PostsManagement = ({ embedded = false }) => {
           onOpenChange={setReplyOpen}
           pageId={selectedPage}
           pageName={selectedPageObj?.pageName}
+          companyId={selectedPageObj?.companyId}
           settings={pageSettings}
           onSaved={(next) => setPageSettings(next)}
         />

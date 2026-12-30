@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { X, CreditCard, Users, Loader2, Wrench, MessageSquare } from 'lucide-react';
-import { apiClient } from '../../../services/apiClient';
+import { useCompanyApi } from '../../../contexts/RecordCompany';
 import { MediaUploadZone, ServiceMediaFile } from '../../services/MediaUploadZone';
 
 interface CreateServiceOrderModalProps {
@@ -21,6 +21,7 @@ export default function CreateServiceOrderModal({
   sessionId = '',
   onOrderCreated
 }: CreateServiceOrderModalProps) {
+  const apiClient = useCompanyApi();
   const [services, setServices] = useState<any[]>([]);
   const [loadingServices, setLoadingServices] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState('');
@@ -53,7 +54,7 @@ export default function CreateServiceOrderModal({
       fetchServices();
       fetchTeamMembers();
     }
-  }, [isOpen, customerName, customerPhone]);
+  }, [isOpen, customerName, customerPhone, apiClient]);
 
   const fetchServices = async () => {
     setLoadingServices(true);

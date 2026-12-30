@@ -64,6 +64,26 @@ export type ApiRequestConfig = AxiosRequestConfig & {
   _companyId?: string;
 };
 
+/**
+ * The header names the company of the request. The server refuses a request that also names it in its
+ * address or body when that is not the open company, so it is left out there.
+ */
+const nameCompanyInHeaderOnly = (config: AxiosRequestConfig, companyId: string) => {
+  const without = <T,>(fields: T): T => {
+    if (!fields || typeof fields !== "object" || Object.getPrototypeOf(fields) !== Object.prototype) return fields;
+    const { companyId: named, ...rest } = fields as Record<string, unknown>;
+    return named === companyId ? (rest as T) : fields;
+  };
+  config.params = without(config.params);
+  config.data = without(config.data);
+  if (config.url?.includes("companyId=")) {
+    const [path, query = ""] = config.url.split("?");
+    const params = new URLSearchParams(query);
+    if (params.get("companyId") === companyId) params.delete("companyId");
+    config.url = [path, params.toString()].filter(Boolean).join("?");
+  }
+};
+
 class ApiClient {
   private client: AxiosInstance;
   private isRefreshing = false;
@@ -240,6 +260,7 @@ class ApiClient {
 
         if (config._companyId) {
           config.headers["X-Company-Id"] = config._companyId;
+          nameCompanyInHeaderOnly(config, config._companyId);
         } else if (!hasExplicitCompanyHeader) {
           let resolvedCompanyId: string | null = null;
 

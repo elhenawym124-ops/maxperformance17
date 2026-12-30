@@ -3,9 +3,9 @@ import {
   useQueryClient,
   UseMutationOptions,
 } from "@tanstack/react-query";
-import { apiClient as api } from "../services/apiClient";
+import { companyApi } from "../contexts/RecordCompany";
 import { indexedDBStorage } from "../services/indexedDBStorage";
-import { Message, Contact } from "./useWhatsAppQueries";
+import { Message, Contact, sessionApi } from "./useWhatsAppQueries";
 import {
   updateConversationPages,
   type ConversationsCacheData,
@@ -55,6 +55,8 @@ interface DeleteConversationsBulkParams {
 }
 
 interface DeleteAllConversationsParams {
+  /** Whose chats, when no number is picked; the open company without it. */
+  companyId?: string;
   sessionId?: string;
 }
 
@@ -108,7 +110,7 @@ export const useSendMessage = (
 
   return useMutation<any, Error, SendMessageParams, SendMessageContext>({
     mutationFn: async (params) => {
-      const response = await api.post("/whatsapp/messages/send", params);
+      const response = await sessionApi(params.sessionId).post("/whatsapp/messages/send", params);
       return response.data;
     },
     onMutate: async (variables) => {
@@ -222,7 +224,7 @@ export const useSendMedia = (
       if (params.caption) formData.append("caption", params.caption);
       if (params.userId) formData.append("userId", params.userId);
 
-      const response = await api.post(
+      const response = await sessionApi(params.sessionId).post(
         "/whatsapp/messages/upload-send",
         formData,
         {
@@ -281,7 +283,7 @@ export const useMarkAsRead = (
   return useMutation<any, Error, MarkAsReadParams>({
     mutationFn: async (params) => {
       // Use shorter timeout for mark as read (10 seconds instead of 30)
-      const response = await api.post("/whatsapp/messages/read", params, {
+      const response = await sessionApi(params.sessionId).post("/whatsapp/messages/read", params, {
         timeout: 10000,
       });
       return response.data;
@@ -317,30 +319,31 @@ export const useDeleteConversation = (
 
   return useMutation<any, Error, DeleteConversationParams>({
     mutationFn: async (params) => {
-      const response = await api.post(
+      const response = await sessionApi(params.sessionId).post(
         `/whatsapp/chats/delete`,
         { sessionId: params.sessionId, jid: params.jid }
       );
       return response.data;
     },
     onMutate: async (variables) => {
-      // Optimistically remove from list
-      queryClient.setQueryData(
-        ["whatsapp", "conversations", variables.sessionId, 30],
-        (old: any) => {
+      // Optimistically remove from list across all cached conversation views
+      queryClient.setQueriesData<ConversationsCacheData | undefined>(
+        { queryKey: ["whatsapp", "conversations"] },
+        (old) => {
           if (!old || !old.pages || old.pages.length === 0) return old;
-          const firstPage = old.pages[0];
           return {
             ...old,
-            pages: [
-              {
-                ...firstPage,
-                conversations: firstPage.conversations.filter(
-                  (conv: Contact) => conv.id !== variables.conversationId,
-                ),
-              },
-              ...old.pages.slice(1),
-            ],
+            pages: old.pages.map((page) => ({
+              ...page,
+              conversations: (page.conversations || []).filter(
+                (conv: Contact) =>
+                  conv.id !== variables.conversationId &&
+                  !(
+                    conv.jid === variables.jid &&
+                    (!conv.sessionId || conv.sessionId === variables.sessionId)
+                  ),
+              ),
+            })),
           };
         },
       );
@@ -348,7 +351,7 @@ export const useDeleteConversation = (
     onSuccess: (_data, variables) => {
       // Invalidate queries
       queryClient.invalidateQueries({
-        queryKey: ["whatsapp", "conversations", variables.sessionId],
+        queryKey: ["whatsapp", "conversations"],
       });
       queryClient.removeQueries({
         queryKey: ["whatsapp", "messages", variables.jid, variables.sessionId],
@@ -358,10 +361,10 @@ export const useDeleteConversation = (
       const cacheKey = `whatsapp_messages_${variables.jid}_${variables.sessionId}`;
       indexedDBStorage.removeItem(cacheKey).catch(console.error);
     },
-    onError: (_error, variables) => {
+    onError: () => {
       // Rollback on error
       queryClient.invalidateQueries({
-        queryKey: ["whatsapp", "conversations", variables.sessionId],
+        queryKey: ["whatsapp", "conversations"],
       });
     },
     ...options,
@@ -381,37 +384,37 @@ export const useDeleteConversationsBulk = (
 
   return useMutation<any, Error, DeleteConversationsBulkParams>({
     mutationFn: async (params) => {
-      const response = await api.post(
+      const response = await sessionApi(params.sessionId).post(
         `/whatsapp/chats/delete-bulk`,
         { sessionId: params.sessionId, jids: params.jids }
       );
       return response.data;
     },
     onMutate: async (variables) => {
-      // Optimistically remove from list
-      queryClient.setQueryData(
-        ["whatsapp", "conversations", variables.sessionId, 30],
-        (old: any) => {
+      // Optimistically remove from list across all cached conversation views
+      queryClient.setQueriesData<ConversationsCacheData | undefined>(
+        { queryKey: ["whatsapp", "conversations"] },
+        (old) => {
           if (!old || !old.pages || old.pages.length === 0) return old;
-          const firstPage = old.pages[0];
           return {
             ...old,
-            pages: [
-              {
-                ...firstPage,
-                conversations: firstPage.conversations.filter(
-                  (conv: Contact) => !variables.jids.includes(conv.jid),
-                ),
-              },
-              ...old.pages.slice(1),
-            ],
+            pages: old.pages.map((page) => ({
+              ...page,
+              conversations: (page.conversations || []).filter(
+                (conv: Contact) =>
+                  !(
+                    variables.jids.includes(conv.jid) &&
+                    (!conv.sessionId || conv.sessionId === variables.sessionId)
+                  ),
+              ),
+            })),
           };
         },
       );
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
-        queryKey: ["whatsapp", "conversations", variables.sessionId],
+        queryKey: ["whatsapp", "conversations"],
       });
       variables.jids.forEach((jid) => {
         queryClient.removeQueries({
@@ -419,9 +422,9 @@ export const useDeleteConversationsBulk = (
         });
       });
     },
-    onError: (_error, variables) => {
+    onError: () => {
       queryClient.invalidateQueries({
-        queryKey: ["whatsapp", "conversations", variables.sessionId],
+        queryKey: ["whatsapp", "conversations"],
       });
     },
     ...options,
@@ -441,7 +444,7 @@ export const useArchiveConversation = (
 
   return useMutation<any, Error, ArchiveConversationParams>({
     mutationFn: async (params) => {
-      const response = await api.post(
+      const response = await sessionApi(params.sessionId).post(
         `/whatsapp/chats/archive`,
         {
           sessionId: params.sessionId,
@@ -452,31 +455,12 @@ export const useArchiveConversation = (
       return response.data;
     },
     onMutate: async (variables) => {
-      // Optimistically update archive status
-      queryClient.setQueryData(
-        ["whatsapp", "conversations", variables.sessionId, 30],
-        (old: any) => {
-          if (!old || !old.pages || old.pages.length === 0) return old;
-          const firstPage = old.pages[0];
-          const updatedConversations = firstPage.conversations.map(
-            (conv: Contact) => {
-              if (conv.jid === variables.jid) {
-                return { ...conv, isArchived: variables.isArchived };
-              }
-              return conv;
-            },
-          );
-          return {
-            ...old,
-            pages: [
-              {
-                ...firstPage,
-                conversations: updatedConversations,
-              },
-              ...old.pages.slice(1),
-            ],
-          };
-        },
+      // Optimistically update archive status across all cached conversation views
+      updateAllConversationCaches(
+        queryClient,
+        variables.jid,
+        (conv) => ({ ...conv, isArchived: variables.isArchived }),
+        variables.sessionId,
       );
     },
     onSuccess: (_data, variables) => {
@@ -502,7 +486,11 @@ export const useDeleteAllConversations = (
 
   return useMutation<any, Error, DeleteAllConversationsParams>({
     mutationFn: async (params) => {
-      const response = await api.post(`/whatsapp/chats/delete-all`, {
+      const client =
+        params.sessionId && params.sessionId !== "all"
+          ? sessionApi(params.sessionId)
+          : companyApi(params.companyId);
+      const response = await client.post(`/whatsapp/chats/delete-all`, {
         sessionId: params.sessionId,
       });
       return response.data;
@@ -532,7 +520,7 @@ export const useSendTemplate = (
 
   return useMutation<any, Error, SendTemplateParams>({
     mutationFn: async (params) => {
-      const response = await api.post("/whatsapp/messages/send-template", params);
+      const response = await sessionApi(params.sessionId).post("/whatsapp/messages/send-template", params);
       return response.data;
     },
     onSuccess: (_data, variables) => {

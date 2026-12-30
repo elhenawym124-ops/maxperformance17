@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiClient } from "@/services/apiClient";
+import { useCompanyApi } from "@/contexts/RecordCompany";
 
 export interface VerticalContextRecord {
   id: string;
@@ -37,6 +37,7 @@ export interface VerticalContextData {
 }
 
 export function useConversationVerticalContext(conversationId?: string | null) {
+  const apiClient = useCompanyApi();
   const [context, setContext] = useState<VerticalContextData | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -110,7 +111,7 @@ export function useConversationVerticalContext(conversationId?: string | null) {
     return () => {
       cancelled = true;
     };
-  }, [conversationId, refreshKey]);
+  }, [conversationId, refreshKey, apiClient]);
 
   return { context, loading, refetch };
 }

@@ -23,6 +23,8 @@ interface ChatForwardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   conversations: Contact[];
+  targetSessionId?: string | null;
+  targetCompanyId?: string | null;
   getContactName: (contact: Contact) => string;
   onForward: (targetJids: string[]) => void | Promise<void>;
   isForwarding?: boolean;
@@ -32,11 +34,22 @@ export const ChatForwardDialog: React.FC<ChatForwardDialogProps> = ({
   open,
   onOpenChange,
   conversations,
+  targetSessionId,
+  targetCompanyId,
   getContactName,
   onForward,
   isForwarding = false,
 }) => {
   const [selectedContactsForForward, setSelectedContactsForForward] = useState<string[]>([]);
+  const visibleConversations = React.useMemo(() => {
+    if (targetCompanyId) {
+      return conversations.filter((c) => !c.companyId || c.companyId === targetCompanyId);
+    }
+    if (targetSessionId) {
+      return conversations.filter((c) => !c.sessionId || c.sessionId === targetSessionId);
+    }
+    return conversations;
+  }, [conversations, targetCompanyId, targetSessionId]);
 
   const handleToggleContact = (jid: string) => {
     setSelectedContactsForForward((prev) =>
@@ -80,7 +93,7 @@ export const ChatForwardDialog: React.FC<ChatForwardDialogProps> = ({
         </UiDialogHeader>
 
         <div className="max-h-[28rem] space-y-2 overflow-y-auto px-4 py-4">
-          {conversations.map((contact) => {
+          {visibleConversations.map((contact) => {
             const isSelected = selectedContactsForForward.includes(contact.jid);
             const contactName = getContactName(contact);
 

@@ -7,11 +7,15 @@ import {
   showBrowserNotification as showNativeBrowserNotification,
 } from '@/utils/browserNotifications';
 import type { InboxConversation, InboxMessage, InboxTab } from '@/types/inbox.types';
+import type { LiveSource } from '@/services/companyFeed';
 import type { SocketInboxMessage } from '../types/facebookInboxTypes';
 
 interface UseFacebookInboxSocketParams {
   socket: any;
   isConnected: boolean;
+  feed?: LiveSource | null;
+  shownCompanyIds?: string[];
+  openCompanyId?: string | null;
   channel: string;
   selectedConversation: InboxConversation | null;
   activeTab: InboxTab;
@@ -20,13 +24,16 @@ interface UseFacebookInboxSocketParams {
   updateConversationInList: (id: string, updates: Partial<InboxConversation>) => void;
   markMessagesAsRead: (watermark: number) => void;
   debouncedLoadConversations: (tab: InboxTab) => void;
-  loadMessages: (conversationId: string) => void;
+  loadMessages: (conversationId: string, pageNum?: number, targetCompanyId?: string) => void;
   userId?: string;
 }
 
 export function useFacebookInboxSocket({
   socket,
   isConnected,
+  feed,
+  shownCompanyIds,
+  openCompanyId,
   channel,
   selectedConversation,
   activeTab,
@@ -38,6 +45,7 @@ export function useFacebookInboxSocket({
   loadMessages,
   userId,
 }: UseFacebookInboxSocketParams) {
+  const shownKey = (shownCompanyIds || []).join(',');
   const { t } = useTranslation();
 
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -91,9 +99,18 @@ export function useFacebookInboxSocket({
   }, [activeTab]);
 
   useEffect(() => {
-    if (!socket || !isConnected) return;
+    const source = feed ?? (isConnected ? socket : null);
+    if (!source) return;
 
-    const handleNewMessage = (data: SocketInboxMessage) => {
+    const shownSet = shownKey ? new Set(shownKey.split(',')) : null;
+    const isCompanyShown = (cid?: string) => {
+      // Many events name only their conversation, which is in the list or it is not.
+      if (!cid) return true;
+      return shownSet ? shownSet.has(cid) : !openCompanyId || cid === openCompanyId;
+    };
+
+    const handleNewMessage = (data: SocketInboxMessage & { companyId?: string }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (data.channel && data.channel !== channel) return;
       if (
         selectedConversation &&
@@ -133,25 +150,29 @@ export function useFacebookInboxSocket({
       debouncedLoadConversations(activeTabRef.current);
     };
 
-    socket.on('new_message', handleNewMessage);
+    source.on('new_message', handleNewMessage);
 
     const handleMessagesRead = (data: {
       conversationId: string;
       watermark: number;
+      companyId?: string;
     }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (selectedConversation?.id === data.conversationId) {
         markMessagesAsRead(data.watermark);
       }
     };
 
-    socket.on('messages_read', handleMessagesRead);
+    source.on('messages_read', handleMessagesRead);
 
     const handleReactionUpdated = (data: {
       conversationId: string;
       messageId: string;
       reactions: Record<string, string>;
       userId?: string;
+      companyId?: string;
     }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (selectedConversation?.id === data.conversationId) {
         updateMessage(data.messageId, (prevMsg) => {
           const prevMeta =
@@ -171,7 +192,7 @@ export function useFacebookInboxSocket({
       }
     };
 
-    socket.on('message_reaction_updated', handleReactionUpdated);
+    source.on('message_reaction_updated', handleReactionUpdated);
 
     const handleAiStatusChanged = (data: {
       conversationId: string;
@@ -179,7 +200,9 @@ export function useFacebookInboxSocket({
       aiEnabled: boolean;
       aiPausedUntil?: string | null;
       aiStatusHierarchy?: any;
+      companyId?: string;
     }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (data?.conversationId) {
         updateConversationInList(data.conversationId, {
           aiEnabled: data.aiEnabled,
@@ -190,13 +213,14 @@ export function useFacebookInboxSocket({
       }
     };
 
-    socket.on('conversation:ai_status_changed', handleAiStatusChanged);
+    source.on('conversation:ai_status_changed', handleAiStatusChanged);
 
-    const handleGlobalAiStatusChanged = () => {
-      debouncedLoadConversations();
+    const handleGlobalAiStatusChanged = (data?: { companyId?: string }) => {
+      if (data?.companyId && !isCompanyShown(data.companyId)) return;
+      debouncedLoadConversations(activeTabRef.current);
     };
 
-    socket.on('agent:global_ai_status_changed', handleGlobalAiStatusChanged);
+    source.on('agent:global_ai_status_changed', handleGlobalAiStatusChanged);
 
     const handleMessageUpdated = (data: {
       id: string;
@@ -205,7 +229,9 @@ export function useFacebookInboxSocket({
       failureReason?: string | null;
       status?: 'sending' | 'sent' | 'delivered' | 'read' | 'error';
       facebookMessageId?: string | null;
+      companyId?: string;
     }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (
         selectedConversation &&
         data.conversationId === selectedConversation.id
@@ -244,7 +270,7 @@ export function useFacebookInboxSocket({
       }
     };
 
-    socket.on('message_updated', handleMessageUpdated);
+    source.on('message_updated', handleMessageUpdated);
 
     const handleConversationHistorySynced = (data: {
       conversationId: string;
@@ -252,23 +278,27 @@ export function useFacebookInboxSocket({
       historyComplete?: boolean;
       hasPreConnectionHistory?: boolean;
       extractedPhone?: string | null;
+      companyId?: string;
     }) => {
+      if (!isCompanyShown(data.companyId)) return;
       if (!data?.conversationId) return;
       if (selectedConversation?.id === data.conversationId && (data.saved || 0) > 0) {
-        loadMessages(data.conversationId);
+        loadMessages(data.conversationId, 1, selectedConversation.companyId);
       }
       window.dispatchEvent(
         new CustomEvent('inbox:history-synced', { detail: data }),
       );
     };
 
-    socket.on('conversation_history_synced', handleConversationHistorySynced);
+    source.on('conversation_history_synced', handleConversationHistorySynced);
 
     const handlePageRecentSynced = (data: {
       pageId?: string;
       pageName?: string | null;
       syncedConversations?: number;
+      companyId?: string;
     }) => {
+      if (data?.companyId && !isCompanyShown(data.companyId)) return;
       debouncedLoadConversations(activeTabRef.current);
       if ((data?.syncedConversations || 0) > 0) {
         toast.success(
@@ -277,14 +307,16 @@ export function useFacebookInboxSocket({
       }
     };
 
-    socket.on('facebook_page_recent_synced', handlePageRecentSynced);
+    source.on('facebook_page_recent_synced', handlePageRecentSynced);
 
     const handleAiEscalation = (data: {
       conversationId?: string | null;
       channel?: string;
       message?: string;
       reason?: string;
+      companyId?: string;
     }) => {
+      if (data?.companyId && !isCompanyShown(data.companyId)) return;
       if (data?.channel && data.channel !== channel) return;
       toast.warning(
         data?.message || 'محادثة تحتاج متابعة بشرية فورية',
@@ -292,22 +324,25 @@ export function useFacebookInboxSocket({
       debouncedLoadConversations(activeTabRef.current);
     };
 
-    socket.on('ai:escalation', handleAiEscalation);
+    source.on('ai:escalation', handleAiEscalation);
 
     return () => {
-      socket.off('new_message', handleNewMessage);
-      socket.off('messages_read', handleMessagesRead);
-      socket.off('message_reaction_updated', handleReactionUpdated);
-      socket.off('conversation:ai_status_changed', handleAiStatusChanged);
-      socket.off('agent:global_ai_status_changed', handleGlobalAiStatusChanged);
-      socket.off('message_updated', handleMessageUpdated);
-      socket.off('conversation_history_synced', handleConversationHistorySynced);
-      socket.off('facebook_page_recent_synced', handlePageRecentSynced);
-      socket.off('ai:escalation', handleAiEscalation);
+      source.off('new_message', handleNewMessage);
+      source.off('messages_read', handleMessagesRead);
+      source.off('message_reaction_updated', handleReactionUpdated);
+      source.off('conversation:ai_status_changed', handleAiStatusChanged);
+      source.off('agent:global_ai_status_changed', handleGlobalAiStatusChanged);
+      source.off('message_updated', handleMessageUpdated);
+      source.off('conversation_history_synced', handleConversationHistorySynced);
+      source.off('facebook_page_recent_synced', handlePageRecentSynced);
+      source.off('ai:escalation', handleAiEscalation);
     };
   }, [
+    feed,
     socket,
     isConnected,
+    shownKey,
+    openCompanyId,
     channel,
     selectedConversation,
     addMessage,

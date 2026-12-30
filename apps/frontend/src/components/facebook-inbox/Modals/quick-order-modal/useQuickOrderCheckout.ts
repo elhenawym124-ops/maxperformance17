@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { apiClient } from "../../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../../contexts/RecordCompany";
 import {
   CartItem,
   CouponInfo,
@@ -55,6 +55,8 @@ export const useQuickOrderCheckout = ({
   selectedPreviousOrder,
   onOrderCreated,
 }: UseQuickOrderCheckoutProps) => {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const isSubmittingRef = useRef(false);
 
   // Settings
@@ -136,7 +138,7 @@ export const useQuickOrderCheckout = ({
       active = false;
       clearTimeout(timeoutId);
     };
-  }, [city, area]);
+  }, [city, area, apiClient]);
 
   // Subtotal
   const subtotal = useMemo(
@@ -292,6 +294,7 @@ export const useQuickOrderCheckout = ({
         shippingCost,
         shippingCostManual: manualShipping !== null,
         shippingInfo,
+        ...(recordCompanyId ? { api: apiClient } : {}),
         onOrderCreated,
       });
 

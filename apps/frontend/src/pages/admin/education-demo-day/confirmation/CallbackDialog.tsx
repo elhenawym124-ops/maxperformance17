@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../components/ui/dialog";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import type { QueueItem } from "./types";
+import { FormSheet } from "../../education-management/forms/FormSheet";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  focusAndScroll,
+} from "../../education-management/forms/fieldStyles";
+import { CallbackTimeFields } from "../forms/CallbackTimeFields";
 import { buildCallbackChoices, cairoLocalToUtc, utcToCairoLocalInput } from "./time";
 import { errorMessage } from "./format";
-import { CallbackFields } from "./CallbackFields";
 
 interface CallbackDialogProps {
   lead: QueueItem | null;
@@ -22,100 +24,117 @@ interface CallbackDialogProps {
 export function CallbackDialog({ lead, open, isEn, busy, onClose, onSubmit }: CallbackDialogProps) {
   const [localValue, setLocalValue] = useState("");
   const [note, setNote] = useState("");
+  const [timeError, setTimeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const savingRef = useRef(false);
+  const timeInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const first = buildCallbackChoices(new Date(), isEn)[0];
     setLocalValue(first ? utcToCairoLocalInput(first.date) : "");
     setNote("");
+    setTimeError(null);
     setError(null);
   }, [open, lead?.kind, lead?.id, isEn]);
 
+  if (!open) return null;
+
+  const isSaving = busy || submitting;
+
+  const handleClose = () => {
+    if (!savingRef.current && !busy) onClose();
+  };
+
   const handleSubmit = async () => {
-    if (busy || submitting) return;
+    if (savingRef.current || busy) return;
     const date = cairoLocalToUtc(localValue);
     if (!localValue) {
-      setError(isEn ? "Choose a callback time" : "اختر موعد المعاودة");
+      setTimeError(isEn ? "Choose a callback time" : "اختر موعد المعاودة");
+      focusAndScroll(timeInputRef.current);
       return;
     }
     if (!date) {
-      setError(isEn ? "Invalid date or time" : "التاريخ أو الوقت غير صالح");
+      setTimeError(isEn ? "Invalid date or time" : "التاريخ أو الوقت غير صالح");
+      focusAndScroll(timeInputRef.current);
       return;
     }
     if (date.getTime() <= Date.now()) {
-      setError(isEn ? "Callback time must be in the future" : "موعد المعاودة لازم يكون في المستقبل");
+      setTimeError(isEn ? "Callback time must be in the future" : "موعد المعاودة لازم يكون في المستقبل");
+      focusAndScroll(timeInputRef.current);
       return;
     }
+
+    savingRef.current = true;
     setSubmitting(true);
+    setTimeError(null);
     setError(null);
     try {
       await onSubmit({ nextCallbackAt: date.toISOString(), notes: note.trim() || null });
     } catch (err) {
       setError(errorMessage(err, isEn ? "Could not save the callback" : "فشل حفظ موعد المعاودة"));
     } finally {
+      savingRef.current = false;
       setSubmitting(false);
     }
   };
 
+  const footer = (
+    <div className="flex items-center justify-end gap-2">
+      <button type="button" onClick={handleClose} className={BTN_SECONDARY_CLS}>
+        {isEn ? "Cancel" : "إلغاء"}
+      </button>
+      <button type="button" onClick={() => void handleSubmit()} disabled={isSaving} className={BTN_PRIMARY_CLS}>
+        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+        <span>
+          {isSaving
+            ? isEn ? "Saving..." : "جارٍ الحفظ..."
+            : isEn ? "Save callback" : "حفظ المعاودة"}
+        </span>
+      </button>
+    </div>
+  );
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen: boolean) => {
-        if (!nextOpen && !busy && !submitting) onClose();
-      }}
+    <FormSheet
+      title={isEn ? "Schedule callback" : "معاودة اتصال"}
+      onClose={handleClose}
+      footer={footer}
+      isEn={isEn}
     >
-      <DialogContent className="rounded-xl border border-border/70 bg-card p-4 text-foreground sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-foreground">
-            {isEn ? "Schedule callback" : "معاودة اتصال"}
-          </DialogTitle>
-        </DialogHeader>
+      <div className="space-y-3.5">
         {lead ? (
-          <div className="text-xs text-muted-foreground">
+          <div className="border-b border-border/70 pb-2.5 text-xs text-muted-foreground">
             <span className="font-semibold text-foreground">{lead.studentName}</span>
             <span aria-hidden="true"> · </span>
-            <span dir="ltr" className="font-mono tabular-nums">
+            <span dir="ltr" className="font-mono tabular-nums text-foreground">
               {lead.phone}
             </span>
           </div>
         ) : null}
-        <CallbackFields
+
+        <CallbackTimeFields
           isEn={isEn}
           localValue={localValue}
           onLocalValueChange={(value) => {
             setLocalValue(value);
-            setError(null);
+            if (timeError) setTimeError(null);
+            if (error) setError(null);
           }}
           note={note}
           onNoteChange={setNote}
-          disabled={busy || submitting}
+          timeError={timeError}
+          timeInputRef={timeInputRef}
+          disabled={isSaving}
         />
+
         {error ? (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className={ERROR_CLS}>
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={busy || submitting}
-            onClick={onClose}
-            className="inline-flex h-9 items-center rounded-lg border border-border/70 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          >
-            {isEn ? "Cancel" : "إلغاء"}
-          </button>
-          <button
-            type="button"
-            disabled={busy || submitting}
-            onClick={handleSubmit}
-            className="inline-flex h-9 items-center rounded-lg border border-transparent bg-primary px-3.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
-          >
-            {isEn ? "Save" : "حفظ"}
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormSheet>
   );
 }

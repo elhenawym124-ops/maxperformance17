@@ -111,7 +111,7 @@ describe("EducationDemoDayLeadModal", () => {
     );
 
     await waitFor(() => {
-      expect(mockFetchDemoDays).toHaveBeenCalledWith({});
+      expect(mockFetchDemoDays).toHaveBeenCalledWith({}, null);
     });
 
     const bookBtn = await screen.findByRole("button", { name: "حجز موعد" });
@@ -162,7 +162,7 @@ describe("EducationDemoDayLeadModal", () => {
       notes: undefined,
       sourceChannel: "WHATSAPP",
       conversationId: "conv_wa",
-    });
+    }, null);
     expect(onInsertConfirmation).toHaveBeenCalledTimes(1);
     expect(onInsertConfirmation.mock.calls[0]?.[0]).not.toContain("الجمعة القادم");
   });
@@ -240,6 +240,7 @@ describe("EducationDemoDayLeadModal", () => {
           leadSource: "WHATSAPP",
           conversationId: "conv_camp",
         }),
+        null,
       );
     });
     expect(onInsertConfirmation).toHaveBeenCalledTimes(1);

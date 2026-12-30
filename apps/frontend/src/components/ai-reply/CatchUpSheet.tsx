@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X } from 'lucide-react';
 
-import { apiClient } from '@/services/apiClient';
+import { companyApi } from '@/contexts/RecordCompany';
+import { useWorkScope } from '@/hooks/useWorkCompanies';
 
 interface CatchUpItem {
   id: string;
@@ -73,6 +74,10 @@ const remainingLabel = (seconds: number | null) => {
  * window, lets the merchant preview the replies, then send them in a paced run.
  */
 export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDone }) => {
+  const { mine, scope, openId } = useWorkScope();
+  const [picked, setPicked] = useState('');
+  const companyId = mine.length ? picked || scope || openId : null;
+  const apiClient = companyApi(companyId);
   const [windowHours, setWindowHours] = useState(24);
   const [items, setItems] = useState<CatchUpItem[]>([]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -104,7 +109,7 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
     } finally {
       setLoading(false);
     }
-  }, [windowHours]);
+  }, [apiClient, windowHours]);
 
   useEffect(() => {
     if (!open) {
@@ -146,7 +151,7 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
         }
       }, POLL_MS);
     },
-    [loadCandidates, onDone, stopPolling],
+    [apiClient, loadCandidates, onDone, stopPolling],
   );
 
   const startRun = useCallback(
@@ -176,7 +181,7 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
         setStarting(false);
       }
     },
-    [followRun, selectedIds, windowHours],
+    [apiClient, followRun, selectedIds, windowHours],
   );
 
   if (!open) return null;
@@ -201,6 +206,24 @@ export const CatchUpSheet: React.FC<CatchUpSheetProps> = ({ open, onClose, onDon
         </div>
 
         <div className="flex flex-wrap items-center gap-1 border-b border-border/70 px-4 py-2">
+          {mine.length ? (
+            <select
+              aria-label="الشركة"
+              className="me-2 min-w-0 max-w-48 truncate rounded-md border border-border/70 bg-card px-2 py-1 text-xs font-medium text-foreground disabled:opacity-40"
+              value={companyId ?? ''}
+              disabled={running}
+              onChange={(event) => {
+                setRun(null);
+                setItems([]);
+                setSelected({});
+                setPicked(event.target.value);
+              }}
+            >
+              {mine.map(({ id, name }) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+          ) : null}
           {WINDOWS.map((hours) => (
             <button
               key={hours}

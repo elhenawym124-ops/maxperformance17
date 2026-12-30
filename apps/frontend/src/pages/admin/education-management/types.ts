@@ -79,6 +79,7 @@ export interface EducationTeacher {
 export interface EnrollmentInstallmentItem {
   installmentNumber: number;
   amount: number;
+  dueAmount?: number;
   dueDate: string;
   status: "PENDING" | "PAID";
   paidAt?: string | null;

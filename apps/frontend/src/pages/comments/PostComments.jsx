@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
-import CommentService from "../../services/commentService";
+import { inCompany, useCommentService } from "./useCommentService";
 
 const dtf = new Intl.DateTimeFormat("ar-EG", { dateStyle: "short", timeStyle: "short" });
 import {
@@ -53,6 +53,7 @@ function Avatar({ name, size = "md" }) {
    Inline Reply Box
 ──────────────────────────────────────────── */
 function ReplyBox({ commentId, onReplySent }) {
+  const { service } = useCommentService();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const textareaRef = useRef(null);
@@ -66,7 +67,7 @@ function ReplyBox({ commentId, onReplySent }) {
     }
     setSending(true);
     try {
-      const result = await CommentService.sendManualResponseToFacebook(commentId, trimmed);
+      const result = await service.sendManualResponseToFacebook(commentId, trimmed);
       if (result.success) {
         setText("");
         tToast.success("postComments.success_send_e82a");
@@ -126,6 +127,7 @@ function ReplyBox({ commentId, onReplySent }) {
    Single Comment Card
 ──────────────────────────────────────────── */
 function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent }) {
+  const { service } = useCommentService();
   const [showReply, setShowReply] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -150,7 +152,7 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
               toast.dismiss();
               setDeleting(true);
               try {
-                const result = await CommentService.deleteFacebookComment(comment.id);
+                const result = await service.deleteFacebookComment(comment.id);
                 if (result.success) {
                   tToast.success("postComments.success_delete_ea34");
                   onDelete?.(comment.id);
@@ -298,6 +300,7 @@ function CommentCard({ comment, selected, onToggleSelect, onDelete, onReplySent 
 const PostComments = () => {
   const { t } = useTranslation();
   const { postId } = useParams();
+  const { service, companyId } = useCommentService();
   const navigate = useNavigate();
 
   const [comments, setComments] = useState([]);
@@ -312,7 +315,7 @@ const PostComments = () => {
     if (showRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const response = await CommentService.getCommentsByPostId(postId, filters);
+      const response = await service.getCommentsByPostId(postId, filters);
       if (response.success) {
         setComments(response.data || []);
       }
@@ -367,7 +370,7 @@ const PostComments = () => {
               toast.dismiss();
               setDeletingBulk(true);
               try {
-                const result = await CommentService.bulkDeleteFacebookComments(selectedComments);
+                const result = await service.bulkDeleteFacebookComments(selectedComments);
                 if (result.success) {
                   toast.success(`تم حذف ${selectedComments.length} تعليق`);
                   setComments((prev) => prev.filter((c) => !selectedComments.includes(c.id)));
@@ -422,7 +425,7 @@ const PostComments = () => {
             <p className="mt-0.5 text-[11px] text-muted-foreground">{postId}</p>
           </div>
           <button
-            onClick={() => navigate(`/posts/${postId}/settings`)}
+            onClick={() => navigate(inCompany(`/posts/${postId}/settings`, companyId))}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-petrol border border-petrol/30 rounded-xl hover:bg-petrol/5 transition-colors"
           >
             <Settings className="w-3.5 h-3.5" />

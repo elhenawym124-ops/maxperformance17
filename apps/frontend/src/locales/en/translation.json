@@ -9525,6 +9525,7 @@
     "refresh": "Refresh",
     "loadingPages": "Loading pages...",
     "loadingPosts": "Loading posts...",
+    "companiesMissing": "Could not load the pages of {{names}}",
     "loadError": "Failed to load pages. Please try again.",
     "postsLoadError": "Failed to load posts. Please try again.",
     "noPosts": "No posts found",
@@ -14350,7 +14351,7 @@
         "description": "My profile and attendance"
       },
       "myWork": {
-        "description": "What waits for you in every company"
+        "description": "The work of all your companies in one place"
       },
       "myCompanies": {
         "description": "My companies management"

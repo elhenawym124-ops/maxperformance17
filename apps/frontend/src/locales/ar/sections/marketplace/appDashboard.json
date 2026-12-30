@@ -108,6 +108,9 @@
     "myAccount": {
       "description": "حسابي الشخصي والحضور"
     },
+    "myWork": {
+      "description": "شغل كل شركاتك في مكان واحد"
+    },
     "myCompanies": {
       "description": "إدارة شركاتي"
     },

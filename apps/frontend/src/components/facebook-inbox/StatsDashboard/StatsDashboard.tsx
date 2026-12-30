@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { InboxConversation } from "../../../types/inbox.types";
 import { BarChart3, X, MessageSquare, TrendingUp, Users, Loader2 } from "lucide-react";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 
 interface StatsDashboardProps {
   isOpen: boolean;
@@ -14,6 +14,7 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({
   onClose,
   conversations,
 }) => {
+  const apiClient = useCompanyApi();
   const [stats, setStats] = useState<{
     newConversationsCount: number;
     employeeRepliesToday: Array<{
@@ -28,7 +29,7 @@ const StatsDashboard: React.FC<StatsDashboardProps> = ({
     if (isOpen) {
       fetchStats();
     }
-  }, [isOpen]);
+  }, [isOpen, apiClient]);
 
   const fetchStats = async () => {
     try {

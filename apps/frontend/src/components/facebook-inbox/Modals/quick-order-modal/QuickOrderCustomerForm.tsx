@@ -9,6 +9,7 @@ import {
   PreviousOrder,
 } from "../../../../hooks/useCustomerByPhone";
 import { CustomerBlockEvaluation } from "../../../../services/customerBlocklistService";
+import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
 import { headingStyle, mutedStyle, dangerStyle } from "./styles";
 
 interface QuickOrderCustomerFormProps {
@@ -40,6 +41,7 @@ export const QuickOrderCustomerForm: React.FC<QuickOrderCustomerFormProps> = ({
   setAllowBlockedCustomerOverride,
   canOverrideBlockedCustomer,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
   return (
     <div className="rounded-xl border border-border/70 bg-card p-4">
       <h3 className="mb-3 sm:mb-4 flex items-center gap-2 font-semibold text-sm sm:text-base text-foreground">
@@ -190,7 +192,11 @@ export const QuickOrderCustomerForm: React.FC<QuickOrderCustomerFormProps> = ({
 
                       <div className="text-end pt-0.5">
                         <a
-                          href={`/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`}
+                          href={
+                            recordCompanyId
+                              ? `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                              : `/orders/${encodeURIComponent(prevOrder.orderNumber || prevOrder.id)}`
+                          }
                           target="_blank"
                           rel="noreferrer"
                           className="text-[11px] text-primary hover:underline font-medium inline-flex items-center gap-1"

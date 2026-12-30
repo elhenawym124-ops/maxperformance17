@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { apiService } from '@/services/apiService';
+import { companyApi } from '@/contexts/RecordCompany';
+import type { MyCompany } from '@/hooks/useMyCompanies';
 import { useConversationActions } from '@/hooks/inbox/useConversationActions';
 import { useTagManagement } from '@/hooks/inbox/useTagManagement';
 import type {
@@ -17,6 +19,9 @@ import useFacebookInboxMessageSender from './useFacebookInboxMessageSender';
 interface UseFacebookInboxActionsParams {
   channel: string;
   companyId: string | null | undefined;
+  openCompanyId?: string | null;
+  companies?: MyCompany[];
+  getConversationCompanyId?: (id: string) => string | undefined;
   inboxPath: string;
   selectedConversation: InboxConversation | null;
   selectConversation: (conversation: InboxConversation | null) => void;
@@ -24,7 +29,7 @@ interface UseFacebookInboxActionsParams {
   messages: InboxMessage[];
   addMessage: (msg: InboxMessage) => void;
   updateMessage?: (id: string, updater: (prev: InboxMessage) => InboxMessage) => void;
-  loadMessages: (conversationId: string) => void;
+  loadMessages: (conversationId: string, pageNum?: number, targetCompanyId?: string) => void;
   loadMoreMessages: () => void;
   hasMore: boolean;
   loadingMessages: boolean;
@@ -65,6 +70,9 @@ interface UseFacebookInboxActionsParams {
 export function useFacebookInboxActions({
   channel,
   companyId,
+  openCompanyId,
+  companies,
+  getConversationCompanyId,
   inboxPath,
   selectedConversation,
   selectConversation,
@@ -161,17 +169,80 @@ export function useFacebookInboxActions({
       return;
     }
 
-    try {
-      await bulkUpdate(Array.from(selectedIds), 'mark_done', null, companyId);
-      debouncedLoadConversations(activeTab);
+    const ids = Array.from(selectedIds);
+    const groups = new Map<string, string[]>();
+    let hasCompanyKey = false;
+    for (const id of ids) {
+      const coId = getConversationCompanyId?.(id);
+      if (coId) {
+        hasCompanyKey = true;
+        const list = groups.get(coId) ?? [];
+        list.push(id);
+        groups.set(coId, list);
+      } else {
+        const list = groups.get('__default__') ?? [];
+        list.push(id);
+        groups.set('__default__', list);
+      }
+    }
+
+    if (!hasCompanyKey) {
+      try {
+        await bulkUpdate(ids, 'mark_done', null, companyId);
+        debouncedLoadConversations(activeTab);
+        clearSelection();
+        alert(t('conversations.endConversationsSuccess'));
+      } catch {
+        alert(t('conversations.operationFailed'));
+      }
+      return;
+    }
+
+    const entries = Array.from(groups.entries());
+    const results = await Promise.allSettled(
+      entries.map(([key, groupIds]) =>
+        key === '__default__'
+          ? bulkUpdate(groupIds, 'mark_done', null, companyId)
+          : bulkUpdate(groupIds, 'mark_done', null, key, companyApi(key)),
+      ),
+    );
+
+    let doneCount = 0;
+    let failCount = 0;
+    const failedNames: string[] = [];
+    for (let i = 0; i < results.length; i++) {
+      const [key, groupIds] = entries[i];
+      if (results[i].status === 'fulfilled') {
+        doneCount += groupIds.length;
+      } else {
+        failCount += groupIds.length;
+        const name =
+          key === '__default__'
+            ? key
+            : companies?.find((c) => c.id === key)?.name || key;
+        failedNames.push(name);
+      }
+    }
+
+    debouncedLoadConversations(activeTab);
+    if (failCount === 0) {
       clearSelection();
       alert(t('conversations.endConversationsSuccess'));
-    } catch {
-      alert(t('conversations.operationFailed'));
+    } else if (doneCount > 0) {
+      clearSelection();
+      alert(
+        `تم إنهاء ${doneCount} محادثة، وتعذر تحديث ${failCount} محادثة في: ${failedNames.join('، ')}`,
+      );
+    } else {
+      alert(
+        `${t('conversations.operationFailed')}: ${failedNames.join('، ')}`,
+      );
     }
   }, [
     selectedIds,
     companyId,
+    companies,
+    getConversationCompanyId,
     bulkUpdate,
     activeTab,
     debouncedLoadConversations,
@@ -184,7 +255,12 @@ export function useFacebookInboxActions({
     async (status: ConversationStatus) => {
       if (!selectedConversation || !companyId) return;
       try {
-        await updateStatus(selectedConversation.id, status, companyId);
+        await updateStatus(
+          selectedConversation.id,
+          status,
+          companyId,
+          selectedConversation.companyId,
+        );
         debouncedLoadConversations(activeTab);
       } catch (error) {
         console.error('Failed to update status:', error);
@@ -197,7 +273,12 @@ export function useFacebookInboxActions({
     async (userId: string | null) => {
       if (!selectedConversation || !companyId) return;
       try {
-        await assignConversation(selectedConversation.id, userId, companyId);
+        await assignConversation(
+          selectedConversation.id,
+          userId,
+          companyId,
+          selectedConversation.companyId,
+        );
         debouncedLoadConversations(activeTab);
       } catch (error) {
         console.error('Failed to assign conversation:', error);
@@ -209,7 +290,11 @@ export function useFacebookInboxActions({
   const handleMarkDone = useCallback(async () => {
     if (!selectedConversation || !companyId) return;
     try {
-      await markAsDone(selectedConversation.id, companyId);
+      await markAsDone(
+        selectedConversation.id,
+        companyId,
+        selectedConversation.companyId,
+      );
       debouncedLoadConversations(activeTab);
     } catch (error) {
       console.error('Failed to mark conversation as done:', error);
@@ -223,6 +308,7 @@ export function useFacebookInboxActions({
         selectedConversation.id,
         !selectedConversation.priority,
         companyId,
+        selectedConversation.companyId,
       );
       debouncedLoadConversations(activeTab);
     } catch (error) {
@@ -256,15 +342,27 @@ export function useFacebookInboxActions({
       selectedConversation.aiEnabled !== false && !isCurrentlyPaused;
     const nextAiEnabled = !isCurrentlyActive;
 
-    updateConversationInList(selectedConversation.id, {
+    const convId = selectedConversation.id;
+    const targetCo = selectedConversation.companyId;
+    const api = companyApi(targetCo);
+
+    updateConversationInList(convId, {
       aiEnabled: nextAiEnabled,
       aiPausedUntil: nextAiEnabled ? null : selectedConversation.aiPausedUntil,
     });
 
     try {
-      await apiService.updateConversation(selectedConversation.id, {
-        aiEnabled: nextAiEnabled,
-      });
+      if (targetCo) {
+        await apiService.updateConversation(
+          convId,
+          { aiEnabled: nextAiEnabled },
+          api,
+        );
+      } else {
+        await apiService.updateConversation(convId, {
+          aiEnabled: nextAiEnabled,
+        });
+      }
 
       if (isMasterAiDisabled && nextAiEnabled) {
         toast.warning(
@@ -322,7 +420,11 @@ export function useFacebookInboxActions({
     if (!confirmed) return;
 
     try {
-      await deleteConversation(selectedConversation.id, companyId);
+      await deleteConversation(
+        selectedConversation.id,
+        companyId,
+        selectedConversation.companyId,
+      );
       selectConversation(null);
       clearConversationUrlParam();
       clearSelection();
@@ -360,8 +462,12 @@ export function useFacebookInboxActions({
       if (!window.confirm(t('conversations.deleteMessageConfirm'))) return;
 
       try {
-        await deleteMessage(selectedConversation.id, messageId, companyId);
-        loadMessages(selectedConversation.id);
+        await deleteMessage(
+          selectedConversation.id,
+          messageId,
+          selectedConversation.companyId,
+        );
+        loadMessages(selectedConversation.id, 1, selectedConversation.companyId);
         alert(t('conversations.deleteMessageSuccess'));
       } catch {
         alert(t('conversations.deleteMessageFailed'));
@@ -387,10 +493,14 @@ export function useFacebookInboxActions({
   );
 
   const handleStarMessage = useCallback(
-    async (messageId: string, isStarred: boolean) => {
+    async (messageId: string, _isStarred: boolean) => {
       if (!selectedConversation || !companyId) return;
       try {
-        await toggleMessageStar(selectedConversation.id, messageId, isStarred, companyId);
+        await toggleMessageStar(
+          selectedConversation.id,
+          messageId,
+          selectedConversation.companyId,
+        );
       } catch (error) {
         console.error('Failed to star message:', error);
       }
@@ -402,7 +512,12 @@ export function useFacebookInboxActions({
     async (messageId: string, reaction: string | null) => {
       if (!selectedConversation || !companyId) return;
       try {
-        await toggleMessageReaction(selectedConversation.id, messageId, reaction, companyId);
+        await toggleMessageReaction(
+          selectedConversation.id,
+          messageId,
+          reaction ?? '',
+          selectedConversation.companyId,
+        );
       } catch (error) {
         console.error('Failed to set reaction:', error);
       }
@@ -425,7 +540,12 @@ export function useFacebookInboxActions({
     async (until: Date) => {
       if (!selectedConversation || !companyId) return;
       try {
-        await snoozeConversation(selectedConversation.id, until, companyId);
+        await snoozeConversation(
+          selectedConversation.id,
+          until,
+          companyId,
+          selectedConversation.companyId,
+        );
         setSnoozeModalOpen(false);
         debouncedLoadConversations(activeTab);
         alert(t('conversations.conversationSnoozed'));
@@ -450,13 +570,24 @@ export function useFacebookInboxActions({
       return;
     }
 
+    const targetCo = selectedConversation.companyId;
+    const api = companyApi(targetCo);
     try {
       setBlocking(true);
-      await apiService.blockCustomerOnPage(
-        selectedConversation.customerId,
-        selectedConversation.pageId,
-        blockReason || undefined,
-      );
+      if (targetCo) {
+        await apiService.blockCustomerOnPage(
+          selectedConversation.customerId,
+          selectedConversation.pageId,
+          blockReason || undefined,
+          api,
+        );
+      } else {
+        await apiService.blockCustomerOnPage(
+          selectedConversation.customerId,
+          selectedConversation.pageId,
+          blockReason || undefined,
+        );
+      }
       setIsBlocked(true);
       setShowBlockModal(false);
       setBlockReason('');
@@ -467,6 +598,7 @@ export function useFacebookInboxActions({
       setBlocking(false);
     }
   }, [
+    selectedConversation?.companyId,
     selectedConversation?.pageId,
     selectedConversation?.customerId,
     blockReason,
@@ -485,12 +617,22 @@ export function useFacebookInboxActions({
 
     if (!window.confirm(t('conversations.unblockConfirmMessage'))) return;
 
+    const targetCo = selectedConversation.companyId;
+    const api = companyApi(targetCo);
     try {
       setBlocking(true);
-      await apiService.unblockCustomerOnPage(
-        selectedConversation.customerId,
-        selectedConversation.pageId,
-      );
+      if (targetCo) {
+        await apiService.unblockCustomerOnPage(
+          selectedConversation.customerId,
+          selectedConversation.pageId,
+          api,
+        );
+      } else {
+        await apiService.unblockCustomerOnPage(
+          selectedConversation.customerId,
+          selectedConversation.pageId,
+        );
+      }
       setIsBlocked(false);
       alert(t('conversations.unblockCustomerSuccess'));
     } catch (error: unknown) {
@@ -499,6 +641,7 @@ export function useFacebookInboxActions({
       setBlocking(false);
     }
   }, [
+    selectedConversation?.companyId,
     selectedConversation?.pageId,
     selectedConversation?.customerId,
     setBlocking,
@@ -507,8 +650,14 @@ export function useFacebookInboxActions({
   ]);
 
   const handleCopyConversationLink = useCallback(
-    (conversationId: string) => {
-      const conversationLink = `${window.location.origin}${inboxPath}?conversation=${conversationId}`;
+    (conversationId: string, conversationCompanyId?: string) => {
+      const co =
+        conversationCompanyId ??
+        getConversationCompanyId?.(conversationId) ??
+        selectedConversation?.companyId;
+      const baseCo = openCompanyId ?? companyId;
+      const coQuery = co && baseCo && co !== baseCo ? `&co=${encodeURIComponent(co)}` : '';
+      const conversationLink = `${window.location.origin}${inboxPath}?conversation=${conversationId}${coQuery}`;
       navigator.clipboard
         .writeText(conversationLink)
         .then(() => {
@@ -520,7 +669,7 @@ export function useFacebookInboxActions({
           alert(`${t('inbox.conversationLink')}:\n${conversationLink}`);
         });
     },
-    [inboxPath, t],
+    [inboxPath, openCompanyId, companyId, getConversationCompanyId, selectedConversation?.companyId, t],
   );
 
   return {

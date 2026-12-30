@@ -8,7 +8,13 @@ import {
 } from '@/utils/browserNotifications';
 import { apiClient as api } from '@/services/apiClient';
 import socketService from '@/services/socketService';
-import type { Contact, Message } from '@/hooks/useWhatsAppQueries';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
+import {
+  getSessionCompanyId,
+  getSessionCompanyName,
+  type Contact,
+  type Message,
+} from '@/hooks/useWhatsAppQueries';
 import { getContactDisplayPhone } from '../whatsappContactDisplay';
 import type {
   ConversationsCache,
@@ -21,6 +27,7 @@ import type {
 } from '../chat/types/whatsappChatTypes';
 
 interface UseWhatsAppChatSocketParams {
+  work?: WorkCompanies;
   socket: any;
   selectedContact: Contact | null;
   setSelectedContact: (contact: Contact | null) => void;
@@ -38,6 +45,7 @@ interface UseWhatsAppChatSocketParams {
 }
 
 export function useWhatsAppChatSocket({
+  work,
   socket,
   selectedContact,
   setSelectedContact,
@@ -226,11 +234,42 @@ export function useWhatsAppChatSocket({
     void requestNotificationPermission();
   }, [loadNotificationSettings, requestNotificationPermission]);
 
+  const workRef = useRef(work);
+  useEffect(() => {
+    workRef.current = work;
+  }, [work]);
+
+  const eventSource = work?.feed ?? socket;
+
   // Main socket event bindings
   useEffect(() => {
-    if (!socket) return;
+    if (!eventSource) return;
 
     const normalizeJid = normalizeContactJid;
+
+    const isEventShown = (data: any): boolean => {
+      const currentWork = workRef.current;
+      if (!currentWork || currentWork.mine.length === 0) return true;
+      const eventCompanyId =
+        data?.companyId ||
+        data?.contact?.companyId ||
+        getSessionCompanyId(data?.sessionId || data?.contact?.sessionId);
+      // Some events name neither a company nor a number.
+      if (!eventCompanyId) return currentWork.shown.length === currentWork.mine.length;
+      return currentWork.shown.some((c) => c.id === eventCompanyId);
+    };
+
+    const resolveCompanyMeta = (data: any): { companyId?: string; companyName?: string } => {
+      const currentWork = workRef.current;
+      const sid = data?.sessionId || data?.contact?.sessionId;
+      const companyId = data?.companyId || data?.contact?.companyId || getSessionCompanyId(sid);
+      const companyName =
+        data?.companyName ||
+        data?.contact?.companyName ||
+        currentWork?.mine.find((c) => c.id === companyId)?.name ||
+        getSessionCompanyName(sid);
+      return { companyId, companyName };
+    };
 
     const findConversationsCache = (sessionKey: string): ConversationsCache | null => {
       const entries = queryClient.getQueriesData<ConversationsCache>({
@@ -243,6 +282,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleNewMessage = (data: IncomingMessageEvent) => {
+      if (!isEventShown(data)) return;
       const { sessionId, message } = data;
       const msgJid = normalizeJid(message.remoteJid);
       const currentContact = selectedContactRef.current;
@@ -406,8 +446,10 @@ export function useWhatsAppChatSocket({
                 ],
               };
             } else if (data.contact) {
+              const companyMeta = resolveCompanyMeta(data);
               const newContact: Contact = {
                 ...data.contact,
+                ...companyMeta,
                 sessionId: data.contact.sessionId || sessionId,
                 lastMessage: {
                   content: message.content,
@@ -451,6 +493,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleNotification = (data: NotificationEventPayload) => {
+      if (!isEventShown(data)) return;
       const { contactName, message, messageType, soundEnabled, notificationsEnabled, sessionId } =
         data;
 
@@ -518,6 +561,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleMessageStatus = (data: MessageStatusEventPayload) => {
+      if (!isEventShown(data)) return;
       const { messageId, status, remoteJid, sessionId } = data;
       const currentContact = selectedContactRef.current;
       const currentSession = selectedSessionRef.current;
@@ -555,6 +599,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleMessageSent = (data: IncomingMessageEvent) => {
+      if (!isEventShown(data)) return;
       const { sessionId, message } = data;
       const currentContact = selectedContactRef.current;
       const currentSession = selectedSessionRef.current;
@@ -653,6 +698,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleUserTyping = (data: TypingEventPayload) => {
+      if (!isEventShown(data)) return;
       const currentContact = selectedContactRef.current;
       const jid = data.jid;
       if (currentContact && jid && jid === currentContact.jid) {
@@ -661,6 +707,7 @@ export function useWhatsAppChatSocket({
     };
 
     const handleUserStoppedTyping = (data: TypingEventPayload) => {
+      if (!isEventShown(data)) return;
       const jid = data.jid;
       if (jid) {
         setTypingUsers((prev) => {
@@ -677,6 +724,7 @@ export function useWhatsAppChatSocket({
       remoteJid: string;
       interactiveData: any;
     }) => {
+      if (!isEventShown(data)) return;
       const currentContact = selectedContactRef.current;
       if (!currentContact) return;
       if (data.sessionId && currentContact.sessionId && currentContact.sessionId !== data.sessionId) {
@@ -715,6 +763,7 @@ export function useWhatsAppChatSocket({
       messageId: string;
       duration: number;
     }) => {
+      if (!isEventShown(data)) return;
       const currentContact = selectedContactRef.current;
       if (!currentContact) return;
       if (data.sessionId && currentContact.sessionId && currentContact.sessionId !== data.sessionId) {
@@ -755,6 +804,7 @@ export function useWhatsAppChatSocket({
       remoteJid: string;
       messageId: string;
     }) => {
+      if (!isEventShown(data)) return;
       const currentContact = selectedContactRef.current;
       if (!currentContact) return;
       if (data.sessionId && currentContact.sessionId && currentContact.sessionId !== data.sessionId) {
@@ -799,7 +849,7 @@ export function useWhatsAppChatSocket({
       reactorKey?: string;
       fromMe?: boolean;
     }) => {
-      if (!data?.messageId) return;
+      if (!data?.messageId || !isEventShown(data)) return;
       const currentContact = selectedContactRef.current;
       if (!currentContact) return;
       if (data.sessionId && currentContact.sessionId && currentContact.sessionId !== data.sessionId) {
@@ -834,14 +884,17 @@ export function useWhatsAppChatSocket({
       );
     };
 
-    const handleConversationRead = (data: { sessionId?: string; remoteJid?: string; jid?: string }) => {
+    const handleConversationRead = (data: { sessionId?: string; remoteJid?: string; jid?: string; companyId?: string }) => {
+      if (!isEventShown(data)) return;
       const readJid = data.jid || data.remoteJid;
       if (!readJid) return;
       const targetNormJid = normalizeJid(readJid);
+      const matchesSession = (c: Contact) =>
+        !data.sessionId || !c.sessionId || c.sessionId === data.sessionId;
 
       setSelectedContact((prev) => {
         if (!prev) return prev;
-        if (normalizeJid(prev.jid) === targetNormJid) {
+        if (normalizeJid(prev.jid) === targetNormJid && matchesSession(prev)) {
           return { ...prev, unreadCount: 0 };
         }
         return prev;
@@ -857,7 +910,7 @@ export function useWhatsAppChatSocket({
             let pageChanged = false;
             let unreadDiff = 0;
             const conversations = page.conversations.map((c: Contact) => {
-              if (normalizeJid(c.jid) === targetNormJid) {
+              if (normalizeJid(c.jid) === targetNormJid && matchesSession(c)) {
                 if ((c.unreadCount || 0) > 0) {
                   unreadDiff++;
                 }
@@ -895,34 +948,34 @@ export function useWhatsAppChatSocket({
       }, 400);
     };
 
-    socket.on('whatsapp:message:new', handleNewMessage);
-    socket.on('whatsapp:message:reaction', handleMessageReaction);
-    socket.on('whatsapp:message:status', handleMessageStatus);
-    socket.on('whatsapp:message:sent', handleMessageSent);
-    socket.on('whatsapp:notification:new', handleNotification);
-    socket.on('whatsapp:poll_updated', handlePollUpdated);
-    socket.on('whatsapp:message:pinned', handleMessagePinned);
-    socket.on('whatsapp:message:unpinned', handleMessageUnpinned);
-    socket.on('user_typing', handleUserTyping);
-    socket.on('user_stopped_typing', handleUserStoppedTyping);
-    socket.on('whatsapp:conversation:read', handleConversationRead);
-    socket.on('ai:escalation', refreshConversationFlags);
-    socket.on('conversation:escalation_cleared', refreshConversationFlags);
+    eventSource.on('whatsapp:message:new', handleNewMessage);
+    eventSource.on('whatsapp:message:reaction', handleMessageReaction);
+    eventSource.on('whatsapp:message:status', handleMessageStatus);
+    eventSource.on('whatsapp:message:sent', handleMessageSent);
+    eventSource.on('whatsapp:notification:new', handleNotification);
+    eventSource.on('whatsapp:poll_updated', handlePollUpdated);
+    eventSource.on('whatsapp:message:pinned', handleMessagePinned);
+    eventSource.on('whatsapp:message:unpinned', handleMessageUnpinned);
+    eventSource.on('user_typing', handleUserTyping);
+    eventSource.on('user_stopped_typing', handleUserStoppedTyping);
+    eventSource.on('whatsapp:conversation:read', handleConversationRead);
+    eventSource.on('ai:escalation', refreshConversationFlags);
+    eventSource.on('conversation:escalation_cleared', refreshConversationFlags);
 
     return () => {
-      socket.off('whatsapp:message:new', handleNewMessage);
-      socket.off('whatsapp:message:reaction', handleMessageReaction);
-      socket.off('whatsapp:message:status', handleMessageStatus);
-      socket.off('whatsapp:message:sent', handleMessageSent);
-      socket.off('whatsapp:notification:new', handleNotification);
-      socket.off('whatsapp:poll_updated', handlePollUpdated);
-      socket.off('whatsapp:message:pinned', handleMessagePinned);
-      socket.off('whatsapp:message:unpinned', handleMessageUnpinned);
-      socket.off('user_typing', handleUserTyping);
-      socket.off('user_stopped_typing', handleUserStoppedTyping);
-      socket.off('whatsapp:conversation:read', handleConversationRead);
-      socket.off('ai:escalation', refreshConversationFlags);
-      socket.off('conversation:escalation_cleared', refreshConversationFlags);
+      eventSource.off('whatsapp:message:new', handleNewMessage);
+      eventSource.off('whatsapp:message:reaction', handleMessageReaction);
+      eventSource.off('whatsapp:message:status', handleMessageStatus);
+      eventSource.off('whatsapp:message:sent', handleMessageSent);
+      eventSource.off('whatsapp:notification:new', handleNotification);
+      eventSource.off('whatsapp:poll_updated', handlePollUpdated);
+      eventSource.off('whatsapp:message:pinned', handleMessagePinned);
+      eventSource.off('whatsapp:message:unpinned', handleMessageUnpinned);
+      eventSource.off('user_typing', handleUserTyping);
+      eventSource.off('user_stopped_typing', handleUserStoppedTyping);
+      eventSource.off('whatsapp:conversation:read', handleConversationRead);
+      eventSource.off('ai:escalation', refreshConversationFlags);
+      eventSource.off('conversation:escalation_cleared', refreshConversationFlags);
 
       if (loadContactsTimeoutRef.current) {
         clearTimeout(loadContactsTimeoutRef.current);
@@ -934,7 +987,7 @@ export function useWhatsAppChatSocket({
       }
     };
   }, [
-    socket,
+    eventSource,
     queryClient,
     debouncedMarkAsRead,
     normalizeContactJid,

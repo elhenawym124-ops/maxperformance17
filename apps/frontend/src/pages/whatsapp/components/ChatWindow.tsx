@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CompanyTag } from "@/components/common/CompanyScopeSelect";
 import { cn } from "@/lib/utils";
 
 import { Contact, Message, Session } from "../../../hooks/useWhatsAppQueries";
@@ -50,6 +51,7 @@ import { useAiReplyAssist } from "@/components/ai-reply/useAiReplyAssist";
 interface ChatWindowProps {
   className?: string;
   sessions?: Session[];
+  showCompanyTag?: boolean;
   user?: any;
   onSendFile?: (file: File) => void;
   onSendMessageText?: (text: string) => void;
@@ -110,6 +112,7 @@ interface ChatWindowProps {
 const ChatWindow: React.FC<ChatWindowProps> = ({
   className,
   sessions = [],
+  showCompanyTag = false,
   user,
   onSendFile,
   onSendMessageText,
@@ -329,6 +332,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               <p className="min-w-0 truncate text-sm font-semibold text-foreground">
                 {getContactName(selectedContact)}
               </p>
+              {showCompanyTag && selectedContact.companyName ? (
+                <CompanyTag name={selectedContact.companyName} />
+              ) : null}
               {selectedContact.isGroup ? (
                 <Badge
                   variant="outline"

@@ -1,6 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useCompany } from "../../contexts/CompanyContext";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../contexts/RecordCompany";
 
 interface OrderItem {
   name: string;
@@ -57,6 +57,8 @@ export interface Customer {
 
 export const useCustomerProfile = () => {
   const { companyId } = useCompany();
+  const apiClient = useCompanyApi();
+  const reqSeqRef = useRef(0);
   const [orders, setOrders] = useState<Order[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -86,6 +88,7 @@ export const useCustomerProfile = () => {
       if (!companyId) return;
       if (!customerId && !options?.conversationId && !options?.phone) return;
 
+      const seq = ++reqSeqRef.current;
       setLoading(true);
       setError(null);
 
@@ -133,6 +136,7 @@ export const useCustomerProfile = () => {
         }
 
         const results = await Promise.allSettled(promises);
+        if (seq !== reqSeqRef.current) return;
         const ordersRes = results[0].status === "fulfilled" ? results[0].value : null;
         let activityRes: any = null;
         let customerRes: any = null;
@@ -221,13 +225,16 @@ export const useCustomerProfile = () => {
           setActivities(mappedActivities);
         }
       } catch (err: any) {
+        if (seq !== reqSeqRef.current) return;
         console.error("Error fetching customer profile:", err);
         setError("فشل جلب بيانات العميل");
       } finally {
-        setLoading(false);
+        if (seq === reqSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
-    [companyId]
+    [companyId, apiClient]
   );
 
   const updateCustomerPhone = useCallback(
@@ -256,7 +263,7 @@ export const useCustomerProfile = () => {
         };
       }
     },
-    [customer?.id, companyId],
+    [customer?.id, companyId, apiClient],
   );
 
   const updateCustomerPhone2 = useCallback(
@@ -285,7 +292,7 @@ export const useCustomerProfile = () => {
         };
       }
     },
-    [customer?.id, companyId],
+    [customer?.id, companyId, apiClient],
   );
 
   const calculateLTV = useCallback(() => {    return orders

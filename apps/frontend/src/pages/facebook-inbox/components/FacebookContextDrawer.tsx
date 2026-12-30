@@ -9,6 +9,7 @@ import type { VerticalContextData } from '../hooks/useConversationVerticalContex
 
 interface FacebookContextDrawerProps {
   selectedConversation: InboxConversation;
+  openCompanyId?: string | null;
   inboxPath: string;
   showPinnedContextPanel: boolean;
   showNotes: boolean;
@@ -46,6 +47,7 @@ interface FacebookContextDrawerProps {
 
 export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
   selectedConversation,
+  openCompanyId,
   inboxPath,
   showPinnedContextPanel,
   showNotes,
@@ -83,7 +85,12 @@ export const FacebookContextDrawer: React.FC<FacebookContextDrawerProps> = ({
   const { t } = useTranslation();
 
   const handleCopyConversationLink = (conversationId: string) => {
-    const conversationLink = `${window.location.origin}${inboxPath}?conversation=${conversationId}`;
+    const co = selectedConversation.companyId;
+    const coQuery =
+      co && openCompanyId && co !== openCompanyId
+        ? `&co=${encodeURIComponent(co)}`
+        : '';
+    const conversationLink = `${window.location.origin}${inboxPath}?conversation=${conversationId}${coQuery}`;
     navigator.clipboard
       .writeText(conversationLink)
       .catch((err) => {

@@ -6,7 +6,7 @@ import {
   PhotoIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi, useRecordCompanyId } from "../../../contexts/RecordCompany";
 
 export interface QuickReply {
   id: string;
@@ -93,9 +93,11 @@ const DEFAULT_QUICK_REPLIES: QuickReply[] = [
   },
 ];
 
-// Module-level cache for quick replies
-let cachedQuickReplies: QuickReply[] | null = null;
-let lastFetchTime = 0;
+// Module-level cache for quick replies, scoped per company (Rule 4)
+const quickRepliesCache = new Map<
+  string,
+  { replies: QuickReply[]; fetchedAt: number }
+>();
 
 const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
   inputValue = "",
@@ -106,12 +108,16 @@ const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
   onDirectSend,
   onClose,
 }) => {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
+  const cacheKey = recordCompanyId ?? "__open__";
+  const initialCache = quickRepliesCache.get(cacheKey);
   const [replies, setReplies] = useState<QuickReply[]>(
-    cachedQuickReplies || DEFAULT_QUICK_REPLIES,
+    initialCache?.replies || DEFAULT_QUICK_REPLIES,
   );
   const [selectedCategory, setSelectedCategory] = useState<string>("الكل");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [loading, setLoading] = useState(!cachedQuickReplies);
+  const [loading, setLoading] = useState(!initialCache);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -152,13 +158,16 @@ const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
   useEffect(() => {
     let isMounted = true;
     const now = Date.now();
+    const cached = quickRepliesCache.get(cacheKey);
 
     // Cache valid for 30 seconds
-    if (cachedQuickReplies && now - lastFetchTime < 30000) {
-      setReplies(cachedQuickReplies);
+    if (cached && now - cached.fetchedAt < 30000) {
+      setReplies(cached.replies);
       setLoading(false);
       return;
     }
+
+    setLoading(true);
 
     const fetchReplies = async () => {
       try {
@@ -252,12 +261,14 @@ const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
           combined = DEFAULT_QUICK_REPLIES;
         }
 
-        cachedQuickReplies = combined;
-        lastFetchTime = Date.now();
+        quickRepliesCache.set(cacheKey, {
+          replies: combined,
+          fetchedAt: Date.now(),
+        });
         setReplies(combined);
       } catch (err) {
         console.warn("Could not load quick replies from API:", err);
-        if (isMounted && (!cachedQuickReplies || cachedQuickReplies.length === 0)) {
+        if (isMounted && !quickRepliesCache.get(cacheKey)?.replies.length) {
           setReplies(DEFAULT_QUICK_REPLIES);
         }
       } finally {
@@ -270,7 +281,7 @@ const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [apiClient, cacheKey]);
 
   // Compute categories
   const categories = useMemo(() => {
@@ -548,7 +559,11 @@ const QuickReplyDropdown: React.FC<QuickReplyDropdownProps> = ({
 
           <div className="flex items-center gap-2 flex-shrink-0">
             <a
-              href="/settings/smart-replies"
+              href={
+                recordCompanyId
+                  ? `/settings/smart-replies?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                  : "/settings/smart-replies"
+              }
               onClick={() => onClose()}
               className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1"
               title="الانتقال إلى شاشة الردود التلقائية لتعديل القوالب"

@@ -52,6 +52,7 @@
   "refresh": "Refresh",
   "loadingPages": "Loading pages...",
   "loadingPosts": "Loading posts...",
+  "companiesMissing": "Could not load the pages of {{names}}",
   "loadError": "Failed to load pages. Please try again.",
   "postsLoadError": "Failed to load posts. Please try again.",
   "noPosts": "No posts found",

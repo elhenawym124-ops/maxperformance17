@@ -1,3 +1,4 @@
+import type { WorkCompanies } from '../../../../hooks/useWorkCompanies';
 import type {
   Contact,
   Session as WhatsAppSession,
@@ -53,7 +54,12 @@ export interface ChatSidebarProps {
   conversationsError?: boolean;
   onRetryConversations?: () => void;
   onBulkDelete?: (jids: string[], sessionId: string) => void;
+  onBulkDeleteGroups?: (groups: Array<{ sessionId: string; jids: string[] }>) => void;
   onDeleteAll?: (sessionId?: string) => void;
+  disableDeleteAll?: boolean;
+  work?: WorkCompanies;
+  showCompanyTag?: boolean;
+  missingCompanies?: string[];
   labels?: { id: string; name: string; color: string }[];
   filterType: WhatsAppSidebarFilter;
   onFilterTypeChange: (filter: WhatsAppSidebarFilter) => void;

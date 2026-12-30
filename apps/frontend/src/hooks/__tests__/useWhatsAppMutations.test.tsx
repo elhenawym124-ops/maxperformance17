@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSendMessage } from "../useWhatsAppMutations";
 import type { Contact } from "../useWhatsAppQueries";
 
+jest.mock("../useAuthSimple", () => ({ AuthContext: jest.requireActual("react").createContext(undefined), useAuth: () => ({}), useOptionalAuth: () => undefined }));
 jest.mock("../../services/apiClient", () => ({
   apiClient: {
     post: jest.fn(),

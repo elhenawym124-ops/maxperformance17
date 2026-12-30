@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ImageOff, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { CompanyScopeSelect } from "../../components/common/CompanyScopeSelect";
 import { Button } from "../../components/ui/button";
+import { companyApi } from "../../contexts/RecordCompany";
+import { useWorkScope } from "../../hooks/useWorkCompanies";
 import InstagramAccountSelector from "./InstagramAccountSelector";
 import InstagramCommentRow from "./InstagramCommentRow";
 import InstagramCommentsMediaList from "./InstagramCommentsMediaList";
@@ -20,6 +23,8 @@ import {
 import { formatIgNumber } from "./instagramStudioUtils";
 
 const InstagramComments: React.FC = () => {
+  const work = useWorkScope();
+  const { shown } = work;
   const [targets, setTargets] = useState<InstagramTarget[]>([]);
   const [noAccountMessage, setNoAccountMessage] = useState<string | null>(null);
   const [igId, setIgId] = useState("");
@@ -38,11 +43,25 @@ const InstagramComments: React.FC = () => {
     let mounted = true;
     (async () => {
       try {
-        const result = await getTargets();
+        const answers = await Promise.allSettled(
+          shown.length
+            ? shown.map(async ({ id, name }) => {
+                const answer = await getTargets(companyApi(id));
+                return { ...answer, targets: answer.targets.map((target) => ({ ...target, companyId: id, companyName: name })) };
+              })
+            : [getTargets()],
+        );
         if (!mounted) return;
-        setTargets(result.targets);
-        setNoAccountMessage(result.noAccountMessage);
-        if (result.targets.length > 0) setIgId(result.targets[0].igId);
+        const read = answers.flatMap((answer) => (answer.status === "fulfilled" ? [answer.value] : []));
+        const failed = answers.find((answer) => answer.status === "rejected") as PromiseRejectedResult | undefined;
+        if (!read.length && failed) throw failed.reason;
+        const found = read.flatMap(({ targets }) => targets);
+        setTargets(found);
+        setNoAccountMessage(read[0]?.noAccountMessage ?? null);
+        setIgId((current) => (found.some((target) => target.igId === current) ? current : found[0]?.igId ?? ""));
+        // Refused in a company: its accounts are not theirs to manage, so nothing is missing.
+        const lost = shown.filter((_, index) => answers[index]?.status === "rejected" && (answers[index] as PromiseRejectedResult).reason?.response?.status !== 403);
+        setError(lost.length ? `تعذر التحميل من: ${lost.map(({ name }) => name).join("، ")}` : "");
       } catch (err) {
         if (mounted) setError(extractInstagramError(err));
       } finally {
@@ -52,7 +71,10 @@ const InstagramComments: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [shown]);
+
+  const accountCompany = targets.find((target) => target.igId === igId)?.companyId;
+  const api = companyApi(accountCompany);
 
   const loadMedia = useCallback(async (accountId: string) => {
     if (!accountId) return;
@@ -61,7 +83,7 @@ const InstagramComments: React.FC = () => {
     setComments([]);
     setSelectedMediaId("");
     try {
-      const result = await getMedia({ igAccountId: accountId, limit: 25 });
+      const result = await getMedia({ igAccountId: accountId, limit: 25 }, api);
       const items = result.media || [];
       setMedia(items);
       if (items.length > 0) setSelectedMediaId(items[0].id);
@@ -71,7 +93,7 @@ const InstagramComments: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     if (igId) loadMedia(igId);
@@ -85,7 +107,7 @@ const InstagramComments: React.FC = () => {
       setHiddenIds({});
       setReplyTargetId("");
       try {
-        const result = await getComments(mediaId, igId);
+        const result = await getComments(mediaId, igId, api);
         setComments(result.comments || []);
       } catch (err) {
         setComments([]);
@@ -94,7 +116,7 @@ const InstagramComments: React.FC = () => {
         setLoadingComments(false);
       }
     },
-    [igId],
+    [api, igId],
   );
 
   useEffect(() => {
@@ -109,7 +131,7 @@ const InstagramComments: React.FC = () => {
     }
     setSending(true);
     try {
-      const created = await replyToComment(commentId, text, igId);
+      const created = await replyToComment(commentId, text, igId, api);
       setComments((prev) =>
         prev.map((comment) =>
           comment.id === commentId
@@ -144,7 +166,7 @@ const InstagramComments: React.FC = () => {
   const handleHide = async (comment: InstagramComment) => {
     const nextHidden = !hiddenIds[comment.id];
     try {
-      await hideComment(comment.id, nextHidden, igId);
+      await hideComment(comment.id, nextHidden, igId, api);
       setHiddenIds((prev) => ({ ...prev, [comment.id]: nextHidden }));
       toast.success(nextHidden ? "تم إخفاء التعليق" : "تم إظهار التعليق");
     } catch (err) {
@@ -155,7 +177,7 @@ const InstagramComments: React.FC = () => {
   const handleDelete = async (comment: InstagramComment) => {
     if (!window.confirm("تأكيد حذف هذا التعليق نهائياً من Instagram؟")) return;
     try {
-      await deleteComment(comment.id, igId);
+      await deleteComment(comment.id, igId, api);
       setComments((prev) => prev.filter((item) => item.id !== comment.id));
       toast.success("تم حذف التعليق");
     } catch (err) {
@@ -166,6 +188,7 @@ const InstagramComments: React.FC = () => {
   if (!loading && targets.length === 0) {
     return (
       <div className="container mx-auto p-4 md:p-6 max-w-6xl" dir="rtl">
+        <CompanyScopeSelect work={work} className="mb-3 max-w-64" />
         <div className="rounded-lg border border-dashed border-border/70 bg-card p-10 text-center space-y-3">
           <ImageOff className="h-8 w-8 text-muted-foreground mx-auto" />
           <h1 className="text-base font-bold text-foreground">لا يوجد حساب Instagram مرتبط</h1>
@@ -191,6 +214,7 @@ const InstagramComments: React.FC = () => {
           </p>
         </div>
         <div className="flex items-end gap-2">
+          <CompanyScopeSelect work={work} />
           <InstagramAccountSelector targets={targets} value={igId} onChange={setIgId} disabled={loading} />
           <Button
             variant="outline"

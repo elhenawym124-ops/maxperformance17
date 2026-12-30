@@ -1,5 +1,9 @@
 import { useState, useCallback, useRef } from "react";
-import { apiClient } from "../../services/apiClient";
+import {
+  companyApi,
+  useCompanyApi,
+  useRecordCompanyId,
+} from "../../contexts/RecordCompany";
 import { uploadService } from "../../services/uploadService";
 
 interface Message {
@@ -18,6 +22,8 @@ interface Message {
 }
 
 export const useSendMessage = () => {
+  const apiClient = useCompanyApi();
+  const recordCompanyId = useRecordCompanyId();
   const [sending, setSending] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
 
@@ -34,8 +40,12 @@ export const useSendMessage = () => {
       onOptimisticMessage?: (message: Message) => void,
       onMessageSent?: (tempId: string, realMessage: Message) => void,
       onMessageError?: (tempId: string, error: string) => void,
+      targetCompanyId?: string,
     ): Promise<Message | null> => {
       if (!content.trim()) return null;
+
+      const effectiveCo = targetCompanyId ?? recordCompanyId;
+      const api = effectiveCo ? companyApi(effectiveCo) : apiClient;
 
       // 🆕 Create optimistic message with temporary ID
       const tempId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -60,12 +70,12 @@ export const useSendMessage = () => {
       setSending(pendingMessagesRef.current > 0);
 
       try {
-        const response = await apiClient.post(
+        const response = await api.post(
           `/conversations/${conversationId}/messages`,
           {
             message: content.trim(),
             type: "text",
-            companyId,
+            ...(effectiveCo ? {} : { companyId }),
             replyTo,
           },
         );
@@ -114,7 +124,7 @@ export const useSendMessage = () => {
         setSending(pendingMessagesRef.current > 0);
       }
     },
-    [],
+    [apiClient, recordCompanyId],
   );
 
   // Send file/image message
@@ -123,7 +133,10 @@ export const useSendMessage = () => {
       conversationId: string,
       file: File,
       _companyId: string,
+      targetCompanyId?: string,
     ): Promise<Message | null> => {
+      const effectiveCo = targetCompanyId ?? recordCompanyId;
+      const api = effectiveCo ? companyApi(effectiveCo) : apiClient;
       try {
         setUploadingFile(true);
 
@@ -133,10 +146,9 @@ export const useSendMessage = () => {
         }
 
         // Upload file
-        const uploadResult = await uploadService.uploadConversationFile(
-          conversationId,
-          file,
-        );
+        const uploadResult = effectiveCo
+          ? await uploadService.uploadConversationFile(conversationId, file, api)
+          : await uploadService.uploadConversationFile(conversationId, file);
 
         if (
           !uploadResult.success ||
@@ -173,7 +185,7 @@ export const useSendMessage = () => {
         setUploadingFile(false);
       }
     },
-    [],
+    [apiClient, recordCompanyId],
   );
 
   return {

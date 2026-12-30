@@ -54,13 +54,20 @@ function pickCode(data: unknown): string | undefined {
   return typeof candidate === 'string' && /^[A-Z][A-Z0-9_]{3,}$/.test(candidate) ? candidate : undefined;
 }
 
-export function toApiError(err: unknown): ApiError {
+/**
+ * `request` names what was asked ("GET /api/v1/x") for the log. It is left out when the server never answered at all:
+ * every request fails the same way then, and one repeated line says it better than a line per request.
+ */
+export function toApiError(err: unknown, request = ''): ApiError {
   if (err instanceof ApiError) return err;
   const source = err as { response?: { status?: number; data?: unknown }; message?: string; code?: string } | null;
   const status = source?.response?.status ?? 0;
   const data = source?.response?.data;
   const fallback = isReadable(source?.message) ? source.message : fallbackMessage(status, source?.code === 'ECONNABORTED');
-  if (source?.message && !isReadable(source.message)) console.warn('[Api]', status, source.message);
+  if (source?.message && !isReadable(source.message)) {
+    const answered = status > 0 || source.code === 'ECONNABORTED';
+    console.warn('[Api]', status, ...(answered && request ? [request.split(/[?#]/)[0]] : []), source.message);
+  }
   return new ApiError(pickMessage(data, fallback), status, pickCode(data));
 }
 
@@ -201,7 +208,7 @@ export class ApiClient {
     try {
       return await send(token);
     } catch (err) {
-      const apiError = toApiError(err);
+      const apiError = toApiError(err, `${method} ${path}`);
       // Login and refresh manage their own token: a 401 there is final, never a retry.
       if (apiError.status !== 401 || ownsToken) throw apiError;
       // A rejected token with nothing to refresh with means the session is over.

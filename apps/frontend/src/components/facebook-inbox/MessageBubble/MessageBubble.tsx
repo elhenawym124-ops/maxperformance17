@@ -1,6 +1,7 @@
 import React, { memo, useState, useRef, useEffect, useMemo } from "react";
 import { Star, Bot, Globe, User } from "lucide-react";
 import LinkifiedText from "../../common/LinkifiedText";
+import { useRecordCompanyId } from "../../../contexts/RecordCompany";
 import {
   MessageBubbleProps,
   formatTime,
@@ -32,6 +33,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
     currentUserId,
     onRetry,
   }) => {
+    const recordCompanyId = useRecordCompanyId();
     const [showActions, setShowActions] = useState(false);
     const [showReactionSelector, setShowReactionSelector] = useState(false);
     const actionsRef = useRef<HTMLDivElement | null>(null);
@@ -140,7 +142,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = memo(
               </span>
               {orderNum && (
                 <a
-                  href={`/orders/${encodeURIComponent(orderNum)}`}
+                  href={
+                    recordCompanyId
+                      ? `/orders/${encodeURIComponent(orderNum)}?switchCompany=${encodeURIComponent(recordCompanyId)}`
+                      : `/orders/${encodeURIComponent(orderNum)}`
+                  }
                   target="_blank"
                   rel="noreferrer"
                   className="underline hover:text-success dark:hover:text-white me-1 text-[11px]"

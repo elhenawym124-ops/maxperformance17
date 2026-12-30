@@ -16,6 +16,7 @@ import type {
   CustomerProfileVerticalContext,
   CustomerProfileVerticalRecord,
 } from "./types";
+import { useRecordCompanyId } from "../../../../contexts/RecordCompany";
 
 interface NormalizedRecord extends CustomerProfileVerticalRecord {
   recordKind: string;
@@ -76,6 +77,7 @@ interface CustomerVerticalRecordsTabProps {
 export const CustomerVerticalRecordsTab: React.FC<
   CustomerVerticalRecordsTabProps
 > = ({ verticalContext, verticalCapabilities, onPrimaryAction }) => {
+  const recordCompanyId = useRecordCompanyId();
   const records = extractVerticalRecords(verticalContext);
 
   if (records.length === 0) {
@@ -167,7 +169,11 @@ export const CustomerVerticalRecordsTab: React.FC<
                 )}
                 {rec.href && (
                   <a
-                    href={rec.href}
+                    href={
+                      recordCompanyId && rec.href.startsWith("/")
+                        ? `${rec.href}${rec.href.includes("?") ? "&" : "?"}switchCompany=${encodeURIComponent(recordCompanyId)}`
+                        : rec.href
+                    }
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-primary hover:underline"

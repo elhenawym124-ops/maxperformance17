@@ -1,18 +1,22 @@
+// @vitest-environment jsdom
+
+import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AttendanceDialog } from "../AttendanceDialog";
 import { markDemoDayAttendance } from "../api";
 import { toast } from "sonner";
 import type { DemoDayAttendee, DemoDayEvent } from "../types";
 
-jest.mock("../api", () => ({
-  markDemoDayAttendance: jest.fn(),
+vi.mock("../api", () => ({
+  markDemoDayAttendance: vi.fn(),
 }));
 
-jest.mock("sonner", () => ({
+vi.mock("sonner", () => ({
   toast: {
-    success: jest.fn(),
-    error: jest.fn(),
+    success: vi.fn(),
+    error: vi.fn(),
   },
 }));
 
@@ -48,44 +52,46 @@ const eventFixture: DemoDayEvent & { attendees: DemoDayAttendee[] } = {
 
 describe("AttendanceDialog", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    (markDemoDayAttendance as jest.Mock).mockResolvedValue({
+    vi.clearAllMocks();
+    vi.mocked(markDemoDayAttendance).mockResolvedValue({
       updated: 2,
       remaining: 0,
       completed: true,
     });
   });
 
+  afterEach(() => {
+    cleanup();
+  });
+
   it("hides CANCELLED rows, pre-selects ATTENDED and NO_SHOW as ABSENT, and sends only changed rows", async () => {
-    const onSaved = jest.fn().mockResolvedValue(undefined);
-    const onClose = jest.fn();
+    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
 
-    render(
-      <AttendanceDialog
-        isOpen
-        onClose={onClose}
-        event={eventFixture}
-        onSaved={onSaved}
-      />
-    );
+    render(<AttendanceDialog isOpen onClose={onClose} event={eventFixture} onSaved={onSaved} />);
 
-    // CANCELLED attendee is excluded; unmasked phone is visible
-    expect(screen.queryByText("ملغي")).toBeNull();
-    expect(screen.getByText("01000000001")).toBeTruthy();
+    expect(screen.queryByText("ملغي")).not.toBeInTheDocument();
+    expect(screen.getByText("01000000001")).toBeInTheDocument();
 
-    // Pre-selected states
-    expect(screen.getByRole("button", { name: "ليلى — حضر" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "زياد — ما حضرش" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "عمر — حضر" }).getAttribute("aria-pressed")).toBe("false");
+    const laylaGroup = screen.getByRole("group", { name: "ليلى" });
+    const ziadGroup = screen.getByRole("group", { name: "زياد" });
+    const omarGroup = screen.getByRole("group", { name: "عمر" });
 
-    // Save disabled when nothing changed
-    expect((screen.getByRole("button", { name: "حفظ الحضور" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(laylaGroup).getByRole("button", { name: "حضر" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(ziadGroup).getByRole("button", { name: "ما حضرش" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(omarGroup).getByRole("button", { name: "حضر" })).toHaveAttribute("aria-pressed", "false");
 
-    // Change عمر -> حضر, and change زياد (NO_SHOW -> ABSENT) -> حضر; leave ليلى unchanged
-    fireEvent.click(screen.getByRole("button", { name: "عمر — حضر" }));
-    fireEvent.click(screen.getByRole("button", { name: "زياد — حضر" }));
+    // Save is enabled (only disabled while saving), shows inline alert when nothing changed
+    const saveBtn = screen.getByRole("button", { name: "حفظ الحضور" });
+    expect(saveBtn).not.toBeDisabled();
+    fireEvent.click(saveBtn);
+    expect(await screen.findByRole("alert")).toHaveTextContent("حدد حضور طفل واحد على الأقل");
+    expect(markDemoDayAttendance).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "حفظ الحضور" }));
+    fireEvent.click(within(omarGroup).getByRole("button", { name: "حضر" }));
+    fireEvent.click(within(ziadGroup).getByRole("button", { name: "حضر" }));
+
+    fireEvent.click(saveBtn);
 
     await waitFor(() => {
       expect(markDemoDayAttendance).toHaveBeenCalledWith("ev1", [
@@ -98,26 +104,26 @@ describe("AttendanceDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("closes with Escape only while nothing is marked", () => {
-    const onClose = jest.fn();
-    render(<AttendanceDialog isOpen onClose={onClose} event={eventFixture} onSaved={jest.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "عمر — حضر" }));
+  it("closes with Escape only while nothing is marked and ignores backdrop clicks", () => {
+    const onClose = vi.fn();
+    render(<AttendanceDialog isOpen onClose={onClose} event={eventFixture} onSaved={vi.fn()} />);
+
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(dialog.parentElement!);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const omarGroup = screen.getByRole("group", { name: "عمر" });
+    fireEvent.click(within(omarGroup).getByRole("button", { name: "حضر" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "عمر — حضر" }));
+
+    fireEvent.click(within(omarGroup).getByRole("button", { name: "حضر" }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("marks all attended and sends only rows that changed from initial state", async () => {
-    render(
-      <AttendanceDialog
-        isOpen
-        onClose={jest.fn()}
-        event={eventFixture}
-        onSaved={jest.fn()}
-      />
-    );
+    render(<AttendanceDialog isOpen onClose={vi.fn()} event={eventFixture} onSaved={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "تحديد الكل حضر" }));
     fireEvent.click(screen.getByRole("button", { name: "حفظ الحضور" }));
@@ -128,5 +134,28 @@ describe("AttendanceDialog", () => {
         { attendeeId: "a_noshow", status: "ATTENDED" },
       ]);
     });
+  });
+
+  it("calls markDemoDayAttendance once on two quick Save clicks and recovers after error", async () => {
+    let rejectSave!: (err: Error) => void;
+    vi.mocked(markDemoDayAttendance).mockImplementationOnce(
+      () => new Promise((_, reject) => { rejectSave = reject; }),
+    );
+    const onClose = vi.fn();
+
+    render(<AttendanceDialog isOpen onClose={onClose} event={eventFixture} onSaved={vi.fn()} />);
+    fireEvent.click(within(screen.getByRole("group", { name: "عمر" })).getByRole("button", { name: "حضر" }));
+
+    const saveBtn = screen.getByRole("button", { name: "حفظ الحضور" });
+    fireEvent.click(saveBtn);
+    fireEvent.click(saveBtn);
+
+    expect(markDemoDayAttendance).toHaveBeenCalledTimes(1);
+    expect(saveBtn).toBeDisabled();
+
+    rejectSave(new Error("تعذر الحفظ"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("تعذر الحفظ");
+    expect(screen.getByRole("button", { name: "حفظ الحضور" })).not.toBeDisabled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

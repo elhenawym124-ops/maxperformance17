@@ -129,7 +129,7 @@ type AuthContextWindow = typeof globalThis & {
 // end up reading from a fresh context instance while the provider still holds
 // the previous one, which crashes super-admin routes intermittently.
 const authContextWindow = globalThis as AuthContextWindow;
-const AuthContext =
+export const AuthContext =
   authContextWindow.__MAXP_AUTH_CONTEXT__ ??
   createContext<AuthContextType | undefined>(undefined);
 

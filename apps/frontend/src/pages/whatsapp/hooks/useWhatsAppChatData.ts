@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient as api } from '@/services/apiClient';
 import { tToast } from '@/utils/i18n-toast';
 import useDebounce from '@/hooks/useDebounce';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
 import {
+  getSessionCompanyId,
+  sessionApi,
   useWhatsAppSessions,
   useWhatsAppConversations,
   useWhatsAppMessages,
@@ -16,7 +18,12 @@ import {
 import { useVirtualMessages, useInfiniteScroll } from '@/hooks/useVirtualScroll';
 import type { CatalogProduct } from '../chat/types/whatsappChatTypes';
 
-export function useWhatsAppChatData() {
+export function useWhatsAppChatData(work?: WorkCompanies) {
+  const shownCompanies = work && work.mine.length > 0 ? work.shown : undefined;
+  const shownIds = useMemo(
+    () => new Set((shownCompanies || []).map((c) => c.id)),
+    [shownCompanies],
+  );
   const [selectedSession, setSelectedSession] = useState<string>('');
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [chatFilter, setChatFilter] = useState<WhatsAppSidebarFilter>('all');
@@ -42,14 +49,46 @@ export function useWhatsAppChatData() {
   const isSearchingForMessageRef = useRef(false);
 
   // TanStack Query Hooks
-  const { data: sessions = [], isLoading: loadingSessions } = useWhatsAppSessions();
+  const {
+    data: sessions = [],
+    isLoading: loadingSessions,
+    missingCompanies: sessionsMissing = [],
+  } = useWhatsAppSessions(undefined, shownCompanies);
 
-  // Auto-select first session when sessions load
+  // Auto-select session when sessions load ("all" when several companies are shown)
   useEffect(() => {
     if (sessions.length > 0 && !selectedSession) {
-      setSelectedSession(sessions[0]!.id);
+      if (shownCompanies && shownCompanies.length > 1 && sessions.some((s) => s.id === 'all')) {
+        setSelectedSession('all');
+      } else {
+        setSelectedSession(sessions[0]!.id);
+      }
     }
-  }, [sessions, selectedSession]);
+  }, [sessions, selectedSession, shownCompanies]);
+
+  // Rule 6: when scope changes, close open contact / reset session if no longer shown
+  useEffect(() => {
+    if (!shownCompanies) return;
+    if (selectedContact) {
+      const contactCompanyId =
+        selectedContact.companyId || getSessionCompanyId(selectedContact.sessionId);
+      if (contactCompanyId && !shownIds.has(contactCompanyId)) {
+        setSelectedContact(null);
+      }
+    }
+    if (
+      !loadingSessions &&
+      selectedSession &&
+      selectedSession !== 'all' &&
+      !sessions.some((s) => s.id === selectedSession)
+    ) {
+      setSelectedSession(
+        shownCompanies.length > 1
+          ? 'all'
+          : sessions[0]?.id || 'all',
+      );
+    }
+  }, [shownCompanies, shownIds, selectedContact, selectedSession, sessions, loadingSessions]);
 
   const {
     data: conversationsData,
@@ -59,11 +98,23 @@ export function useWhatsAppChatData() {
     hasNextPage: hasMoreConversations,
     isError: conversationsError,
     refetch: refetchConversations,
-  } = useWhatsAppConversations(selectedSession || 'all', 30, {
-    filter: chatFilter,
-    search: debouncedSearch,
-    archived: showArchived,
-  });
+    missingCompanies: conversationsMissing = [],
+  } = useWhatsAppConversations(
+    selectedSession || 'all',
+    30,
+    {
+      filter: chatFilter,
+      search: debouncedSearch,
+      archived: showArchived,
+    },
+    undefined,
+    shownCompanies,
+  );
+
+  const missingCompanies = useMemo(
+    () => Array.from(new Set([...sessionsMissing, ...conversationsMissing])),
+    [sessionsMissing, conversationsMissing],
+  );
 
   const conversations = useMemo(() => {
     if (!conversationsData) return [];
@@ -80,6 +131,9 @@ export function useWhatsAppChatData() {
     return selectedContact.sessionId || (selectedSession === 'all' ? null : selectedSession);
   }, [selectedContact, selectedSession]);
 
+  const selectedContactCompanyId =
+    selectedContact?.companyId || getSessionCompanyId(targetSessionId);
+
   const {
     data: messagesData,
     isLoading: loadingMessages,
@@ -87,7 +141,12 @@ export function useWhatsAppChatData() {
     hasNextPage: hasMoreMessages,
     isError: messagesError,
     refetch: refetchMessages,
-  } = useWhatsAppMessages(selectedContact?.jid || null, targetSessionId);
+  } = useWhatsAppMessages(
+    selectedContact?.jid || null,
+    targetSessionId,
+    undefined,
+    selectedContactCompanyId,
+  );
 
   const messages = useMemo(() => {
     if (!messagesData) return [];
@@ -147,11 +206,17 @@ export function useWhatsAppChatData() {
   }, [messages]);
 
   const { data: remotePinnedMessage } = useQuery<Message | null>({
-    queryKey: ['whatsapp', 'pinned', selectedContact?.jid, targetSessionId],
+    queryKey: [
+      'whatsapp',
+      'pinned',
+      selectedContact?.jid,
+      targetSessionId,
+      selectedContactCompanyId || 'open',
+    ],
     queryFn: async () => {
       if (!selectedContact?.jid) return null;
       try {
-        const res = await api.get(
+        const res = await sessionApi(targetSessionId).get(
           `/whatsapp/conversations/${encodeURIComponent(selectedContact.jid)}/pinned`,
           {
             params: targetSessionId ? { sessionId: targetSessionId } : undefined,
@@ -266,9 +331,15 @@ export function useWhatsAppChatData() {
 
   // User Profile
   const fetchUserProfile = useCallback(async () => {
-    if (!selectedSession || selectedSession === 'all') return;
+    if (!selectedSession || selectedSession === 'all') {
+      setCurrentUserProfile(null);
+      return;
+    }
+    const client = sessionApi(selectedSession);
     try {
-      const response = await api.get('/whatsapp/profile', { params: { sessionId: selectedSession } });
+      const response = await client.get('/whatsapp/profile', {
+        params: { sessionId: selectedSession },
+      });
       if ((response as any).data?.success) {
         const profile = (response as any).data.profile || {};
         setCurrentUserProfile({
@@ -285,20 +356,98 @@ export function useWhatsAppChatData() {
   useEffect(() => {
     if (selectedSession && selectedSession !== 'all') {
       void fetchUserProfile();
+    } else {
+      setCurrentUserProfile(null);
     }
   }, [selectedSession, fetchUserProfile]);
 
-  // Labels
+  // Labels (scoped per selected session, or merged across shown companies on "all")
   useEffect(() => {
-    if (!activeSessionId) return;
-    api
-      .get('/whatsapp/labels', { params: { sessionId: activeSessionId } })
-      .then((res) => setLabels(res.data.labels || []))
-      .catch((err) => {
-        // Fallback gracefully without noisy console error if session labels are unavailable
+    let cancelled = false;
+
+    if (selectedSession && selectedSession !== 'all') {
+      sessionApi(selectedSession)
+        .get('/whatsapp/labels', { params: { sessionId: selectedSession } })
+        .then((res) => {
+          if (!cancelled) setLabels(res.data.labels || []);
+        })
+        .catch(() => {
+          if (!cancelled) setLabels([]);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (shownCompanies && shownCompanies.length > 1) {
+      const perCompanySessions: Session[] = [];
+      const seenCompanies = new Set<string>();
+      for (const s of sessions) {
+        if (s.id === 'all' || !s.companyId || seenCompanies.has(s.companyId)) continue;
+        seenCompanies.add(s.companyId);
+        perCompanySessions.push(s);
+      }
+      if (perCompanySessions.length === 0) {
         setLabels([]);
+        return () => {
+          cancelled = true;
+        };
+      }
+      Promise.allSettled(
+        perCompanySessions.map((s) =>
+          sessionApi(s.id).get('/whatsapp/labels', {
+            params: { sessionId: s.id },
+            _skipErrorToast: true,
+          }),
+        ),
+      ).then((results) => {
+        if (cancelled) return;
+        const merged: { id: string; name: string; color: string }[] = [];
+        const seenLabelKeys = new Set<string>();
+        results.forEach((result, idx) => {
+          if (result.status !== 'fulfilled') return;
+          const companyId = perCompanySessions[idx]?.companyId || '';
+          const items = result.value.data?.labels || [];
+          for (const item of items) {
+            const key = `${companyId}:${item.id}`;
+            if (!seenLabelKeys.has(key)) {
+              seenLabelKeys.add(key);
+              merged.push(item);
+            }
+          }
+        });
+        setLabels(merged);
       });
-  }, [activeSessionId]);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!activeSessionId) {
+      setLabels([]);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    sessionApi(activeSessionId)
+      .get('/whatsapp/labels', { params: { sessionId: activeSessionId } })
+      .then((res) => {
+        if (!cancelled) setLabels(res.data.labels || []);
+      })
+      .catch(() => {
+        if (!cancelled) setLabels([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSession, activeSessionId, sessions, shownCompanies]);
+
+  // Clear cached products/templates when switching contact or session
+  useEffect(() => {
+    setProducts([]);
+    setTemplates([]);
+  }, [selectedContact?.id, selectedSession]);
 
   // Catalog Products
   const loadProducts = useCallback(async () => {
@@ -306,8 +455,10 @@ export function useWhatsAppChatData() {
       selectedContact?.sessionId ||
       (selectedSession && selectedSession !== 'all' ? selectedSession : activeSessionId);
     if (!targetSid) return;
+    const client = sessionApi(targetSid);
+    setProducts([]);
     try {
-      const res = await api.get('/whatsapp/catalog/products', {
+      const res = await client.get('/whatsapp/catalog/products', {
         params: { sessionId: targetSid },
       });
       setProducts((res as any).data?.products || []);
@@ -320,8 +471,9 @@ export function useWhatsAppChatData() {
   const loadStarredMessages = useCallback(async () => {
     if (!selectedSession || !selectedContact) return;
     const targetSid = selectedContact.sessionId || selectedSession;
+    const client = sessionApi(targetSid);
     try {
-      const res = await api.get('/whatsapp/messages/starred', {
+      const res = await client.get('/whatsapp/messages/starred', {
         params: { sessionId: targetSid, jid: selectedContact.jid },
       });
       setStarredMessages((res as any).data?.messages || []);
@@ -339,18 +491,28 @@ export function useWhatsAppChatData() {
       (selectedSession === 'all' ? null : selectedSession) ||
       activeSessionId;
     const candidateSession = sessions.find((s) => s.id === candidateId);
+    const candidateCompanyId =
+      selectedContact?.companyId ||
+      candidateSession?.companyId ||
+      getSessionCompanyId(candidateId);
     const metaSession =
       candidateSession?.provider === 'META_CLOUD'
         ? candidateSession
-        : sessions.find((s) => s.provider === 'META_CLOUD');
+        : sessions.find(
+            (s) =>
+              s.provider === 'META_CLOUD' &&
+              (!candidateCompanyId || s.companyId === candidateCompanyId),
+          );
     const sessionId = metaSession?.id || candidateId;
     if (!sessionId) {
       tToast.error("whatsappChat.msg_f28c");
       return;
     }
+    const client = sessionApi(sessionId);
+    setTemplates([]);
     setLoadingTemplates(true);
     try {
-      const res = await api.get('/whatsapp-templates/templates', {
+      const res = await client.get('/whatsapp-templates/templates', {
         params: { sessionId },
       });
       const allTemplates = (res as any).data?.templates || (res as any).data?.data || [];
@@ -378,6 +540,7 @@ export function useWhatsAppChatData() {
     isLoadingMoreConversations,
     hasMoreConversations,
     conversationsError,
+    missingCompanies,
     refetchConversations,
     fetchNextConversationsPage,
     chatFilter,

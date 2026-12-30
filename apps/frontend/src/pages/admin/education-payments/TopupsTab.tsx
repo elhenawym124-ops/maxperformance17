@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, RefreshCw, Wallet, X } from "lucide-react";
 import { fetchTopups, releaseTopup, rejectTopup } from "./api";
-import { EmptyState, INPUT_CLS, StatusPill, formatDateTime, money } from "./shared";
+import { EmptyState, StatusPill, formatDateTime, money } from "./shared";
 import type { WalletTopup } from "./types";
+import { TopupDecisionModal } from "./forms/TopupDecisionModal";
 
 interface Props {
   reloadKey: number;
@@ -19,8 +20,6 @@ const TopupsTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
   const [error, setError] = useState("");
   const [actionId, setActionId] = useState<string | null>(null);
   const [decision, setDecision] = useState<{ id: string; kind: "release" | "reject" } | null>(null);
-  const [reason, setReason] = useState("");
-  const [working, setWorking] = useState(false);
 
   const load = useCallback(() => {
     let alive = true;
@@ -40,29 +39,30 @@ const TopupsTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
     return cleanup;
   }, [load]);
 
-  const submitDecision = async () => {
+  const submitDecision = async (rejectReason?: string) => {
     if (!decision) return;
     try {
-      setWorking(true);
       setActionId(decision.id);
       if (decision.kind === "release") {
         await releaseTopup(decision.id);
       } else {
-        await rejectTopup(decision.id, reason.trim() || undefined);
+        await rejectTopup(decision.id, rejectReason || undefined);
       }
       setDecision(null);
-      setReason("");
       onChanged();
       load();
     } catch (e: any) {
       setError(e.message || "فشل تنفيذ الطلب");
     } finally {
-      setWorking(false);
       setActionId(null);
     }
   };
 
   const current = decision ? items.find((item) => item.id === decision.id) : null;
+  const currentCustomer = current?.wallet?.customer;
+  const currentName =
+    `${currentCustomer?.firstName || ""} ${currentCustomer?.lastName || ""}`.trim() ||
+    (isEn ? "Parent" : "ولي أمر");
 
   return (
     <div className="space-y-4">
@@ -142,11 +142,8 @@ const TopupsTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      disabled={working && actionId === item.id}
-                      onClick={() => {
-                        setDecision({ id: item.id, kind: "release" });
-                        setReason("");
-                      }}
+                      disabled={actionId === item.id}
+                      onClick={() => setDecision({ id: item.id, kind: "release" })}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-success/10 text-success border border-success/20 hover:bg-success/20 disabled:opacity-50"
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -154,11 +151,8 @@ const TopupsTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
                     </button>
                     <button
                       type="button"
-                      disabled={working && actionId === item.id}
-                      onClick={() => {
-                        setDecision({ id: item.id, kind: "reject" });
-                        setReason("");
-                      }}
+                      disabled={actionId === item.id}
+                      onClick={() => setDecision({ id: item.id, kind: "reject" })}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20 disabled:opacity-50"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -173,66 +167,14 @@ const TopupsTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
       </div>
 
       {decision && current ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-3"
-          dir={isEn ? "ltr" : "rtl"}
-          onClick={() => setDecision(null)}
-        >
-          <div
-            className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card shadow-2xl p-4 space-y-3"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={isEn ? "Review top-up" : "مراجعة طلب شحن"}
-          >
-            <h3 className="text-sm font-bold text-foreground">
-              {decision.kind === "release"
-                ? isEn ? "Approve wallet top-up" : "اعتماد شحن المحفظة"
-                : isEn ? "Reject wallet top-up" : "رفض طلب الشحن"}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
-              {decision.kind === "release"
-                ? isEn
-                  ? "The amount is added to the wallet and posted to the treasury as a deposit."
-                  : "سيُضاف المبلغ للمحفظة ويُسجَّل إيداعاً في الخزينة."
-                : isEn
-                ? "No money moves; the request is closed as cancelled."
-                : "لن يتحرك أي مبلغ؛ سيُغلق الطلب كملغى."}
-            </p>
-            <p className="text-sm font-bold font-mono text-foreground">
-              {money(current.amount)} {isEn ? "EGP" : "ج.م"}
-            </p>
-            {decision.kind === "reject" ? (
-              <input
-                className={INPUT_CLS}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder={isEn ? "Rejection reason (optional)" : "سبب الرفض (اختياري)"}
-              />
-            ) : null}
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDecision(null)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-muted text-foreground"
-              >
-                {isEn ? "Cancel" : "تراجع"}
-              </button>
-              <button
-                type="button"
-                onClick={submitDecision}
-                disabled={working}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg disabled:opacity-50 ${
-                  decision.kind === "release"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-destructive text-destructive-foreground"
-                }`}
-              >
-                {working ? (isEn ? "Working..." : "جارٍ التنفيذ...") : isEn ? "Confirm" : "تأكيد"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <TopupDecisionModal
+          kind={decision.kind}
+          amount={current.amount}
+          parentName={currentName}
+          isEn={isEn}
+          onClose={() => setDecision(null)}
+          onConfirm={submitDecision}
+        />
       ) : null}
     </div>
   );
