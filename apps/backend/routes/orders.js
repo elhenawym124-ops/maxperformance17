@@ -15,6 +15,7 @@ const {
 const { EFFECTIVE_ORDER_STATUS_SQL, effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 const { getPhoneVariants, normalizePhone } = require('../utils/phoneNormalization');
 const { startStepTimer } = require('../utils/stepTimer');
+const { buildOrderSearchWhere } = require('../utils/orderSearchWhere');
 
 const simpleOrderService = require('../services/simpleOrderService');
 const orderService = require('../services/orderService');
@@ -4447,54 +4448,56 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
         { turboShipmentId: { contains: searchTerms, mode: 'insensitive' } },
         { customerEmail: { contains: searchTerms, mode: 'insensitive' } }
       ];
+      // Fields of the linked customer record, matched apart from the order's own
+      const customerOrFields = [];
 
       // Add phone variations to regular orders
       phoneVariations.forEach(val => {
         regularOrFields.push({ customerPhone: { contains: val, mode: 'insensitive' } });
-        regularOrFields.push({ customer: { phone: { contains: val, mode: 'insensitive' } } });
+        customerOrFields.push({ phone: { contains: val, mode: 'insensitive' } });
       });
 
       // Name search logic for regular orders
       if (words.length > 0) {
         if (words.length === 1) {
           regularOrFields.push({ customerName: { contains: words[0], mode: 'insensitive' } });
-          regularOrFields.push({ customer: { firstName: { contains: words[0], mode: 'insensitive' } } });
-          regularOrFields.push({ customer: { lastName: { contains: words[0], mode: 'insensitive' } } });
+          customerOrFields.push({ firstName: { contains: words[0], mode: 'insensitive' } });
+          customerOrFields.push({ lastName: { contains: words[0], mode: 'insensitive' } });
         } else {
           // Check if customerName matches full search terms
           regularOrFields.push({ customerName: { contains: searchTerms, mode: 'insensitive' } });
           
           if (words.length === 2) {
             // First name matches first word, last name matches second word
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: words[0], mode: 'insensitive' } } },
-                { customer: { lastName: { contains: words[1], mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: words[0], mode: 'insensitive' },
+              lastName: { contains: words[1], mode: 'insensitive' }
             });
             // Reverse name matches
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: words[1], mode: 'insensitive' } } },
-                { customer: { lastName: { contains: words[0], mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: words[1], mode: 'insensitive' },
+              lastName: { contains: words[0], mode: 'insensitive' }
             });
           } else {
             // 3+ words: check first word against firstName, remaining words against lastName
             const firstWord = words[0];
             const remainingWords = words.slice(1).join(' ');
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: firstWord, mode: 'insensitive' } } },
-                { customer: { lastName: { contains: remainingWords, mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: firstWord, mode: 'insensitive' },
+              lastName: { contains: remainingWords, mode: 'insensitive' }
             });
           }
         }
       }
 
       // Merge search into whereClause without clobbering existing OR conditions
-      appendAnd(whereClause, { OR: regularOrFields });
+      appendAnd(whereClause, await runWithCompanyScope(targetCompanyIds, () => buildOrderSearchWhere(getSharedPrismaClient(), {
+        companyWhere,
+        searchText: searchTerms,
+        orderFields: regularOrFields,
+        customerFields: customerOrFields
+      })));
+      steps.mark('search');
 
       // Base fields for guest orders
       const guestOrFields = [
