@@ -32,7 +32,7 @@ export type ProductGalleryVariant =
 export interface OptimizedGalleryImageProps
   extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   source?: string | null;
-  mode?: 'hero' | 'detail' | 'thumb';
+  mode?: 'hero' | 'detail' | 'thumb' | 'zoom';
   responsiveSizes?: string;
   fetchpriority?: 'high' | 'low' | 'auto';
   productName?: string;
@@ -40,6 +40,7 @@ export interface OptimizedGalleryImageProps
   fallbackVariant?: 'default' | 'cyber';
   prefersArabicCopy?: boolean;
   fitMode?: 'cover' | 'contain';
+  preferOriginal?: boolean;
 }
 
 export interface GallerySwipeHandlers {
