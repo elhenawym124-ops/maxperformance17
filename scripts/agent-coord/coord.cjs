@@ -328,7 +328,12 @@ if (cmd === 'status') {
   console.log(`fetching origin/${branch}...`);
   runGit(['fetch', 'origin', branch], root);
 
-  const behind = parseInt(runGit(['rev-list', '--count', `HEAD..origin/${branch}`], root).stdout.trim() || '0', 10);
+  // A branch that does not exist on the remote yet (e.g. a new feature branch)
+  // cannot be compared: rev-list against a missing ref silently yields 0 and
+  // the guard would report "in sync" forever. Detect it and allow creation.
+  const remoteExists = runGit(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branch}`], root).status === 0;
+
+  const behind = remoteExists ? parseInt(runGit(['rev-list', '--count', `HEAD..origin/${branch}`], root).stdout.trim() || '0', 10) : 0;
   if (behind > 0) {
     console.log(`remote moved: ${behind} commit(s) behind origin/${branch} — running pull --rebase ...`);
     const pr = runGit(['pull', '--rebase', '--autostash', 'origin', branch], root);
@@ -338,7 +343,7 @@ if (cmd === 'status') {
     }
   }
 
-  const ahead = parseInt(runGit(['rev-list', '--count', `origin/${branch}..HEAD`], root).stdout.trim() || '0', 10);
+  const ahead = remoteExists ? parseInt(runGit(['rev-list', '--count', `origin/${branch}..HEAD`], root).stdout.trim() || '0', 10) : 1;
 
   // Quality gate. Opt-in by design: a full audit costs ~100-150s on this repo,
   // which is too much to add to every push on a shared, loaded box.
