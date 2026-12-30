@@ -1,0 +1,21 @@
+// Allowlist for the renderer→main education API proxy. Everything else is rejected.
+
+const ALLOWED_PREFIXES = [
+  '/api/v1/education/sessions',
+  '/api/v1/education/groups',
+  '/api/v1/education/students',
+  '/api/v1/education/finance',
+  '/api/v1/education/enrollments',
+];
+
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function isAllowedApiRequest(method: unknown, rawPath: unknown): boolean {
+  if (typeof method !== 'string' || typeof rawPath !== 'string') return false;
+  if (!ALLOWED_METHODS.has(method.toUpperCase())) return false;
+  if (rawPath.length > 300) return false;
+  if (!/^\/api\/v1\/[A-Za-z0-9\-_/]+$/.test(rawPath)) return false;
+  if (rawPath.includes('//') || rawPath.includes('..')) return false;
+  const normalized = rawPath.replace(/\/+$/, '');
+  return ALLOWED_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
+}
