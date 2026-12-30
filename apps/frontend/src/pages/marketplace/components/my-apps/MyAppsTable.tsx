@@ -24,6 +24,7 @@ import {
   shouldUseTextIcon,
 } from "@/utils/marketplace";
 import type { InstalledApp } from "@/types/marketplace";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import {
   STATUS_CONFIG,
   getDaysRemaining,
@@ -50,6 +51,7 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
 
   return (
     <div className="rounded-xl border border-border/30 bg-card overflow-hidden divide-y divide-border/20">
@@ -167,7 +169,7 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
                       {isExpired ? <Sparkles size={14} className="text-warning" /> : <Zap size={14} className="text-primary" />}
                       <span>{isExpired ? "تجديد الاشتراك" : "فتح التطبيق"}</span>
                     </DropdownMenuItem>
-                    {supportsAppSettings(installed.app.slug) && (
+                    {canControlApps && supportsAppSettings(installed.app.slug) && (
                       <DropdownMenuItem
                         className="gap-2 cursor-pointer text-xs font-semibold"
                         onClick={() => navigate(`/my-apps/${installed.app.slug}/settings`)}
@@ -190,15 +192,19 @@ export const MyAppsTable: React.FC<MyAppsTableProps> = ({
                       <ExternalLink size={14} />
                       <span>عرض في المتجر</span>
                     </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="gap-2 cursor-pointer text-xs font-semibold text-destructive focus:text-destructive"
-                      onClick={() => onConfirmUninstall(installed)}
-                      disabled={uninstallingId === installed.id}
-                    >
-                      <X size={14} />
-                      <span>إلغاء التفعيل</span>
-                    </DropdownMenuItem>
+                    {canControlApps && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="gap-2 cursor-pointer text-xs font-semibold text-destructive focus:text-destructive"
+                          onClick={() => onConfirmUninstall(installed)}
+                          disabled={uninstallingId === installed.id}
+                        >
+                          <X size={14} />
+                          <span>إلغاء التفعيل</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

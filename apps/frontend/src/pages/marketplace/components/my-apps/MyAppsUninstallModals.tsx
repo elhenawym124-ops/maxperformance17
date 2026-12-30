@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { InstalledApp } from "@/types/marketplace";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 
 interface MyAppsUninstallModalsProps {
   confirmUninstall: InstalledApp | null;
@@ -43,6 +44,7 @@ export const MyAppsUninstallModals: React.FC<MyAppsUninstallModalsProps> = ({
   apps,
 }) => {
   const { t } = useTranslation();
+  const { canControlApps } = useCompanyAccess();
 
   return (
     <>
@@ -106,16 +108,18 @@ export const MyAppsUninstallModals: React.FC<MyAppsUninstallModalsProps> = ({
               <span>تصدير CSV</span>
             </Button>
 
-            <Button
-              size="sm"
-              variant="destructive"
-              className="h-8 rounded-xl text-xs font-bold gap-1.5 px-3 bg-destructive hover:bg-destructive/90"
-              onClick={() => onSetConfirmBulkUninstall(true)}
-              data-testid="bulk-uninstall-btn"
-            >
-              <Trash2 size={13} />
-              <span>إلغاء التفعيل للمحددة</span>
-            </Button>
+            {canControlApps && (
+              <Button
+                size="sm"
+                variant="destructive"
+                className="h-8 rounded-xl text-xs font-bold gap-1.5 px-3 bg-destructive hover:bg-destructive/90"
+                onClick={() => onSetConfirmBulkUninstall(true)}
+                data-testid="bulk-uninstall-btn"
+              >
+                <Trash2 size={13} />
+                <span>إلغاء التفعيل للمحددة</span>
+              </Button>
+            )}
 
             <Button
               size="sm"

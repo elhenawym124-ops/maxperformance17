@@ -6,6 +6,7 @@ const agentWorkspaceController = require('../controller/agentWorkspaceController
 const { createEndpointRateLimiter } = require('../middleware/rateLimiter');
 
 router.use(verifyToken.authenticateToken);
+router.use(require('../middleware/productCostAccess').hideCostOfProducts);
 router.use(checkAppAccess('agent-workspace'));
 
 /**

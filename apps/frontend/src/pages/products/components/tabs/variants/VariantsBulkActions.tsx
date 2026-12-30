@@ -1,4 +1,5 @@
 import React from "react";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import { ShippingClassOption } from "../../../../../constants/shippingClasses";
 
 interface VariantsBulkActionsProps {
@@ -32,6 +33,7 @@ export const VariantsBulkActions: React.FC<VariantsBulkActionsProps> = ({
   displayCurrency,
   onOpenColorModal,
 }) => {
+  const { canViewProductCost } = useCompanyAccess();
   return (
     <div className="bg-muted dark:bg-muted rounded-lg p-4 mb-4">
       <div className="flex items-center gap-3 flex-wrap">
@@ -73,7 +75,7 @@ export const VariantsBulkActions: React.FC<VariantsBulkActionsProps> = ({
             <option value="increase_price_percent">📈 زيادة السعر (%)</option>
             <option value="decrease_price_percent">📉 تخفيض السعر (%)</option>
             <option value="set_compare_price">🏷️ تعيين السعر الأساسي</option>
-            <option value="set_cost">💳 تعيين سعر الشراء</option>
+            {canViewProductCost && <option value="set_cost">💳 تعيين سعر الشراء</option>}
           </optgroup>
           <optgroup label="📦 المخزون">
             <option value="track_inventory">📊 تفعيل تتبع المخزون</option>

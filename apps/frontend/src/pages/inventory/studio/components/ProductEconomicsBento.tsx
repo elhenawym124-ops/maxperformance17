@@ -2,7 +2,7 @@ import React from "react";
 import { TrendingUp, Package, AlertTriangle } from "lucide-react";
 
 interface ProductEconomicsBentoProps {
-  marginPercent: number;
+  marginPercent: number | null;
   profit: number;
   stock: number;
   reorderThreshold?: number;
@@ -23,10 +23,10 @@ export const ProductEconomicsBento: React.FC<ProductEconomicsBentoProps> = ({
           <TrendingUp className="w-3.5 h-3.5 text-success" />
         </div>
         <div className="text-base sm:text-lg font-black text-foreground dark:text-white tabular-nums font-mono">
-          {marginPercent}%
+          {marginPercent === null ? "—" : `${marginPercent}%`}
         </div>
         <div className="text-[10px] text-muted-foreground tabular-nums font-mono">
-          صافي: {profit} ج.م / ق
+          صافي: {marginPercent === null ? "—" : profit} ج.م / ق
         </div>
       </div>
 

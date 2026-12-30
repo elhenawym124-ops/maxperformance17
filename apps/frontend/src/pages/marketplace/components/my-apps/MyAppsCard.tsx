@@ -24,6 +24,7 @@ import {
   shouldUseTextIcon,
 } from "@/utils/marketplace";
 import type { InstalledApp } from "@/types/marketplace";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import {
   STATUS_CONFIG,
   getDaysRemaining,
@@ -50,6 +51,7 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
 
   const statusConf = STATUS_CONFIG[installed.status as keyof typeof STATUS_CONFIG] || STATUS_CONFIG.ACTIVE;
   const StatusIcon = statusConf.icon;
@@ -169,7 +171,7 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
                 {isExpired ? <Sparkles size={14} className="text-warning" /> : <Zap size={14} className="text-primary" />}
                 <span>{isExpired ? "تجديد الاشتراك" : "فتح التطبيق"}</span>
               </DropdownMenuItem>
-              {supportsAppSettings(installed.app.slug) && (
+              {canControlApps && supportsAppSettings(installed.app.slug) && (
                 <DropdownMenuItem
                   className="gap-2 cursor-pointer text-xs font-semibold"
                   onClick={() => navigate(`/my-apps/${installed.app.slug}/settings`)}
@@ -192,7 +194,7 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
                 <ExternalLink size={14} />
                 <span>عرض في المتجر</span>
               </DropdownMenuItem>
-              {installed.status === "TRIAL" && (
+              {canControlApps && installed.status === "TRIAL" && (
                 <DropdownMenuItem
                   className="gap-2 cursor-pointer text-xs font-semibold text-primary"
                   onClick={() => navigate(`/my-apps/${installed.app.slug}/upgrade`)}
@@ -201,15 +203,19 @@ export const MyAppsCard: React.FC<MyAppsCardProps> = ({
                   <span>ترقية الاشتراك</span>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="gap-2 cursor-pointer text-xs font-semibold text-destructive focus:text-destructive"
-                onClick={() => onConfirmUninstall(installed)}
-                disabled={isUninstalling}
-              >
-                <X size={14} />
-                <span>إلغاء التفعيل</span>
-              </DropdownMenuItem>
+              {canControlApps && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="gap-2 cursor-pointer text-xs font-semibold text-destructive focus:text-destructive"
+                    onClick={() => onConfirmUninstall(installed)}
+                    disabled={isUninstalling}
+                  >
+                    <X size={14} />
+                    <span>إلغاء التفعيل</span>
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

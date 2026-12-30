@@ -5,6 +5,7 @@ import {
   ArrowPathIcon,
 } from "@heroicons/react/24/outline";
 import { ProductVariant } from "./types";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 
 interface VariantCardPricingInventoryProps {
   idx: number;
@@ -27,6 +28,7 @@ export const VariantCardPricingInventory: React.FC<VariantCardPricingInventoryPr
   defaultPricing,
   syncWithProductPricing,
 }) => {
+  const { canViewProductCost } = useCompanyAccess();
   return (
     <>
       {/* Pricing Section */}
@@ -100,7 +102,7 @@ export const VariantCardPricingInventory: React.FC<VariantCardPricingInventoryPr
               className="block w-full border-border dark:bg-muted dark:text-white rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm tabular-nums"
             />
           </div>
-          <div>
+          {canViewProductCost && <div>
             <label className="block text-sm font-medium text-foreground mb-1">
               سعر الشراء ({displayCurrency})
             </label>
@@ -123,7 +125,7 @@ export const VariantCardPricingInventory: React.FC<VariantCardPricingInventoryPr
               placeholder="تكلفة الشراء"
               className="block w-full border-border dark:bg-muted dark:text-white rounded-md shadow-sm focus:ring-primary focus:border-primary text-sm tabular-nums"
             />
-          </div>
+          </div>}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
           💡 يتم أخذ التسعير تلقائياً من إعدادات تسعير المنتج الأساسي، ويمكنك تخصيص أي قيمة بحرية لهذا المتغير.

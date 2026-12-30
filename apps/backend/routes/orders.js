@@ -168,6 +168,7 @@ const isBadgeCountRoute = (path) => {
 // Apply order-core access check to all routes in this router
 router.use(verifyToken.authenticateToken);
 router.use(verifyToken.requireCompanyAccess);
+router.use(require('../middleware/productCostAccess').hideCostOfProducts);
 router.use(staffOnly((req) => (
   isMerchantUser(req.user) ? isMerchantAllowedOrderRoute(req) : req.user.role === 'AFFILIATE' && isBadgeCountRoute(req.path)
 )));

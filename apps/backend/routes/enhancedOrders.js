@@ -113,6 +113,7 @@ const manualOrderAccess = async (req, res, next) => {
 
 // Apply authentication to all routes
 router.use(verifyToken.authenticateToken);
+router.use(require('../middleware/productCostAccess').hideCostOfProducts);
 router.use((req, res, next) => {
   if (isMerchantUser(req.user)) {
     return res.status(403).json({

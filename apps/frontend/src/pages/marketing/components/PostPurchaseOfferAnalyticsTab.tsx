@@ -16,7 +16,8 @@ import {
   AlertCircle
 } from "lucide-react";
 import { apiClient } from "../../../services/apiClient";
-import { formatCurrency } from "../../../utils/currency";
+import { formatCurrency as format } from "../../../utils/currency";
+import { useReportCurrency } from "@/hooks/useReportCurrency";
 
 interface AnalyticsKpis {
   totalOrders: number;
@@ -82,6 +83,8 @@ const PERIOD_OPTIONS = [
 
 export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
   const { t } = useTranslation();
+  const { financialsHidden } = useReportCurrency();
+  const formatCurrency = (value: number) => (financialsHidden ? "—" : format(value));
   const [period, setPeriod] = useState<string>("yesterday");
   const [loading, setLoading] = useState<boolean>(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -195,10 +198,10 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
             <TrendingUp className="w-3.5 h-3.5 text-primary" />
           </div>
           <div className="text-xl font-bold tracking-tight text-primary dark:text-primary tabular-nums">
-            {kpis ? `+${formatCurrency(kpis.aovLift)}` : "…"}
+            {kpis ? `${financialsHidden ? "" : "+"}${formatCurrency(kpis.aovLift)}` : "…"}
           </div>
           <p className="text-[10px] text-muted-foreground tabular-nums">
-            {kpis ? `+${kpis.aovLiftPercent}% من السلة الأساسية` : "…"}
+            {financialsHidden ? "—" : kpis ? `+${kpis.aovLiftPercent}% من السلة الأساسية` : "…"}
           </p>
         </div>
 
@@ -403,7 +406,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
                       )}
                     </td>
                     <td className="py-2.5 text-center font-bold text-success dark:text-success tabular-nums">
-                      {formatCurrency(ord.offerPrice)}
+                      {format(ord.offerPrice)}
                     </td>
                     <td className="py-2.5 text-center text-muted-foreground tabular-nums">
                       {typeof ord.timeToAcceptSeconds === "number"
@@ -416,7 +419,7 @@ export const PostPurchaseOfferAnalyticsTab: React.FC = () => {
                       </span>
                     </td>
                     <td className="py-2.5 text-end font-bold text-foreground tabular-nums">
-                      {formatCurrency(ord.total)}
+                      {format(ord.total)}
                     </td>
                   </tr>
                 ))}

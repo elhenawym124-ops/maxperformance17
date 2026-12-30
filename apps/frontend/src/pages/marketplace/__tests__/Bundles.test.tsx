@@ -17,6 +17,8 @@ vi.mock("../../../services/apiClient", () => ({
   },
 }));
 
+vi.mock("../../../hooks/useAuthSimple", () => ({ useAuth: () => ({ user: { role: "OWNER" } }) }));
+
 vi.mock("../../../utils/i18n-toast", () => ({
   tToast: {
     error: vi.fn(),

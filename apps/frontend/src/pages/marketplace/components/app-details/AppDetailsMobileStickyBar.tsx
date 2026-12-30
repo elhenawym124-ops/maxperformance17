@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import { ExternalLink, Loader2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MarketplaceApp as MPA } from "@/types/marketplace";
@@ -28,6 +29,7 @@ export const AppDetailsMobileStickyBar: React.FC<AppDetailsMobileStickyBarProps>
   onInstall,
 }) => {
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
 
   const hasPpu = Boolean(
     (app.unitPrice && Number(app.unitPrice) > 0) || app.pricingModel === "PAY_PER_USE"
@@ -73,7 +75,7 @@ export const AppDetailsMobileStickyBar: React.FC<AppDetailsMobileStickyBarProps>
           <Button
             className="gap-2 font-bold"
             size="sm"
-            disabled={installing}
+            disabled={installing || !canControlApps}
             onClick={() => onInstall(selectedPlan)}
           >
             {installing ? (
@@ -81,7 +83,9 @@ export const AppDetailsMobileStickyBar: React.FC<AppDetailsMobileStickyBarProps>
             ) : (
               <Zap size={14} />
             )}
-            {isExpired
+            {!canControlApps
+              ? "متاح لمدير الشركة"
+              : isExpired
               ? "تجديد الاشتراك"
               : isFree
               ? "تفعيل مجاني"

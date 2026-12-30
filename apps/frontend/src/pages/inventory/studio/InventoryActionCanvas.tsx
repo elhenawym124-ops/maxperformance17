@@ -116,7 +116,7 @@ export const InventoryActionCanvas: React.FC<InventoryActionCanvasProps> = ({
           />
 
           <ProductEconomicsBento
-            marginPercent={marginPercent}
+            marginPercent={cost > 0 ? marginPercent : null}
             profit={profit}
             stock={stock}
             reorderThreshold={10}

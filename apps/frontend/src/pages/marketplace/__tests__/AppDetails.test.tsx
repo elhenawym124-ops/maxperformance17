@@ -20,7 +20,7 @@ vi.mock("../../../services/apiClient", () => ({
 
 vi.mock("../../../hooks/useAuthSimple", () => ({
   useAuth: () => ({
-    user: { id: "u-1", company: { id: "c-1" } },
+    user: { id: "u-1", role: "OWNER", company: { id: "c-1" } },
     refreshUser: vi.fn(),
   }),
 }));

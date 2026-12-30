@@ -3,10 +3,12 @@ const router = express.Router();
 const inventoryController = require('../controller/inventoryController');
 const { authenticateToken, requireCompanyAccess } = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { hideProductCost } = require('../middleware/productCostAccess');
 
 // Apply authentication middleware to all routes
 router.use(authenticateToken);
 router.use(requireCompanyAccess);
+router.use(hideProductCost);
 
 // Base inventory routes require inventory-pro
 router.get('/', checkAppAccess('inventory-pro'), inventoryController.getInventory);

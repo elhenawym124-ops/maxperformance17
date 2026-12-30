@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { apiClient } from "../../services/apiClient";
 import { toast } from "sonner";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import { tToast } from "../../utils/i18n-toast";
 import { handleInsufficientWalletBalance } from "../../utils/marketplaceWalletHelper";
 import {
@@ -53,6 +54,7 @@ const features = [
 export default function BundleDetails() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
   const location = useLocation();
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [loading, setLoading] = useState(true);
@@ -329,7 +331,7 @@ export default function BundleDetails() {
                 <>
                   <button
                     onClick={handleSubscribe}
-                    disabled={activating}
+                    disabled={activating || !canControlApps}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-medium text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
                   >
                     {activating ? (
@@ -340,14 +342,14 @@ export default function BundleDetails() {
                     ) : (
                       <>
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>تفعيل الفترة التجريبية الآن</span>
+                        <span>{canControlApps ? "تفعيل الفترة التجريبية الآن" : "تفعيل الباقات متاح لمدير الشركة"}</span>
                       </>
                     )}
                   </button>
 
                   <button
                     onClick={handleSubscribe}
-                    disabled={activating}
+                    disabled={activating || !canControlApps}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border/70 bg-background py-2.5 text-xs font-medium text-foreground transition-all hover:bg-muted/40 active:scale-[0.98] disabled:opacity-50"
                   >
                     <CreditCard className="h-3.5 w-3.5" />

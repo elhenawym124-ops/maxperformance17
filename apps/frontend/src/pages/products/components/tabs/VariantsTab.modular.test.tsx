@@ -4,6 +4,7 @@ import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { VariantsTab } from "./VariantsTab";
+import { PricingTab } from "./PricingTab";
 import {
   VariantsTabHeader,
   VariantsBulkActions,
@@ -59,6 +60,9 @@ const mockT = (key: string) => {
   return map[key] || key;
 };
 
+let role = "OWNER";
+vi.mock("../../../../hooks/useAuthSimple", () => ({ useAuth: () => ({ user: { role } }) }));
+
 describe("VariantsTab Modular Components (Batch 567)", () => {
   describe("VariantsTabHeader", () => {
     it("renders title, color modal button, and handles show/hide toggle", () => {
@@ -110,6 +114,22 @@ describe("VariantsTab Modular Components (Batch 567)", () => {
       const applyBtn = screen.getByText("تطبيق على 2 متغير");
       fireEvent.click(applyBtn);
       expect(applyMock).toHaveBeenCalled();
+    });
+  });
+
+  describe("purchase cost", () => {
+    afterEach(() => { role = "OWNER"; });
+
+    it.each([["MANAGER", 2], ["AGENT", 0]])("%s finds it in the pricing tab and the bulk actions: %i", (as, count) => {
+      role = as;
+      const none = vi.fn();
+      const { container } = render(
+        <>
+          <PricingTab formData={{ price: 5, cost: 3 } as never} fieldErrors={{}} handleInputChange={none} getInputClassName={() => ""} displayCurrency="EGP" t={mockT} />
+          <VariantsBulkActions variantsCount={1} bulkAction="" handleBulkActionChange={none} showBulkInput={false} bulkValue="" setBulkValue={none} applyBulkAction={none} shippingClassOptions={[]} displayCurrency="EGP" onOpenColorModal={none} />
+        </>
+      );
+      expect(container.querySelectorAll('input[name="cost"], option[value="set_cost"]')).toHaveLength(count);
     });
   });
 

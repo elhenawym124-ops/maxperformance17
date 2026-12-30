@@ -124,6 +124,7 @@ jest.mock('../../utils/verifyToken', () => {
     req.user = { id: 'user-admin', companyId: 'company-maxp-1', role: 'ADMIN' };
     next();
   };
+  middleware.requireRole = () => (req, res, next) => next();
   middleware.requireCompanyAccess = (req, res, next) => {
     req.user.effectiveCompanyId = req.user.companyId || 'company-maxp-1';
     next();

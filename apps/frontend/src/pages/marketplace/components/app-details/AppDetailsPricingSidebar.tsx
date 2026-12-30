@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import {
   Check,
   ExternalLink,
@@ -41,6 +42,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
   onUninstall,
 }) => {
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
 
   const hasPpu = Boolean(
     (app.unitPrice && Number(app.unitPrice) > 0) || app.pricingModel === "PAY_PER_USE"
@@ -255,7 +257,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
               <p className="pt-1 text-center text-[11.5px] text-muted-foreground">
                 مفعل على {planTitles[selectedPlan]}
               </p>
-            ) : (
+            ) : canControlApps && (
               <Button
                 variant="outline"
                 className="w-full gap-2 text-xs font-semibold"
@@ -268,7 +270,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
               </Button>
             )}
 
-            <div className="pt-0.5 text-center">
+            {canControlApps && <div className="pt-0.5 text-center">
               <button
                 type="button"
                 disabled={installing}
@@ -277,7 +279,7 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
               >
                 تعطيل التطبيق
               </button>
-            </div>
+            </div>}
           </>
         ) : (
           <>
@@ -296,11 +298,11 @@ export const AppDetailsPricingSidebar: React.FC<AppDetailsPricingSidebarProps> =
             <Button
               className="h-12 w-full gap-2 rounded-xl bg-foreground text-[14.5px] font-bold text-background hover:bg-foreground/90"
               size="sm"
-              disabled={installing}
+              disabled={installing || !canControlApps}
               onClick={() => onInstall(selectedPlan)}
             >
               {installing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-              {isExpired
+              {!canControlApps ? "تفعيل التطبيقات متاح لمدير الشركة" : isExpired
                 ? `تجديد الاشتراك (${planTitles[selectedPlan]} - ${planPrices[selectedPlan]})`
                 : `تفعيل ${isFree ? "التطبيق" : `${planTitles[selectedPlan]} (${planPrices[selectedPlan]})`}`}
             </Button>

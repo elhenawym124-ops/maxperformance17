@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import { Eye, MessageSquare, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { storefrontThemeCatalogService } from "../../services/storefrontThemeCatalogService";
@@ -16,6 +17,7 @@ import { openUrlInNewTab } from "../../utils/openUrlInNewTab";
 export default function ThemeDetails() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { canControlApps, canDesignStore } = useCompanyAccess();
   const [theme, setTheme] = useState<StorefrontThemeCatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -309,14 +311,14 @@ export default function ThemeDetails() {
               <>
                 <button
                   className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 active:scale-[0.97]"
-                  disabled={busy}
+                  disabled={busy || !canControlApps}
                   onClick={purchase}
                 >
                   {busy ? "جارٍ…" : `شراء القالب — ${theme.monthlyPrice} ${theme.currency}`}
                 </button>
                 <button
                   type="button"
-                  disabled={draftBusy}
+                  disabled={draftBusy || !canDesignStore}
                   onClick={customizeAsDraft}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/5 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 active:scale-[0.97] disabled:opacity-60"
                 >
@@ -327,7 +329,7 @@ export default function ThemeDetails() {
             ) : (
               <button
                 className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 active:scale-[0.97]"
-                disabled={busy || !theme.canActivate}
+                disabled={busy || !theme.canActivate || !canDesignStore}
                 onClick={() => activate()}
               >
                 {busy ? "جارٍ…" : theme.canActivate ? "تفعيل القالب" : "مفعّل بالفعل"}
@@ -369,7 +371,7 @@ export default function ThemeDetails() {
               </select>
               <button
                 className="mt-2 rounded-lg border border-border/70 px-4 py-2 text-sm active:scale-[0.97] disabled:opacity-60"
-                disabled={busy || selectedRelease === theme.themeReleaseId}
+                disabled={busy || !canDesignStore || selectedRelease === theme.themeReleaseId}
                 onClick={() => activate(selectedRelease)}
               >
                 {selectedRelease === theme.themeReleaseId ? "الإصدار المثبّت" : "تثبيت الإصدار"}

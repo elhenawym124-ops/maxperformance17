@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { InstalledApp } from "@/types/marketplace";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import { getAppDestination } from "../../types/myAppsTypes";
 import { supportsAppSettings, APP_SETTINGS_SLUGS } from "../../../../config/appSettingsSupport";
 
@@ -25,6 +26,7 @@ export const MyAppDrawer: React.FC<MyAppDrawerProps> = ({
   onConfirmUninstall,
 }) => {
   const navigate = useNavigate();
+  const { canControlApps } = useCompanyAccess();
 
   return (
     <Sheet open={!!selectedApp} onOpenChange={(open) => !open && onClose()}>
@@ -139,7 +141,7 @@ export const MyAppDrawer: React.FC<MyAppDrawerProps> = ({
                 <span>فتح وتشغيل الأداة</span>
               </Button>
               <div className="flex gap-2">
-                {supportsAppSettings(selectedApp.app.slug) ? (
+                {canControlApps && supportsAppSettings(selectedApp.app.slug) ? (
                   <Button
                     variant="outline"
                     className="flex-1 rounded-xl text-xs font-semibold gap-1.5"
@@ -166,18 +168,20 @@ export const MyAppDrawer: React.FC<MyAppDrawerProps> = ({
                     <span>فتح التطبيق</span>
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  className="flex-1 rounded-xl text-xs font-semibold gap-1.5 text-destructive hover:bg-destructive/10"
-                  onClick={() => {
-                    const app = selectedApp;
-                    onClose();
-                    onConfirmUninstall(app);
-                  }}
-                >
-                  <X size={14} />
-                  <span>إلغاء التفعيل</span>
-                </Button>
+                {canControlApps && (
+                  <Button
+                    variant="outline"
+                    className="flex-1 rounded-xl text-xs font-semibold gap-1.5 text-destructive hover:bg-destructive/10"
+                    onClick={() => {
+                      const app = selectedApp;
+                      onClose();
+                      onConfirmUninstall(app);
+                    }}
+                  >
+                    <X size={14} />
+                    <span>إلغاء التفعيل</span>
+                  </Button>
+                )}
               </div>
             </div>
           </div>

@@ -4,6 +4,7 @@ const storefrontSettingsController = require('../controller/storefrontSettingsCo
 const storefrontThemeCatalogController = require('../controller/storefrontThemeCatalogController');
 const verifyToken = require('../utils/verifyToken');
 const { createRateLimiter } = require('../middleware/rateLimiter');
+const { canControlApps, canDesignStore, canSaveStoreSettings } = require('../middleware/appControl');
 
 const publicSettingsLimiter = createRateLimiter({
   endpoint: 'storefront_settings_public',
@@ -49,6 +50,7 @@ router.delete(
   '/theme-catalog/draft',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canDesignStore,
   storefrontThemeCatalogController.discardThemeDraft,
 );
 
@@ -56,6 +58,7 @@ router.post(
   '/theme-catalog/:themeId/draft',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canDesignStore,
   storefrontThemeCatalogController.saveThemeDraft,
 );
 
@@ -63,6 +66,7 @@ router.post(
   '/theme-catalog/:themeId/purchase',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canControlApps,
   storefrontThemeCatalogController.purchaseTheme,
 );
 
@@ -70,6 +74,7 @@ router.post(
   '/theme-catalog/:themeId/activate',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canDesignStore,
   storefrontThemeCatalogController.activateTheme,
 );
 
@@ -77,6 +82,7 @@ router.put(
   '/',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canSaveStoreSettings,
   storefrontSettingsController.updateSettings,
 );
 
@@ -84,6 +90,7 @@ router.post(
   '/platform-gateway/request',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canControlApps,
   storefrontSettingsController.requestPlatformGateway,
 );
 
@@ -91,6 +98,7 @@ router.delete(
   '/platform-gateway/request',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canControlApps,
   storefrontSettingsController.cancelPlatformGatewayRequest,
 );
 
@@ -115,6 +123,7 @@ router.post(
   revisionsLimiter,
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canControlApps,
   storefrontSettingsController.restoreRevision,
 );
 
@@ -122,6 +131,7 @@ router.post(
   '/reset',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canControlApps,
   storefrontSettingsController.resetSettings,
 );
 

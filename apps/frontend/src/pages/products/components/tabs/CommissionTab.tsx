@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AffiliateProductVisibility, ProductFormData } from "../../types";
 import { apiClient } from "../../../../services/apiClient";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 import {
   Coins,
   Settings2,
@@ -32,6 +33,7 @@ export const CommissionTab: React.FC<CommissionTabProps> = ({
   handleInputChange,
   displayCurrency,
 }) => {
+  const { canViewProductCost } = useCompanyAccess();
   const [affiliates, setAffiliates] = useState<AffiliateOption[]>([]);
   const [loadingAffiliates, setLoadingAffiliates] = useState(false);
 
@@ -281,13 +283,13 @@ export const CommissionTab: React.FC<CommissionTabProps> = ({
           <Settings2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <div className="text-xs text-foreground space-y-1">
             <p className="font-semibold text-muted-foreground mb-1">توضيح حول حساب الأرباح:</p>
-            <p>
+            {canViewProductCost && <p>
               سعر التاجر (التكلفة):{" "}
               <span className="font-mono tabular-nums font-semibold text-primary">
                 {formData.cost || 0}
               </span>{" "}
               {displayCurrency}
-            </p>
+            </p>}
             <p>
               سعر البيع للجمهور:{" "}
               <span className="font-mono tabular-nums font-semibold text-success dark:text-success">

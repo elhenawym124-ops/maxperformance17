@@ -149,6 +149,7 @@ jest.mock('../../utils/verifyToken', () => {
     req.user = currentMockUser;
     next();
   };
+  middleware.requireRole = () => (req, res, next) => next();
   middleware.requireCompanyAccess = (req, res, next) => {
     if (!req.user?.companyId && !req.user?.effectiveCompanyId) {
       return res.status(403).json({ success: false, message: 'Forbidden' });

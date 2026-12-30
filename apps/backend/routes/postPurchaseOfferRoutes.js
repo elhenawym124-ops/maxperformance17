@@ -2,6 +2,8 @@ const express = require('express');
 const postPurchaseOfferController = require('../controller/postPurchaseOfferController');
 const verifyToken = require('../utils/verifyToken');
 const { extractSubdomainMiddleware } = require('../middleware/subdomainMiddleware');
+const { canManageOffers } = require('../middleware/appControl');
+const { hideFinancials } = require('../middleware/financialAccess');
 
 // 🛡️ Authenticated Merchant Router (mounted at /api/v1/post-purchase-offer)
 const adminRouter = express.Router();
@@ -17,6 +19,7 @@ adminRouter.put(
   '/',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  canManageOffers,
   postPurchaseOfferController.updateOffer
 );
 
@@ -24,6 +27,7 @@ adminRouter.get(
   '/analytics',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,
+  hideFinancials,
   postPurchaseOfferController.getOfferAnalytics
 );
 

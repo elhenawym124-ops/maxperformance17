@@ -12,6 +12,7 @@ if (typeof verifyToken.authenticateToken !== 'function') {
 
 router.use(verifyToken.authenticateToken);
 router.use(verifyToken.requireCompanyAccess);
+router.use(require('../middleware/productCostAccess').hideCostOfProducts);
 router.use(checkAppAccess('pos-pro'));
 
 const requirePos = (permission) => {

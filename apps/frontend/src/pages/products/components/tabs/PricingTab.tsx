@@ -1,5 +1,6 @@
 import React from "react";
 import { ProductFormData, FieldErrors } from "../../types";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 
 interface PricingTabProps {
   formData: ProductFormData;
@@ -18,6 +19,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({
   displayCurrency,
   t,
 }) => {
+  const { canViewProductCost } = useCompanyAccess();
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -73,7 +75,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({
         </div>
 
         {/* Cost Price */}
-        <div>
+        {canViewProductCost && <div>
           <label className="block text-sm font-medium text-foreground">
             {t("products.pricing.costPrice", { currency: displayCurrency })}
           </label>
@@ -90,7 +92,7 @@ export const PricingTab: React.FC<PricingTabProps> = ({
           <p className="mt-1 text-xs text-muted-foreground">
             {t("products.pricing.costPriceHint")}
           </p>
-        </div>
+        </div>}
       </div>
 
       <div className="border-t border-border dark:border-border pt-6 grid grid-cols-1 gap-6 md:grid-cols-2">

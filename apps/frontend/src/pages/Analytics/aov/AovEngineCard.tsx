@@ -8,6 +8,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { AovToolDefinition } from "./aovToolsCatalog";
 import { ToolTelemetryState } from "./useAovCockpitData";
+import { useReportCurrency } from "@/hooks/useReportCurrency";
+import { useCompanyAccess } from "@/hooks/useCompanyAccess";
 
 interface AovEngineCardProps {
   tool: AovToolDefinition;
@@ -22,7 +24,11 @@ export const AovEngineCard: React.FC<AovEngineCardProps> = ({
 }) => {
   const { isActive, isCollecting, isToggling, toggleSupported, metrics } = telemetry;
 
+  const { financialsHidden } = useReportCurrency();
+  const { canControlApps } = useCompanyAccess();
+
   const formatValue = (val: string | number, isCurrency?: boolean) => {
+    if (isCurrency && financialsHidden) return "—";
     if (typeof val === "number") {
       return isCurrency ? `${Math.round(val).toLocaleString()} ج.م` : val.toLocaleString();
     }
@@ -95,7 +101,7 @@ export const AovEngineCard: React.FC<AovEngineCardProps> = ({
 
         {/* 3. Footer Action */}
         <div className="pt-2 border-t border-border dark:border-white/[0.04] flex items-center justify-between gap-2">
-          {tool.canToggle && toggleSupported && onToggle && (
+          {tool.canToggle && toggleSupported && onToggle && canControlApps && (
             <button
               type="button"
               onClick={() => onToggle(tool)}
