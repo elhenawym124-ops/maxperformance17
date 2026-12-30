@@ -74,6 +74,9 @@ const STATEMENTS = [
     "status" TEXT NOT NULL DEFAULT 'PRESENT',
     "notes" TEXT,
     "notifiedParentAt" TIMESTAMP WITH TIME ZONE,
+    "checkInAt" TIMESTAMP WITH TIME ZONE,
+    "checkOutAt" TIMESTAMP WITH TIME ZONE,
+    "pickedUpBy" TEXT,
     "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
   )`,
   `CREATE INDEX IF NOT EXISTS "idx_edu_group_att_session" ON "education_group_attendance"("sessionId")`,
@@ -85,7 +88,10 @@ const STATEMENTS = [
   `ALTER TABLE "education_group_members" ADD COLUMN IF NOT EXISTS "discountAmount" DOUBLE PRECISION DEFAULT 0;`,
   `ALTER TABLE "education_group_members" ADD COLUMN IF NOT EXISTS "discountReason" TEXT;`,
   `CREATE INDEX IF NOT EXISTS "idx_edu_group_sessions_teacher" ON "education_group_sessions"("teacherId");`,
-  `CREATE INDEX IF NOT EXISTS "idx_edu_group_sessions_date" ON "education_group_sessions"("sessionDate");`
+  `CREATE INDEX IF NOT EXISTS "idx_edu_group_sessions_date" ON "education_group_sessions"("sessionDate");`,
+  `ALTER TABLE "education_group_attendance" ADD COLUMN IF NOT EXISTS "checkInAt" TIMESTAMP WITH TIME ZONE;`,
+  `ALTER TABLE "education_group_attendance" ADD COLUMN IF NOT EXISTS "checkOutAt" TIMESTAMP WITH TIME ZONE;`,
+  `ALTER TABLE "education_group_attendance" ADD COLUMN IF NOT EXISTS "pickedUpBy" TEXT;`
 ];
 
 const ensureTablesExist = async (prisma) => {

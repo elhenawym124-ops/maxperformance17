@@ -623,6 +623,9 @@ model EducationGroupAttendance {
   status           String    @default("PRESENT")
   notes            String?
   notifiedParentAt DateTime?
+  checkInAt        DateTime?
+  checkOutAt       DateTime?
+  pickedUpBy       String?
   createdAt        DateTime  @default(now())
 
   @@index([sessionId], map: "idx_edu_group_att_session")

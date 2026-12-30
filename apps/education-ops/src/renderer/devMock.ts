@@ -235,6 +235,7 @@ export function installDevMock(): void {
   ];
 
   let sessions: any[] = [...groupSessionsSeed, ...privateSessionsSeed];
+  const attendanceState: Record<string, Record<string, any>> = {};
 
   const groupMembers = (prefix: string, names: string[]) =>
     names.map((name, i) => ({
@@ -491,6 +492,46 @@ export function installDevMock(): void {
       }
       return ok({ success: true, data: { sessionId: body.sessionId || (s && s.id), message: 'تم تسجيل المحاضرة وتوثيق الحضور والغياب بنجاح' } });
     }
+
+    const attGet = p.match(/^\/api\/v1\/education\/groups\/sessions\/([^/]+)\/attendance$/);
+    if (m === 'GET' && attGet) {
+      return ok({ success: true, data: Object.values(attendanceState[attGet[1]] || {}) });
+    }
+    const attCheckIn = p.match(/^\/api\/v1\/education\/groups\/sessions\/([^/]+)\/attendance\/check-in$/);
+    if (m === 'POST' && attCheckIn) {
+      const studentId = String(body.studentId || '').trim();
+      if (!studentId) return fail(400, 'الطالب مطلوب');
+      const bucket = (attendanceState[attCheckIn[1]] ||= {});
+      const existing = bucket[studentId];
+      if (existing?.checkInAt) {
+        return ok({ success: true, data: existing, message: 'الطالب مسجل الدخول بالفعل' });
+      }
+      const row = existing
+        ? Object.assign(existing, { checkInAt: new Date().toISOString() })
+        : (bucket[studentId] = {
+            studentId,
+            status: 'PRESENT',
+            checkInAt: new Date().toISOString(),
+            checkOutAt: null,
+            pickedUpBy: null,
+          });
+      return ok({ success: true, data: row, message: 'تم تسجيل دخول الطالب' });
+    }
+    const attCheckOut = p.match(/^\/api\/v1\/education\/groups\/sessions\/([^/]+)\/attendance\/check-out$/);
+    if (m === 'POST' && attCheckOut) {
+      const studentId = String(body.studentId || '').trim();
+      const pickedUpBy = String(body.pickedUpBy || '').trim();
+      const bucket = attendanceState[attCheckOut[1]] || {};
+      const existing = bucket[studentId];
+      if (!existing?.checkInAt) return fail(400, 'لم يتم تسجيل دخول الطالب بعد');
+      if (pickedUpBy.length < 2) return fail(400, 'اسم مستلم الطفل مطلوب');
+      if (!existing.checkOutAt) {
+        existing.checkOutAt = new Date().toISOString();
+        existing.pickedUpBy = pickedUpBy;
+      }
+      return ok({ success: true, data: existing, message: 'تم تسجيل خروج الطالب' });
+    }
+
     const groupGet = p.match(/^\/api\/v1\/education\/groups\/([^/]+)$/);
     if (m === 'GET' && groupGet) {
       const g = groups[groupGet[1]];
@@ -635,7 +676,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.2.0-dev',
+    getVersion: async () => '1.3.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,

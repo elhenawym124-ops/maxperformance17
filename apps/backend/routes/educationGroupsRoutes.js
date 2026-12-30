@@ -12,6 +12,10 @@ router.get('/rooms/live', requireDbPermission(['education.view', 'education.grou
 router.get('/rooms/availability', requireDbPermission(['education.view', 'education.groups.view']), controller.getRoomsAvailability);
 router.get('/availability', requireDbPermission(['education.view', 'education.groups.view']), controller.getAvailability);
 router.get('/collection-board', requireDbPermission(['education.view', 'education.financials.view']), controller.getCollectionBoard);
+// Daily operations: session attendance + child check-in/out (pickup person)
+router.get('/sessions/:sessionId/attendance', requireDbPermission(['education.view', 'education.sessions.manage', 'education.groups.view']), controller.getSessionAttendance);
+router.post('/sessions/:sessionId/attendance/check-in', requireDbPermission('education.sessions.manage'), controller.checkInGroupAttendance);
+router.post('/sessions/:sessionId/attendance/check-out', requireDbPermission('education.sessions.manage'), controller.checkOutGroupAttendance);
 router.get('/:id', requireDbPermission(['education.view', 'education.groups.view']), controller.getById);
 router.post('/', requireDbPermission('education.groups.manage'), controller.create);
 router.put('/:id', requireDbPermission('education.groups.manage'), controller.update);

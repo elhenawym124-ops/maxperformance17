@@ -19,7 +19,7 @@ export function ToastHost() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-4 end-4 z-[60] flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-2"
+      className="pointer-events-none fixed bottom-4 start-1/2 z-[60] flex w-[340px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2"
       aria-live="polite"
     >
       {items.map((item) => {
