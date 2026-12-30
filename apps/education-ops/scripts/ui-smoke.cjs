@@ -45,6 +45,15 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   const kpiText = await page.locator('section').first().innerText();
   if (!kpiText.includes('1,500')) errors.push('Today KPI missing daily collection 1,500');
 
+  step('Assign a substitute teacher');
+  await page.getByRole('button', { name: 'بديل', exact: true }).first().click();
+  await page.waitForSelector('#sub-teacher');
+  await page.selectOption('#sub-teacher', { label: 'أحمد فتحي' });
+  await page.screenshot({ path: path.join(SHOTS, '02b-substitute-dialog.png') });
+  await page.getByRole('button', { name: 'إسناد البديل' }).click();
+  await page.waitForSelector('text=تم إسناد أحمد فتحي');
+  await page.waitForTimeout(300);
+
   step('Confirm a scheduled private session');
   await page.getByRole('button', { name: 'تأكيد', exact: true }).first().click();
   await page.waitForSelector('text=تم تأكيد الحصة وخصم الساعات');
