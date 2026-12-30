@@ -5,7 +5,8 @@ import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/re
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalInvoicesTab from "../../DentalInvoicesTab";
-import { fetchInvoices } from "../../shared";
+import { fetchInvoices, fetchUninvoicedSummary } from "../../shared";
+import { downloadInvoicesSheet } from "../utils/exportInvoicesSheet";
 
 // Mock react-i18next
 const mockT = (key: string) => {
@@ -158,6 +159,11 @@ vi.mock("../../shared", async (importOriginal) => {
   };
 });
 
+vi.mock("../utils/exportInvoicesSheet", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/exportInvoicesSheet")>()),
+  downloadInvoicesSheet: vi.fn(),
+}));
+
 const show = (entry = "/dental-lab/invoices") =>
   render(
     <MemoryRouter initialEntries={[entry]}>
@@ -230,6 +236,31 @@ describe("DentalInvoicesTab Modular Component", () => {
     fireEvent.change(searchInput, { target: { value: "طارق" } });
 
     expect(searchInput).toHaveValue("طارق");
+  });
+
+  it("exports the table as it is, or the chosen cases with those that have no invoice yet", async () => {
+    show("/dental-lab/invoices?from=2026-12-01&to=2026-12-30");
+    await screen.findByText("INV-1001");
+    const exported = () => vi.mocked(downloadInvoicesSheet).mock.lastCall!;
+
+    fireEvent.click(screen.getByText("تصدير Excel"));
+    await waitFor(() => expect(downloadInvoicesSheet).toHaveBeenCalledTimes(1));
+    expect(exported()[0].length).toBeGreaterThan(0);
+    expect(exported()[2]).toBe("");
+    expect(vi.mocked(fetchUninvoicedSummary).mock.calls.every(([all]) => !all)).toBe(true);
+
+    vi.mocked(fetchUninvoicedSummary).mockResolvedValueOnce({
+      totalDoctors: 1, totalCases: 1, totalAmount: 600,
+      doctors: [{ doctorId: "doc-1", doctorName: "د. طارق محمود", casesCount: 1, totalAmount: 600, cases: [
+        { id: "c-9", caseNumber: "DL-9", patientName: "هدى", workTypeName: "PFM", status: "DESIGN", total: 600, receivedDate: "2026-12-10T00:00:00.000Z" },
+      ] }],
+    });
+    fireEvent.change(screen.getByLabelText("الحالات في الفاتورة"), { target: { value: "PENDING" } });
+    fireEvent.click(screen.getByText("تصدير Excel"));
+    await waitFor(() => expect(downloadInvoicesSheet).toHaveBeenCalledTimes(2));
+    expect(fetchUninvoicedSummary).toHaveBeenLastCalledWith(true, { doctorId: undefined, from: "2026-12-01", to: "2026-12-30" });
+    expect(exported()[0]).toEqual([expect.objectContaining({ patient: "هدى", total: 600, delivered: false })]);
+    expect(exported()[2]).toBe("PENDING");
   });
 
   describe("period filter", () => {

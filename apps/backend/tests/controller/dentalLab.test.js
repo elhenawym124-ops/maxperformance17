@@ -1614,6 +1614,29 @@ test('rejects when workTypeName is missing and no workTypeId', async () => {
       expect(res.payload.data.doctors[0].totalAmount).toBe(1500);
     });
 
+    test('getUninvoicedSummary can be limited to one doctor and a period, with what a sheet row needs', async () => {
+      const prisma = createPrisma();
+      const receivedDate = new Date('2026-12-21T00:00:00.000Z');
+      prisma.dentalLabCase.findMany.mockResolvedValue([
+        { id: 'case-1', doctorId: 'doc-1', total: 900, discount: 100, unitsCount: 3, unitPrice: 300, status: 'DESIGN', receivedDate, doctor: { id: 'doc-1', name: 'د. أحمد' } },
+      ]);
+      getSharedPrismaClient.mockReturnValue(prisma);
+
+      const res = createResponse();
+      await controller.getUninvoicedSummary(req({ query: { includeAll: 'true', doctorId: 'doc-1', from: '2026-12-01', to: '2026-12-30' } }), res);
+
+      expect(prisma.dentalLabCase.findMany.mock.calls[0][0].where).toEqual({
+        companyId: 'company-1',
+        isDeleted: false,
+        status: { notIn: ['CLOSED', 'CANCELLED'] },
+        invoices: { none: {} },
+        paymentStatus: { not: 'INVOICED' },
+        doctorId: 'doc-1',
+        receivedDate: { gte: new Date('2026-11-30T22:00:00.000Z'), lte: new Date('2026-12-30T21:59:59.999Z') },
+      });
+      expect(res.payload.data.doctors[0].cases[0]).toMatchObject({ receivedDate, unitsCount: 3, unitPrice: 300, discount: 100, total: 900 });
+    });
+
     test('batchCreateMonthlyInvoices creates aggregated invoices for doctors', async () => {
       const prisma = createPrisma();
       prisma.dentalLabCase.findMany.mockResolvedValue([

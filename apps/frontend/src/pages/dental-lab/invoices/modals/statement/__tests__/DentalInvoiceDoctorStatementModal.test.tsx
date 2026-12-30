@@ -226,8 +226,50 @@ describe("DentalInvoiceDoctorStatementModal (Batch 348 Modular Deconstruction)",
         expect.objectContaining({ date: "2026-10-12T10:00:00.000Z", patient: "سارة محمود", type: "E-max", units: 4, price: 2000, total: 8000 }),
         expect.objectContaining({ date: "2026-10-14T10:00:00.000Z", doctor: "د. رحاب", patient: "أحمد كمال", units: 14, total: 2100, discountPercent: 50 }),
       ],
-      expect.stringContaining("كشف_حساب_د._طارق_الحكيم")
+      expect.stringContaining("كشف_حساب_د._طارق_الحكيم"),
+      ""
     );
+  });
+
+  it("lists, exports and prints the chosen cases, also those with no invoice yet", async () => {
+    vi.spyOn(shared, "fetchDoctorStatement").mockResolvedValue({
+      ...mockStatement,
+      invoices: [
+        { ...mockStatement.invoices[0], case: { id: "c-1", patientName: "أحمد كمال", status: "DELIVERED", receivedDate: "2026-10-14T10:00:00.000Z" } },
+      ],
+    });
+    const summary = vi.spyOn(shared, "fetchUninvoicedSummary").mockResolvedValue({
+      totalDoctors: 1, totalCases: 1, totalAmount: 600,
+      doctors: [{ doctorId: "doc-123", doctorName: "د. طارق الحكيم", casesCount: 1, totalAmount: 600, cases: [
+        { id: "c-9", caseNumber: "DL-9", patientName: "هدى", workTypeName: "PFM", status: "DESIGN", unitsCount: 2, unitPrice: 300, total: 600, receivedDate: "2026-10-10T00:00:00.000Z" },
+      ] }],
+    });
+    const pdf = vi.spyOn(shared, "fetchDoctorStatementPdf").mockResolvedValue(new Blob());
+    renderModal();
+    await waitFor(() => expect(screen.getByText("INV-2026-001")).toBeInTheDocument());
+    expect(summary).not.toHaveBeenCalled();
+
+    const choice = screen.getByLabelText("الحالات في الفاتورة");
+    fireEvent.change(choice, { target: { value: "PENDING" } });
+    await waitFor(() => expect(screen.getByText("هدى")).toBeInTheDocument());
+    expect(summary).toHaveBeenCalledWith(true, expect.objectContaining({ doctorId: "doc-123" }));
+    expect(screen.queryByText("أحمد كمال")).not.toBeInTheDocument();
+
+    fireEvent.change(choice, { target: { value: "ALL" } });
+    expect(screen.getByText("إجمالي المتسلم")).toBeInTheDocument();
+    expect(screen.getByText("إجمالي غير المتسلم")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle("تصدير كشف الحساب كملف Excel (.xlsx)"));
+    expect(invoicesSheet.downloadInvoicesSheet).toHaveBeenLastCalledWith(
+      [
+        expect.objectContaining({ patient: "أحمد كمال", delivered: true }),
+        expect.objectContaining({ patient: "هدى", units: 2, total: 600, delivered: false }),
+      ],
+      expect.any(String),
+      "ALL"
+    );
+    fireEvent.click(screen.getByText("PDF رسمي"));
+    expect(pdf).toHaveBeenCalledWith(expect.objectContaining({ delivery: "ALL" }));
   });
 
   it("6. calls WhatsApp share function on click", async () => {

@@ -641,6 +641,33 @@ describe('dentalLabController advanced features', () => {
       });
     });
 
+    test('getDoctorStatementPdf adds the cases with no invoice only when a delivery choice is sent', async () => {
+      for (const [delivery, expected] of [['PENDING', 'PENDING'], [undefined, undefined], ['x', undefined]]) {
+        const prisma = createPrisma();
+        prisma.dentalLabDoctor.findFirst.mockResolvedValue({ id: 'doc-1', name: 'د. أحمد' });
+        prisma.dentalLabCase.findMany.mockImplementation(async ({ where }) => (where.invoices ? [{ id: 'c-9', status: 'DESIGN' }] : []));
+        prisma.dentalInvoice.findMany.mockResolvedValue([]);
+        prisma.dentalInvoice.aggregate.mockResolvedValue({ _sum: {}, _count: { _all: 0 } });
+        prisma.dentalSetting.findMany.mockResolvedValue([]);
+        generateDoctorStatementPdf.mockReset().mockResolvedValue({ buffer: Buffer.from('%PDF') });
+        getSharedPrismaClient.mockReturnValue(prisma);
+
+        await controller.getDoctorStatementPdf(req({ query: { doctorId: 'doc-1', from: '2026-12-01', delivery } }), createResponse());
+
+        const call = generateDoctorStatementPdf.mock.calls[0][0];
+        expect(call.delivery).toBe(expected);
+        expect(call.statement.uninvoicedCases).toEqual(expected ? [{ id: 'c-9', status: 'DESIGN' }] : undefined);
+        const uninvoicedCall = prisma.dentalLabCase.findMany.mock.calls.find(([arg]) => arg.where.invoices);
+        if (!expected) expect(uninvoicedCall).toBeUndefined();
+        else {
+          expect(uninvoicedCall[0].where).toMatchObject({
+            companyId: 'company-1', doctorId: 'doc-1', isDeleted: false, invoices: { none: {} },
+            status: { notIn: ['CLOSED', 'CANCELLED'] }, receivedDate: { gte: new Date('2026-12-01') },
+          });
+        }
+      }
+    });
+
     test('getTechnicianProductivity aggregates assignments, stages and average days', async () => {
       const prisma = createPrisma();
       prisma.dentalTechnician.findMany.mockResolvedValue([

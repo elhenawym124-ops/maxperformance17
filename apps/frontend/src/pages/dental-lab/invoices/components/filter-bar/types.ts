@@ -1,4 +1,5 @@
 import type { DentalLabDoctor, UninvoicedSummaryResult } from "../../../shared";
+import type { DeliveryChoice } from "../../utils/deliveryChoice";
 
 export interface ActiveDoctorStats {
   totalBilled: number;
@@ -32,6 +33,8 @@ export interface DentalInvoicesFilterBarProps {
   fetchedCount: number | null;
   onCreateInvoice: () => void;
   onExportExcel: () => void;
+  excelDelivery?: DeliveryChoice;
+  onExcelDeliveryChange?: (choice: DeliveryChoice) => void;
   onBatchInvoice: () => void;
   onOpenSettlement: (doctorId?: string) => void;
   onRefresh: () => void;

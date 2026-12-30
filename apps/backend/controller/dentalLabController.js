@@ -16,6 +16,8 @@ const {
   generateInvoiceNumber,
   parseInvoiceItems,
   attachInvoiceCaseDates,
+  findUninvoicedCases,
+  DELIVERY_LABELS,
   getStageTemplates,
   buildStagesData,
   findActiveStage,
@@ -3810,23 +3812,12 @@ const getUninvoicedSummary = async (req, res) => {
     const prisma = getSharedPrismaClient();
 
     const includeAll = req.query.includeAll === 'true' || req.query.allStatuses === 'true';
-    const statusFilter = includeAll
-      ? { notIn: ['CLOSED', 'CANCELLED'] }
-      : { in: ['DELIVERED', 'COMPLETED', 'READY'] };
-
-    const cases = await prisma.dentalLabCase.findMany({
-      where: {
-        companyId,
-        isDeleted: false,
-        status: statusFilter,
-        invoices: { none: {} },
-        paymentStatus: { not: 'INVOICED' },
-      },
-      include: {
-        doctor: { select: { id: true, name: true, phone: true, clinicName: true } },
-        workType: { select: { id: true, name: true } },
-      },
-      orderBy: { dueDate: 'asc' },
+    const { doctorId, from, to } = req.query;
+    const range = buildDateRangeFilter(from, to);
+    const cases = await findUninvoicedCases(prisma, companyId, {
+      includeAll,
+      doctorId,
+      receivedDate: Object.keys(range).length ? range : undefined,
     });
 
     const byDoctorMap = new Map();
@@ -3858,9 +3849,13 @@ const getUninvoicedSummary = async (req, res) => {
         patientName: c.patientName,
         doctorName: c.doctorName || docName,
         workTypeName: c.workTypeName || (c.workType && c.workType.name) || '—',
+        receivedDate: c.receivedDate,
         dueDate: c.dueDate,
         deliveredAt: c.deliveredAt,
         status: c.status,
+        unitsCount: c.unitsCount,
+        unitPrice: c.unitPrice,
+        discount: c.discount,
         total: caseTotal,
       });
     }
@@ -5590,7 +5585,17 @@ const getDoctorStatementPdf = async (req, res) => {
 
     const settings = mergeSettings(settingsRows);
     const { generateDoctorStatementPdf } = require('../services/dentalWorkOrderService');
+    // Choosing delivered / not delivered also brings the cases that have no invoice yet
+    const delivery = Object.keys(DELIVERY_LABELS).includes(req.query.delivery) ? req.query.delivery : undefined;
+    if (delivery) {
+      statement.uninvoicedCases = await findUninvoicedCases(prisma, companyId, {
+        includeAll: true,
+        doctorId,
+        receivedDate: caseWhere.receivedDate,
+      });
+    }
     const { buffer } = await generateDoctorStatementPdf({
+      delivery,
       company,
       doctor: doctor || { name: 'طبيب الأسنان' },
       statement,

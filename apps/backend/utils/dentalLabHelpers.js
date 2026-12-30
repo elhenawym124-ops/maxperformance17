@@ -13,6 +13,9 @@ const STATUS_STAGE_NAMES = {
   CLOSED: 'التسليم',
 };
 
+/** Which cases a doctor's statement lists, when chosen */
+const DELIVERY_LABELS = { DELIVERED: 'المتسلم بس', PENDING: 'غير المتسلم بس', ALL: 'المتسلم وغير المتسلم' };
+
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 const toNonNegativeNumber = (value, fallback = 0) => {
@@ -166,24 +169,50 @@ function parseInvoiceItems(notes) {
   }
 }
 
-/** Items stored on a consolidated invoice carry no date: adds caseDates ({ caseId: receivedDate }) to those invoices. */
+/** Items stored on a consolidated invoice carry no date or stage: adds caseDates and caseStatuses ({ caseId: value }) to those invoices. */
 async function attachInvoiceCaseDates(prisma, companyId, invoices) {
   const idsByInvoice = invoices.map((inv) => parseInvoiceItems(inv.notes).map((it) => it.caseId).filter(Boolean));
   const ids = [...new Set(idsByInvoice.flat())];
   if (!ids.length) return invoices;
   const cases = await prisma.dentalLabCase.findMany({
     where: { companyId, id: { in: ids } },
-    select: { id: true, receivedDate: true },
+    select: { id: true, receivedDate: true, status: true },
   });
-  const dates = new Map(cases.map((c) => [c.id, c.receivedDate]));
-  return invoices.map((inv, i) => (idsByInvoice[i].length
-    ? { ...inv, caseDates: Object.fromEntries(idsByInvoice[i].filter((id) => dates.has(id)).map((id) => [id, dates.get(id)])) }
-    : inv));
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  return invoices.map((inv, i) => {
+    if (!idsByInvoice[i].length) return inv;
+    const found = idsByInvoice[i].filter((id) => byId.has(id));
+    return {
+      ...inv,
+      caseDates: Object.fromEntries(found.map((id) => [id, byId.get(id).receivedDate])),
+      caseStatuses: Object.fromEntries(found.map((id) => [id, byId.get(id).status])),
+    };
+  });
 }
+
+/** Cases with no invoice yet: the finished ones, or with includeAll the ones still in work too. */
+const findUninvoicedCases = (prisma, companyId, { includeAll = false, doctorId, receivedDate } = {}) => prisma.dentalLabCase.findMany({
+  where: {
+    companyId,
+    isDeleted: false,
+    status: includeAll ? { notIn: ['CLOSED', 'CANCELLED'] } : { in: ['DELIVERED', 'COMPLETED', 'READY'] },
+    invoices: { none: {} },
+    paymentStatus: { not: 'INVOICED' },
+    ...(doctorId ? { doctorId } : {}),
+    ...(receivedDate ? { receivedDate } : {}),
+  },
+  include: {
+    doctor: { select: { id: true, name: true, phone: true, clinicName: true } },
+    workType: { select: { id: true, name: true } },
+  },
+  orderBy: { dueDate: 'asc' },
+});
 
 module.exports = {
   parseInvoiceItems,
   attachInvoiceCaseDates,
+  findUninvoicedCases,
+  DELIVERY_LABELS,
   CASE_STATUS_CHAIN,
   DEFAULT_STAGE_NAMES,
   STATUS_STAGE_NAMES,

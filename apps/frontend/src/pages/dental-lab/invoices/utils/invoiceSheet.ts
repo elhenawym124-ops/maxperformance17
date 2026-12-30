@@ -14,6 +14,8 @@ export interface SheetRow {
   price: number;
   total: number;
   discountPercent: number;
+  /** Unknown for an amount entered by hand, which has no case */
+  delivered?: boolean;
 }
 
 export function parseConsolidated(notes?: string): ConsolidatedData | null {
@@ -31,6 +33,7 @@ export function getInvoiceItems(invoice: DentalInvoice, data = parseConsolidated
     return (data.items || []).map((it) => ({
       ...it,
       receivedDate: it.caseId ? invoice.caseDates?.[it.caseId] : undefined,
+      status: it.caseId ? invoice.caseStatuses?.[it.caseId] : undefined,
     }));
   }
   const single = invoice.case;
@@ -55,5 +58,6 @@ export function toSheetRow(invoice: DentalInvoice, item: ConsolidatedItem): Shee
     price: item.unitPrice || 0,
     total,
     discountPercent: discount > 0 ? Math.round((discount / (total + discount)) * 100) : 0,
+    delivered: item.status ? item.status === "DELIVERED" || item.status === "CLOSED" : undefined,
   };
 }
