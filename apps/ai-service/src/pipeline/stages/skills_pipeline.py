@@ -1903,8 +1903,6 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
 
         retry_candidates: list[str] = []
         seen_fallback_models: set[str] = set()
-        if primary_model:
-            retry_candidates.append(str(primary_model).strip())
         for entry in [*raw_fallbacks, *platform_safety_fallbacks]:
             m_name = _extract_model_name(entry)
             if not m_name:
@@ -1922,20 +1920,44 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
             tried_targets.add((primary_key_id, str(primary_model).strip().lower()))
 
         recovered = False
-        for fb_model in retry_candidates:
-            try:
-                from src.llm.model_manager import model_manager
+        from src.llm.model_manager import model_manager
 
-                routing = await model_manager.get_next_key(fb_model, ctx.company_id)
-                target_sig = (routing.key_id, str(routing.model or fb_model).strip().lower())
+        # Phase 1: exhaust all remaining healthy keys for the primary model before falling back to another model.
+        if primary_model:
+            primary_model_str = str(primary_model).strip()
+            tried_primary_keys: set[str] = {primary_key_id} if primary_key_id else set()
+            for _ in range(12):
+                try:
+                    try:
+                        routing = await model_manager.get_next_key(
+                            primary_model_str,
+                            ctx.company_id,
+                            exclude_key_ids=tried_primary_keys,
+                            allow_cooled_fallback=False,
+                        )
+                    except TypeError:
+                        # Compatibility with test mocks accepting only (model_name, company_id)
+                        routing = await model_manager.get_next_key(primary_model_str, ctx.company_id)
+                except Exception as key_err:
+                    logger.info(
+                        "skills_pipeline_primary_model_keys_exhausted",
+                        model=primary_model_str,
+                        tried_keys=len(tried_primary_keys),
+                        error=str(key_err)[:160],
+                    )
+                    break
+
+                target_sig = (routing.key_id, str(routing.model or primary_model_str).strip().lower())
                 if target_sig in tried_targets:
                     logger.info(
                         "skills_pipeline_llm_fallback_skipped_already_tried",
                         model=routing.model,
                         key_id=routing.key_id,
                     )
-                    continue
+                    break
                 tried_targets.add(target_sig)
+                if routing.key_id:
+                    tried_primary_keys.add(routing.key_id)
                 ctx.llm_client = LLMClient(
                     provider=routing.provider,
                     model=routing.model,
@@ -1945,21 +1967,68 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     key_id=routing.key_id,
                 )
                 logger.info(
-                    "skills_pipeline_llm_fallback_activated",
+                    "skills_pipeline_same_model_key_rotated",
                     model=routing.model,
                     provider=routing.provider,
-                    requested_fallback=fb_model,
+                    key_id=routing.key_id,
+                    attempt=len(tried_primary_keys),
                 )
-                provider_response = await _llm_call(ctx, system_prompt, skills)
-                ctx.model_selection = {
-                    "provider": routing.provider,
-                    "model": routing.model,
-                    "source": "skills_pipeline_fallback",
-                }
-                recovered = True
-                break
-            except Exception as fb_err:
-                logger.warning("skills_pipeline_llm_fallback_failed", model=fb_model, error=str(fb_err)[:200])
+                try:
+                    provider_response = await _llm_call(ctx, system_prompt, skills)
+                    ctx.model_selection = {
+                        "provider": routing.provider,
+                        "model": routing.model,
+                        "source": "same_model_key_rotation",
+                    }
+                    recovered = True
+                    break
+                except Exception as key_call_err:
+                    logger.warning(
+                        "skills_pipeline_same_model_key_failed",
+                        model=routing.model,
+                        key_id=routing.key_id,
+                        error=str(key_call_err)[:200],
+                    )
+
+        # Phase 2: only after all healthy keys for the primary model are exhausted,
+        # use the existing fallback model policy unchanged.
+        if not recovered:
+            for fb_model in retry_candidates:
+                try:
+                    routing = await model_manager.get_next_key(fb_model, ctx.company_id)
+                    target_sig = (routing.key_id, str(routing.model or fb_model).strip().lower())
+                    if target_sig in tried_targets:
+                        logger.info(
+                            "skills_pipeline_llm_fallback_skipped_already_tried",
+                            model=routing.model,
+                            key_id=routing.key_id,
+                        )
+                        continue
+                    tried_targets.add(target_sig)
+                    ctx.llm_client = LLMClient(
+                        provider=routing.provider,
+                        model=routing.model,
+                        api_key=routing.api_key,
+                        base_url=routing.base_url,
+                        company_id=ctx.company_id,
+                        key_id=routing.key_id,
+                    )
+                    logger.info(
+                        "skills_pipeline_llm_fallback_activated",
+                        model=routing.model,
+                        provider=routing.provider,
+                        requested_fallback=fb_model,
+                    )
+                    provider_response = await _llm_call(ctx, system_prompt, skills)
+                    ctx.model_selection = {
+                        "provider": routing.provider,
+                        "model": routing.model,
+                        "source": "skills_pipeline_fallback",
+                    }
+                    recovered = True
+                    break
+                except Exception as fb_err:
+                    logger.warning("skills_pipeline_llm_fallback_failed", model=fb_model, error=str(fb_err)[:200])
 
         if not recovered:
             # Silent Escalation: never expose internal AI errors to customers.

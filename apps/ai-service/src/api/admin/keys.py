@@ -500,7 +500,7 @@ async def update_key(
             initial_balance_usd=initial_balance_usd,
             reset_usage_cost=reset_usage_cost,
         )
-    if "api_key" in data or "base_url" in data:
+    if should_clear_cooldown:
         key.usage = clear_rate_limit_marker(key.usage)
     key.updated_at = datetime.now()
 
@@ -541,6 +541,12 @@ async def update_key(
             model_manager._error_counts.pop(key.id, None)
         except Exception:
             pass
+    elif data.get("is_active") is False:
+        try:
+            from src.llm.model_manager import model_manager
+            model_manager._cooldowns[key.id] = _time.monotonic() + 86400.0
+        except Exception:
+            pass
 
     models_map = await _load_key_models(session, [key.id])
     logger.info("ai_key_updated", key_id=str(key.id), fields=list(data.keys()))
@@ -560,6 +566,11 @@ async def delete_key(
     await session.delete(key)
     await session.commit()
     invalidate_key_cache(provider)
+    try:
+        from src.llm.model_manager import model_manager
+        model_manager._cooldowns[key_id] = _time.monotonic() + 86400.0
+    except Exception:
+        pass
     logger.info("ai_key_deleted", key_id=str(key_id), provider=provider)
 
 
@@ -574,17 +585,21 @@ async def set_key_status(
     if not key:
         raise HTTPException(status_code=404, detail="Key not found")
     key.is_active = payload.is_active
+    if payload.is_active:
+        key.usage = clear_rate_limit_marker(key.usage)
     key.updated_at = datetime.now()
     await session.commit()
     await session.refresh(key)
     invalidate_key_cache(key.provider)
-    if payload.is_active:
-        try:
-            from src.llm.model_manager import model_manager
+    try:
+        from src.llm.model_manager import model_manager
+        if payload.is_active:
             model_manager._cooldowns.pop(key.id, None)
             model_manager._error_counts.pop(key.id, None)
-        except Exception:
-            pass
+        else:
+            model_manager._cooldowns[key.id] = _time.monotonic() + 86400.0
+    except Exception:
+        pass
     models_map = await _load_key_models(session, [key.id])
     return _to_read(key, models_map.get(key.id, []))
 
@@ -635,9 +650,18 @@ async def test_key(
         latency = int((_time.perf_counter() - started) * 1000)
         error_msg = str(exc)[:500]
 
+    await session.refresh(key)
     tested_dt = datetime.now(UTC)
     key.last_tested_at = tested_dt
     key.last_test_status = status_label
+    if status_label == "ok":
+        key.usage = clear_rate_limit_marker(key.usage)
+        try:
+            from src.llm.model_manager import model_manager
+            model_manager._cooldowns.pop(key.id, None)
+            model_manager._error_counts.pop(key.id, None)
+        except Exception:
+            pass
     key.usage = merge_test_result(key.usage, status=status_label, tested_at_iso=tested_dt.isoformat())
     await session.commit()
 

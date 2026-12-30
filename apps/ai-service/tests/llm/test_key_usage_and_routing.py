@@ -432,3 +432,93 @@ def test_ai_key_schemas_default_to_unlimited_daily_limit():
     updated = AiKeyUpdate(max_requests_per_day=0)
     assert updated.max_requests_per_day == 0
     assert updated.model_dump(exclude_unset=True) == {"max_requests_per_day": 0}
+
+
+def test_parse_provider_rate_limit_handles_403_subscription_ended():
+    exc = Exception(
+        "Error code: 403 - {'error': {'type': 'permission_error', 'message': 'Your OpenCode Go subscription has ended.'}, 'metadata': {'reason': 'ended'}}"
+    )
+    exc.status_code = 403
+    exc.body = {
+        "error": {"type": "permission_error", "message": "Your OpenCode Go subscription has ended."},
+        "metadata": {"reason": "ended"},
+    }
+    info = parse_provider_rate_limit(exc)
+    assert info is not None
+    assert info["status_code"] == 403
+    assert info["limit_window"] == "subscription"
+    assert info["retry_after_s"] == 3600
+    assert info["resets_at"]
+
+
+async def test_model_manager_403_cooldown_and_auto_clear_on_success():
+    import time
+    from src.llm.model_manager import ModelManager
+
+    mm = ModelManager()
+    before = time.monotonic()
+    await mm.record_failure("k_sub_ended", "403")
+    assert mm.is_key_in_cooldown("k_sub_ended") is True
+    assert mm._cooldowns["k_sub_ended"] >= before + 3590.0
+
+    # Once recharged and a call succeeds, cooldown clears automatically
+    await mm.record_success("k_sub_ended", {"total_tokens": 20})
+    assert mm.is_key_in_cooldown("k_sub_ended") is False
+
+
+async def test_base_agent_ensure_client_rotates_off_cooled_key(monkeypatch):
+    import time
+    from src.agents.base import BaseAgent, BaseAgentConfig
+    from src.llm.model_manager import model_manager
+
+    agent = BaseAgent(
+        config=BaseAgentConfig(
+            id="agent_swan_test",
+            company_id="co_swan",
+            name="ياسمين",
+            role="SUPPORT",
+            model="deepseek-flash",
+        )
+    )
+    stale_client = SimpleNamespace(_llm_client=SimpleNamespace(_key_id="k_expired_1"))
+    fresh_client = SimpleNamespace(_llm_client=SimpleNamespace(_key_id="k_healthy_3"))
+    agent.client = stale_client
+
+    build_calls = 0
+
+    async def fake_try_build(**kwargs):
+        nonlocal build_calls
+        build_calls += 1
+        return fresh_client
+
+    monkeypatch.setattr(agent, "_try_build_client", fake_try_build)
+    try:
+        # Healthy key: cached client is reused
+        model_manager._cooldowns.pop("k_expired_1", None)
+        assert await agent.ensure_client() is stale_client
+        assert build_calls == 0
+
+        # Key enters cooldown: ensure_client rotates off immediately
+        model_manager._cooldowns["k_expired_1"] = time.monotonic() + 3600.0
+        assert await agent.ensure_client() is fresh_client
+        assert build_calls == 1
+    finally:
+        model_manager._cooldowns.pop("k_expired_1", None)
+
+
+def test_chat_request_allows_image_only_without_text():
+    import pytest
+    from pydantic import ValidationError
+    from src.api.chat import ChatRequest
+
+    req = ChatRequest(
+        message="",
+        channel="FACEBOOK",
+        attachments=[{"type": "image", "url": "https://maxp.online/uploads/chat-media/test.jpg"}],
+    )
+    assert req.message == ""
+    assert len(req.attachments or []) == 1
+
+    # Empty message with no attachments and no resume_run_id must still fail validation
+    with pytest.raises(ValidationError):
+        ChatRequest(message="   ", channel="FACEBOOK")

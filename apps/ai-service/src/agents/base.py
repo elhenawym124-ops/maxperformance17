@@ -424,14 +424,35 @@ class BaseAgent:
             )
             return None
 
+    @staticmethod
+    def _extract_client_key_id(client: Any) -> str | None:
+        if client is None:
+            return None
+        inner = getattr(client, "_llm_client", None) or getattr(client, "client", None) or client
+        return getattr(inner, "_key_id", None) or getattr(client, "_key_id", None)
+
     async def ensure_client(self) -> Any:
         """Create the SDK-compatible client through the framework Agent lifecycle."""
+        from src.llm.model_manager import model_manager
+
         if self.client is not None:
-            return self.client
+            cached_key_id = self._extract_client_key_id(self.client)
+            if not model_manager.is_key_in_cooldown(cached_key_id):
+                return self.client
 
         async with self._client_lock:
             if self.client is not None:
-                return self.client
+                cached_key_id = self._extract_client_key_id(self.client)
+                if not model_manager.is_key_in_cooldown(cached_key_id):
+                    return self.client
+                logger.info(
+                    "agent_client_rotating_from_cooled_key",
+                    agent_id=self.id,
+                    key_id=cached_key_id,
+                    model=self.model,
+                )
+                self.client = None
+                self._framework_agent = None
 
             settings = get_settings()
             instructions = self._get_system_prompt()

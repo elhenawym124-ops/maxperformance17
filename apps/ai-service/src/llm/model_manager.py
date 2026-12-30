@@ -471,6 +471,8 @@ class ModelManager:
         preferred_provider: str | None = None,
         estimated_tokens: int = 0,
         key_id: str | None = None,
+        exclude_key_ids: set[str] | None = None,
+        allow_cooled_fallback: bool = True,
     ) -> RoutingResult:
 
         await self.check_config_version()
@@ -567,6 +569,8 @@ class ModelManager:
                                 pass
                         rotated = tier_entries[start_idx:] + tier_entries[:start_idx]
                         for offset, (key, actual_model) in enumerate(rotated):
+                            if exclude_key_ids and key.id in exclude_key_ids:
+                                continue
                             effective_model = actual_model if actual_model in model_candidates else model_name
                             candidate = RoutingResult(
                                 key_id=key.id,
@@ -598,7 +602,7 @@ class ModelManager:
             # Past its daily limit but working: better than leaving a customer without an answer.
             if spent_fallback is not None:
                 return spent_fallback
-            if cooled_fallback is not None:
+            if cooled_fallback is not None and allow_cooled_fallback:
                 return cooled_fallback[1]
 
         raise ModelManagerError(
@@ -641,6 +645,11 @@ class ModelManager:
                 "tpm": current["tpm"] + total,
             }
 
+    def is_key_in_cooldown(self, key_id: str | None) -> bool:
+        if not key_id:
+            return False
+        return self._cooldowns.get(key_id, 0.0) > time.monotonic()
+
     async def record_failure(
         self,
         key_id: str,
@@ -654,6 +663,8 @@ class ModelManager:
         err_lower = str(error_type or "").lower()
         if retry_after_ms and retry_after_ms > 0:
             cooldown_s = min(max(retry_after_ms / 1000.0, 5.0), 86400.0)
+        elif "403" in err_lower or "subscription" in err_lower or "forbidden" in err_lower:
+            cooldown_s = 3600.0
         elif "402" in err_lower or "payment" in err_lower or "insufficient" in err_lower or "balance" in err_lower or "credit" in err_lower:
             cooldown_s = 600.0
         elif "401" in err_lower or "invalid" in err_lower:
