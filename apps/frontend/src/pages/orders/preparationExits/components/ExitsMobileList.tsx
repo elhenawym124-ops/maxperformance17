@@ -39,7 +39,7 @@ export const ExitsMobileList: React.FC<ExitsMobileListProps> = ({
   onRequestReturn,
 }) => {
   return (
-    <ul className="divide-y divide-border/70 sm:hidden">
+    <ul className="divide-y divide-border/70 @4xl:hidden">
       {rows.map((row) => {
         const expanded = expandedRowId === row.id;
         const checked = selectedOrderNumbers.has(row.orderNumber);
@@ -156,7 +156,7 @@ export const ExitsMobileList: React.FC<ExitsMobileListProps> = ({
                 <button
                   type="button"
                   onClick={() => onRequestReturn(row.orderNumber)}
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background px-3 text-xs font-medium text-foreground transition-transform hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/40"
+                  className="inline-flex min-h-10 flex-1 items-center sm:flex-none justify-center gap-1.5 rounded-lg border border-border/70 bg-background px-3 text-xs font-medium text-foreground transition-transform hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-petrol/40"
                 >
                   <RotateCcw className="size-3.5" />
                   <span>{t("preparationExits.table.returnToPrep")}</span>

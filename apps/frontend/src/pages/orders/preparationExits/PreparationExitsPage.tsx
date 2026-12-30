@@ -14,7 +14,7 @@ const PreparationExitsPage: React.FC = () => {
 
   return (
     <>
-      <div className="rounded-xl border border-border/70 bg-card overflow-x-clip">
+      <div className="@container rounded-xl border border-border/70 bg-card overflow-x-clip">
         <ExitsToolbar
           t={t}
           inQueue={state.data?.inQueue ?? 0}
@@ -32,7 +32,7 @@ const PreparationExitsPage: React.FC = () => {
           onRangeChange={state.setRange}
         />
 
-        <div className={state.isSearching ? "" : "lg:flex"}>
+        <div className={state.isSearching ? "" : "@6xl:flex"}>
           {!state.isSearching && (
             <ExitsGroups
               t={t}

@@ -230,7 +230,7 @@ const sampleResponse: PreparationExitsResponse = {
   pagination: { total: 3, page: 1, limit: 25, pages: 1 },
 };
 
-function renderPage(initialEntry = "/orders/preparation/exits") {
+function renderPage(initialEntry = "/orders/preparation-exits") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -465,7 +465,7 @@ describe("PreparationExitsPage", () => {
       },
     } as never);
 
-    const searchView = renderPage("/orders/preparation/exits?q=999999");
+    const searchView = renderPage("/orders/preparation-exits?q=999999");
     expect(await screen.findByText("مفيش طلب بالرقم ده")).toBeInTheDocument();
     searchView.unmount();
 

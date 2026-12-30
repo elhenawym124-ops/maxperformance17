@@ -27,7 +27,7 @@ export const ExitsGroups: React.FC<ExitsGroupsProps> = ({
 
   return (
     <>
-      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar border-b border-border/70 px-3 py-2.5 lg:hidden">
+      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar border-b border-border/70 px-3 py-2.5 @6xl:hidden">
         <button
           type="button"
           aria-pressed={selectedGroup === ""}
@@ -65,7 +65,7 @@ export const ExitsGroups: React.FC<ExitsGroupsProps> = ({
         })}
       </div>
 
-      <aside className="hidden lg:block w-[260px] shrink-0 border-e border-border/70">
+      <aside className="hidden @6xl:block w-[260px] shrink-0 border-e border-border/70">
         <div className="divide-y divide-border/70">
           <button
             type="button"

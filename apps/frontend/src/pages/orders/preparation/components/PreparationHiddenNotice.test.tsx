@@ -34,12 +34,12 @@ describe("PreparationHiddenNotice", () => {
   it("shows only the report link when nothing is hidden", () => {
     show();
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/preparation/exits");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/preparation-exits");
   });
 
   it("carries the search to the report", () => {
     show({ search: "ORD 12&3" });
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/preparation/exits?q=ORD%2012%263");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/preparation-exits?q=ORD%2012%263");
   });
 
   it("renders nothing for a merchant with nothing hidden", () => {

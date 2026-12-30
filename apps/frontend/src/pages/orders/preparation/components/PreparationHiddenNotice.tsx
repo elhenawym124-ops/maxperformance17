@@ -36,7 +36,7 @@ const PreparationHiddenNotice = ({
       ) : null}
       {showExitsLink ? (
         <Link
-          to={search ? `/orders/preparation/exits?q=${encodeURIComponent(search)}` : "/orders/preparation/exits"}
+          to={search ? `/orders/preparation-exits?q=${encodeURIComponent(search)}` : "/orders/preparation-exits"}
           className="ms-auto inline-flex min-h-10 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline active:scale-[0.97] sm:min-h-0"
         >
           <Route className="h-3.5 w-3.5 shrink-0" />

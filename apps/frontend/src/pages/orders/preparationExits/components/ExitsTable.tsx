@@ -51,11 +51,11 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
     selectable.every((row) => selectedOrderNumbers.has(row.orderNumber));
 
   return (
-    <div className="hidden sm:block overflow-x-auto">
+    <div className="hidden @4xl:block overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border/70 bg-muted/40 text-xs font-medium text-muted-foreground">
-            <th className="w-10 px-3 py-2.5 text-start">
+            <th className="w-10 px-2 py-2.5 text-start">
               {selectable.length > 0 && (
                 <input
                   type="checkbox"
@@ -66,25 +66,25 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                 />
               )}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.order")}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.wasIn")}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.wentTo")}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.movedBy")}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.when")}
             </th>
-            <th className="px-3 py-2.5 text-start">
+            <th className="px-2 py-2.5 text-start">
               {t("preparationExits.table.now")}
             </th>
-            <th className="px-3 py-2.5 text-end">
+            <th className="px-2 py-2.5 text-end">
               {t("preparationExits.table.actions")}
             </th>
           </tr>
@@ -113,7 +113,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     checked ? "bg-petrol-tint/40" : ""
                   }`}
                 >
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     {row.canReturn && (
                       <input
                         type="checkbox"
@@ -127,7 +127,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     {isSearching && row.group === "in_queue" && (
                       <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="font-medium text-petrol">
@@ -164,7 +164,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     {fromInfo ? (
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${fromInfo.colorClass}`}
@@ -180,7 +180,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     <div className="font-medium text-foreground whitespace-nowrap">
                       {groupLabel}
                     </div>
@@ -191,7 +191,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 align-top max-w-[220px]">
+                  <td className="px-2 py-3 align-top max-w-[220px]">
                     <div className="text-foreground">
                       <span>{actor.label}</span>
                       {actor.isAuto && (
@@ -210,11 +210,11 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     )}
                   </td>
 
-                  <td className="px-3 py-3 align-top whitespace-nowrap text-xs text-muted-foreground">
+                  <td className="px-2 py-3 align-top whitespace-nowrap text-xs text-muted-foreground">
                     {formatExitDateTime(row.at, lang)}
                   </td>
 
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${nowInfo.colorClass}`}
                     >
@@ -226,7 +226,7 @@ export const ExitsTable: React.FC<ExitsTableProps> = ({
                     </span>
                   </td>
 
-                  <td className="px-3 py-3 align-top">
+                  <td className="px-2 py-3 align-top">
                     <div className="flex items-center justify-end gap-1.5">
                       {row.canReturn && (
                         <button

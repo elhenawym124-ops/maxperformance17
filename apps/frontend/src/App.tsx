@@ -6369,7 +6369,7 @@ const AppContent = () => {
                   }
                 />
                 <Route
-                  path="/orders/preparation/exits"
+                  path="/orders/preparation-exits"
                   element={
                     <Layout>
                       <PreparationExitsPage />
