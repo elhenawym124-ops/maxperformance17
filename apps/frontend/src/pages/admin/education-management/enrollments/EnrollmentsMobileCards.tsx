@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Pencil, Trash2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CreditCard, Pencil, Trash2, RefreshCw } from "lucide-react";
 import type { EducationEnrollment } from "../types";
 
 export interface EnrollmentsMobileCardsProps {
@@ -9,6 +9,7 @@ export interface EnrollmentsMobileCardsProps {
   enableSubjects: boolean;
   onOpenRenew: (enrollment: EducationEnrollment) => void;
   onEdit: (enrollment: EducationEnrollment) => void;
+  onOpenInstallments: (enrollment: EducationEnrollment) => void;
   onSaveEnrollment: (d: Partial<EducationEnrollment>) => Promise<void>;
   onDeleteEnrollment: (id: string) => Promise<void>;
 }
@@ -19,6 +20,7 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
   enableSubjects,
   onOpenRenew,
   onEdit,
+  onOpenInstallments,
   onSaveEnrollment,
   onDeleteEnrollment,
 }) => {
@@ -145,7 +147,17 @@ export const EnrollmentsMobileCards: React.FC<EnrollmentsMobileCardsProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-border/60">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-border/60">
+              {e.paymentMethod === "INSTALLMENTS" || (e.installments && e.installments.length > 0) ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenInstallments(e)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-primary hover:bg-primary/10 rounded-md transition-colors border border-primary/30"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  {isEn ? "Installments" : "الأقساط"}
+                </button>
+              ) : null}
               {e.isActive !== false && (
                 <button
                   type="button"

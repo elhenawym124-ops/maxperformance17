@@ -71,6 +71,7 @@ export const EducationEnrollmentsTab: React.FC<EducationEnrollmentsTabProps> = (
         enableSubjects={enableSubjects}
         onOpenRenew={openRenew}
         onEdit={setEnrollmentModal}
+        onOpenInstallments={setSelectedEnrollmentForInstallments}
         onSaveEnrollment={handleSaveEnrollment}
         onDeleteEnrollment={handleDeleteEnrollment}
       />

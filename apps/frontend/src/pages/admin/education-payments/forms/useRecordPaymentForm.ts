@@ -182,7 +182,8 @@ export function useRecordPaymentForm({
         groupMemberId: selectedTarget.groupMemberId,
         amount: value,
         method,
-        paidAt,
+        // A date alone means midnight and sorts the payment under today's earlier ones.
+        paidAt: paidAt === today ? undefined : paidAt,
         reference: reference.trim() || undefined,
         notes: notes.trim() || undefined,
         ...(couponPreview ? { couponCode: couponPreview.code } : {}),

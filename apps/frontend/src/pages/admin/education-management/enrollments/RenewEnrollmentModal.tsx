@@ -27,6 +27,13 @@ export interface RenewEnrollmentModalProps {
   onConfirm: () => Promise<void>;
 }
 
+const monthsLabel = (months: number, isEn: boolean): string => {
+  if (isEn) return months === 1 ? "1 month" : `${months} months`;
+  if (months === 1) return "شهر";
+  if (months === 2) return "شهرين";
+  return months <= 10 ? `${months} شهور` : `${months} شهر`;
+};
+
 export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
   renewTarget,
   renewMonths,
@@ -60,6 +67,12 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
     ? `${renewTarget.student.firstName} ${renewTarget.student.lastName || ""}`.trim()
     : "—";
   const packageName = renewTarget.package?.name || "—";
+
+  // A renewal starts a new term: what is left of this one leaves the dues.
+  const stillOwed = Math.max(
+    0,
+    Number(renewTarget.finalAmount || 0) - Number(renewTarget.amountPaid || 0)
+  );
 
   const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
   if (renewMonths > 12 && !monthOptions.includes(renewMonths)) {
@@ -133,6 +146,14 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
           </div>
         </dl>
 
+        {stillOwed > 0 ? (
+          <p role="status" className="text-xs text-warning">
+            {isEn
+              ? `${stillOwed.toLocaleString()} EGP of the current term is unpaid. Renewing removes it from the dues: collect it first.`
+              : `باقي ${stillOwed.toLocaleString()} ج.م من الفترة الحالية. التجديد هيشيلهم من المستحقات، حصّلهم الأول.`}
+          </p>
+        ) : null}
+
         <div className="grid grid-cols-2 gap-2.5">
           <div className="space-y-1">
             <label htmlFor={monthsId} className={LABEL_CLS}>
@@ -146,7 +167,7 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
             >
               {monthOptions.map((m) => (
                 <option key={m} value={m}>
-                  {isEn ? `${m} months` : `${m} شهور`}
+                  {monthsLabel(m, isEn)}
                 </option>
               ))}
             </select>
