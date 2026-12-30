@@ -763,7 +763,7 @@ async function saveIncomingMessage(payload) {
           }
 
           // The customer wrote again while this reply was written: the next reply answers both.
-          if (replyText && !(result?.tool_calls || []).length && await run?.isSuperseded?.()) {
+          if (replyText && run?.isSuperseded && require('../facebookDebounceService').onlyReadTools(result?.tool_calls) && await run.isSuperseded()) {
             console.log(`🟡 [WA-DEBOUNCE] Newer customer message arrived; dropped this reply for conversation ${first.conversationId}`);
             return;
           }
