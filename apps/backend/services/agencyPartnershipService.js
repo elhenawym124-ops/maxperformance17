@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { getSharedPrismaClient, executeWithRetry } = require('./sharedDatabase');
 const agencyFinanceBridge = require('./agencyFinanceBridgeService');
 const permissionService = require('./permissionService');
-const { recordAgencyActivity } = require('./agencyActivityLogService');
+const { logAgencyActivity } = require('./agencyActivityLogService');
 const { parseCompanySettings, serializeCompanySettings } = require('../utils/companyOnboarding');
 const agencyMetaSync = require('./agencyMetaSyncService');
 const { resolveSystemUserDirectToken } = require('./facebookSystemUserTokenService');
@@ -670,15 +670,15 @@ async function createPartnershipRequest({
     metadata: { clientCompanyId: targetCompany?.id || null, requestedModules: normalizedRequested },
   });
 
-  await recordAgencyActivity({
+  await logAgencyActivity({
     prisma,
     companyId: agencyCompanyId,
     userId: askingUserId,
     action: 'PARTNERSHIP_REQUEST_CREATED',
     clientId: partnership.clientId,
     clientName: targetCompany?.name || null,
-    summary: `طلب شراكة جديد${targetCompany ? ` لـ ${targetCompany.name}` : ''}`,
-    meta: { partnershipId, requestedModules: normalizedRequested },
+    description: `طلب شراكة جديد${targetCompany ? ` لـ ${targetCompany.name}` : ''}`,
+    metadata: { partnershipId, requestedModules: normalizedRequested },
   });
 
   return partnership;
@@ -1153,15 +1153,15 @@ async function approvePartnership({
       agencyName: agency.name,
       metadata: { clientCompanyId, approvedModules: finalModules },
     }),
-    recordAgencyActivity({
+    logAgencyActivity({
       prisma,
       companyId: agency.id,
       userId: approvingUserId,
       action: 'PARTNERSHIP_APPROVED',
       clientId: partnership.clientId,
       clientName: clientCompany.name,
-      summary: `تفعيل شراكة وكالة مع ${clientCompany.name}`,
-      meta: { partnershipId: partnership.id, clientCompanyId, approvedModules: finalModules },
+      description: `تفعيل شراكة وكالة مع ${clientCompany.name}`,
+      metadata: { partnershipId: partnership.id, clientCompanyId, approvedModules: finalModules },
     }),
   ]);
 
@@ -1353,16 +1353,46 @@ async function revokePartnership({
   }
 
   const nowIso = new Date().toISOString();
+  let promotedFallback = null;
   if (clientCompanyId) {
     await agencyFinanceBridge.withAgencyLock(prisma, clientCompanyId, async (tx) => {
       const fresh = await tx.company.findUnique({ where: { id: clientCompanyId }, select: { settings: true } });
       const freshSettings = parseCompanySettings(fresh?.settings);
-      if (freshSettings.managedByAgency?.partnershipId === partnershipId) {
-        delete freshSettings.managedByAgency;
-      }
       freshSettings.agencyPartnershipRequests = (freshSettings.agencyPartnershipRequests || []).map((r) =>
         r.id === partnershipId ? { ...r, status: 'REVOKED', revokedAt: nowIso, updatedAt: nowIso } : r,
       );
+      if (freshSettings.managedByAgency?.partnershipId === partnershipId) {
+        const remainingActive = (freshSettings.agencyPartnershipRequests || [])
+          .filter((r) => r && r.id !== partnershipId && r.status === 'ACTIVE' && hasAnyActiveModule(r.approvedModules))
+          .sort((a, b) => {
+            const aSame = a.agencyCompanyId === agency.id ? 1 : 0;
+            const bSame = b.agencyCompanyId === agency.id ? 1 : 0;
+            if (bSame !== aSame) return bSame - aSame;
+            return String(b.approvedAt || b.updatedAt || b.createdAt || '').localeCompare(
+              String(a.approvedAt || a.updatedAt || a.createdAt || ''),
+            );
+          });
+        if (remainingActive.length > 0) {
+          const nextReq = remainingActive[0];
+          const nextMods = normalizeModules(nextReq.approvedModules || {});
+          freshSettings.managedByAgency = {
+            partnershipId: nextReq.id,
+            agencyCompanyId: nextReq.agencyCompanyId,
+            agencyName: nextReq.agencyName || agency.name,
+            status: 'ACTIVE',
+            approvedModules: nextMods,
+            approvedAt: nextReq.approvedAt || nowIso,
+            approvedByUserId: nextReq.approvedByUserId || null,
+            updatedAt: nowIso,
+          };
+          promotedFallback = {
+            ...nextReq,
+            approvedModules: nextMods,
+          };
+        } else {
+          delete freshSettings.managedByAgency;
+        }
+      }
       await tx.company.update({
         where: { id: clientCompanyId },
         data: { settings: serializeCompanySettings(freshSettings) },
@@ -1371,6 +1401,7 @@ async function revokePartnership({
   }
 
   let revoked = null;
+  let promotedAgencyPart = null;
   await agencyFinanceBridge.withAgencyLock(prisma, agency.id, async (tx) => {
     const freshAgency = await tx.company.findUnique({ where: { id: agency.id }, select: { settings: true } });
     const { fullSettings, agencyData } = parseAgencyData(freshAgency?.settings);
@@ -1386,15 +1417,53 @@ async function revokePartnership({
       };
       return revoked;
     });
-    const clients = agencyData.clients.map((c) =>
-      c.partnershipId === partnershipId ? { ...c, partnershipStatus: 'REVOKED', updatedAt: nowIso } : c,
-    );
+    const sameAgencyFallback =
+      promotedFallback && promotedFallback.agencyCompanyId === agency.id
+        ? partnerships.find((p) => p.id === promotedFallback.id && p.status === 'ACTIVE') || null
+        : null;
+    promotedAgencyPart = sameAgencyFallback;
+
+    const clients = agencyData.clients.map((c) => {
+      if (c.partnershipId !== partnershipId) return c;
+      if (sameAgencyFallback) {
+        return {
+          ...c,
+          partnershipId: sameAgencyFallback.id,
+          partnershipStatus: 'ACTIVE',
+          partnershipModules: promotedFallback.approvedModules,
+          updatedAt: nowIso,
+        };
+      }
+      return { ...c, partnershipStatus: 'REVOKED', updatedAt: nowIso };
+    });
     fullSettings.agencyData = { ...agencyData, partnerships, clients };
     await tx.company.update({
       where: { id: agency.id },
       data: { settings: serializeCompanySettings(fullSettings) },
     });
   });
+
+  if (clientCompanyId && promotedAgencyPart) {
+    const targetRoleId = promotedFallback?.scopedRoleId || promotedAgencyPart.scopedRoleId || null;
+    if (targetRoleId) {
+      await prisma.role
+        ?.update({ where: { id: targetRoleId }, data: { isActive: true } })
+        .catch(() => null);
+      const opIds = (promotedAgencyPart.provisionedUserIds || []).filter(
+        (id) => !(promotedAgencyPart.preservedExistingUserIds || []).includes(id),
+      );
+      if (opIds.length > 0) {
+        await prisma.userCompany
+          ?.updateMany({
+            where: { companyId: clientCompanyId, userId: { in: opIds } },
+            data: { role: 'AGENT', roleId: targetRoleId, isActive: true },
+          })
+          .catch(() => null);
+      }
+    }
+    permissionService.clearUserPermissionCache(null, clientCompanyId);
+    invalidateManagedBadgeCache(clientCompanyId);
+  }
 
   if (clientCompanyId) {
     await writePartnerAuditLog(prisma, {
@@ -1678,6 +1747,14 @@ function foldPartnerLookupName(value) {
     .replace(/\s+/g, ' ');
 }
 
+function sortPartnershipsNewestFirst(list = []) {
+  return [...list].sort((a, b) =>
+    String(b?.approvedAt || b?.updatedAt || b?.createdAt || '').localeCompare(
+      String(a?.approvedAt || a?.updatedAt || a?.createdAt || ''),
+    ),
+  );
+}
+
 async function authorizePartnerAgentAccess({
   agencyCompanyId,
   client = null,
@@ -1711,21 +1788,22 @@ async function authorizePartnerAgentAccess({
     approvedModules: normalizeModules(p.approvedModules || {}),
   }));
 
-  let matched = null;
+  let candidates = [];
   if (partnershipId) {
-    matched = activePartnerships.find((p) => p.id === String(partnershipId).trim()) || null;
+    const exact = activePartnerships.find((p) => p.id === String(partnershipId).trim());
+    if (exact) candidates = [exact];
   } else if (clientCompanyId) {
-    matched = activePartnerships.find((p) => p.clientCompanyId === String(clientCompanyId).trim()) || null;
+    const targetId = String(clientCompanyId).trim();
+    candidates = activePartnerships.filter((p) => p.clientCompanyId === targetId);
   } else if (clientId) {
     const cid = String(clientId).trim();
     const linked = clients.find((c) => c.id === cid);
-    matched =
-      activePartnerships.find(
-        (p) =>
-          p.clientId === cid ||
-          (linked?.partnershipId && p.id === linked.partnershipId) ||
-          (linked?.linkedCompanyId && p.clientCompanyId === linked.linkedCompanyId),
-      ) || null;
+    candidates = activePartnerships.filter(
+      (p) =>
+        p.clientId === cid ||
+        (linked?.partnershipId && p.id === linked.partnershipId) ||
+        (linked?.linkedCompanyId && p.clientCompanyId === linked.linkedCompanyId),
+    );
   } else if (client) {
     const raw = String(client).trim();
     const folded = foldPartnerLookupName(raw);
@@ -1739,9 +1817,9 @@ async function authorizePartnerAgentAccess({
       );
       return Boolean(linked?.name && foldPartnerLookupName(linked.name) === folded);
     };
-    matched = activePartnerships.find(exactMatch) || null;
+    candidates = activePartnerships.filter(exactMatch);
 
-    if (!matched && folded) {
+    if (candidates.length === 0 && folded) {
       const partialMatches = activePartnerships.filter((p) => {
         if (p.clientName && foldPartnerLookupName(p.clientName).includes(folded)) return true;
         const linked = clients.find(
@@ -1749,11 +1827,14 @@ async function authorizePartnerAgentAccess({
         );
         return Boolean(linked?.name && foldPartnerLookupName(linked.name).includes(folded));
       });
-      if (partialMatches.length === 1) {
-        matched = partialMatches[0];
+      const distinctCompanies = new Set(partialMatches.map((p) => p.clientCompanyId).filter(Boolean));
+      if (partialMatches.length === 1 || distinctCompanies.size === 1) {
+        candidates = partialMatches;
       }
     }
   }
+
+  let matched = candidates.length > 0 ? sortPartnershipsNewestFirst(candidates)[0] : null;
 
   if (!matched) {
     const requestedRef = String(partnershipId || clientCompanyId || clientId || client || '').trim();
@@ -1792,6 +1873,19 @@ async function authorizePartnerAgentAccess({
 
   const clientSettings = parseCompanySettings(clientCompany.settings);
   const managed = clientSettings.managedByAgency;
+  if (
+    !partnershipId &&
+    candidates.length > 1 &&
+    managed?.status === 'ACTIVE' &&
+    (!managed.agencyCompanyId || managed.agencyCompanyId === agencyCompanyId) &&
+    managed.partnershipId &&
+    matched.id !== managed.partnershipId
+  ) {
+    const canonical = candidates.find(
+      (p) => p.id === managed.partnershipId && p.clientCompanyId === clientCompany.id,
+    );
+    if (canonical) matched = canonical;
+  }
   if (managed) {
     if (
       managed.status !== 'ACTIVE' ||
@@ -2230,11 +2324,13 @@ async function linkClientToPartnership({
     throw buildStatusError('العميل غير مسجل ضمن وكالتك', 404);
   }
 
-  const targetPart = pickBestActivePartnership(preData.partnerships, {
-    targetCompanyId: preClient.linkedCompanyId || null,
-    partnershipId: partnershipId || null,
-    clientName: preClient.name,
-  });
+  const explicitPid = partnershipId ? String(partnershipId).trim() : null;
+  const targetPart = explicitPid
+    ? preData.partnerships.find((p) => p && p.id === explicitPid && p.status === 'ACTIVE' && p.clientCompanyId) || null
+    : pickBestActivePartnership(preData.partnerships, {
+        targetCompanyId: preClient.linkedCompanyId || null,
+        clientName: preClient.name,
+      });
   if (!targetPart) {
     throw buildStatusError(
       partnershipId
@@ -2254,17 +2350,24 @@ async function linkClientToPartnership({
   }
   const clientSettings = parseCompanySettings(clientCompany.settings);
   const managed = clientSettings.managedByAgency;
+  const clientReqEntry = (Array.isArray(clientSettings.agencyPartnershipRequests)
+    ? clientSettings.agencyPartnershipRequests
+    : []
+  ).find((r) => r && r.id === targetPart.id && r.agencyCompanyId === agencyCompanyId);
+
   if (
-    managed &&
-    managed.agencyCompanyId === agencyCompanyId &&
-    managed.partnershipId === targetPart.id &&
-    managed.status !== 'ACTIVE'
+    (clientReqEntry && clientReqEntry.status !== 'ACTIVE') ||
+    (managed &&
+      managed.agencyCompanyId === agencyCompanyId &&
+      managed.partnershipId === targetPart.id &&
+      managed.status !== 'ACTIVE')
   ) {
     throw buildStatusError('هذه الشراكة تم سحبها من طرف العميل', 403, 'AGENCY_PARTNERSHIP_REVOKED');
   }
 
   const approvedModules = normalizeModules(
     (managed?.partnershipId === targetPart.id ? managed.approvedModules : null) ||
+      (clientReqEntry?.status === 'ACTIVE' ? clientReqEntry.approvedModules : null) ||
       targetPart.approvedModules ||
       {},
   );
@@ -2277,6 +2380,78 @@ async function linkClientToPartnership({
   const nowIso = new Date().toISOString();
   let updatedClient = null;
   let updatedPartnership = null;
+  let syncedClientManagedBadge = false;
+
+  // If the client company itself has this partnership ACTIVE in its own approved requests
+  // (e.g. client approved two partnerships and managedByAgency points to the other one),
+  // switch client.managedByAgency strictly using the client's own approvedModules.
+  if (
+    clientReqEntry &&
+    clientReqEntry.status === 'ACTIVE' &&
+    hasAnyActiveModule(clientReqEntry.approvedModules) &&
+    managed?.partnershipId !== targetPart.id
+  ) {
+    await agencyFinanceBridge.withAgencyLock(prisma, targetPart.clientCompanyId, async (tx) => {
+      const freshClient = await tx.company.findUnique({
+        where: { id: targetPart.clientCompanyId },
+        select: { settings: true },
+      });
+      const freshClientSettings = parseCompanySettings(freshClient?.settings);
+      const freshReq = (freshClientSettings.agencyPartnershipRequests || []).find(
+        (r) => r && r.id === targetPart.id && r.agencyCompanyId === agencyCompanyId && r.status === 'ACTIVE',
+      );
+      if (!freshReq || !hasAnyActiveModule(freshReq.approvedModules)) return;
+
+      const clientApprovedMods = normalizeModules(freshReq.approvedModules);
+      freshClientSettings.managedByAgency = {
+        partnershipId: targetPart.id,
+        agencyCompanyId: agencyPre.id,
+        agencyName: agencyPre.name,
+        status: 'ACTIVE',
+        approvedModules: clientApprovedMods,
+        approvedAt: freshReq.approvedAt || targetPart.approvedAt || nowIso,
+        approvedByUserId: freshReq.approvedByUserId || targetPart.approvedByUserId || null,
+        updatedAt: nowIso,
+      };
+      await tx.company.update({
+        where: { id: targetPart.clientCompanyId },
+        data: { settings: serializeCompanySettings(freshClientSettings) },
+      });
+      syncedClientManagedBadge = true;
+    });
+
+    if (syncedClientManagedBadge) {
+      const targetRoleId = clientReqEntry.scopedRoleId || targetPart.scopedRoleId || null;
+      if (targetRoleId) {
+        await prisma.role
+          ?.update({ where: { id: targetRoleId }, data: { isActive: true } })
+          .catch(() => null);
+        const opIds = (targetPart.provisionedUserIds || []).filter(
+          (id) => !(targetPart.preservedExistingUserIds || []).includes(id),
+        );
+        if (opIds.length > 0) {
+          await prisma.userCompany
+            ?.updateMany({
+              where: { companyId: targetPart.clientCompanyId, userId: { in: opIds } },
+              data: { role: 'AGENT', roleId: targetRoleId, isActive: true },
+            })
+            .catch(() => null);
+        }
+      }
+      permissionService.clearUserPermissionCache(null, targetPart.clientCompanyId);
+      invalidateManagedBadgeCache(targetPart.clientCompanyId);
+      await writePartnerAuditLog(prisma, {
+        companyId: targetPart.clientCompanyId,
+        userId: actorUserId && actorUserId !== 'ai-service' ? actorUserId : null,
+        action: 'PARTNERSHIP_SWITCHED',
+        description: `تبديل الشراكة النشطة لوكالة "${agencyPre.name}" إلى الشراكة المعتمدة (${targetPart.id})`,
+        partnershipId: targetPart.id,
+        agencyCompanyId: agencyPre.id,
+        agencyName: agencyPre.name,
+        metadata: { previousPartnershipId: managed?.partnershipId || null, approvedModules },
+      });
+    }
+  }
 
   await agencyFinanceBridge.withAgencyLock(prisma, agencyCompanyId, async (tx) => {
     const fresh = await tx.company.findUnique({
@@ -2316,15 +2491,15 @@ async function linkClientToPartnership({
     });
   });
 
-  await recordAgencyActivity({
+  await logAgencyActivity({
     prisma,
     companyId: agencyCompanyId,
     userId: actorUserId && actorUserId !== 'ai-service' ? actorUserId : null,
     action: 'CLIENT_PARTNERSHIP_LINKED',
     clientId: updatedClient.id,
     clientName: updatedClient.name,
-    summary: `ربط العميل "${updatedClient.name}" بالشراكة النشطة (${targetPart.id})`,
-    meta: {
+    description: `ربط العميل "${updatedClient.name}" بالشراكة النشطة (${targetPart.id})`,
+    metadata: {
       partnershipId: targetPart.id,
       clientCompanyId: targetPart.clientCompanyId,
       adAccountId: updatedClient.adAccountId || null,
@@ -2335,6 +2510,7 @@ async function linkClientToPartnership({
   return {
     client: updatedClient,
     partnership: updatedPartnership || targetPart,
+    syncedClientManagedBadge,
     partnerMetaAssets: partnerAssets
       ? {
           adAccounts: partnerAssets.adAccounts,

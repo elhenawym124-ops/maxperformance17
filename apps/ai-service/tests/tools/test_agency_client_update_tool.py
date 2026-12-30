@@ -75,3 +75,23 @@ async def test_agency_client_update_validates_and_forwards_partial_put_payload()
         "monthlyBudget": 15000.0,
         "targets": {"roas": 3.5},
     }
+
+
+@pytest.mark.asyncio
+async def test_agency_client_update_links_and_unlinks_whatsapp_group() -> None:
+    fake_client = SimpleNamespace(_request=AsyncMock(return_value={"success": True, "data": {"id": "cli_amz"}}))
+    with patch("src.tools.definitions.agency.get_backend_client", return_value=fake_client):
+        res = await agency_client_update(
+            AgencyClientUpdateInput(
+                company_id="comp_h2m",
+                client_id="cli_amz",
+                whatsapp_group_id="wa_cmyab5mvh03f2ju4vk7oqsmfv",
+                whatsapp_group_name="Amazon Project",
+            )
+        )
+
+    assert res["success"] is True
+    assert fake_client._request.await_args.kwargs["json_body"] == {
+        "whatsappGroupId": "wa_cmyab5mvh03f2ju4vk7oqsmfv",
+        "whatsappGroupName": "Amazon Project",
+    }

@@ -116,4 +116,33 @@ describe('esc_a5a230a88235: updateClient pricingModel, monthlyBudget & approval 
     );
     expect(activity.description).toBe('تحديث بيانات العميل: سنتر النمر');
   });
+
+  test('esc_eae2334ed05f: links and clears whatsappGroupId / whatsappGroupName on agency client', async () => {
+    const existingClient = {
+      id: 'cli_amz',
+      name: 'Amazon Project',
+      pricingModel: 'RETAINER',
+    };
+    mockPrisma.company.findUnique.mockResolvedValue({
+      settings: JSON.stringify({ agencyData: { clients: [existingClient], approvals: [], settings: {} } }),
+    });
+    mockPrisma.company.update.mockResolvedValue({});
+
+    const req = {
+      user: { companyId: 'comp_h2m' },
+      params: { clientId: 'cli_amz' },
+      body: {
+        whatsappGroupId: ' wa_cmyab5mvh03f2ju4vk7oqsmfv ',
+        whatsappGroupName: ' Amazon Project ',
+      },
+    };
+    const res = mockRes();
+
+    await agencyController.updateClient(req, res);
+
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    const savedSettings = JSON.parse(mockPrisma.company.update.mock.calls[0][0].data.settings);
+    expect(savedSettings.agencyData.clients[0].whatsappGroupId).toBe('wa_cmyab5mvh03f2ju4vk7oqsmfv');
+    expect(savedSettings.agencyData.clients[0].whatsappGroupName).toBe('Amazon Project');
+  });
 });

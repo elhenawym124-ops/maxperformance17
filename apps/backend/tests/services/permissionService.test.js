@@ -23,6 +23,11 @@ const mockPrisma = {
     update: jest.fn(),
     findMany: jest.fn(),
   },
+  userCompanyRole: {
+    findMany: jest.fn().mockResolvedValue([]),
+    deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    createMany: jest.fn().mockResolvedValue({ count: 0 }),
+  },
   activityLog: {
     create: jest.fn(),
   },
@@ -247,6 +252,87 @@ describe('permissionService', () => {
       const result = await permissionService.getUserPermissions('user-1', 'company-1');
 
       expect(result).toEqual([]);
+    });
+
+    it('unions permissions across primary role and additional roles', async () => {
+      mockPrisma.userCompany.findUnique.mockResolvedValue({
+        id: 'uc-1',
+        role: 'AGENT',
+        roleId: 'role-hr',
+        roleRef: {
+          permissions: [
+            { permission: { key: 'hr.attendance' } },
+            { permission: { key: 'dashboard.view' } },
+          ],
+        },
+      });
+      mockPrisma.userCompanyRole.findMany.mockResolvedValue([
+        {
+          role: {
+            id: 'role-fin',
+            key: 'FINANCE_MANAGER',
+            isActive: true,
+            permissions: [
+              { permission: { key: 'accounting.view' } },
+              { permission: { key: 'dashboard.view' } },
+            ],
+          },
+        },
+      ]);
+
+      const result = await permissionService.getUserPermissions('user-1', 'company-1');
+
+      expect(result).toEqual(['hr.attendance', 'dashboard.view', 'accounting.view']);
+    });
+  });
+
+  describe('setUserRoles', () => {
+    it('assigns primary + additional roles and emits security notice when HR and Finance permissions overlap', async () => {
+      mockPrisma.role.findUnique
+        .mockResolvedValueOnce({
+          id: 'role-hr',
+          key: 'HR_ATTENDANCE',
+          name: 'مدير الحضور والانصراف',
+          companyId: 'company-1',
+        })
+        .mockResolvedValueOnce({
+          id: 'role-hr',
+          permissions: [{ permission: { key: 'hr.attendance' } }],
+        });
+      mockPrisma.userCompany.findUnique.mockResolvedValue({
+        id: 'uc-1',
+        userId: 'user-1',
+        companyId: 'company-1',
+        role: 'AGENT',
+        roleId: 'role-hr',
+      });
+      mockPrisma.role.findMany.mockResolvedValue([
+        {
+          id: 'role-fin',
+          key: 'FINANCE_MANAGER',
+          name: 'مدير مالي',
+          companyId: 'company-1',
+          isActive: true,
+          permissions: [{ permission: { key: 'treasury.view' } }],
+        },
+      ]);
+
+      const res = await permissionService.setUserRoles(
+        'user-1',
+        'company-1',
+        { primaryRoleId: 'role-hr', additionalRoleIds: ['role-fin', 'role-hr'] },
+        'actor-1'
+      );
+
+      expect(mockPrisma.userCompanyRole.deleteMany).toHaveBeenCalledWith({
+        where: { userCompanyId: 'uc-1' },
+      });
+      expect(mockPrisma.userCompanyRole.createMany).toHaveBeenCalledWith({
+        data: [{ userCompanyId: 'uc-1', roleId: 'role-fin' }],
+        skipDuplicates: true,
+      });
+      expect(res.additionalRoles).toHaveLength(1);
+      expect(res.securityNotice).toContain('تنبيه أمني');
     });
   });
 

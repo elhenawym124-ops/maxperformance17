@@ -118,11 +118,26 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
       </TableCell>
       <TableCell className="font-mono text-xs">{entry.email}</TableCell>
       <TableCell>
-        <Badge
-          className={cn("rounded-full border", getRoleBadgeClassName(entry.role))}
-        >
-          {getRoleDisplayName(entry.role, entry)}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge
+            className={cn("rounded-full border", getRoleBadgeClassName(entry.role))}
+          >
+            {getRoleDisplayName(entry.role, entry)}
+          </Badge>
+          {Array.isArray(entry.roles)
+            ? entry.roles
+                .filter((r) => !r.isPrimary)
+                .map((extraRole) => (
+                  <Badge
+                    key={extraRole.id || extraRole.key}
+                    variant="outline"
+                    className={cn("rounded-full border text-[11px]", getRoleBadgeClassName(extraRole.key))}
+                  >
+                    + {extraRole.name}
+                  </Badge>
+                ))
+            : null}
+        </div>
       </TableCell>
       <TableCell>
         <div className="space-y-1 text-sm">

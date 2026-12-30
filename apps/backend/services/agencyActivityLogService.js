@@ -58,6 +58,9 @@ const ACTIONS = {
   PROPOSAL_DELETED: { label: 'حذف عرض نمو', tone: 'delete' },
   VISUAL_IDENTITY_UPDATED: { label: 'تحديث الهوية البصرية', tone: 'update' },
   FINANCE_POLICY_UPDATED: { label: 'تحديث سياسة الربط المالي', tone: 'update' },
+  PARTNERSHIP_REQUEST_CREATED: { label: 'طلب شراكة وكالة', tone: 'create' },
+  PARTNERSHIP_APPROVED: { label: 'تفعيل شراكة وكالة', tone: 'approval' },
+  CLIENT_PARTNERSHIP_LINKED: { label: 'ربط عميل بشراكة نشطة', tone: 'update' },
 };
 
 function actionMeta(action) {
@@ -116,6 +119,7 @@ function parseAgencyData(settingsRaw) {
  * كتابة حركة في سجل النشاط. Fire-and-forget: فشل السجل ما بيكسرش العملية الأصلية.
  */
 async function logAgencyActivity({
+  prisma = null,
   companyId,
   userId = null,
   userName = null,
@@ -137,8 +141,8 @@ async function logAgencyActivity({
   };
 
   try {
-    const prisma = getSharedPrismaClient();
-    return await prisma.activityLog.create({
+    const db = prisma || getSharedPrismaClient();
+    return await db.activityLog.create({
       data: {
         companyId,
         userId: userId || null,

@@ -86,3 +86,42 @@ exports.setUserRole = async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 };
+
+exports.setUserRoles = async (req, res) => {
+  try {
+    const { companyId, userId } = req.params;
+    const { primaryRoleId, additionalRoleIds = [], roleIds } = req.body || {};
+
+    let resolvedPrimaryId = primaryRoleId;
+    let resolvedAdditionalIds = Array.isArray(additionalRoleIds) ? additionalRoleIds : [];
+
+    if (!resolvedPrimaryId && Array.isArray(roleIds) && roleIds.length > 0) {
+      [resolvedPrimaryId, ...resolvedAdditionalIds] = roleIds;
+    }
+
+    if (!resolvedPrimaryId) {
+      return res.status(400).json({ success: false, error: 'Primary role ID is required' });
+    }
+
+    const result = await permissionService.setUserRoles(
+      userId,
+      companyId,
+      { primaryRoleId: resolvedPrimaryId, additionalRoleIds: resolvedAdditionalIds },
+      req.user.id
+    );
+
+    res.json({
+      success: true,
+      message: 'تم تحديث أدوار المستخدم بنجاح',
+      data: {
+        primaryRole: { id: result.primaryRole.id, key: result.primaryRole.key, name: result.primaryRole.name },
+        additionalRoles: result.additionalRoles.map((r) => ({ id: r.id, key: r.key, name: r.name })),
+        securityNotice: result.securityNotice,
+      },
+    });
+  } catch (error) {
+    const status = error.message.includes('not found') ? 404 : error.message.includes('does not belong') ? 403 : 500;
+    console.error('[PermissionController] setUserRoles error:', error.message);
+    res.status(status).json({ success: false, error: error.message });
+  }
+};

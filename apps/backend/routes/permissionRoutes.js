@@ -14,5 +14,6 @@ router.delete('/companies/:companyId/roles/:roleId', verifyToken.authenticateTok
 
 // ── User Role Assignment ────────────────────────────────────
 router.put('/companies/:companyId/users/:userId/role', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], ['roles.assign', 'roles.manage']), permissionController.setUserRole);
+router.put('/companies/:companyId/users/:userId/roles', verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], ['roles.assign', 'roles.manage']), permissionController.setUserRoles);
 
 module.exports = router;

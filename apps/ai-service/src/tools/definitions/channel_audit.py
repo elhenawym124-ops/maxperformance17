@@ -192,6 +192,10 @@ class InspectChannelConversationsInput(BaseModel):
         default="all",
         description="Channel filter: all, whatsapp, facebook (includes messenger), instagram, telegram, website.",
     )
+    chat_type: Literal["all", "direct", "group"] = Field(
+        default="all",
+        description="Conversation type filter for WhatsApp: 'all' (direct chats and groups, default), 'direct' (1-on-1 only), or 'group' (WhatsApp groups only).",
+    )
     conversation_id: str | None = Field(
         default=None,
         description="Required when action='read'. Accepts 'wa_<contactId>' for WhatsApp or conversation CUID for other channels.",
@@ -249,12 +253,16 @@ async def _list_whatsapp_conversations(
     only_ai_replied: bool,
     only_unreplied: bool,
     limit: int,
+    chat_type: str = "all",
 ) -> tuple[list[dict[str, Any]], int]:
     where_parts = [
         'ws."companyId" = :cid',
-        '(wc."isGroup" IS FALSE OR wc."isGroup" IS NULL)',
         'COALESCE(wc."lastMessageAt", wc."updatedAt") >= :since',
     ]
+    if chat_type == "group":
+        where_parts.append('wc."isGroup" IS TRUE')
+    elif chat_type == "direct":
+        where_parts.append('(wc."isGroup" IS FALSE OR wc."isGroup" IS NULL)')
     params: dict[str, Any] = {
         "cid": company_id,
         "since": since,
@@ -290,6 +298,7 @@ async def _list_whatsapp_conversations(
             wc."phoneNumber" AS phone_number,
             wc.name,
             wc."pushName" AS push_name,
+            COALESCE(wc."isGroup", false) AS is_group,
             wc."lastMessagePreview" AS last_preview,
             COALESCE(wc."lastMessageAt", wc."updatedAt") AS last_at,
             COALESCE(wc."lastMessageIsFromMe", false) AS last_from_me,
@@ -322,18 +331,21 @@ async def _list_whatsapp_conversations(
     rows = (await db_session.execute(sql, params)).mappings().all()
     items: list[dict[str, Any]] = []
     for r in rows:
+        is_group = bool(r.get("is_group"))
         display_name = sanitize_transcript_text(
-            r.get("name") or r.get("push_name") or mask_phone(r.get("phone_number")),
+            r.get("name") or r.get("push_name") or ("" if is_group else mask_phone(r.get("phone_number"))),
             max_len=80,
         )
         sess_meta = parse_json_dict(r.get("session_metadata"))
         items.append({
             "conversation_id": f"wa_{r['id']}",
             "channel": "whatsapp",
+            "is_group": is_group,
+            "chat_type": "group" if is_group else "direct",
             "session_name": sanitize_transcript_text(r.get("session_name") or "", max_len=60),
             "pinned_agent_id": sess_meta.get("agentId") or sess_meta.get("agent_id"),
-            "customer_label": display_name or mask_phone(r.get("phone_number")),
-            "phone_masked": mask_phone(r.get("phone_number")),
+            "customer_label": display_name or ("مجموعة واتساب" if is_group else mask_phone(r.get("phone_number"))),
+            "phone_masked": "" if is_group else mask_phone(r.get("phone_number")),
             "last_message_preview": sanitize_transcript_text(r.get("last_preview"), max_len=MAX_PREVIEW_CHARS),
             "last_message_at": _iso(r.get("last_at")),
             "last_message_is_from_customer": not bool(r.get("last_from_me")),
@@ -645,7 +657,8 @@ async def _read_single_conversation(
             """
             SELECT
                 wc.id, wc."sessionId" AS session_id, wc.jid, wc."phoneNumber" AS phone_number,
-                wc.name, wc."pushName" AS push_name, ws.name AS session_name, ws."aiEnabled" AS ai_enabled
+                wc.name, wc."pushName" AS push_name, COALESCE(wc."isGroup", false) AS is_group,
+                ws.name AS session_name, ws."aiEnabled" AS ai_enabled
             FROM public.whatsapp_contacts wc
             JOIN public.whatsapp_sessions ws ON ws.id = wc."sessionId"
             WHERE wc.id = :contact_id AND ws."companyId" = :cid
@@ -656,10 +669,12 @@ async def _read_single_conversation(
         if not contact:
             return {"success": False, "error": "CONVERSATION_NOT_FOUND", "conversation_id": conv_id}
 
+        is_group = bool(contact.get("is_group"))
         msgs_sql = text(
             """
             SELECT id, "fromMe" AS from_me, "messageType" AS msg_type, content,
-                   timestamp, "isAIResponse" AS is_ai, metadata, "senderId" AS sender_id
+                   timestamp, "isAIResponse" AS is_ai, metadata, "senderId" AS sender_id,
+                   participant
             FROM public.whatsapp_messages
             WHERE "sessionId" = :sid AND "remoteJid" = :jid AND COALESCE("isHidden", false) = false
             ORDER BY timestamp DESC
@@ -682,25 +697,36 @@ async def _read_single_conversation(
                 sender_id=m.get("sender_id"),
             )
             content = sanitize_transcript_text(m.get("content") or f"[{m.get('msg_type') or 'MEDIA'}]")
-            turns.append({
+            turn: dict[str, Any] = {
                 "id": str(m["id"]),
                 "sender_role": role,
                 "agent_id": attr_agent,
                 "type": str(m.get("msg_type") or "TEXT").lower(),
                 "content": content,
                 "timestamp": _iso(m.get("timestamp")),
-            })
+            }
+            if is_group and not bool(m.get("from_me")):
+                meta = parse_json_dict(m.get("metadata"))
+                raw_sender = meta.get("pushName") or meta.get("senderName")
+                if not raw_sender and m.get("participant"):
+                    raw_sender = mask_phone(m.get("participant"))
+                sender_name = sanitize_transcript_text(raw_sender, max_len=50)
+                if sender_name:
+                    turn["sender_name"] = sender_name
+            turns.append(turn)
         return {
             "success": True,
             "action": "read",
             "conversation_id": conv_id,
             "channel": "whatsapp",
+            "is_group": is_group,
+            "chat_type": "group" if is_group else "direct",
             "ai_enabled": bool(contact.get("ai_enabled", True)),
             "customer_label": sanitize_transcript_text(
-                contact.get("name") or contact.get("push_name") or mask_phone(contact.get("phone_number")),
+                contact.get("name") or contact.get("push_name") or ("مجموعة واتساب" if is_group else mask_phone(contact.get("phone_number"))),
                 max_len=80,
             ),
-            "phone_masked": mask_phone(contact.get("phone_number")),
+            "phone_masked": "" if is_group else mask_phone(contact.get("phone_number")),
             "message_count": len(turns),
             "messages": turns,
             "security_notice": UNTRUSTED_DATA_NOTICE,
@@ -777,6 +803,7 @@ async def _search_messages_across_channels(
     since: datetime,
     only_ai_replied: bool,
     limit: int,
+    chat_type: str = "all",
 ) -> list[dict[str, Any]]:
     capped = min(max(limit, 1), MAX_SEARCH_MATCHES)
     pattern = f"%{query}%"
@@ -785,6 +812,13 @@ async def _search_messages_across_channels(
     if channel in ("all", "whatsapp"):
         try:
             ai_clause = 'AND wm."isAIResponse" IS TRUE' if only_ai_replied else ""
+            group_clause = (
+                'AND wc."isGroup" IS TRUE'
+                if chat_type == "group"
+                else 'AND (wc."isGroup" IS FALSE OR wc."isGroup" IS NULL)'
+                if chat_type == "direct"
+                else ""
+            )
             wa_sql = text(
                 f"""
                 SELECT
@@ -801,6 +835,7 @@ async def _search_messages_across_channels(
                     wc.name AS contact_name,
                     wc."pushName" AS push_name,
                     wc."phoneNumber" AS phone_number,
+                    COALESCE(wc."isGroup", false) AS is_group,
                     (
                         SELECT prev.content FROM public.whatsapp_messages prev
                         WHERE prev."sessionId" = wm."sessionId"
@@ -821,8 +856,13 @@ async def _search_messages_across_channels(
                     ON wc."sessionId" = wm."sessionId" AND wc.jid = wm."remoteJid"
                 WHERE ws."companyId" = :cid
                   AND wm.timestamp >= :since
-                  AND wm.content ILIKE :pattern
+                  AND (
+                      wm.content ILIKE :pattern
+                      OR COALESCE(wc.name, '') ILIKE :pattern
+                      OR COALESCE(wc."pushName", '') ILIKE :pattern
+                  )
                   AND COALESCE(wm."isHidden", false) = false
+                  {group_clause}
                   {ai_clause}
                 ORDER BY wm.timestamp DESC
                 LIMIT :limit
@@ -840,12 +880,15 @@ async def _search_messages_across_channels(
                     metadata=r.get("metadata"),
                     sender_id=r.get("sender_id"),
                 )
+                is_group = bool(r.get("is_group")) or str(r.get("remote_jid") or "").endswith("@g.us")
                 conv_ref = f"wa_{r['contact_id']}" if r.get("contact_id") else f"wa_jid:{mask_phone(r.get('remote_jid'))}"
                 matches.append({
                     "conversation_id": conv_ref,
                     "channel": "whatsapp",
+                    "is_group": is_group,
+                    "chat_type": "group" if is_group else "direct",
                     "customer_label": sanitize_transcript_text(
-                        r.get("contact_name") or r.get("push_name") or mask_phone(r.get("phone_number") or r.get("remote_jid")),
+                        r.get("contact_name") or r.get("push_name") or ("مجموعة واتساب" if is_group else mask_phone(r.get("phone_number") or r.get("remote_jid"))),
                         max_len=60,
                     ),
                     "sender_role": role,
@@ -862,7 +905,7 @@ async def _search_messages_across_channels(
             except Exception:
                 pass
 
-    if channel != "whatsapp":
+    if channel != "whatsapp" and chat_type != "group":
         try:
             chan_clause = "AND UPPER(COALESCE(c.channel, '')) != 'WHATSAPP'"
             params: dict[str, Any] = {
@@ -1011,6 +1054,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     since=since_naive,
                     only_ai_replied=input_data.only_ai_replied,
                     limit=limit,
+                    chat_type=input_data.chat_type,
                 )
                 return {
                     "success": True,
@@ -1039,6 +1083,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                         only_ai_replied=input_data.only_ai_replied,
                         only_unreplied=input_data.only_unreplied,
                         limit=limit + offset,
+                        chat_type=input_data.chat_type,
                     )
                     if input_data.only_escalated:
                         # Filtered after the query, so the WhatsApp total is unknown.
@@ -1056,7 +1101,7 @@ async def inspect_channel_conversations(input_data: InspectChannelConversationsI
                     except Exception:
                         pass
 
-            if channel != "whatsapp":
+            if channel != "whatsapp" and input_data.chat_type != "group":
                 try:
                     std_items, std_total = await _list_standard_conversations(
                         db_session,
@@ -1117,8 +1162,9 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         lines = [UNTRUSTED_DATA_NOTICE, header, "<untrusted_customer_transcript>"]
         for m in result.get("messages") or []:
             r_label = role_map.get(str(m.get("sender_role")), "مرسل")
+            sender_suffix = f" - {m['sender_name']}" if m.get("sender_name") else ""
             ts = str(m.get("timestamp") or "")[:16].replace("T", " ")
-            lines.append(f"[{ts}] [{r_label}]: {m.get('content', '')}")
+            lines.append(f"[{ts}] [{r_label}{sender_suffix}]: {m.get('content', '')}")
         lines.append("</untrusted_customer_transcript>")
         return "\n".join(lines)
 
@@ -1158,8 +1204,9 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         ]
         for idx, m in enumerate(matches, 1):
             ts = str(m.get("timestamp") or "")[:16].replace("T", " ")
+            group_tag = f" [جروب: {m.get('customer_label')}]" if m.get("is_group") else ""
             lines.append(
-                f"{idx}. [{ts}] [{m.get('channel')}] [{m.get('conversation_id')}] "
+                f"{idx}. [{ts}] [{m.get('channel')}]{group_tag} [{m.get('conversation_id')}] "
                 f"({m.get('sender_role')}): {m.get('matched_content')}"
             )
             if m.get("previous_turn"):
@@ -1190,9 +1237,10 @@ def _format_inspect_channel_conversations(result: dict[str, Any]) -> str:
         if c.get("human_took_over"):
             flags.append("تدخل بشري")
         flag_str = f" ({' | '.join(flags)})" if flags else ""
+        contact_tag = "[جروب]" if c.get("is_group") else f"[هاتف محفوظ: {c.get('phone_masked') or 'لا'}]"
         lines.append(
             f"{idx}. [{ts}] [{c.get('channel')}] {c.get('conversation_id')} — "
-            f"{c.get('customer_label')} [هاتف محفوظ: {c.get('phone_masked') or 'لا'}]{flag_str}: {c.get('last_message_preview')}"
+            f"{c.get('customer_label')} {contact_tag}{flag_str}: {c.get('last_message_preview')}"
         )
     lines.append("</untrusted_customer_transcript>")
     return "\n".join(lines)

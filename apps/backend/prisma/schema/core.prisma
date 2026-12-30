@@ -547,9 +547,10 @@ model UserCompany {
   joinedAt  DateTime          @default(now())
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
-  company   Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleRef   Role?             @relation(fields: [roleId], references: [id])
+  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleRef         Role?             @relation(fields: [roleId], references: [id])
+  additionalRoles UserCompanyRole[]
 
   @@unique([userId, companyId])
   @@index([companyId])
