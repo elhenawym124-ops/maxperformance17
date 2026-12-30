@@ -18,13 +18,14 @@ export function TodayPage({
   onNavigate,
 }: {
   user: SessionUser;
-  onNavigate?: (page: 'sessions' | 'followups', tab?: 'enrollments' | 'groups') => void;
+  onNavigate?: (page: 'sessions' | 'followups', tab?: 'enrollments' | 'groups' | 'promises') => void;
 }) {
   const [sessions, setSessions] = useState<any[]>([]);
   const [rooms, setRooms] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [dues, setDues] = useState<any>(null);
   const [renewals, setRenewals] = useState<any>(null);
+  const [promises, setPromises] = useState<any[]>([]);
   const [overdueGroups, setOverdueGroups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,13 +37,14 @@ export function TodayPage({
     const range = dayRange(todayStr());
     const now = new Date();
     const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
-    const [s, r, p, past, d, rep] = await Promise.all([
+    const [s, r, p, past, d, rep, pr] = await Promise.all([
       apiRequest('GET', '/api/v1/education/sessions', range),
       apiRequest('GET', '/api/v1/education/groups/rooms/live'),
       apiRequest('GET', '/api/v1/education/finance/payments/summary'),
       apiRequest('GET', '/api/v1/education/sessions', { from: yesterdayStart.toISOString(), to: range.to }),
       apiRequest('GET', '/api/v1/education/finance/dues'),
       apiRequest('GET', '/api/v1/education/enrollments/renewals-report', { months: 6 }),
+      apiRequest('GET', '/api/v1/education/finance/promises', { status: 'OPEN' }),
     ]);
     if (!s.ok && s.status !== 401) setError(s.error || 'تعذر تحميل حصص اليوم');
     setSessions(
@@ -56,6 +58,8 @@ export function TodayPage({
     if (p.ok) setSummary(p.body?.data || null);
     if (d.ok) setDues(d.body?.data || null);
     if (rep.ok) setRenewals(rep.body?.data || null);
+    if (pr.ok && Array.isArray(pr.body?.data)) setPromises(pr.body.data);
+    else setPromises([]);
 
     const nowMs = Date.now();
     const pastSessions: any[] = past.ok && Array.isArray(past.body?.data) ? past.body.data : [];
@@ -123,6 +127,21 @@ export function TodayPage({
       meta: `${fmtNum(expiring)} اشتراك`,
       action: 'متابعة',
       run: () => onNavigate?.('followups', 'enrollments'),
+    });
+  }
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+  const duePromises = promises.filter(
+    (p) => String(p.status || 'OPEN') === 'OPEN' && new Date(p.promisedDate).getTime() <= endOfDay.getTime()
+  );
+  if (duePromises.length > 0) {
+    const total = duePromises.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    tasks.push({
+      key: 'promises',
+      title: 'وعود سداد مستحقة',
+      meta: `${fmtNum(duePromises.length)} وعد · ${fmtMoney(total)}`,
+      action: 'متابعة',
+      run: () => onNavigate?.('followups', 'promises'),
     });
   }
 

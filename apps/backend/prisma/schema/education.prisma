@@ -999,4 +999,29 @@ model EducationPartnerAttributionLog {
 
   @@index([companyId, studentId])
   @@map("education_partner_attribution_logs")
+
+}
+
+/// وعد سداد من ولي الأمر على اشتراك أو عضوية مجموعة
+model EducationPaymentPromise {
+  id             String    @id @default(cuid())
+  companyId      String
+  studentId      String?
+  studentName    String?
+  enrollmentId   String?
+  groupMemberId  String?
+  amount         Float
+  promisedDate   DateTime
+  status         String    @default("OPEN") /// OPEN | KEPT | BROKEN | CANCELLED
+  notes          String?
+  createdById    String?
+  createdByName  String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([companyId, enrollmentId])
+  @@index([companyId, groupMemberId])
+  @@map("education_payment_promises")
 }

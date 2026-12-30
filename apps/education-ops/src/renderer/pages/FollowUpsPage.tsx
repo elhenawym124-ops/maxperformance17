@@ -1,29 +1,50 @@
 import { useEffect, useState } from 'react';
 import { Clock, ListChecks, RefreshCw, TrendingUp, Users } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
-import { hasPerm } from '../api';
+import { apiRequest, hasPerm } from '../api';
 import { useApi } from '../hooks/useApi';
-import { fmtDate, fmtNum } from '../lib/format';
+import { fmtDate, fmtNum, toDateInput } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { Empty } from '../components/Empty';
 import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { PaymentDialog, type PaymentTarget } from '../components/PaymentDialog';
+import { PromiseDialog } from '../components/PromiseDialog';
 import { SkeletonRows } from '../components/Skeleton';
+import { StatusChip } from '../components/StatusChip';
 
 type Target = { target: PaymentTarget; title: string; subtitle?: string; remaining: number };
+type Tab = 'enrollments' | 'groups' | 'promises';
+type PromiseTargetState = {
+  target: { enrollmentId?: string; groupMemberId?: string };
+  title: string;
+  subtitle?: string;
+  amount: number;
+  date: string;
+};
+
+const promiseDateFor = (value?: string | null): string => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = value ? new Date(value) : null;
+  if (due && !Number.isNaN(due.getTime()) && due.getTime() >= today.getTime()) return toDateInput(due);
+  const fallback = new Date(today);
+  fallback.setDate(fallback.getDate() + 2);
+  return toDateInput(fallback);
+};
 
 export function FollowUpsPage({
   user,
   initialTab = 'enrollments',
 }: {
   user: SessionUser;
-  initialTab?: 'enrollments' | 'groups';
+  initialTab?: Tab;
 }) {
   const canCollect = hasPerm(user, 'education.financials.collect');
-  const [tab, setTab] = useState<'enrollments' | 'groups'>(initialTab);
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [payTarget, setPayTarget] = useState<Target | null>(null);
+  const [promiseTarget, setPromiseTarget] = useState<PromiseTargetState | null>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -31,24 +52,40 @@ export function FollowUpsPage({
 
   const duesApi = useApi('/api/v1/education/finance/dues');
   const reportApi = useApi('/api/v1/education/enrollments/renewals-report', { months: 6 });
+  const promisesApi = useApi('/api/v1/education/finance/promises', { status: 'OPEN' });
 
   const dues = duesApi.body?.data || null;
   const report = reportApi.body?.data || null;
   const enrollments: any[] = Array.isArray(dues?.enrollments) ? dues.enrollments : [];
   const groups: any[] = Array.isArray(dues?.groupRenewals) ? dues.groupRenewals : [];
-  const error = duesApi.error || reportApi.error;
+  const promises: any[] = Array.isArray(promisesApi.body?.data) ? promisesApi.body.data : [];
+  const error = duesApi.error || reportApi.error || (tab === 'promises' ? promisesApi.error : '');
 
   const refresh = () => {
     void duesApi.reload();
     void reportApi.reload();
+    void promisesApi.reload();
   };
+
+  const updatePromise = async (id: string, status: string) => {
+    const res = await apiRequest('PATCH', `/api/v1/education/finance/promises/${id}`, undefined, { status });
+    if (res.ok) {
+      toast(res.body?.message || 'تم تحديث وعد السداد');
+      void promisesApi.reload();
+    } else {
+      toast(res.error || 'تعذر تحديث وعد السداد', 'danger');
+    }
+  };
+
+  const todayStr = toDateInput(new Date());
+  const loading = duesApi.loading || promisesApi.loading || reportApi.loading;
 
   return (
     <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold">المتابعات</h1>
-        <button type="button" className="btn btn-outline" onClick={refresh} disabled={duesApi.loading}>
-          <RefreshCw size={14} className={duesApi.loading ? 'animate-spin' : ''} />
+        <button type="button" className="btn btn-outline" onClick={refresh} disabled={loading}>
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           تحديث
         </button>
       </div>
@@ -73,7 +110,7 @@ export function FollowUpsPage({
           />
         </div>
 
-        <div className="flex items-center gap-1 border-b border-line px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1 border-b border-line px-4 py-3">
           <button
             type="button"
             onClick={() => setTab('enrollments')}
@@ -88,9 +125,69 @@ export function FollowUpsPage({
           >
             تجديدات المجموعات ({fmtNum(groups.length)})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('promises')}
+            className={`chip-btn ${tab === 'promises' ? 'border-petrol bg-petrol text-white' : 'border-line bg-surface text-muted hover:bg-hover'}`}
+          >
+            وعود السداد ({fmtNum(promises.length)})
+          </button>
         </div>
 
-        {duesApi.loading && !dues ? (
+        {tab === 'promises' ? (
+          promisesApi.loading && promises.length === 0 ? (
+            <SkeletonRows rows={4} />
+          ) : promises.length === 0 ? (
+            <Empty icon={ListChecks}>لا توجد وعود سداد مفتوحة</Empty>
+          ) : (
+            <table className="w-full">
+              <thead className="sticky-head">
+                <tr>
+                  <th className="th">الطالب</th>
+                  <th className="th">المبلغ</th>
+                  <th className="th">تاريخ الوعد</th>
+                  <th className="th">الحالة</th>
+                  <th className="th">ملاحظات</th>
+                  <th className="th"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {promises.map((p: any) => {
+                  const isOverdue =
+                    Boolean(p.isOverdue) || new Date(p.promisedDate).getTime() < new Date().setHours(0, 0, 0, 0);
+                  const isToday = toDateInput(new Date(p.promisedDate)) === todayStr;
+                  return (
+                    <tr key={p.id} className="border-t border-line-subdued transition-colors hover:bg-subtle">
+                      <td className="td font-semibold">{p.studentName || '—'}</td>
+                      <td className="td"><Money value={p.amount} className="font-semibold" /></td>
+                      <td className="td text-muted">{fmtDate(p.promisedDate)}</td>
+                      <td className="td">
+                        <StatusChip
+                          label={isOverdue ? 'متأخر' : isToday ? 'اليوم' : 'قادم'}
+                          tone={isOverdue ? 'danger' : isToday ? 'accent' : 'info'}
+                        />
+                      </td>
+                      <td className="td max-w-[220px] truncate text-muted" title={p.notes || ''}>{p.notes || '—'}</td>
+                      <td className="td text-end">
+                        <div className="flex items-center justify-end gap-1">
+                          <button type="button" className="btn btn-outline !py-1" onClick={() => void updatePromise(p.id, 'KEPT')}>
+                            تم الالتزام
+                          </button>
+                          <button type="button" className="btn btn-ghost !py-1 text-danger" onClick={() => void updatePromise(p.id, 'BROKEN')}>
+                            لم يلتزم
+                          </button>
+                          <button type="button" className="btn btn-ghost !py-1" onClick={() => void updatePromise(p.id, 'CANCELLED')}>
+                            إلغاء
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )
+        ) : duesApi.loading && !dues ? (
           <SkeletonRows rows={5} />
         ) : tab === 'enrollments' ? (
           enrollments.length === 0 ? (
@@ -130,20 +227,37 @@ export function FollowUpsPage({
                     {canCollect && (
                       <td className="td text-end">
                         {Number(d.remaining) > 0 && (
-                          <button
-                            type="button"
-                            className="btn btn-accent !py-1"
-                            onClick={() =>
-                              setPayTarget({
-                                target: { enrollmentId: d.enrollmentId },
-                                title: `تحصيل من ${d.studentName || 'طالب'}`,
-                                subtitle: d.packageName,
-                                remaining: Number(d.remaining),
-                              })
-                            }
-                          >
-                            تحصيل
-                          </button>
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              className="btn btn-ghost !py-1"
+                              onClick={() =>
+                                setPromiseTarget({
+                                  target: { enrollmentId: d.enrollmentId },
+                                  title: `وعد سداد — ${d.studentName || 'طالب'}`,
+                                  subtitle: d.packageName,
+                                  amount: Number(d.remaining),
+                                  date: promiseDateFor(d.nextDueDate),
+                                })
+                              }
+                            >
+                              وعد
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-accent !py-1"
+                              onClick={() =>
+                                setPayTarget({
+                                  target: { enrollmentId: d.enrollmentId },
+                                  title: `تحصيل من ${d.studentName || 'طالب'}`,
+                                  subtitle: d.packageName,
+                                  remaining: Number(d.remaining),
+                                })
+                              }
+                            >
+                              تحصيل
+                            </button>
+                          </div>
                         )}
                       </td>
                     )}
@@ -178,20 +292,37 @@ export function FollowUpsPage({
                   {canCollect && (
                     <td className="td text-end">
                       {Number(g.remaining) > 0 && (
-                        <button
-                          type="button"
-                          className="btn btn-accent !py-1"
-                          onClick={() =>
-                            setPayTarget({
-                              target: { groupMemberId: g.groupMemberId },
-                              title: `تحصيل من ${g.studentName || 'طالب'}`,
-                              subtitle: g.groupName,
-                              remaining: Number(g.remaining),
-                            })
-                          }
-                        >
-                          تحصيل
-                        </button>
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            className="btn btn-ghost !py-1"
+                            onClick={() =>
+                              setPromiseTarget({
+                                target: { groupMemberId: g.groupMemberId },
+                                title: `وعد سداد — ${g.studentName || 'طالب'}`,
+                                subtitle: g.groupName,
+                                amount: Number(g.remaining),
+                                date: promiseDateFor(g.nextRenewalDate),
+                              })
+                            }
+                          >
+                            وعد
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-accent !py-1"
+                            onClick={() =>
+                              setPayTarget({
+                                target: { groupMemberId: g.groupMemberId },
+                                title: `تحصيل من ${g.studentName || 'طالب'}`,
+                                subtitle: g.groupName,
+                                remaining: Number(g.remaining),
+                              })
+                            }
+                          >
+                            تحصيل
+                          </button>
+                        </div>
                       )}
                     </td>
                   )}
@@ -211,6 +342,22 @@ export function FollowUpsPage({
           onClose={() => setPayTarget(null)}
           onDone={(message) => {
             setPayTarget(null);
+            toast(message);
+            refresh();
+          }}
+        />
+      )}
+
+      {promiseTarget && (
+        <PromiseDialog
+          title={promiseTarget.title}
+          subtitle={promiseTarget.subtitle}
+          defaultAmount={promiseTarget.amount}
+          defaultDate={promiseTarget.date}
+          target={promiseTarget.target}
+          onClose={() => setPromiseTarget(null)}
+          onDone={(message) => {
+            setPromiseTarget(null);
             toast(message);
             refresh();
           }}

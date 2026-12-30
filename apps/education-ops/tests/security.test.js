@@ -12,6 +12,7 @@ test('allows education API paths used by the app', () => {
   assert.equal(isAllowedApiRequest('POST', '/api/v1/education/groups/sessions/gs1/attendance/check-out'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/teachers'), true);
   assert.equal(isAllowedApiRequest('POST', '/api/v1/education/sessions/ps1/reassign-teacher'), true);
+  assert.equal(isAllowedApiRequest('PATCH', '/api/v1/education/finance/promises/pr1'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/students'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/students/s1'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/finance/payments/summary'), true);
