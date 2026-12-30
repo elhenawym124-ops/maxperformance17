@@ -6,6 +6,7 @@ const ALLOWED_PREFIXES = [
   '/api/v1/education/students',
   '/api/v1/education/finance',
   '/api/v1/education/enrollments',
+  '/api/v1/education/teachers',
 ];
 
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
@@ -17,5 +18,11 @@ export function isAllowedApiRequest(method: unknown, rawPath: unknown): boolean 
   if (!/^\/api\/v1\/[A-Za-z0-9\-_/]+$/.test(rawPath)) return false;
   if (rawPath.includes('//') || rawPath.includes('..')) return false;
   const normalized = rawPath.replace(/\/+$/, '');
-  return ALLOWED_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
+  const allowed = ALLOWED_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
+  if (!allowed) return false;
+  // Teachers are read-only from the desktop app (substitute picker); editing happens in education-app.
+  if (normalized === '/api/v1/education/teachers' || normalized.startsWith('/api/v1/education/teachers/')) {
+    return method.toUpperCase() === 'GET';
+  }
+  return true;
 }

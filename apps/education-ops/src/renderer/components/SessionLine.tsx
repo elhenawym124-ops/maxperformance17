@@ -5,6 +5,7 @@ import { fmtNum, fmtTime, personName } from '../lib/format';
 import { SESSION_STATUS } from '../lib/labels';
 import { StatusChip } from './StatusChip';
 import { Spinner } from './Spinner';
+import { SubstituteTeacherDialog } from './SubstituteTeacherDialog';
 
 export function SessionLine({
   session,
@@ -20,6 +21,7 @@ export function SessionLine({
   onOpenAttendance: (session: any) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [subOpen, setSubOpen] = useState(false);
   const isGroup = session.sessionType === 'GROUP';
   const status = SESSION_STATUS[session.status] || { label: session.status || '—', tone: 'neutral' as const };
   const canManage = hasPerm(user, 'education.sessions.manage');
@@ -58,6 +60,7 @@ export function SessionLine({
   };
 
   return (
+    <>
     <div className="flex items-center gap-3 border-b border-line-subdued px-4 py-2.5 last:border-b-0">
       <div className="w-[62px] shrink-0 text-end">
         <p className="font-mono text-[13px] font-medium tabular-nums" dir="ltr">{fmtTime(session.scheduledAt)}</p>
@@ -84,8 +87,16 @@ export function SessionLine({
               {session.status === 'COMPLETED' ? 'تعديل الحضور' : 'تسجيل الحضور'}
             </button>
           )}
+          {isGroup && session.status === 'SCHEDULED' && (
+            <button type="button" className="btn btn-ghost !px-2" onClick={() => setSubOpen(true)}>
+              بديل
+            </button>
+          )}
           {!isGroup && session.status === 'SCHEDULED' && (
             <>
+              <button type="button" className="btn btn-ghost !px-2" onClick={() => setSubOpen(true)}>
+                بديل
+              </button>
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void confirm()}>
                 {busy ? <Spinner /> : 'تأكيد'}
               </button>
@@ -97,5 +108,18 @@ export function SessionLine({
         </div>
       )}
     </div>
+    {subOpen && (
+      <SubstituteTeacherDialog
+        session={session}
+        title={title}
+        onClose={() => setSubOpen(false)}
+        onDone={(message) => {
+          setSubOpen(false);
+          onNotice(message);
+          onChanged();
+        }}
+      />
+    )}
+    </>
   );
 }

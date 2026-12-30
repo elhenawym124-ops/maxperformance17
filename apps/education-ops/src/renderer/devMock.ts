@@ -236,6 +236,11 @@ export function installDevMock(): void {
 
   let sessions: any[] = [...groupSessionsSeed, ...privateSessionsSeed];
   const attendanceState: Record<string, Record<string, any>> = {};
+  const mockTeachers = [
+    { id: 't1', name: 'مها حسن', phone: '01000000001', isActive: true },
+    { id: 't2', name: 'محمود سالم', phone: '01000000002', isActive: true },
+    { id: 't3', name: 'أحمد فتحي', phone: '01000000003', isActive: true },
+  ];
 
   const groupMembers = (prefix: string, names: string[]) =>
     names.map((name, i) => ({
@@ -538,6 +543,32 @@ export function installDevMock(): void {
       return g ? ok({ success: true, data: g }) : fail(404, 'المجموعة غير موجودة');
     }
 
+    if (m === 'GET' && p === '/api/v1/education/teachers') {
+      return ok({ success: true, data: mockTeachers });
+    }
+    const reassign = p.match(/^\/api\/v1\/education\/sessions\/([^/]+)\/reassign-teacher$/);
+    if (m === 'POST' && reassign) {
+      const teacher = mockTeachers.find((t) => t.id === body.teacherId && t.isActive);
+      if (!teacher) return fail(400, 'المدرس البديل غير موجود أو غير نشط');
+      const target = sessions.find((s) => s.id === reassign[1]);
+      if (!target) return fail(404, 'الحصة غير موجودة');
+      if (target.sessionType === 'GROUP' && target.status === 'COMPLETED') {
+        return fail(409, 'لا يمكن تغيير مدرس حصة مكتملة');
+      }
+      if (target.sessionType !== 'GROUP' && target.status !== 'SCHEDULED') {
+        return fail(409, 'يمكن تغيير مدرس الحصة المجدولة فقط');
+      }
+      if (target.teacher?.id === teacher.id) {
+        return ok({ success: true, data: { id: target.id, teacherId: teacher.id, teacherName: teacher.name }, message: 'نفس المدرس مسند بالفعل' });
+      }
+      target.teacher = { id: teacher.id, name: teacher.name };
+      return ok({
+        success: true,
+        data: { id: target.id, teacherId: teacher.id, teacherName: teacher.name },
+        message: `تم إسناد ${teacher.name} بديلًا لهذه الحصة`,
+      });
+    }
+
     if (m === 'GET' && p === '/api/v1/education/students') {
       const search = String(q.search || '').trim().toLowerCase();
       let rows = students;
@@ -676,7 +707,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.3.0-dev',
+    getVersion: async () => '1.4.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,
