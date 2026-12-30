@@ -220,6 +220,37 @@ export async function dispatchTabOrDomCommand(
       return { ok: true, targetUrl: target.url || null, data: { closedTabId: tabId } };
     }
 
+    case 'navigate_tab': {
+      const targetUrl = String(params.url || '').trim();
+      if (!isUrlAllowedForDomains(targetUrl, effectiveAllowlist)) {
+        return {
+          ok: false,
+          targetUrl,
+          errorCode: 'DOMAIN_NOT_ALLOWED',
+          error: `Blocked navigate_tab: "${targetUrl}" is not in allowedDomains`,
+        };
+      }
+      const tab = await resolveTargetTab(params.tabId ? Number(params.tabId) : undefined);
+      if (!tab || !tab.id) {
+        return { ok: false, errorCode: 'NO_ACTIVE_TAB', error: 'No target tab found' };
+      }
+      if (!isUrlAllowedForDomains(tab.url, effectiveAllowlist)) {
+        return {
+          ok: false,
+          targetUrl: tab.url || null,
+          errorCode: 'DOMAIN_NOT_ALLOWED',
+          error: `Blocked navigate_tab on non-allowlisted tab: "${tab.url}"`,
+        };
+      }
+      const updated = await chrome.tabs.update(tab.id, { url: targetUrl });
+      return {
+        ok: true,
+        targetUrl,
+        data: { id: updated?.id, url: targetUrl },
+        summary: { navigatedTabId: updated?.id },
+      };
+    }
+
     case 'screenshot': {
       const tab = await resolveTargetTab(params.tabId ? Number(params.tabId) : undefined);
       if (!tab || !tab.id) {

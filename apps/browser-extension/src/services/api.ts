@@ -1,13 +1,14 @@
 import axios from 'axios';
 import {
+  ChatSession,
   ExtensionAgent,
   PairedNodeState,
   RemoteBrowserNode,
-  TabContext,
   UserSession,
 } from '../types/extension';
 import { chromeStorage } from './chrome';
 
+/** Fallback squad shown when the company has no live agents yet (or the server is unreachable). */
 export const BUILTIN_AGENTS: ExtensionAgent[] = [
   {
     id: 'executive-assistant-agent',
@@ -63,11 +64,49 @@ export const BUILTIN_AGENTS: ExtensionAgent[] = [
   },
 ];
 
+/** Live tenant agents (ai.agents rows) — any agent of the company can serve the extension. */
+export const fetchCompanyAgents = async (serverUrl?: string): Promise<ExtensionAgent[]> => {
+  const settings = await chromeStorage.getSettings();
+  const session = await chromeStorage.getSession();
+  const base = (serverUrl || settings.serverUrl).replace(/\/+$/, '');
+  if (!session?.token) return [];
+  try {
+    const res = await axios.get(`${base}/api/v1/agent-manager/agents`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+      timeout: 15000,
+    });
+    const raw = Array.isArray(res.data?.agents) ? res.data.agents : [];
+    const mapped = raw
+      .filter((a: any) => a && (a.status === undefined || a.status === null || a.status === 'ACTIVE'))
+      .map((a: any) => {
+        const id = String(a.id || '').trim();
+        const role = String(a.role || 'AGENT');
+        const slug = id || String(a.slug || a.template_slug || role.toLowerCase() || '').trim();
+        if (!slug) return null;
+        return {
+          id: id || slug,
+          slug,
+          name: String(a.name || a.template_slug || 'وكيل MaxP'),
+          role,
+          badge: String(a.departmentName || a.department_name || role),
+          description: String(a.description || ''),
+          suggestedPrompts: [],
+          live: true,
+        } as ExtensionAgent;
+      })
+      .filter((a: ExtensionAgent | null): a is ExtensionAgent => Boolean(a));
+    return mapped;
+  } catch {
+    return [];
+  }
+};
+
 export const sendAgentMessage = async (
-  prompt: string,
+  outboundMessage: string,
   options: {
     agentSlug?: string;
-    tabContext?: TabContext | null;
+    sessionId?: string | null;
+    images?: string[];
   } = {}
 ): Promise<string> => {
   const settings = await chromeStorage.getSettings();
@@ -75,21 +114,6 @@ export const sendAgentMessage = async (
 
   let serverUrl = settings.serverUrl.replace(/\/+$/, '');
   const agentSlug = options.agentSlug || settings.selectedAgentSlug;
-
-  // Build contextual message
-  let enrichedPrompt = prompt;
-  if (options.tabContext && options.tabContext.url) {
-    // Strip query string & fragment before the URL reaches the LLM — they routinely
-    // carry session tokens, access_token fragments, reset links, and tracking IDs.
-    let safeUrl = '';
-    try {
-      const parsed = new URL(options.tabContext.url);
-      safeUrl = `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
-    } catch {
-      safeUrl = '';
-    }
-    enrichedPrompt = `[سياق الصفحة الحالية المفتوحة في المتصفح:\nالعنوان: ${options.tabContext.title}\nالرابط: ${safeUrl}]\n\n${prompt}`;
-  }
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -99,18 +123,18 @@ export const sendAgentMessage = async (
     headers['Authorization'] = `Bearer ${session.token}`;
   }
 
+  const body: Record<string, any> = {
+    message: outboundMessage,
+    agentSlug,
+  };
+  if (options.sessionId) body.sessionId = options.sessionId;
+  if (options.images?.length) body.images = options.images;
+
   try {
-    const response = await axios.post(
-      `${serverUrl}/api/v1/ai/chat/message`,
-      {
-        message: enrichedPrompt,
-        agentSlug: agentSlug,
-      },
-      {
-        headers,
-        timeout: 45000,
-      }
-    );
+    const response = await axios.post(`${serverUrl}/api/v1/ai/chat/message`, body, {
+      headers,
+      timeout: 120000,
+    });
 
     const data = response.data;
     if (data?.reply) return data.reply;
@@ -121,9 +145,41 @@ export const sendAgentMessage = async (
     if (error.response?.status === 401) {
       throw new Error('UNAUTHORIZED');
     }
-    const serverMessage = error.response?.data?.message || error.message;
+    const serverMessage = error.response?.data?.message || error.response?.data?.error || error.message;
     throw new Error(serverMessage || 'تعذر الاتصال بسيرفر MaxP');
   }
+};
+
+export const fetchSessions = async (): Promise<ChatSession[]> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.get(`${baseUrl}/api/v1/ai/sessions`, { headers, timeout: 15000 });
+  return Array.isArray(res.data?.sessions) ? res.data.sessions : [];
+};
+
+export interface HistoryEntry {
+  id?: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  createdAt?: string | number;
+}
+
+export const fetchSessionHistory = async (sessionId: string): Promise<HistoryEntry[]> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.get(`${baseUrl}/api/v1/ai/history`, {
+    headers,
+    params: { sessionId },
+    timeout: 15000,
+  });
+  const raw = Array.isArray(res.data?.messages) ? res.data.messages : [];
+  return raw
+    .filter((m: any) => m && !m.isDeleted)
+    .map((m: any) => ({
+      id: m.id ? String(m.id) : undefined,
+      role: m.role === 'user' || m.sender === 'user' ? 'user' : m.role === 'system' ? 'system' : 'assistant',
+      content: String(m.content || m.text || ''),
+      createdAt: m.createdAt || m.timestamp || m.updatedAt,
+    }))
+    .filter((m: HistoryEntry) => m.content.trim().length > 0);
 };
 
 export const loginToMaxP = async (
@@ -132,14 +188,23 @@ export const loginToMaxP = async (
   serverUrl: string
 ): Promise<UserSession> => {
   const cleanUrl = serverUrl.replace(/\/+$/, '');
-  const response = await axios.post(
-    `${cleanUrl}/api/v1/auth/login`,
-    {
-      email,
-      password: pass,
-    },
-    { timeout: 15000 }
-  );
+  let response;
+  try {
+    response = await axios.post(
+      `${cleanUrl}/api/v1/auth/login`,
+      {
+        email,
+        password: pass,
+      },
+      { timeout: 15000 }
+    );
+  } catch (error: any) {
+    const data = error.response?.data;
+    const serverMessage = data?.message || data?.error || error.message;
+    const err = new Error(serverMessage || 'فشل تسجيل الدخول');
+    (err as any).status = error.response?.status;
+    throw err;
+  }
 
   const data = response.data;
   if (!data?.token) {
