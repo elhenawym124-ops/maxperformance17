@@ -1529,7 +1529,9 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         "message": (
             f"الأداة متاحة لي في المحادثة دي بس لمدة {LENT_HOURS} ساعة"
             if duration == "task"
-            else f"تم تحديث قدراتي ({summary}) — هتظهر في أول رد بعد كده."
+            else "الأداة بقت من أدواتي دايمًا"
+            if duration == "always"
+            else f"تم تحديث قدراتي ({summary})"
         ),
     }
 

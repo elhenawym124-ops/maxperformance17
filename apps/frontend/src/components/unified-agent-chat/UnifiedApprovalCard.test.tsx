@@ -258,6 +258,20 @@ describe("tool request approval card", () => {
     expect(onDecide).toHaveBeenCalledExactlyOnceWith(approval, false, "مش محتاجينها");
   });
 
+  it("names the tool in Arabic when the agent drops one", () => {
+    render(
+      <UnifiedApprovalCard
+        busy={false}
+        onDecide={vi.fn()}
+        approval={{ id: "d3", tool: "update_agent_capabilities", args: { action: "remove", tools: ["shipping_rates"], skills: [] } }}
+      />,
+    );
+    expect(screen.getByText("إزالة أداة «أسعار الشحن»")).toBeTruthy();
+    expect(screen.queryByText("shipping_rates")).toBeNull();
+    expect(screen.queryByText("remove")).toBeNull();
+    expect(screen.getByRole("button", { name: /اعتماد وتنفيذ/ })).toBeTruthy();
+  });
+
   it("keeps the single approve button and all details for the old form without duration", () => {
     const onDecide = vi.fn();
     const approval = {

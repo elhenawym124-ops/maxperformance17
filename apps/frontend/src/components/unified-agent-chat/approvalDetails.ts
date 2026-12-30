@@ -231,10 +231,20 @@ export function isToolRequest(tool: string, args: Args): boolean {
   );
 }
 
+/** A request about tools only: its title names them and says whether they come or go. */
+export function namesTools(tool: string, args: Args): boolean {
+  return (
+    tool === "update_agent_capabilities" &&
+    Array.isArray(args["tools"]) &&
+    args["tools"].length > 0 &&
+    !(Array.isArray(args["skills"]) && args["skills"].length > 0)
+  );
+}
+
 /** Everything the approval will run with, except `shown`: the fields the card already renders. */
 export function approvalDetails(tool: string, args: Args, shown: string[]): ApprovalDetail[] {
   if (tool === BROADCAST_TOOL) return broadcastDetails(args);
   if (tool === "workspace_app_manage") return workspaceAppDetails(args);
-  const toolReqSkip = isToolRequest(tool, args) ? ["action", "tools", "duration"] : [];
-  return listArgs(args, [...ROUTING_ARGS, ...(TITLE_ARGS[tool] ?? []), ...toolReqSkip, ...shown]);
+  const inTitle = namesTools(tool, args) ? ["action", "tools", "duration"] : (TITLE_ARGS[tool] ?? []);
+  return listArgs(args, [...ROUTING_ARGS, ...inTitle, ...shown]);
 }
