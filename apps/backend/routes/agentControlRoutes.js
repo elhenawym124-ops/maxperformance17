@@ -613,7 +613,7 @@ router.post('/agents/orchestrate', agentManagersOnly, async (req, res) => {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
     const result = await aiServiceAdminClient.chatWithAgent({
-      companyId, agentId: 'manager-ceo',
+      companyId, agentId: 'executive-assistant-agent',
       customerId: req.user?.id || req.user?.userId || undefined,
       message: req.body?.goal || 'أنجز المهمة الموكلة',
       threadId: `orchestrate-${Date.now()}`,

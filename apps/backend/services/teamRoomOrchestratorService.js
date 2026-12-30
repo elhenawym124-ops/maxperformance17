@@ -969,13 +969,13 @@ async function runTeamOrchestration({
 
       const candidates = filterEligibleAgents(rawAgents, cappedAgentIds, effectiveGoal);
       if (candidates.length === 0) {
-        // Zero active agents in this company — fall back cleanly to manager-ceo
+        // Zero active agents in this company — fall back cleanly to executive-assistant-agent
         plannedTasks = [
           {
-            id: 'agent_manager-ceo',
-            agentId: 'manager-ceo',
+            id: 'agent_executive-assistant-agent',
+            agentId: 'executive-assistant-agent',
             agentName: 'المنسّق العام',
-            role: 'CEO',
+            role: 'EXECUTIVE_ASSISTANT',
             title: 'تنفيذ مباشر عبر المنسّق العام',
             subtask: effectiveGoal,
             dependsOn: [],
@@ -1035,7 +1035,7 @@ async function runTeamOrchestration({
     } else {
       // Strictly validate user-edited approvedPlan against this company's active agents (capped to 8)
       plannedTasks = approvedPlan
-        .filter((item) => item && item.enabled !== false && (activeById.has(String(item.agentId)) || String(item.agentId) === 'manager-ceo'))
+        .filter((item) => item && item.enabled !== false && (activeById.has(String(item.agentId)) || String(item.agentId) === 'executive-assistant-agent' || String(item.agentId) === 'manager-ceo'))
         .slice(0, 8)
         .map((item) => {
           const a = activeById.get(String(item.agentId));

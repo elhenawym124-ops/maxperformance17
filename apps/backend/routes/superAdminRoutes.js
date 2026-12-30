@@ -809,21 +809,18 @@ const AGENT_ICONS = {
 
 const AGENT_INDUSTRIES = {
   'browser-copilot-agent': ['مساعد المتصفح', 'تجارة إلكترونية', 'عمليات المتجر', 'دعم فني'],
-  'support-agent': ['خدمة عملاء', 'تجارة إلكترونية', 'خدمات'],
-  'sales-agent': ['مبيعات', 'تجارة إلكترونية', 'عقارات'],
-  'smart-seller-agent': ['تجارة إلكترونية', 'تجزئة'],
-  'marketing-agent': ['تسويق', 'إعلانات', 'علامات تجارية'],
-  'order-agent': ['طلبات', 'تجارة إلكترونية', 'مطاعم'],
+  'whatsapp-support-agent': ['خدمة عملاء', 'دعم فني', 'شحن', 'تجارة إلكترونية', 'خدمات'],
+  'sales-rep-v2-agent': ['مبيعات', 'تجارة إلكترونية', 'واتساب', 'تجزئة'],
+  'facebook-media-buyer-agent': ['تسويق', 'إعلانات', 'علامات تجارية'],
   'order-confirmation-agent': ['طلبات', 'تجارة إلكترونية', 'تأكيد الطلبات', 'واتساب', 'شحن'],
   'voice-order-confirmation-agent': ['مكالمات صوتية', 'طلبات', 'تجارة إلكترونية', 'تأكيد الطلبات', 'شحن'],
   'shipping-agent': ['شحن', 'لوجستيات', 'تتبع الشحنات', 'تذاكر الشحن', 'تجارة إلكترونية'],
   'stock-target-monitor-agent': ['مخزون', 'مبيعات', 'متابعة أهداف', 'تجزئة', 'تجارة إلكترونية'],
   'inventory-pricing-agent': ['مخزون', 'تجارة إلكترونية', 'تجزئة'],
-  'manager-ceo': ['إدارة', 'ريادة أعمال'],
+  'executive-assistant-agent': ['إدارة', 'ريادة أعمال'],
   'competitor-analysis': ['أبحاث سوق', 'تحليل تنافسي'],
   'facebook-sales-support-agent': ['مبيعات فيسبوك', 'خدمة عملاء', 'تجارة إلكترونية', 'شات ومحادثات'],
   'customer-ceo': ['خدمة عملاء', 'تجارة إلكترونية'],
-  'sas-sales-agent': ['مبيعات', 'تجارة إلكترونية', 'فيس بوك'],
   'education-center-agent': ['تعليم وتدريب', 'أكاديميات', 'مدارس وسناتر'],
   'course-coach-agent': ['تعليم وتدريب', 'أكاديميات', 'دورات تعليمية'],
   'academy-grader-agent': ['تعليم وتدريب', 'أكاديميات', 'تصحيح وتقييم'],
@@ -1010,7 +1007,7 @@ router.get("/agents/default-template", async (req, res) => {
     const setting = await prisma.systemSettings.findFirst({
       where: { systemName: 'defaultAgentTemplate' },
     });
-    const templateSlug = setting?.config ? JSON.parse(setting.config).templateSlug : 'support-agent';
+    const templateSlug = setting?.config ? JSON.parse(setting.config).templateSlug : 'whatsapp-support-agent';
     return res.json({ success: true, templateSlug });
   } catch (error) {
     console.error('[SA-AGENTS] GET default-template error:', error.message);

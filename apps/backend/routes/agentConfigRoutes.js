@@ -97,7 +97,7 @@ router.put('/', agentManagersOnly, async (req, res) => {
     if (String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN') {
       try {
         const templates = await aiServiceAdminClient.listAgentTemplates();
-        const ceoSlug = Array.isArray(templates) && templates.find(t => t.role === 'CEO')?.slug || 'manager-ceo';
+        const ceoSlug = Array.isArray(templates) && (templates.find(t => t.role === 'EXECUTIVE_ASSISTANT') || templates.find(t => t.role === 'CEO'))?.slug || 'executive-assistant-agent';
         await aiServiceAdminClient.updateAgentTemplate(ceoSlug, {
           soulInstructions: soul?.trim() || '',
           rules: Array.isArray(rules) ? rules.map(r => String(r).trim()).filter(Boolean) : [],

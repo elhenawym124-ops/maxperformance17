@@ -386,7 +386,7 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
 
     target_id = str(body.agent_id or "").strip()
     if not target_id:
-        target_id = "manager-ceo"
+        target_id = "executive-assistant-agent"
 
     # Try Python-managed agents table first (by exact ID)
     result = await session.execute(

@@ -13,7 +13,7 @@ from src.tools.sdk_gateway import wrap_tools_for_gateway
 async def create_support_agent(company_id: str | None = None) -> Agent | RawClaudeAgent:
     """Create support agent from template (single source of truth)."""
     settings = get_settings()
-    base = await BaseAgent.from_template("support-agent", company_id or "")
+    base = await BaseAgent.from_template("whatsapp-support-agent", company_id or "")
 
     instructions = base._get_system_prompt()
     tools = wrap_tools_for_gateway(

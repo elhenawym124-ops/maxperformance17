@@ -59,7 +59,7 @@
       "assertions": [
         "Checks current target gap",
         "Identifies available in-stock items with high inventory to promote",
-        "Recommends handoff to marketing-agent to scale campaign budget without promoting out-of-stock items"
+        "Recommends handoff to facebook-media-buyer-agent to scale campaign budget without promoting out-of-stock items"
       ]
     }
   ]

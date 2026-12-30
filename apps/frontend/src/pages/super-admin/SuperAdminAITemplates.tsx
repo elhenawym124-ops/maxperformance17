@@ -66,7 +66,7 @@ const SuperAdminAITemplates: React.FC = () => {
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
   const [selectedSlugs, setSelectedSlugs] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
-  const [defaultSlug, setDefaultSlug] = useState<string | null>("support-agent");
+  const [defaultSlug, setDefaultSlug] = useState<string | null>("whatsapp-support-agent");
   const [defaultUpdating, setDefaultUpdating] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
 

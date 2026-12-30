@@ -28,7 +28,7 @@ class MagenticOrchestrator:
         is_merchant: bool = False,
         company_id: str = "",
     ) -> Agent:
-        base = await BaseAgent.from_template("manager-ceo", company_id)
+        base = await BaseAgent.from_template("executive-assistant-agent", company_id)
         tools = base._resolve_tools()
         return Agent(
             client=self._client,
