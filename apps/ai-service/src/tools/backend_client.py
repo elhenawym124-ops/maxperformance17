@@ -99,8 +99,8 @@ class BackendClient:
             )
         return self._client
 
-    async def _get_bridge_session(self, company_id: str) -> str | None:
-        """Fetch a short-lived permissioned bridge JWT for a company.
+    async def _get_bridge_session(self, company_id: str, user_id: str | None = None) -> str | None:
+        """Fetch a short-lived permissioned bridge JWT for a company, or one as the person asking (``user_id``).
 
         The AI_BRIDGE identity is a real backend User (AGENT role) whose
         company-scoped role carries only the bridge's permission keys —
@@ -109,7 +109,8 @@ class BackendClient:
         service token (never break a live chat over identity minting).
         """
         now = time.monotonic()
-        cached = self._bridge_sessions.get(company_id)
+        key = f"{company_id}:{user_id}" if user_id else company_id
+        cached = self._bridge_sessions.get(key)
         if cached and cached[1] > now:
             return cached[0]
 
@@ -117,12 +118,12 @@ class BackendClient:
         try:
             response = await client.post(
                 "/api/v1/internal/service-session",
-                json={"companyId": company_id},
+                json={"companyId": company_id, **({"userId": user_id} if user_id else {})},
             )
             if response.is_success:
                 token = str(response.json().get("token") or "")
                 if token:
-                    self._bridge_sessions[company_id] = (token, now + 600.0)
+                    self._bridge_sessions[key] = (token, now + 600.0)
                     return token
         except Exception:
             pass
@@ -134,6 +135,7 @@ class BackendClient:
         path: str,
         params: dict[str, Any] | None = None,
         json_body: dict[str, Any] | None = None,
+        as_user: str | None = None,
     ) -> dict[str, Any]:
         """Generic capability call used by the agent tool catalog bridge.
 
@@ -142,7 +144,8 @@ class BackendClient:
         from the LLM. ``companyId`` scoping is added by the caller. Auth uses
         the permissioned AI_BRIDGE session. Inside
         ``strict_capability_identity()`` a minting failure is an error, not a
-        silent fallback to the god-mode service token.
+        silent fallback to the god-mode service token. ``as_user`` runs the
+        call with that person's own access, and never falls back either.
         """
         if not hasattr(self, "_bridge_sessions"):
             self._bridge_sessions: dict[str, tuple[str, float]] = {}
@@ -155,10 +158,11 @@ class BackendClient:
 
         headers: dict[str, str] = agent_attribution_headers()
         if company_id:
-            bridge_token = await self._get_bridge_session(company_id)
+            session_for = (company_id, as_user) if as_user else (company_id,)
+            bridge_token = await self._get_bridge_session(*session_for)
             if bridge_token:
                 headers["Authorization"] = f"Bearer {bridge_token}"
-            elif _strict_capability_identity.get():
+            elif as_user or _strict_capability_identity.get():
                 raise BackendAPIError(
                     "Permissioned tenant session unavailable — refusing to run "
                     "an app-bound capability as the shared service identity",
