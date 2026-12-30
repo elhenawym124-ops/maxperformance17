@@ -1005,7 +1005,11 @@ roles:
     - agency_client_create
     - agency_client_update
     - agency_client_link_company
+    - agency_client_link_partnership
     - agency_client_ad_profile_get
+    - agency_client_ad_profile_update
+    - agency_client_sync_meta
+    - agency_client_orders_summary
     - agency_portfolio_ads_digest
     - agency_client_ad_drafts_list
     - agency_approval_modes_get
@@ -1026,6 +1030,7 @@ roles:
     - agency_task_update
     - agency_partnerships_list
     - agency_partnership_request
+    - agency_partnership_revoke
     - agency_partnership_audit_list
     - agency_partner_agents_list
     - agency_partner_agent_ask

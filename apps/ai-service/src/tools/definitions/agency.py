@@ -1034,6 +1034,44 @@ class AgencyPartnershipAuditListInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class AgencyPartnershipRevokeInput(BaseModel):
+    partnership_id: str = Field(description="Partnership ID to withdraw/cancel (PENDING) or revoke (ACTIVE)")
+    reason: str | None = Field(default=None, description="Optional reason for withdrawing/revoking")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientLinkPartnershipInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    partnership_id: str | None = Field(
+        default=None,
+        description="Optional specific ACTIVE partnership ID (from agency_partnerships_list). Omit to auto-pick the newest active partnership.",
+    )
+    ad_account_id: str | None = Field(
+        default=None,
+        description="Optional Meta Ad Account ID (act_...) to bind; otherwise auto-discovered from partner company.",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientSyncMetaInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list)")
+    date_from: str | None = Field(default=None, description="Start date YYYY-MM-DD (defaults to last 30 days)")
+    date_to: str | None = Field(default=None, description="End date YYYY-MM-DD (defaults to today)")
+    ad_account_id: str | None = Field(
+        default=None,
+        description="Optional Meta Ad Account ID (act_...); auto-resolved from client or active partner company if omitted.",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientOrdersSummaryInput(BaseModel):
+    client_id: str = Field(description="Agency client ID (from agency_clients_list) or client name")
+    month: str | None = Field(default=None, description="Month as YYYY-MM (defaults to current month)")
+    date_from: str | None = Field(default=None, description="Optional start date YYYY-MM-DD")
+    date_to: str | None = Field(default=None, description="Optional end date YYYY-MM-DD")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 class CompanyAgencyPartnershipsListInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -1105,6 +1143,70 @@ async def agency_partnership_audit_list(input_data: AgencyPartnershipAuditListIn
     if not pid:
         return {"success": False, "error": "PARTNERSHIP_ID_REQUIRED"}
     return await _agency_get(input_data.company_id or "", f"/partnerships/{pid}/audit", {"limit": input_data.limit})
+
+
+async def agency_partnership_revoke(input_data: AgencyPartnershipRevokeInput) -> dict[str, Any]:
+    pid = (input_data.partnership_id or "").strip()
+    if not pid:
+        return {"success": False, "error": "PARTNERSHIP_ID_REQUIRED"}
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    body: dict[str, Any] = {}
+    if input_data.reason and input_data.reason.strip():
+        body["reason"] = input_data.reason.strip()
+    return await _agency_post(
+        input_data.company_id or "",
+        f"/partnerships/{pid}/revoke",
+        body,
+        extra_headers=extra_headers,
+    )
+
+
+async def agency_client_link_partnership(input_data: AgencyClientLinkPartnershipInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    body: dict[str, Any] = {}
+    if input_data.partnership_id and input_data.partnership_id.strip():
+        body["partnershipId"] = input_data.partnership_id.strip()
+    if input_data.ad_account_id and input_data.ad_account_id.strip():
+        body["adAccountId"] = input_data.ad_account_id.strip()
+    return await _agency_post(
+        input_data.company_id or "",
+        f"/clients/{cid}/link-partnership",
+        body,
+        extra_headers=extra_headers,
+    )
+
+
+async def agency_client_sync_meta(input_data: AgencyClientSyncMetaInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    body: dict[str, Any] = {}
+    if input_data.date_from and input_data.date_from.strip():
+        body["from"] = input_data.date_from.strip()
+    if input_data.date_to and input_data.date_to.strip():
+        body["to"] = input_data.date_to.strip()
+    if input_data.ad_account_id and input_data.ad_account_id.strip():
+        body["adAccountId"] = input_data.ad_account_id.strip()
+    return await _agency_post(input_data.company_id or "", f"/clients/{cid}/sync-meta", body)
+
+
+async def agency_client_orders_summary(input_data: AgencyClientOrdersSummaryInput) -> dict[str, Any]:
+    cid = (input_data.client_id or "").strip()
+    if not cid:
+        return {"success": False, "error": "CLIENT_ID_REQUIRED"}
+    params: dict[str, Any] = {}
+    if input_data.month and input_data.month.strip():
+        params["month"] = input_data.month.strip()
+    if input_data.date_from and input_data.date_from.strip():
+        params["from"] = input_data.date_from.strip()
+    if input_data.date_to and input_data.date_to.strip():
+        params["to"] = input_data.date_to.strip()
+    return await _agency_get(input_data.company_id or "", f"/clients/{cid}/orders-summary", params or None)
 
 
 async def company_agency_partnerships_list(input_data: CompanyAgencyPartnershipsListInput) -> dict[str, Any]:
@@ -1191,6 +1293,52 @@ agency_partnership_audit_list_tool = FunctionTool(
     func=agency_partnership_audit_list,
     input_model=AgencyPartnershipAuditListInput,
     format_result=_panel_formatter("سجل تدقيق شراكة الوكالة"),
+)
+
+agency_partnership_revoke_tool = FunctionTool(
+    name="agency_partnership_revoke",
+    description=(
+        "Withdraw/cancel a PENDING agency partnership request or revoke an ACTIVE partnership from the agency side. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_partnership_revoke,
+    input_model=AgencyPartnershipRevokeInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("سحب/إلغاء شراكة الوكالة"),
+)
+
+agency_client_link_partnership_tool = FunctionTool(
+    name="agency_client_link_partnership",
+    description=(
+        "Bind or re-link an existing agency client record to an ACTIVE agency partnership (syncs linkedCompanyId, "
+        "permissions, and Meta ad profile/account IDs from the partner company). REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_client_link_partnership,
+    input_model=AgencyClientLinkPartnershipInput,
+    approval_mode="always_require",
+    format_result=_panel_formatter("ربط العميل بالشراكة النشطة"),
+)
+
+agency_client_sync_meta_tool = FunctionTool(
+    name="agency_client_sync_meta",
+    description=(
+        "Sync daily Meta Ads spend and purchases for an agency client (supports both direct adAccountId and "
+        "partnered client companies with active ads permission). Safe for daily scheduled reports."
+    ),
+    func=agency_client_sync_meta,
+    input_model=AgencyClientSyncMetaInput,
+    format_result=_panel_formatter("مزامنة إنفاق ميتا للعميل"),
+)
+
+agency_client_orders_summary_tool = FunctionTool(
+    name="agency_client_orders_summary",
+    description=(
+        "Read order counts by status (including DELIVERED orders), revenue, and fee calculation preview for a "
+        "partnered agency client company within a month or date range. Enforces orders_inventory partnership permission."
+    ),
+    func=agency_client_orders_summary,
+    input_model=AgencyClientOrdersSummaryInput,
+    format_result=_panel_formatter("ملخص أوردرات العميل الشريك"),
 )
 
 company_agency_partnerships_list_tool = FunctionTool(
@@ -1581,8 +1729,11 @@ __all_tools__ = [
     agency_client_create_tool,
     agency_client_update_tool,
     agency_client_link_company_tool,
+    agency_client_link_partnership_tool,
     agency_client_ad_profile_get_tool,
     agency_client_ad_profile_update_tool,
+    agency_client_sync_meta_tool,
+    agency_client_orders_summary_tool,
     agency_portfolio_ads_digest_tool,
     agency_client_ad_drafts_list_tool,
     agency_create_client_ad_draft_tool,
@@ -1594,6 +1745,7 @@ __all_tools__ = [
     agency_task_update_tool,
     agency_partnerships_list_tool,
     agency_partnership_request_tool,
+    agency_partnership_revoke_tool,
     agency_partnership_audit_list_tool,
     agency_partner_agents_list_tool,
     agency_partner_agent_ask_tool,
