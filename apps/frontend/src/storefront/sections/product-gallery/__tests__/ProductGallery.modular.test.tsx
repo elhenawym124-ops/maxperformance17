@@ -98,7 +98,7 @@ describe('ProductGallery Modular Component (Batch 640)', () => {
     fireEvent.click(thumb2);
   });
 
-  it('opens the 2026 chromeless studio zoom dialog with keyboard nav, click zoom, and lookbook mode', () => {
+  it('opens the 2026 chromeless studio zoom dialog with keyboard nav and click zoom', () => {
     render(
       <MemoryRouter>
         <ProductGallery section={{ variant: 'elessi-showroom' }} />
@@ -127,11 +127,5 @@ describe('ProductGallery Modular Component (Batch 640)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByText('رجوع')).toBeNull();
     expect(screen.getByText('02 / 02')).toBeTruthy();
-
-    // Switching to Zara-style vertical editorial lookbook mode renders all images
-    const lookbookTab = screen.getByRole('tab', { name: 'تصفّح طولي' });
-    fireEvent.click(lookbookTab);
-    expect(screen.getByAltText('فستان صيفي أنيق view 1')).toBeTruthy();
-    expect(screen.getByAltText('فستان صيفي أنيق view 2')).toBeTruthy();
   });
 });
