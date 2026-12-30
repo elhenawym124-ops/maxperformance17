@@ -17,6 +17,18 @@ export interface ReleaseNoteEntry {
  */
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
   {
+    version: '3.6.18',
+    title: 'سجل أخطاء أوضح',
+    date: 'ديسمبر 2026',
+    highlights: [
+      {
+        tag: 'تحسين',
+        title: 'أي طلب تعثّر',
+        description: 'سجل الأخطاء يذكر الآن الطلب الذي لم يكتمل، ولا يعدّ انقطاع الإنترنت أثناء فحص التحديث خطأً في التطبيق.',
+      },
+    ],
+  },
+  {
     version: '3.6.17',
     title: 'إعدادات في صفحة، وموافقات أقل',
     date: 'ديسمبر 2026',
