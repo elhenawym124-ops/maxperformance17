@@ -5,6 +5,7 @@ import { useStorefrontSettings } from "../../hooks/useStorefrontSettings";
 import { useStorefrontTheme } from "../../engine/ThemeProvider";
 import { buildStorefrontPath } from "../../utils/paths";
 import { formatStorefrontCurrency } from "../../utils/currency";
+import { campAgeLimit, campPriceForAge, campPrices, campPriceTiers } from "../../../utils/campPrice";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import { GlazierTrialDateFields } from "./GlazierTrialDateFields";
 import {
@@ -91,12 +92,13 @@ const normalizeWaDigits = (raw?: string): string => {
   return digits;
 };
 
-// «10–13» → 10 (بنبعت أقل سن في الفئة بدل ما نبعت نص مش رقم)
+// «١٢» و «12 سنة» → 12
 const parseAge = (value: string): number | null => {
-  const match = String(value || "").match(/\d+/);
-  if (!match) return null;
-  const num = parseInt(match[0], 10);
-  return Number.isFinite(num) && num > 0 ? num : null;
+  const match = value
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .match(/\d+/);
+  const age = match ? parseInt(match[0], 10) : 0;
+  return age >= 3 && age <= 99 ? age : null;
 };
 
 export interface GlazierTrialBookingProps {
@@ -137,7 +139,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   const [parentName, setParentName] = useState("");
   const [phone, setPhone] = useState("");
   const [studentName, setStudentName] = useState("");
-  const [studentAge, setStudentAge] = useState(matchedTrack.ageRange);
+  const [ageInput, setAgeInput] = useState("");
   const [selectedTrack, setSelectedTrack] = useState(matchedTrack.id);
   const [demoDays, setDemoDays] = useState<DemoDayOption[]>([]);
   const [selectedDemoId, setSelectedDemoId] = useState<string>("");
@@ -189,7 +191,6 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
     const nextMatch = trackChoices.find((item) => item.id === urlTrack);
     if (nextMatch) {
       setSelectedTrack(nextMatch.id);
-      setStudentAge(nextMatch.ageRange);
     }
   }, [trackChoices, urlTrack]);
 
@@ -202,9 +203,11 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
   const resolvedPlace = places.find((choice) => choice.label === place) || places[0]!;
   const priceLabel = (amount?: number | null) =>
     amount ? formatStorefrontCurrency(Number(amount), storefrontSettings?.company?.currency) : "";
-  const campPrices = [...new Set(camps.map((camp) => Number(camp.price) || 0))].sort((a, b) => a - b);
-  const campPriceLabel = `${campPrices.length > 1 ? "من " : ""}${priceLabel(campPrices.find(Boolean))}`;
-  const selectedPrice = isCamp ? priceLabel(selectedDemo?.price) : "";
+  const age = parseAge(ageInput);
+  const allCampPrices = [...new Set(camps.flatMap(campPrices))].sort((a, b) => a - b);
+  const campPriceLabel = `${allCampPrices.length > 1 ? "من " : ""}${priceLabel(allCampPrices[0])}`;
+  const priceTiers = isCamp ? campPriceTiers(selectedDemo) : [];
+  const selectedPrice = isCamp ? priceLabel(campPriceForAge(selectedDemo, age)) : "";
 
   const resolvedWaPhone = normalizeWaDigits(
     settings?.whatsappPhone ||
@@ -219,7 +222,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
       `ولي الأمر: ${parentName || "-"}`,
       `رقم التواصل: ${phone || "-"}`,
       `اسم الطالب: ${studentName || "-"}`,
-      `الفئة العمرية: ${studentAge} سنوات`,
+      `سن الطالب: ${age ?? "-"}`,
       `المسار: ${resolvedTrackObj.label}`,
       selectedDemo
         ? `الموعد المختار: ${selectedDemo.title} — ${formatDemoDate(selectedDemo.scheduledAt)}`
@@ -238,7 +241,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
     selectedDemo,
     selectedPrice,
     storefrontSettings?.company?.name,
-    studentAge,
+    age,
     studentName,
   ]);
 
@@ -254,6 +257,17 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
     const cleanPhone = phone.replace(/[^\d+]/g, "");
     if (cleanPhone.length < 10) {
       setFormError("يرجى إدخال رقم واتساب صحيح (مثال: 010xxxxxxxx).");
+      return;
+    }
+
+    if (age === null) {
+      setFormError("يرجى إدخال سن الطالب.");
+      return;
+    }
+
+    const ageLimit = isCamp ? campAgeLimit(selectedDemo, age) : null;
+    if (ageLimit) {
+      setFormError(`المعسكر متاح من سن ${ageLimit} سنة.`);
       return;
     }
 
@@ -273,10 +287,10 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
             studentName: studentName.trim(),
             guardianName: parentName.trim(),
             phone: cleanPhone,
-            age: parseAge(studentAge),
+            age,
             notes: [
               `المسار: ${resolvedTrackObj.label}`,
-              `الفئة العمرية: ${studentAge}`,
+              ...(selectedPrice ? [`الاشتراك: ${selectedPrice}`] : []),
               `نظام الحضور: ${selectedDemo ? describeDemoLocation(selectedDemo) : resolvedPlace.label}`,
             ].join(" | "),
             ...(selectedDemo
@@ -360,7 +374,26 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
             {isCamp ? (
               <div className="space-y-2">
                 <h2 className="text-xl sm:text-2xl font-bold leading-snug">{selectedDemo?.title}</h2>
-                <div className="text-3xl font-bold tabular-nums">{selectedPrice}</div>
+                {priceTiers.length > 1 ? (
+                  <ul className="space-y-1 pt-2">
+                    {priceTiers.map((tier) => {
+                      const dimmed = age !== null && (age < tier.ageFrom || age > tier.ageTo);
+                      return (
+                        <li
+                          key={tier.ageFrom}
+                          className={`flex items-baseline justify-between gap-4 ${dimmed ? "opacity-50" : ""}`}
+                        >
+                          <span className="text-sm">
+                            من {tier.ageFrom} إلى {tier.ageTo} سنة
+                          </span>
+                          <span className="text-2xl font-bold tabular-nums">{priceLabel(tier.price)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="text-3xl font-bold tabular-nums">{priceLabel(campPrices(selectedDemo)[0])}</div>
+                )}
               </div>
             ) : (
             <div className="space-y-6">
@@ -486,6 +519,7 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
                       setParentName("");
                       setPhone("");
                       setStudentName("");
+                      setAgeInput("");
                       setFormError(null);
                     }}
                     className="glazier-clear glazier-frame inline-flex min-h-[48px] items-center px-5 py-3 text-sm font-bold"
@@ -584,63 +618,52 @@ export const GlazierTrialBookingSection: React.FC<GlazierTrialBookingProps> = ({
 
                   <div className="space-y-2">
                     <label
-                      htmlFor="glazier-track-select"
+                      htmlFor="glazier-student-age"
                       className="block text-xs font-bold glazier-heading"
                     >
-                      المسار المهتم به
+                      سن الطالب
                     </label>
-                    <select
-                      id="glazier-track-select"
-                      name="track"
-                      value={selectedTrack}
+                    <input
+                      id="glazier-student-age"
+                      name="studentAge"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={2}
+                      required
+                      value={ageInput}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        setSelectedTrack(val);
-                        const match = trackChoices.find((c) => c.id === val);
-                        if (match) setStudentAge(match.ageRange);
+                        setAgeInput(e.target.value);
+                        const typed = parseAge(e.target.value);
+                        if (typed) setSelectedTrack(typed <= 9 ? "juniors" : typed <= 13 ? "builders" : "founders");
                       }}
-                      className="glazier-frame w-full min-h-[48px] px-4 text-sm font-medium bg-white focus:outline-none"
-                    >
-                      {trackChoices.map((choice) => (
-                        <option key={choice.id} value={choice.id}>
-                          {choice.label} ({choice.ageRange} سنوات)
-                        </option>
-                      ))}
-                    </select>
+                      className="glazier-frame w-full min-h-[48px] px-4 text-sm font-medium tabular-nums bg-white focus:outline-none"
+                    />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold glazier-heading">
-                    الفئة العمرية للطالب
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { age: "6–9", label: "تأسيس مبكر", trackId: "juniors" },
-                      { age: "10–13", label: "صنّاع التطبيقات", trackId: "builders" },
-                      { age: "14–17", label: "مسار بايثون والريادة", trackId: "founders" },
-                    ].map((opt) => {
-                      const active = studentAge === opt.age;
-                      return (
-                        <button
-                          key={opt.age}
-                          type="button"
-                          onClick={() => {
-                            setStudentAge(opt.age);
-                            setSelectedTrack(opt.trackId);
-                          }}
-                          className={`glazier-frame min-h-[54px] p-2.5 text-center transition-colors ${
-                            active ? "glazier-pane-cobalt" : "glazier-seeded"
-                          }`}
-                        >
-                          <div className="font-mono tabular-nums text-sm font-bold">
-                            <bdi dir="ltr">{opt.age}</bdi>
-                          </div>
-                          <div className="text-[11px] opacity-85">{opt.label}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <label
+                    htmlFor="glazier-track-select"
+                    className="block text-xs font-bold glazier-heading"
+                  >
+                    المسار المهتم به
+                  </label>
+                  <select
+                    id="glazier-track-select"
+                    name="track"
+                    value={selectedTrack}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedTrack(val);
+                    }}
+                    className="glazier-frame w-full min-h-[48px] px-4 text-sm font-medium bg-white focus:outline-none"
+                  >
+                    {trackChoices.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {choice.label} ({choice.ageRange} سنوات)
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {companyError ? (

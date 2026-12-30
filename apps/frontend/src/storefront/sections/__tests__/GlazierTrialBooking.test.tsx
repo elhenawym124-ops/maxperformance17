@@ -27,7 +27,10 @@ const assessment: DemoDayOption = {
 let days: DemoDayOption[] = [];
 const posts: { url: string; body: Record<string, unknown> }[] = [];
 
-const open = async (path = "/registration") => {
+const setAge = (age: string) =>
+  fireEvent.change(screen.getByLabelText("سن الطالب"), { target: { value: age } });
+
+const open = async (path = "/registration", age = "10") => {
   render(
     <MemoryRouter initialEntries={[path]}>
       <GlazierTrialBookingSection
@@ -39,6 +42,7 @@ const open = async (path = "/registration") => {
   fireEvent.change(screen.getByLabelText("اسم ولي الأمر"), { target: { value: "منى" } });
   fireEvent.change(screen.getByLabelText("رقم الواتساب للتواصل"), { target: { value: "01000000000" } });
   fireEvent.change(screen.getByLabelText("اسم الطالب"), { target: { value: "عمر" } });
+  setAge(age);
 };
 
 beforeEach(() => {
@@ -66,7 +70,7 @@ describe("free assessment booking", () => {
     await screen.findByText("وصلنا طلب التقييم");
     expect(posts).toHaveLength(1);
     expect(posts[0]!.url).toContain("/education/demo-day/public/request?companyId=cmp_1");
-    expect(posts[0]!.body).toMatchObject({ studentName: "عمر", locationPreference: "ONLINE" });
+    expect(posts[0]!.body).toMatchObject({ studentName: "عمر", age: 10, locationPreference: "ONLINE" });
   });
 
   it("books the assessment date when there is one", async () => {
@@ -99,6 +103,46 @@ describe("free assessment booking", () => {
     await open("/registration?type=camp");
     expect(screen.queryByRole("button", { name: /المعسكر/ })).toBeNull();
     expect(screen.getByRole("button", { name: "تأكيد حجز التقييم المجاني" })).toBeTruthy();
+  });
+});
+
+describe("camp price by age", () => {
+  const priced: DemoDayOption = {
+    ...camp,
+    agePrices: [
+      { ageFrom: 6, ageTo: 8, price: 1500 },
+      { ageFrom: 9, ageTo: 11, price: 1500 },
+      { ageFrom: 12, ageTo: 14, price: 1600 },
+      { ageFrom: 15, ageTo: 17, price: 1700 },
+    ],
+  };
+
+  it("asks for the real age and states that child's price everywhere", async () => {
+    days = [priced];
+    await open("/registration?type=camp", "");
+    expect(screen.getByRole("button", { name: /المعسكر من 1,?500/ })).toBeTruthy();
+    expect(screen.getByText("من 6 إلى 11 سنة")).toBeTruthy();
+    const submit = screen.getByRole("button", { name: /تسجيل في المعسكر/ });
+    expect(submit.textContent).not.toMatch(/\d/);
+    fireEvent.click(submit);
+    expect(screen.getByRole("alert").textContent).toContain("سن الطالب");
+    expect(posts).toHaveLength(0);
+
+    setAge("١٣");
+    expect(submit.textContent).toMatch(/1,?600/);
+    fireEvent.click(submit);
+    await screen.findByText("تم تسجيل مكانك في المعسكر");
+    expect(screen.getByText(/الاشتراك 1,?600/)).toBeTruthy();
+    expect(posts[0]!.body).toMatchObject({ age: 13 });
+    expect(String(posts[0]!.body["notes"])).toMatch(/الاشتراك: 1,?600/);
+  });
+
+  it("does not book a child outside the camp's ages", async () => {
+    days = [priced];
+    await open("/registration?type=camp", "5");
+    fireEvent.click(screen.getByRole("button", { name: /تسجيل في المعسكر/ }));
+    expect(screen.getByRole("alert").textContent).toContain("6 إلى 17");
+    expect(posts).toHaveLength(0);
   });
 });
 

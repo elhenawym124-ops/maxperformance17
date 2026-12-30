@@ -197,6 +197,28 @@ describe("EducationDemoDayLeadModal", () => {
     expect(mockCreateDemoDayRequest).not.toHaveBeenCalled();
   });
 
+  it("states the price of the child's age when the camp is priced by age", async () => {
+    mockFetchDemoDays.mockResolvedValue([
+      { ...upcomingCamp, agePrices: [{ ageFrom: 6, ageTo: 11, price: 750 }, { ageFrom: 12, ageTo: 14, price: 850 }] },
+    ]);
+    const onInsertConfirmation = vi.fn();
+    render(
+      <EducationDemoDayLeadModal
+        isOpen
+        onClose={vi.fn()}
+        conversation={makeConversation()}
+        onInsertConfirmation={onInsertConfirmation}
+      />,
+    );
+    await screen.findByRole("option", { name: /750 إلى 850 ج.م/ });
+    fireEvent.change(screen.getByPlaceholderText("مثال: يوسف أحمد"), { target: { value: "عمر" } });
+    fireEvent.change(screen.getByPlaceholderText("010XXXXXXXX"), { target: { value: "01012345678" } });
+    fireEvent.change(screen.getByLabelText("سن الطالب"), { target: { value: "13" } });
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد تسجيل الحجز" }));
+    await waitFor(() => expect(onInsertConfirmation).toHaveBeenCalledTimes(1));
+    expect(String(onInsertConfirmation.mock.calls[0]?.[0])).toContain("برسوم 850 ج.م");
+  });
+
   it("shows event type and price in options and includes camp price in confirmation text", async () => {
     mockFetchDemoDays.mockResolvedValue([endedEvent, upcomingCamp, upcomingWebinar]);
     const onInsertConfirmation = vi.fn();

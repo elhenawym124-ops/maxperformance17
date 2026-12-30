@@ -1,3 +1,4 @@
+import { campPrices, type CampAgePrice } from "../../../utils/campPrice";
 import type { DemoDayEvent, DemoDayEventType } from "./types";
 
 const ARABIC_INDIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
@@ -31,15 +32,17 @@ export function formatEventTypeLabel(
   eventType?: DemoDayEventType | string | null,
   price?: number | null,
   isEn = false,
+  agePrices?: CampAgePrice[] | null,
 ): string {
   const type = resolveEventType(eventType);
   if (type === "WEBINAR") return isEn ? "Webinar" : "ويبنار";
   if (type === "CAMP") {
-    const numericPrice = price != null ? Number(price) : NaN;
-    if (Number.isFinite(numericPrice) && numericPrice > 0) {
-      return isEn
-        ? `Paid camp · ${numericPrice} EGP`
-        : `كامب مدفوع · ${numericPrice} ج.م`;
+    const prices = campPrices({ price, agePrices });
+    const lowest = prices[0];
+    const highest = prices[prices.length - 1];
+    if (lowest) {
+      const amount = lowest === highest ? lowest : `${lowest} ${isEn ? "to" : "إلى"} ${highest}`;
+      return isEn ? `Paid camp · ${amount} EGP` : `كامب مدفوع · ${amount} ج.م`;
     }
     return isEn ? "Paid camp" : "كامب مدفوع";
   }

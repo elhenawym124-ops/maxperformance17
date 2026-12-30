@@ -231,7 +231,7 @@ export function PlaceInEventDialog({ open, leads, isEn, onClose, onDone }: Place
                       <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span>{formatCairoDateTime(event.scheduledAt, isEn)}</span>
                         {event.branchName ? <span>{event.branchName}</span> : null}
-                        <span>{formatEventTypeLabel(event.eventType, event.price, isEn)}</span>
+                        <span>{formatEventTypeLabel(event.eventType, event.price, isEn, event.agePrices)}</span>
                         <span>
                           {isEn ? "Seats left: " : "المقاعد المتبقية: "}
                           <span className="font-mono tabular-nums">

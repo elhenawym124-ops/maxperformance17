@@ -213,7 +213,7 @@ export function DemoDayEventsList({
                               : "border-info/30 bg-info/10 text-info";
                           return (
                             <span className={`shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-semibold tabular-nums ${badgeCls}`}>
-                              {formatEventTypeLabel(eventType, evt.price, isEn)}
+                              {formatEventTypeLabel(eventType, evt.price, isEn, evt.agePrices)}
                             </span>
                           );
                         })()}

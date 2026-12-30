@@ -1,3 +1,5 @@
+import type { CampAgePrice } from "../../../utils/campPrice";
+
 // Demo Day events, attendees, registrations, and auto lead distribution types
 export type DemoDayEventType = "DEMO" | "WEBINAR" | "CAMP";
 export type AttendanceMarkStatus = "ATTENDED" | "ABSENT";
@@ -25,6 +27,8 @@ export interface DemoDayEvent {
   locationType: "ONLINE" | "OFFLINE";
   eventType?: DemoDayEventType | null;
   price?: number | null;
+  /** Camp prices by age, from the packages of the linked subject. */
+  agePrices?: CampAgePrice[] | null;
   meetingLink?: string | null;
   room?: string | null;
   branchId?: string | null;

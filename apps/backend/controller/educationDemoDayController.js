@@ -27,6 +27,7 @@ const {
   resolveEventOffer,
   findBookingCustomer,
 } = require('../services/educationDemoBookingRules');
+const { withAgePrices } = require('../services/educationCampPricing');
 const { closeChatLeadRequests } = require('../services/educationChatLeadService');
 
 const DISALLOWED_ROLES = new Set(['SHIPPING_CLIENT', 'STUDENT', 'CUSTOMER', 'COURIER']);
@@ -106,6 +107,7 @@ const getPublicUpcomingDemoDays = async (req, res) => {
         d."locationType",
         d."eventType",
         d.price,
+        d."subjectId",
         d.room,
         d.capacity,
         d.status,
@@ -129,7 +131,7 @@ const getPublicUpcomingDemoDays = async (req, res) => {
       LIMIT 20
     `, companyId);
 
-    const data = (rows || [])
+    const data = (await withAgePrices(prisma, companyId, rows || []))
       .map((row) => {
         const registeredCount = Number(row.registeredCount || 0);
         const capacity = Number(row.capacity || 0);
@@ -209,7 +211,7 @@ const getAllDemoDays = async (req, res) => {
     query += ` ORDER BY d."scheduledAt" DESC`;
 
     const demoDays = await prisma.$queryRawUnsafe(query, ...params);
-    const sanitized = (demoDays || []).map(d => ({
+    const sanitized = (await withAgePrices(prisma, companyId, demoDays || [])).map(d => ({
       ...d,
       classroomName: resolveClassroomName(d.classroomId, d.branchClassrooms, d.room),
       totalAttendees: Number(d.totalAttendees || 0),
@@ -257,7 +259,7 @@ const getDemoDayById = async (req, res) => {
       return res.status(404).json({ success: false, error: 'الفعالية غير موجودة' });
     }
 
-    const event = demoDays[0];
+    const [event] = await withAgePrices(prisma, companyId, demoDays);
     const classroomName = resolveClassroomName(event.classroomId, event.branchClassrooms, event.room);
 
     const attendees = await prisma.$queryRawUnsafe(`
@@ -1568,6 +1570,7 @@ const getPublicDemoDay = async (req, res) => {
         d."locationType",
         d."eventType",
         d.price,
+        d."subjectId",
         d.room,
         d."branchId",
         d."classroomId",
@@ -1593,10 +1596,10 @@ const getPublicDemoDay = async (req, res) => {
       return res.status(404).json({ success: false, error: 'الفعالية غير متاحة' });
     }
 
-    const event = demoDays[0];
-    if (requestedCompanyId && event.companyId !== requestedCompanyId) {
+    if (requestedCompanyId && demoDays[0].companyId !== requestedCompanyId) {
       return res.status(404).json({ success: false, error: 'الفعالية غير متاحة' });
     }
+    const [event] = await withAgePrices(prisma, demoDays[0].companyId, demoDays);
     const classroomName = resolveClassroomName(event.classroomId, event.branchClassrooms, event.room);
 
     const counts = await prisma.$queryRawUnsafe(`

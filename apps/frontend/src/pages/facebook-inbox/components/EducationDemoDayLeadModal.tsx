@@ -14,6 +14,7 @@ import {
 } from "@/pages/admin/education-demo-day/helpers";
 import { resolveDemoDayPhase, sortByPhase } from "@/pages/admin/education-demo-day/lifecycle";
 import type { DemoDayEvent } from "@/pages/admin/education-demo-day/types";
+import { campPriceForAge } from "@/utils/campPrice";
 
 type ConversationWithChannel = InboxConversation & {
   channel?: string | null;
@@ -211,11 +212,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
       if (onInsertConfirmation) {
         const scheduleText = formatEventSchedule(selectedEvent.scheduledAt);
         const eventType = resolveEventType(selectedEvent.eventType);
-        const numericPrice = selectedEvent.price != null ? Number(selectedEvent.price) : NaN;
-        const pricePart =
-          eventType === "CAMP" && Number.isFinite(numericPrice) && numericPrice > 0
-            ? ` برسوم ${numericPrice} ج.م`
-            : "";
+        const campPrice = eventType === "CAMP" ? campPriceForAge(selectedEvent, parsedAge) : null;
+        const pricePart = campPrice ? ` برسوم ${campPrice} ج.م` : "";
         const schedulePart = scheduleText ? ` (${scheduleText})` : "";
 
         onInsertConfirmation(
@@ -295,7 +293,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                     className="w-full h-9 rounded-lg border border-border/60 bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {events.map((ev) => {
-                      const typeLabel = formatEventTypeLabel(ev.eventType, ev.price, false);
+                      const typeLabel = formatEventTypeLabel(ev.eventType, ev.price, false, ev.agePrices);
                       const dateLabel = Number.isFinite(new Date(ev.scheduledAt).getTime())
                         ? new Date(ev.scheduledAt).toLocaleDateString("ar-EG", { month: "short", day: "numeric" })
                         : "";
@@ -330,7 +328,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
                           </span>
                         </span>
                         <span className="font-semibold text-warning">
-                          {formatEventTypeLabel(selectedEvent.eventType, selectedEvent.price, false)}
+                          {formatEventTypeLabel(selectedEvent.eventType, selectedEvent.price, false, selectedEvent.agePrices)}
                         </span>
                       </div>
                     </div>

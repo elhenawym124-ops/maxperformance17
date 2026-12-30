@@ -1,3 +1,5 @@
+import type { CampAgePrice } from "../../../utils/campPrice";
+
 export interface DemoDayOption {
   id: string;
   title: string;
@@ -8,6 +10,7 @@ export interface DemoDayOption {
   /** DEMO = free assessment, WEBINAR = free talk, CAMP = paid. */
   eventType?: string | null;
   price?: number | null;
+  agePrices?: CampAgePrice[] | null;
   room?: string | null;
   branchName?: string | null;
   branchCity?: string | null;

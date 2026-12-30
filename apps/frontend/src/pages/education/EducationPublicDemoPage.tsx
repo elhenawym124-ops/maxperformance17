@@ -17,6 +17,7 @@ import {
   Building2,
 } from "lucide-react";
 import { formatStorefrontCurrency } from "../../storefront/utils/currency";
+import { campAgeLimit, campPriceForAge, campPriceTiers } from "../../utils/campPrice";
 import { buildApiUrl } from "../../utils/urlHelper";
 
 export default function EducationPublicDemoPage() {
@@ -60,10 +61,11 @@ export default function EducationPublicDemoPage() {
 
   const isCamp = String(event?.eventType || "").toUpperCase() === "CAMP";
   const eventName = isCamp ? "المعسكر" : "اليوم التجريبي";
-  const priceLabel =
-    isCamp && event?.price
-      ? formatStorefrontCurrency(Number(event.price), event.companyCurrency, "ar-EG")
-      : "";
+  const money = (amount: number | null) =>
+    amount ? formatStorefrontCurrency(amount, event?.companyCurrency, "ar-EG") : "";
+  const childAge = age === "" ? null : Number(age);
+  const priceTiers = isCamp ? campPriceTiers(event) : [];
+  const priceLabel = isCamp ? money(campPriceForAge(event, childAge)) : "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +84,17 @@ export default function EducationPublicDemoPage() {
       setFormError(msg);
       toast.error(msg);
       return;
+    }
+
+    if (priceTiers.length > 0) {
+      const ageLimit = childAge === null ? null : campAgeLimit(event, childAge);
+      const msg =
+        childAge === null ? "سن الطالب مطلوب لتحديد الاشتراك" : ageLimit ? `المعسكر متاح من سن ${ageLimit} سنة` : "";
+      if (msg) {
+        setFormError(msg);
+        toast.error(msg);
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -281,12 +294,23 @@ export default function EducationPublicDemoPage() {
             </div>
           </div>
 
-          {priceLabel && (
-            <div className="flex items-center justify-between text-sm pt-1 px-1">
-              <span className="text-muted-foreground">الاشتراك:</span>
-              <span className="font-bold text-foreground tabular-nums">{priceLabel}</span>
-            </div>
-          )}
+          {priceTiers.length > 1
+            ? priceTiers.map((tier) => (
+                <div key={tier.ageFrom} className="flex items-center justify-between text-sm pt-1 px-1">
+                  <span className="text-muted-foreground">
+                    الاشتراك من {tier.ageFrom} إلى {tier.ageTo} سنة:
+                  </span>
+                  <span className="font-bold text-foreground tabular-nums">{money(tier.price)}</span>
+                </div>
+              ))
+            : isCamp && (
+                <div className="flex items-center justify-between text-sm pt-1 px-1">
+                  <span className="text-muted-foreground">الاشتراك:</span>
+                  <span className="font-bold text-foreground tabular-nums">
+                    {money(priceTiers[0]?.price ?? (Number(event.price) || null))}
+                  </span>
+                </div>
+              )}
 
           {/* Spots Remaining Indicator */}
           <div className="flex items-center justify-between text-xs pt-1 px-1 text-muted-foreground">

@@ -1085,7 +1085,12 @@ export default function EducationDemoDayPage({
                       {selectedEventDetail.title}
                     </span>
                     <span className="inline-flex items-center rounded-full border border-border/70 px-2 py-0.5 text-[10px] font-medium text-foreground">
-                      {formatEventTypeLabel(selectedEventDetail.eventType, selectedEventDetail.price, isEn)}
+                      {formatEventTypeLabel(
+                        selectedEventDetail.eventType,
+                        selectedEventDetail.price,
+                        isEn,
+                        selectedEventDetail.agePrices,
+                      )}
                     </span>
                     {selectedBadge && (
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border ${selectedBadge.cls}`}>
