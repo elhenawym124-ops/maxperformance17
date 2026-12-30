@@ -54,4 +54,49 @@ const settleInstallments = ({ installments, finalAmount, amountPaid }, { paidAt 
 /** What to collect for one installment now. */
 const installmentDue = (inst) => money(inst?.dueAmount ?? inst?.amount);
 
-module.exports = { settleInstallments, installmentDue };
+/** Part of `finalAmount` that came from earlier terms, not from the price of this one. */
+const carriedTotal = (installments) => money(
+  parseInstallments(installments).filter((inst) => inst?.carried).reduce((sum, inst) => sum + money(inst.amount), 0)
+);
+
+/**
+ * A renewed term: its price plus what the student still owes of the one before.
+ * The old debt stays as installments marked `carried`, with their numbers and due
+ * dates, so it is collected first and never counts as the price of the next renewal.
+ * Money without an agreed date gets no due date: nobody is reminded of it as late.
+ */
+const renewTerm = (enrollment, { amountPaid = 0, paidAt = null } = {}) => {
+  const price = money(Math.max(
+    0,
+    Number(enrollment.finalAmount || enrollment.package?.price || 0) - carriedTotal(enrollment.installments)
+  ));
+  const carried = money(Math.max(0, money(enrollment.finalAmount) - money(enrollment.amountPaid)));
+  if (carried <= 0.009) return { price, carried: 0, finalAmount: price, installments: [] };
+
+  const before = settleInstallments(enrollment);
+  const lastNumber = before.reduce((max, inst) => Math.max(max, Number(inst.installmentNumber) || 0), before.length);
+  let open = before.filter((inst) => !isPaid(inst)).map((inst, index) => ({
+    installmentNumber: Number(inst.installmentNumber) || index + 1,
+    amount: installmentDue(inst),
+    dueDate: inst.dueDate || null,
+    status: 'PENDING',
+    carried: true,
+  }));
+  const listed = open.reduce((sum, inst) => sum + inst.amount, 0);
+  if (Math.abs(listed - carried) > 0.009) {
+    open = [{ installmentNumber: lastNumber + 1, amount: carried, dueDate: null, status: 'PENDING', carried: true }];
+  }
+  if (price > 0) {
+    const last = Math.max(lastNumber, ...open.map((inst) => inst.installmentNumber));
+    open.push({ installmentNumber: last + 1, amount: price, dueDate: null, status: 'PENDING' });
+  }
+  const finalAmount = money(price + carried);
+  return {
+    price,
+    carried,
+    finalAmount,
+    installments: settleInstallments({ installments: open, finalAmount, amountPaid }, { paidAt }),
+  };
+};
+
+module.exports = { settleInstallments, installmentDue, carriedTotal, renewTerm };

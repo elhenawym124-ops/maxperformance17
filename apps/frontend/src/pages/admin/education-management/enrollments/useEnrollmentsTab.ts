@@ -68,7 +68,12 @@ export const useEnrollmentsTab = ({ enrollments, onRefresh }: UseEnrollmentsTabA
   const openRenew = (enrollment: EducationEnrollment) => {
     const months = Math.min(24, Math.max(1, Number(enrollment.package?.durationMonths) || 3));
     setRenewMonths(months);
-    setRenewAmount(Number(enrollment.finalAmount ?? enrollment.package?.price ?? 0));
+    // Money carried over from earlier terms is not part of this term's price.
+    const carried = (enrollment.installments || []).reduce(
+      (sum, inst) => sum + (inst.carried ? Number(inst.amount) || 0 : 0),
+      0
+    );
+    setRenewAmount(Math.max(0, Number(enrollment.finalAmount || enrollment.package?.price || 0) - carried));
     setRenewMethod("CASH");
     setRenewTarget(enrollment);
   };

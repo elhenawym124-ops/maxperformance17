@@ -68,7 +68,7 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
     : "—";
   const packageName = renewTarget.package?.name || "—";
 
-  // A renewal starts a new term: what is left of this one leaves the dues.
+  // What is left of the current term is added to the new one.
   const stillOwed = Math.max(
     0,
     Number(renewTarget.finalAmount || 0) - Number(renewTarget.amountPaid || 0)
@@ -149,8 +149,8 @@ export const RenewEnrollmentModal: React.FC<RenewEnrollmentModalProps> = ({
         {stillOwed > 0 ? (
           <p role="status" className="text-xs text-warning">
             {isEn
-              ? `${stillOwed.toLocaleString()} EGP of the current term is unpaid. Renewing removes it from the dues: collect it first.`
-              : `باقي ${stillOwed.toLocaleString()} ج.م من الفترة الحالية. التجديد هيشيلهم من المستحقات، حصّلهم الأول.`}
+              ? `${stillOwed.toLocaleString()} EGP still due from the current term is added to the new one.`
+              : `باقي ${stillOwed.toLocaleString()} ج.م من الفترة الحالية، وهيتضافوا على الفترة الجديدة.`}
           </p>
         ) : null}
 
