@@ -342,3 +342,25 @@ def test_resume_reports_a_partial_bulk_change(client, mock_session, valid_header
     assert data["status"] == "ok"
     assert data["partial"] is True
     assert data["result_summary"] == message
+
+
+@pytest.mark.parametrize(
+    ("action_type", "stored", "sent", "expected"),
+    [
+        ("update_agent_capabilities", {"tools": ["a"], "duration": "task"}, "always", "always"),
+        ("update_agent_capabilities", {"tools": ["a"], "duration": "task"}, None, "task"),
+        ("update_agent_capabilities", {"tools": ["a"]}, "always", None),
+        ("order_refund", {"duration": "task"}, "always", "task"),
+    ],
+)
+def test_the_owner_picks_how_long_a_requested_tool_stays(client, valid_headers, action_type, stored, sent, expected):
+    approval = _make_mock_approval()
+    approval.action_type = action_type
+    approval.action_args = stored
+    approval.expires_at = None
+    with patch("src.api.resume.ApprovalService") as service:
+        service.return_value.get_approval = AsyncMock(return_value=approval)
+        service.return_value.approve = AsyncMock(return_value={"status": "failed", "message": "x"})
+        body = {"draft_id": "d1", "approved": True, **({"duration": sent} if sent else {})}
+        assert client.post("/resume", json=body, headers=valid_headers).status_code == 200
+    assert approval.action_args.get("duration") == expected

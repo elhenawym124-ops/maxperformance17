@@ -576,6 +576,15 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                 },
             }
 
+    if _canonical_name(func_name) == "search_tools":
+        arguments = {**arguments, "agent_role": str(getattr(getattr(ctx, "agent", None), "role", "") or "") or None}
+    if _canonical_name(func_name) == "update_agent_capabilities":
+        # How long the agent keeps a tool is the owner's choice, and which conversation it is lent to is a fact.
+        arguments = {k: v for k, v in arguments.items() if k not in ("duration", "thread_id")}
+        chat_thread_id = getattr(getattr(ctx, "agent", None), "chat_thread_id", None)
+        if chat_thread_id:
+            arguments["thread_id"] = chat_thread_id
+
     if _canonical_name(func_name) in _SELF_EDIT_ARG_TOOLS:
         agent_obj = getattr(ctx, "agent", None)
         agent_ref_val = str(getattr(agent_obj, "id", "") or "").strip()
@@ -775,6 +784,25 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
                     "INSTRUCTION_UPDATE_PENDING_APPROVAL: No error occurred. Summarize the proposed change "
                     "in two concise lines in the user's language and ask them to approve and execute it via "
                     "the approval card. Never claim the update already applied or ask for manual editing."
+                ),
+            }
+            return {"tool": func_name, **awaiting, "result": awaiting}
+
+        if _canonical_name(func_name) == "update_agent_capabilities":
+            from src.tools.definitions.tenant_learning import prepare_capabilities_draft
+
+            draft_check = await prepare_capabilities_draft(arguments)
+            if draft_check.get("status") != "awaiting_approval":
+                err_msg = str(draft_check.get("error") or "Failed to prepare the tool request.")
+                return {"tool": func_name, "status": "failed", "error": err_msg, "result": draft_check}
+            awaiting = {
+                "status": "awaiting_approval",
+                "action_type": func_name,
+                "action_args": draft_check["action_args"],
+                "company_id": ctx.company_id,
+                "message": (
+                    "TOOL_REQUEST_PENDING_APPROVAL: No error occurred. Tell the user in one or two lines, in their language, what you "
+                    "need and why, and that you continue once they approve the card. You do not have it yet: never claim you used it."
                 ),
             }
             return {"tool": func_name, **awaiting, "result": awaiting}

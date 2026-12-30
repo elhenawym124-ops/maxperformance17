@@ -27,6 +27,8 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "search_tools",
+        "update_agent_capabilities",
         "report_platform_request",
     ]
 
@@ -55,6 +57,8 @@ def test_manager_binding_never_duplicates_an_existing_tool():
         "inspect_channel_conversations",
         "read_agent_quality_signals",
         "report_platform_request",
+        "search_tools",
+        "update_agent_capabilities",
     ]
 
 
@@ -67,6 +71,8 @@ def test_manager_binding_tolerates_an_empty_row():
         "list_company_skills",
         "inspect_channel_conversations",
         "read_agent_quality_signals",
+        "search_tools",
+        "update_agent_capabilities",
         "report_platform_request",
     ]
 
@@ -79,8 +85,8 @@ def test_instruction_self_edit_is_bound_for_any_role_on_the_manager_chat():
     tools = manager_chat_binding([])
     assert "read_agent_instructions" in tools
     assert "update_agent_instructions" in tools
-    # Granting tools is a privilege change, not an instruction edit — still out.
-    assert "update_agent_capabilities" not in tools
+    # 2026-12-30: it may ask for a tool too; the owner decides on the card.
+    assert "update_agent_capabilities" in tools
 
 
 def test_is_manager_training_session_blocks_customer_channels_and_preview():

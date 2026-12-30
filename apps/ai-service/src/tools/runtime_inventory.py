@@ -13,8 +13,12 @@ agent-profile chat must be able to propose an edit to its own instruction files.
 `update_agent_instructions` is bound here for every role: the pipeline strips
 `approved` from model arguments, so the turn can only produce an approval draft
 the owner clicks, and `_self_edit_target` pins the write to the running agent in
-that tenant. `update_agent_capabilities` stays out — granting tools is a
-privilege change, not an instruction edit.
+that tenant.
+
+2026-12-30: the owner also wanted the agent to look for a tool it lacks and ask
+for it. `search_tools` finds it and `update_agent_capabilities` raises the card:
+the owner lends the tool to that conversation or adds it for good. What may be
+asked for is decided in `tools/tool_requests.py`.
 
 The inventory is derived here, once, and consumed both by the chat loader
 (what gets bound) and by the admin endpoint (what gets advertised).
@@ -33,6 +37,8 @@ MANAGER_CHAT_SELF_TOOLS: tuple[str, ...] = (
     "list_company_skills",
     "inspect_channel_conversations",
     "read_agent_quality_signals",
+    "search_tools",
+    "update_agent_capabilities",
     "report_platform_request",
 )
 

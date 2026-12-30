@@ -13,7 +13,8 @@
  *     - RTL theme whose rendered h1 uses no Arabic-capable font (runtime proof)
  *     - blank render (fail-closed): "Error Loading Storefront" boundary visible,
  *       body text < 40 chars, no visible <h1>, or no product link at all
- *       (a storefront template must render at least one product).
+ *       (a storefront template must render at least one product; a theme whose home
+ *       page has a booking section must render its booking form instead).
  *   REGRESSION FAIL (vs scripts/storefront-visual-baselines.json):
  *     - CLS worse by > 0.05
  *     - tap targets under 24px increased by > 3
@@ -132,6 +133,11 @@ const pageMetrics = () => {
     bodyTextSample: bodyText.slice(0, 120),
     errorBoundary: /Error Loading Storefront|couldn't load the storefront settings|Try Again/i.test(bodyText),
     productLinks: productLinks.length,
+    bookingForms: q('form').filter(vis).filter((form) => {
+      const phone = form.querySelector('input[type="tel"]');
+      const submit = form.querySelector('button[type="submit"]');
+      return phone && submit && vis(phone) && vis(submit);
+    }).length,
     firstProductScreen: (() => {
       const a = productLinks.find((x) => vis(x)) || productLinks[0];
       return a ? +(((a.getBoundingClientRect().top + scrollY) / window.innerHeight).toFixed(2)) : null;
@@ -296,7 +302,13 @@ for (const file of files) {
     if (mobile.h1Count === 0) blankReasons.push('h1 0');
     // No text element at all => the old `: 16` fallback was masking a blank page.
     if (mobile.minFontSize === null) blankReasons.push('minFontSize null');
-    if (mobile.firstProductScreen === null) blankReasons.push('firstProduct null');
+    // An academy sells places, not products: its booking form is what must be there.
+    const takesBookings = (theme.pages?.home?.sections || []).some(
+      (section) => section.type === 'academy-sketch' && section.variant === 'booking',
+    );
+    if (takesBookings) {
+      if (!mobile.bookingForms) blankReasons.push('bookingForm 0');
+    } else if (mobile.firstProductScreen === null) blankReasons.push('firstProduct null');
     if (blankReasons.length) broken(`blank-render: ${blankReasons.join(', ')}`);
     if (mobile.tapsUnder24 > 0) warn(`tapsUnder24=${mobile.tapsUnder24}`);
     if (typeof mobile.minFontSize === 'number' && mobile.minFontSize < 12) warn(`minFontSize=${mobile.minFontSize}px`);

@@ -316,7 +316,7 @@ export const UnifiedAgentChat: React.FC<UnifiedAgentChatProps> = ({
                   approval={approval}
                   busy={decidingId === approval.id}
                   currentInstructions={currentInstructions}
-                  onDecide={(item, ok, reason) => void decideApproval(item, ok, reason)}
+                  onDecide={(item, ok, reason, duration) => void decideApproval(item, ok, reason, duration)}
                 />
               ))}
             </div>

@@ -16,12 +16,12 @@ const prisma = {
   educationEnrollment: {
     findMany: async () => ([
       {
-        id: 'enr-1', enrollmentDate: new Date('2026-10-05'), finalAmount: 1000, discountAmount: 100,
-        discountType: 'COUPON', amountPaid: 400, package: { name: 'باقة 10 ساعات', price: 1000 },
+        id: 'enr-1', enrollmentDate: new Date('2026-10-05'), finalAmount: 900, discountAmount: 100,
+        amountPaid: 400, isActive: true, package: { name: 'باقة 10 ساعات', price: 1000 },
       },
       {
         id: 'enr-2', enrollmentDate: new Date('2026-11-02'), finalAmount: null, discountAmount: 0,
-        discountType: 'NONE', amountPaid: 600, package: { name: 'باقة 6 ساعات', price: 600 },
+        amountPaid: 600, isActive: true, package: { name: 'باقة 6 ساعات', price: 600 },
       },
     ]),
   },
@@ -83,5 +83,64 @@ describe('educationStatementService', () => {
     // xlsx is a zip archive
     assert.strictEqual(buffer.subarray(0, 2).toString(), 'PK');
     assert.ok(buffer.length > 3000);
+  });
+});
+
+describe('the statement balance is what the dues page asks for', () => {
+  const day = (ago) => new Date(Date.now() - ago * 86400000);
+  const build = (enrollments, payments, months = 12) => buildStatement({
+    ...prisma,
+    educationEnrollment: { findMany: async () => enrollments.map((e, i) => ({
+      id: `e${i + 1}`, enrollmentDate: day(90), discountAmount: 0, isActive: true, package: { name: 'باقة', price: 600 }, ...e,
+    })) },
+    educationPayment: { findMany: async () => payments.map((p, i) => ({
+      id: `p${i}`, paymentNumber: `P${i}`, enrollmentId: 'e1', reversedAmount: 0, source: 'ADMIN', ...p,
+    })) },
+  }, { companyId: 'c1', studentId: 's1', months });
+  const rows = (statement) => statement.lines.map((l) => [l.type, l.debit, l.credit]);
+
+  it('keeps the price of the earlier terms after renewals that carried a debt', async () => {
+    // 600 with 300 paid, renewed with 200 paid, renewed again with nothing paid.
+    const statement = await build([{
+      finalAmount: 1300,
+      amountPaid: 0,
+      installments: [{ installmentNumber: 4, amount: 700, carried: true }, { installmentNumber: 5, amount: 600 }],
+    }], [{ amount: 300, paidAt: day(80) }, { amount: 200, paidAt: day(40), source: 'RENEWAL' }]);
+    assert.strictEqual(statement.totals.charges, 1800);
+    assert.strictEqual(statement.totals.paid, 500);
+    assert.strictEqual(statement.totals.balance, 1300);
+    assert.strictEqual(statement.lines[statement.lines.length - 1].balance, 1300);
+  });
+
+  it('shows no credit after a paid renewal', async () => {
+    const statement = await build([{ finalAmount: 600, amountPaid: 600 }], [
+      { amount: 600, paidAt: day(80) }, { amount: 600, paidAt: day(20), source: 'RENEWAL' },
+    ]);
+    assert.deepStrictEqual([statement.totals.charges, statement.totals.balance], [1200, 0]);
+    assert.deepStrictEqual(statement.lines.map((l) => l.balance), [600, 0, 600, 0]);
+  });
+
+  it('a stopped subscription costs only what was kept of it', async () => {
+    const statement = await build([
+      { finalAmount: 600, amountPaid: 200, isActive: false },
+      { finalAmount: 600, amountPaid: 0, isActive: false },
+    ], [{ amount: 250, reversedAmount: 50, paidAt: day(80) }]);
+    assert.deepStrictEqual(rows(statement), [['CHARGE', 200, 0], ['PAYMENT', 0, 200]]);
+    assert.strictEqual(statement.totals.balance, 0);
+  });
+
+  it('counts money paid before the ledger existed, and a free or unpriced subscription', async () => {
+    assert.strictEqual((await build([{ finalAmount: 600, amountPaid: 500 }], [])).totals.balance, 100);
+    assert.strictEqual((await build([{ finalAmount: 0, amountPaid: 0 }], [])).totals.balance, 0);
+    assert.strictEqual((await build([{ finalAmount: null, amountPaid: 450, paymentStatus: 'COMPLETED' }], [])).totals.balance, 0);
+  });
+
+  it('puts what is older than the period in an opening line', async () => {
+    const statement = await build([{ finalAmount: 600, amountPaid: 500, enrollmentDate: day(400) }], [
+      { amount: 200, paidAt: day(390) }, { amount: 300, paidAt: day(1) },
+    ], 2);
+    assert.deepStrictEqual(rows(statement), [['OPENING', 400, 0], ['PAYMENT', 0, 300]]);
+    assert.strictEqual(statement.lines[1].balance, 100);
+    assert.strictEqual(statement.totals.balance, 100);
   });
 });

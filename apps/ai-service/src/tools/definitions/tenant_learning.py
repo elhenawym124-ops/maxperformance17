@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.pipeline.agent_scope import current_agent_id, current_agent_role
+from src.tools.runtime_inventory import effective_chat_tools
+from src.tools.tool_requests import LENT_HOURS, approval_note, lend, request_refusal
 
 logger = structlog.get_logger(__name__)
 
@@ -769,13 +771,10 @@ INSTRUCTION_TARGETS: dict[str, str] = {
 MAX_INSTRUCTION_CHARS = 20_000
 MAX_INSTRUCTION_TOTAL_CHARS = 60_000
 INSTRUCTION_HISTORY_LIMIT = 10
-MAX_ALLOWED_TOOLS = 60
+# Some templates already carry close to 100 tools, so the cap sits above them.
+MAX_ALLOWED_TOOLS = 150
+MAX_TOOLS_PER_REQUEST = 5
 MAX_ALLOWED_SKILLS = 30
-
-# Capabilities an agent may never hand itself, even with owner approval: they
-# either create other agents or reopen the skill/tool escalation the role gate
-# closed (OWASP ASI03). The owner can still grant them from the profile UI.
-SELF_GRANT_DENYLIST: frozenset[str] = frozenset({"agent_spawn", "manage_agent_skill"})
 
 
 def _self_edit_target(agent_id: str | None) -> tuple[str, str]:
@@ -1308,8 +1307,26 @@ class UpdateAgentCapabilitiesInput(BaseModel):
     action: str = Field(default="add", description="'add' grants capabilities, 'remove' revokes them")
     tools: list[str] | None = Field(default=None, description="Tool names to add to (or remove from) this agent's allowed tools")
     skills: list[str] | None = Field(default=None, description="Skill ids to add to (or remove from) this agent's allowed skills")
+    reason: str | None = Field(default=None, max_length=500, description="Why the task needs it, in one short sentence in the user's language")
     approved: bool = Field(default=False, description="Whether owner approval was granted")
     agent_id: str | None = Field(default=None, description="Target agent id (platform-injected; the running agent)")
+    thread_id: str | None = Field(default=None, description="Open conversation (platform-injected)")
+    duration: Literal["task", "always"] | None = Field(default=None, description="Chosen by the owner on the approval card")
+
+
+async def _agent_template(agent: Any, session: Any) -> Any:
+    from src.agents.loader import get_template
+
+    return await get_template(agent.template_slug, session) if agent.template_slug else None
+
+
+def _serves_customers(agent: Any, template: Any) -> bool:
+    """True when a tool added for good would also be offered in customer conversations."""
+    from src.pipeline.reply_policy import is_customer_channel
+
+    configs = [getattr(owner, "config", None) or {} for owner in (template, agent)]
+    has_customer_list = any((config.get("channelToolProfiles") or {}).get("customer") for config in configs)
+    return not has_customer_list and any(is_customer_channel(channel) for channel in agent.channels or [])
 
 
 async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) -> dict[str, Any]:
@@ -1337,26 +1354,14 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
             skills.append(name)
     if not tools and not skills:
         return {"success": False, "error": "tools or skills is required"}
-    if len(tools) > MAX_ALLOWED_TOOLS or len(skills) > MAX_ALLOWED_SKILLS:
+    if len(skills) > MAX_ALLOWED_SKILLS or (action == "add" and len(tools) > MAX_TOOLS_PER_REQUEST):
         return {"success": False, "error": "too many items in one request"}
     if action == "add":
-        # Only registered tools can be granted: manager-only tools (agent_spawn,
-        # agent.update_profile) are intentionally absent from the registry so a
-        # specialist can never hand itself manager powers.
         unknown = [name for name in tools if get_tool(name) is None]
         if unknown:
             return {
                 "success": False,
                 "error": f"أدوات غير معروفة: {', '.join(unknown[:5])}",
-            }
-        blocked = [name for name in tools if name in SELF_GRANT_DENYLIST]
-        if blocked:
-            return {
-                "success": False,
-                "error": (
-                    "الأدوات دي مش مسموح الوكيل يمنحها لنفسه — المالك يمنحها من لوحة الصلاحيات: "
-                    + ", ".join(blocked[:5])
-                ),
             }
 
     agent_ref, scope_error = _self_edit_target(input_data.agent_id)
@@ -1380,6 +1385,29 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         if not agent:
             return {"success": False, "error": f"Agent not found: {agent_ref}"}
 
+        template = await _agent_template(agent, session)
+        if action == "add":
+            if tools and not input_data.approved:
+                # What the chat gives it already, wherever that comes from: asking for it again would be a pointless card.
+                held = {
+                    canonical_tool_name(name).lower()
+                    for name in [
+                        *effective_chat_tools(agent.allowed_tools, agent.role, agent.allowed_skills),
+                        *(getattr(template, "allowed_tools", None) or []),
+                    ]
+                }
+                tools = [name for name in tools if name.lower() not in held]
+                if not tools and not skills:
+                    return {"success": False, "error": "الأداة عندك بالفعل — استخدمها مباشرة من غير طلب."}
+            for name in tools:
+                refusal = await request_refusal(company_id, name, agent.role, getattr(template, "forbidden_tools", None))
+                if refusal:
+                    return {"success": False, "error": f"{refusal}: {name}"}
+
+        # Lent to the open conversation unless the owner picks "always". Without one there is nothing to lend it to.
+        lending = action == "add" and bool(tools) and not skills and bool(input_data.thread_id)
+        duration = (input_data.duration or "task") if lending else None
+
         current_tools = [
             canonical_tool_name(str(name))
             for name in (agent.allowed_tools or [])
@@ -1392,7 +1420,8 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         ]
 
         if action == "add":
-            next_tools = current_tools + [name for name in tools if name not in current_tools]
+            # Newest first: the chat tells the agent only the start of a long list.
+            next_tools = [name for name in tools if name not in current_tools] + current_tools
             next_skills = current_skills + [name for name in skills if name not in current_skills]
         else:
             drop_tools = set(tools)
@@ -1443,18 +1472,26 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
                     "action": action,
                     "tools": tools,
                     "skills": skills,
-                    "previous_state": {
-                        "tools": current_tools,
-                        "skills": current_skills,
-                    },
                     "approved": True,
+                    **({"reason": input_data.reason.strip()} if (input_data.reason or "").strip() else {}),
+                    **(
+                        {"note": approval_note(tools, serves_customers=_serves_customers(agent, template))}
+                        if action == "add" and tools
+                        else {}
+                    ),
+                    **({"duration": duration, "thread_id": input_data.thread_id} if lending else {}),
                 },
                 "company_id": company_id,
                 "message": f"طلب تعديل قدراتك ({summary}) مستني اعتمادك. اضغط اعتماد لتطبيقه.",
             }
 
-        agent.allowed_tools = next_tools
-        agent.allowed_skills = next_skills
+        if duration == "task":
+            agent.metadata_ = lend(agent.metadata_, tools, str(input_data.thread_id))
+            next_tools = current_tools
+            summary = f"{len(tools)} أداة لمحادثة واحدة"
+        else:
+            agent.allowed_tools = next_tools
+            agent.allowed_skills = next_skills
         session.add(agent)
         await session.commit()
 
@@ -1472,6 +1509,7 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
             "removed_tools": removed_tools,
             "added_skills": added_skills,
             "removed_skills": removed_skills,
+            **({"duration": duration, "thread_id": input_data.thread_id} if duration else {}),
         },
     )
     logger.info(
@@ -1488,8 +1526,21 @@ async def update_agent_capabilities(input_data: UpdateAgentCapabilitiesInput) ->
         "tools": next_tools,
         "skills": next_skills,
         "summary": summary,
-        "message": f"تم تحديث قدراتي ({summary}) — هتظهر في أول رد بعد كده.",
+        "message": (
+            f"الأداة متاحة لي في المحادثة دي بس لمدة {LENT_HOURS} ساعة"
+            if duration == "task"
+            else f"تم تحديث قدراتي ({summary}) — هتظهر في أول رد بعد كده."
+        ),
     }
+
+
+async def prepare_capabilities_draft(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Check a request BEFORE its approval card exists, so an impossible one goes back to the model, not to the owner."""
+    try:
+        validated = UpdateAgentCapabilitiesInput(**{**arguments, "approved": False})
+    except Exception as exc:
+        return {"success": False, "error": f"Invalid capability arguments: {exc}"}
+    return await update_agent_capabilities(validated)
 
 
 def _format_update_agent_capabilities(result: dict) -> str:
@@ -1528,8 +1579,9 @@ update_agent_instructions_tool = FunctionTool(
 update_agent_capabilities_tool = FunctionTool(
     name="update_agent_capabilities",
     description=(
-        "Add or remove tools and skills on your own capability list when your manager asks you to gain a "
-        "capability (e.g. 'خد أداة المتابعة'). Validates tool names and waits for owner approval."
+        "Ask your manager for a tool you do not have, or drop one. Use it when the task needs a tool found with search_tools, or when "
+        "your manager tells you to take one (e.g. 'خد أداة المتابعة'). Ask only for what this task needs and say why in reason. It raises "
+        "an approval card: the tool is yours only after the manager approves."
     ),
     func=update_agent_capabilities,
     input_model=UpdateAgentCapabilitiesInput,

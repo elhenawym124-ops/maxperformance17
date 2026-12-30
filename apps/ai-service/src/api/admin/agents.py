@@ -504,7 +504,9 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     allowed_tools = merge_role_shipping_tools(allowed_tools, cfg.get("role"))
     is_training = is_manager_training_session(body.channel, body.memory_context)
     if is_training:
-        allowed_tools = manager_chat_binding(allowed_tools)
+        from src.tools.tool_requests import lent_tools
+
+        allowed_tools = manager_chat_binding([*allowed_tools, *lent_tools(getattr(db_agent, "metadata_", None), body.thread_id)])
         if str(cfg.get("role")).upper() == "MEDIA_BUYER":
             for mb_tool in ["facebook_ad_record_learned_rule", "facebook_ad_account_info", "orders_campaign_attribution_report"]:
                 if mb_tool not in allowed_tools:
@@ -576,12 +578,16 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
 
 
 
-    return await BaseAgent.from_template(
+    agent = await BaseAgent.from_template(
         str(template_slug),
         body.company_id,
         overrides=overrides,
         session=session,
     )
+    if is_training and db_agent:
+        # The conversation a tool can be lent to: only this path reads the lent ones back.
+        agent.chat_thread_id = body.thread_id
+    return agent
 
 
 @router.get("/agent-templates", response_model=list[AgentTemplateList])
@@ -1760,6 +1766,7 @@ async def get_agent_runtime_tools(
     agent_id: str,
     session: SessionDep,
     company_id: str = Query(..., min_length=1),
+    thread_id: str | None = Query(default=None),
 ) -> dict[str, Any]:
     """The tools this agent can actually call in a chat turn.
 
@@ -1767,6 +1774,7 @@ async def get_agent_runtime_tools(
     agent never describes itself from a hand-written list again.
     """
     from src.tools.runtime_inventory import effective_chat_tools
+    from src.tools.tool_requests import lent_tools
 
     result = await session.execute(
         select(AgentModel).where(
@@ -1778,7 +1786,9 @@ async def get_agent_runtime_tools(
     if not db_agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
 
-    tools = effective_chat_tools(db_agent.allowed_tools, db_agent.role, db_agent.allowed_skills)
+    tools = effective_chat_tools(
+        [*lent_tools(db_agent.metadata_, thread_id), *(db_agent.allowed_tools or [])], db_agent.role, db_agent.allowed_skills
+    )
     return {
         "agent_id": db_agent.id,
         "company_id": db_agent.company_id,
