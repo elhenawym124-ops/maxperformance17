@@ -647,6 +647,8 @@ export function installDevMock(): void {
       const search = String(q.q || '').trim().toLowerCase();
       let rows = payments;
       if (search) rows = rows.filter((x) => `${x.studentName} ${x.receiptNumber} ${x.paymentNumber}`.toLowerCase().includes(search));
+      if (q.from) rows = rows.filter((x) => new Date(x.paidAt).getTime() >= new Date(q.from).getTime());
+      if (q.to) rows = rows.filter((x) => new Date(x.paidAt).getTime() <= new Date(q.to).getTime());
       const page = Math.max(1, Number(q.page) || 1);
       const limit = Math.max(1, Number(q.limit) || 25);
       const slice = rows.slice((page - 1) * limit, page * limit);
@@ -785,7 +787,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.5.0-dev',
+    getVersion: async () => '1.6.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,
