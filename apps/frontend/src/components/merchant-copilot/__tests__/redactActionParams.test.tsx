@@ -93,6 +93,25 @@ describe('CopilotActionCard parameter redaction (Task 0bb2afa9)', () => {
     expect(container.textContent).not.toContain('u1');
     expect(container.textContent).not.toContain('c1');
     expect(container.textContent).not.toContain('{}');
-    expect(container.querySelector('.space-y-1\\.5')).toBeNull();
+    expect(container.querySelector('dl')).toBeNull();
+  });
+
+  it('shows an email in Arabic, without the tool name or the note written for the model', () => {
+    const card: ActionCardData = {
+      ...baseCard,
+      tool: 'email_send',
+      title: 'email_send',
+      summary: 'ACTION_PENDING_APPROVAL: No error occurred.',
+      parameters: { to: 'a@example.com', subject: 'طلبك جاهز', body: 'أهلاً بحضرتك', conversation_id: 'copilot_1' },
+    };
+
+    const { container } = render(<CopilotActionCard card={card} onDecision={async () => {}} />);
+
+    for (const shown of ['إرسال إيميل', 'إلى', 'a@example.com', 'الموضوع', 'طلبك جاهز', 'نص الرسالة', 'أهلاً بحضرتك']) {
+      expect(container.textContent).toContain(shown);
+    }
+    for (const hidden of ['email_send', 'ACTION_PENDING_APPROVAL', 'copilot_1']) {
+      expect(container.textContent).not.toContain(hidden);
+    }
   });
 });

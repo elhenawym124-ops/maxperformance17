@@ -14,6 +14,8 @@ export interface ExecutiveContext {
 export interface ActionCardData {
   id: string;
   toolCallId?: string;
+  /** The tool behind the card: its fields are shown in Arabic, as in the agent chat. */
+  tool?: string;
   title: string;
   actionType: 'price_update' | 'order_confirm' | 'order_cancel' | 'discount_create' | 'inventory_adjust' | 'shipping_update' | 'learned_rule' | 'agent_skill' | 'agent_spawn' | 'generic';
   summary: string;

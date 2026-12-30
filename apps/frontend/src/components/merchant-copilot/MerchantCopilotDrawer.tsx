@@ -389,6 +389,7 @@ const compressImageFile = (file: File): Promise<string> => {
           detectedActionCards.push({
             id: cardId,
             toolCallId: tc.draft_id || tc.id,
+            tool: toolName.replace(/[.-]/g, '_') || undefined,
             title: toolName || 'إجراء بانتظار الاعتماد',
             actionType: mapActionType(tc.action_type || toolName),
             summary: summaryText,

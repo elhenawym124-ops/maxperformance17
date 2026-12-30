@@ -3,6 +3,8 @@ import { CheckCircle2, XCircle, Loader2, ShieldCheck, Check, X } from 'lucide-re
 import type { ActionCardData } from './types';
 import { cn } from '@/lib/utils';
 import { redactActionParams } from './redactActionParams';
+import { approvalDetails, approvalToolLabel } from '../unified-agent-chat/approvalDetails';
+import { describeApproval } from '../unified-agent-chat/describeApproval';
 
 interface CopilotActionCardProps {
   card: ActionCardData;
@@ -12,7 +14,16 @@ interface CopilotActionCardProps {
 export const CopilotActionCard: React.FC<CopilotActionCardProps> = ({ card, onDecision }) => {
   const [loading, setLoading] = useState(false);
   const visibleParams = redactActionParams(card.parameters);
-  const paramEntries = Object.entries(visibleParams);
+  const title = card.tool ? approvalToolLabel(card.tool, visibleParams) : card.title;
+  const described = card.tool ? describeApproval(card.tool, visibleParams) : card.summary;
+  // The short description repeats the fields listed below it unless the tool has a sentence of its own.
+  const summary = card.tool && (described === title || described.startsWith(`${title} — `)) ? '' : described;
+  const details = card.tool
+    ? approvalDetails(card.tool, visibleParams, [])
+    : Object.entries(visibleParams).map(([key, val]) => ({
+        label: `${key}:`,
+        value: typeof val === 'object' ? JSON.stringify(val) : String(val),
+      }));
 
   const handleAction = async (approved: boolean) => {
     if (loading || card.status !== 'pending') return;
@@ -57,7 +68,7 @@ export const CopilotActionCard: React.FC<CopilotActionCardProps> = ({ card, onDe
             <ShieldCheck className="size-3.5" />
           </div>
           <span className="font-semibold text-xs text-foreground truncate">
-            {card.title || getActionTypeLabel(card.actionType)}
+            {title || getActionTypeLabel(card.actionType)}
           </span>
         </div>
         <span
@@ -78,21 +89,19 @@ export const CopilotActionCard: React.FC<CopilotActionCardProps> = ({ card, onDe
         </span>
       </div>
 
-      <p className="mt-2.5 text-muted-foreground leading-relaxed text-xs">
-        {card.summary}
-      </p>
+      {summary && <p className="mt-2.5 whitespace-pre-line break-words text-muted-foreground leading-relaxed text-xs">{summary}</p>}
 
-      {paramEntries.length > 0 && (
-        <div className="mt-2.5 rounded-lg border border-border/60 bg-muted/30 p-2.5 font-mono text-[11px] tabular-nums space-y-1.5">
-          {paramEntries.map(([key, val]) => (
-            <div key={key} className="flex justify-between items-center text-muted-foreground">
-              <span className="font-sans text-muted-foreground">{key}:</span>
-              <span className="font-semibold text-foreground">
-                {typeof val === 'object' ? JSON.stringify(val) : String(val)}
-              </span>
-            </div>
+      {details.length > 0 && (
+        <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
+          {details.map(({ label, value }) => (
+            <React.Fragment key={label + value}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="whitespace-pre-wrap break-words tabular-nums text-foreground">
+                <bdi>{value}</bdi>
+              </dd>
+            </React.Fragment>
           ))}
-        </div>
+        </dl>
       )}
 
       {card.status === 'pending' ? (
