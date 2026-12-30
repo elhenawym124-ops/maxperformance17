@@ -46,6 +46,8 @@
     "agency.partnerships.list",
     "agency.partnership.request",
     "agency.partnership.audit.list",
+    "agency.partner.agents.list",
+    "agency.partner.agent.ask",
     "scheduler.create.job",
     "manage.todo",
     "workspace.apps.list",

@@ -1600,6 +1600,177 @@ async function enforceAndAuditPartnerRequest(req, res, next) {
   }
 }
 
+function foldPartnerLookupName(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+}
+
+async function authorizePartnerAgentAccess({
+  agencyCompanyId,
+  client = null,
+  partnershipId = null,
+  clientId = null,
+  clientCompanyId = null,
+  action = 'LIST_AGENTS',
+  targetRole = null,
+  agentId = null,
+  agentName = null,
+  summary = null,
+  askingUserId = null,
+  prisma = getSharedPrismaClient(),
+}) {
+  const agency = await prisma.company.findUnique({
+    where: { id: agencyCompanyId },
+    select: { id: true, name: true, settings: true },
+  });
+  if (!agency) throw buildStatusError('شركة الوكالة غير موجودة', 404);
+
+  const { agencyData } = parseAgencyData(agency.settings);
+  const partnerships = Array.isArray(agencyData.partnerships) ? agencyData.partnerships : [];
+  const clients = Array.isArray(agencyData.clients) ? agencyData.clients : [];
+  const activePartnerships = partnerships.filter((p) => p && p.status === 'ACTIVE' && p.clientCompanyId);
+
+  const availableSummary = activePartnerships.map((p) => ({
+    partnershipId: p.id,
+    clientCompanyId: p.clientCompanyId,
+    clientName: p.clientName || null,
+    clientId: p.clientId || null,
+    approvedModules: normalizeModules(p.approvedModules || {}),
+  }));
+
+  let matched = null;
+  if (partnershipId) {
+    matched = activePartnerships.find((p) => p.id === String(partnershipId).trim()) || null;
+  } else if (clientCompanyId) {
+    matched = activePartnerships.find((p) => p.clientCompanyId === String(clientCompanyId).trim()) || null;
+  } else if (clientId) {
+    const cid = String(clientId).trim();
+    const linked = clients.find((c) => c.id === cid);
+    matched =
+      activePartnerships.find(
+        (p) =>
+          p.clientId === cid ||
+          (linked?.partnershipId && p.id === linked.partnershipId) ||
+          (linked?.linkedCompanyId && p.clientCompanyId === linked.linkedCompanyId),
+      ) || null;
+  } else if (client) {
+    const raw = String(client).trim();
+    const folded = foldPartnerLookupName(raw);
+    const exactMatch = (p) => {
+      if (p.id === raw || p.clientCompanyId === raw || p.clientId === raw || p.clientPublicCode === raw) {
+        return true;
+      }
+      if (p.clientName && foldPartnerLookupName(p.clientName) === folded) return true;
+      const linked = clients.find(
+        (c) => (p.clientId && c.id === p.clientId) || c.partnershipId === p.id || c.linkedCompanyId === p.clientCompanyId,
+      );
+      return Boolean(linked?.name && foldPartnerLookupName(linked.name) === folded);
+    };
+    matched = activePartnerships.find(exactMatch) || null;
+
+    if (!matched && folded) {
+      const partialMatches = activePartnerships.filter((p) => {
+        if (p.clientName && foldPartnerLookupName(p.clientName).includes(folded)) return true;
+        const linked = clients.find(
+          (c) => (p.clientId && c.id === p.clientId) || c.partnershipId === p.id || c.linkedCompanyId === p.clientCompanyId,
+        );
+        return Boolean(linked?.name && foldPartnerLookupName(linked.name).includes(folded));
+      });
+      if (partialMatches.length === 1) {
+        matched = partialMatches[0];
+      }
+    }
+  }
+
+  if (!matched) {
+    const requestedRef = String(partnershipId || clientCompanyId || clientId || client || '').trim();
+    const nonActive = requestedRef
+      ? partnerships.find(
+          (p) =>
+            p.id === requestedRef ||
+            p.clientCompanyId === requestedRef ||
+            p.clientId === requestedRef ||
+            (p.clientName && foldPartnerLookupName(p.clientName) === foldPartnerLookupName(requestedRef)),
+        )
+      : null;
+    if (nonActive && nonActive.status !== 'ACTIVE') {
+      throw buildStatusError(
+        `الشراكة مع العميل (${nonActive.clientName || requestedRef}) ليست نشطة حالياً (${nonActive.status})`,
+        403,
+        'PARTNERSHIP_NOT_ACTIVE',
+      );
+    }
+    const err = buildStatusError(
+      'لم يتم العثور على شراكة وكالة نشطة مطابقة لهذا العميل',
+      404,
+      'PARTNER_NOT_FOUND',
+    );
+    err.availablePartners = availableSummary;
+    throw err;
+  }
+
+  const clientCompany = await prisma.company.findUnique({
+    where: { id: matched.clientCompanyId },
+    select: { id: true, name: true, isActive: true, settings: true },
+  });
+  if (!clientCompany || clientCompany.isActive === false) {
+    throw buildStatusError('شركة العميل غير موجودة أو غير مفعّلة', 404, 'CLIENT_COMPANY_NOT_FOUND');
+  }
+
+  const clientSettings = parseCompanySettings(clientCompany.settings);
+  const managed = clientSettings.managedByAgency;
+  if (managed) {
+    if (
+      managed.status !== 'ACTIVE' ||
+      (managed.agencyCompanyId && managed.agencyCompanyId !== agencyCompanyId) ||
+      (managed.partnershipId && managed.partnershipId !== matched.id)
+    ) {
+      throw buildStatusError('تم سحب أو تعليق صلاحية شراكة الوكالة لهذه الشركة', 403, 'AGENCY_PARTNERSHIP_REVOKED');
+    }
+  }
+
+  const approvedModules = normalizeModules(managed?.approvedModules || matched.approvedModules || {});
+  if (!hasAnyActiveModule(approvedModules)) {
+    throw buildStatusError('لا توجد أي وحدة مفعّلة في هذه الشراكة', 403, 'AGENCY_MODULE_DENIED');
+  }
+
+  const actionUpper = String(action || 'LIST_AGENTS').trim().toUpperCase();
+  if (actionUpper === 'ASK_AGENT') {
+    const targetDesc = agentName || targetRole || agentId || 'الوكيل';
+    await writePartnerAuditLog(prisma, {
+      companyId: clientCompany.id,
+      userId: askingUserId,
+      action: 'PARTNER_AGENT_QUERY',
+      description: `استفسرت وكالة "${agency.name}" من وكيل الشركة (${targetDesc})`,
+      partnershipId: matched.id,
+      agencyCompanyId: agency.id,
+      agencyName: agency.name,
+      metadata: {
+        targetRole: targetRole || null,
+        agentId: agentId || null,
+        agentName: agentName || null,
+        summary: summary ? String(summary).trim().slice(0, 200) : null,
+      },
+    });
+  }
+
+  return {
+    authorized: true,
+    partnershipId: matched.id,
+    agencyCompanyId: agency.id,
+    agencyName: agency.name,
+    clientCompanyId: clientCompany.id,
+    clientName: clientCompany.name || matched.clientName || null,
+    clientId: matched.clientId || null,
+    approvedModules,
+  };
+}
+
 module.exports = {
   MODULE_DEFS,
   MODULE_PERMISSIONS,
@@ -1617,6 +1788,7 @@ module.exports = {
   updatePartnershipPermissions,
   revokePartnership,
   getPartnershipAuditLog,
+  authorizePartnerAgentAccess,
   enforceAndAuditPartnerRequest,
   invalidateManagedBadgeCache,
 };

@@ -514,4 +514,78 @@ describe('esc_f641d1001cf6: Partnership notifications (in-app + socket + email) 
       }),
     ).rejects.toMatchObject({ statusCode: 410, code: 'PARTNERSHIP_EXPIRED' });
   });
+
+  test('authorizePartnerAgentAccess verifies ACTIVE partnership, blocks REVOKED, and audits ASK_AGENT', async () => {
+    companySettingsStore.agency_1.agencyData = {
+      clients: [
+        { id: 'cli_swan', name: 'سوان', linkedCompanyId: 'client_1', partnershipId: 'part_swan' },
+      ],
+      partnerships: [
+        {
+          id: 'part_swan',
+          status: 'ACTIVE',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientId: 'cli_swan',
+          clientCompanyId: 'client_1',
+          clientName: 'Swan',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+        },
+        {
+          id: 'part_revoked',
+          status: 'REVOKED',
+          agencyCompanyId: 'agency_1',
+          agencyName: 'H2m Agency',
+          clientCompanyId: 'client_rev',
+          clientName: 'Old Client',
+          approvedModules: { ads: 'MANAGE', orders_inventory: 'NONE', inbox: 'NONE', hr: 'NONE' },
+        },
+      ],
+    };
+    companySettingsStore.client_1.managedByAgency = {
+      partnershipId: 'part_swan',
+      agencyCompanyId: 'agency_1',
+      status: 'ACTIVE',
+      approvedModules: { ads: 'MANAGE', orders_inventory: 'REPORT_ONLY', inbox: 'NONE', hr: 'NONE' },
+    };
+
+    const authorized = await partnershipService.authorizePartnerAgentAccess({
+      agencyCompanyId: 'agency_1',
+      client: 'سوان',
+      action: 'ASK_AGENT',
+      targetRole: 'MEDIA_BUYER',
+      agentId: 'agent_swan_mb',
+      agentName: 'مدحت',
+      summary: 'فحص حساب الإعلانات المربوط والحملات الشغالة',
+      askingUserId: 'agency_owner',
+      prisma: __mockPrisma,
+    });
+
+    expect(authorized.authorized).toBe(true);
+    expect(authorized.partnershipId).toBe('part_swan');
+    expect(authorized.clientCompanyId).toBe('client_1');
+    expect(authorized.approvedModules).toEqual({
+      ads: 'MANAGE',
+      orders_inventory: 'REPORT_ONLY',
+      inbox: 'NONE',
+      hr: 'NONE',
+    });
+    expect(__mockPrisma.activityLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyId: 'client_1',
+          action: 'PARTNER_AGENT_QUERY',
+        }),
+      }),
+    );
+
+    await expect(
+      partnershipService.authorizePartnerAgentAccess({
+        agencyCompanyId: 'agency_1',
+        client: 'Old Client',
+        action: 'LIST_AGENTS',
+        prisma: __mockPrisma,
+      }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'PARTNERSHIP_NOT_ACTIVE' });
+  });
 });
