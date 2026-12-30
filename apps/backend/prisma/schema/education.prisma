@@ -1025,3 +1025,26 @@ model EducationPaymentPromise {
   @@index([companyId, groupMemberId])
   @@map("education_payment_promises")
 }
+
+/// سجل الشكاوى والملاحظات التشغيلية للمركز
+model EducationOpsIssue {
+  id             String    @id @default(cuid())
+  companyId      String
+  title          String
+  description    String?
+  category       String    @default("NOTE") /// COMPLAINT | NOTE | MAINTENANCE | OTHER
+  severity       String    @default("MEDIUM") /// LOW | MEDIUM | HIGH
+  status         String    @default("OPEN") /// OPEN | RESOLVED
+  studentName    String?
+  phone          String?
+  dueDate        DateTime?
+  resolutionNote String?
+  createdById    String?
+  createdByName  String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@map("education_ops_issues")
+}

@@ -26,7 +26,7 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('dialog', (d) => d.accept());
 
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
   step('Login page renders');
   await page.waitForSelector('#login-email');
@@ -42,9 +42,19 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('text=مهام اليوم');
   await page.waitForSelector('text=حضور مجموعات غير مسجل');
   await page.waitForSelector('text=وعود سداد مستحقة');
+  await page.waitForSelector('text=متابعة الديمو داي');
+  await page.waitForSelector('text=شكاوى وملاحظات مفتوحة');
   await page.screenshot({ path: path.join(SHOTS, '02-today.png') });
   const kpiText = await page.locator('section').first().innerText();
   if (!kpiText.includes('1,500')) errors.push('Today KPI missing daily collection 1,500');
+
+  step('Demo-day follow-up drawer');
+  await page.getByRole('button', { name: 'عرض', exact: true }).click();
+  await page.waitForSelector('text=كريم سمير');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '02d-demo-followup.png') });
+  await page.locator('aside').last().getByRole('button', { name: 'إغلاق' }).first().click();
+  await page.waitForTimeout(300);
 
   step('Daily closing report');
   await page.getByRole('button', { name: 'تقرير اليوم', exact: true }).click();
@@ -175,6 +185,23 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.screenshot({ path: path.join(SHOTS, '10b-promises.png') });
   await page.getByRole('button', { name: 'تم الالتزام' }).first().click();
   await page.waitForSelector('text=تم تحديث وعد السداد');
+  await page.waitForTimeout(400);
+
+  step('Ops issues: create and resolve');
+  await page.getByRole('button', { name: /شكاوى وملاحظات/ }).click();
+  await page.waitForSelector('text=شكوى من تأخر رد الاستقبال');
+  await page.screenshot({ path: path.join(SHOTS, '10c-issues.png') });
+  await page.getByRole('button', { name: 'ملاحظة جديدة' }).click();
+  await page.waitForSelector('#issue-title');
+  await page.fill('#issue-title', 'متابعة اختبار');
+  await page.fill('#issue-description', 'ملاحظة تجريبية');
+  await page.getByRole('button', { name: 'حفظ الملاحظة' }).click();
+  await page.waitForSelector('text=تم تسجيل الملاحظة');
+  await page.waitForSelector('text=متابعة اختبار');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, '10d-issue-created.png') });
+  await page.getByRole('button', { name: 'تم الحل' }).first().click();
+  await page.waitForSelector('text=تم تحديث الملاحظة');
   await page.waitForTimeout(400);
 
   step('Minimum desktop width (1080px) layout');
