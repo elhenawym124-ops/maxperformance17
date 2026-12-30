@@ -368,6 +368,8 @@ export interface PreparationQueuePagination {
 }
 
 export interface PreparationQueueSummary {
+  /** Every order in the queue, before search and filters. */
+  queueTotal: number;
   filteredTotal: number;
   visibleTotal: number;
   stageCounts: StageCounts;

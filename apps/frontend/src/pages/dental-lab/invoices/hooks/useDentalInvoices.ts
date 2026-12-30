@@ -16,7 +16,9 @@ import {
 } from "../../shared";
 import { useDateRangeParams } from "../../hooks/useDateRangeParams";
 import type { InvoicesDatePreset } from "../components/filter-bar/types";
-import { downloadInvoicesSheet, getInvoicesSheetRows } from "../utils/exportInvoicesSheet";
+import { chooseRows, type DeliveryChoice } from "../utils/deliveryChoice";
+import { downloadInvoicesSheet, getInvoicesPageRows } from "../utils/exportInvoicesSheet";
+import { fetchUninvoicedCases } from "../utils/uninvoicedCases";
 
 /** First and last day of a month, counted from this one (0 = this month, -1 = the previous) */
 const monthRange = (offset: number): [string, string] => {
@@ -43,6 +45,7 @@ export function useDentalInvoices() {
   const { dateFrom, dateTo, setDateRange } = useDateRangeParams();
   const lastRequest = useRef(0);
   const [searchQuery, setSearchQuery] = useState("");
+  const [excelDelivery, setExcelDelivery] = useState<DeliveryChoice>("");
 
   // Modals state
   const [createOpen, setCreateOpen] = useState(false);
@@ -146,13 +149,39 @@ export function useDentalInvoices() {
     };
   }, [activeDoctor, rows, uninvoicedSummary]);
 
-  const handleExportInvoicesExcel = () => {
-    const sheetRows = getInvoicesSheetRows(rows);
+  const handleExportInvoicesExcel = async () => {
+    let uninvoiced: DentalInvoice[] = [];
+    // A case with no invoice has nothing paid or cancelled to filter by
+    if (excelDelivery && ["ALL", "OPEN"].includes(statusFilter)) {
+      try {
+        uninvoiced = await fetchUninvoicedCases({
+          doctorId: selectedDoctorId || undefined,
+          from: dateFrom || undefined,
+          to: dateTo || undefined,
+        });
+      } catch {
+        toast.error("فشل جلب الحالات اللي ملهاش فواتير");
+        return;
+      }
+      const query = searchQuery.trim().toLowerCase();
+      uninvoiced = uninvoiced.filter((inv) =>
+        [inv.doctorName, inv.case?.patientName, inv.case?.caseNumber].some((text) => text?.toLowerCase().includes(query))
+      );
+    }
+    // Newest first, as in the table
+    const listed = uninvoiced.length
+      ? [...rows, ...uninvoiced].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))
+      : rows;
+    const sheetRows = chooseRows(getInvoicesPageRows(listed), excelDelivery);
     if (sheetRows.length === 0) {
-      toast.error("لا توجد فواتير لتصديرها");
+      toast.error(excelDelivery ? "لا توجد حالات لتصديرها" : "لا توجد فواتير لتصديرها");
       return;
     }
-    downloadInvoicesSheet(sheetRows, `فواتير_معمل_الأسنان_${new Date().toISOString().split("T")[0]}.xlsx`);
+    downloadInvoicesSheet(
+      sheetRows,
+      `فواتير_معمل_الأسنان_${new Date().toISOString().split("T")[0]}.xlsx`,
+      excelDelivery
+    );
     toast.success("تم تصدير ملف إكسيل الفواتير بنجاح");
   };
 
@@ -191,6 +220,8 @@ export function useDentalInvoices() {
     setDateRange,
     searchQuery,
     setSearchQuery,
+    excelDelivery,
+    setExcelDelivery,
     createOpen,
     setCreateOpen,
     batchOpen,

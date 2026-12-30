@@ -20,6 +20,7 @@ export function useDentalCasesBulk({ cases, doctors, refresh }: UseDentalCasesBu
   const [selectedCaseIds, setSelectedCaseIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkStatusTarget, setBulkStatusTarget] = useState("");
+  const [bulkBackMessage, setBulkBackMessage] = useState("");
   const [bulkTechTarget, setBulkTechTarget] = useState("");
   const [bulkPriorityTarget, setBulkPriorityTarget] = useState<DentalCasePriority | "">("");
   const [bulkDoctorTarget, setBulkDoctorTarget] = useState("");
@@ -47,13 +48,22 @@ export function useDentalCasesBulk({ cases, doctors, refresh }: UseDentalCasesBu
     });
   };
 
-  const handleBulkAdvance = async () => {
+  const applyBulkStatus = async (confirmBack: boolean) => {
     if (selectedCaseIds.size === 0 || !bulkStatusTarget) return;
+    setBulkBackMessage("");
     const ids = Array.from(selectedCaseIds);
     setBulkBusy(true);
     try {
-      const res = await bulkAdvanceCases(ids, bulkStatusTarget);
-      toast.success(res.message || `تمت ترقية ${res.count} حالة بنجاح`);
+      const res = await bulkAdvanceCases(ids, bulkStatusTarget, confirmBack);
+      if (res.needsConfirm) {
+        setBulkBackMessage(res.message);
+        return;
+      }
+      if (!res.count) {
+        toast.warning(res.message);
+        return;
+      }
+      toast.success(res.message || `تم نقل ${res.count} حالة بنجاح`);
       setSelectedCaseIds(new Set());
       setBulkStatusTarget("");
       refresh();
@@ -63,6 +73,10 @@ export function useDentalCasesBulk({ cases, doctors, refresh }: UseDentalCasesBu
       setBulkBusy(false);
     }
   };
+
+  const handleBulkAdvance = () => applyBulkStatus(false);
+  const confirmBulkBack = () => applyBulkStatus(true);
+  const cancelBulkBack = () => setBulkBackMessage("");
 
   const handleBulkAssign = async () => {
     if (selectedCaseIds.size === 0 || !bulkTechTarget) return;
@@ -169,6 +183,9 @@ export function useDentalCasesBulk({ cases, doctors, refresh }: UseDentalCasesBu
     bulkBusy,
     bulkStatusTarget,
     setBulkStatusTarget,
+    bulkBackMessage,
+    confirmBulkBack,
+    cancelBulkBack,
     bulkTechTarget,
     setBulkTechTarget,
     bulkPriorityTarget,

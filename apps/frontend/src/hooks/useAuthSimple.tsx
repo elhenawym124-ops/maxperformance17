@@ -4,6 +4,7 @@ import { tokenManager } from '../utils/tokenManager';
 import { setMediaToken } from '../utils/mediaToken';
 import {
   refreshSessionTokens,
+  sessionTimeLimit,
   shouldClearSessionOnRefreshFailure,
 } from '../utils/sessionRefresh';
 import { repairMojibakeText } from '../utils/textEncoding';
@@ -293,6 +294,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 'Content-Type': 'application/json'
               },
               credentials: 'include',
+              signal: sessionTimeLimit(),
             });
 
           try {
@@ -436,6 +438,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                   'Content-Type': 'application/json',
                 },
                 credentials: 'include',
+                signal: sessionTimeLimit(),
               });
 
               if (meResponse.ok || meResponse.status === 304) {

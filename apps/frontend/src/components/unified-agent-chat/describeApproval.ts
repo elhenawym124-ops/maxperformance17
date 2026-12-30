@@ -1,5 +1,6 @@
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { packageCycleLabel } from "@/pages/competitors/packageCycle";
+import { namesTools } from "./approvalDetails";
 
 const INSTRUCTION_FILE_LABELS: Record<string, string> = {
   SOUL: "الهوية والأسلوب (SOUL)",
@@ -29,6 +30,10 @@ export function describeApproval(tool: string, args: Record<string, unknown>): s
   const name = String(args["name"] || args["skill_id"] || args["rule_title"] || "").trim();
   const action = String(args["action"] || "").trim().toLowerCase();
 
+  if (namesTools(tool, args)) {
+    const labels = (args["tools"] as unknown[]).map((item) => getAgentToolLabel(String(item))).join("، ");
+    return `${action === "remove" ? "إزالة" : "محتاج"} أداة «${labels}»`;
+  }
   if (tool === "manage_agent_skill") {
     if (action === "update") return `تعديل مهارة${name ? ` «${name}»` : ""}`;
     if (action === "delete") return `حذف مهارة${name ? ` «${name}»` : ""}`;

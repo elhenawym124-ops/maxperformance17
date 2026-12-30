@@ -16,6 +16,8 @@ import {
 import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
+import { CompanyScopeSelect } from "../../../components/common/CompanyScopeSelect";
+import type { WorkCompanies } from "../../../hooks/useWorkCompanies";
 import { TaskControlBarDropdowns } from "./TaskControlBarDropdowns";
 import { TaskControlBarScopeViews } from "./TaskControlBarScopeViews";
 import { TaskControlBarMetricChips } from "./TaskControlBarMetricChips";
@@ -96,6 +98,7 @@ export interface TaskWorkspaceControlBarProps {
   onToggleGoalsStrip?: () => void;
 
   className?: string;
+  work?: Pick<WorkCompanies, "mine" | "scope" | "setScope">;
 }
 
 const emptyFilters: TaskFiltersState = {
@@ -155,6 +158,7 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
   showGoalsStrip,
   onToggleGoalsStrip,
   className = "",
+  work,
 }) => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -200,6 +204,12 @@ export const TaskWorkspaceControlBar: React.FC<TaskWorkspaceControlBarProps> = (
         
         {/* Right side (RTL): Title + Scope Badge + Compact Live Telemetry */}
         <div className="flex items-center gap-2.5 flex-wrap">
+          {work && (
+            <CompanyScopeSelect
+              work={work}
+              className="w-full sm:w-auto sm:max-w-[220px]"
+            />
+          )}
           <div className="flex items-center gap-2">
             <h1 className="text-base sm:text-lg font-black tracking-tight text-foreground">
               المهام

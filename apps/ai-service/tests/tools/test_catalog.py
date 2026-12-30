@@ -502,3 +502,100 @@ async def test_sync_tracked_tools_demotes_shadowed_active_rows():
     assert stats["updated"] >= 1
     assert session.committed is True
 
+
+
+# ── Expenses and staff records are read as the person asking ───────────────
+
+
+class _RecordingClient:
+    def __init__(self, error: Exception | None = None):
+        self.calls: list[dict[str, Any]] = []
+        self.error = error
+
+    async def request_capability(self, method, path, **kwargs):
+        self.calls.append({"method": method, "path": path, **kwargs})
+        if self.error:
+            raise self.error
+        return {"success": True}
+
+
+def _read_row(endpoint: str, method: str = "GET") -> SimpleNamespace:
+    return _catalog_row(name="x", endpoint=endpoint, http_method=method, path_params=[], app_slug="hr-core", risk_level="read")
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "method", "asker", "as_user"),
+    [
+        ("/api/v1/treasury/expenses", "GET", ("u1", "comp1"), "u1"),
+        ("/api/v1/hr/employees/stats", "GET", ("u1", "comp1"), "u1"),
+        ("/api/v1/employee-monitor/team/overview", "GET", ("u1", "comp1"), "u1"),
+        ("/api/v1/treasury/expenses", "GET", (None, None), None),
+        ("/api/v1/treasury/expenses", "GET", ("u1", "another_company"), None),
+        ("/api/v1/treasury/expenses", "POST", ("u1", "comp1"), None),
+        ("/api/v1/returns/requests", "GET", ("u1", "comp1"), None),
+    ],
+)
+@pytest.mark.asyncio
+async def test_private_reads_use_the_access_of_the_person_asking(monkeypatch, endpoint, method, asker, as_user):
+    from src.pipeline.agent_scope import asking_user_scope
+
+    client = _RecordingClient()
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: client)
+    with asking_user_scope(*asker):
+        # A person named in the arguments is the model's word, not a fact.
+        await execute_catalog_tool(_read_row(endpoint, method), {"company_id": "comp1", "user_id": "owner"})
+    assert client.calls[0].get("as_user") == as_user
+
+
+@pytest.mark.asyncio
+async def test_a_person_without_access_is_told_so_and_not_sent_to_support(monkeypatch):
+    from src.pipeline.agent_scope import asking_user_scope
+    from src.tools.backend_client import BackendAPIError
+
+    client = _RecordingClient(BackendAPIError("Insufficient permissions", status_code=403))
+    monkeypatch.setattr("src.tools.backend_client.get_backend_client", lambda: client)
+    with asking_user_scope("u1", "comp1"):
+        result = await execute_catalog_tool(_read_row("/api/v1/treasury/expenses"), {"company_id": "comp1"})
+    assert result["success"] is False
+    assert "no access" in result["error"] and "do not suggest a support ticket" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_a_persons_session_is_their_own_and_never_replaced_by_a_stronger_one(monkeypatch):
+    from src.tools.backend_client import BackendAPIError, BackendClient
+
+    minted: list[dict[str, Any]] = []
+    sent: list[str | None] = []
+
+    class _Http:
+        working = True
+
+        async def post(self, _path, json):
+            minted.append(json)
+            return SimpleNamespace(is_success=self.working, json=lambda: {"token": f"t-{json.get('userId', 'bridge')}"})
+
+    http = _Http()
+    client = object.__new__(BackendClient)
+
+    async def _get_client():
+        return http
+
+    async def _request(_method, _path, headers=None, **_kwargs):
+        sent.append((headers or {}).get("Authorization"))
+        return {}
+
+    monkeypatch.setattr(client, "_get_client", _get_client)
+    monkeypatch.setattr(client, "_request", _request)
+    call = {"method": "GET", "path": "/x", "params": {"companyId": "c1"}}
+
+    await client.request_capability(**call, as_user="u1")
+    await client.request_capability(**call, as_user="u1")
+    await client.request_capability(**call, as_user="u2")
+    await client.request_capability(**call)
+    assert sent == ["Bearer t-u1", "Bearer t-u1", "Bearer t-u2", "Bearer t-bridge"]
+    assert minted == [{"companyId": "c1", "userId": "u1"}, {"companyId": "c1", "userId": "u2"}, {"companyId": "c1"}]
+
+    http.working = False
+    with pytest.raises(BackendAPIError):
+        await client.request_capability(**call, as_user="u3")
+    assert len(sent) == 4, "nothing was sent with the service identity"

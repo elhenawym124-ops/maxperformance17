@@ -926,6 +926,9 @@ const IncompleteReports = React.lazy(
 const PreparationQueue = React.lazy(
   () => import("./pages/orders/PreparationQueue"),
 );
+const PreparationExitsPage = React.lazy(
+  () => import("./pages/orders/preparationExits/PreparationExitsPage"),
+);
 const AgentWorkspace = React.lazy(
   () => import("./pages/orders/AgentWorkspace"),
 );
@@ -6362,6 +6365,14 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <PreparationQueue />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/orders/preparation-exits"
+                  element={
+                    <Layout>
+                      <PreparationExitsPage />
                     </Layout>
                   }
                 />

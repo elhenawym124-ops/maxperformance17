@@ -27,6 +27,8 @@ class ResumeRequest(BaseModel):
     reason: str | None = None
     decided_by: str | None = None
     auto_continue: bool = True
+    # For a tool request only: lend it to the conversation, or add it for good.
+    duration: Literal["task", "always"] | None = None
 
 
 class ResumeResponse(BaseModel):
@@ -236,6 +238,14 @@ async def resume(
     action_type = str(getattr(approval, "action_type", "") or "") or None
 
     if body.approved:
+        if (
+            body.duration
+            and str(approval.status or "") == "pending"
+            and action_type == "update_agent_capabilities"
+            and (approval.action_args or {}).get("duration")
+        ):
+            approval.action_args = {**approval.action_args, "duration": body.duration}
+            await session.commit()
         result = await svc.approve(
             draft_id=body.draft_id,
             decided_by=body.decided_by or "merchant",

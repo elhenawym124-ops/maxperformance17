@@ -31,6 +31,8 @@ export default function DentalInvoicesTab() {
     setDateRange,
     searchQuery,
     setSearchQuery,
+    excelDelivery,
+    setExcelDelivery,
     createOpen,
     setCreateOpen,
     batchOpen,
@@ -77,6 +79,8 @@ export default function DentalInvoicesTab() {
         fetchedCount={fetchedCount}
         onCreateInvoice={() => setCreateOpen(true)}
         onExportExcel={handleExportInvoicesExcel}
+        excelDelivery={excelDelivery}
+        onExcelDeliveryChange={setExcelDelivery}
         onBatchInvoice={() => setBatchOpen(true)}
         onOpenSettlement={(docId) => {
           setSettlementDoctorId(docId || selectedDoctorId || "");

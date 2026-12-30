@@ -5,6 +5,8 @@ import { MemoryRouter } from "react-router-dom";
 import { TaskTable } from "../components/TaskTable";
 import type { Task } from "../types";
 
+jest.mock("../../../services/apiClient", () => ({ apiClient: {} }));
+
 jest.mock("sonner", () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));

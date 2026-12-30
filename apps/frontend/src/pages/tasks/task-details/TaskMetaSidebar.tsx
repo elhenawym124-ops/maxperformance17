@@ -18,12 +18,14 @@ import {
   getMeasurementTypeText,
 } from './types';
 import { TaskInfoRow } from './TaskInfoWidgets';
+import { inRecordCompany, useRecordCompanyId } from "../../../services/companyApi";
 
 interface TaskMetaSidebarProps {
   task: TaskDetails;
 }
 
 export const TaskMetaSidebar: React.FC<TaskMetaSidebarProps> = ({ task }) => {
+  const recordCompanyId = useRecordCompanyId();
   const isOverdue =
     Boolean(task.dueDate) &&
     new Date(task.dueDate as string) < new Date() &&
@@ -67,7 +69,7 @@ export const TaskMetaSidebar: React.FC<TaskMetaSidebarProps> = ({ task }) => {
               label="المهمة الأصلية"
               value={
                 <Link
-                  to={`/tasks/${task.parentTask.id}`}
+                  to={inRecordCompany(`/tasks/${task.parentTask.id}`, recordCompanyId)}
                   className="text-primary transition-colors hover:text-primary/80"
                 >
                   {task.parentTask.title}

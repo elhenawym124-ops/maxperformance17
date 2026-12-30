@@ -15,6 +15,7 @@ const {
 const { EFFECTIVE_ORDER_STATUS_SQL, effectiveOrderStatusSql } = require('../utils/orderEffectiveStatus');
 const { getPhoneVariants, normalizePhone } = require('../utils/phoneNormalization');
 const { startStepTimer } = require('../utils/stepTimer');
+const { buildOrderSearchWhere } = require('../utils/orderSearchWhere');
 
 const simpleOrderService = require('../services/simpleOrderService');
 const orderService = require('../services/orderService');
@@ -4447,54 +4448,56 @@ router.get('/simple', startStepTimer, verifyToken.authenticateToken, async (req,
         { turboShipmentId: { contains: searchTerms, mode: 'insensitive' } },
         { customerEmail: { contains: searchTerms, mode: 'insensitive' } }
       ];
+      // Fields of the linked customer record, matched apart from the order's own
+      const customerOrFields = [];
 
       // Add phone variations to regular orders
       phoneVariations.forEach(val => {
         regularOrFields.push({ customerPhone: { contains: val, mode: 'insensitive' } });
-        regularOrFields.push({ customer: { phone: { contains: val, mode: 'insensitive' } } });
+        customerOrFields.push({ phone: { contains: val, mode: 'insensitive' } });
       });
 
       // Name search logic for regular orders
       if (words.length > 0) {
         if (words.length === 1) {
           regularOrFields.push({ customerName: { contains: words[0], mode: 'insensitive' } });
-          regularOrFields.push({ customer: { firstName: { contains: words[0], mode: 'insensitive' } } });
-          regularOrFields.push({ customer: { lastName: { contains: words[0], mode: 'insensitive' } } });
+          customerOrFields.push({ firstName: { contains: words[0], mode: 'insensitive' } });
+          customerOrFields.push({ lastName: { contains: words[0], mode: 'insensitive' } });
         } else {
           // Check if customerName matches full search terms
           regularOrFields.push({ customerName: { contains: searchTerms, mode: 'insensitive' } });
           
           if (words.length === 2) {
             // First name matches first word, last name matches second word
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: words[0], mode: 'insensitive' } } },
-                { customer: { lastName: { contains: words[1], mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: words[0], mode: 'insensitive' },
+              lastName: { contains: words[1], mode: 'insensitive' }
             });
             // Reverse name matches
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: words[1], mode: 'insensitive' } } },
-                { customer: { lastName: { contains: words[0], mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: words[1], mode: 'insensitive' },
+              lastName: { contains: words[0], mode: 'insensitive' }
             });
           } else {
             // 3+ words: check first word against firstName, remaining words against lastName
             const firstWord = words[0];
             const remainingWords = words.slice(1).join(' ');
-            regularOrFields.push({
-              AND: [
-                { customer: { firstName: { contains: firstWord, mode: 'insensitive' } } },
-                { customer: { lastName: { contains: remainingWords, mode: 'insensitive' } } }
-              ]
+            customerOrFields.push({
+              firstName: { contains: firstWord, mode: 'insensitive' },
+              lastName: { contains: remainingWords, mode: 'insensitive' }
             });
           }
         }
       }
 
       // Merge search into whereClause without clobbering existing OR conditions
-      appendAnd(whereClause, { OR: regularOrFields });
+      appendAnd(whereClause, await runWithCompanyScope(targetCompanyIds, () => buildOrderSearchWhere(getSharedPrismaClient(), {
+        companyWhere,
+        searchText: searchTerms,
+        orderFields: regularOrFields,
+        customerFields: customerOrFields
+      })));
+      steps.mark('search');
 
       // Base fields for guest orders
       const guestOrFields = [
@@ -6166,6 +6169,80 @@ router.get('/preparation/queue', verifyToken.authenticateToken, async (req, res)
       message: error.statusCode ? error.message : 'خطأ في جلب قائمة تجهيز الطلبات',
       error: error.message
     });
+  }
+});
+
+// «الطلبات راحت فين»: every order that left the preparation queue, where it went and who moved it
+const requireExportPermission = requireDbPermission('orders.export');
+router.get('/preparation/exits', verifyToken.authenticateToken, (req, res, next) => (
+  req.query.all === '1' ? requireExportPermission(req, res, next) : next()
+), async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    if (isMerchantUser(req.user) || !companyId) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    const { getPreparationExits } = require('../services/preparationExitsService');
+    const { hasPermission } = require('../services/permissionService');
+    const canChangeStatus = ['OWNER', 'SUPER_ADMIN'].includes(req.user.role) ||
+      hasPermission(req.user.userPermissions, 'orders.status.change');
+    res.json({ success: true, data: await getPreparationExits({ companyId, query: req.query, canChangeStatus }) });
+  } catch (error) {
+    console.error('❌ Error fetching preparation exits:', error);
+    res.status(500).json({ success: false, message: 'خطأ في جلب حركة الطلبات' });
+  }
+});
+
+router.post('/preparation/exits/return', verifyToken.authenticateToken, requireDbPermission('orders.status.change'), async (req, res) => {
+  try {
+    const companyId = req.user?.effectiveCompanyId || req.user?.companyId;
+    const orderNumbers = [...new Set((Array.isArray(req.body?.orderNumbers) ? req.body.orderNumbers : [])
+      .filter((value) => typeof value === 'string' && value.trim()))];
+    if (isMerchantUser(req.user) || !companyId) {
+      return res.status(403).json({ success: false, message: 'غير مصرح' });
+    }
+    if (orderNumbers.length === 0 || orderNumbers.length > 100) {
+      return res.status(400).json({ success: false, message: 'حدد من طلب واحد لـ 100 طلب' });
+    }
+
+    const { checkReturnToPreparation } = require('../services/preparationExitsService');
+    const problems = await checkReturnToPreparation({
+      companyId,
+      orderNumbers,
+      // Only one by one: nobody agreed with several customers in one click.
+      customerAskedConfirmed: req.body.customerAskedConfirmed === true && orderNumbers.length === 1
+    });
+    const userName = `${req.user?.firstName || ''} ${req.user?.lastName || ''}`.trim() || 'System';
+    const results = [];
+    for (const orderNumber of orderNumbers) {
+      const problem = problems.get(orderNumber);
+      if (problem) {
+        results.push({ id: orderNumber, success: false, error: problem });
+        continue;
+      }
+      try {
+        // CONFIRMED, not the old stage: commissions come back and the new waybill is made from there.
+        const { workflowStatus } = await updateAnyOrderStatus({
+          orderIdentifier: orderNumber,
+          companyId,
+          status: 'CONFIRMED',
+          notes: normalizeStatusNote(req.body.reason),
+          userId: req.user?.id,
+          userName,
+          options: { skipTransitionValidation: true }
+        });
+        results.push({ id: orderNumber, success: true, workflowStatus });
+      } catch (error) {
+        results.push({ id: orderNumber, success: false, error: error.message });
+      }
+    }
+    res.json({
+      success: true,
+      data: { totalRequested: orderNumbers.length, successCount: results.filter((result) => result.success).length, results }
+    });
+  } catch (error) {
+    console.error('❌ Error returning orders to preparation:', error);
+    res.status(500).json({ success: false, message: 'خطأ في إرجاع الطلبات للتجهيز' });
   }
 });
 

@@ -1183,6 +1183,7 @@ export const getSidebarConfig = (
                 { to: '/whatsapp', icon: WhatsAppIcon, label: t('sidebar.whatsapp') },
                 { to: '/unified-comments', icon: MessageSquare, label: t('sidebar.unifiedComments') },
                 { to: '/orders', icon: Archive, label: t('sidebar.orders') },
+                { to: '/tasks', icon: CheckCircle2, label: t('sidebar.tasks') },
                 { to: '/admin/agent-approvals', icon: ListChecks, label: isEn ? 'Agent Approvals' : 'موافقات الوكلاء' },
             ].map((item) => ({ ...item, hidden: !workPages(user?.companies).find(({ to }) => to === item.to)?.open })),
             hidden: !hasMultipleCompanies
@@ -1352,6 +1353,7 @@ export const getSidebarConfig = (
                     children: [
                         { to: '/orders/workspace', label: t('sidebar.agentWorkspace'), requiredPermissions: ['orders.workspace.view'], hidden: !isAppActive('agent-workspace') },
                         { to: '/orders/preparation', label: t('sidebar.orderPreparation'), requiredPermissions: ['orders.preparation.view'] },
+                        { to: '/orders/preparation-exits', label: t('sidebar.preparationExits'), requiredPermissions: ['orders.preparation.view'] },
                         { to: '/orders/incomplete', label: t('sidebar.incompleteOrders'), requiredPermissions: ['orders.incomplete.view'] },
                         { to: '/orders/manual', label: t('sidebar.manualOrder'), requiredPermissions: ['orders.manual.create'], hidden: !isAnyAppActive(['manual-orders-pro', 'store-pro']) },
                         { to: '/pos', label: t('sidebar.pos'), requiredPermissions: ['orders.pos.view'], hidden: !isAppActive('pos-pro') },

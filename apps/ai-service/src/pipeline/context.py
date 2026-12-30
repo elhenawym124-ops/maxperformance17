@@ -60,6 +60,7 @@ class PipelineContext:
     messages: list[dict[str, Any]] = field(default_factory=list)
     tool_context: str = ""  # Tool execution context for metrics
     executed_tools: list[dict[str, Any]] = field(default_factory=list)
+    tool_specs: list[dict[str, Any]] = field(default_factory=list)  # Every tool this run may call, loaded or not
     tool_evidence: list[dict[str, Any]] = field(default_factory=list)
 
     # Result

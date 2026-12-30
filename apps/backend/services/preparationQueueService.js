@@ -1790,6 +1790,67 @@ const loadPreparationCustomStatusContext = async (companyId) => {
   return { includeCustomStatuses, customStatusMap, customPrepCodes, customStageMap };
 };
 
+/**
+ * What counts as "in the preparation queue" for a company: the rule the queue list itself applies,
+ * without loading the orders. `order` needs status, customStatusCode and prepStatus only.
+ */
+const loadPreparationQueueMembership = async (companyId) => {
+  const prisma = getSharedPrismaClient();
+  const [{ customStatusMap, customPrepCodes }, configs] = await Promise.all([
+    loadPreparationCustomStatusContext(companyId),
+    prisma.orderStatusConfig.findMany({
+      where: { companyId, isActive: true },
+      select: { code: true, name: true, isSystemStatus: true, statusType: true, mapsToSystem: true }
+    })
+  ]);
+  const configByCode = new Map(configs.map((config) => [toPreparationUpper(config.code), config]));
+  const isCustom = (code) => configByCode.get(toPreparationUpper(code))?.isSystemStatus === false;
+  const outsideQueue = new Set(PREPARATION_DB_TERMINAL_STATUSES);
+  const queueCodes = [...new Set([
+    ...Object.values(STAGE_EFFECTIVE_STATUS_MAP).flat(),
+    'ON_HOLD_PREP',
+    ...customPrepCodes
+  ])].filter((code) => !outsideQueue.has(code));
+
+  const effectiveStatusOf = (order) => getEffectivePreparationStatus(
+    order.status,
+    order.prepStatus ? { [PREPARATION_STATUS_METADATA_KEY]: order.prepStatus } : null,
+    order.customStatusCode
+  );
+  const isInQueue = (order) => {
+    const status = toPreparationUpper(order.status);
+    if (PREPARATION_TERMINAL_STATUSES.has(status)) return false;
+    if (outsideQueue.has(status) && !customPrepCodes.includes(toPreparationUpper(order.customStatusCode))) return false;
+    return Boolean(normalizePreparationStage(effectiveStatusOf(order), customStatusMap));
+  };
+  const countInQueue = async () => {
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT o."status"::text AS "status", o."customStatusCode",
+              substring(o."metadata" from '"preparationStatus"\\s*:\\s*"([^"]+)"') AS "prepStatus",
+              COUNT(*)::int AS "count"
+       FROM "orders" o
+       WHERE o."companyId" = $1 AND NOT (o."status"::text = ANY($2::text[]))
+       GROUP BY 1, 2, 3`,
+      companyId,
+      [...PREPARATION_TERMINAL_STATUSES]
+    );
+    return rows.reduce((sum, row) => sum + (isInQueue(row) ? row.count : 0), 0);
+  };
+
+  return {
+    queueCodes,
+    isInQueue,
+    effectiveStatusOf,
+    countInQueue,
+    // The names the preparation page shows, so both pages call a stage the same.
+    statusNames: Object.fromEntries(configs.filter(({ name }) => name).map(({ code, name }) => [toPreparationUpper(code), name])),
+    // A custom status has a tab of its own even when it maps to a standard stage.
+    tabOf: (code) => (isCustom(code) ? toPreparationUpper(code) : normalizePreparationStage(code, customStatusMap)),
+    systemStatusOf: (code) => toPreparationUpper(configByCode.get(toPreparationUpper(code))?.mapsToSystem),
+    isCustomShippingStatus: (code) => isCustom(code) && configByCode.get(toPreparationUpper(code)).statusType === 'shipping'
+  };
+};
+
 const buildSearchSqlCondition = (builder, search, tableAlias, isRegular) => {
   if (!search) return null;
 
@@ -2185,6 +2246,7 @@ const getPreparationQueue = async ({ user, query }) => {
   const shortageOwnerSet = new Set();
   const topVisibleOrders = [];
 
+  let queueTotal = 0;
   let filteredTotal = 0;
   let visibleTotal = 0;
   let readyCount = 0;
@@ -2300,6 +2362,7 @@ const getPreparationQueue = async ({ user, query }) => {
       }
     }
 
+    queueTotal += batchPreparationOrders.length;
     batchPreparationOrders.forEach((order) => {
       if (order.warehouseMatch) {
         const shortageOwner = order.shortageHoldDetails.owner.trim();
@@ -2392,6 +2455,15 @@ const getPreparationQueue = async ({ user, query }) => {
     });
   }
 
+  // Search and work type already narrow the SQL, so the loop never saw the whole queue.
+  if ((searchQuery || workTypeFilter !== 'all') && !merchantId && !affiliateId) {
+    try {
+      queueTotal = await (await loadPreparationQueueMembership(companyId)).countInQueue();
+    } catch (countError) {
+      console.warn('[PREPARATION] queue total failed:', countError.message);
+    }
+  }
+
   const pages = Math.max(1, Math.ceil(visibleTotal / limit));
   const safePage = Math.min(page, pages);
   const startIndex = (safePage - 1) * limit;
@@ -2413,6 +2485,7 @@ const getPreparationQueue = async ({ user, query }) => {
       pages
     },
     summary: {
+      queueTotal,
       filteredTotal,
       visibleTotal,
       stageCounts,
@@ -2780,6 +2853,7 @@ const assertPreparationHoldRule = async ({
 module.exports = {
   getPreparationQueue,
   bulkUpdateByFilters,
+  loadPreparationQueueMembership,
   assertPreparationStockRule,
   assertPreparationHoldRule,
   // exported for regression tests (prep-stage-notify)

@@ -389,9 +389,9 @@ async function getAgent(companyId, agentId) {
  * omitted one it always binds, and the agent contradicted itself four times
  * about its own capabilities.
  */
-async function getAgentRuntimeTools(companyId, agentId) {
+async function getAgentRuntimeTools(companyId, agentId, threadId = null) {
   if (!companyId || !agentId) return null;
-  const qs = `?company_id=${encodeURIComponent(companyId)}`;
+  const qs = `?company_id=${encodeURIComponent(companyId)}${threadId ? `&thread_id=${encodeURIComponent(threadId)}` : ''}`;
   return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/runtime-tools${qs}`);
 }
 

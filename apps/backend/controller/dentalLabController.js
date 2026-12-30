@@ -16,6 +16,8 @@ const {
   generateInvoiceNumber,
   parseInvoiceItems,
   attachInvoiceCaseDates,
+  findUninvoicedCases,
+  DELIVERY_LABELS,
   getStageTemplates,
   buildStagesData,
   findActiveStage,
@@ -2410,7 +2412,7 @@ const bulkAdvanceCases = async (req, res) => {
   try {
     const companyId = getCompanyId(req, res);
     if (!companyId) return;
-    const { caseIds, to, status: targetStatus, reason } = req.body || {};
+    const { caseIds, to, status: targetStatus, reason, confirmBack } = req.body || {};
     if (!Array.isArray(caseIds) || caseIds.length === 0) {
       return res.status(400).json({ success: false, error: 'يجب اختيار حالة واحدة على الأقل' });
     }
@@ -2425,7 +2427,34 @@ const bulkAdvanceCases = async (req, res) => {
       include: { stages: { orderBy: { sortOrder: 'asc' } } },
     });
 
+    const STAGE_NAMES_AR = {
+      RECEIVED: 'وصل',
+      DESIGN: 'تصميم',
+      MANUFACTURING: 'تصنيع',
+      OUTSOURCED: 'بره المعمل',
+      QC: 'فحص جودة',
+      READY: 'جاهز للتسليم',
+      DELIVERED: 'اتسلم',
+      CLOSED: 'مقفول',
+    };
+    const targetLabel = STAGE_NAMES_AR[target] || target;
+    const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
+    const isBack = (c) => targetIndex < CASE_STATUS_CHAIN.indexOf(c.status);
+    const isFinished = (c) => c.status === 'DELIVERED' || c.status === 'CLOSED';
+
+    // الرجوع لمرحلة أقدم بيفتح شغل المراحل اللي بعدها من تاني، فلازم تأكيد قبل أي تغيير
+    const backCount = cases.filter((c) => isBack(c) && !isFinished(c)).length;
+    if (backCount > 0 && confirmBack !== true) {
+      return res.json({
+        success: true,
+        count: 0,
+        needsConfirm: backCount,
+        message: `${backCount} حالة هترجع لمرحلة أقدم "${targetLabel}"، وشغل المراحل اللي بعدها هيتفتح من تاني. نكمّل؟`,
+      });
+    }
+
     let updatedCount = 0;
+    let finishedCount = 0;
     const meta = {
       changedBy: req.user?.id || req.user?.email || null,
       userName: adminDisplayName(req),
@@ -2440,9 +2469,11 @@ const bulkAdvanceCases = async (req, res) => {
     for (const c of cases) {
       const current = c.status;
       if (current === target) continue;
-      const currentIndex = CASE_STATUS_CHAIN.indexOf(current);
-      const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
-      if (targetIndex < currentIndex) continue; // لا يرجع للخلف
+      const goingBack = isBack(c);
+      if (goingBack && isFinished(c)) {
+        finishedCount += 1; // اللي اتسلم أو اتقفل لا يرجع للخلف
+        continue;
+      }
 
       const updateData = { status: target };
       if (target === 'DELIVERED') {
@@ -2461,14 +2492,18 @@ const bulkAdvanceCases = async (req, res) => {
       await prisma.$transaction(async (tx) => {
         for (const st of stages) {
           const so = Number(st.sortOrder ?? 0);
-          if (so < targetStageSort && st.status !== 'DONE') {
+          if (goingBack) {
+            if (so > targetStageSort && st.status !== 'PENDING') {
+              await tx.dentalCaseStage.update({ where: { id: st.id }, data: { status: 'PENDING', startedAt: null, completedAt: null } });
+            }
+          } else if (so < targetStageSort && st.status !== 'DONE') {
             await tx.dentalCaseStage.update({ where: { id: st.id }, data: { status: 'DONE', completedAt: new Date() } });
           }
         }
         if (targetStage) {
           await tx.dentalCaseStage.update({
             where: { id: targetStage.id },
-            data: { status: 'IN_PROGRESS', startedAt: new Date() },
+            data: { status: 'IN_PROGRESS', startedAt: new Date(), ...(goingBack ? { completedAt: null } : {}) },
           });
         }
         await tx.dentalLabCase.update({ where: { id: c.id }, data: updateData });
@@ -2482,7 +2517,7 @@ const bulkAdvanceCases = async (req, res) => {
         oldStatus: current,
         changedBy: meta.changedBy,
         userName: meta.userName,
-        reason: meta.reason,
+        reason: goingBack ? reason || `رجوع إلى مرحلة ${targetLabel}` : meta.reason,
       }).catch(() => null);
 
       if (shouldAutoInvoice) {
@@ -2494,18 +2529,11 @@ const bulkAdvanceCases = async (req, res) => {
       updatedCount += 1;
     }
 
-    const STAGE_NAMES_AR = {
-      RECEIVED: 'تم الاستلام',
-      DESIGN: 'التصميم',
-      MANUFACTURING: 'التصنيع',
-      QC: 'مراجعة الجودة',
-      READY: 'جاهز للتسليم',
-      DELIVERED: 'تم التسليم',
-      CLOSED: 'مغلق',
-    };
-    const targetLabel = STAGE_NAMES_AR[target] || target;
-
-    res.json({ success: true, count: updatedCount, message: `تمت ترقية ${updatedCount} حالة إلى "${targetLabel}" بنجاح` });
+    const finishedNote = finishedCount ? `${finishedCount} حالة اتسلمت أو اتقفلت ومينفعش ترجع لمرحلة أقدم` : '';
+    const message = updatedCount
+      ? [`تم نقل ${updatedCount} حالة إلى "${targetLabel}" بنجاح`, finishedNote].filter(Boolean).join('، و')
+      : finishedNote || `مفيش حاجة اتغيرت، الحالات المختارة في مرحلة "${targetLabel}" بالفعل`;
+    res.json({ success: true, count: updatedCount, message });
   } catch (error) {
     console.error('Error bulk advancing dental cases:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في الترقية الجماعية للحالات' });
@@ -2777,6 +2805,12 @@ const advanceCaseStatus = async (req, res) => {
       if (to === 'OUTSOURCED') {
         return ['RECEIVED', 'DESIGN', 'MANUFACTURING'].includes(from);
       }
+      if (from === 'RECEIVED') {
+        return to === 'DESIGN' || to === 'MANUFACTURING';
+      }
+      if (from === 'DESIGN') {
+        return to === 'MANUFACTURING' || to === 'QC';
+      }
       if (from === 'MANUFACTURING') {
         return to === 'QC' || to === 'OUTSOURCED' || to === 'READY';
       }
@@ -2869,9 +2903,9 @@ const updateData = { status: target };
       if (!updateData.deliveredAt) updateData.deliveredAt = existing.deliveredAt || new Date();
     }
 
-    // منع الرجوع للخلف (إلا عبر إعادة التصنيع)
+    // منع الرجوع للخلف (إلا عبر إعادة التصنيع، أو رجوع الشغل من المعمل الخارجي للتصنيع)
     const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
-    if (targetIndex >= 0 && targetIndex < currentIndex) {
+    if (targetIndex >= 0 && targetIndex < currentIndex && current !== 'OUTSOURCED') {
       return res.status(400).json({ success: false, error: 'لا يمكن الرجوع بالحالة إلى مرحلة سابقة' });
     }
 
@@ -3778,23 +3812,12 @@ const getUninvoicedSummary = async (req, res) => {
     const prisma = getSharedPrismaClient();
 
     const includeAll = req.query.includeAll === 'true' || req.query.allStatuses === 'true';
-    const statusFilter = includeAll
-      ? { notIn: ['CLOSED', 'CANCELLED'] }
-      : { in: ['DELIVERED', 'COMPLETED', 'READY'] };
-
-    const cases = await prisma.dentalLabCase.findMany({
-      where: {
-        companyId,
-        isDeleted: false,
-        status: statusFilter,
-        invoices: { none: {} },
-        paymentStatus: { not: 'INVOICED' },
-      },
-      include: {
-        doctor: { select: { id: true, name: true, phone: true, clinicName: true } },
-        workType: { select: { id: true, name: true } },
-      },
-      orderBy: { dueDate: 'asc' },
+    const { doctorId, from, to } = req.query;
+    const range = buildDateRangeFilter(from, to);
+    const cases = await findUninvoicedCases(prisma, companyId, {
+      includeAll,
+      doctorId,
+      receivedDate: Object.keys(range).length ? range : undefined,
     });
 
     const byDoctorMap = new Map();
@@ -3826,9 +3849,13 @@ const getUninvoicedSummary = async (req, res) => {
         patientName: c.patientName,
         doctorName: c.doctorName || docName,
         workTypeName: c.workTypeName || (c.workType && c.workType.name) || '—',
+        receivedDate: c.receivedDate,
         dueDate: c.dueDate,
         deliveredAt: c.deliveredAt,
         status: c.status,
+        unitsCount: c.unitsCount,
+        unitPrice: c.unitPrice,
+        discount: c.discount,
         total: caseTotal,
       });
     }
@@ -5558,7 +5585,17 @@ const getDoctorStatementPdf = async (req, res) => {
 
     const settings = mergeSettings(settingsRows);
     const { generateDoctorStatementPdf } = require('../services/dentalWorkOrderService');
+    // Choosing delivered / not delivered also brings the cases that have no invoice yet
+    const delivery = Object.keys(DELIVERY_LABELS).includes(req.query.delivery) ? req.query.delivery : undefined;
+    if (delivery) {
+      statement.uninvoicedCases = await findUninvoicedCases(prisma, companyId, {
+        includeAll: true,
+        doctorId,
+        receivedDate: caseWhere.receivedDate,
+      });
+    }
     const { buffer } = await generateDoctorStatementPdf({
+      delivery,
       company,
       doctor: doctor || { name: 'طبيب الأسنان' },
       statement,

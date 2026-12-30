@@ -1,3 +1,5 @@
+export { inRecordCompany as inOrderCompany } from "../../services/companyApi";
+
 /**
  * Orders of several companies in one list. Two companies can use the same order number, so the
  * number alone never says which order is meant. `companyId` is set only while the list shows the
@@ -22,7 +24,3 @@ export const orderNumbersByCompany = (keys: string[]): Map<string, string[]> => 
   }
   return groups;
 };
-
-/** Adds the order's company to an address of the orders pages, which then work in that company. */
-export const inOrderCompany = (path: string, companyId?: string | null): string =>
-  companyId ? `${path}${path.includes("?") ? "&" : "?"}co=${encodeURIComponent(companyId)}` : path;

@@ -43,9 +43,9 @@ const renew = (target: any) =>
   );
 
 describe("renewing with money still owed", () => {
-  it("says what would leave the dues", () => {
+  it("says what is added to the new term", () => {
     renew(enrollment);
-    expect(screen.getByRole("status").textContent).toContain("500");
+    expect(screen.getByRole("status").textContent).toMatch(/500.*هيتضافوا على الفترة الجديدة/);
   });
 
   it("says nothing when the term is paid", () => {

@@ -2,7 +2,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { getSingularTeacherLabel } = require('../services/educationLabelService');
 const educationNotificationService = require('../services/educationNotificationService');
-const { settleInstallments, installmentDue } = require('../services/educationInstallments');
+const { settleInstallments, installmentDue, carriedTotal, renewTerm } = require('../services/educationInstallments');
 
 const ALLOWED_PAYMENT_STATUSES = ['PENDING', 'COMPLETED', 'PARTIALLY_PAID', 'FAILED', 'REFUNDED'];
 
@@ -103,14 +103,15 @@ const renewalsReport = async (req, res) => {
     // MRR: قيمة الاشتراك مقسومة على مدة الليفل، لكل اشتراك نشط
     const active = await prisma.$queryRawUnsafe(`
       SELECT COALESCE(p."durationMonths", 1) AS months,
-             COALESCE(e."finalAmount", p.price, 0)::float AS price
+             COALESCE(e."finalAmount", p.price, 0)::float AS price,
+             e.installments
       FROM education_enrollments e
       JOIN education_packages p ON p.id = e."packageId"
       WHERE e."companyId" = $1 AND e."isActive" = true
     `, companyId);
     const mrr = Math.round(active.reduce((sum, row) => {
       const m = Number(row.months) > 0 ? Number(row.months) : 1;
-      return sum + (Number(row.price) || 0) / m;
+      return sum + Math.max(0, (Number(row.price) || 0) - carriedTotal(row.installments)) / m;
     }, 0));
 
     // اشتراكات تنتهي خلال 7 أيام (نفس نافذة تذكير الواتساب)
@@ -730,7 +731,9 @@ const payInstallment = async (req, res) => {
             method: 'CASH',
             status: 'COMPLETED',
             source: 'INSTALLMENT',
-            notes: `قسط رقم ${num} من ${enrollment.installmentCount || currentInstallments.length}`,
+            notes: target.carried
+              ? `متأخر من فترة سابقة (قسط رقم ${num})`
+              : `قسط رقم ${num}${num <= currentInstallments.length ? ` من ${currentInstallments.length}` : ''}`,
             paidAt: now,
             cashierId: req.user?.id || null,
             cashierName: req.user?.name || [req.user?.firstName, req.user?.lastName].filter(Boolean).join(' ') || null,
@@ -741,7 +744,8 @@ const payInstallment = async (req, res) => {
         await educationFinancialService.recordEducationRevenueInTx(tx, {
           companyId,
           sourceType: 'EDUCATION_INSTALLMENT',
-          sourceId: `${enrollment.id}_inst_${num}`,
+          // The same installment can be collected again after its payment is reversed.
+          sourceId: `${enrollment.id}_inst_${num}_${paymentNumber}`,
           studentName,
           title: `تحصيل قسط تعليمي رقم ${num} (${saved.package?.name || ''})`,
           amount,
@@ -802,13 +806,14 @@ const renewEnrollment = async (req, res) => {
       }
 
       const months = Math.min(24, Math.max(1, Number(body.months) || Number(enrollment.package?.durationMonths) || 1));
-      const price = Number(enrollment.finalAmount || enrollment.package?.price || 0);
+      const { price: termPrice } = renewTerm(enrollment);
       const paid = body.amountPaid === undefined || body.amountPaid === null || body.amountPaid === ''
-        ? price
+        ? termPrice
         : Math.max(0, Number(body.amountPaid) || 0);
       const method = String(body.paymentMethod || 'CASH').toUpperCase();
 
       const now = new Date();
+      const { carried, finalAmount: total, installments } = renewTerm(enrollment, { amountPaid: paid, paidAt: now });
       const base = enrollment.expiresAt && new Date(enrollment.expiresAt) > now ? new Date(enrollment.expiresAt) : now;
       const newExpiry = new Date(base);
       newExpiry.setMonth(newExpiry.getMonth() + months);
@@ -819,11 +824,11 @@ const renewEnrollment = async (req, res) => {
           expiresAt: newExpiry,
           remainingHours: Number(enrollment.totalHours) || 0,
           amountPaid: paid,
-          finalAmount: price,
-          paymentStatus: paid >= price && price > 0 ? 'COMPLETED' : (paid > 0 ? 'PARTIALLY_PAID' : 'PENDING'),
+          finalAmount: total,
+          paymentStatus: paid >= total && total > 0 ? 'COMPLETED' : (paid > 0 ? 'PARTIALLY_PAID' : 'PENDING'),
           paymentMethod: method,
-          installments: [],
-          installmentCount: 1,
+          installments,
+          installmentCount: Math.max(1, installments.length),
         },
         include: {
           student: { select: { id: true, code: true, firstName: true, lastName: true } },
@@ -898,7 +903,7 @@ const renewEnrollment = async (req, res) => {
           AND ($5::text IS NULL OR g."subjectId" = $5)
       `, newExpiry, paid, companyId, saved.studentId, saved.package?.subjectId || null);
 
-      return { saved, paid, months, newExpiry, paymentNumber };
+      return { saved, paid, carried, months, newExpiry, paymentNumber };
     });
 
     logEducationEvent({
@@ -907,8 +912,8 @@ const renewEnrollment = async (req, res) => {
       entityType: 'ENROLLMENT',
       entityId: id,
       entityName: result.saved.package?.name,
-      description: `تجديد اشتراك ${result.months} شهور بمبلغ ${result.paid} ج.م حتى ${result.newExpiry.toISOString().slice(0, 10)}`,
-      details: { months: result.months, paid: result.paid, paymentNumber: result.paymentNumber },
+      description: `تجديد اشتراك ${result.months} شهور بمبلغ ${result.paid} ج.م حتى ${result.newExpiry.toISOString().slice(0, 10)}${result.carried ? ` مع متأخر ${result.carried} ج.م من الفترة السابقة` : ''}`,
+      details: { months: result.months, paid: result.paid, carried: result.carried, paymentNumber: result.paymentNumber },
       req,
     }).catch((e) => console.error('[EnrollmentRenewAudit]', e.message));
 
@@ -916,7 +921,7 @@ const renewEnrollment = async (req, res) => {
       success: true,
       message: `تم تجديد الاشتراك ${result.months} شهور حتى ${result.newExpiry.toISOString().slice(0, 10)}`,
       data: result.saved,
-      meta: { months: result.months, paid: result.paid, newExpiry: result.newExpiry, paymentNumber: result.paymentNumber },
+      meta: { months: result.months, paid: result.paid, carried: result.carried, newExpiry: result.newExpiry, paymentNumber: result.paymentNumber },
     });
   } catch (error) {
     if (error.statusCode) {

@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
+import type { MyCompany } from "../../../hooks/useMyCompanies";
+import { companyHeaders } from "../../../services/companyApi";
 import { tokenManager } from "../../../utils/tokenManager";
 import { buildApiUrl } from "../../../utils/urlHelper";
 import type { Project, TaskUser } from "../types";
@@ -35,6 +37,9 @@ export interface CreateGoalModalProps {
   onGoalCreated: () => void;
   users?: TaskUser[];
   projects?: Project[];
+  companies?: MyCompany[];
+  companyId?: string;
+  onCompanyChange?: (companyId: string) => void;
 }
 
 interface MetricOption {
@@ -137,6 +142,9 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
   onGoalCreated,
   users = [],
   projects = [],
+  companies,
+  companyId,
+  onCompanyChange,
 }) => {
   const [trackingMode, setTrackingMode] = useState<"AUTO" | "MANUAL">("AUTO");
   const [selectedMetricKey, setSelectedMetricKey] = useState<string>("ORDER_CONFIRMED");
@@ -182,6 +190,13 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
       return;
     }
 
+    const requiresCompany = Boolean(companies && companies.length > 0);
+    const targetCompanyId = requiresCompany ? companyId : undefined;
+    if (requiresCompany && !targetCompanyId) {
+      setError("يرجى اختيار الشركة");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -212,7 +227,11 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
       }
 
       let res: any;
-      if (typeof window !== "undefined" && (window as any).electronAPI?.createGoal) {
+      if (
+        !targetCompanyId &&
+        typeof window !== "undefined" &&
+        (window as any).electronAPI?.createGoal
+      ) {
         res = await (window as any).electronAPI.createGoal(payload);
       } else {
         const token = tokenManager.getAccessToken();
@@ -221,6 +240,7 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
+            ...companyHeaders(targetCompanyId),
           },
           body: JSON.stringify(payload),
         });
@@ -295,6 +315,31 @@ export const CreateGoalModal: React.FC<CreateGoalModalProps> = ({
           <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive dark:text-destructive">
             {error}
           </div>
+        )}
+
+        {companies && companies.length > 0 && (
+          <TaskModalSection>
+            <TaskModalField label="الشركة" required>
+              <select
+                data-testid="goal-company-select"
+                value={companyId || ""}
+                onChange={(e) => {
+                  onCompanyChange?.(e.target.value);
+                  setAssignedUserId("");
+                  setAssignedProjectId("");
+                }}
+                className={`${taskModalControlClassName} appearance-none`}
+                required
+              >
+                {companies.length > 1 && <option value="">اختر الشركة</option>}
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </TaskModalField>
+          </TaskModalSection>
         )}
 
         {/* Mode Selector */}

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
-import { approvalDetails, approvalToolLabel } from "./approvalDetails";
+import { approvalDetails, approvalToolLabel, isToolRequest } from "./approvalDetails";
 import { describeApproval } from "./describeApproval";
 import { relativeAr } from "./relativeTime";
 import type { UnifiedApprovalDraft, UnifiedInstructionSnapshot } from "./types";
@@ -13,7 +13,12 @@ interface UnifiedApprovalCardProps {
   approval: UnifiedApprovalDraft;
   busy: boolean;
   currentInstructions?: UnifiedInstructionSnapshot;
-  onDecide: (approval: UnifiedApprovalDraft, approved: boolean, reason?: string) => void;
+  onDecide: (
+    approval: UnifiedApprovalDraft,
+    approved: boolean,
+    reason?: string,
+    duration?: "task" | "always",
+  ) => void;
 }
 
 export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
@@ -52,11 +57,14 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
   const summary = describeApproval(approval.tool, args);
   const label = getAgentToolLabel(approval.tool);
   const title = summary === label || summary.startsWith(`${label} — `) ? "" : summary;
+  const toolRequest = isToolRequest(approval.tool, args);
   const boxedKeys = isPatch ? (oldSnippet ? ["old_snippet", "new_snippet", "content"] : []) : [proposedKey];
+  // Avoid printing the same reason twice when the card header already shows rationale/approval.reason.
+  const dupReason = rationale && String(args["reason"] || "").trim() === rationale ? ["reason"] : [];
   const details =
     approval.tool === "competitor_save"
       ? []
-      : approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt"]);
+      : approvalDetails(approval.tool, args, [...boxedKeys, "rationale", "conflict_warnings", "previous_excerpt", ...dupReason]);
 
   return (
     <div className="rounded-xl border border-warning/40 bg-warning/5 p-2.5 text-foreground">
@@ -176,15 +184,39 @@ export const UnifiedApprovalCard: React.FC<UnifiedApprovalCardProps> = ({
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <Button
-          size="sm"
-          className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
-          disabled={busy}
-          onClick={() => onDecide(approval, true)}
-        >
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-          اعتماد وتنفيذ
-        </Button>
+        {toolRequest ? (
+          <>
+            <Button
+              size="sm"
+              className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
+              disabled={busy}
+              onClick={() => onDecide(approval, true, undefined, "task")}
+            >
+              {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+              للمهمة دي بس
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
+              disabled={busy}
+              onClick={() => onDecide(approval, true, undefined, "always")}
+            >
+              <Check className="size-3.5" />
+              ضيفها دايمًا
+            </Button>
+          </>
+        ) : (
+          <Button
+            size="sm"
+            className="h-7 gap-1 px-2.5 text-xs active:scale-[0.97]"
+            disabled={busy}
+            onClick={() => onDecide(approval, true)}
+          >
+            {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+            اعتماد وتنفيذ
+          </Button>
+        )}
         {showRejectInput ? (
           <Button
             size="sm"

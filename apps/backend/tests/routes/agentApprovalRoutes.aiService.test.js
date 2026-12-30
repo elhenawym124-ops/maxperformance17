@@ -57,6 +57,11 @@ describe('agentApprovalRoutes AI service resume integration', () => {
     app = createApp();
   });
 
+  test.each([['task', 'task'], ['always', 'always'], ['forever', undefined]])('passes how long a tool is given: %s', async (sent, passed) => {
+    await request(app).post('/api/v1/agent/approvals/draft-1/approve').send({ threadId: 'thread-1', duration: sent });
+    expect(mockResumeWorkflow.mock.calls[0][0].duration).toBe(passed);
+  });
+
   test('notifies maxp-ai-service resume after approval', async () => {
     const response = await request(app)
       .post('/api/v1/agent/approvals/draft-1/approve')

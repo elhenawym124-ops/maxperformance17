@@ -2461,9 +2461,6 @@ const startedBySomeoneElse = (req, userId, name) => (userId !== req.user?.id && 
  * path) and omitted `manage_agent_skill` (always bound), which made one agent
  * contradict itself four times about its own capabilities (2026-12-12).
  */
-const CAPABILITY_CACHE_TTL_MS = 60 * 1000;
-const capabilityManifestCache = new Map();
-
 // Fallback only — used when the runtime inventory endpoint is unreachable.
 // Mirrors ai-service `runtime_inventory.MANAGER_CHAT_SELF_TOOLS` (2026-12-13:
 // the owner wants an agent on this chat to propose edits to its own instruction
@@ -2493,13 +2490,10 @@ function boundSelfEditTools(role) {
   return bound;
 }
 
-async function agentCapabilityManifest(companyId, agentId) {
-  const key = `${companyId}:${agentId}`;
-  const cached = capabilityManifestCache.get(key);
-  if (cached && Date.now() - cached.at < CAPABILITY_CACHE_TTL_MS) return cached.line;
-
+// Read on every message: a tool the owner has just approved must be in the very next one.
+async function agentCapabilityManifest(companyId, agentId, sessionId = null) {
   try {
-    const runtime = await aiServiceAdminClient.getAgentRuntimeTools(companyId, agentId).catch(() => null);
+    const runtime = await aiServiceAdminClient.getAgentRuntimeTools(companyId, agentId, sessionId).catch(() => null);
     let tools = normalizeStringList(runtime?.tools);
     let skills = normalizeStringList(runtime?.skills).slice(0, 20);
 
@@ -2517,6 +2511,9 @@ async function agentCapabilityManifest(companyId, agentId) {
     const selfEditGuidance = hasInstructionSelfEdit
       ? ' عند طلب المدير مراجعة أو تنظيف أو تعديل ملفات تعليماتك، اقرأ الملف الفعلي أولاً ثم اقترح التعديل مباشرة للموافقة بضغطة واحدة — لا تطلب من المدير الذهاب للوحة الوكيل للتعديل يدوياً.'
       : '';
+    const toolRequestGuidance = tools.includes('search_tools') && tools.includes('update_agent_capabilities')
+      ? ' لو المدير طلب حاجة أدواتك مش بتغطيها، ما تقولش إنك مش بتقدر قبل ما تدوّر بـ search_tools بكلمات إنجليزية. لو لقيت الأداة اطلبها بـ update_agent_capabilities واكتب السبب، ولو مش موجودة في المنصة ارفعها بـ report_platform_request.'
+      : '';
     const hasChannelAudit =
       tools.includes('inspect_channel_conversations') || tools.includes('read_agent_quality_signals');
     const channelAuditGuidance = hasChannelAudit
@@ -2531,10 +2528,9 @@ async function agentCapabilityManifest(companyId, agentId) {
     const line = [
       `[جرد القدرات — من النظام مش من ذاكرتك: الأدوات المتاحة لك الآن (${tools.length})${tools.length ? `: ${tools.join(', ')}` : ''}`,
       `المهارات المفعّلة (${skills.length})${skills.length ? `: ${skills.join(', ')}` : ''}.`,
-      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}${channelAuditGuidance}${attachmentGuidance}]`,
+      ` لو اتسألت عن قدراتك اذكر العدد الصح والقدرات الفعلية فقط بدون اختراع؛ عند مخاطبة المدير استخدم أسماء عربية طبيعية واضحة (مثل: ملخص الوكالة، متابعة التحصيل، إدارة المهارات) وتجنب ذكر أكواد الأدوات أو الأدوار البرمجية بالإنجليزية مثل agency.overview أو AGENCY_MANAGER إلا إذا طلبها المدير صراحة.${selfEditGuidance}${toolRequestGuidance}${channelAuditGuidance}${attachmentGuidance}]`,
     ].join(' | ');
 
-    capabilityManifestCache.set(key, { line, at: Date.now() });
     return line;
   } catch (error) {
     console.warn('[AI-SANDBOX] capability manifest unavailable:', error?.message);
@@ -2710,7 +2706,7 @@ async function sendAgentChatMessage(req, res) {
     }, domain);
 
     // Keep user message clean & cache-friendly: manager framing + capability inventory live in system runtime context.
-    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
+    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId, sessionId) : null;
     const memoryContext = mode === 'customer_preview'
       ? { chatMode: 'customer_preview' }
       : {
@@ -2872,7 +2868,7 @@ async function streamAgentChatMessage(req, res) {
       }, domain);
     }
 
-    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId) : null;
+    const capabilityLine = mode === 'manager' ? await agentCapabilityManifest(companyId, agentId, sessionId) : null;
     const memoryContext = mode === 'customer_preview'
       ? { chatMode: 'customer_preview' }
       : {

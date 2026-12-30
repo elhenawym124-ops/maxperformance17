@@ -139,8 +139,19 @@ def _substitute_path(
     return path, remaining
 
 
+# Money going out and staff records: the bridge identity may not read them, and must not, because every employee can talk
+# to the agent. They are read with the access of the person asking, so the owner gets them and the others get what they
+# already see on the page.
+_ASKERS_OWN_ACCESS = ("/api/v1/treasury/", "/api/v1/hr/", "/api/v1/employee-monitor/")
+_ASKER_MAY_NOT_SEE = (
+    "The person asking has no access to this data in MaxP. Tell them so plainly and that the company owner can grant it. "
+    "This is not a fault: do not suggest a support ticket."
+)
+
+
 async def execute_catalog_tool(row: AgentToolCatalog, args: dict[str, Any]) -> dict[str, Any]:
     """Execute an active catalog capability against the backend."""
+    from src.pipeline.agent_scope import asking_user
     from src.tools.backend_client import get_backend_client, strict_capability_identity
 
     company_id = str(args.pop("company_id", "") or args.pop("companyId", "") or "")
@@ -159,10 +170,16 @@ async def execute_catalog_tool(row: AgentToolCatalog, args: dict[str, Any]) -> d
 
     client = get_backend_client()
     method = row.http_method.upper()
+    asker = asking_user()
+    as_user = (
+        asker[0] if asker and asker[1] == company_id and method == "GET" and path.startswith(_ASKERS_OWN_ACCESS) else None
+    )
     try:
         with strict_capability_identity(bool(row.app_slug)):
             if method == "GET":
-                result = await client.request_capability(method, path, params={**leftover, "companyId": company_id})
+                result = await client.request_capability(
+                    method, path, params={**leftover, "companyId": company_id}, **({"as_user": as_user} if as_user else {})
+                )
             else:
                 result = await client.request_capability(
                     method, path, json_body={**leftover, "companyId": company_id},
@@ -174,7 +191,8 @@ async def execute_catalog_tool(row: AgentToolCatalog, args: dict[str, Any]) -> d
         }
     except Exception as exc:  # noqa: BLE001 — tool results must not raise into the pipeline
         logger.warning("catalog_tool_failed", tool=row.name, error=str(exc))
-        return {"success": False, "error": str(exc), "capability": row.name}
+        refused = as_user and getattr(exc, "status_code", None) == 403
+        return {"success": False, "error": _ASKER_MAY_NOT_SEE if refused else str(exc), "capability": row.name}
 
 
 def _make_schema(row: AgentToolCatalog) -> dict[str, Any]:
@@ -244,6 +262,7 @@ def build_catalog_function_tool(row: AgentToolCatalog) -> FunctionTool:
         approval_mode=approval_mode_for_risk(row.risk_level),
     )
     setattr(tool, "_is_catalog_bridge_tool", True)
+    setattr(tool, "_risk_level", row.risk_level)
     return tool
 
 

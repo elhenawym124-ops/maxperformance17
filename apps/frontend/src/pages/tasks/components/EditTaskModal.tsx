@@ -3,6 +3,7 @@ import React from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import type { GoalOption, Project, Task, TaskCategory, TaskUser } from "../types";
 import {
   TaskModalField,
@@ -56,9 +57,12 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({
       description="حدّث تفاصيل المهمة بسرعة من نفس سطح العمل، مع الحفاظ على الحالة والتقدم والمواعيد في مكان واحد."
       size="lg"
       badge={
-        <span className="rounded-full border border-primary/15 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-          Edit Task
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <CompanyTag name={task.companyName} />
+          <span className="rounded-full border border-primary/15 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
+            Edit Task
+          </span>
+        </div>
       }
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">

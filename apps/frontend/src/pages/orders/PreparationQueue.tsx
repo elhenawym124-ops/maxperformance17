@@ -6,6 +6,7 @@ import PreparationAlertBanners from "./preparation/components/PreparationAlertBa
 import PreparationQueueDialogsContainer from "./preparation/components/PreparationQueueDialogsContainer";
 import { usePreparationQueueController } from "./preparation/usePreparationQueueController";
 import PreparationCarrierFilterBar from "./preparation/components/PreparationCarrierFilterBar";
+import PreparationHiddenNotice from "./preparation/components/PreparationHiddenNotice";
 
 export const PreparationQueue: React.FC = () => {
   const {
@@ -14,6 +15,7 @@ export const PreparationQueue: React.FC = () => {
     formatDate,
     alertBannersProps,
     filtersContainerProps,
+    hiddenNoticeProps,
     carrierFilterProps,
     selectionBarProps,
     ordersContainerProps,
@@ -34,6 +36,7 @@ export const PreparationQueue: React.FC = () => {
         {...filtersContainerProps}
         carrierFilterSlot={<PreparationCarrierFilterBar {...carrierFilterProps} />}
       />
+      <PreparationHiddenNotice {...hiddenNoticeProps} />
       <PreparationQueueTableSection
         selectionBarProps={selectionBarProps}
         ordersContainerProps={ordersContainerProps}

@@ -3,6 +3,7 @@ const router = express.Router();
 const companiesController = require('../controller/companiesController');
 const verifyToken = require("../utils/verifyToken")
 const { staffOnly } = require('../middleware/staffOnly');
+const { hideSalaries } = require('../middleware/salaryAccess');
 const { cacheMiddleware } = require('../middleware/performanceOptimization');
 const uploadCompanyLogo = require('../middleware/companyLogoUpload');
 
@@ -39,11 +40,11 @@ router.post('/', verifyToken.authenticateToken, verifyToken.requireSuperAdmin, c
 router.put('/:companyId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'settings.manage'), companiesController.updateCompany);
 router.delete('/:id', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireSuperAdmin, companiesController.deleteCompany);
 // ==================== COMPANY USERS MANAGEMENT ====================
-router.get('/:companyId/users', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], ['users.view', 'orders.assign', 'customers.edit']), companiesController.getCompanyUsers);
+router.get('/:companyId/users', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, hideSalaries, verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], ['users.view', 'orders.assign', 'customers.edit']), companiesController.getCompanyUsers);
 router.get('/:companyId/users/statistics', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], 'users.view'), companiesController.getUsersStatistics);
-router.get('/:companyId/users/:userId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], 'users.view'), companiesController.getSingleUser);
-router.post('/:companyId/users', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'users.manage'), companiesController.createnewUserForCompany);
-router.put('/:companyId/users/:userId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'users.manage'), companiesController.updateUser);
+router.get('/:companyId/users/:userId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, hideSalaries, verifyToken.requireRole(['OWNER', 'COMPANY_ADMIN', 'MANAGER'], 'users.view'), companiesController.getSingleUser);
+router.post('/:companyId/users', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, hideSalaries, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'users.manage'), companiesController.createnewUserForCompany);
+router.put('/:companyId/users/:userId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, hideSalaries, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'users.manage'), companiesController.updateUser);
 router.delete('/:companyId/users/:userId', validateCompanyId, verifyToken.authenticateToken, verifyToken.requireCompanyAccess, verifyToken.requireRole(['COMPANY_ADMIN', 'OWNER'], 'users.manage'), companiesController.deleteUser);
 
 // ==================== USER PROFILE ====================

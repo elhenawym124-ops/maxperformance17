@@ -1,6 +1,7 @@
 import React from "react";
 import { AppAccessRoute } from "../../components/protection/AppAccessRoute";
 import { BusinessPageShell } from "../../components/business/BusinessSurface";
+import { useWorkCompanies } from "../../hooks/useWorkCompanies";
 import { TaskWorkspaceTabs } from "./components/TaskWorkspaceTabs";
 import { ProjectWorkspaceView } from "./components/ProjectWorkspaceView";
 import { ProjectsTab } from "./components/ProjectsTab";
@@ -14,12 +15,12 @@ import {
   TasksMainTab,
   TasksModals,
   TasksMobileCommandBar,
-  createInitialTaskDraft,
   type TasksProps,
 } from "./tasks-page/index";
 
 const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
-  const controller = useTasksPageController(embeddedInModal);
+  const work = useWorkCompanies();
+  const controller = useTasksPageController(embeddedInModal, work);
 
   if (controller.loading) {
     return (
@@ -76,28 +77,20 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
           }}
           onDeleteTask={controller.deleteTask}
           onCreateTaskInProject={() => {
-            controller.setNewTask({
-              ...createInitialTaskDraft(
-                controller.activeUserId || "",
-                controller.user?.name || ""
-              ),
+            controller.openCreateTaskModal({
               projectId: controller.activeProjectWorkspace?.id || "",
+              companyId: controller.activeProjectWorkspace?.companyId,
             });
-            controller.setShowCreateTaskModal(true);
           }}
           onOpenCreateTask={(projId) => {
-            controller.setNewTask({
-              ...createInitialTaskDraft(
-                controller.activeUserId || "",
-                controller.user?.name || ""
-              ),
+            controller.openCreateTaskModal({
               projectId: projId || controller.activeProjectWorkspace?.id || "",
+              companyId: controller.activeProjectWorkspace?.companyId,
             });
-            controller.setShowCreateTaskModal(true);
           }}
           formatDate={controller.formatDate}
           formatPrice={controller.formatPrice}
-          userRole={controller.user?.role}
+          userRole={controller.roleIn(controller.activeProjectWorkspace.companyId)}
         />
       );
     }
@@ -109,6 +102,8 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
     if (controller.activeTab === "projects") {
       return (
         <ProjectsTab
+          work={controller.work}
+          partialError={controller.projectsPartialError}
           projects={controller.projects}
           formatPrice={controller.formatPrice}
           formatDate={controller.formatDate}
@@ -116,7 +111,7 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
           setShowProjectModal={controller.setShowProjectModal}
           setEditingProject={controller.setEditingProject}
           setShowEditProjectModal={controller.setShowEditProjectModal}
-          setShowCreateProjectModal={controller.setShowCreateProjectModal}
+          setShowCreateProjectModal={() => controller.openCreateProjectModal()}
           deleteProject={controller.deleteProject}
           onOpenProjectWorkspace={controller.handleOpenProjectWorkspace}
         />
@@ -126,7 +121,7 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
     if (controller.activeTab === "categories") {
       return (
         <CategoriesTab
-          categories={controller.categories}
+          categories={controller.openCategories}
           canManage={controller.isManagerOrAdmin}
           setShowCategoryModal={controller.setShowCategoryModal}
           setEditingCategory={controller.setEditingCategory}
@@ -159,7 +154,7 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
     }
 
     if (controller.canManageIntegrations) {
-      return <TaskIntegrationsTab users={controller.users} />;
+      return <TaskIntegrationsTab users={controller.openUsers} />;
     }
 
     return null;
@@ -169,6 +164,7 @@ const Tasks: React.FC<TasksProps> = ({ embeddedInModal }) => {
     <AppAccessRoute
       requiredAppSlugs={["business-tools"]}
       redirectMode="overlay-blur"
+      anyCompany={controller.work.mine.length > 0}
     >
       <BusinessPageShell className="tasks-page p-2.5 pb-24 md:px-4 md:py-3 xl:px-5 xl:py-4">
         <div className="mx-auto max-w-[1360px] space-y-2.5">

@@ -32,6 +32,7 @@ interface Enrollment {
   installments?: Array<{
     /** What is left of an installment that is covered in part. */
     dueAmount?: number;
+    carried?: boolean;
     installmentNumber: number;
     amount: number;
     dueDate?: string;
@@ -436,7 +437,7 @@ const ParentEnrollmentsPage: React.FC = () => {
                                     {inst.installmentNumber}
                                   </span>
                                   <span className="text-muted-foreground">
-                                    استحقاق: <span dir="ltr">{inst.dueDate || "…"}</span>
+                                    {inst.dueDate ? <>استحقاق: <span dir="ltr">{inst.dueDate}</span></> : inst.carried ? "من فترة سابقة" : "الفترة الحالية"}
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">

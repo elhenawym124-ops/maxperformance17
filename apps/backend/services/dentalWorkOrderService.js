@@ -2,7 +2,7 @@ const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const { shapeArabic, hasArabic } = require('../utils/arabicShaping');
-const { parseInvoiceItems, round2 } = require('../utils/dentalLabHelpers');
+const { DELIVERY_LABELS, parseInvoiceItems, round2 } = require('../utils/dentalLabHelpers');
 
 const FONT = path.join(__dirname, '..', 'fonts', 'NotoSansArabic-Regular.ttf');
 
@@ -186,6 +186,7 @@ module.exports = {
   generateWarrantyCertificatePdf,
   generateDoctorStatementPdf,
   getStatementRows,
+  getDeliveryBlocks,
 };
 
 /**
@@ -584,13 +585,15 @@ const STATEMENT_COLUMNS = [
   { title: 'الإجمالي', w: 65.28 },
 ];
 const STATEMENT_YELLOW = '#ffff00';
+/** The same table with a last column telling whether each case was delivered */
+const DELIVERY_COLUMNS = [58, 70, 72, 80, 32, 68, 40, 62, 53.28].map((w, i) => ({ title: STATEMENT_COLUMNS[i]?.title || 'التسليم', w }));
 
 /** One row per case, oldest first. */
 function getStatementRows(invoices) {
   return invoices
     .flatMap((inv) => {
       const customer = inv.doctor || {};
-      let items = parseInvoiceItems(inv.notes).map((it) => ({ ...it, receivedDate: inv.caseDates?.[it.caseId] }));
+      let items = parseInvoiceItems(inv.notes).map((it) => ({ ...it, receivedDate: inv.caseDates?.[it.caseId], status: inv.caseStatuses?.[it.caseId] }));
       if (!items.length) {
         // An invoice entered by hand has no case, only an amount
         items = [inv.case
@@ -603,6 +606,9 @@ function getStatementRows(invoices) {
         return {
           time: it.receivedDate ? new Date(it.receivedDate).getTime() : 0,
           total,
+          units: it.unitsCount || 1,
+          // Unknown for an amount entered by hand, which has no case
+          delivered: it.status ? it.status === 'DELIVERED' || it.status === 'CLOSED' : undefined,
           cells: [
             it.receivedDate ? new Date(it.receivedDate).toLocaleDateString('en-US', { timeZone: 'Africa/Cairo' }) : '-',
             // A customer with no clinic name is itself the clinic when another doctor treated the case
@@ -620,10 +626,25 @@ function getStatementRows(invoices) {
     .sort((a, b) => a.time - b.time);
 }
 
+/** The rows of the chosen cases, each marked, in blocks that have their own total: delivered first, then the rest. */
+function getDeliveryBlocks(invoices, uninvoicedCases, delivery) {
+  const rows = getStatementRows([
+    ...invoices,
+    ...uninvoicedCases.map((c) => ({ case: c, doctor: c.doctor, doctorName: c.doctorName, total: c.total, discount: c.discount })),
+  ]).map((row) => ({ ...row, cells: [...row.cells, { true: 'متسلم', false: 'غير متسلم' }[row.delivered] || '-'] }));
+  const pending = rows.filter((row) => row.delivered === false);
+  if (delivery === 'PENDING') return [{ label: 'الإجمالي', rows: pending }];
+  if (delivery === 'DELIVERED') return [{ label: 'الإجمالي', rows: rows.filter((row) => row.delivered) }];
+  return [
+    { label: 'إجمالي المتسلم', rows: rows.filter((row) => row.delivered !== false) },
+    { label: 'إجمالي غير المتسلم', rows: pending },
+  ];
+}
+
 /**
  * كشف حساب طبيب A4 رسمي من بيانات المعمل، الطبيب، الفواتير، والأرصدة.
  */
-async function generateDoctorStatementPdf({ company, doctor, statement, workOrderHeader, from, to }) {
+async function generateDoctorStatementPdf({ company, doctor, statement, workOrderHeader, from, to, delivery }) {
   const header = workOrderHeader || {};
   const labName = header.labName || company?.name || 'معمل الأسنان';
   const docName = doctor?.name || 'طبيب الأسنان';
@@ -631,6 +652,12 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
   const phone = doctor?.phone || '';
   const totals = statement?.totals || {};
   const invoices = Array.isArray(statement?.invoices) ? statement.invoices : [];
+  const tableColumns = delivery ? DELIVERY_COLUMNS : STATEMENT_COLUMNS;
+  const blocks = delivery
+    ? getDeliveryBlocks(invoices, statement?.uninvoicedCases || [], delivery)
+    : [{ label: 'الإجمالي', rows: getStatementRows(invoices) }];
+  const rows = blocks.flatMap((block) => block.rows);
+  const totalUnits = delivery ? rows.reduce((sum, row) => sum + row.units, 0) : totals.totalUnits;
 
   const dateFromStr = from ? fmtDate(from) : 'البداية';
   const dateToStr = to ? fmtDate(to) : fmtDate(new Date());
@@ -692,7 +719,7 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
         }
 
         doc.fontSize(8.5).fillColor('#0f172a').text(AR(`الفترة المحاسبية: من ${dateFromStr} إلى ${dateToStr}`), margin, infoY, { width: (contentWidth / 2) - 10, align: 'left' });
-        doc.fontSize(8).fillColor('#475569').text(AR(`تاريخ الاستخراج: ${fmtDate(new Date())}`), margin, infoY + 14, { width: (contentWidth / 2) - 10, align: 'left' });
+        doc.fontSize(8).fillColor('#475569').text(AR(`تاريخ الاستخراج: ${fmtDate(new Date())}${delivery ? `   |   الحالات: ${DELIVERY_LABELS[delivery]}` : ''}`), margin, infoY + 14, { width: (contentWidth / 2) - 10, align: 'left' });
 
         return infoY + 38;
       };
@@ -704,7 +731,7 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
       const cards = [
         { label: 'الرصيد الافتتاحي', val: `${Math.round(totals.openingBalance || 0)} ج.م`, bg: '#f8fafc', color: '#334155' },
         { label: 'إجمالي المفوتر', val: `${Math.round(totals.invoiced || 0)} ج.م`, bg: '#eff6ff', color: '#1d4ed8' },
-        { label: 'عدد الوحدات', val: String(totals.totalUnits || 0), bg: '#ecfdf5', color: '#047857' },
+        { label: 'عدد الوحدات', val: String(totalUnits || 0), bg: '#ecfdf5', color: '#047857' },
         { label: 'الخصومات / إشعار دائن', val: `${Math.round(totals.creditTotal || 0)} ج.م`, bg: '#fefce8', color: '#a16207' },
         { label: 'الرصيد الختامي المستحق', val: `${Math.round(totals.closingBalance || totals.remaining || 0)} ج.م`, bg: '#fef2f2', color: '#b91c1c' },
       ];
@@ -732,7 +759,7 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
       };
 
       // Italic, no lines, yellow header and total. Bold is drawn as an outline: the font has one weight.
-      const drawCells = (y, cells, { fill, bold = () => true, columns = STATEMENT_COLUMNS, right = margin + contentWidth } = {}) => {
+      const drawCells = (y, cells, { fill, bold = () => true, columns = tableColumns, right = margin + contentWidth } = {}) => {
         doc.fontSize(9).lineWidth(0.35);
         const texts = cells.map((cell, i) => splitLines(cell, columns[i].w - 8));
         const options = (i) => ({ width: columns[i].w - 6, align: 'center', oblique: 12, fill: true, stroke: bold(i) });
@@ -754,25 +781,27 @@ async function generateDoctorStatementPdf({ company, doctor, statement, workOrde
         });
         return y + h;
       };
-      const drawTableHeader = (y) => drawCells(y, STATEMENT_COLUMNS.map((col) => col.title), { fill: STATEMENT_YELLOW });
+      const drawTableHeader = (y) => drawCells(y, tableColumns.map((col) => col.title), { fill: STATEMENT_YELLOW });
 
-      const rows = getStatementRows(invoices);
       currentY = drawTableHeader(currentY);
       if (rows.length === 0) {
         doc.fontSize(9).fillColor('#94a3b8').text(AR('لا توجد فواتير أو حركات مسجلة خلال الفترة المحددة'), margin, currentY + 10, { width: contentWidth, align: 'center' });
         currentY += 35;
       } else {
         // As in the sheet: dates and numbers are bold, names are not
-        const isNumber = (i) => i === 0 || i === 4 || i >= 6;
-        rows.forEach((row) => {
-          currentY = drawCells(currentY, row.cells, { bold: isNumber });
-        });
-        // Total, under the price and total columns only
-        const columns = STATEMENT_COLUMNS.slice(-2);
-        currentY = drawCells(currentY, ['الإجمالي', round2(rows.reduce((sum, row) => sum + row.total, 0))], {
-          fill: STATEMENT_YELLOW,
-          columns,
-          right: margin + columns[0].w + columns[1].w,
+        const isNumber = (i) => i === 0 || i === 4 || i === 6 || i === 7;
+        // Total, under the price and total columns only: a longer name also takes the type column
+        const widthOf = (from, end) => tableColumns.slice(from, end).reduce((sum, col) => sum + col.w, 0);
+        blocks.forEach((block) => {
+          block.rows.forEach((row) => {
+            currentY = drawCells(currentY, row.cells, { bold: isNumber });
+          });
+          const first = blocks.length > 1 ? 5 : 6;
+          currentY = drawCells(currentY, [block.label, round2(block.rows.reduce((sum, row) => sum + row.total, 0))], {
+            fill: STATEMENT_YELLOW,
+            columns: [{ w: widthOf(first, 7) }, tableColumns[7]],
+            right: margin + contentWidth - widthOf(0, first),
+          });
         });
       }
       doc.lineWidth(1);

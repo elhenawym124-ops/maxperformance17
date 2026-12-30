@@ -30,7 +30,7 @@ export interface EducationEnrollmentsTabProps {
   handleSaveEnrollment: (d: Partial<EducationEnrollment>) => Promise<void>;
   handleDeleteEnrollment: (id: string) => Promise<void>;
   handleSaveStudent?: (d: Partial<EducationStudent>) => Promise<EducationStudent | null>;
-  onRefresh?: () => void;
+  onRefresh: () => void;
 }
 
 export type EnrollmentActivationFilter = "active" | "inactive" | "all";

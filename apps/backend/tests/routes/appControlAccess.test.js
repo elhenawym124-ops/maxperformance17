@@ -50,7 +50,7 @@ const APPS = [
   'POST /marketplace/bundles/x/subscribe', 'POST /marketplace/bundles/x/checkout', 'POST /marketplace/themes/t/purchase',
   'PUT /my-apps/a/settings', 'POST /my-apps/a/upgrade', 'DELETE /my-apps/a',
   'POST /storefront-settings/theme-catalog/t/purchase', 'POST /storefront-settings/platform-gateway/request',
-  'DELETE /storefront-settings/platform-gateway/request', 'POST /storefront-settings/reset',
+  'DELETE /storefront-settings/platform-gateway/request',
   'POST /storefront-settings/revisions/r/restore',
 ];
 const DESIGN = [
@@ -141,6 +141,11 @@ describe('PUT /storefront-settings', () => {
     expect(await save({ hideUtilityBar: true })).toBe(200);
     expect(await save({ hideUtilityBar: true, themeId: 'x' })).toBe(403);
   });
+});
+
+it('has no address that wipes the store settings', async () => {
+  as('OWNER');
+  expect(await call('POST /storefront-settings/reset')).toBe(404);
 });
 
 it('leaves reading open', async () => {

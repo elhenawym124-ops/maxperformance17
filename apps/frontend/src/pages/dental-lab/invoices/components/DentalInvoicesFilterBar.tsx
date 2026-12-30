@@ -31,6 +31,8 @@ export const DentalInvoicesFilterBar: React.FC<DentalInvoicesFilterBarProps> = (
   fetchedCount,
   onCreateInvoice,
   onExportExcel,
+  excelDelivery,
+  onExcelDeliveryChange,
   onBatchInvoice,
   onOpenSettlement,
   onRefresh,
@@ -43,6 +45,8 @@ export const DentalInvoicesFilterBar: React.FC<DentalInvoicesFilterBarProps> = (
       <DentalInvoicesTopHeader
         onCreateInvoice={onCreateInvoice}
         onExportExcel={onExportExcel}
+        excelDelivery={excelDelivery}
+        onExcelDeliveryChange={onExcelDeliveryChange}
         onBatchInvoice={onBatchInvoice}
         onOpenSettlement={onOpenSettlement}
         onRefresh={onRefresh}

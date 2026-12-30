@@ -8,8 +8,11 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
+import { DeliverySelect } from "../../DeliverySelect";
+import type { DentalInvoicesFilterBarProps } from "../types";
 
-export interface DentalInvoicesTopHeaderProps {
+export interface DentalInvoicesTopHeaderProps
+  extends Pick<DentalInvoicesFilterBarProps, "excelDelivery" | "onExcelDeliveryChange"> {
   onCreateInvoice: () => void;
   onExportExcel: () => void;
   onBatchInvoice: () => void;
@@ -22,6 +25,8 @@ export interface DentalInvoicesTopHeaderProps {
 export const DentalInvoicesTopHeader: React.FC<DentalInvoicesTopHeaderProps> = ({
   onCreateInvoice,
   onExportExcel,
+  excelDelivery = "",
+  onExcelDeliveryChange,
   onBatchInvoice,
   onOpenSettlement,
   onRefresh,
@@ -51,6 +56,14 @@ export const DentalInvoicesTopHeader: React.FC<DentalInvoicesTopHeaderProps> = (
           <Plus className="w-4 h-4" />
           <span>{t("dentalLab.invoices.newInvoice")}</span>
         </button>
+
+        {onExcelDeliveryChange && (
+          <DeliverySelect
+            value={excelDelivery}
+            onChange={onExcelDeliveryChange}
+            className="px-3 py-2 text-xs sm:text-sm font-medium"
+          />
+        )}
 
         <button
           type="button"

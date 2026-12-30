@@ -152,12 +152,24 @@ async function getBridgeSession(companyId) {
   return token;
 }
 
+/**
+ * A short session as the person asking the agent, for what only some staff may see (expenses, staff records).
+ * It grants nothing: authenticateToken still reads their membership, role and permissions on every request.
+ */
+function mintAskerToken(userId, companyId) {
+  return jwt.sign({ userId, companyId, scope: 'ai-asker' }, getJwtSecret(), { expiresIn: SESSION_TTL_SECONDS });
+}
+
 async function POSTServiceSession(req, res) {
   try {
     const companyId = (req.headers['x-company-id'] || req.query.companyId || req.body?.companyId || '')
       .toString().trim();
     if (!companyId) {
       return res.status(400).json({ error: 'x-company-id header is required' });
+    }
+    const askerId = String(req.body?.userId || '').trim();
+    if (askerId) {
+      return res.json({ token: mintAskerToken(askerId, companyId), tokenType: 'Bearer', expiresIn: SESSION_TTL_SECONDS });
     }
     const token = await getBridgeSession(companyId);
     res.json({

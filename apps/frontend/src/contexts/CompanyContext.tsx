@@ -2,12 +2,17 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   ReactNode,
   useCallback,
 } from "react";
 import { useAuth } from "../hooks/useAuthSimple";
 import { apiClient } from "../services/apiClient";
+
+const REQUEST_TIMEOUT_MS = 12_000;
+/** Nothing asks for the company again later, so a lost request gets two more tries. */
+const RETRY_DELAYS_MS = [2_000, 6_000];
 
 interface Company {
   id: string;
@@ -21,6 +26,8 @@ interface Company {
   trialEndsAt?: string | null;
   trialDaysRemaining?: number | null;
 }
+
+type CompanyAnswer = { success?: boolean; data: Company; message?: string };
 
 interface CompanyContextType {
   company: Company | null;
@@ -48,9 +55,12 @@ export const CompanyProvider: React.FC<{ children: ReactNode }> = ({
   const [companyError, setCompanyError] = useState<string | null>(null);
 
   const companyId = user?.companyId || null;
+  // Only the newest call may write: a late answer can belong to the company that was open before.
+  const latestCall = useRef(0);
 
   // Fetch company data
   const fetchCompany = useCallback(async (bypassCache = false) => {
+    const call = ++latestCall.current;
     // حساب بلا توكن فعلي (صفحة دخول عامة) — كان يرسل طلبًا ويرجع 401 في الكونسول
     const hasToken =
       typeof window !== "undefined" &&
@@ -60,6 +70,7 @@ export const CompanyProvider: React.FC<{ children: ReactNode }> = ({
     if (!isAuthenticated || !companyId || !hasToken) {
       setCompany(null);
       setCompanyError(null);
+      setIsCompanyLoading(false);
       return;
     }
 
@@ -67,18 +78,29 @@ export const CompanyProvider: React.FC<{ children: ReactNode }> = ({
       setIsCompanyLoading(true);
       setCompanyError(null);
 
-      const requestConfig = bypassCache
-        ? { params: { _ts: Date.now() }, _skipErrorToast: true }
-        : { _skipErrorToast: true };
+      const requestConfig = {
+        ...(bypassCache ? { params: { _ts: Date.now() } } : {}),
+        timeout: REQUEST_TIMEOUT_MS,
+        _skipErrorToast: true,
+      };
 
-      const response = await apiClient.get(
-        "companies/current",
-        requestConfig,
-      );
+      let response: { data: CompanyAnswer } | undefined;
+      for (let attempt = 0; !response; attempt += 1) {
+        try {
+          response = await apiClient.get<CompanyAnswer>("companies/current", requestConfig);
+        } catch (error) {
+          const failure = error as { status?: number; response?: { status: number } } | null;
+          const isTemporary = (failure?.response?.status ?? failure?.status ?? 500) >= 500;
+          const delay = RETRY_DELAYS_MS[attempt];
+          if (!isTemporary || delay === undefined) throw error;
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+        if (call !== latestCall.current) return;
+      }
 
       if (response.data && response.data.success) {
+        const next = response.data.data;
         setCompany((prev) => {
-          const next = response.data.data;
           if (prev && JSON.stringify(prev) === JSON.stringify(next)) {
             return prev;
           }
@@ -88,10 +110,11 @@ export const CompanyProvider: React.FC<{ children: ReactNode }> = ({
         throw new Error(response.data?.message || "فشل في تحميل بيانات الشركة");
       }
     } catch (error: any) {
+      if (call !== latestCall.current) return;
       console.error("Error fetching company:", error);
       setCompanyError(error.message || "فشل في تحميل بيانات الشركة");
     } finally {
-      setIsCompanyLoading(false);
+      if (call === latestCall.current) setIsCompanyLoading(false);
     }
   }, [companyId, isAuthenticated]);
 

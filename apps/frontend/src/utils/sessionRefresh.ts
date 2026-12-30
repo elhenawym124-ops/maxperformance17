@@ -17,6 +17,12 @@ export type SessionRefreshResult =
 
 type FetchImpl = typeof fetch;
 
+const SESSION_REQUEST_TIMEOUT_MS = 15_000;
+
+/** The whole app waits for these calls, so a request that gets lost must end by itself. */
+export const sessionTimeLimit = (): AbortSignal | null =>
+  typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(SESSION_REQUEST_TIMEOUT_MS) : null;
+
 const parseResponseJson = async (
   response: Response,
 ): Promise<Record<string, unknown> | null> => {
@@ -57,6 +63,7 @@ export const refreshSessionTokens = async (
             })
           : undefined,
       credentials: "include",
+      signal: sessionTimeLimit(),
     });
 
     const payload = await parseResponseJson(response);

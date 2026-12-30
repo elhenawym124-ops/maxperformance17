@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { companyHeaders, useRecordCompanyId } from "../../services/companyApi";
 import { buildApiUrl } from "../../utils/urlHelper";
 import tokenManager from "../../utils/tokenManager";
 import { AtSign, User as UserIcon } from "lucide-react";
@@ -20,9 +21,6 @@ interface MentionInputProps {
   className?: string;
 }
 
-const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
-  tokenManager.createAuthHeaders(additionalHeaders);
-
 const MentionInput: React.FC<MentionInputProps> = ({
   value,
   onChange,
@@ -31,6 +29,9 @@ const MentionInput: React.FC<MentionInputProps> = ({
   rows = 3,
   className = "",
 }) => {
+  const recordCompanyId = useRecordCompanyId();
+  const getAuthHeaders = (additionalHeaders: Record<string, string> = {}) =>
+    tokenManager.createAuthHeaders({ ...additionalHeaders, ...companyHeaders(recordCompanyId) });
   const [users, setUsers] = useState<User[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);

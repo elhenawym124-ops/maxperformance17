@@ -11,6 +11,15 @@ export interface PreparationCarrierOption {
 
 const STORAGE_KEY = "preparation:queue:carrier-filter:v1";
 
+/** For links that must show one order: a saved carrier would hide it. */
+export const forgetStoredCarrierFilter = () => {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore storage quota / privacy mode
+  }
+};
+
 const readStoredCarrier = (): string => {
   if (typeof window === "undefined") return "";
   try {

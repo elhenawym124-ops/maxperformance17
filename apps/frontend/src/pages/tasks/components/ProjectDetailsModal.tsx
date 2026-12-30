@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Button } from "../../../components/ui/button";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 import type { Project } from "../types";
 import {
   TaskModalMetric,
@@ -62,6 +63,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       size="lg"
       badge={
         <div className="flex flex-wrap items-center gap-2">
+          <CompanyTag name={project.companyName} />
           <span
             className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
               projectStatusStyles[project.status] || projectStatusStyles.on_hold

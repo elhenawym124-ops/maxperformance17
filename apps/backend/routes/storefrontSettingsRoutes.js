@@ -128,14 +128,6 @@ router.post(
 );
 
 router.post(
-  '/reset',
-  verifyToken.authenticateToken,
-  verifyToken.requireCompanyAccess,
-  canControlApps,
-  storefrontSettingsController.resetSettings,
-);
-
-router.post(
   '/test-facebook-pixel',
   verifyToken.authenticateToken,
   verifyToken.requireCompanyAccess,

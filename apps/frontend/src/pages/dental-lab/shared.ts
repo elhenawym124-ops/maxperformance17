@@ -354,6 +354,8 @@ export interface DentalInvoice {
   case?: DentalInvoiceCase;
   /** Received date by case id, on consolidated invoices */
   caseDates?: Record<string, string>;
+  /** Case stage by case id, on consolidated invoices */
+  caseStatuses?: Record<string, string>;
   doctor?: DentalInvoiceDoctor;
   payments?: DentalPayment[];
 }
@@ -905,10 +907,15 @@ export interface UninvoicedDoctorSummary {
     id: string;
     caseNumber: string;
     patientName: string;
+    doctorName?: string;
     workTypeName: string;
+    receivedDate?: string;
     dueDate?: string;
     deliveredAt?: string;
     status: string;
+    unitsCount?: number;
+    unitPrice?: number;
+    discount?: number;
     total: number;
   }[];
 }
@@ -920,8 +927,11 @@ export interface UninvoicedSummaryResult {
   totalAmount: number;
 }
 
-export const fetchUninvoicedSummary = async (includeAll = false): Promise<UninvoicedSummaryResult> =>
-  unwrapEnvelope<UninvoicedSummaryResult>(await apiClient.get("/dental-lab/invoices/uninvoiced-summary", { params: { includeAll } }));
+export const fetchUninvoicedSummary = async (
+  includeAll = false,
+  only?: { doctorId?: string; from?: string; to?: string }
+): Promise<UninvoicedSummaryResult> =>
+  unwrapEnvelope<UninvoicedSummaryResult>(await apiClient.get("/dental-lab/invoices/uninvoiced-summary", { params: { includeAll, ...only } }));
 
 export const batchCreateMonthlyInvoices = async (body?: { doctorIds?: string[]; dueDate?: string; notes?: string; mode?: "PER_CASE" | "CONSOLIDATED"; includeAllStatuses?: boolean }): Promise<{ createdCount: number; invoicedCasesCount: number }> =>
   unwrapEnvelope<{ createdCount: number; invoicedCasesCount: number }>(await apiClient.post("/dental-lab/invoices/batch-create", body || {}));
@@ -1088,8 +1098,8 @@ export const removeStageAssignee = async (
 ): Promise<DentalLabCaseDetail> =>
   unwrapEnvelope<DentalLabCaseDetail>(await apiClient.delete(`/dental-lab/cases/${caseId}/stages/${stageId}/assignees/${technicianId}`));
 
-export const bulkAdvanceCases = async (caseIds: string[], to: string, reason?: string): Promise<{ count: number; message: string }> =>
-  unwrapEnvelope<{ count: number; message: string }>(await apiClient.post("/dental-lab/cases/bulk/advance", { caseIds, to, reason }));
+export const bulkAdvanceCases = async (caseIds: string[], to: string, confirmBack?: boolean): Promise<{ count: number; message: string; needsConfirm?: number }> =>
+  unwrapEnvelope<{ count: number; message: string; needsConfirm?: number }>(await apiClient.post("/dental-lab/cases/bulk/advance", { caseIds, to, confirmBack }));
 
 export const bulkAssignTechnician = async (caseIds: string[], technicianId: string, role?: string): Promise<{ count: number; message: string }> =>
   unwrapEnvelope<{ count: number; message: string }>(await apiClient.post("/dental-lab/cases/bulk/assign", { caseIds, technicianId, role }));
@@ -1324,7 +1334,7 @@ export const setTeamRole = async (userId: string, role: DentalTeamRole): Promise
 export const fetchDoctorStatement = async (params?: { doctorId?: string; from?: string; to?: string }): Promise<DoctorStatement> =>
   unwrapEnvelope<DoctorStatement>(await apiClient.get("/dental-lab/reports/doctor-statement", { params }));
 
-export const fetchDoctorStatementPdf = async (params?: { doctorId?: string; from?: string; to?: string }): Promise<Blob> => {
+export const fetchDoctorStatementPdf = async (params?: { doctorId?: string; from?: string; to?: string; delivery?: string }): Promise<Blob> => {
   const res = await apiClient.get("/dental-lab/reports/doctor-statement/pdf", {
     params,
     responseType: "blob",

@@ -80,6 +80,8 @@ export interface EnrollmentInstallmentItem {
   installmentNumber: number;
   amount: number;
   dueAmount?: number;
+  /** Owed from a term before the last renewal. */
+  carried?: boolean;
   dueDate: string;
   status: "PENDING" | "PAID";
   paidAt?: string | null;

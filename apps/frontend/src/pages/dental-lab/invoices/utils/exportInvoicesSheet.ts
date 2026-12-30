@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import type { DentalInvoice } from "../../shared";
+import { deliveryLabel, getSheetTotals, type DeliveryChoice } from "./deliveryChoice";
 import { getInvoiceItems, SHEET_COLUMNS, toSheetRow, type SheetRow } from "./invoiceSheet";
 
 const HEADER = 1;
@@ -33,6 +34,11 @@ export function getInvoicesSheetRows(invoices: DentalInvoice[]): SheetRow[] {
     .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 }
 
+/** The invoices page lists invoices by their own date: its file has the same dates in the same order. */
+export function getInvoicesPageRows(invoices: DentalInvoice[]): SheetRow[] {
+  return invoices.flatMap((inv) => getInvoicesSheetRows([inv]).map((row) => ({ ...row, date: inv.createdAt })));
+}
+
 // The free build of xlsx writes no colours, so the file gets its own style list. The look is the
 // lab's own paper sheet: yellow header and total, italic text, no lines.
 function stylesXml(discountFormats: string[]): string {
@@ -57,10 +63,10 @@ function stylesXml(discountFormats: string[]): string {
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${numFmts}<fonts count="3">${font("")}${font("<i/>")}${font("<b/><i/>")}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 
-export function buildInvoicesSheet(rows: SheetRow[]): Uint8Array {
+export function buildInvoicesSheet(rows: SheetRow[], delivery: DeliveryChoice = ""): Uint8Array {
   const discountFormats = [...new Set(rows.map(discountFormat).filter(Boolean))];
   const sheet = XLSX.utils.aoa_to_sheet([
-    SHEET_COLUMNS,
+    delivery ? [...SHEET_COLUMNS, "التسليم"] : SHEET_COLUMNS,
     ...rows.map((r) => [
       r.date ? excelDay(r.date) : "-",
       r.clinic,
@@ -70,16 +76,16 @@ export function buildInvoicesSheet(rows: SheetRow[]): Uint8Array {
       r.type,
       r.price,
       r.total,
+      ...(delivery ? [deliveryLabel(r)] : []),
     ]),
   ]);
-  const totalRow = rows.length + 1;
-  const totalCell = XLSX.utils.encode_cell({ r: totalRow, c: LAST_COLUMN });
+  const firstTotalRow = rows.length + 1;
   const column = XLSX.utils.encode_col(LAST_COLUMN);
-  XLSX.utils.sheet_add_aoa(sheet, [["الإجمالي", rows.reduce((sum, r) => sum + r.total, 0)]], {
-    origin: { r: totalRow, c: LAST_COLUMN - 1 },
+  getSheetTotals(rows, delivery).forEach(({ label, start, end, total }, i) => {
+    XLSX.utils.sheet_add_aoa(sheet, [[label, total]], { origin: { r: firstTotalRow + i, c: LAST_COLUMN - 1 } });
+    if (end > start) sheet[`${column}${firstTotalRow + i + 1}`].f = `SUM(${column}${start + 2}:${column}${end + 1})`;
   });
-  sheet[totalCell].f = `SUM(${column}2:${column}${totalRow})`;
-  sheet["!cols"] = [12, 22, 22, 26, 8, 22, 10, 16].map((wch) => ({ wch }));
+  sheet["!cols"] = [12, 22, 22, 26, 8, 22, delivery === "ALL" ? 20 : 10, 16, 12].map((wch) => ({ wch }));
 
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, "الفواتير");
@@ -87,11 +93,11 @@ export function buildInvoicesSheet(rows: SheetRow[]): Uint8Array {
 
   const styleOf = (r: number, c: number) => {
     if (r === 0) return HEADER;
-    if (r === totalRow) return TOTAL;
+    if (r >= firstTotalRow) return TOTAL;
     if (c === 0) return DATE;
     const discount = c === LAST_COLUMN && discountFormat(rows[r - 1]);
     if (discount) return FIRST_DISCOUNT + discountFormats.indexOf(discount);
-    return c === 4 || c >= LAST_COLUMN - 1 ? NUMBER : TEXT;
+    return c === 4 || c === LAST_COLUMN - 1 || c === LAST_COLUMN ? NUMBER : TEXT;
   };
   const zip = XLSX.CFB.read(new Uint8Array(XLSX.write(book, { type: "array", bookType: "xlsx" })), { type: "array" });
   const sheetPath = "/xl/worksheets/sheet1.xml";
@@ -107,9 +113,9 @@ export function buildInvoicesSheet(rows: SheetRow[]): Uint8Array {
   return new Uint8Array(XLSX.CFB.write(zip, { type: "array", fileType: "zip", compression: true }));
 }
 
-export function downloadInvoicesSheet(rows: SheetRow[], filename: string): void {
+export function downloadInvoicesSheet(rows: SheetRow[], filename: string, delivery: DeliveryChoice = ""): void {
   const url = URL.createObjectURL(
-    new Blob([buildInvoicesSheet(rows) as BlobPart], {
+    new Blob([buildInvoicesSheet(rows, delivery) as BlobPart], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     })
   );

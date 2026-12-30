@@ -54,7 +54,7 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-border/70 text-xs font-semibold rounded-xl text-muted-foreground bg-card hover:bg-muted hover:text-foreground active:scale-97 transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>إعادة تعيين</span>
+            <span>إلغاء التعديلات</span>
           </button>
 
           <button

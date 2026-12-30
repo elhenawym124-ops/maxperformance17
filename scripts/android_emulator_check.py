@@ -22,7 +22,7 @@ PICKS = {
     "courier": [None],
     "parent": [None],
     "customer": [None, "حسابي"],
-    "portal": [None, "الطالب", "العميل", "الموزع"],
+    "portal": [None, "الشريك", "الطالب", "العميل", "الموزع"],
 }
 ALLOW_IDS = ("permission_allow_button", "permission_allow_foreground_only_button")
 OUT = Path("emulator-report")

@@ -3,6 +3,8 @@ import type { Task, TaskSortBy } from "../../types";
 
 export interface TaskTableProps {
   canApprove?: boolean;
+  canApproveTask?: (task: Task) => boolean;
+  roleForTask?: (task: Task) => string;
   /** Taller rows, from the display density setting. */
   comfortable?: boolean;
   approverUserId?: string;
