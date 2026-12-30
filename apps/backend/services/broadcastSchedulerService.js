@@ -522,7 +522,7 @@ class BroadcastSchedulerService {
         console.log(`🏷️ [BroadcastScheduler] Filtering by lead category: ${campaign.leadCategoryId}`);
         const validContacts = await safeQuery(async () => {
           return await getSharedPrismaClient().whatsAppContact.findMany({
-            where: { leadCategoryId: campaign.leadCategoryId, companyId: campaign.companyId },
+            where: { leadCategoryId: campaign.leadCategoryId, whatsAppSession: { companyId: campaign.companyId } },
             select: { customerId: true }
           });
         }, 3);

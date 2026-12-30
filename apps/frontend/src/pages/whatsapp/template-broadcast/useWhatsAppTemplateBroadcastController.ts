@@ -345,6 +345,10 @@ export function useWhatsAppTemplateBroadcastController({
   const clearRecipients = useCallback(() => {
     setRecipients([]);
     setRecipientNames({});
+    // Otherwise the same list, tag or category could not be chosen again.
+    setSelectedListId('');
+    setSelectedTag('');
+    setSelectedLeadCategoryId('');
   }, []);
 
   const removeRecipient = useCallback((phone: string) => {
@@ -441,19 +445,24 @@ export function useWhatsAppTemplateBroadcastController({
   const handleImportFromCategory = useCallback(
     async (categoryId: string, categoryName: string) => {
       setImportingCategoryId(categoryId);
+      setSelectedLeadCategoryId(categoryId);
       try {
         const res = await apiClient.get(
           `/whatsapp/lead-categories/${categoryId}/contacts`,
           withCompanyConfig()
         );
         const contacts = (res as any).data?.data || [];
-        const phones = contacts.map((c: any) => c.phoneNumber).filter(Boolean);
+        // A group or a hidden number carries an internal WhatsApp id instead of a phone.
+        const phones = contacts.map((c: any) => cleanPhone(c.phoneNumber)).filter(Boolean) as string[];
         if (phones.length === 0) {
-          toast.warning(`لا يوجد جهات اتصال في تصنيف "${categoryName}"`);
+          toast.warning(`لا يوجد أرقام هواتف في تصنيف "${categoryName}"`);
           return;
         }
         mergeRecipients(phones);
-        toast.success(`تم استيراد ${phones.length} جهة اتصال من "${categoryName}"`);
+        const hidden = contacts.length - phones.length;
+        toast.success(
+          `تم تحميل ${phones.length} جهة اتصال من "${categoryName}"${hidden > 0 ? ` (${hidden} بدون رقم)` : ''}`
+        );
         setActiveTab('create');
       } catch {
         tToast.error('WhatsAppTemplateBroadcast.msg_e35f');
@@ -668,7 +677,6 @@ export function useWhatsAppTemplateBroadcastController({
     setSelectedListId,
     leadCategories,
     selectedLeadCategoryId,
-    setSelectedLeadCategoryId,
     recipientsText,
     setRecipientsText,
     recipients,

@@ -194,6 +194,39 @@ describe('WhatsAppTemplateBroadcast (Batch 427)', () => {
     expect(textarea).toHaveValue('0101234567');
   });
 
+  it('loads the people of the chosen contact category, without groups and hidden numbers', async () => {
+    const base = (apiClient.get as any).getMockImplementation();
+    (apiClient.get as any).mockImplementation((url: string) => {
+      if (url === '/whatsapp/lead-categories') {
+        return Promise.resolve({ data: { data: [{ id: 'cat1', name: 'مهتمين', color: null, contactCount: 3 }] } });
+      }
+      if (url === '/whatsapp/lead-categories/cat1/contacts') {
+        return Promise.resolve({
+          data: { data: [{ phoneNumber: '201012345678' }, { phoneNumber: '201112345678' }, { phoneNumber: '120363025246125486' }] },
+        });
+      }
+      return base(url);
+    });
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <WhatsAppTemplateBroadcast />
+      </MemoryRouter>
+    );
+
+    const pick = async () => {
+      fireEvent.click(screen.getByRole('combobox', { name: 'تصنيف جهات الاتصال' }));
+      fireEvent.click(await screen.findByRole('option', { name: /مهتمين/ }));
+      expect(await screen.findByText('2 مستلم محدد')).toBeInTheDocument();
+    };
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/whatsapp/lead-categories', expect.anything()));
+    await pick();
+    expect(screen.queryByText('120363025246125486')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'مسح الكل' }));
+    expect(screen.getByText('0 مستلم محدد')).toBeInTheDocument();
+    await pick();
+  });
+
   it('loads sessions and lists in select options', async () => {
     render(
       <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

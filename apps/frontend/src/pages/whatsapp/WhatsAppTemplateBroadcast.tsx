@@ -49,7 +49,6 @@ const WhatsAppTemplateBroadcast: React.FC<WhatsAppTemplateBroadcastProps> = ({
     selectedListId,
     leadCategories,
     selectedLeadCategoryId,
-    setSelectedLeadCategoryId,
     recipientsText,
     setRecipientsText,
     recipients,
@@ -184,7 +183,8 @@ const WhatsAppTemplateBroadcast: React.FC<WhatsAppTemplateBroadcastProps> = ({
             handleSelectTag={handleSelectTag}
             leadCategories={leadCategories}
             selectedLeadCategoryId={selectedLeadCategoryId}
-            setSelectedLeadCategoryId={setSelectedLeadCategoryId}
+            importingCategoryId={importingCategoryId}
+            handleImportFromCategory={handleImportFromCategory}
             scheduleAt={scheduleAt}
             setScheduleAt={setScheduleAt}
             recipientsText={recipientsText}

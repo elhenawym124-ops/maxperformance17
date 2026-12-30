@@ -76,7 +76,8 @@ interface CreateCampaignTabProps {
   handleSelectTag: (v: string) => void;
   leadCategories: LeadCategory[];
   selectedLeadCategoryId: string;
-  setSelectedLeadCategoryId: (v: string) => void;
+  importingCategoryId: string | null;
+  handleImportFromCategory: (id: string, name: string) => void;
   scheduleAt: string;
   setScheduleAt: (v: string) => void;
   recipientsText: string;
@@ -118,7 +119,8 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
   handleSelectTag,
   leadCategories,
   selectedLeadCategoryId,
-  setSelectedLeadCategoryId,
+  importingCategoryId,
+  handleImportFromCategory,
   scheduleAt,
   setScheduleAt,
   recipientsText,
@@ -409,12 +411,18 @@ export const CreateCampaignTab: React.FC<CreateCampaignTabProps> = ({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium">تصنيف جهات الاتصال</Label>
-              <Select value={selectedLeadCategoryId} onValueChange={(v: string | null) => setSelectedLeadCategoryId(v ?? '')}>
-                <SelectTrigger className="h-8 rounded-lg text-xs">
-                  <SelectValue placeholder="جميع التصنيفات" />
+              <Select
+                value={selectedLeadCategoryId}
+                disabled={importingCategoryId !== null}
+                onValueChange={(v: string | null) => {
+                  const category = leadCategories.find((cat) => cat.id === v);
+                  if (category) handleImportFromCategory(category.id, category.name);
+                }}
+              >
+                <SelectTrigger className="h-8 rounded-lg text-xs" aria-label="تصنيف جهات الاتصال">
+                  <SelectValue placeholder="اختر تصنيف" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="" className="text-xs">جميع التصنيفات</SelectItem>
                   {leadCategories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id} className="text-xs">
                       <span className="flex items-center gap-2">

@@ -277,7 +277,7 @@ async function prepareCampaignRecipients({
 
   if (isWhatsApp && campaign.leadCategoryId) {
     const validContacts = await getSharedPrismaClient().whatsAppContact.findMany({
-      where: { leadCategoryId: campaign.leadCategoryId, companyId },
+      where: { leadCategoryId: campaign.leadCategoryId, whatsAppSession: { companyId } },
       select: { customerId: true }
     });
     const validCustomerIds = new Set(validContacts.map(c => c.customerId).filter(Boolean));
