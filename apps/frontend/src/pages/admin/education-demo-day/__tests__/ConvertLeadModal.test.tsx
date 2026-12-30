@@ -95,6 +95,7 @@ describe("ConvertLeadModal", () => {
         packages={[
           { id: "p1", name: "المستوى الأول", price: 500, levelNumber: 1 },
           { id: "p2", name: "المستوى الثاني", price: 600, levelNumber: 2 },
+          { id: "p3", name: "كورس صيفي", price: 700 },
         ] as any}
         teachers={teachers}
         groups={groups}
@@ -105,6 +106,8 @@ describe("ConvertLeadModal", () => {
     expect(level).toHaveValue("المستوى الأول");
     fireEvent.change(screen.getByLabelText("الباقة"), { target: { value: "p2" } });
     expect(level).toHaveValue("المستوى الثاني");
+    fireEvent.change(screen.getByLabelText("الباقة"), { target: { value: "p3" } });
+    expect(level).toHaveValue("");
     fireEvent.change(level, { target: { value: "مبتدئ" } });
     fireEvent.change(screen.getByLabelText("الباقة"), { target: { value: "p1" } });
     expect(level).toHaveValue("مبتدئ");

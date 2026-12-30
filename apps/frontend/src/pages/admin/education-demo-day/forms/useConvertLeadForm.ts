@@ -162,8 +162,9 @@ export function useConvertLeadForm({
     setErrors((p) => ({ ...p, amountPaid: undefined, discountValue: undefined }));
     // Packages are the center's levels: a suggested level follows the package, a typed one stays.
     const levels = getLevelsForAge(undefined, packages).levels;
-    const chosen = levels.find((l) => l.id === nextId);
-    if (chosen && (!level.trim() || levels.some((l) => l.name === level))) setLevel(chosen.name);
+    if (nextId && (!level.trim() || levels.some((l) => l.name === level))) {
+      setLevel(levels.find((l) => l.id === nextId)?.name || attendee?.grade || "");
+    }
     if (!nextId) {
       setInstallments([]);
       setPaymentMethod("CASH");
