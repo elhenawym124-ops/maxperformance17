@@ -1,0 +1,157 @@
+// UI smoke test against the dev renderer with its in-browser mock bridge.
+// Usage: node scripts/ui-smoke.cjs  (expects `npm run dev:renderer` on :5188)
+const path = require('path');
+const fs = require('fs');
+
+const playwrightPath =
+  process.env.PLAYWRIGHT_PATH || 'C:/Users/mokhtar/AppData/Local/Programs/nodejs/node_modules/playwright';
+const { chromium } = require(playwrightPath);
+
+const BASE = process.env.OPS_URL || 'http://localhost:5188';
+const SHOTS = path.resolve(__dirname, '../shots');
+const EXECUTABLE =
+  process.env.PLAYWRIGHT_EXECUTABLE ||
+  'C:/Users/mokhtar/AppData/Local/ms-playwright/chromium-1223/chrome-win64/chrome.exe';
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const step = (name) => console.log(`\n[STEP] ${name}`);
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: EXECUTABLE });
+  const page = await browser.newPage({ viewport: { width: 1380, height: 880 } });
+  const errors = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  step('Login page renders');
+  await page.waitForSelector('#login-email');
+  await page.screenshot({ path: path.join(SHOTS, '01-login.png') });
+
+  step('Login + Today dashboard');
+  await page.fill('#login-email', 'ops@codetreps.demo');
+  await page.fill('#login-password', 'demo1234');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('text=لوحة اليوم', { timeout: 15000 });
+  await page.waitForSelector('text=خط حصص اليوم');
+  await page.waitForTimeout(400);
+  await page.waitForSelector('text=مهام اليوم');
+  await page.waitForSelector('text=حضور مجموعات غير مسجل');
+  await page.screenshot({ path: path.join(SHOTS, '02-today.png') });
+  const kpiText = await page.locator('section').first().innerText();
+  if (!kpiText.includes('1,500')) errors.push('Today KPI missing daily collection 1,500');
+
+  step('Confirm a scheduled private session');
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).first().click();
+  await page.waitForSelector('text=تم تأكيد الحصة وخصم الساعات');
+
+  step('Group attendance drawer + save');
+  await page.getByRole('button', { name: 'تسجيل الحضور' }).first().click();
+  await page.waitForSelector('text=حفظ الحضور');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '03-attendance-drawer.png') });
+  await page.locator('aside select, aside input[type=checkbox]').first().waitFor({ state: 'attached' }).catch(() => {});
+  const drawer = page.locator('aside').last();
+  // Mark the first student absent via the segmented control.
+  await drawer.getByRole('button', { name: 'غائب' }).first().click();
+  await drawer.locator('#att-topic').fill('مراجعة المشاريع');
+  await drawer.getByRole('button', { name: 'حفظ الحضور' }).click();
+  await page.waitForSelector('text=تم تسجيل المحاضرة وتوثيق الحضور والغياب بنجاح');
+  await page.waitForTimeout(300);
+
+  step('Sessions page');
+  await page.getByRole('button', { name: 'الحصص', exact: true }).click();
+  await page.waitForSelector('h1:has-text("الحصص")');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, '04-sessions.png') });
+  await page.getByRole('button', { name: 'فردية', exact: true }).click();
+  const rowsAfterFilter = await page.locator('main .border-b.border-line-subdued').count();
+  if (rowsAfterFilter === 0) errors.push('Private filter produced no rows');
+
+  step('Reception search + student drawer + payment');
+  await page.getByRole('button', { name: 'الاستقبال', exact: true }).click();
+  await page.waitForSelector('h1:has-text("الاستقبال")');
+  await page.waitForSelector('text=آدم مصطفى');
+
+  step('New student from Reception');
+  await page.getByRole('button', { name: 'طالب جديد' }).click();
+  await page.waitForSelector('#ns-first');
+  await page.fill('#ns-first', 'نور');
+  await page.fill('#ns-last', 'الشافعي');
+  await page.fill('#ns-grade', 'Grade 2');
+  await page.fill('#ns-guardian', 'هاني الشافعي');
+  await page.fill('#ns-guardian-phone', '01001112223');
+  await page.getByRole('button', { name: 'تسجيل الطالب' }).click();
+  await page.waitForSelector('text=تم تسجيل الطالب نور الشافعي');
+  await page.waitForSelector('text=نور الشافعي');
+
+  await page.fill('input[aria-label="بحث عن طالب"]', 'آدم');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(SHOTS, '05-reception.png') });
+  await page.locator('tbody tr').first().click();
+  await page.waitForSelector('text=الاشتراكات النشطة');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '06-student-drawer.png') });
+  await page.getByRole('button', { name: 'تحصيل دفعة' }).first().click();
+  await page.waitForSelector('#pay-amount');
+  await page.screenshot({ path: path.join(SHOTS, '07-payment-dialog.png') });
+  await page.getByRole('button', { name: 'تسجيل الدفع' }).click();
+  await page.waitForSelector('text=تم تسجيل دفعة');
+  await page.waitForTimeout(400);
+
+  step('Payments page');
+  await page.getByRole('button', { name: 'التحصيل', exact: true }).click();
+  await page.waitForSelector('h1:has-text("التحصيل")');
+  await page.waitForSelector('text=تحصيل اليوم');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, '08-payments.png') });
+
+  step('Follow-ups page + collect dues');
+  await page.getByRole('button', { name: 'المتابعات', exact: true }).click();
+  await page.waitForSelector('h1:has-text("المتابعات")');
+  await page.waitForSelector('text=مستحقات الاشتراكات');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, '09-followups.png') });
+  await page.getByRole('button', { name: 'تجديدات المجموعات' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '10-followups-groups.png') });
+  await page.getByRole('button', { name: 'تحصيل', exact: true }).first().click();
+  await page.waitForSelector('#pay-amount');
+  await page.fill('#pay-amount', '100');
+  await page.getByRole('button', { name: 'تسجيل الدفع' }).click();
+  await page.waitForSelector('text=تم تسجيل دفعة');
+  await page.waitForTimeout(400);
+
+  step('Minimum desktop width (1080px) layout');
+  await page.setViewportSize({ width: 1080, height: 680 });
+  await page.getByRole('button', { name: 'لوحة اليوم', exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, '11-today-1080.png') });
+  await page.setViewportSize({ width: 1380, height: 880 });
+
+  step('Logout + not-installed gate');
+  await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+  await page.waitForSelector('#login-email');
+  await page.fill('#login-email', 'noeducation@codetreps.demo');
+  await page.fill('#login-password', 'demo1234');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('text=نظام إدارة المراكز التعليمية غير مفعّل');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '12-not-installed.png') });
+
+  await browser.close();
+
+  if (errors.length) {
+    console.error('\nFAILURES:');
+    for (const e of errors) console.error(' -', e);
+    process.exit(1);
+  }
+  console.log('\nUI SMOKE PASSED — no console errors, all flows verified.');
+})().catch((err) => {
+  console.error('\nSMOKE FAILED:', err);
+  process.exit(1);
+});
