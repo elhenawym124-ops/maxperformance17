@@ -29,7 +29,7 @@ type PageKey = (typeof PAGES)[number]['key'];
 
 export function Shell({ user, onLogout }: { user: SessionUser; onLogout: () => void }) {
   const [page, setPage] = useState<PageKey>('today');
-  const [followupsTab, setFollowupsTab] = useState<'enrollments' | 'groups'>('enrollments');
+  const [followupsTab, setFollowupsTab] = useState<'enrollments' | 'groups' | 'promises'>('enrollments');
   const displayName = personName(user.firstName, user.lastName) || user.email;
   const initials =
     `${(user.firstName || '').trim().charAt(0)}${(user.lastName || '').trim().charAt(0)}`.trim() ||

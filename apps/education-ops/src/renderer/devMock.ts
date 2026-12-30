@@ -445,6 +445,22 @@ export function installDevMock(): void {
     activeWithoutExpiry: 0,
   };
 
+  let promises: any[] = [
+    {
+      id: 'pr_seed',
+      companyId: 'c_mock_codetreps',
+      studentId: 's5',
+      studentName: 'عمر زياد',
+      enrollmentId: 'e508',
+      groupMemberId: null,
+      amount: 300,
+      promisedDate: at(-1, 0),
+      status: 'OPEN',
+      notes: 'وعد الأب بالسداد',
+      createdAt: at(-2, 12),
+    },
+  ];
+
   let currentUser: SessionUser | null = null;
   let loggedIn = false;
 
@@ -675,6 +691,68 @@ export function installDevMock(): void {
     if (m === 'GET' && p === '/api/v1/education/finance/dues') {
       return ok({ success: true, data: dues });
     }
+    if (m === 'GET' && p === '/api/v1/education/finance/promises') {
+      const status = String(q.status || 'OPEN').toUpperCase();
+      const todayMs = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
+      const rows = status === 'ALL' ? promises : promises.filter((x) => x.status === status);
+      return ok({
+        success: true,
+        data: rows.map((x) => ({
+          ...x,
+          isOverdue: x.status === 'OPEN' && new Date(x.promisedDate).getTime() < todayMs,
+        })),
+      });
+    }
+    if (m === 'POST' && p === '/api/v1/education/finance/promises') {
+      const amount = Number(body.amount) || 0;
+      if (amount <= 0) return fail(400, 'المبلغ غير صحيح');
+      if (Boolean(body.enrollmentId) === Boolean(body.groupMemberId)) {
+        return fail(400, 'حدد الاشتراك أو عضوية المجموعة (واحد فقط)');
+      }
+      if (!body.promisedDate || Number.isNaN(new Date(body.promisedDate).getTime())) {
+        return fail(400, 'تاريخ الوعد غير صالح');
+      }
+      let studentName = 'طالب';
+      let studentId: string | null = null;
+      if (body.enrollmentId) {
+        const d = dues.enrollments.find((e: any) => e.enrollmentId === body.enrollmentId);
+        if (!d) return fail(404, 'الاشتراك غير موجود');
+        studentName = d.studentName;
+        studentId = d.studentId;
+      } else {
+        const g = dues.groupRenewals.find((x: any) => x.groupMemberId === body.groupMemberId);
+        if (!g) return fail(404, 'عضوية المجموعة غير موجودة');
+        studentName = g.studentName;
+        studentId = g.studentId;
+      }
+      const created = {
+        id: `pr_${Date.now()}`,
+        companyId: 'c_mock_codetreps',
+        studentId,
+        studentName,
+        enrollmentId: body.enrollmentId || null,
+        groupMemberId: body.groupMemberId || null,
+        amount,
+        promisedDate: new Date(body.promisedDate).toISOString(),
+        status: 'OPEN',
+        notes: body.notes || null,
+        createdAt: new Date().toISOString(),
+        isOverdue: false,
+      };
+      promises = [created, ...promises];
+      return ok({ success: true, data: created, message: 'تم تسجيل وعد السداد' });
+    }
+    const promisePatch = p.match(/^\/api\/v1\/education\/finance\/promises\/([^/]+)$/);
+    if (m === 'PATCH' && promisePatch) {
+      const target = promises.find((x) => x.id === promisePatch[1]);
+      if (!target) return fail(404, 'وعد السداد غير موجود');
+      const status = String(body.status || '').toUpperCase();
+      if (!['OPEN', 'KEPT', 'BROKEN', 'CANCELLED'].includes(status)) {
+        return fail(400, 'حالة وعد السداد غير صالحة');
+      }
+      target.status = status;
+      return ok({ success: true, data: target, message: 'تم تحديث وعد السداد' });
+    }
     if (m === 'GET' && p === '/api/v1/education/enrollments/renewals-report') {
       return ok({ success: true, data: renewalsReport });
     }
@@ -707,7 +785,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.4.0-dev',
+    getVersion: async () => '1.5.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,
