@@ -16,7 +16,7 @@ const notificationService = require('../../services/notificationService');
 
 describe('partner settings', () => {
   test('missing values take the defaults', () => {
-    expect(rules.readPartnerSettings('{}')).toEqual({ holdDays: 14, defaultMarketerRate: 10, defaultSchoolRate: 10, contractAlertDays: 30 });
+    expect(rules.readPartnerSettings('{}')).toEqual({ holdDays: 14, defaultMarketerRate: 10, defaultSchoolRate: 10, contractAlertDays: 30, notifyPartners: false, notifySince: null });
   });
 
   test('new key wins over the old one, and values are clamped to their range', () => {
@@ -24,7 +24,7 @@ describe('partner settings', () => {
       educationSettings: { partners: { holdDays: 3 } },
       educationPartnerSettings: { holdDays: '200', defaultMarketerRate: -5, defaultSchoolRate: '7.5', contractAlertDays: 0 },
     });
-    expect(rules.readPartnerSettings(saved)).toEqual({ holdDays: 90, defaultMarketerRate: 0, defaultSchoolRate: 7.5, contractAlertDays: 0 });
+    expect(rules.readPartnerSettings(saved)).toEqual({ holdDays: 90, defaultMarketerRate: 0, defaultSchoolRate: 7.5, contractAlertDays: 0, notifyPartners: false, notifySince: null });
     expect(rules.readPartnerSettings({ educationSettings: { partners: { holdDays: 3 } } }).holdDays).toBe(3);
   });
 });

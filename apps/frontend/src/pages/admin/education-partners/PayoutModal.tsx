@@ -11,6 +11,8 @@ export interface PayoutModalProps {
   partnerName: string;
   dueAmount: number;
   isEn: boolean;
+  defaultMethod?: PayoutMethod;
+  account?: string | null;
   onClose: () => void;
   onPaid: () => void;
 }
@@ -26,10 +28,12 @@ export function PayoutModal({
   partnerName,
   dueAmount,
   isEn,
+  defaultMethod,
+  account,
   onClose,
   onPaid,
 }: PayoutModalProps) {
-  const [method, setMethod] = useState<PayoutMethod>("CASH");
+  const [method, setMethod] = useState<PayoutMethod>(defaultMethod ?? "CASH");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -37,11 +41,11 @@ export function PayoutModal({
 
   useEffect(() => {
     if (!open) return;
-    setMethod("CASH");
+    setMethod(defaultMethod ?? "CASH");
     setReference("");
     setNotes("");
     setError("");
-  }, [open]);
+  }, [open, defaultMethod]);
 
   if (!open) return null;
 
@@ -105,6 +109,15 @@ export function PayoutModal({
             <span className="text-xs font-medium text-muted-foreground">{unit}</span>
           </span>
         </div>
+
+        {account ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/30 px-2.5 py-2 text-xs">
+            <span className="shrink-0 text-muted-foreground">{isEn ? "Account" : "الحساب"}</span>
+            <span dir="ltr" className="min-w-0 truncate font-mono font-semibold text-foreground">
+              {account}
+            </span>
+          </div>
+        ) : null}
 
         <label className="block text-[11px] font-medium text-muted-foreground">
           {isEn ? "Payment method" : "طريقة الصرف"}

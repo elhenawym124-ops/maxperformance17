@@ -3,6 +3,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { readPartnerSettings, cleanPartnerSettings } = require('../services/educationPartners/commissionRules');
 const { buildPartnerReport } = require('../services/educationPartners/partnerReport');
+const { latestProblem } = require('../services/educationPartners/partnerMessages');
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,12 +36,18 @@ function readRange(query = {}, now = new Date()) {
   return { fromDay, toDay, from: cairoDayStart(fromDay), to: new Date(cairoDayStart(nextDay(toDay)).getTime() - 1) };
 }
 
+/** When messages were turned on is the server's own note. */
+const publicSettings = ({ notifySince: _notifySince, ...rest }) => rest;
+
 const getSettings = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const company = await getSharedPrismaClient().company.findUnique({ where: { id: companyId }, select: { settings: true } });
-    res.json({ success: true, data: readPartnerSettings(company?.settings) });
+    const prisma = getSharedPrismaClient();
+    const company = await prisma.company.findUnique({ where: { id: companyId }, select: { settings: true } });
+    const settings = readPartnerSettings(company?.settings);
+    const messageProblem = settings.notifyPartners ? await latestProblem(prisma, companyId) : null;
+    res.json({ success: true, data: { ...publicSettings(settings), messageProblem } });
   } catch (error) {
     console.error('[EDU-PARTNERS] settings read failed:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب إعدادات الشركاء' });
@@ -57,7 +64,12 @@ const updateSettings = async (req, res) => {
 
     const settings = parseSettings(company.settings);
     const before = readPartnerSettings(settings);
-    const next = cleanPartnerSettings({ ...before, ...(req.body || {}) });
+    const turnedOn = req.body?.notifyPartners === true && !before.notifyPartners;
+    const next = cleanPartnerSettings({
+      ...before,
+      ...(req.body || {}),
+      notifySince: turnedOn ? new Date() : before.notifySince,
+    });
     settings.educationPartnerSettings = next;
     await prisma.company.update({ where: { id: companyId }, data: { settings: JSON.stringify(settings) } });
 
@@ -71,7 +83,7 @@ const updateSettings = async (req, res) => {
       details: { before, after: next },
       userId: req.user?.id,
     });
-    res.json({ success: true, data: next });
+    res.json({ success: true, data: publicSettings(next) });
   } catch (error) {
     console.error('[EDU-PARTNERS] settings update failed:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في حفظ إعدادات الشركاء' });

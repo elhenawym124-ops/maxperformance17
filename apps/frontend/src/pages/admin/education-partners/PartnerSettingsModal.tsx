@@ -11,7 +11,7 @@ export interface PartnerSettingsModalProps {
 }
 
 type Field = {
-  key: keyof PartnerSettings;
+  key: Exclude<keyof PartnerSettings, "notifyPartners" | "messageProblem">;
   ar: string;
   en: string;
   unitAr: string;
@@ -64,6 +64,8 @@ const INPUT_CLASS =
 
 export function PartnerSettingsModal({ open, isEn, onClose }: PartnerSettingsModalProps) {
   const [values, setValues] = useState<Record<string, string>>({});
+  const [notifyPartners, setNotifyPartners] = useState(false);
+  const [messageProblem, setMessageProblem] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +77,10 @@ export function PartnerSettingsModal({ open, isEn, onClose }: PartnerSettingsMod
     setError("");
     getPartnerSettings()
       .then((s) => {
-        if (alive) setValues(Object.fromEntries(FIELDS.map((f) => [f.key, String(s[f.key] ?? "")])));
+        if (!alive) return;
+        setValues(Object.fromEntries(FIELDS.map((f) => [f.key, String(s[f.key] ?? "")])));
+        setNotifyPartners(Boolean(s.notifyPartners));
+        setMessageProblem(s.messageProblem ?? null);
       })
       .catch((err: unknown) => {
         if (alive)
@@ -96,7 +101,10 @@ export function PartnerSettingsModal({ open, isEn, onClose }: PartnerSettingsMod
     setSaving(true);
     setError("");
     try {
-      const payload = Object.fromEntries(FIELDS.map((f) => [f.key, Number(values[f.key])])) as Partial<PartnerSettings>;
+      const payload = {
+        ...Object.fromEntries(FIELDS.map((f) => [f.key, Number(values[f.key])])),
+        notifyPartners,
+      } as Partial<PartnerSettings>;
       await updatePartnerSettings(payload);
       toast.success(isEn ? "Settings saved" : "تم حفظ الإعدادات");
       onClose();
@@ -162,9 +170,38 @@ export function PartnerSettingsModal({ open, isEn, onClose }: PartnerSettingsMod
                 </span>
               </label>
             ))}
+            <div className="flex items-center justify-between gap-3 py-2.5 text-xs text-foreground">
+              <span id="partner-notify-whatsapp-label" className="min-w-0">
+                {isEn ? "WhatsApp messages to partners" : "رسائل واتساب للشركاء"}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notifyPartners}
+                aria-labelledby="partner-notify-whatsapp-label"
+                onClick={() => setNotifyPartners((v) => !v)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                  notifyPartners ? "border-primary bg-primary" : "border-border bg-muted"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-4 w-4 rounded-full bg-background shadow-xs transition-transform ${
+                    notifyPartners
+                      ? isEn
+                        ? "translate-x-5"
+                        : "-translate-x-5"
+                      : isEn
+                        ? "translate-x-1"
+                        : "-translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
           </div>
         )}
 
+        {notifyPartners && messageProblem ? <p className="text-xs text-warning">{messageProblem}</p> : null}
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
 
         <div className="flex justify-end gap-2 border-t border-border/70 pt-3">

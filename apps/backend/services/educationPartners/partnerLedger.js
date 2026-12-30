@@ -153,6 +153,11 @@ async function createPayout(prisma, { companyId, partnerId, method, reference, n
         where: { id: { in: due.map((e) => e.id) } },
         data: { status: 'PAID', payoutId: payout.id, paidAt: now },
       });
+      // Paying answers the partner's open request, if there is one.
+      await tx.educationPartnerPayoutRequest.updateMany({
+        where: { companyId, partnerId, status: 'PENDING' },
+        data: { status: 'PAID', payoutId: payout.id, decidedById: actorId || null, decidedAt: now },
+      });
       await recordPartnerPayoutInTx(tx, {
         companyId,
         payoutId: payout.id,
@@ -226,6 +231,7 @@ async function setStudentPartner(prisma, { companyId, studentId, partnerId, chan
 
 module.exports = {
   PartnerLedgerError,
+  lockCompany,
   syncCompanyCommissions,
   partnerBalances,
   createPayout,

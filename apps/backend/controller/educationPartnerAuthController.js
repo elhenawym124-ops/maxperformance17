@@ -1,4 +1,5 @@
-// Education partners: username and password sign-in (partner side) and its management (staff side).
+// Education partners, ways in: username and password (partner side), and staff managing it and the private link.
+const crypto = require('crypto');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const { PartnerLedgerError } = require('../services/educationPartners/partnerLedger');
@@ -17,6 +18,8 @@ const handleError = (res, error, fallback) => {
   console.error(`[EDU-PARTNER-LOGIN] ${fallback}:`, error);
   return fail(res, 500, fallback);
 };
+
+const staffCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
 const audit = (event) => {
   Promise.resolve(logEducationEvent({ entityType: 'EducationPartner', ...event })).catch((error) =>
@@ -81,7 +84,7 @@ const changePassword = async (req, res) => {
 
 const saveLogin = async (req, res) => {
   try {
-    const companyId = req.user?.effectiveCompanyId || req.user?.companyId || null;
+    const companyId = staffCompanyId(req);
     if (!companyId) return fail(res, 403, 'غير مصرح');
     const { username, password, isActive } = req.body || {};
     const { login: saved, created } = await savePartnerLogin(getSharedPrismaClient(), {
@@ -101,4 +104,47 @@ const saveLogin = async (req, res) => {
   }
 };
 
-module.exports = { login, changePassword, saveLogin };
+/** The partner private link: the active one, or a new one when none is active or `rotate` is set. */
+const getAccessLink = async (req, res) => {
+  try {
+    const companyId = staffCompanyId(req);
+    if (!companyId) return fail(res, 403, 'غير مصرح');
+    const prisma = getSharedPrismaClient();
+    const partner = await prisma.educationPartner.findFirst({ where: { id: req.params.id, companyId }, select: { id: true } });
+    if (!partner) return fail(res, 404, 'الشريك غير موجود');
+
+    const rotate = req.body?.rotate === true;
+    if (rotate) {
+      await prisma.educationPartnerAccess.updateMany({
+        where: { companyId, partnerId: partner.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    } else {
+      const active = await prisma.educationPartnerAccess.findFirst({
+        where: { companyId, partnerId: partner.id, revokedAt: null },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (active) return res.json({ success: true, data: { token: active.token, createdAt: active.createdAt } });
+    }
+    const access = await prisma.educationPartnerAccess.create({
+      data: {
+        companyId,
+        partnerId: partner.id,
+        token: crypto.randomBytes(24).toString('base64url'),
+        createdById: req.user?.id || null,
+      },
+    });
+    audit({
+      companyId,
+      action: rotate ? 'ROTATE_PARTNER_LINK' : 'CREATE_PARTNER_LINK',
+      entityId: partner.id,
+      description: rotate ? 'تجديد رابط الشريك' : 'إنشاء رابط الشريك',
+      userId: req.user?.id,
+    });
+    res.status(rotate ? 200 : 201).json({ success: true, data: { token: access.token, createdAt: access.createdAt } });
+  } catch (error) {
+    handleError(res, error, 'حدث خطأ في رابط الشريك');
+  }
+};
+
+module.exports = { login, changePassword, saveLogin, getAccessLink };

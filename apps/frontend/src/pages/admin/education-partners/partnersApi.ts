@@ -53,6 +53,13 @@ export const createPayout = async (id: string, payload: CreatePayoutPayload): Pr
     body: JSON.stringify(payload),
   })) as PartnerPayout;
 
+export const rejectPartnerPayoutRequest = async (id: string, reason: string): Promise<unknown> =>
+  fetchJson(api(`partners/${encodeURIComponent(id)}/payout-request/reject`), {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ reason }),
+  });
+
 export const setStudentPartner = async (
   studentId: string,
   payload: { partnerId: string | null; channel?: AttributionChannel; reason?: string },

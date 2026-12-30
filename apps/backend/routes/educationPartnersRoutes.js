@@ -3,6 +3,7 @@ const router = express.Router();
 const controller = require('../controller/educationPartnersController');
 const reports = require('../controller/educationPartnerReportsController');
 const auth = require('../controller/educationPartnerAuthController');
+const requests = require('../controller/educationPartnerRequestsController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -25,7 +26,8 @@ router.get('/:id', requireDbPermission(CAN_VIEW), controller.getPartner);
 router.put('/:id', requireDbPermission(CAN_MANAGE), controller.updatePartner);
 router.patch('/:id/toggle', requireDbPermission(CAN_MANAGE), controller.togglePartner);
 router.post('/:id/payouts', requireDbPermission(CAN_MANAGE), controller.createPayout);
-router.post('/:id/access', requireDbPermission(CAN_MANAGE), controller.getAccessLink);
+router.post('/:id/access', requireDbPermission(CAN_MANAGE), auth.getAccessLink);
 router.put('/:id/login', requireDbPermission(CAN_MANAGE), auth.saveLogin);
+router.post('/:id/payout-request/reject', requireDbPermission(CAN_MANAGE), requests.rejectRequest);
 
 module.exports = router;

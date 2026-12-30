@@ -15,6 +15,7 @@ import {
   whatsappShareUrl,
 } from "../admin/education-partners/format";
 import { PartnerAccountMenu } from "./PartnerAccountMenu";
+import { PartnerPayoutRequest } from "./PartnerPayoutRequest";
 import { usePartnerPortal } from "./usePartnerPortal";
 
 type PortalTab = "students" | "commissions" | "payouts";
@@ -91,7 +92,7 @@ export default function EducationPartnerPortalPage() {
     );
   }
 
-  const { companyName, partner, balance, students, commissions, payouts, demoDays, account } = data;
+  const { companyName, partner, balance, students, commissions, payouts, demoDays, account, payoutRequest, lastAccount } = data;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground" dir="rtl">
@@ -135,6 +136,15 @@ export default function EducationPartnerPortalPage() {
               { key: "paid", label: "اتصرف لك", value: money(balance.paid), unit: "ج.م" },
               { key: "students", label: "طلابك", value: balance.students },
             ]}
+          />
+
+          <PartnerPayoutRequest
+            signedIn={Boolean(account)}
+            due={balance.due}
+            payoutRequest={payoutRequest}
+            lastAccount={lastAccount}
+            onChanged={() => void load()}
+            onSignOut={signOut}
           />
 
           <div className="space-y-3 border-t border-border/70 px-3.5 py-3 sm:px-4">

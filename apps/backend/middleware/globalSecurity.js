@@ -637,6 +637,8 @@ const PUBLIC_ROUTES = [
   // Education partner sign-in; /me checks the partner's own token (utils/educationPartnerAuth)
   'POST /api/v1/education/partner-portal/login',
   'PUT /api/v1/education/partner-portal/me/password',
+  'POST /api/v1/education/partner-portal/me/payout-request',
+  'DELETE /api/v1/education/partner-portal/me/payout-request',
 
   // Teacher Portal (public login endpoint)
   'POST /api/v1/education/teacher-portal/login',

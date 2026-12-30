@@ -161,6 +161,10 @@ function cleanPartnerSettings(saved = {}) {
   }
   result.holdDays = Math.round(result.holdDays);
   result.contractAlertDays = Math.round(result.contractAlertDays);
+  // Messages to partners are off until a manager turns them on; `notifySince` is when that was.
+  result.notifyPartners = saved?.notifyPartners === true;
+  const since = saved?.notifySince ? new Date(saved.notifySince) : null;
+  result.notifySince = result.notifyPartners && since && !Number.isNaN(since.getTime()) ? since.toISOString() : null;
   return result;
 }
 

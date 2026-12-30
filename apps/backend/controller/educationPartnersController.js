@@ -4,6 +4,8 @@ const { logEducationEvent } = require('../services/educationAuditService');
 const ledger = require('../services/educationPartners/partnerLedger');
 const { contractDaysLeft } = require('../services/educationPartners/contractAlerts');
 const { publicLogin } = require('../services/educationPartners/partnerLogin');
+const { pendingByPartner, requestForStaff } = require('../services/educationPartners/payoutRequests');
+const { notifyPayout } = require('../services/educationPartners/partnerMessages');
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
@@ -100,14 +102,20 @@ const listPartners = async (req, res) => {
 
     const where = { companyId };
     if (req.query.kind) where.kind = pick(req.query.kind, KINDS, 'MARKETER');
-    const [partners, balances] = await Promise.all([
+    const [partners, balances, pending] = await Promise.all([
       prisma.educationPartner.findMany({ where, orderBy: { createdAt: 'desc' }, take: 500 }),
       ledger.partnerBalances(prisma, companyId),
+      pendingByPartner(prisma, companyId),
     ]);
     const empty = { due: 0, pending: 0, earned: 0, paid: 0, students: 0 };
     res.json({
       success: true,
-      data: partners.map((p) => ({ ...p, balance: balances[p.id] || empty, contractDaysLeft: contractDaysLeft(p.contractEnd) })),
+      data: partners.map((p) => ({
+        ...p,
+        balance: balances[p.id] || empty,
+        contractDaysLeft: contractDaysLeft(p.contractEnd),
+        pendingRequest: pending[p.id] || null,
+      })),
     });
   } catch (error) {
     handleError(res, error, 'حدث خطأ في جلب الشركاء');
@@ -123,8 +131,9 @@ const getPartner = async (req, res) => {
     if (!partner) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
     await syncQuietly(prisma, companyId);
 
-    const [login, links, commissions, payouts, balances, demoDays] = await Promise.all([
+    const [login, payoutRequest, links, commissions, payouts, balances, demoDays] = await Promise.all([
       prisma.educationPartnerLogin.findFirst({ where: { companyId, partnerId: partner.id } }),
+      requestForStaff(prisma, { companyId, partnerId: partner.id }),
       prisma.educationPartnerStudent.findMany({
         where: { companyId, partnerId: partner.id },
         orderBy: { attributedAt: 'desc' },
@@ -179,6 +188,7 @@ const getPartner = async (req, res) => {
         payouts,
         demoDays,
         login: publicLogin(login),
+        payoutRequest,
       },
     });
   } catch (error) {
@@ -316,6 +326,7 @@ const createPayout = async (req, res) => {
       description: `صرف عمولة شريك: ${result.payout.amount} ج.م`,
       userId: req.user?.id,
     });
+    void notifyPayout(prisma, { companyId, payout: result.payout });
     res.status(201).json({ success: true, data: result.payout });
   } catch (error) {
     handleError(res, error, 'حدث خطأ في صرف العمولة');
@@ -351,50 +362,6 @@ const setStudentPartner = async (req, res) => {
   }
 };
 
-/** The partner private link: the active one, or a new one when none is active or `rotate` is set. */
-const getAccessLink = async (req, res) => {
-  try {
-    const companyId = getCompanyId(req);
-    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
-    const prisma = getSharedPrismaClient();
-    const partner = await prisma.educationPartner.findFirst({ where: { id: req.params.id, companyId }, select: { id: true } });
-    if (!partner) return res.status(404).json({ success: false, error: 'الشريك غير موجود' });
-
-    const rotate = req.body?.rotate === true;
-    if (rotate) {
-      await prisma.educationPartnerAccess.updateMany({
-        where: { companyId, partnerId: partner.id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-    } else {
-      const active = await prisma.educationPartnerAccess.findFirst({
-        where: { companyId, partnerId: partner.id, revokedAt: null },
-        orderBy: { createdAt: 'desc' },
-      });
-      if (active) return res.json({ success: true, data: { token: active.token, createdAt: active.createdAt } });
-    }
-    const access = await prisma.educationPartnerAccess.create({
-      data: {
-        companyId,
-        partnerId: partner.id,
-        token: crypto.randomBytes(24).toString('base64url'),
-        createdById: req.user?.id || null,
-      },
-    });
-    logEducationEvent({
-      companyId,
-      action: rotate ? 'ROTATE_PARTNER_LINK' : 'CREATE_PARTNER_LINK',
-      entityType: 'EducationPartner',
-      entityId: partner.id,
-      description: rotate ? 'تجديد رابط الشريك' : 'إنشاء رابط الشريك',
-      userId: req.user?.id,
-    });
-    res.status(rotate ? 200 : 201).json({ success: true, data: { token: access.token, createdAt: access.createdAt } });
-  } catch (error) {
-    handleError(res, error, 'حدث خطأ في رابط الشريك');
-  }
-};
-
 const syncCommissions = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
@@ -415,5 +382,4 @@ module.exports = {
   createPayout,
   setStudentPartner,
   syncCommissions,
-  getAccessLink,
 };

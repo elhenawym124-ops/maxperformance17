@@ -15,6 +15,9 @@ describe('globalSecurity education partner page', () => {
     expect(isPublicRoute('GET', '/api/v1/education/partner-portal/me')).toBe(true);
     expect(isPublicRoute('PUT', '/api/v1/education/partner-portal/me/password')).toBe(true);
     expect(isPublicRoute('PUT', '/api/v1/education/partners/p1/login')).toBe(false);
+    expect(isPublicRoute('POST', '/api/v1/education/partner-portal/me/payout-request')).toBe(true);
+    expect(isPublicRoute('DELETE', '/api/v1/education/partner-portal/me/payout-request')).toBe(true);
+    expect(isPublicRoute('POST', '/api/v1/education/partners/p1/payout-request/reject')).toBe(false);
   });
 
   test('only reading is public; managing partners still needs sign-in', () => {

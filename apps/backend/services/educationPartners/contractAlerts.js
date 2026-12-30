@@ -82,4 +82,4 @@ async function sendContractAlerts(prisma, { now = new Date() } = {}) {
   return { companies: byCompany.size, sent };
 }
 
-module.exports = { ALERT_TYPE, contractDaysLeft, partnersEndingSoon, alertText, sendContractAlerts };
+module.exports = { ALERT_TYPE, cairoDate, contractDaysLeft, partnersEndingSoon, alertText, sendContractAlerts };

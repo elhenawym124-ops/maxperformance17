@@ -6,6 +6,7 @@ const buildPrisma = ({ due = [{ id: 'c1', amount: 100 }, { id: 'c2', amount: -10
     $executeRaw: jest.fn(),
     educationPartner: { findFirst: jest.fn(async () => ({ id: 'p1', name: 'كريم' })) },
     educationPartnerCommission: { findMany: jest.fn(async () => due), updateMany: jest.fn() },
+    educationPartnerPayoutRequest: { updateMany: jest.fn() },
     educationPartnerPayout: { create: jest.fn(async ({ data }) => ({ id: 'pay1', ...data })) },
     expenseCategory: { findFirst: jest.fn(async () => null), create: jest.fn(async () => ({ id: 'cat1' })) },
     companyExpense: { create: jest.fn() },

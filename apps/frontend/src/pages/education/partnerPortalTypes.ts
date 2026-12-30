@@ -8,6 +8,7 @@ import type {
   PartnerDemoDay,
   PartnerKind,
   PayoutMethod,
+  PayoutRequestMethod,
 } from "../admin/education-partners/types";
 
 export interface PortalPartner {
@@ -47,6 +48,21 @@ export interface PortalPayout {
   paidAt: string;
 }
 
+export interface PortalPayoutRequest {
+  id: string;
+  amount: number;
+  method: PayoutRequestMethod;
+  account: string | null;
+  status: "PENDING" | "REJECTED";
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface PortalLastAccount {
+  method: PayoutRequestMethod;
+  account: string | null;
+}
+
 export interface PortalData {
   companyName: string | null;
   partner: PortalPartner;
@@ -57,4 +73,6 @@ export interface PortalData {
   demoDays: PartnerDemoDay[];
   /** Only when the partner signed in, not on the private link. */
   account?: { username: string };
+  payoutRequest?: PortalPayoutRequest | null;
+  lastAccount?: PortalLastAccount | null;
 }

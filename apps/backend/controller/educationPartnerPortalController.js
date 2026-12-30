@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const ledger = require('../services/educationPartners/partnerLedger');
+const { requestForPartner } = require('../services/educationPartners/payoutRequests');
 
 /**
  * What a partner sees, from their private link or signed in: their own
@@ -117,9 +118,11 @@ const getPortal = async (req, res) => {
 /** The same page for a partner who signed in with a username and password. */
 const getMyPortal = async (req, res) => {
   try {
-    const data = await loadPortal(getSharedPrismaClient(), req.partnerLogin);
+    const prisma = getSharedPrismaClient();
+    const data = await loadPortal(prisma, req.partnerLogin);
     if (!data) return res.status(401).json({ success: false, error: 'الحساب غير موجود' });
-    res.json({ success: true, data: { ...data, account: { username: req.partnerLogin.username } } });
+    const request = await requestForPartner(prisma, req.partnerLogin);
+    res.json({ success: true, data: { ...data, ...request, account: { username: req.partnerLogin.username } } });
   } catch (error) {
     handleError(res, error);
   }

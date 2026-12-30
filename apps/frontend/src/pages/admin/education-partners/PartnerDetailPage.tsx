@@ -13,6 +13,7 @@ import { LinkStudentModal } from "./LinkStudentModal";
 import { PartnerDetailTabs, type DetailTab } from "./PartnerDetailTabs";
 import { PartnerLinksSection } from "./PartnerLinksSection";
 import { PartnerLoginSection } from "./PartnerLoginSection";
+import { PartnerRequestBar } from "./PartnerRequestBar";
 import { contractEndingLabel, contractStatusLabel, currencyUnit, formatDate, kindLabel, money, schoolTypeLabel } from "./format";
 import type { PartnerDetail } from "./types";
 
@@ -33,6 +34,7 @@ const PartnerDetailPage = () => {
   const [tab, setTab] = useState<DetailTab>("students");
   const [editOpen, setEditOpen] = useState(false);
   const [payoutOpen, setPayoutOpen] = useState(false);
+  const [payoutFromRequest, setPayoutFromRequest] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [unlinkId, setUnlinkId] = useState<string | null>(null);
@@ -154,7 +156,7 @@ const PartnerDetailPage = () => {
               <button
                 type="button"
                 disabled={balance.due <= 0}
-                onClick={() => setPayoutOpen(true)}
+                onClick={() => { setPayoutFromRequest(false); setPayoutOpen(true); }}
                 className="inline-flex h-10 items-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50 sm:h-9"
               >
                 {isEn ? "Pay due" : "صرف المستحق"}
@@ -167,6 +169,18 @@ const PartnerDetailPage = () => {
         />
 
         <section className="overflow-hidden rounded-xl border border-border/70 bg-card">
+          {detail.payoutRequest ? (
+            <PartnerRequestBar
+              partnerId={partner.id}
+              request={detail.payoutRequest}
+              isEn={isEn}
+              onPay={() => {
+                setPayoutFromRequest(true);
+                setPayoutOpen(true);
+              }}
+              onRejected={() => load()}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-xs text-muted-foreground sm:px-4">
             <span className="font-medium text-foreground">
               {kindLabel(partner.kind, isEn)}
@@ -274,7 +288,17 @@ const PartnerDetailPage = () => {
       </div>
 
       <PartnerFormModal open={editOpen} partner={partner} isEn={isEn} onClose={() => setEditOpen(false)} onSaved={() => load()} />
-      <PayoutModal open={payoutOpen} partnerId={partner.id} partnerName={partner.name} dueAmount={balance.due} isEn={isEn} onClose={() => setPayoutOpen(false)} onPaid={() => load()} />
+      <PayoutModal
+        open={payoutOpen}
+        partnerId={partner.id}
+        partnerName={partner.name}
+        dueAmount={balance.due}
+        isEn={isEn}
+        defaultMethod={payoutFromRequest ? detail.payoutRequest?.method : undefined}
+        account={payoutFromRequest ? detail.payoutRequest?.account : undefined}
+        onClose={() => { setPayoutOpen(false); setPayoutFromRequest(false); }}
+        onPaid={() => load()}
+      />
       <LinkStudentModal open={linkOpen} partnerId={partner.id} linkedStudentIds={linkedIds} isEn={isEn} onClose={() => setLinkOpen(false)} onLinked={() => load()} />
     </div>
   );

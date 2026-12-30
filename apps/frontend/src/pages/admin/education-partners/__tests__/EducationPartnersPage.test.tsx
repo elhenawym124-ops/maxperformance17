@@ -153,6 +153,29 @@ describe("partners report, settings and contract alerts", () => {
     expect(calls.some((c) => /partners\/report\?from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}/.test(c.url))).toBe(true);
   });
 
+  it("shows a badge beside the name when a partner has a pending payout request", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: [
+          { ...mockPartners[0], pendingRequest: { amount: 1250, createdAt: "2026-06-12T10:00:00.000Z" } },
+          { ...mockPartners[1], pendingRequest: null },
+        ],
+      }),
+    }) as unknown as typeof fetch;
+
+    render(
+      <MemoryRouter>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+
+    // One badge in desktop table and one in phone card for the single partner with a request.
+    expect((await screen.findAllByText("طلب صرف")).length).toBe(2);
+  });
+
   it("saves partner settings", async () => {
     render(
       <MemoryRouter>
@@ -166,6 +189,50 @@ describe("partners report, settings and contract alerts", () => {
     fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
     await vi.waitFor(() => expect(calls.some((c) => c.init?.method === "PUT")).toBe(true));
     const put = calls.find((c) => c.init?.method === "PUT");
-    expect(JSON.parse(String(put?.init?.body))).toEqual({ ...settings, holdDays: 7 });
+    expect(JSON.parse(String(put?.init?.body))).toEqual({
+      ...settings,
+      holdDays: 7,
+      notifyPartners: false,
+    });
+  });
+
+  it("toggles and sends the partner WhatsApp notifications switch", async () => {
+    render(
+      <MemoryRouter>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "إعدادات الشركاء" }));
+    const toggle = await screen.findByRole("switch", { name: "رسائل واتساب للشركاء" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: "حفظ" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.init?.method === "PUT")).toBe(true));
+    const put = calls.find((c) => c.init?.method === "PUT");
+    expect(JSON.parse(String(put?.init?.body))).toEqual({
+      ...settings,
+      notifyPartners: true,
+    });
+  });
+
+  it("tells staff why messages to partners do not go out", async () => {
+    global.fetch = vi.fn(async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: String(url).includes("partners/settings")
+          ? { holdDays: 14, defaultMarketerRate: 10, defaultSchoolRate: 10, contractAlertDays: 30, notifyPartners: true, messageProblem: "رقم الواتساب مش متصل" }
+          : [],
+      }),
+    })) as unknown as typeof fetch;
+    render(
+      <MemoryRouter>
+        <EducationPartnersPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "إعدادات الشركاء" }));
+    expect(await screen.findByText("رقم الواتساب مش متصل")).toBeInTheDocument();
   });
 });

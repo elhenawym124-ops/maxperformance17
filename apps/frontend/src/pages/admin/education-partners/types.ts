@@ -3,6 +3,22 @@ export type SchoolType = "GOVERNMENT" | "PRIVATE" | "INTERNATIONAL";
 export type CommissionType = "PERCENTAGE" | "FIXED";
 export type ContractStatus = "DRAFT" | "ACTIVE" | "ENDED";
 export type PayoutMethod = "CASH" | "TRANSFER" | "INSTAPAY" | "WALLET" | "OTHER";
+export type PayoutRequestMethod = "INSTAPAY" | "WALLET" | "TRANSFER" | "CASH";
+export type PayoutRequestStatus = "PENDING" | "REJECTED";
+
+export interface PartnerPendingRequestSummary {
+  amount: number;
+  createdAt: string;
+}
+
+export interface PartnerPendingPayoutRequest {
+  id: string;
+  amount: number;
+  method: PayoutMethod;
+  account: string | null;
+  createdAt: string;
+  accountChanged: boolean;
+}
 export type AttributionChannel = "LINK" | "COUPON" | "MANUAL" | "DEMO";
 export type CommissionEntryType = "EARNING" | "ADJUSTMENT";
 export type CommissionStatus = "OPEN" | "PAID" | "CANCELLED";
@@ -41,6 +57,7 @@ export interface Partner {
 
 export interface PartnerWithBalance extends Partner {
   balance: PartnerBalance;
+  pendingRequest?: PartnerPendingRequestSummary | null;
 }
 
 export interface PartnerStudent {
@@ -118,6 +135,7 @@ export interface PartnerDetail {
   payouts: PartnerPayout[];
   demoDays?: PartnerDemoDay[];
   login?: PartnerLogin | null;
+  payoutRequest?: PartnerPendingPayoutRequest | null;
 }
 
 export interface PartnerPayload {
@@ -157,6 +175,9 @@ export interface PartnerSettings {
   defaultMarketerRate: number;
   defaultSchoolRate: number;
   contractAlertDays: number;
+  notifyPartners: boolean;
+  /** Why the latest message to a partner did not go out; read only. */
+  messageProblem?: string | null;
 }
 
 export interface PartnerReportRow {
