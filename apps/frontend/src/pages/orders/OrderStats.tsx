@@ -33,7 +33,9 @@ export const OrderStats: React.FC = () => {
     fetchStats,
   } = useOrderStatsData();
 
-  if (loading) {
+  // Only the first load replaces the page: taking the period picker away would make it
+  // report its period again when it comes back, and ask the server again without end.
+  if (loading && !stats) {
     return (
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">

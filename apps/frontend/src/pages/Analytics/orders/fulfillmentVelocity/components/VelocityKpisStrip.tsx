@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../../../hooks/useReportCurrency";
 import React from "react";
 import { Truck, Package, Zap, Clock, ArrowDownUp, Boxes, CheckCircle2 } from "lucide-react";
 import type { VelocityKpis } from "../types";
@@ -7,6 +8,7 @@ interface Props {
 }
 
 export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
+  const { financialsHidden } = useReportCurrency();
   const isPrepMilestone = kpis.milestone === "READY_TO_SHIP";
   const isBacklogDraining = kpis.netBacklogDelta >= 0;
 
@@ -44,7 +46,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
           <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground dark:text-muted-foreground">
             <span>القيمة الإجمالية</span>
             <span className="font-semibold text-foreground tabular-nums dark:text-muted-foreground">
-              {kpis.totalShippedRevenue.toLocaleString("ar-EG")} ج.م
+              {financialsHidden ? "—" : `${(kpis.totalShippedRevenue ?? 0).toLocaleString("ar-EG")} ج.م`}
             </span>
           </div>
         </div>
@@ -153,7 +155,7 @@ export const VelocityKpisStrip: React.FC<Props> = ({ kpis }) => {
           <div>
             <span className="text-muted-foreground dark:text-muted-foreground">القيمة المعلقة: </span>
             <span className="font-bold tabular-nums text-foreground dark:text-muted-foreground">
-              {(kpis.waitingCarrierRevenue ?? 0).toLocaleString("ar-EG")} ج.م
+              {financialsHidden ? "—" : `${(kpis.waitingCarrierRevenue ?? 0).toLocaleString("ar-EG")} ج.م`}
             </span>
           </div>
           {isPrepMilestone && kpis.handoffDoneCount !== undefined && (

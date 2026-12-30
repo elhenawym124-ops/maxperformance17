@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../../../hooks/useReportCurrency";
 import React from "react";
 import { ChevronLeft } from "lucide-react";
 import type { VintageBucket, FulfillmentMilestone } from "../types";
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export const VintageDistributionCards: React.FC<Props> = ({ buckets, milestone, onSelectBucket }) => {
+  const { financialsHidden } = useReportCurrency();
   const isPrep = milestone === "READY_TO_SHIP";
 
   return (
@@ -56,7 +58,7 @@ export const VintageDistributionCards: React.FC<Props> = ({ buckets, milestone, 
             <div className="mt-2.5 border-t border-border pt-2 text-[11px] dark:border-border">
               <div className="flex items-center justify-between text-muted-foreground dark:text-muted-foreground">
                 <span className="truncate tabular-nums">
-                  {b.revenue.toLocaleString("ar-EG")} ج.م
+                  {financialsHidden ? "—" : `${(b.revenue ?? 0).toLocaleString("ar-EG")} ج.م`}
                 </span>
                 <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:-translate-x-0.5" />
               </div>

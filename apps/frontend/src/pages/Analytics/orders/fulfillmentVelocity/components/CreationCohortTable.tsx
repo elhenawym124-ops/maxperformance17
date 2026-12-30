@@ -1,3 +1,4 @@
+import { useReportCurrency } from "../../../../../hooks/useReportCurrency";
 import React from "react";
 import { Calendar, ArrowRight, ExternalLink } from "lucide-react";
 import type { CreationCohort, FulfillmentMilestone } from "../types";
@@ -61,6 +62,7 @@ export const CreationCohortTable: React.FC<Props> = ({ cohorts, milestone, onSel
           </thead>
           <tbody className="divide-y divide-border dark:divide-border">
             {cohorts.map((c) => {
+  const { financialsHidden } = useReportCurrency();
               const ageBadgeColor =
                 c.diffDays === 0
                   ? "bg-success/10 text-success dark:bg-success/15 dark:text-success border-success"
@@ -106,7 +108,7 @@ export const CreationCohortTable: React.FC<Props> = ({ cohorts, milestone, onSel
                     </div>
                   </td>
                   <td className="py-3 px-3 font-semibold text-foreground tabular-nums dark:text-muted-foreground">
-                    {c.totalRevenue.toLocaleString("ar-EG")} ج.م
+                    {financialsHidden ? "—" : `${(c.totalRevenue ?? 0).toLocaleString("ar-EG")} ج.م`}
                   </td>
                   <td className="py-3 px-3 tabular-nums text-foreground dark:text-muted-foreground">
                     {c.avgLeadTimeHours >= 24
