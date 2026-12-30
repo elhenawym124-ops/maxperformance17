@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/services/apiClient', () => ({ apiClient: api }));
+const auth = vi.hoisted(() => ({ user: { companyId: 'a', companies: [{ id: 'a', name: 'سوان' }] } }));
+vi.mock('@/hooks/useAuthSimple', async () => {
+  const { createContext, useContext } = await import('react');
+  const AuthContext = createContext<any>(undefined);
+  return { AuthContext, useOptionalAuth: () => auth, useAuth: () => useContext(AuthContext) ?? auth };
+});
 
 import { CatchUpSheet } from '../CatchUpSheet';
 
@@ -65,5 +71,18 @@ describe('CatchUpSheet', () => {
     await tick();
     expect(screen.getByText('فيه دفعة شغالة دلوقتي')).toBeTruthy();
     expect(api.get).toHaveBeenLastCalledWith('/api/v1/unified-inbox/ai-catchup/runs/r9');
+  });
+
+  it('answers the missed chats of the company picked, not of the open one', async () => {
+    auth.user.companies = [{ id: 'a', name: 'سوان' }, { id: 'b', name: 'فلورا' }];
+    render(<CatchUpSheet open onClose={() => {}} />);
+    await tick(0);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'b' } });
+    await tick(0);
+    expect(api.get.mock.calls.at(-1)?.[1]).toMatchObject({ _companyId: 'b' });
+    fireEvent.click(screen.getByText('إرسال (1)'));
+    await tick(0);
+    expect(api.post).toHaveBeenCalledWith('/api/v1/unified-inbox/ai-catchup/run', expect.objectContaining({ mode: 'send', ids: ['c1'] }), { _companyId: 'b' });
+    auth.user.companies = [{ id: 'a', name: 'سوان' }];
   });
 });

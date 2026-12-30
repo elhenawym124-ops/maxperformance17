@@ -12,6 +12,7 @@ import VariancePanel from "./VariancePanel";
 import { StatusPill, formatDateTime, money, todayInput } from "./shared";
 import { PAYMENT_METHOD_LABELS, SOURCE_LABELS } from "./types";
 import type { DailyClosingHistoryRow, DailyClosingReport } from "./types";
+import { DailyClosingDecisionModal } from "./forms/DailyClosingDecisionModal";
 
 interface Props {
   reloadKey: number;
@@ -27,9 +28,7 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
   const [history, setHistory] = useState<DailyClosingHistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [working, setWorking] = useState(false);
   const [decision, setDecision] = useState<"close" | "reopen" | null>(null);
-  const [notes, setNotes] = useState("");
 
   const load = useCallback(() => {
     let alive = true;
@@ -53,26 +52,22 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
     return cleanup;
   }, [load]);
 
-  const submitDecision = async () => {
+  const submitDecision = async (noteOrReason: string) => {
     if (!decision || !report) return;
     try {
-      setWorking(true);
       if (decision === "close") {
-        await closeDailyClosing(report.date, notes.trim() || undefined);
+        await closeDailyClosing(report.date, noteOrReason || undefined);
         toast.success(isEn ? "Day closed" : "تم إغلاق اليوم");
       } else {
         if (!report.closing?.id) return;
-        await reopenDailyClosing(report.closing.id, notes.trim() || undefined);
+        await reopenDailyClosing(report.closing.id, noteOrReason || undefined);
         toast.success(isEn ? "Day reopened" : "تم إعادة فتح اليوم");
       }
       setDecision(null);
-      setNotes("");
       load();
       onChanged();
     } catch (e: any) {
       toast.error(e.message || (isEn ? "Operation failed" : "فشل تنفيذ العملية"));
-    } finally {
-      setWorking(false);
     }
   };
 
@@ -128,10 +123,7 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
           {isClosed ? (
             <button
               type="button"
-              onClick={() => {
-                setDecision("reopen");
-                setNotes("");
-              }}
+              onClick={() => setDecision("reopen")}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-warning/30 bg-warning/10 text-warning text-[11px] font-semibold hover:bg-warning/20"
             >
               <Unlock className="w-3.5 h-3.5" />
@@ -140,10 +132,7 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
           ) : (
             <button
               type="button"
-              onClick={() => {
-                setDecision("close");
-                setNotes("");
-              }}
+              onClick={() => setDecision("close")}
               disabled={loading || !report}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-primary/90 disabled:opacity-50"
             >
@@ -322,62 +311,15 @@ const DailyClosingTab: React.FC<Props> = ({ reloadKey, onChanged }) => {
         )}
       </div>
 
-      {decision ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-3"
-          dir={isEn ? "ltr" : "rtl"}
-          onClick={() => setDecision(null)}
-        >
-          <div
-            className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card shadow-2xl p-4 space-y-3"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-label={decision === "close" ? (isEn ? "Close day" : "إغلاق اليوم") : isEn ? "Reopen day" : "إعادة فتح اليوم"}
-          >
-            <h3 className="text-sm font-bold text-foreground">
-              {decision === "close"
-                ? isEn ? "Close the day?" : "إغلاق اليوم؟"
-                : isEn ? "Reopen the day?" : "إعادة فتح اليوم؟"}
-            </h3>
-            <p className="text-[11px] text-muted-foreground">
-              {decision === "close"
-                ? isEn
-                  ? "The report is snapshotted and new payments for this day will be blocked."
-                  : "هيتم حفظ التقرير كصورة نهائية، وأي حركة مالية جديدة على اليوم ده هتتقفل."
-                : isEn
-                ? "Reopening lets you record or correct payments again; the action is audited."
-                : "إعادة الفتح بتسمح بتسجيل أو تصحيح مدفوعات تاني، والعملية بتتسجل في التدقيق."}
-            </p>
-            <input
-              className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-background"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder={decision === "close" ? (isEn ? "Notes (optional)" : "ملاحظات (اختياري)") : isEn ? "Reopen reason (optional)" : "سبب إعادة الفتح (اختياري)"}
-            />
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDecision(null)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-muted text-foreground"
-              >
-                {isEn ? "Cancel" : "تراجع"}
-              </button>
-              <button
-                type="button"
-                onClick={submitDecision}
-                disabled={working}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg disabled:opacity-50 ${
-                  decision === "close"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-warning text-foreground"
-                }`}
-              >
-                {working ? (isEn ? "Working..." : "جارٍ التنفيذ...") : isEn ? "Confirm" : "تأكيد"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {decision && report ? (
+        <DailyClosingDecisionModal
+          mode={decision}
+          date={report.date}
+          netAmount={report.payments.net}
+          isEn={isEn}
+          onClose={() => setDecision(null)}
+          onConfirm={submitDecision}
+        />
       ) : null}
 
       <VariancePanel isEn={isEn} reloadKey={reloadKey} />

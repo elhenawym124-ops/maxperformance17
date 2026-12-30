@@ -12,6 +12,9 @@ const FIRST_CHECK_DELAY_MS = 5_000;
 const RECHECK_INTERVAL_MS = 60 * 60_000;
 const STALL_LIMIT_MS = 60_000;
 
+/** No way to the server: the computer is offline, or the name did not resolve. Not a fault of the app. */
+const OFFLINE = /net::ERR_|ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|timed? ?out/i;
+
 /** Downloaded and waiting for a restart. */
 let readyVersion = '';
 let announcedVersion = '';
@@ -74,6 +77,15 @@ export function initAutoUpdater(): void {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.setFeedURL({ provider: 'generic', url: FEED_URL });
+    // The library prints every failure as an error with its stack. A check made while offline is no error: the
+    // 'error' handler below already notes it in one line.
+    autoUpdater.logger = {
+      info: (message?: unknown) => console.info(message),
+      warn: (message?: unknown) => console.warn(message),
+      error: (message?: unknown) => {
+        if (!OFFLINE.test(String(message))) console.error(message);
+      },
+    };
 
     trackRequests();
     for (const event of ['checking-for-update', 'update-available', 'download-progress'] as const)

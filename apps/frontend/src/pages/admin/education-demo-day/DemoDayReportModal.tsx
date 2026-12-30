@@ -1,6 +1,6 @@
-import React, { useMemo } from "react";
-import { X, BarChart3, Printer, Download, Calendar, CalendarDays, Users } from "lucide-react";
-import { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
+import React, { useEffect, useMemo, useRef } from "react";
+import { X, Printer, Download, Calendar, CalendarDays, Users } from "lucide-react";
+import type { DemoDayEvent, DemoDayAttendee, DemoDayAttendeeFilters } from "./types";
 import { registrationDayKey, registrationWeekday, shiftDayKey } from "./dates";
 
 type ReportView = "EVENTS" | "ATTENDEES";
@@ -347,6 +347,18 @@ export function DemoDayReportModal({
     return groups;
   }, [isEvents, data]);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const downloadCsv = () => {
@@ -464,34 +476,29 @@ export function DemoDayReportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-background/80 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-background/80 backdrop-blur-xs sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         dir={isEn ? "ltr" : "rtl"}
-        className="relative w-full max-w-5xl bg-card border border-border/80 shadow-2xl rounded-xl flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="flex h-[100dvh] w-full flex-col bg-card text-foreground sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:overflow-hidden sm:rounded-xl sm:border sm:border-border/70 sm:shadow-xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-border/60 bg-muted/20">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
-              <BarChart3 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-foreground truncate">{title}</h2>
-              <p className="text-[11px] text-muted-foreground truncate">{scopeLine}</p>
-            </div>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-foreground">{title}</h2>
+            <p className="truncate text-xs text-muted-foreground">{scopeLine}</p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={printReport}
               aria-label={t("طباعة التقرير", "Print report")}
               title={t("طباعة / PDF", "Print / PDF")}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-8 sm:min-w-8"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{t("طباعة", "Print")}</span>
             </button>
             <button
@@ -499,24 +506,24 @@ export function DemoDayReportModal({
               onClick={downloadCsv}
               aria-label={t("تصدير التقرير CSV", "Export report CSV")}
               title={t("تصدير CSV", "Export CSV")}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-8 sm:min-w-8"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{t("تصدير CSV", "Export CSV")}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label={t("إغلاق", "Close")}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97] sm:min-h-8 sm:min-w-8"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3.5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-[calc(1rem+max(env(safe-area-inset-bottom,0px),var(--app-safe-bottom,0px)))] space-y-3.5 sm:p-4 sm:pb-4">
           {filterSummary.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="text-muted-foreground font-medium">{t("الفلاتر:", "Filters:")}</span>

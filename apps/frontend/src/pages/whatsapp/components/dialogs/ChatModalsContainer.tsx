@@ -16,7 +16,12 @@ import ProductImagePickerModal from '@/components/facebook-inbox/ProductImagePic
 import ImageGalleryModal from '@/components/facebook-inbox/ImageGallery/ImageGalleryModal';
 import CreateServiceOrderModal from '@/components/facebook-inbox/Modals/CreateServiceOrderModal';
 import InteractiveButtonsModal, { type InteractiveButtonInput } from '../InteractiveButtonsModal';
-import type { Contact, Session } from '@/hooks/useWhatsAppQueries';
+import {
+  getSessionCompanyId,
+  getSessionCompanyName,
+  type Contact,
+  type Session,
+} from '@/hooks/useWhatsAppQueries';
 import type { ConfirmDialogState } from '../../chat/types/whatsappChatTypes';
 
 interface ChatModalsContainerProps {
@@ -141,10 +146,24 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       ? getContactPhoneNumber(quickOrderContact)
       : selectedContactPhoneNumber) || undefined;
 
+  const explicitSessionId =
+    selectedSession && selectedSession !== 'all' ? selectedSession : '';
+  const realSessions = sessions.filter((s) => s.id !== 'all');
+  // With the numbers of several companies in the list, the person says which one.
+  const toolSessionId =
+    explicitSessionId ||
+    (new Set(realSessions.map((s) => s.companyId)).size > 1 ? '' : activeSessionId);
+
   const quickOrderPageName =
-    selectedSession && selectedSession !== 'all'
-      ? sessions.find((s) => s.id === selectedSession)?.name || 'WhatsApp'
+    explicitSessionId
+      ? sessions.find((s) => s.id === explicitSessionId)?.name || 'WhatsApp'
       : 'WhatsApp';
+
+  const groupContacts = React.useMemo(() => {
+    const groupSid = selectedContact?.sessionId || explicitSessionId;
+    if (!groupSid) return conversations;
+    return conversations.filter((c) => !c.sessionId || c.sessionId === groupSid);
+  }, [conversations, selectedContact?.sessionId, explicitSessionId]);
 
   return (
     <>
@@ -161,15 +180,16 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       <GroupInfoDrawer
         open={showContactInfo && Boolean(selectedContact?.isGroup)}
         onClose={() => setShowContactInfo(false)}
-        sessionId={selectedContact?.sessionId || selectedSession}
+        sessionId={selectedContact?.sessionId || explicitSessionId}
         groupJid={selectedContact?.jid || ''}
-        contacts={conversations}
+        contacts={groupContacts}
       />
 
       <CreateGroupDialog
         open={createGroupDialogOpen}
         onClose={() => setCreateGroupDialogOpen(false)}
-        sessionId={activeSessionId}
+        sessionId={toolSessionId}
+        sessions={realSessions}
         contacts={conversations}
         onGroupCreated={() => {
           queryClient.invalidateQueries({ queryKey: ['whatsapp', 'conversations'] });
@@ -179,7 +199,8 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       <ProfileDialog
         open={profileDialogOpen}
         onClose={() => setProfileDialogOpen(false)}
-        sessionId={activeSessionId}
+        sessionId={toolSessionId}
+        sessions={realSessions}
         currentName={currentUserProfile?.name || ''}
         currentStatus={currentUserProfile?.status || ''}
         currentPicture={currentUserProfile?.profilePicUrl || ''}
@@ -188,19 +209,24 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       <CheckNumberDialog
         open={checkNumberDialogOpen}
         onClose={() => setCheckNumberDialogOpen(false)}
-        sessionId={activeSessionId}
-        sessions={sessions}
+        sessionId={toolSessionId}
+        sessions={realSessions}
         onChatStart={(jid, selectedSessionId) => {
-          const chatSessionId = selectedSessionId || activeSessionId;
-          const existingContact = conversations.find((c) => c.jid === jid);
+          const chatSessionId = selectedSessionId || toolSessionId;
+          const existingContact = conversations.find(
+            (c) => c.jid === jid && (!chatSessionId || c.sessionId === chatSessionId),
+          );
           if (existingContact) {
             setSelectedContact(existingContact);
           } else {
             queryClient.invalidateQueries({ queryKey: ['whatsapp', 'conversations'] });
+            const pickedSession = sessions.find((s) => s.id === chatSessionId);
             const newContact: Contact = {
               id: jid,
               jid,
               sessionId: chatSessionId,
+              companyId: pickedSession?.companyId || getSessionCompanyId(chatSessionId),
+              companyName: pickedSession?.companyName || getSessionCompanyName(chatSessionId),
               phoneNumber: jid.replace(/@.*$/, '').replace(/[^\d]/g, ''),
               name: null,
               pushName: null,
@@ -213,7 +239,11 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
               isPinned: false,
               isMuted: false,
               isBlocked: false,
-              session: { name: '', phoneNumber: '' },
+              session: {
+                name: pickedSession?.name || '',
+                phoneNumber: pickedSession?.phoneNumber || '',
+                provider: pickedSession?.provider,
+              },
               customer: null,
               isNewsletter: false,
               window: { isOpen: false, remainingSeconds: 0, remainingLabel: '', windowExpiresAt: null },
@@ -261,6 +291,7 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       <ImageGalleryModal
         isOpen={showImageGallery}
         onClose={() => setShowImageGallery(false)}
+        companyId={selectedContact?.companyId || getSessionCompanyId(targetSessionId)}
         onSelectImage={onSelectImageFromGallery}
         onSelectMultipleImages={onSelectMultipleImagesFromGallery}
       />
@@ -277,7 +308,8 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
           setLabelDialogOpen(false);
           setSelectedContactForLabel(null);
         }}
-        sessionId={activeSessionId}
+        sessionId={selectedContactForLabel?.sessionId || toolSessionId}
+        sessions={realSessions}
         contactJid={selectedContactForLabel?.jid}
         initialLabels={selectedContactForLabel?.labels || []}
         onLabelsUpdated={() => {
@@ -288,21 +320,24 @@ export const ChatModalsContainer: React.FC<ChatModalsContainerProps> = ({
       <BroadcastDialog
         open={broadcastDialogOpen}
         onClose={() => setBroadcastDialogOpen(false)}
-        sessionId={activeSessionId}
+        sessionId={toolSessionId}
+        sessions={realSessions}
         contacts={conversations}
       />
 
       <PrivacySettingsDialog
         open={privacyDialogOpen}
         onClose={() => setPrivacyDialogOpen(false)}
-        sessionId={activeSessionId}
+        sessionId={toolSessionId}
+        sessions={realSessions}
         contacts={conversations}
       />
 
       <BusinessProfileDialog
         open={businessProfileDialogOpen}
         onClose={() => setBusinessProfileDialogOpen(false)}
-        sessionId={activeSessionId}
+        sessionId={toolSessionId}
+        sessions={realSessions}
       />
     </>
   );

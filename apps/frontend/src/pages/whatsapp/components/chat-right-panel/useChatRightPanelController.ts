@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCustomerProfile } from '../../../../hooks/inbox/useCustomerProfile';
-import { apiClient } from '../../../../services/apiClient';
+import { useCompanyApi, useRecordCompanyId } from '../../../../contexts/RecordCompany';
 import { customerService } from '../../../../services/customerService';
 import { returnService, type ReturnRequest } from '../../../../services/returnService';
 import {
@@ -10,7 +10,6 @@ import {
   getBestContactDisplayName,
   getContactPhoneNumber,
 } from '../../whatsappContactDisplay';
-import type { Contact } from '../../../../hooks/useWhatsAppQueries';
 import type {
   ActiveCustomerJourney,
   ChatRightPanelProps,
@@ -18,12 +17,19 @@ import type {
   RightPanelTab,
 } from './types';
 
+const withSwitchCompany = (path: string, foreignCompanyId: string | null) =>
+  !foreignCompanyId
+    ? path
+    : `${path}${path.includes('?') ? '&' : '?'}switchCompany=${encodeURIComponent(foreignCompanyId)}`;
+
 export function useChatRightPanelController({
   contact,
   refreshToken = 0,
   onContactUpdated,
 }: Pick<ChatRightPanelProps, 'contact' | 'refreshToken' | 'onContactUpdated'>) {
   const queryClient = useQueryClient();
+  const api = useCompanyApi();
+  const foreignCompanyId = useRecordCompanyId();
   const [activeTab, setActiveTab] = useState<RightPanelTab>('info');
   const [leadCategories, setLeadCategories] = useState<any[]>([]);
   const [updatingCategory, setUpdatingCategory] = useState(false);
@@ -93,7 +99,8 @@ export function useChatRightPanelController({
 
   useEffect(() => {
     let cancelled = false;
-    apiClient
+    setOrderStatuses([]);
+    api
       .get<{ success: boolean; data: any[] }>('/order-status')
       .then((res) => {
         if (!cancelled && res.data?.success) {
@@ -104,7 +111,7 @@ export function useChatRightPanelController({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [api]);
 
   useEffect(() => {
     setSelectedCategoryId(contact?.leadCategoryId || 'none');
@@ -130,17 +137,20 @@ export function useChatRightPanelController({
     } else {
       resetCustomer();
     }
-  }, [customerId, refreshToken]);
+  }, [customerId, refreshToken, loadCustomerData, resetCustomer]);
 
   useEffect(() => {
     if (!customerId) {
       setActiveJourney(null);
       return;
     }
+    let cancelled = false;
     setJourneyLoading(true);
-    apiClient
+    setActiveJourney(null);
+    api
       .get('/whatsapp/automation/journeys', { params: { customerId, status: 'ACTIVE' } })
       .then((r: any) => {
+        if (cancelled) return;
         const data = r.data?.data || [];
         if (data.length > 0) {
           const j = data[0];
@@ -157,19 +167,33 @@ export function useChatRightPanelController({
           setActiveJourney(null);
         }
       })
-      .catch(() => setActiveJourney(null))
-      .finally(() => setJourneyLoading(false));
-  }, [customerId]);
+      .catch(() => {
+        if (!cancelled) setActiveJourney(null);
+      })
+      .finally(() => {
+        if (!cancelled) setJourneyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [customerId, api]);
 
   useEffect(() => {
-    apiClient
+    let cancelled = false;
+    setLeadCategories([]);
+    setAvailableTags([]);
+    setPreviewOrder(null);
+    api
       .get('/whatsapp/lead-categories')
-      .then((r: any) => setLeadCategories(r.data?.data || []))
+      .then((r: any) => {
+        if (!cancelled) setLeadCategories(r.data?.data || []);
+      })
       .catch(() => {});
 
     customerService
-      .getDistinctTags()
+      .getDistinctTags(api)
       .then((res) => {
+        if (cancelled) return;
         const distinctNames = res.map((t) => t.name);
         const merged = Array.from(
           new Set([...distinctNames, ...customerService.getTagSuggestions()]),
@@ -177,7 +201,10 @@ export function useChatRightPanelController({
         setAvailableTags(merged);
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
   const handleSavePhone = async () => {
     const phone = phoneDraft.trim();
@@ -193,7 +220,7 @@ export function useChatRightPanelController({
 
     try {
       if (contact?.id) {
-        const res: any = await apiClient.put(`/whatsapp/contacts/${contact.id}`, {
+        const res: any = await api.put(`/whatsapp/contacts/${contact.id}`, {
           phoneNumber: phone,
         });
         contactUpdatedData = res.data?.data;
@@ -256,7 +283,7 @@ export function useChatRightPanelController({
     setSelectedCategoryId(categoryId);
     const actualCategoryId = categoryId === 'none' ? null : categoryId;
     try {
-      await apiClient.put(`/whatsapp/contacts/${contact.id}`, {
+      await api.put(`/whatsapp/contacts/${contact.id}`, {
         leadCategoryId: actualCategoryId,
       });
       toast.success('تم تحديث تصنيف العميل');
@@ -277,7 +304,7 @@ export function useChatRightPanelController({
     const updatedTags = [...tags, trimmed];
     setIsAddingTag(true);
     try {
-      await customerService.updateCustomerTags(customerId, updatedTags);
+      await customerService.updateCustomerTags(customerId, updatedTags, api);
       setTags(updatedTags);
       setNewTagInput('');
       if (!availableTags.includes(trimmed)) {
@@ -294,7 +321,7 @@ export function useChatRightPanelController({
     if (!customerId) return;
     const updatedTags = tags.filter((t) => t !== tagToRemove);
     try {
-      await customerService.updateCustomerTags(customerId, updatedTags);
+      await customerService.updateCustomerTags(customerId, updatedTags, api);
       setTags(updatedTags);
     } catch (error) {
       console.error('Failed to remove tag:', error);
@@ -305,12 +332,12 @@ export function useChatRightPanelController({
     if (!customerId || !contact?.leadCategoryId) return;
     setReEnrolling(true);
     try {
-      await apiClient.post('/whatsapp/automation/journeys/re-enroll', {
+      await api.post('/whatsapp/automation/journeys/re-enroll', {
         customerId,
         contactId: contact.id,
         categoryId: contact.leadCategoryId,
       });
-      const r: any = await apiClient.get('/whatsapp/automation/journeys', {
+      const r: any = await api.get('/whatsapp/automation/journeys', {
         params: { customerId, status: 'ACTIVE' },
       });
       const data = r.data?.data || [];
@@ -336,7 +363,7 @@ export function useChatRightPanelController({
   const handleViewOrderDetails = async (orderNumber: string) => {
     setOrderDetailsLoading(true);
     try {
-      const response = await apiClient.get<any>(
+      const response = await api.get<any>(
         `/orders-new/simple/${encodeURIComponent(orderNumber)}`,
       );
       if (response.data?.success && response.data?.data) {
@@ -348,13 +375,16 @@ export function useChatRightPanelController({
     } finally {
       setOrderDetailsLoading(false);
     }
-    window.open(`/orders/${encodeURIComponent(orderNumber)}`, '_blank');
+    window.open(
+      withSwitchCompany(`/orders/${encodeURIComponent(orderNumber)}`, foreignCompanyId),
+      '_blank',
+    );
   };
 
   const handleOpenReturnReason = async (orderNumber: string) => {
     let req: ReturnRequest | null = null;
     try {
-      const res = await returnService.getRequests({ search: orderNumber, limit: 1 });
+      const res = await returnService.getRequests({ search: orderNumber, limit: 1 }, api);
       req = res.data?.data?.[0] || null;
     } catch {}
     if (req) {
@@ -421,5 +451,6 @@ export function useChatRightPanelController({
     handleReEnroll,
     handleViewOrderDetails,
     handleOpenReturnReason,
+    foreignCompanyId,
   };
 }

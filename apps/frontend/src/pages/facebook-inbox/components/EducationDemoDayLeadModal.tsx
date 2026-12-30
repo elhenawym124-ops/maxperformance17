@@ -3,6 +3,7 @@ import { GraduationCap, Calendar, Clock, MapPin, User, Phone, CheckCircle2, Load
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useRecordCompanyId } from "@/contexts/RecordCompany";
 import type { InboxConversation } from "@/types/inbox.types";
 import { createDemoDayRequest, fetchDemoDays, registerAttendee } from "@/pages/admin/education-demo-day/api";
 import {
@@ -59,6 +60,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
   onCreated,
   onInsertConfirmation,
 }) => {
+  const recordCompanyId = useRecordCompanyId();
   const [events, setEvents] = useState<DemoDayEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [registrationType, setRegistrationType] = useState<"demo_day" | "lead_only">("demo_day");
@@ -84,7 +86,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     setSelectedEventId("");
 
     setLoadingEvents(true);
-    fetchDemoDays({})
+    fetchDemoDays({}, recordCompanyId)
       .then((data) => {
         if (!active) return;
         const list = Array.isArray(data) ? data : [];
@@ -118,7 +120,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     return () => {
       active = false;
     };
-  }, [isOpen, conversation]);
+  }, [isOpen, conversation, recordCompanyId]);
 
   const bookingDisabled = !loadingEvents && events.length === 0;
   const selectedEvent = events.find((ev) => ev.id === selectedEventId);
@@ -153,7 +155,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
     if (registrationType === "lead_only") {
       setSubmitting(true);
       try {
-        await createDemoDayRequest({
+        const requestPayload = {
           studentName: trimmedStudent,
           guardianName: trimmedGuardian,
           phone: normalizedPhone,
@@ -161,7 +163,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
           notes: trimmedNotes || undefined,
           sourceChannel,
           conversationId: conversation?.id || undefined,
-        });
+        };
+        await createDemoDayRequest(requestPayload, recordCompanyId);
 
         toast.success(`تم تسجيل ${trimmedStudent} بنجاح كطلب متابعة`);
 
@@ -189,7 +192,7 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
 
     setSubmitting(true);
     try {
-      await registerAttendee(selectedEvent.id, {
+      const attendeePayload = {
         studentName: trimmedStudent,
         guardianName: trimmedGuardian,
         phone: normalizedPhone,
@@ -200,7 +203,8 @@ export const EducationDemoDayLeadModal: React.FC<EducationDemoDayLeadModalProps>
         adId: conversation?.adId || undefined,
         postId: conversation?.postId || undefined,
         conversationId: conversation?.id || undefined,
-      });
+      };
+      await registerAttendee(selectedEvent.id, attendeePayload, recordCompanyId);
 
       toast.success(`تم تسجيل ${trimmedStudent} بنجاح في ${selectedEvent.title}`);
 

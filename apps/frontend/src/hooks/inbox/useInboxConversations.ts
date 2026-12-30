@@ -1,9 +1,17 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "../useAuthSimple";
 import { useCompany } from "../../contexts/CompanyContext";
+import { companyApi } from "../../contexts/RecordCompany";
 import { apiClient } from "../../services/apiClient";
 import { InboxConversation, InboxTab } from "../../types/inbox.types";
 import { parseInboxConversationMetadata } from "../../utils/inboxConversationMetadata";
+import { MyCompany } from "../useMyCompanies";
+import {
+  CompanyPage,
+  mergeCompanyRows,
+  nextCompany,
+  readCompanyPage,
+} from "../../utils/companyPages";
 
 export interface Message {
   id: string;
@@ -205,17 +213,141 @@ const parseMessage = (msg: any): Message => {
   };
 };
 
-export const useInboxConversations = () => {
-  const { user: _user } = useAuth();
-  const { companyId } = useCompany();
+const timeOfConversation = (c: InboxConversation): number =>
+  c.lastMessageTime.getTime();
 
-  const [conversations, setConversations] = useState<InboxConversation[]>([]);
+const conversationKey = (c: Pick<InboxConversation, "id" | "companyId">): string =>
+  `${c.companyId ?? ""}:${c.id}`;
+
+const formatConversationRow = (
+  conv: any,
+  extra?: { companyId?: string; companyName?: string },
+): InboxConversation => {
+  const metadata = parseInboxConversationMetadata(conv.metadata);
+  let currentTab: InboxTab = "all";
+  const status = (conv.status || "active").toLowerCase();
+
+  if (status === "resolved" || status === "done") {
+    currentTab = "done";
+  } else if (
+    status === "active" ||
+    status === "open" ||
+    status === "pending"
+  ) {
+    const metadataTab = metadata?.tab || metadata?.inboxTab;
+    if (
+      metadataTab &&
+      ["main", "general", "requests", "spam"].includes(metadataTab)
+    ) {
+      currentTab = metadataTab as InboxTab;
+    } else {
+      currentTab = "main";
+    }
+  }
+
+  return {
+    id: conv.id,
+    ...(extra?.companyId ? { companyId: extra.companyId } : {}),
+    ...(extra?.companyName ? { companyName: extra.companyName } : {}),
+    customerId: conv.customerId,
+    customerName: conv.customer?.name || conv.customerName || "عميل",
+    customerAvatar: conv.customer?.avatar || conv.customerAvatar,
+    lastMessage: conv.lastMessage || "لا توجد رسائل",
+    lastMessageTime: safeDate(conv.lastMessageTime || conv.updatedAt),
+    unreadCount: conv.unreadCount || 0,
+    platform: "facebook" as const,
+    tab: currentTab,
+    status:
+      status === "resolved" || status === "done"
+        ? "done"
+        : status === "pending"
+          ? "pending"
+          : "open",
+    assignedTo: conv.assignedTo || null,
+    assignedToName: conv.assignedToName || null,
+    tags: conv.tags || [],
+    priority: conv.priority || false,
+    aiEnabled: conv.aiEnabled !== false,
+    aiPausedUntil: conv.aiPausedUntil || (metadata as any)?.aiPausedUntil || null,
+    snoozedUntil: conv.snoozedUntil
+      ? safeDate(conv.snoozedUntil)
+      : metadata?.snoozedUntil
+        ? safeDate(metadata.snoozedUntil)
+        : null,
+    archived: conv.archived || false,
+    muted: conv.muted || false,
+    lastStatusChange: safeDate(conv.lastStatusChange || conv.updatedAt),
+    firstResponseTime: conv.firstResponseTime || null,
+    avgResponseTime: conv.avgResponseTime || null,
+    pageName: conv.pageName,
+    pageId: conv.pageId,
+    metadata,
+    lastMessageIsFromCustomer: conv.lastMessageIsFromCustomer,
+    hasUnreadMessages: conv.hasUnreadMessages,
+    postId: (() => {
+      if (conv.postId) return conv.postId;
+      if (metadata?.postId) return metadata.postId;
+      return null;
+    })(),
+    postDetails: null,
+    postDetailsUnavailable: false,
+    lastInboundAt: conv.lastInboundAt || null,
+    windowExpiresAt: conv.windowExpiresAt || null,
+    isWindowExpired: (() => {
+      if (conv.windowExpiresAt) {
+        return Date.now() > new Date(conv.windowExpiresAt).getTime();
+      }
+      if (conv.lastInboundAt) {
+        return (
+          Date.now() >
+          new Date(conv.lastInboundAt).getTime() + 24 * 60 * 60 * 1000
+        );
+      }
+      if (
+        conv.lastMessageIsFromCustomer &&
+        (conv.lastMessageTime || conv.updatedAt)
+      ) {
+        const msgTime = safeDate(conv.lastMessageTime || conv.updatedAt).getTime();
+        if (Date.now() - msgTime <= 24 * 60 * 60 * 1000) {
+          return false;
+        }
+      }
+      return Boolean(conv.isWindowExpired);
+    })(),
+    hasFailedDelivery: Boolean(
+      conv.hasFailedDelivery || conv.lastMessageDeliveryStatus === "FAILED",
+    ),
+    lastMessageDeliveryStatus: conv.lastMessageDeliveryStatus || null,
+    lastMessageFailureReason: conv.lastMessageFailureReason || null,
+  };
+};
+
+export const useInboxConversations = (
+  companies: MyCompany[] = [],
+  openCompanyId?: string,
+) => {
+  const { user: _user } = useAuth();
+  const { companyId: ctxCompanyId } = useCompany();
+  const singleCompanyId = openCompanyId ?? ctxCompanyId;
+
+  const companiesRef = useRef<MyCompany[]>(companies);
+  companiesRef.current = companies;
+  const companiesKey = companies.map((c) => c.id).join(",");
+
+  const [rows, setConversations] = useState<InboxConversation[]>([]);
+  const [pages, setPages] = useState<Map<string, CompanyPage>>(new Map());
+  // One company keeps the server's own order. With several, a row that waits for another company stays in `rows`.
+  const conversations = useMemo(
+    () => (companies.length > 1 ? mergeCompanyRows(rows, pages, timeOfConversation) : rows),
+    [companies.length, pages, rows],
+  );
   const [selectedConversation, setSelectedConversation] =
     useState<InboxConversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missingCompanies, setMissingCompanies] = useState<string[]>([]);
   const [messagesPage, setMessagesPage] = useState(1);
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
 
@@ -237,6 +369,25 @@ export const useInboxConversations = () => {
   const lastSearchInMessagesRef = useRef<boolean | undefined>(undefined);
 
   const currentConversationIdRef = useRef<string | null>(null);
+  const requestSeqRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const pagesRef = useRef(pages);
+  const keepPages = (next: Map<string, CompanyPage>) => {
+    pagesRef.current = next;
+    setPages(next);
+  };
+  const rowsRef = useRef<InboxConversation[]>([]);
+  rowsRef.current = rows;
+  const selectedRef = useRef<InboxConversation | null>(null);
+  selectedRef.current = selectedConversation;
+
+  const getConversationCompanyId = useCallback(
+    (id: string): string | undefined => {
+      if (selectedRef.current?.id === id) return selectedRef.current.companyId;
+      return rowsRef.current.find((c) => c.id === id)?.companyId;
+    },
+    [],
+  );
 
   // Store counts from API
   const [apiCounts, setApiCounts] = useState<{
@@ -244,6 +395,11 @@ export const useInboxConversations = () => {
     unreplied: number;
     priority: number;
   }>({ total: 0, unreplied: 0, priority: 0 });
+
+  useEffect(() => {
+    requestSeqRef.current++;
+    keepPages(new Map());
+  }, [companiesKey]);
 
   // Load conversations
   const loadConversations = useCallback(
@@ -256,35 +412,219 @@ export const useInboxConversations = () => {
       priority?: boolean,
       searchInMessages?: boolean,
     ) => {
-      if (!companyId) return;
+      const listCompanies = companiesRef.current;
+
+      if (pageNum === 1 && !append) {
+        currentTabRef.current = tab;
+      }
+      if (channel) lastChannelRef.current = channel;
+      if (priority !== undefined) lastPriorityRef.current = priority;
+      lastSearchRef.current = search;
+      lastSearchInMessagesRef.current = searchInMessages;
+
+      const isPriority =
+        priority !== undefined ? priority : lastPriorityRef.current || false;
+
+      if (listCompanies.length > 0) {
+        const seq =
+          pageNum === 1 && !append
+            ? ++requestSeqRef.current
+            : requestSeqRef.current;
+
+        const baseParams: Record<string, any> = {
+          limit: isPriority ? 200 : 50,
+          tab,
+          ...(search && search.trim() ? { search: search.trim() } : {}),
+          ...(searchInMessages
+            ? { searchInMessages: "true", searchScope: "all" }
+            : {}),
+          ...(channel ? { channel } : {}),
+          ...(isPriority ? { priority: "true" } : {}),
+        };
+
+        if (pageNum === 1 && !append) {
+          setLoading(true);
+          setError(null);
+          setMissingCompanies([]);
+          setConversationsPage(1);
+
+          try {
+            const results = await Promise.allSettled(
+              listCompanies.map(async (co) => {
+                const response = await companyApi(co.id).get(`conversations`, {
+                  params: { ...baseParams, page: 1 },
+                  _skipErrorToast: true,
+                });
+                return { co, response };
+              }),
+            );
+
+            if (seq !== requestSeqRef.current) return;
+
+            const pages = new Map<string, CompanyPage>();
+            const allRows: InboxConversation[] = [];
+            const failedNames: string[] = [];
+            let total = 0;
+            let unreplied = 0;
+            let priorityCount = 0;
+
+            for (let i = 0; i < results.length; i++) {
+              const settled = results[i];
+              const co = listCompanies[i];
+              if (settled.status === "fulfilled") {
+                const result = settled.value.response.data || {};
+                const data = result.data || result || [];
+                const pagination = result.pagination || {};
+                const counts = result.counts || {};
+                total += counts.total ?? 0;
+                unreplied += counts.unreplied ?? 0;
+                priorityCount += counts.priority ?? 0;
+
+                const rows = Array.isArray(data)
+                  ? data.map((conv: any) =>
+                      formatConversationRow(conv, {
+                        companyId: co.id,
+                        companyName: co.name,
+                      }),
+                    )
+                  : [];
+                const hasMore = Boolean(
+                  pagination.hasNextPage || pagination.hasMore,
+                );
+                pages.set(
+                  co.id,
+                  readCompanyPage(rows, 1, hasMore, timeOfConversation),
+                );
+                allRows.push(...rows);
+              } else {
+                const status = (settled.reason as any)?.response?.status;
+                if (status !== 403) {
+                  failedNames.push(co.name);
+                }
+              }
+            }
+
+            keepPages(pages);
+            setApiCounts({ total, unreplied, priority: priorityCount });
+            setMissingCompanies(failedNames);
+
+            const dedupMap = new Map<string, InboxConversation>();
+            allRows.forEach((c) => dedupMap.set(conversationKey(c), c));
+            setConversations(Array.from(dedupMap.values()));
+            setHasMoreConversations(nextCompany(pages) !== null);
+          } catch (err: any) {
+            if (seq !== requestSeqRef.current) return;
+            console.error("❌ Error loading conversations:", err);
+            setError(err.message || "فشل في تحميل المحادثات");
+          } finally {
+            if (seq === requestSeqRef.current) {
+              setLoading(false);
+            }
+          }
+          return;
+        }
+
+        // Load more for multi-company
+        if (loadingMoreRef.current) return;
+        const nextId = nextCompany(pagesRef.current);
+        if (!nextId) {
+          setHasMoreConversations(false);
+          return;
+        }
+        const from = pagesRef.current.get(nextId);
+        const nextPage = (from?.page ?? 1) + 1;
+        const coName = listCompanies.find((c) => c.id === nextId)?.name;
+
+        loadingMoreRef.current = true;
+        try {
+          const response = await companyApi(nextId).get(`conversations`, {
+            params: { ...baseParams, page: nextPage },
+            _skipErrorToast: true,
+          });
+          if (seq !== requestSeqRef.current) return;
+
+          const result = response.data || {};
+          const data = result.data || result || [];
+          const pagination = result.pagination || {};
+          const rows = Array.isArray(data)
+            ? data.map((conv: any) =>
+                formatConversationRow(conv, {
+                  companyId: nextId,
+                  companyName: coName,
+                }),
+              )
+            : [];
+          const hasMore = Boolean(pagination.hasNextPage || pagination.hasMore);
+
+          const nextPages = new Map(pagesRef.current);
+          nextPages.set(
+            nextId,
+            readCompanyPage(rows, nextPage, hasMore, timeOfConversation),
+          );
+          keepPages(nextPages);
+
+          setConversations((prev) => {
+            const existing = new Set(prev.map(conversationKey));
+            return [
+              ...prev,
+              ...rows.filter((r) => !existing.has(conversationKey(r))),
+            ];
+          });
+          setConversationsPage(nextPage);
+          setHasMoreConversations(nextCompany(nextPages) !== null);
+        } catch (err: any) {
+          if (seq !== requestSeqRef.current) return;
+          const status = err?.response?.status;
+          if (status !== 403 && coName) {
+            setMissingCompanies((prev) =>
+              prev.includes(coName) ? prev : [...prev, coName],
+            );
+          }
+          const nextPages = new Map(pagesRef.current);
+          const cur = nextPages.get(nextId);
+          if (cur) {
+            nextPages.set(nextId, { ...cur, hasMore: false });
+          }
+          keepPages(nextPages);
+          setHasMoreConversations(nextCompany(nextPages) !== null);
+        } finally {
+          loadingMoreRef.current = false;
+        }
+        return;
+      }
+
+      // Single-company path: preserve exact current behavior
+      if (!singleCompanyId) return;
+      const seq =
+        pageNum === 1 && !append
+          ? ++requestSeqRef.current
+          : requestSeqRef.current;
 
       try {
         setConversationsPage(pageNum);
         if (pageNum === 1) {
           setLoading(true);
+          setMissingCompanies([]);
           currentTabRef.current = tab; // Update current tab
         }
         setError(null);
 
-        if (channel) lastChannelRef.current = channel;
-        if (priority !== undefined) lastPriorityRef.current = priority;
-        lastSearchRef.current = search;
-        lastSearchInMessagesRef.current = searchInMessages;
-
-        const isPriority = priority !== undefined ? priority : (lastPriorityRef.current || false);
-
         const response = await apiClient.get(`conversations`, {
           params: {
-            companyId,
+            companyId: singleCompanyId,
             limit: isPriority ? 200 : 50, // Load all priority chats at once with higher limit
             page: pageNum,
             tab: tab,
             ...(search && search.trim() ? { search: search.trim() } : {}), // 🆕 Add search parameter
-            ...(searchInMessages ? { searchInMessages: 'true', searchScope: 'all' } : {}), // 🆕 Opt-in message text search
+            ...(searchInMessages
+              ? { searchInMessages: "true", searchScope: "all" }
+              : {}), // 🆕 Opt-in message text search
             ...(channel ? { channel } : {}), // 🆕 Filter by channel (e.g. INSTAGRAM)
             ...(isPriority ? { priority: "true" } : {}), // 🆕 Server-side priority filter
           },
         });
+
+        if (seq !== requestSeqRef.current) return;
 
         const result = response.data || {};
         const data = result.data || result || [];
@@ -311,99 +651,7 @@ export const useInboxConversations = () => {
         setConversationsPage(pageNum);
 
         const formattedConversations: InboxConversation[] = data.map(
-          (conv: any) => {
-            const metadata = parseInboxConversationMetadata(conv.metadata);
-            // Determine tab logic moved to backend ideally, mapping here for safety
-            // ... logic to determine tab ...
-            let currentTab: InboxTab = "all";
-            const status = (conv.status || "active").toLowerCase();
-
-            if (status === "resolved" || status === "done") {
-              currentTab = "done";
-            } else if (
-              status === "active" ||
-              status === "open" ||
-              status === "pending"
-            ) {
-              const metadataTab = metadata?.tab || metadata?.inboxTab;
-              if (
-                metadataTab &&
-                ["main", "general", "requests", "spam"].includes(metadataTab)
-              ) {
-                currentTab = metadataTab as InboxTab;
-              } else {
-                currentTab = "main";
-              }
-            }
-
-            return {
-              id: conv.id,
-              customerId: conv.customerId,
-              customerName: conv.customer?.name || conv.customerName || "عميل",
-              customerAvatar: conv.customer?.avatar || conv.customerAvatar,
-              lastMessage: conv.lastMessage || "لا توجد رسائل",
-              lastMessageTime: safeDate(conv.lastMessageTime || conv.updatedAt),
-              unreadCount: conv.unreadCount || 0,
-              platform: "facebook" as const,
-              tab: currentTab,
-              status:
-                status === "resolved" || status === "done"
-                  ? "done"
-                  : status === "pending"
-                    ? "pending"
-                    : "open",
-              assignedTo: conv.assignedTo || null,
-              assignedToName: conv.assignedToName || null,
-              tags: conv.tags || [],
-              priority: conv.priority || false,
-              aiEnabled: conv.aiEnabled !== false,
-              aiPausedUntil: conv.aiPausedUntil || (metadata as any)?.aiPausedUntil || null,
-              snoozedUntil: conv.snoozedUntil
-                ? safeDate(conv.snoozedUntil)
-                : metadata?.snoozedUntil
-                  ? safeDate(metadata.snoozedUntil)
-                  : null,
-              archived: conv.archived || false,
-              muted: conv.muted || false,
-              lastStatusChange: safeDate(
-                conv.lastStatusChange || conv.updatedAt,
-              ),
-              firstResponseTime: conv.firstResponseTime || null,
-              avgResponseTime: conv.avgResponseTime || null,
-              pageName: conv.pageName,
-              pageId: conv.pageId,
-              metadata,
-              lastMessageIsFromCustomer: conv.lastMessageIsFromCustomer,
-              hasUnreadMessages: conv.hasUnreadMessages,
-              postId: (() => {
-                if (conv.postId) return conv.postId;
-                if (metadata?.postId) return metadata.postId;
-                return null;
-              })(),
-              postDetails: null,
-              postDetailsUnavailable: false,
-              lastInboundAt: conv.lastInboundAt || null,
-              windowExpiresAt: conv.windowExpiresAt || null,
-              isWindowExpired: (() => {
-                if (conv.windowExpiresAt) {
-                  return Date.now() > new Date(conv.windowExpiresAt).getTime();
-                }
-                if (conv.lastInboundAt) {
-                  return Date.now() > new Date(conv.lastInboundAt).getTime() + 24 * 60 * 60 * 1000;
-                }
-                if (conv.lastMessageIsFromCustomer && (conv.lastMessageTime || conv.updatedAt)) {
-                  const msgTime = safeDate(conv.lastMessageTime || conv.updatedAt).getTime();
-                  if (Date.now() - msgTime <= 24 * 60 * 60 * 1000) {
-                    return false;
-                  }
-                }
-                return Boolean(conv.isWindowExpired);
-              })(),
-              hasFailedDelivery: Boolean(conv.hasFailedDelivery || conv.lastMessageDeliveryStatus === 'FAILED'),
-              lastMessageDeliveryStatus: conv.lastMessageDeliveryStatus || null,
-              lastMessageFailureReason: conv.lastMessageFailureReason || null,
-            };
-          },
+          (conv: any) => formatConversationRow(conv),
         );
 
         // Deduplicate
@@ -425,15 +673,16 @@ export const useInboxConversations = () => {
           setConversations(deduplicatedConversations); // Replace entirely for new page or tab switch
         }
       } catch (err: any) {
+        if (seq !== requestSeqRef.current) return;
         console.error("❌ Error loading conversations:", err);
         setError(err.message || "فشل في تحميل المحادثات");
       } finally {
-        if (pageNum === 1) {
+        if (pageNum === 1 && seq === requestSeqRef.current) {
           setLoading(false);
         }
       }
     },
-    [companyId],
+    [singleCompanyId, companiesKey],
   );
 
   // Load more conversations - now uses currentTabRef and lastPriorityRef to ensure correct pagination
@@ -453,8 +702,10 @@ export const useInboxConversations = () => {
 
   // Load messages for a conversation
   const loadMessages = useCallback(
-    async (conversationId: string, pageNum = 1) => {
-      if (!conversationId || !companyId) return;
+    async (conversationId: string, pageNum = 1, targetCompanyId?: string) => {
+      const convCompanyId =
+        targetCompanyId ?? getConversationCompanyId(conversationId);
+      if (!conversationId || (!convCompanyId && !singleCompanyId)) return;
 
       if (pageNum === 1) {
         currentConversationIdRef.current = conversationId;
@@ -463,14 +714,16 @@ export const useInboxConversations = () => {
         return;
       }
 
+      const api = companyApi(convCompanyId);
+
       try {
         setLoadingMessages(true);
 
-        const response = await apiClient.get(
+        const response = await api.get(
           `/conversations/${conversationId}/messages`,
           {
             params: {
-              companyId,
+              ...(convCompanyId ? {} : { companyId: singleCompanyId }),
               page: pageNum,
               limit: 50,
             },
@@ -514,12 +767,16 @@ export const useInboxConversations = () => {
         setLoadingMessages(false);
       }
     },
-    [companyId],
+    [singleCompanyId, getConversationCompanyId],
   );
 
   const loadMoreMessages = useCallback(() => {
     if (selectedConversation && hasMoreMessages && !loadingMessages) {
-      loadMessages(selectedConversation.id, messagesPage + 1);
+      loadMessages(
+        selectedConversation.id,
+        messagesPage + 1,
+        selectedConversation.companyId,
+      );
     }
   }, [
     selectedConversation,
@@ -532,16 +789,23 @@ export const useInboxConversations = () => {
   // Select conversation
   const selectConversation = useCallback(
     async (conversation: InboxConversation | null) => {
+      const targetCo = conversation?.companyId;
+      const api = companyApi(targetCo);
       setSelectedConversation(conversation);
       if (conversation) {
         // 🆕 Save selected conversation ID to localStorage for persistence after refresh
         localStorage.setItem("selectedConversationId", conversation.id);
+        if (targetCo) {
+          localStorage.setItem("selectedConversationCompanyId", targetCo);
+        } else {
+          localStorage.removeItem("selectedConversationCompanyId");
+        }
 
-        loadMessages(conversation.id);
+        loadMessages(conversation.id, 1, targetCo);
         // 🔧 FIX: Always mark conversation as read when opened (even if unreadCount is 0, to sync with backend)
         // This ensures backend state is updated and unreadCount is recalculated
         try {
-          const response = await apiClient.post(
+          const response = await api.post(
             `/conversations/${conversation.id}/read`,
           );
           // Update local state with response data
@@ -550,12 +814,16 @@ export const useInboxConversations = () => {
             response.data?.unreadCount ??
             response.data?.conversation?.unreadCount ??
             0;
-          setSelectedConversation((prev) =>
-            prev ? { ...prev, unreadCount: newUnreadCount } : null,
-          );
+          if (currentConversationIdRef.current === conversation.id) {
+            setSelectedConversation((prev) =>
+              prev && prev.id === conversation.id && prev.companyId === targetCo
+                ? { ...prev, unreadCount: newUnreadCount }
+                : prev,
+            );
+          }
           setConversations((prev) =>
             prev.map((conv) =>
-              conv.id === conversation.id
+              conv.id === conversation.id && conv.companyId === targetCo
                 ? { ...conv, unreadCount: newUnreadCount }
                 : conv,
             ),
@@ -566,11 +834,12 @@ export const useInboxConversations = () => {
       } else {
         // 🆕 Clear saved conversation ID when deselecting
         localStorage.removeItem("selectedConversationId");
+        localStorage.removeItem("selectedConversationCompanyId");
         setMessages([]);
         currentConversationIdRef.current = null;
       }
     },
-    [loadMessages, companyId, setConversations],
+    [loadMessages, setConversations],
   );
 
   // Update selected conversation from list updates
@@ -632,9 +901,14 @@ export const useInboxConversations = () => {
       return;
 
     const savedConversationId = localStorage.getItem("selectedConversationId");
+    const savedCompanyId = localStorage.getItem(
+      "selectedConversationCompanyId",
+    );
     if (savedConversationId) {
       const savedConversation = conversations.find(
-        (c) => c.id === savedConversationId,
+        (c) =>
+          c.id === savedConversationId &&
+          (!savedCompanyId || !c.companyId || c.companyId === savedCompanyId),
       );
       if (savedConversation) {
         console.log("🔄 Restoring saved conversation:", savedConversationId);
@@ -785,6 +1059,8 @@ export const useInboxConversations = () => {
     loading,
     loadingMessages,
     error,
+    missingCompanies,
+    getConversationCompanyId,
     selectConversation,
     loadConversations,
     loadMessages,

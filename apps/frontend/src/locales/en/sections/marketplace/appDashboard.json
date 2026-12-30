@@ -108,6 +108,9 @@
     "myAccount": {
       "description": "My profile and attendance"
     },
+    "myWork": {
+      "description": "The work of all your companies in one place"
+    },
     "myCompanies": {
       "description": "My companies management"
     },

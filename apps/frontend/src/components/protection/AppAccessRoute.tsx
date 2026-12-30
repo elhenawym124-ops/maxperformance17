@@ -15,6 +15,7 @@ interface AppAccessRouteProps {
   children: ReactNode;
   requiredAppSlugs: string[];
   redirectMode?: "redirect" | "screen" | "overlay-blur";
+  anyCompany?: boolean;
 }
 
 /**
@@ -28,6 +29,7 @@ export const AppAccessRoute: React.FC<AppAccessRouteProps> = ({
   children,
   requiredAppSlugs,
   redirectMode = "overlay-blur",
+  anyCompany = false,
 }) => {
   const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
@@ -44,13 +46,27 @@ export const AppAccessRoute: React.FC<AppAccessRouteProps> = ({
   }
 
   const currentCompany = user?.companies?.find((c) => c.isCurrent) || user?.company;
-  const activeApps: any[] = Array.isArray((currentCompany as any)?.activeApps)
-    ? (currentCompany as any).activeApps
-    : Array.isArray((user?.company as any)?.activeApps)
-      ? (user.company as any).activeApps
-      : Array.isArray((user as any)?.activeApps)
-        ? (user as any).activeApps
-        : [];
+  const activeApps: any[] = anyCompany
+    ? [
+        ...(Array.isArray(user?.companies)
+          ? user.companies
+              .filter((c: any) => c?.isActive !== false)
+              .flatMap((c: any) => (Array.isArray(c?.activeApps) ? c.activeApps : []))
+          : []),
+        ...(Array.isArray((user?.company as any)?.activeApps)
+          ? (user.company as any).activeApps
+          : []),
+        ...(Array.isArray((user as any)?.activeApps)
+          ? (user as any).activeApps
+          : []),
+      ]
+    : Array.isArray((currentCompany as any)?.activeApps)
+      ? (currentCompany as any).activeApps
+      : Array.isArray((user?.company as any)?.activeApps)
+        ? (user.company as any).activeApps
+        : Array.isArray((user as any)?.activeApps)
+          ? (user as any).activeApps
+          : [];
 
   const hasAccess = requiredAppSlugs.some((requiredSlug) => {
     const candidates = getCandidateSlugs(requiredSlug);

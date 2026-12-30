@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Users, Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { tToast } from "../../utils/i18n-toast";
@@ -13,8 +13,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 import {
   getBestContactDisplayName,
   getContactDisplayPhone,
@@ -23,6 +30,8 @@ import {
 interface Contact {
   id: string;
   jid: string;
+  sessionId?: string;
+  companyId?: string;
   name: string | null;
   pushName: string | null;
   profilePicUrl: string | null;
@@ -34,6 +43,7 @@ interface CreateGroupDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
   contacts: Contact[];
   onGroupCreated: (group: unknown) => void;
 }
@@ -42,24 +52,61 @@ const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
   contacts,
   onGroupCreated,
 }) => {
+  const realSessions = useMemo(
+    () => sessions.filter((s) => s.id !== "all"),
+    [sessions],
+  );
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [subject, setSubject] = useState("");
   const [selectedParticipants, setSelectedParticipants] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [creating, setCreating] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+      setSelectedParticipants([]);
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
+  const pickedSessionMeta = realSessions.find((s) => s.id === effectiveSessionId);
+
   const filteredContacts = useMemo(
     () =>
-      contacts.filter(
-        (contact) =>
-          !contact.isGroup &&
-          (contact.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            contact.pushName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (contact.phoneNumber || getContactDisplayPhone(contact)).includes(searchQuery)),
-      ),
-    [contacts, searchQuery],
+      contacts.filter((contact) => {
+        if (contact.isGroup) return false;
+        if (effectiveSessionId && contact.sessionId && contact.sessionId !== effectiveSessionId) {
+          if (!pickedSessionMeta?.companyId || contact.companyId !== pickedSessionMeta.companyId) {
+            return false;
+          }
+        }
+        return (
+          contact.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          contact.pushName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (contact.phoneNumber || getContactDisplayPhone(contact)).includes(searchQuery)
+        );
+      }),
+    [contacts, searchQuery, effectiveSessionId, pickedSessionMeta?.companyId],
   );
 
   const reset = () => {
@@ -88,10 +135,13 @@ const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({
       return;
     }
 
+    if (!effectiveSessionId) return;
+
+    const targetSessionId = effectiveSessionId;
     setCreating(true);
     try {
-      const response = await api.post("/whatsapp/groups", {
-        sessionId,
+      const response = await sessionApi(targetSessionId).post("/whatsapp/groups", {
+        sessionId: targetSessionId,
         subject,
         participants: selectedParticipants,
       });
@@ -144,6 +194,32 @@ const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({
         <div className="grid gap-4 p-5 lg:grid-cols-[1fr_1.2fr] max-h-[70vh] overflow-y-auto">
           {/* Group details */}
           <div className="space-y-3.5">
+            {needsSessionPicker && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">
+                  الجلسة
+                </label>
+                <Select
+                  value={effectiveSessionId}
+                  onValueChange={(value) => {
+                    setPickedSessionId(value);
+                    setSelectedParticipants([]);
+                  }}
+                >
+                  <SelectTrigger className="h-9.5 rounded-xl border-border/70 bg-background text-xs">
+                    <SelectValue placeholder="اختر الجلسة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {realSessions.map((s) => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {s.name}
+                        {s.companyName ? ` (${s.companyName})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground">
                 اسم المجموعة
@@ -269,7 +345,7 @@ const CreateGroupDialog: React.FC<CreateGroupDialogProps> = ({
           <button
             type="button"
             onClick={handleCreate}
-            disabled={creating || !subject.trim() || selectedParticipants.length === 0}
+            disabled={creating || !effectiveSessionId || !subject.trim() || selectedParticipants.length === 0}
             className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
           >
             {creating ? <Loader2 className="size-3.5 animate-spin" /> : null}

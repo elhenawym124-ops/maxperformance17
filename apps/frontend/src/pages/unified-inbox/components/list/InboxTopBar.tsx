@@ -31,7 +31,6 @@ interface InboxTopBarProps {
   company: string;
   onCompanyChange: (companyId: string) => void;
   /** Catching up answers for the open company, so it is offered only when that is what is shown. */
-  canCatchUp: boolean;
 }
 
 export const InboxTopBar: React.FC<InboxTopBarProps> = ({
@@ -51,7 +50,6 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
   companies,
   company,
   onCompanyChange,
-  canCatchUp,
 }) => {
   const { t } = useTranslation() as unknown as {
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -116,12 +114,10 @@ export const InboxTopBar: React.FC<InboxTopBarProps> = ({
       </div>
 
       <div className="mp-list-topbar__actions mp-inbox__topbar-actions">
-        {canCatchUp ? (
-          <CatchUpLauncher
-            onDone={onCatchUpDone}
-            className="mp-icon-btn mp-list-topbar__btn"
-          />
-        ) : null}
+        <CatchUpLauncher
+          onDone={onCatchUpDone}
+          className="mp-icon-btn mp-list-topbar__btn"
+        />
 
         <button
           type="button"

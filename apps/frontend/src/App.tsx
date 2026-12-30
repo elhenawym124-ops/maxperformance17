@@ -1978,7 +1978,8 @@ const HRDashboard = React.lazy(() =>
 const MonitorDashboard = React.lazy(() => import("./pages/hr/monitor/MonitorDashboard"));
 const EmployeeMonitorDetails = React.lazy(() => import("./pages/hr/monitor/EmployeeMonitorDetails"));
 const OnlineTeam = React.lazy(() => import("./pages/hr/OnlineTeam"));
-const MyWorkPage = React.lazy(() => import("./pages/my-work/MyWorkPage"));
+const MyWorkHome = React.lazy(() => import("./pages/my-work/MyWorkHome"));
+const MyWorkOrdersPage = React.lazy(() => import("./pages/my-work/MyWorkOrdersPage"));
 const MyCompaniesDashboard = React.lazy(
   () => import("./pages/hr/MyCompaniesDashboard"),
 );
@@ -4734,7 +4735,7 @@ const AppContent = () => {
                   path="/instagram-inbox"
                   element={
                     <Layout>
-                      <AppAccessRoute requiredAppSlugs={['instagram-business']}>
+                      <AppAccessRoute anyCompany requiredAppSlugs={['instagram-business']}>
                         <InstagramInbox />
                       </AppAccessRoute>
                     </Layout>
@@ -4768,7 +4769,7 @@ const AppContent = () => {
                   path="/unified-inbox"
                   element={
                     <Layout fullWidth>
-                      <AppAccessRoute requiredAppSlugs={['unified-inbox', 'whatsapp-business']}>
+                      <AppAccessRoute anyCompany requiredAppSlugs={['unified-inbox', 'whatsapp-business']}>
                         <UnifiedInbox />
                       </AppAccessRoute>
                     </Layout>
@@ -8986,7 +8987,7 @@ const AppContent = () => {
                   path="/whatsapp"
                   element={
                     <Layout>
-                      <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur">
+                      <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur" anyCompany>
                         <WhatsAppChat />
                       </AppAccessRoute>
                     </Layout>
@@ -8996,7 +8997,7 @@ const AppContent = () => {
                   path="/whatsapp/chat"
                   element={
                     <Layout>
-                      <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur">
+                      <AppAccessRoute requiredAppSlugs={['whatsapp-business', 'whatsapp-cloud-api']} redirectMode="overlay-blur" anyCompany>
                         <WhatsAppChat />
                       </AppAccessRoute>
                     </Layout>
@@ -9155,7 +9156,7 @@ const AppContent = () => {
                   path="/my-work"
                   element={
                     <Layout>
-                      <MyWorkPage />
+                      <MyWorkHome />
                     </Layout>
                   }
                 />
@@ -9163,7 +9164,7 @@ const AppContent = () => {
                   path="/my-work/orders"
                   element={
                     <Layout>
-                      <MyWorkPage tab="orders" />
+                      <MyWorkOrdersPage />
                     </Layout>
                   }
                 />

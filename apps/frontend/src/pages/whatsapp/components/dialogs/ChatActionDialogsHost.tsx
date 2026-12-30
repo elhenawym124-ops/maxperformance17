@@ -62,6 +62,8 @@ export const ChatActionDialogsHost: React.FC<ChatActionDialogsHostProps> = ({
         open={dialogs.forwardDialogOpen}
         onOpenChange={dialogs.setForwardDialogOpen}
         conversations={chatData.conversations}
+        targetSessionId={chatData.targetSessionId}
+        targetCompanyId={chatData.selectedContact?.companyId}
         getContactName={getContactName}
         onForward={chatActions.handleForwardMessage}
       />
@@ -114,6 +116,12 @@ export const ChatActionDialogsHost: React.FC<ChatActionDialogsHostProps> = ({
       <ChatStatusDialog
         open={dialogs.statusDialogOpen}
         onOpenChange={dialogs.setStatusDialogOpen}
+        sessionId={
+          chatData.selectedSession && chatData.selectedSession !== 'all'
+            ? chatData.selectedSession
+            : ''
+        }
+        sessions={chatData.sessions}
         onPostStatus={chatActions.handlePostStatusAction}
         isPosting={chatActions.postingStatus}
       />

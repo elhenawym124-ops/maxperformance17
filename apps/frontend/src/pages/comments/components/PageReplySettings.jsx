@@ -29,7 +29,7 @@ function toLines(value) {
   return [];
 }
 
-export default function PageReplySettings({ open, onOpenChange, pageId, pageName, settings, onSaved }) {
+export default function PageReplySettings({ open, onOpenChange, pageId, pageName, companyId, settings, onSaved }) {
   const { t } = useTranslation();
   const [method, setMethod] = useState("manual");
   const [messages, setMessages] = useState("");
@@ -66,7 +66,7 @@ export default function PageReplySettings({ open, onOpenChange, pageId, pageName
     setSaving(true);
     setError("");
     try {
-      const result = await CommentService.setPageResponseMethod(pageId, {
+      const result = await CommentService.in(companyId).setPageResponseMethod(pageId, {
         responseMethod: method,
         delayReply: settings?.delayReply,
         ...(method === "fixed" ? { commentMessages: lines } : {}),

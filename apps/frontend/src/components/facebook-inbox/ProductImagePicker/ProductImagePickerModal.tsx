@@ -6,7 +6,7 @@ import {
   CheckIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
-import { apiClient } from "../../../services/apiClient";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 import {
   getPrimaryImageUrl,
   getImageCandidates,
@@ -137,6 +137,7 @@ const ProductImagePickerModal: React.FC<ProductImagePickerModalProps> = ({
   onClose,
   onSendProduct,
 }) => {
+  const apiClient = useCompanyApi();
   // Product catalog state
   const [products, setProducts] = useState<any[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
@@ -191,7 +192,7 @@ const ProductImagePickerModal: React.FC<ProductImagePickerModalProps> = ({
         setLoadingMoreProducts(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   useEffect(() => {

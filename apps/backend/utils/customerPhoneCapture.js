@@ -213,6 +213,7 @@ async function upsertCustomerByPhone(prisma, {
 /**
  * Hook for inbound chat text. Captures the first plausible mobile only when the
  * conversation's customer has no phone yet — never overwrites, never throws.
+ * At an education center every number also reaches the team's follow-up list, known card or not.
  */
 async function capturePhoneFromInboundMessage(prisma, {
   companyId,
@@ -227,6 +228,9 @@ async function capturePhoneFromInboundMessage(prisma, {
 
     const customer = await resolveConversationCustomer(prisma, { companyId, conversationId, customerId });
     if (!customer) return { captured: false, reason: 'NO_CUSTOMER' };
+    const { ensureChatLeadRequest } = require('../services/educationChatLeadService');
+    await ensureChatLeadRequest(prisma, { companyId, phone, conversationId, customerId: customer.id, channel })
+      .catch((err) => console.warn('[PHONE-CAPTURE] follow-up request failed:', err.message));
     if (customer.phone) return { captured: false, reason: 'ALREADY_HAS_PHONE', customerId: customer.id };
 
     const result = await upsertCustomerByPhone(prisma, {

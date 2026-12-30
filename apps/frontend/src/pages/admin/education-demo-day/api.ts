@@ -71,12 +71,15 @@ export const demoDayApi = (path: string): string => {
   return url.toString();
 };
 
-export const fetchDemoDays = async (params: { status?: string; search?: string } = {}): Promise<DemoDayEvent[]> => {
+/** For a chat of another company than the open one. */
+const headersOf = (companyId?: string | null) => ({ ...getAuthHeaders(), ...(companyId ? { "X-Company-Id": companyId } : {}) });
+
+export const fetchDemoDays = async (params: { status?: string; search?: string } = {}, companyId?: string | null): Promise<DemoDayEvent[]> => {
   const url = new URL(demoDayApi(""));
   if (params.status && params.status !== "ALL") url.searchParams.set("status", params.status);
   if (params.search) url.searchParams.set("search", params.search);
 
-  const res = await fetch(url.toString(), { headers: getAuthHeaders() });
+  const res = await fetch(url.toString(), { headers: headersOf(companyId) });
   const data = await res.json();
   if (!data.success) throw new Error(data.error || "فشل جلب فعاليات الديمو داي");
   return data.data || [];
@@ -111,10 +114,10 @@ export const deleteDemoDay = async (id: string): Promise<void> => {
   if (!data.success) throw new Error(data.error || "فشل حذف الفعالية");
 };
 
-export const registerAttendee = async (demoDayId: string, attendeeData: any): Promise<any> => {
+export const registerAttendee = async (demoDayId: string, attendeeData: any, companyId?: string | null): Promise<any> => {
   const res = await fetch(demoDayApi(`${demoDayId}/attendees`), {
     method: "POST",
-    headers: getAuthHeaders(),
+    headers: headersOf(companyId),
     body: JSON.stringify(attendeeData),
   });
   const data = await res.json().catch(() => ({}));
@@ -376,10 +379,10 @@ export const createDemoDayRequest = async (payload: {
   notes?: string;
   sourceChannel?: string;
   conversationId?: string;
-}): Promise<any> => {
+}, companyId?: string | null): Promise<any> => {
   const res = await fetch(demoDayApi("requests"), {
     method: "POST",
-    headers: getAuthHeaders(),
+    headers: headersOf(companyId),
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));

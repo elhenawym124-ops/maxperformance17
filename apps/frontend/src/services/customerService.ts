@@ -1,3 +1,4 @@
+import { companyApi, type CompanyApi } from "./companyApi";
 import { apiClient } from "./apiClient";
 
 interface Customer {
@@ -153,7 +154,10 @@ class CustomerService {
   /**
    * Get customers with pagination and filtering
    */
-  async getCustomers(filters: CustomerFilters = {}): Promise<{
+  async getCustomers(
+    filters: CustomerFilters = {},
+    api: CompanyApi = companyApi(),
+  ): Promise<{
     data: Customer[];
     pagination: {
       page: number;
@@ -172,31 +176,39 @@ class CustomerService {
       }
     });
 
-    const response = await apiClient.get(`/customers?${params.toString()}`);
+    const response = await api.get(`/customers?${params.toString()}`);
     return response.data;
   }
 
   /**
    * Get all distinct tags used by company customers
    */
-  async getDistinctTags(): Promise<{ name: string; count: number }[]> {
-    const response = await apiClient.get("/customers/tags/distinct");
+  async getDistinctTags(
+    api: CompanyApi = companyApi(),
+  ): Promise<{ name: string; count: number }[]> {
+    const response = await api.get("/customers/tags/distinct");
     return response.data?.data || [];
   }
 
   /**
    * Get customer by ID
    */
-  async getCustomer(id: string): Promise<Customer> {
-    const response = await apiClient.get(`/customers/${id}`);
+  async getCustomer(
+    id: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<Customer> {
+    const response = await api.get(`/customers/${id}`);
     return response.data.data;
   }
 
   /**
    * Create new customer
    */
-  async createCustomer(data: CreateCustomerData): Promise<Customer> {
-    const response = await apiClient.post("/customers", data);
+  async createCustomer(
+    data: CreateCustomerData,
+    api: CompanyApi = companyApi(),
+  ): Promise<Customer> {
+    const response = await api.post("/customers", data);
     return response.data.data;
   }
 
@@ -206,23 +218,30 @@ class CustomerService {
   async updateCustomer(
     id: string,
     data: UpdateCustomerData,
+    api: CompanyApi = companyApi(),
   ): Promise<Customer> {
-    const response = await apiClient.put(`/customers/${id}`, data);
+    const response = await api.put(`/customers/${id}`, data);
     return response.data.data;
   }
 
   /**
    * Delete customer
    */
-  async deleteCustomer(id: string): Promise<void> {
-    await apiClient.delete(`/customers/${id}`);
+  async deleteCustomer(
+    id: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<void> {
+    await api.delete(`/customers/${id}`);
   }
 
   /**
    * Search customers
    */
-  async searchCustomers(query: string): Promise<Customer[]> {
-    const response = await apiClient.get(
+  async searchCustomers(
+    query: string,
+    api: CompanyApi = companyApi(),
+  ): Promise<Customer[]> {
+    const response = await api.get(
       `/customers/search?q=${encodeURIComponent(query)}`,
     );
     return response.data.data;
@@ -235,8 +254,9 @@ class CustomerService {
   async addCustomerNote(
     customerId: string,
     content: string,
+    api: CompanyApi = companyApi(),
   ): Promise<CustomerNote> {
-    const response = await apiClient.post(`/customers/${customerId}/notes`, {
+    const response = await api.post(`/customers/${customerId}/notes`, {
       content,
     });
     return response.data.data;
@@ -249,8 +269,9 @@ class CustomerService {
     customerId: string,
     page = 1,
     limit = 20,
+    api: CompanyApi = companyApi(),
   ): Promise<CustomerNote[]> {
-    const response = await apiClient.get(
+    const response = await api.get(
       `/customers/${customerId}/notes?page=${page}&limit=${limit}`,
     );
     return response.data.data;
@@ -328,8 +349,12 @@ class CustomerService {
   /**
    * Update customer tags
    */
-  async updateCustomerTags(customerId: string, tags: string[]): Promise<any> {
-    const response = await apiClient.put(`/customers/${customerId}/tags`, { tags });
+  async updateCustomerTags(
+    customerId: string,
+    tags: string[],
+    api: CompanyApi = companyApi(),
+  ): Promise<any> {
+    const response = await api.put(`/customers/${customerId}/tags`, { tags });
     return response.data;
   }
 
@@ -339,8 +364,9 @@ class CustomerService {
   async getDueFollowUps(
     bucket: "overdue" | "today" | "upcoming",
     mine = false,
+    api: CompanyApi = companyApi(),
   ): Promise<DueFollowUpsBucket> {
-    const response = await apiClient.get(
+    const response = await api.get(
       `/customers/follow-ups/due?bucket=${bucket}&mine=${mine}`,
     );
     return (
@@ -357,8 +383,9 @@ class CustomerService {
   async assignLead(
     customerId: string,
     assignedToId: string | null,
+    api: CompanyApi = companyApi(),
   ): Promise<{ data: any; message?: string }> {
-    const response = await apiClient.post(`/customers/${customerId}/assign`, {
+    const response = await api.post(`/customers/${customerId}/assign`, {
       assignedToId,
     });
     return {
@@ -373,8 +400,9 @@ class CustomerService {
   async bulkAssignLeads(
     customerIds: string[],
     assignedToId: string | null,
+    api: CompanyApi = companyApi(),
   ): Promise<{ data: any; message?: string }> {
-    const response = await apiClient.post(`/customers/bulk-assign`, {
+    const response = await api.post(`/customers/bulk-assign`, {
       customerIds,
       assignedToId,
     });
@@ -387,8 +415,10 @@ class CustomerService {
   /**
    * Get lead pipeline analytics (stage/source breakdown, conversion rate)
    */
-  async getLeadAnalytics(): Promise<LeadAnalytics> {
-    const response = await apiClient.get(`/customers/lead-analytics`);
+  async getLeadAnalytics(
+    api: CompanyApi = companyApi(),
+  ): Promise<LeadAnalytics> {
+    const response = await api.get(`/customers/lead-analytics`);
     return response.data?.data;
   }
 
@@ -398,8 +428,9 @@ class CustomerService {
   async mergeCustomers(
     targetCustomerId: string,
     sourceId: string,
+    api: CompanyApi = companyApi(),
   ): Promise<{ data: any; message?: string }> {
-    const response = await apiClient.post(
+    const response = await api.post(
       `/customers/${targetCustomerId}/merge`,
       { sourceId },
     );

@@ -268,7 +268,7 @@ describe("EducationPaymentsPage", () => {
 
     fireEvent.click(screen.getAllByText("تحصيل")[0]);
     expect(await screen.findByRole("dialog", { name: "تسجيل دفعة" })).toBeInTheDocument();
-    const amountInput = screen.getByLabelText("المبلغ (ج.م)") as HTMLInputElement;
+    const amountInput = screen.getByLabelText("المبلغ (ج.م) *") as HTMLInputElement;
     expect(amountInput.value).toBe("400");
     fireEvent.click(screen.getByText("تأكيد التحصيل"));
 
@@ -284,7 +284,7 @@ describe("EducationPaymentsPage", () => {
     fireEvent.click(screen.getByText("المستحقات"));
     await waitFor(() => expect(mockApi.fetchDues).toHaveBeenCalled());
     fireEvent.click((await screen.findAllByText("تحصيل"))[0]);
-    const amountInput = await screen.findByLabelText("المبلغ (ج.م)");
+    const amountInput = await screen.findByLabelText("المبلغ (ج.م) *");
     fireEvent.change(amountInput, { target: { value: "900" } });
     fireEvent.click(screen.getByText("تأكيد التحصيل"));
     expect(await screen.findByText(/المبلغ أكبر من المتبقي/)).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("EducationPaymentsPage", () => {
     expect(await screen.findByText("منى")).toBeInTheDocument();
     const dialog = await screen.findByRole("dialog", { name: "إغلاق اليوم" });
     fireEvent.change(within(dialog).getByPlaceholderText("ملاحظات (اختياري)"), { target: { value: "إغلاق تجريبي" } });
-    fireEvent.click(within(dialog).getByText("تأكيد"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "إغلاق اليوم" }));
 
     await waitFor(() => expect(mockApi.closeDailyClosing).toHaveBeenCalledWith("2026-11-23", "إغلاق تجريبي"));
   });
@@ -396,7 +396,7 @@ describe("EducationPaymentsPage", () => {
     fireEvent.click(screen.getByText("إعادة فتح"));
     const dialog = await screen.findByRole("dialog", { name: "إعادة فتح اليوم" });
     fireEvent.change(within(dialog).getByPlaceholderText("سبب إعادة الفتح (اختياري)"), { target: { value: "تصحيح دفعة" } });
-    fireEvent.click(within(dialog).getByText("تأكيد"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "إعادة فتح اليوم" }));
 
     await waitFor(() => expect(mockApi.reopenDailyClosing).toHaveBeenCalledWith("close-1", "تصحيح دفعة"));
   });
@@ -420,7 +420,7 @@ describe("EducationPaymentsPage", () => {
 
     fireEvent.click(screen.getByText("اعتماد"));
     expect(await screen.findByText("اعتماد شحن المحفظة")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("تأكيد"));
+    fireEvent.click(screen.getByRole("button", { name: "اعتماد الشحن" }));
     await waitFor(() => expect(mockApi.releaseTopup).toHaveBeenCalledWith("tx-1"));
   });
 
@@ -430,7 +430,7 @@ describe("EducationPaymentsPage", () => {
     await waitFor(() => expect(screen.getByText("أحمد علي")).toBeInTheDocument());
     fireEvent.click(screen.getByText("رفض"));
     fireEvent.change(screen.getByPlaceholderText("سبب الرفض (اختياري)"), { target: { value: "إيصال مزور" } });
-    fireEvent.click(screen.getByText("تأكيد"));
+    fireEvent.click(screen.getByRole("button", { name: "رفض الطلب" }));
     await waitFor(() => expect(mockApi.rejectTopup).toHaveBeenCalledWith("tx-1", "إيصال مزور"));
   });
 });

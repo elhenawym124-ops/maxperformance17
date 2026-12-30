@@ -1,7 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { apiClient, retryConversationMessage } from '@/services/apiClient';
+import { companyApi, useCompanyApi } from '@/contexts/RecordCompany';
 import { useSendMessage } from '@/hooks/inbox/useSendMessage';
 import type {
   InboxConversation,
@@ -20,7 +20,7 @@ interface UseFacebookInboxMessageSenderParams {
   updateConversationInList?: (id: string, updates: Partial<InboxConversation>) => void;
   addMessage: (msg: InboxMessage) => void;
   updateMessage?: (id: string, updater: (prev: InboxMessage) => InboxMessage) => void;
-  loadMessages: (conversationId: string) => void;
+  loadMessages: (conversationId: string, pageNum?: number, targetCompanyId?: string) => void;
   debouncedLoadConversations: (tab: InboxTab) => void;
   setShowTextGallery: (show: boolean) => void;
   setShowImageGallery: (show: boolean) => void;
@@ -45,18 +45,34 @@ export function useFacebookInboxMessageSender({
   setShowProductPicker,
 }: UseFacebookInboxMessageSenderParams) {
   const { t } = useTranslation();
+  const apiClient = useCompanyApi();
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedConversation?.id ?? null;
 
   const { sendTextMessage, sendFileMessage, sending, uploadingFile } =
     useSendMessage();
+
+  const patchConversation = useCallback(
+    (convId: string, updates: Partial<InboxConversation>) => {
+      if (updateConversationInList) {
+        updateConversationInList(convId, updates);
+      } else if (selectedIdRef.current === convId) {
+        updateSelectedConversation(updates);
+      }
+    },
+    [updateConversationInList, updateSelectedConversation],
+  );
 
   const handleSendMessage = useCallback(
     async (content: string) => {
       if (!selectedConversation || !companyId) return;
 
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
       const currentReplyTo = replyToMessage;
       setReplyToMessage(null);
 
-      updateSelectedConversation({
+      patchConversation(convId, {
         lastMessageIsFromCustomer: false,
         lastMessage:
           content.length > 100 ? `${content.substring(0, 100)}...` : content,
@@ -65,13 +81,17 @@ export function useFacebookInboxMessageSender({
 
       try {
         await sendTextMessage(
-          selectedConversation.id,
+          convId,
           content,
           companyId,
           currentReplyTo,
-          (optimisticMsg) => addMessage(optimisticMsg),
+          (optimisticMsg) => {
+            if (selectedIdRef.current === convId) {
+              addMessage(optimisticMsg);
+            }
+          },
           (tempId, realMsg) => {
-            if (updateMessage) {
+            if (updateMessage && selectedIdRef.current === convId) {
               updateMessage(tempId, () => ({
                 ...realMsg,
                 deliveryStatus: 'SENT',
@@ -80,7 +100,7 @@ export function useFacebookInboxMessageSender({
             }
           },
           (tempId, errMsg) => {
-            if (updateMessage) {
+            if (updateMessage && selectedIdRef.current === convId) {
               updateMessage(tempId, (prev) => ({
                 ...prev,
                 deliveryStatus: 'FAILED',
@@ -88,18 +108,17 @@ export function useFacebookInboxMessageSender({
                 failureReason: errMsg,
               }));
             }
-            if (updateConversationInList) {
-              updateConversationInList(selectedConversation.id, {
-                hasFailedDelivery: true,
-                lastMessageDeliveryStatus: 'FAILED',
-                lastMessageFailureReason: errMsg,
-              });
-            }
+            patchConversation(convId, {
+              hasFailedDelivery: true,
+              lastMessageDeliveryStatus: 'FAILED',
+              lastMessageFailureReason: errMsg,
+            });
           },
+          targetCo,
         );
 
-        if (!isConnected) {
-          loadMessages(selectedConversation.id);
+        if (!isConnected && selectedIdRef.current === convId) {
+          loadMessages(convId, 1, targetCo);
         }
         if (activeTab === 'unreplied') {
           debouncedLoadConversations('unreplied');
@@ -111,14 +130,14 @@ export function useFacebookInboxMessageSender({
           error.message ||
           t('conversations.messageSendFailed', 'فشل إرسال الرسالة إلى فيسبوك');
         toast.error(errMsg);
-        if (updateConversationInList) {
-          updateConversationInList(selectedConversation.id, {
-            hasFailedDelivery: true,
-            lastMessageDeliveryStatus: 'FAILED',
-            lastMessageFailureReason: errMsg,
-          });
+        patchConversation(convId, {
+          hasFailedDelivery: true,
+          lastMessageDeliveryStatus: 'FAILED',
+          lastMessageFailureReason: errMsg,
+        });
+        if (selectedIdRef.current === convId) {
+          loadMessages(convId, 1, targetCo);
         }
-        loadMessages(selectedConversation.id);
       }
     },
     [
@@ -127,8 +146,7 @@ export function useFacebookInboxMessageSender({
       sendTextMessage,
       loadMessages,
       replyToMessage,
-      updateSelectedConversation,
-      updateConversationInList,
+      patchConversation,
       updateMessage,
       activeTab,
       isConnected,
@@ -142,15 +160,17 @@ export function useFacebookInboxMessageSender({
   const handleSendFile = useCallback(
     async (file: File) => {
       if (!selectedConversation || !companyId) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
       try {
-        await sendFileMessage(selectedConversation.id, file, companyId);
-        updateSelectedConversation({
+        await sendFileMessage(convId, file, companyId, targetCo);
+        patchConversation(convId, {
           lastMessageIsFromCustomer: false,
           lastMessage: file.name,
           lastMessageTime: new Date(),
         });
-        if (!isConnected) {
-          loadMessages(selectedConversation.id);
+        if (!isConnected && selectedIdRef.current === convId) {
+          loadMessages(convId, 1, targetCo);
         }
         if (activeTab === 'unreplied') {
           debouncedLoadConversations('unreplied');
@@ -168,7 +188,7 @@ export function useFacebookInboxMessageSender({
       companyId,
       sendFileMessage,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -179,6 +199,8 @@ export function useFacebookInboxMessageSender({
   const handleSendFiles = useCallback(
     async (files: File[]) => {
       if (!selectedConversation || !companyId || files.length === 0) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
       try {
         let successCount = 0;
         for (let i = 0; i < files.length; i++) {
@@ -186,7 +208,7 @@ export function useFacebookInboxMessageSender({
           let sent = false;
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
-              await sendFileMessage(selectedConversation.id, file, companyId);
+              await sendFileMessage(convId, file, companyId, targetCo);
               sent = true;
               successCount++;
               break;
@@ -202,14 +224,14 @@ export function useFacebookInboxMessageSender({
         }
 
         if (successCount > 0) {
-          updateSelectedConversation({
+          patchConversation(convId, {
             lastMessageIsFromCustomer: false,
             lastMessage:
               files.length === 1 ? files[0].name : `${successCount} files`,
             lastMessageTime: new Date(),
           });
-          if (!isConnected) {
-            loadMessages(selectedConversation.id);
+          if (!isConnected && selectedIdRef.current === convId) {
+            loadMessages(convId, 1, targetCo);
           }
           if (activeTab === 'unreplied') {
             debouncedLoadConversations('unreplied');
@@ -224,7 +246,7 @@ export function useFacebookInboxMessageSender({
       companyId,
       sendFileMessage,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -235,6 +257,9 @@ export function useFacebookInboxMessageSender({
   const handleSelectTextFromGallery = useCallback(
     async (text: { content: string; imageUrls?: string[] }) => {
       if (!selectedConversation || !companyId) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
+      const api = targetCo ? companyApi(targetCo) : apiClient;
       setShowTextGallery(false);
 
       try {
@@ -243,19 +268,24 @@ export function useFacebookInboxMessageSender({
 
         if (messageContent && imageUrls.length === 0) {
           await sendTextMessage(
-            selectedConversation.id,
+            convId,
             messageContent,
             companyId,
             replyToMessage,
-            (opt) => addMessage(opt),
+            (opt) => {
+              if (selectedIdRef.current === convId) addMessage(opt);
+            },
+            undefined,
+            undefined,
+            targetCo,
           );
-          updateSelectedConversation({
+          patchConversation(convId, {
             lastMessageIsFromCustomer: false,
             lastMessage: messageContent,
             lastMessageTime: new Date(),
           });
-          if (!isConnected) {
-            loadMessages(selectedConversation.id);
+          if (!isConnected && selectedIdRef.current === convId) {
+            loadMessages(convId, 1, targetCo);
           }
           if (activeTab === 'unreplied') {
             debouncedLoadConversations('unreplied');
@@ -265,11 +295,16 @@ export function useFacebookInboxMessageSender({
 
         if (messageContent) {
           await sendTextMessage(
-            selectedConversation.id,
+            convId,
             messageContent,
             companyId,
             replyToMessage,
-            (opt) => addMessage(opt),
+            (opt) => {
+              if (selectedIdRef.current === convId) addMessage(opt);
+            },
+            undefined,
+            undefined,
+            targetCo,
           );
           await new Promise((resolve) => setTimeout(resolve, 300));
         }
@@ -281,8 +316,8 @@ export function useFacebookInboxMessageSender({
             const filename = urlParts[urlParts.length - 1] || 'image.jpg';
             for (let attempt = 0; attempt < 2; attempt++) {
               try {
-                await apiClient.post(
-                  `/conversations/${selectedConversation.id}/send-existing-image`,
+                await api.post(
+                  `/conversations/${convId}/send-existing-image`,
                   { imageUrl, filename },
                 );
                 successCount++;
@@ -296,14 +331,18 @@ export function useFacebookInboxMessageSender({
           }
         }
 
-        updateSelectedConversation({
+        patchConversation(convId, {
           lastMessageIsFromCustomer: false,
           lastMessage: messageContent || t('facebookInbox.photo'),
           lastMessageTime: new Date(),
         });
 
         if (!isConnected) {
-          setTimeout(() => loadMessages(selectedConversation.id), 500);
+          setTimeout(() => {
+            if (selectedIdRef.current === convId) {
+              loadMessages(convId, 1, targetCo);
+            }
+          }, 500);
         }
         if (activeTab === 'unreplied') {
           debouncedLoadConversations('unreplied');
@@ -315,10 +354,11 @@ export function useFacebookInboxMessageSender({
     [
       selectedConversation,
       companyId,
+      apiClient,
       sendTextMessage,
       replyToMessage,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -346,20 +386,27 @@ export function useFacebookInboxMessageSender({
   const handleSelectImageFromGallery = useCallback(
     async (imageUrl: string, filename: string) => {
       if (!selectedConversation || !companyId) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
+      const api = targetCo ? companyApi(targetCo) : apiClient;
       setShowImageGallery(false);
 
       try {
-        await apiClient.post(
-          `/conversations/${selectedConversation.id}/send-existing-image`,
+        await api.post(
+          `/conversations/${convId}/send-existing-image`,
           { imageUrl, filename },
         );
-        updateSelectedConversation({
+        patchConversation(convId, {
           lastMessageIsFromCustomer: false,
           lastMessage: t('facebookInbox.photo'),
           lastMessageTime: new Date(),
         });
         if (!isConnected) {
-          setTimeout(() => loadMessages(selectedConversation.id), 500);
+          setTimeout(() => {
+            if (selectedIdRef.current === convId) {
+              loadMessages(convId, 1, targetCo);
+            }
+          }, 500);
         }
         if (activeTab === 'unreplied') {
           debouncedLoadConversations('unreplied');
@@ -371,8 +418,9 @@ export function useFacebookInboxMessageSender({
     [
       selectedConversation,
       companyId,
+      apiClient,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -384,6 +432,9 @@ export function useFacebookInboxMessageSender({
   const handleSelectMultipleImagesFromGallery = useCallback(
     async (images: Array<{ url: string; filename: string }>) => {
       if (!selectedConversation || !companyId || images.length === 0) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
+      const api = targetCo ? companyApi(targetCo) : apiClient;
       setShowImageGallery(false);
 
       try {
@@ -391,8 +442,8 @@ export function useFacebookInboxMessageSender({
         for (const image of images) {
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
-              await apiClient.post(
-                `/conversations/${selectedConversation.id}/send-existing-image`,
+              await api.post(
+                `/conversations/${convId}/send-existing-image`,
                 { imageUrl: image.url, filename: image.filename },
               );
               successCount++;
@@ -406,13 +457,17 @@ export function useFacebookInboxMessageSender({
         }
 
         if (successCount > 0) {
-          updateSelectedConversation({
+          patchConversation(convId, {
             lastMessageIsFromCustomer: false,
             lastMessage: t('facebookInbox.photos', { count: successCount }),
             lastMessageTime: new Date(),
           });
           if (!isConnected) {
-            setTimeout(() => loadMessages(selectedConversation.id), 500);
+            setTimeout(() => {
+              if (selectedIdRef.current === convId) {
+                loadMessages(convId, 1, targetCo);
+              }
+            }, 500);
           }
           if (activeTab === 'unreplied') {
             debouncedLoadConversations('unreplied');
@@ -425,8 +480,9 @@ export function useFacebookInboxMessageSender({
     [
       selectedConversation,
       companyId,
+      apiClient,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -442,12 +498,24 @@ export function useFacebookInboxMessageSender({
       includeDetails: boolean,
     ) => {
       if (!selectedConversation || !companyId || images.length === 0) return;
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
+      const api = targetCo ? companyApi(targetCo) : apiClient;
       setShowProductPicker(false);
 
       try {
         if (includeDetails) {
           const detailText = `${product.name}\nالسعر: ${product.price} ج.م`;
-          await sendTextMessage(selectedConversation.id, detailText, companyId);
+          await sendTextMessage(
+            convId,
+            detailText,
+            companyId,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            targetCo,
+          );
           await new Promise((resolve) => setTimeout(resolve, 300));
         }
 
@@ -455,8 +523,8 @@ export function useFacebookInboxMessageSender({
         for (const image of images) {
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
-              await apiClient.post(
-                `/conversations/${selectedConversation.id}/send-existing-image`,
+              await api.post(
+                `/conversations/${convId}/send-existing-image`,
                 { imageUrl: image.url, filename: image.filename },
               );
               successCount++;
@@ -470,7 +538,7 @@ export function useFacebookInboxMessageSender({
         }
 
         if (successCount > 0) {
-          updateSelectedConversation({
+          patchConversation(convId, {
             lastMessageIsFromCustomer: false,
             lastMessage: includeDetails
               ? product.name
@@ -478,7 +546,11 @@ export function useFacebookInboxMessageSender({
             lastMessageTime: new Date(),
           });
           if (!isConnected) {
-            setTimeout(() => loadMessages(selectedConversation.id), 500);
+            setTimeout(() => {
+              if (selectedIdRef.current === convId) {
+                loadMessages(convId, 1, targetCo);
+              }
+            }, 500);
           }
           if (activeTab === 'unreplied') {
             debouncedLoadConversations('unreplied');
@@ -491,9 +563,10 @@ export function useFacebookInboxMessageSender({
     [
       selectedConversation,
       companyId,
+      apiClient,
       sendTextMessage,
       loadMessages,
-      updateSelectedConversation,
+      patchConversation,
       activeTab,
       isConnected,
       debouncedLoadConversations,
@@ -506,6 +579,10 @@ export function useFacebookInboxMessageSender({
     async (message: InboxMessage) => {
       if (!message || !message.id || !selectedConversation?.id) return;
 
+      const convId = selectedConversation.id;
+      const targetCo = selectedConversation.companyId;
+      const api = targetCo ? companyApi(targetCo) : apiClient;
+
       if (updateMessage) {
         updateMessage(message.id, (prev) => ({
           ...prev,
@@ -516,14 +593,14 @@ export function useFacebookInboxMessageSender({
       }
 
       try {
-        const response = await retryConversationMessage(
-          selectedConversation.id,
-          message.id,
+        const response = await api.post(
+          `/conversations/${convId}/messages/${message.id}/retry`,
+          {},
         );
         const resData = response?.data as any;
         const fbMsgId = resData?.data?.facebookMessageId || resData?.facebookMessageId;
 
-        if (updateMessage) {
+        if (updateMessage && selectedIdRef.current === convId) {
           updateMessage(message.id, (prev) => ({
             ...prev,
             deliveryStatus: 'SENT',
@@ -533,15 +610,15 @@ export function useFacebookInboxMessageSender({
           }));
         }
 
-        if (updateConversationInList) {
-          updateConversationInList(selectedConversation.id, {
-            hasFailedDelivery: false,
-            lastMessageDeliveryStatus: 'SENT',
-            lastMessageFailureReason: null,
-          });
-        }
+        patchConversation(convId, {
+          hasFailedDelivery: false,
+          lastMessageDeliveryStatus: 'SENT',
+          lastMessageFailureReason: null,
+        });
 
-        loadMessages(selectedConversation.id);
+        if (selectedIdRef.current === convId) {
+          loadMessages(convId, 1, targetCo);
+        }
         toast.success(
           t('conversations.messageSentSuccess', 'تم إرسال الرسالة بنجاح إلى فيسبوك'),
         );
@@ -556,7 +633,7 @@ export function useFacebookInboxMessageSender({
             'فشل إعادة إرسال الرسالة إلى فيسبوك',
           );
 
-        if (updateMessage) {
+        if (updateMessage && selectedIdRef.current === convId) {
           updateMessage(message.id, (prev) => ({
             ...prev,
             deliveryStatus: 'FAILED',
@@ -565,19 +642,19 @@ export function useFacebookInboxMessageSender({
           }));
         }
 
-        if (updateConversationInList) {
-          updateConversationInList(selectedConversation.id, {
-            hasFailedDelivery: true,
-            lastMessageDeliveryStatus: 'FAILED',
-            lastMessageFailureReason: errMsg,
-          });
-        }
+        patchConversation(convId, {
+          hasFailedDelivery: true,
+          lastMessageDeliveryStatus: 'FAILED',
+          lastMessageFailureReason: errMsg,
+        });
 
-        loadMessages(selectedConversation.id);
+        if (selectedIdRef.current === convId) {
+          loadMessages(convId, 1, targetCo);
+        }
         toast.error(errMsg);
       }
     },
-    [selectedConversation?.id, updateMessage, updateConversationInList, loadMessages, t],
+    [selectedConversation?.id, selectedConversation?.companyId, apiClient, updateMessage, patchConversation, loadMessages, t],
   );
 
   return {

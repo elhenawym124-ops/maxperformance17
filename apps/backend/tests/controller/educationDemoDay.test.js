@@ -473,6 +473,25 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.deepStrictEqual([paymentsDb.length, treasuryDb.length], before);
   });
 
+  await t.test('conversion saves the age and the sign-in details shown to the staff', async () => {
+    const convert = async (body) => {
+      const res = createMockRes();
+      await controller.convertAttendeeToStudent({
+        user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+        params: { attendeeId: attendeesDb[0].id },
+        body
+      }, res);
+      return res.getData();
+    };
+    const shown = await convert({ age: 11, username: 'stu_nour_1', password: 'Edu@1234' });
+    assert.strictEqual(shown.success, true);
+    assert.deepStrictEqual(shown.data.credentials, { username: 'stu_nour_1', password: 'Edu@1234' });
+    assert.strictEqual(shown.data.student.age, 11);
+
+    const generated = await convert({ username: '', password: '123' });
+    assert.ok(generated.data.credentials.username && generated.data.credentials.password.length >= 6);
+  });
+
   // --- Public Registration Tests (Core Diagnostic & Regression) ---
 
   await t.test('registerPublicAttendee creates customer lead, saves attendee, and returns updated spots', async () => {

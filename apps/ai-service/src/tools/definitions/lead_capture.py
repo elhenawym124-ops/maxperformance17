@@ -25,15 +25,15 @@ class CustomerUpsertByPhoneInput(BaseModel):
 
 def _missing_demo_day_fields(payload: dict[str, Any]) -> list[str]:
     missing: list[str] = []
-    if not str(payload.get("child_name") or "").strip():
+    if not str(payload.get("childName") or "").strip():
         missing.append("child_name")
     try:
-        age = int(payload.get("child_age") or 0)
+        age = int(payload.get("childAge") or 0)
     except (TypeError, ValueError):
         age = 0
     if age <= 0:
         missing.append("child_age")
-    if not str(payload.get("demo_day_id") or "").strip():
+    if not str(payload.get("demoDayId") or "").strip():
         missing.append("demo_day_id")
     return missing
 
@@ -57,13 +57,13 @@ async def customer_upsert_by_phone(input_data: CustomerUpsertByPhoneInput) -> di
     if str(input_data.name or "").strip():
         payload["name"] = str(input_data.name).strip()
     if str(input_data.child_name or "").strip():
-        payload["child_name"] = str(input_data.child_name).strip()
+        payload["childName"] = str(input_data.child_name).strip()
     if input_data.child_age:
-        payload["child_age"] = int(input_data.child_age)
+        payload["childAge"] = int(input_data.child_age)
     if str(input_data.demo_day_id or "").strip():
-        payload["demo_day_id"] = str(input_data.demo_day_id).strip()
+        payload["demoDayId"] = str(input_data.demo_day_id).strip()
     if str(input_data.conversation_id or "").strip():
-        payload["conversation_id"] = str(input_data.conversation_id).strip()
+        payload["conversationId"] = str(input_data.conversation_id).strip()
 
     client = get_backend_client()
     try:
@@ -90,8 +90,16 @@ async def customer_upsert_by_phone(input_data: CustomerUpsertByPhoneInput) -> di
     else:
         note = "الرقم موجود بالفعل على العميل — مفيش حاجة اتغيرت."
 
+    # Only education centers have this list; "skipped" means the company has none.
+    follow_up = data.get("followUp")
+    if follow_up in ("created", "open_request"):
+        note += " العميل في قايمة متابعة الفريق وهيتواصلوا معاه."
+    elif follow_up == "failed":
+        note += " العميل لسه مش في قايمة المتابعة — ممنوع توعده بمكالمة، استخدمي escalate_to_human."
+
     return {
         "success": True,
+        "follow_up": follow_up,
         "customer_id": data.get("customerId"),
         "created": bool(data.get("created")),
         "phone": data.get("phone"),
@@ -111,7 +119,8 @@ customer_upsert_by_phone_tool = FunctionTool(
     name="customer_upsert_by_phone",
     description=(
         "يسجل رقم موبايل العميل على ملفه في الـ CRM فورًا (عميل واحد لكل رقم) ويحفظ اسم/سن الطفل كمسودة، "
-        "بدون ما يستنى باقي البيانات. لازم تتنادى أول ما العميل يبعت رقم، وبعدها اسألي عن أول حقل ناقص فقط."
+        "بدون ما يستنى باقي البيانات. لازم تتنادى أول ما العميل يبعت رقم، وبعدها اسألي عن أول حقل ناقص فقط. "
+        "في مراكز التعليم بتدخّل العميل قايمة متابعة الفريق تلقائيًا؛ ناديها تاني بنفس الرقم أول ما تعرفي اسم الطفل أو سنه."
     ),
     func=customer_upsert_by_phone,
     input_model=CustomerUpsertByPhoneInput,

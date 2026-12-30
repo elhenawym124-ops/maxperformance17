@@ -10,13 +10,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 
 interface BusinessProfileDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
 }
 
 interface BusinessProfile {
@@ -31,7 +39,16 @@ const BusinessProfileDialog: React.FC<BusinessProfileDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
 }) => {
+  const realSessions = sessions.filter((s) => s.id !== "all");
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>({
     address: "",
@@ -41,11 +58,29 @@ const BusinessProfileDialog: React.FC<BusinessProfileDialogProps> = ({
     category: "",
   });
 
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
+
   const fetchBusinessProfile = useCallback(async () => {
+    if (!effectiveSessionId) return;
     setLoading(true);
     try {
-      const response = await api.get("/whatsapp/business/profile", {
-        params: { sessionId },
+      const response = await sessionApi(effectiveSessionId).get("/whatsapp/business/profile", {
+        params: { sessionId: effectiveSessionId },
       });
       if (response.data?.profile) {
         setProfile({
@@ -58,19 +93,21 @@ const BusinessProfileDialog: React.FC<BusinessProfileDialogProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [effectiveSessionId]);
 
   useEffect(() => {
-    if (open && sessionId) {
+    if (open && effectiveSessionId) {
       void fetchBusinessProfile();
     }
-  }, [fetchBusinessProfile, open, sessionId]);
+  }, [fetchBusinessProfile, open, effectiveSessionId]);
 
   const handleUpdateProfile = async () => {
+    if (!effectiveSessionId) return;
+    const targetSessionId = effectiveSessionId;
     setLoading(true);
     try {
-      await api.post("/whatsapp/business/profile", {
-        sessionId,
+      await sessionApi(targetSessionId).post("/whatsapp/business/profile", {
+        sessionId: targetSessionId,
         ...profile,
       });
       tToast.success("BusinessProfileDialog.success_update_9be1");
@@ -119,6 +156,24 @@ const BusinessProfileDialog: React.FC<BusinessProfileDialogProps> = ({
           </div>
         ) : (
           <div className="grid gap-3.5 px-5 py-4 sm:grid-cols-2 max-h-[70vh] overflow-y-auto">
+            {needsSessionPicker && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-xs font-semibold text-foreground">الجلسة</label>
+                <Select value={effectiveSessionId} onValueChange={setPickedSessionId}>
+                  <SelectTrigger className="h-9.5 rounded-xl border-border/70 bg-background text-xs">
+                    <SelectValue placeholder="اختر الجلسة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {realSessions.map((s) => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {s.name}
+                        {s.companyName ? ` (${s.companyName})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1.5 sm:col-span-2">
               <label className="text-xs font-semibold text-foreground">
                 وصف النشاط التجاري
@@ -208,7 +263,7 @@ const BusinessProfileDialog: React.FC<BusinessProfileDialogProps> = ({
           <button
             type="button"
             onClick={handleUpdateProfile}
-            disabled={loading}
+            disabled={loading || !effectiveSessionId}
             className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : null}

@@ -1,3 +1,4 @@
+import { companyApi, type CompanyApi } from "./companyApi";
 import { apiClient } from "./apiClient";
 
 export interface WhatsAppAIIgnoreEntry {
@@ -60,8 +61,8 @@ export interface BulkAddResult {
 const BASE = "/admin/whatsapp-ai-ignore-list";
 
 export const whatsappAIService = {
-  getReplyPolicy: async (): Promise<WhatsAppAiReplyPolicy> => {
-    const response = await apiClient.get<{ success: boolean; policy: WhatsAppAiReplyPolicy }>(
+  getReplyPolicy: async (api: CompanyApi = companyApi()): Promise<WhatsAppAiReplyPolicy> => {
+    const response = await api.get<{ success: boolean; policy: WhatsAppAiReplyPolicy }>(
       "/whatsapp/settings/ai-reply-policy",
     );
     return response.data.policy;
@@ -69,23 +70,27 @@ export const whatsappAIService = {
 
   updateReplyPolicy: async (
     patch: Partial<WhatsAppAiReplyPolicy>,
+    api: CompanyApi = companyApi(),
   ): Promise<WhatsAppAiReplyPolicy> => {
-    const response = await apiClient.put<{ success: boolean; policy: WhatsAppAiReplyPolicy }>(
+    const response = await api.put<{ success: boolean; policy: WhatsAppAiReplyPolicy }>(
       "/whatsapp/settings/ai-reply-policy",
       patch,
     );
     return response.data.policy;
   },
 
-  simulateReplyPolicy: async (payload: {
-    messageText?: string;
-    phone?: string;
-    isGroup?: boolean;
-    isMentioned?: boolean;
-    leadCategoryId?: string | null;
-    policyOverride?: Partial<WhatsAppAiReplyPolicy>;
-  }): Promise<WhatsAppAiReplyDecision> => {
-    const response = await apiClient.post<{ success: boolean; decision: WhatsAppAiReplyDecision }>(
+  simulateReplyPolicy: async (
+    payload: {
+      messageText?: string;
+      phone?: string;
+      isGroup?: boolean;
+      isMentioned?: boolean;
+      leadCategoryId?: string | null;
+      policyOverride?: Partial<WhatsAppAiReplyPolicy>;
+    },
+    api: CompanyApi = companyApi(),
+  ): Promise<WhatsAppAiReplyDecision> => {
+    const response = await api.post<{ success: boolean; decision: WhatsAppAiReplyDecision }>(
       "/whatsapp/settings/ai-reply-policy/simulate",
       payload,
     );
@@ -95,8 +100,9 @@ export const whatsappAIService = {
   sendShadowReply: async (
     conversationId: string,
     editedText?: string,
+    api: CompanyApi = companyApi(),
   ): Promise<{ success: boolean; sentText: string }> => {
-    const response = await apiClient.post<{ success: boolean; sentText: string }>(
+    const response = await api.post<{ success: boolean; sentText: string }>(
       `/whatsapp/conversations/${conversationId}/send-shadow-reply`,
       { editedText },
     );

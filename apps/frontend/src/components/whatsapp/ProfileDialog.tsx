@@ -13,14 +13,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi, type Session as SessionType } from "../../hooks/useWhatsAppQueries";
 
 interface ProfileDialogProps {
   open: boolean;
   onClose: () => void;
   sessionId: string;
+  sessions?: SessionType[];
   currentName?: string;
   currentStatus?: string;
   currentPicture?: string;
@@ -30,10 +38,19 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
   open,
   onClose,
   sessionId,
+  sessions = [],
   currentName,
   currentStatus,
   currentPicture,
 }) => {
+  const realSessions = sessions.filter((s) => s.id !== "all");
+  const [pickedSessionId, setPickedSessionId] = useState(
+    sessionId && sessionId !== "all"
+      ? sessionId
+      : realSessions.length === 1
+        ? realSessions[0]!.id
+        : "",
+  );
   const [name, setName] = useState(currentName || "");
   const [status, setStatus] = useState(currentStatus || "");
   const [pictureFile, setPictureFile] = useState<File | null>(null);
@@ -42,6 +59,23 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
   );
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setPickedSessionId(
+        sessionId && sessionId !== "all"
+          ? sessionId
+          : realSessions.length === 1
+            ? realSessions[0]!.id
+            : "",
+      );
+    }
+  }, [open, sessionId, realSessions.length]);
+
+  const effectiveSessionId =
+    sessionId && sessionId !== "all" ? sessionId : pickedSessionId;
+  const needsSessionPicker =
+    (!sessionId || sessionId === "all") && realSessions.length > 1;
 
   useEffect(() => {
     if (currentName) {
@@ -55,6 +89,26 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
     }
   }, [currentName, currentPicture, currentStatus]);
 
+  useEffect(() => {
+    if (!open || !effectiveSessionId || !needsSessionPicker) return;
+    let cancelled = false;
+    sessionApi(effectiveSessionId)
+      .get("/whatsapp/profile", { params: { sessionId: effectiveSessionId } })
+      .then((res) => {
+        if (cancelled) return;
+        const profile = (res as any).data?.profile;
+        if (profile) {
+          setName(profile.name || profile.profileName || "");
+          setStatus(profile.status || profile.profileStatus || "");
+          setPicturePreview(profile.profilePicUrl || profile.profilePictureUrl || null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, effectiveSessionId, needsSessionPicker]);
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files?.[0]) {
       const file = event.target.files[0];
@@ -64,10 +118,12 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
   };
 
   const handleSave = async () => {
+    if (!effectiveSessionId) return;
+    const targetSessionId = effectiveSessionId;
     setLoading(true);
     try {
       const formData = new FormData();
-      formData.append("sessionId", sessionId);
+      formData.append("sessionId", targetSessionId);
       if (name !== currentName) {
         formData.append("name", name);
       }
@@ -78,7 +134,7 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
         formData.append("picture", pictureFile);
       }
 
-      await api.post("/whatsapp/profile/update", formData);
+      await sessionApi(targetSessionId).post("/whatsapp/profile/update", formData);
 
       tToast.success("ProfileDialog.success_update_7fa9");
       onClose();
@@ -91,9 +147,13 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
   };
 
   const handleSync = async () => {
+    if (!effectiveSessionId) return;
+    const targetSessionId = effectiveSessionId;
     setLoading(true);
     try {
-      const response = await api.post("/whatsapp/profile/sync", { sessionId });
+      const response = await sessionApi(targetSessionId).post("/whatsapp/profile/sync", {
+        sessionId: targetSessionId,
+      });
       const { profile } = response.data || {};
 
       if (profile) {
@@ -172,6 +232,24 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
           </div>
 
           <div className="space-y-3.5">
+            {needsSessionPicker && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-foreground">الجلسة</label>
+                <Select value={effectiveSessionId} onValueChange={setPickedSessionId}>
+                  <SelectTrigger className="h-9.5 rounded-xl border-border/70 bg-background text-xs">
+                    <SelectValue placeholder="اختر الجلسة" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {realSessions.map((s) => (
+                      <SelectItem key={s.id} value={s.id} className="text-xs">
+                        {s.name}
+                        {s.companyName ? ` (${s.companyName})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground">
                 الاسم الظاهر
@@ -206,7 +284,7 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
           <button
             type="button"
             onClick={handleSync}
-            disabled={loading}
+            disabled={loading || !effectiveSessionId}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/70 bg-card px-3 text-xs font-medium text-foreground transition-all hover:bg-muted/60 active:scale-[0.98] disabled:opacity-50"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
@@ -225,7 +303,7 @@ const ProfileDialog: React.FC<ProfileDialogProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              disabled={loading}
+              disabled={loading || !effectiveSessionId}
               className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? <Loader2 className="size-3.5 animate-spin" /> : null}

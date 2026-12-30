@@ -6,10 +6,15 @@ import FilterPanel, {
   FilterState,
 } from '@/components/facebook-inbox/FilterPanel/FilterPanel';
 import ConversationItem from '@/components/facebook-inbox/ConversationList/ConversationItem';
+import { CompanyScopeSelect } from '@/components/common/CompanyScopeSelect';
+import type { WorkCompanies } from '@/hooks/useWorkCompanies';
 import type { InboxConversation } from '@/types/inbox.types';
 
 interface FacebookConversationSidebarProps {
   showSidebar: boolean;
+  work?: WorkCompanies;
+  missingCompanies?: string[];
+  showCompany?: boolean;
   selectedIds: Set<string>;
   clearSelection: () => void;
   onBulkMarkDone: () => void;
@@ -34,6 +39,9 @@ interface FacebookConversationSidebarProps {
 
 export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarProps> = ({
   showSidebar,
+  work,
+  missingCompanies,
+  showCompany,
   selectedIds,
   clearSelection,
   onBulkMarkDone,
@@ -89,6 +97,12 @@ export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarPr
         onAssign={onBulkAssign}
         onAddTags={onBulkTags}
       />
+
+      {work && work.mine.length > 0 && (
+        <div className="px-2.5 pt-2 pb-1 border-b border-border/50 bg-card">
+          <CompanyScopeSelect work={work} />
+        </div>
+      )}
 
       <FilterPanel
         isOpen={showFilters}
@@ -190,6 +204,14 @@ export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarPr
           }
         }}
       >
+        {missingCompanies && missingCompanies.length > 0 && (
+          <div
+            role="alert"
+            className="mx-2.5 my-1.5 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
+          >
+            {`تعذر التحميل من: ${missingCompanies.join('، ')}`}
+          </div>
+        )}
         {loading && conversations.length === 0 ? (
           <div className="business-inbox-empty h-full flex items-center justify-center">
             <div className="animate-spin rounded-full h-9 w-9 border-2 border-primary border-t-transparent" />
@@ -199,6 +221,7 @@ export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarPr
             {error}
           </div>
         ) : filteredConversations.length === 0 ? (
+          missingCompanies && missingCompanies.length > 0 ? null : (
           <div className="business-inbox-empty p-8 text-center">
             {filters.priorityOnly ? (
               <>
@@ -256,17 +279,25 @@ export const FacebookConversationSidebar: React.FC<FacebookConversationSidebarPr
               </>
             )}
           </div>
+          )
         ) : (
           <div>
             {Array.from(
               new Map(
-                filteredConversations.map((conv) => [conv.id, conv]),
+                filteredConversations.map((conv) => [
+                  `${conv.companyId ?? ''}:${conv.id}`,
+                  conv,
+                ]),
               ).values(),
             ).map((conv) => (
               <ConversationItem
-                key={conv.id}
+                key={`${conv.companyId ?? ''}:${conv.id}`}
                 conversation={conv}
-                isSelected={selectedConversation?.id === conv.id}
+                showCompany={showCompany}
+                isSelected={
+                  selectedConversation?.id === conv.id &&
+                  selectedConversation?.companyId === conv.companyId
+                }
                 isMultiSelected={selectedIds.has(conv.id)}
                 onToggleSelection={(e) => {
                   e.stopPropagation();

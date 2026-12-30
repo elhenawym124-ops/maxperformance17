@@ -296,7 +296,7 @@ export function useInboxVerticalCapabilities(): InboxVerticalCapabilities {
       kpiLabels: meta.kpiLabels,
       showProductPicker,
     };
-  }, [specialtySlug, activeAppsList]);
+  }, [specialtySlug, specialtyName, companyName, companySlug, inboxOverride, activeAppsList]);
 }
 
 export default useInboxVerticalCapabilities;

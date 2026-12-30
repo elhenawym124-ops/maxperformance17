@@ -43,7 +43,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi } from "../../hooks/useWhatsAppQueries";
 
 interface Participant {
   id: string;
@@ -101,10 +101,11 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
 
   const fetchGroupMetadata = useCallback(async () => {
+    const targetSessionId = sessionId;
     setLoading(true);
     try {
-      const response = await api.get(`/whatsapp/groups/${groupJid}`, {
-        params: { sessionId },
+      const response = await sessionApi(targetSessionId).get(`/whatsapp/groups/${groupJid}`, {
+        params: { sessionId: targetSessionId },
       });
       if (response.data.success) {
         setMetadata(response.data.metadata);
@@ -147,7 +148,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
     value: boolean,
   ) => {
     try {
-      await api.put(`/whatsapp/groups/${groupJid}/settings`, {
+      await sessionApi(sessionId).put(`/whatsapp/groups/${groupJid}/settings`, {
         sessionId,
         setting,
         value,
@@ -161,7 +162,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
   const fetchInviteCode = async () => {
     try {
-      const response = await api.get(`/whatsapp/groups/${groupJid}/invite-code`, {
+      const response = await sessionApi(sessionId).get(`/whatsapp/groups/${groupJid}/invite-code`, {
         params: { sessionId },
       });
       if (response.data.success) {
@@ -175,7 +176,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
   const revokeInviteCode = async () => {
     try {
-      await api.post(`/whatsapp/groups/${groupJid}/revoke-invite`, { sessionId });
+      await sessionApi(sessionId).post(`/whatsapp/groups/${groupJid}/revoke-invite`, { sessionId });
       tToast.success("groupInfoDrawer.msg_ea61");
       await fetchInviteCode();
     } catch {
@@ -185,7 +186,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
   const handleUpdateSubject = async () => {
     try {
-      await api.put(`/whatsapp/groups/${groupJid}/subject`, {
+      await sessionApi(sessionId).put(`/whatsapp/groups/${groupJid}/subject`, {
         sessionId,
         subject: newSubject,
       });
@@ -199,7 +200,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
   const handleUpdateDesc = async () => {
     try {
-      await api.put(`/whatsapp/groups/${groupJid}/description`, {
+      await sessionApi(sessionId).put(`/whatsapp/groups/${groupJid}/description`, {
         sessionId,
         description: newDesc,
       });
@@ -217,7 +218,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
     }
 
     try {
-      await api.post(`/whatsapp/groups/${groupJid}/leave`, { sessionId });
+      await sessionApi(sessionId).post(`/whatsapp/groups/${groupJid}/leave`, { sessionId });
       tToast.success("groupInfoDrawer.msg_fdee");
       onClose();
     } catch {
@@ -230,7 +231,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
     action: "remove" | "promote" | "demote",
   ) => {
     try {
-      await api.put(`/whatsapp/groups/${groupJid}/participants`, {
+      await sessionApi(sessionId).put(`/whatsapp/groups/${groupJid}/participants`, {
         sessionId,
         participants: [participantId],
         action,
@@ -244,7 +245,7 @@ const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
   const handleAddParticipants = async () => {
     try {
-      await api.put(`/whatsapp/groups/${groupJid}/participants`, {
+      await sessionApi(sessionId).put(`/whatsapp/groups/${groupJid}/participants`, {
         sessionId,
         participants: selectedContactsToAdd,
         action: "add",

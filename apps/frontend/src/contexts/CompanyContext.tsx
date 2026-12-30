@@ -35,7 +35,7 @@ interface CompanyContextType {
   getCompanyFilter: () => { companyId: string } | {};
 }
 
-const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
+export const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 
 export const CompanyProvider: React.FC<{ children: ReactNode }> = ({
   children,

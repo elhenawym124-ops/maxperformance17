@@ -64,6 +64,8 @@ export interface TeamMember {
 
 export interface InboxConversation {
   id: string;
+  companyId?: string;
+  companyName?: string;
   customerId: string;
   customerName: string;
   customerPhone?: string | null;

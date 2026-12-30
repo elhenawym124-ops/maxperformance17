@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Bot, Pencil } from "lucide-react";
-import { apiClient } from "@/services/apiClient";
+import { useCompanyApi } from "@/contexts/RecordCompany";
 
 export interface AICorrectionBoxProps {
   messageId: string;
@@ -140,6 +140,7 @@ export const useAICorrection = ({
   content?: string;
   onCorrect?: () => void;
 }) => {
+  const apiClient = useCompanyApi();
   const [isEditing, setIsEditing] = useState(false);
   const [correctionText, setCorrectionText] = useState("");
   const [saving, setSaving] = useState(false);

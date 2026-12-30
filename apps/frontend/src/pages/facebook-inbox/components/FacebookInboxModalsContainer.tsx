@@ -124,7 +124,13 @@ export const FacebookInboxModalsContainer: React.FC<FacebookInboxModalsContainer
         isOpen={forwardModalOpen}
         onClose={onCloseForwardModal}
         onForward={onForward}
-        conversations={conversations}
+        conversations={
+          selectedConversation
+            ? conversations.filter(
+                (c) => c.companyId === selectedConversation.companyId,
+              )
+            : conversations
+        }
       />
 
       <SnoozeModal

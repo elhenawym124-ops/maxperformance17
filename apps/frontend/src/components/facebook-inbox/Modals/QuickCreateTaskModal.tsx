@@ -2,8 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import i18n from "../../../i18n";
 import { tToast } from "../../../utils/i18n-toast";
-import { buildApiUrl } from "../../../utils/urlHelper";
-import { tokenManager } from "../../../utils/tokenManager";
+import { useCompanyApi } from "../../../contexts/RecordCompany";
 import { CreateTaskModal } from "../../../pages/tasks/components/CreateTaskModal";
 import type {
   GoalOption,
@@ -46,9 +45,8 @@ const createInitialTaskDraft = (userId: string, userName: string): TaskDraft => 
 const ensureArray = <T,>(value: unknown): T[] =>
   Array.isArray(value) ? (value as T[]) : [];
 
-const getAccessToken = (): string | null => tokenManager.getAccessToken();
-
 const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onClose, onCreated }) => {
+  const apiClient = useCompanyApi();
   const [newTask, setNewTask] = useState<TaskDraft>(() =>
     createInitialTaskDraft(
       localStorage.getItem("userId") || "",
@@ -75,69 +73,50 @@ const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onC
 
   const fetchProjects = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      if (!token) return;
-      const response = await fetch(buildApiUrl("projects"), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
+      const response = await apiClient.get("projects", { _skipErrorToast: true });
+      const data = response.data || {};
       if (data.success) {
         setProjects(ensureArray<Project>(data.data?.projects || data.data || data.projects));
       }
     } catch {
       // Silent fail
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchGoals = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      if (!token) return;
-      const response = await fetch(buildApiUrl("tasks/goals?includeDaily=false"), {
-        headers: { Authorization: `Bearer ${token}` },
+      const response = await apiClient.get("tasks/goals?includeDaily=false", {
+        _skipErrorToast: true,
       });
-      const data = await response.json();
+      const data = response.data || {};
       if (data.success) {
         setGoals(ensureArray<GoalOption>(data.goals || data.data || data.tasks));
       }
     } catch {
       // Silent fail
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchCategories = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      if (!token) return;
-      const response = await fetch(buildApiUrl("tasks/categories/list"), {
-        headers: { Authorization: `Bearer ${token}` },
+      const response = await apiClient.get("tasks/categories/list", {
+        _skipErrorToast: true,
       });
-      const data = await response.json();
+      const data = response.data || {};
       if (data.success) {
         setCategories(data.data || []);
       }
     } catch {
       // Silent fail
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchUsers = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      if (!token) return;
-      const response = await fetch(buildApiUrl("tasks/company-users"), {
-        headers: { Authorization: `Bearer ${token}` },
+      const response = await apiClient.get("tasks/company-users", {
+        _skipErrorToast: true,
       });
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        console.error("Error fetching company users:", {
-          status: response.status,
-          code: errData?.code,
-          message: errData?.message || response.statusText,
-        });
-        return;
-      }
-      const data = await response.json();
+      const data = response.data || {};
       if (data.success) {
         setUsers(data.data || []);
         const firstCompanyUser = data.data?.[0];
@@ -155,18 +134,21 @@ const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onC
           );
         }
       }
-    } catch {
-      // Silent fail
+    } catch (error: any) {
+      console.error("Error fetching company users:", {
+        status: error?.response?.status,
+        code: error?.response?.data?.code,
+        message: error?.response?.data?.message || error?.message,
+      });
     }
-  }, []);
+  }, [apiClient]);
 
   const fetchTemplates = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      const response = await fetch(buildApiUrl("tasks/templates"), {
-        headers: { Authorization: `Bearer ${token}` },
+      const response = await apiClient.get("tasks/templates", {
+        _skipErrorToast: true,
       });
-      const data = (await response.json()) as {
+      const data = (response.data || {}) as {
         success?: boolean;
         data?: TaskTemplate[];
       };
@@ -176,7 +158,7 @@ const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onC
     } catch {
       // Silent fail
     }
-  }, []);
+  }, [apiClient]);
 
   useEffect(() => {
     if (isOpen && !dataLoaded) {
@@ -209,25 +191,8 @@ const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onC
 
   const createTask = useCallback(async () => {
     try {
-      const token = getAccessToken();
-      if (!token) {
-        tToast.error("QuickCreateTaskModal.login_login_dff4");
-        return;
-      }
-      const url = buildApiUrl("tasks");
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(newTask),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.message || data.error || `فشل في إنشاء المهمة (${response.status})`);
-        return;
-      }
+      const response = await apiClient.post("tasks", newTask);
+      const data = response.data || {};
       if (data.success) {
         setNewTask(
           createInitialTaskDraft(
@@ -241,10 +206,15 @@ const QuickCreateTaskModal: React.FC<QuickCreateTaskModalProps> = ({ isOpen, onC
       } else {
         toast.error(data.error || i18n.t("QuickCreateTaskModal.failed_create_9b04"));
       }
-    } catch {
-      tToast.error("QuickCreateTaskModal.failed_create_9b04");
+    } catch (error: any) {
+      const errData = error?.response?.data;
+      if (errData?.message || errData?.error) {
+        toast.error(errData.message || errData.error);
+      } else {
+        tToast.error("QuickCreateTaskModal.failed_create_9b04");
+      }
     }
-  }, [newTask, onClose, onCreated]);
+  }, [apiClient, newTask, onClose, onCreated]);
 
   if (!isOpen) return null;
 

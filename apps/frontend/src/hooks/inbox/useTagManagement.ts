@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
-import { apiClient } from "../../services/apiClient";
+import { useCompanyApi } from "../../contexts/RecordCompany";
 
 export const useTagManagement = () => {
+  const apiClient = useCompanyApi();
   const [updating, setUpdating] = useState(false);
 
   // Add tags to conversation
@@ -23,7 +24,7 @@ export const useTagManagement = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   // Remove tag from conversation
@@ -52,7 +53,7 @@ export const useTagManagement = () => {
         setUpdating(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   return {

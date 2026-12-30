@@ -100,8 +100,7 @@ export const isSidebarPathActive = (
     "/admin/booking",
     "/admin/education",
     "/manufacturing",
-    "/accounting",
-    "/my-work"
+    "/accounting"
   ];
 
   if (target.pathname === "/settings" && current.pathname.startsWith("/settings/store")) {

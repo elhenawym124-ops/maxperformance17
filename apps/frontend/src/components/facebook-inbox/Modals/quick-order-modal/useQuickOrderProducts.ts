@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { config } from "../../../../config";
-import { authService } from "../../../../services/authService";
+import { useCompanyApi } from "../../../../contexts/RecordCompany";
 import { getPrimaryImageUrl } from "../../../../utils/imageUrl";
 import { tToast } from "../../../../utils/i18n-toast";
 import { Product, ProductVariant } from "./types";
 
 export const useQuickOrderProducts = (isOpen: boolean) => {
+  const apiClient = useCompanyApi();
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [products, setProducts] = useState<Product[]>([]);
@@ -21,28 +21,24 @@ export const useQuickOrderProducts = (isOpen: boolean) => {
       try {
         if (append) setLoadingMoreProducts(true);
         else setLoadingProducts(true);
-        const token = authService.getAccessToken();
-        const headers: HeadersInit = {
-          "Content-Type": "application/json",
-          ...(token && { Authorization: `Bearer ${token}` }),
+        const params: Record<string, string | number> = {
+          page: targetPage,
+          limit: 30,
         };
-
-        const params = new URLSearchParams({
-          page: String(targetPage),
-          limit: "30",
-        });
         if (query.trim()) {
-          params.set("search", query.trim());
+          params.search = query.trim();
         }
 
-        const response = await fetch(
-          `${config.apiUrl}/products?${params.toString()}`,
-          { headers },
-        );
-        const data = await response.json();
+        const response = await apiClient.get("/products", { params });
+        const data = response.data || {};
+        const rawList = Array.isArray(data.data)
+          ? data.data
+          : Array.isArray(data.data?.products)
+            ? data.data.products
+            : null;
 
-        if (data.success && data.data) {
-          const mappedProducts: Product[] = data.data.map(
+        if (data.success && rawList) {
+          const mappedProducts: Product[] = rawList.map(
             (p: Record<string, unknown>) => ({
               id: String(p.id),
               name: String(p.name),
@@ -68,9 +64,14 @@ export const useQuickOrderProducts = (isOpen: boolean) => {
             append ? [...prev, ...mappedProducts] : mappedProducts,
           );
 
-          const total = data.pagination?.total ?? mappedProducts.length;
+          const total =
+            data.pagination?.total ??
+            data.data?.total ??
+            mappedProducts.length;
           const totalPages =
-            data.pagination?.totalPages ?? Math.max(1, Math.ceil(total / 30));
+            data.pagination?.totalPages ??
+            data.data?.totalPages ??
+            Math.max(1, Math.ceil(total / 30));
           setHasMoreProducts(
             targetPage < totalPages && mappedProducts.length > 0,
           );
@@ -83,7 +84,7 @@ export const useQuickOrderProducts = (isOpen: boolean) => {
         setLoadingMoreProducts(false);
       }
     },
-    [],
+    [apiClient],
   );
 
   useEffect(() => {

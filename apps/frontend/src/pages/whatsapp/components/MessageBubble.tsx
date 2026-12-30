@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { Bot, Pencil, Pin, Radio, Smile } from "lucide-react";
 import { toast } from "sonner";
 import { tToast } from "../../../utils/i18n-toast";
-import api from "../../../services/api";
+import { sessionApi } from "../../../hooks/useWhatsAppQueries";
 import { cn } from "@/lib/utils";
 import { buildWhatsAppMediaUrl } from "../utils/mediaUrl";
 import WhatsAppReactionSelector from "./WhatsAppReactionSelector";
@@ -106,7 +106,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
       if (!correctionText.trim() || !sessionId) return;
       try {
         setSaving(true);
-        await api.post(`/whatsapp/messages/${encodeURIComponent(message.messageId)}/correct`, {
+        await sessionApi(sessionId).post(`/whatsapp/messages/${encodeURIComponent(message.messageId)}/correct`, {
           sessionId,
           correction: correctionText,
         });

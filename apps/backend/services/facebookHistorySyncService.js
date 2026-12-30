@@ -310,6 +310,18 @@ const attachExtractedPhoneToCustomer = async (prisma, { customerId, companyId, p
   }
 };
 
+/** A number written while the page was cut off still needs a call; an old one does not. */
+const RECENT_PHONE_MS = 3 * 24 * 60 * 60 * 1000;
+const requestFollowUpForRecentPhone = async (prisma, { records, companyId, conversationId, customerId }) => {
+  const phone = extractEgyptianPhoneFromMessages(
+    (records || []).filter((r) => Date.now() - new Date(r.createdAt).getTime() < RECENT_PHONE_MS)
+  );
+  if (!phone) return;
+  const { ensureChatLeadRequest } = require('./educationChatLeadService');
+  await ensureChatLeadRequest(prisma, { companyId, phone, conversationId, customerId })
+    .catch((err) => console.warn('⚠️ [FB-HISTORY-SYNC] follow-up request failed:', err.message));
+};
+
 /**
  * Map a Graph API message object into a Prisma `Message.createMany` record.
  */
@@ -1019,6 +1031,9 @@ const syncRecentPageConversations = async ({
           resolveMissingAttachmentUrls: false,
         });
 
+        await requestFollowUpForRecentPhone(prisma, {
+          records: persisted.savedRecords, companyId, conversationId: conversation.id, customerId: customer.id,
+        });
         const extractedPhone = extractEgyptianPhoneFromMessages(persisted.savedRecords);
         const attachedPhone = extractedPhone
           ? await attachExtractedPhoneToCustomer(prisma, {
@@ -1253,6 +1268,9 @@ const ensureInitialFacebookHistorySynced = async ({
 
       // Extract Egyptian phone from synced customer messages if available
       const effectiveCustomerId = customerId || conversation.customerId;
+      await requestFollowUpForRecentPhone(prisma, {
+        records: persisted.savedRecords, companyId, conversationId: conversationId, customerId: effectiveCustomerId,
+      });
       const extractedPhoneRaw = extractEgyptianPhoneFromMessages(persisted.savedRecords);
       const attachedPhone = extractedPhoneRaw
         ? await attachExtractedPhoneToCustomer(prisma, {

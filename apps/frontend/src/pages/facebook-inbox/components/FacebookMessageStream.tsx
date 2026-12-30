@@ -92,6 +92,7 @@ export const FacebookMessageStream: React.FC<FacebookMessageStreamProps> = ({
   // Agent reply assist: fills the composer, or composes + sends in one click.
   const aiReply = useAiReplyAssist({
     threadId: selectedConversation?.id ?? null,
+    companyId: selectedConversation?.companyId,
     onDraft: setComposerDraft,
     onSent: () => { onReloadMessages(); },
   });

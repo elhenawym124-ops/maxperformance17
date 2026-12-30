@@ -44,6 +44,9 @@ interface ChatSidebarHeaderProps {
   onExitMultiSelect: () => void;
   onToggleSelectAll: () => void;
   onBulkDelete?: (jids: string[], sessionId: string) => void;
+  onTriggerBulkDelete?: () => void;
+  showCompanyTag?: boolean;
+  disableDeleteAll?: boolean;
   currentUserProfile: {
     name?: string;
     status?: string;
@@ -63,7 +66,7 @@ interface ChatSidebarHeaderProps {
   onOpenBroadcast: () => void;
   onOpenLabels: () => void;
   onEnterMultiSelect: () => void;
-  onDeleteAll?: () => void;
+  onDeleteAll?: (sessionId?: string) => void;
   onOpenBusinessProfile: () => void;
   onOpenPrivacySettings: () => void;
   onOpenCheckNumber: () => void;
@@ -79,6 +82,9 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
   onExitMultiSelect,
   onToggleSelectAll,
   onBulkDelete,
+  onTriggerBulkDelete,
+  showCompanyTag = false,
+  disableDeleteAll = false,
   currentUserProfile,
   onOpenProfile,
   isSelectedSessionConnected,
@@ -128,16 +134,20 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
           >
             {selectedJids.size === conversations.length ? 'إلغاء الكل' : 'تحديد الكل'}
           </Button>
-          {selectedJids.size > 0 && onBulkDelete ? (
+          {selectedJids.size > 0 && (onTriggerBulkDelete || onBulkDelete) ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
+                if (onTriggerBulkDelete) {
+                  onTriggerBulkDelete();
+                  return;
+                }
                 const sessionId =
                   selectedSession && selectedSession !== 'all'
                     ? selectedSession
                     : sessionOptions.find((s) => s.id !== 'all')?.id || '';
-                if (sessionId) {
+                if (sessionId && onBulkDelete) {
                   onBulkDelete(Array.from(selectedJids), sessionId);
                   onExitMultiSelect();
                 }
@@ -192,12 +202,17 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
             value={resolvedSessionValue}
             onValueChange={(v) => v && onSelectSession(v)}
           >
-            <SelectTrigger className="h-7 min-w-0 max-w-[9rem] rounded-lg bg-[var(--whatsapp-surface)] text-[10px] px-2 gap-1">
+            <SelectTrigger className="h-7 min-w-0 max-w-[11rem] rounded-lg bg-[var(--whatsapp-surface)] text-[10px] px-2 gap-1">
               <span className="truncate font-medium text-foreground">
                 {resolvedSessionValue === 'all'
                   ? translate('whatsapp.sidebar.all')
-                  : sessionOptions.find((s) => s.id === resolvedSessionValue)?.name ||
-                    resolvedSessionValue}
+                  : (() => {
+                      const picked = sessionOptions.find((s) => s.id === resolvedSessionValue);
+                      if (!picked) return resolvedSessionValue;
+                      return showCompanyTag && picked.companyName
+                        ? `${picked.name} (${picked.companyName})`
+                        : picked.name;
+                    })()}
               </span>
             </SelectTrigger>
             <SelectContent align={isRtl ? 'start' : 'end'}>
@@ -205,6 +220,7 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
               {sessionOptions.map((session) => (
                 <SelectItem key={session.id} value={session.id}>
                   {session.name}
+                  {showCompanyTag && session.companyName ? ` (${session.companyName})` : ''}
                   {session.outboundEnabled === false ? ' [إرسال موقوف]' : ''}
                   {session.inboundEnabled === false ? ' [استقبال موقوف]' : ''}
                 </SelectItem>
@@ -262,7 +278,15 @@ export const ChatSidebarHeader: React.FC<ChatSidebarHeaderProps> = ({
               <Trash2 className="size-4" />
               <span>حذف متعدد</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onDeleteAll?.()}>
+            <DropdownMenuItem
+              disabled={disableDeleteAll}
+              onClick={() => {
+                if (disableDeleteAll) return;
+                onDeleteAll?.(
+                  showCompanyTag && selectedSession && selectedSession !== 'all' ? selectedSession : undefined,
+                );
+              }}
+            >
               <Trash2 className="size-4 text-destructive" />
               <span className="text-destructive">حذف كل المحادثات</span>
             </DropdownMenuItem>

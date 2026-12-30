@@ -10,6 +10,7 @@ import {
 } from '../types/layout';
 import { APP_REGISTRY } from './appRegistry';
 import { STORE_APP_SLUGS } from '../utils/storeShortcut';
+import { workPages } from '../pages/my-work/workPages'
 import { getSuperAdminMenuGroups, type SuperAdminMenuGroup } from './superAdminMenuConfig';
 
 type SidebarCompany = {
@@ -1168,15 +1169,20 @@ export const getSidebarConfig = (
             hidden: user?.role === 'AFFILIATE'
         },
         
-        // One place for what waits in every company the person works in
+        // The work pages with every company the person works in
         {
             id: 'my-work',
             title: isEn ? 'My Work' : 'شغلي في كل الشركات',
             icon: Layers,
             items: [
-                { to: '/my-work', icon: ListChecks, label: isEn ? 'Needs Action' : 'محتاج تصرّف' },
+                { to: '/unified-inbox', icon: MessageSquare, label: t('sidebar.unifiedInbox') },
+                { to: '/facebook-inbox', icon: FacebookIcon, label: t('sidebar.facebookInbox') },
+                { to: '/instagram-inbox', icon: InstagramIcon, label: t('sidebar.instagramInbox') },
+                { to: '/whatsapp', icon: WhatsAppIcon, label: t('sidebar.whatsapp') },
+                { to: '/unified-comments', icon: MessageSquare, label: t('sidebar.unifiedComments') },
                 { to: '/my-work/orders', icon: Archive, label: isEn ? 'Orders of All Companies' : 'طلبات كل الشركات' },
-            ],
+                { to: '/admin/agent-approvals', icon: ListChecks, label: isEn ? 'Agent Approvals' : 'موافقات الوكلاء' },
+            ].map((item) => ({ ...item, hidden: !workPages(user?.companies).find(({ to }) => to === item.to)?.open })),
             hidden: !hasMultipleCompanies
         },
 

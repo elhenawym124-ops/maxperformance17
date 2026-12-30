@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import i18n from "../../../../i18n";
 import { tToast } from "../../../../utils/i18n-toast";
-import { apiClient } from "../../../../services/apiClient";
+import { companyApi, type CompanyApi } from "../../../../contexts/RecordCompany";
 import { CartItem, CouponInfo, ShippingInfo, CreatedOrderDetails } from "./types";
 import { EligiblePreviousOrder } from "../../../../hooks/useCustomerByPhone";
 
@@ -38,6 +38,7 @@ export interface SubmitQuickOrderParams {
   shippingCost: number;
   shippingCostManual: boolean;
   shippingInfo: ShippingInfo | null;
+  api?: CompanyApi;
   onOrderCreated?: (orderId: string, order?: any, confirmationMessage?: any) => void;
 }
 
@@ -77,6 +78,7 @@ export const submitQuickOrder = async (
     shippingCost,
     shippingCostManual,
     shippingInfo,
+    api,
     onOrderCreated,
   } = params;
 
@@ -171,7 +173,7 @@ export const submitQuickOrder = async (
     shippingZoneId: shippingInfo?.zoneId,
   };
 
-  const response = await apiClient.post("/orders-enhanced", payload);
+  const response = await (api ?? companyApi()).post("/orders-enhanced", payload);
 
   if (response.data?.success) {
     tToast.success("QuickOrderModal.success_create_5c00");

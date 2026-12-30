@@ -50,3 +50,17 @@
 [data-edu-form] summary::marker {
   content: "";
 }
+
+/* Three time fields share a phone row: without this the minutes are cut off. A time
+ * field opens a picker, so the smaller text does not make iOS zoom. */
+@media (max-width: 639px) {
+  [data-edu-form] input[type="time"] {
+    font-size: 0.875rem !important;
+    padding-inline: 0.5rem !important;
+    text-align: center;
+  }
+
+  [data-edu-form] input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}

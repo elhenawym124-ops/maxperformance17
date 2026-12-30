@@ -1,20 +1,21 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CheckCircle2, CreditCard, X } from "lucide-react";
-import { fetchDues, recordPayment, validateCoupon } from "./api";
-import { INPUT_CLS, money, todayInput } from "./shared";
+import { Loader2 } from "lucide-react";
+import { money } from "./shared";
 import { PAYMENT_METHOD_LABELS } from "./types";
-import type { DuesResponse } from "./types";
-
-interface RecordTarget {
-  enrollmentId?: string;
-  groupMemberId?: string;
-  studentId?: string;
-  packageId?: string | null;
-  groupId?: string;
-  label: string;
-  remaining: number;
-}
+import { FormSheet } from "../education-management/forms/FormSheet";
+import { FormSection } from "../education-management/forms/FormSection";
+import {
+  BTN_PRIMARY_CLS,
+  BTN_SECONDARY_CLS,
+  ERROR_CLS,
+  FIELD_CLS,
+  LABEL_CLS,
+  TEXTAREA_CLS,
+  focusAndScroll,
+} from "../education-management/forms/fieldStyles";
+import { DueTargetField, type RecordTarget } from "./forms/DueTargetField";
+import { useRecordPaymentForm } from "./forms/useRecordPaymentForm";
 
 interface Props {
   preset?: RecordTarget | null;
@@ -25,366 +26,227 @@ interface Props {
 const RecordPaymentModal: React.FC<Props> = ({ preset, onClose, onSaved }) => {
   const { i18n } = useTranslation();
   const isEn = i18n.language === "en";
+  const currency = isEn ? "EGP" : "ج.م";
+  const uid = useId();
 
-  const [dues, setDues] = useState<DuesResponse | null>(null);
-  const [loading, setLoading] = useState(!preset);
-  const [targetKey, setTargetKey] = useState(
-    preset ? (preset.enrollmentId ? `E:${preset.enrollmentId}` : `G:${preset.groupMemberId}`) : ""
-  );
-  const [amount, setAmount] = useState<number | "">(preset ? Math.max(0, preset.remaining) : "");
-  const [method, setMethod] = useState("CASH");
-  const [paidAt, setPaidAt] = useState(todayInput());
-  const [reference, setReference] = useState("");
-  const [notes, setNotes] = useState("");
-  const [couponCode, setCouponCode] = useState("");
-  const [couponPreview, setCouponPreview] = useState<{ code: string; discountAmount: number; finalAmount: number } | null>(null);
-  const [couponError, setCouponError] = useState("");
-  const [couponBusy, setCouponBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const targetSearchRef = useRef<HTMLInputElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (preset) return;
-    let alive = true;
-    setLoading(true);
-    fetchDues()
-      .then((data) => {
-        if (!alive) return;
-        setDues(data);
-        const firstEnrollment = data.enrollments[0];
-        const firstGroup = data.groupRenewals[0];
-        if (firstEnrollment) {
-          setTargetKey(`E:${firstEnrollment.enrollmentId}`);
-          setAmount(Math.max(0, firstEnrollment.remaining));
-        } else if (firstGroup) {
-          setTargetKey(`G:${firstGroup.groupMemberId}`);
-          setAmount(Math.max(0, firstGroup.remaining));
-        }
-      })
-      .catch((e) => alive && setError(e.message || "فشل تحميل المستحقات"))
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [preset]);
+  const f = useRecordPaymentForm({ preset, isEn, onClose, onSaved });
 
-  const targets = useMemo<RecordTarget[]>(() => {
-    if (preset) return [preset];
-    if (!dues) return [];
-    const enrollmentTargets = dues.enrollments.map((item) => ({
-      enrollmentId: item.enrollmentId,
-      studentId: item.studentId,
-      packageId: item.packageId,
-      label: `${item.studentName}${item.packageName ? ` - ${item.packageName}` : ""}`,
-      remaining: item.remaining,
-    }));
-    const groupTargets = dues.groupRenewals.map((item) => ({
-      groupMemberId: item.groupMemberId,
-      studentId: item.studentId,
-      groupId: item.groupId,
-      label: `${item.studentName} - ${item.groupName}`,
-      remaining: Math.max(0, item.remaining),
-    }));
-    return [...enrollmentTargets, ...groupTargets];
-  }, [dues, preset]);
-
-  const selectedTarget = targets.find(
-    (target) =>
-      (target.enrollmentId && `E:${target.enrollmentId}` === targetKey) ||
-      (target.groupMemberId && `G:${target.groupMemberId}` === targetKey)
-  );
-
-  const applyCoupon = async () => {
-    if (!couponCode.trim()) return;
-    setCouponBusy(true);
-    setCouponError("");
-    try {
-      const result = await validateCoupon({
-        code: couponCode.trim(),
-        amount: Number(amount) || selectedTarget?.remaining || 0,
-        studentId: selectedTarget?.studentId,
-        packageId: selectedTarget?.packageId || undefined,
-        groupId: selectedTarget?.groupId,
-      });
-      setCouponPreview(result);
-    } catch (e: any) {
-      setCouponPreview(null);
-      setCouponError(e.message || (isEn ? "Invalid code" : "كود غير صالح"));
-    } finally {
-      setCouponBusy(false);
-    }
+  const handleSubmit = async () => {
+    const invalid = await f.submit();
+    if (invalid === "target") focusAndScroll(targetSearchRef.current);
+    else if (invalid === "amount") focusAndScroll(amountRef.current);
   };
 
-  const submit = async () => {
-    setError("");
-    setSuccess("");
-    const value = Number(amount);
-    if (!selectedTarget) {
-      setError(isEn ? "Select a student enrollment first" : "اختر تسجيل الطالب أولاً");
-      return;
-    }
-    if (!value || value <= 0) {
-      setError(isEn ? "Enter a valid amount" : "أدخل مبلغاً صحيحاً");
-      return;
-    }
-    if (value > selectedTarget.remaining + 0.01) {
-      setError(
-        isEn
-          ? `Amount exceeds the remaining balance (${money(selectedTarget.remaining)} EGP)`
-          : `المبلغ أكبر من المتبقي (${money(selectedTarget.remaining)} ج.م)`
-      );
-      return;
-    }
-    try {
-      setSaving(true);
-      const payment = await recordPayment({
-        enrollmentId: selectedTarget.enrollmentId,
-        groupMemberId: selectedTarget.groupMemberId,
-        amount: value,
-        method,
-        paidAt,
-        reference: reference.trim() || undefined,
-        notes: notes.trim() || undefined,
-        ...(couponPreview ? { couponCode: couponPreview.code } : {}),
-      });
-      setSuccess(
-        isEn
-          ? `Payment ${payment.paymentNumber} recorded`
-          : `تم تسجيل الدفعة ${payment.paymentNumber}`
-      );
-      onSaved();
-      setTimeout(onClose, 900);
-    } catch (e: any) {
-      setError(e.message || (isEn ? "Failed to record payment" : "فشل تسجيل الدفعة"));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const amountId = `${uid}-amount`;
+  const methodId = `${uid}-method`;
+  const dateId = `${uid}-date`;
+  const refId = `${uid}-reference`;
+  const notesId = `${uid}-notes`;
+  const couponId = `${uid}-coupon`;
+
+  const footer = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      {f.afterPayment !== null ? (
+        <div className="min-w-0 text-xs">
+          <span className="text-muted-foreground">
+            {isEn ? "Left after payment:" : "المتبقي بعد الدفع:"}
+          </span>{" "}
+          <span className="font-semibold text-foreground">
+            <span className="font-mono tabular-nums">{money(f.afterPayment)}</span> {currency}
+          </span>
+        </div>
+      ) : (
+        <div />
+      )}
+      <div className="ms-auto flex items-center gap-2">
+        <button type="button" onClick={onClose} className={BTN_SECONDARY_CLS}>
+          {isEn ? "Cancel" : "إلغاء"}
+        </button>
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={f.saving || f.succeeded}
+          className={BTN_PRIMARY_CLS}
+        >
+          {f.saving && !f.succeeded ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : null}
+          <span>
+            {f.saving && !f.succeeded
+              ? isEn ? "Saving..." : "جارٍ الحفظ..."
+              : isEn ? "Confirm payment" : "تأكيد التحصيل"}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-3 sm:p-4"
-      dir={isEn ? "ltr" : "rtl"}
-      onClick={onClose}
+    <FormSheet
+      title={isEn ? "Record payment" : "تسجيل دفعة"}
+      onClose={onClose}
+      footer={footer}
+      isEn={isEn}
     >
-      <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-border bg-card shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEn ? "Record payment" : "تسجيل دفعة"}
-      >
-        <div className="flex items-center justify-between gap-2 p-4 border-b border-border/70">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-foreground">{isEn ? "Record payment" : "تسجيل دفعة"}</h2>
-              <p className="text-[11px] text-muted-foreground">
-                {isEn ? "Cash, transfer, wallet, card or InstaPay" : "نقدي، تحويل، محفظة، بطاقة أو إنستاپاي"}
-              </p>
-            </div>
+      <div className="space-y-3.5">
+        {f.error ? (
+          <div role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {f.error}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-            aria-label={isEn ? "Close" : "إغلاق"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        ) : null}
+        {f.success ? (
+          <div role="status" className="rounded-lg bg-success/10 px-3 py-2 text-xs text-success">
+            {f.success}
+          </div>
+        ) : null}
 
-        <div className="p-4 space-y-3">
-          {error ? (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          ) : null}
-          {success ? (
-            <div className="flex items-center gap-2 p-2.5 rounded-lg border border-success/20 bg-success/10 text-success text-xs">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{success}</span>
-            </div>
-          ) : null}
+        <DueTargetField
+          isEn={isEn}
+          currency={currency}
+          preset={preset}
+          targets={f.targets}
+          loading={f.loading}
+          selectedTarget={f.selectedTarget}
+          onSelect={f.handleSelectTarget}
+          onClear={f.handleClearTarget}
+          error={f.fieldErrors.target}
+          searchInputRef={targetSearchRef}
+        />
 
+        <div className="grid grid-cols-2 gap-2.5">
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-target">
-              {isEn ? "Due item" : "المستحق"}
+            <label htmlFor={amountId} className={LABEL_CLS}>
+              {isEn ? "Amount (EGP)" : "المبلغ (ج.م)"} *
             </label>
-            {preset ? (
-              <div className="px-3 py-2 rounded-lg border border-border/70 bg-muted/30 text-xs text-foreground">
-                {preset.label}
-              </div>
-            ) : (
-              <select
-                id="edu-pay-target"
-                className={INPUT_CLS}
-                value={targetKey}
-                onChange={(e) => {
-                  setTargetKey(e.target.value);
-                  const next = targets.find(
-                    (target) =>
-                      (target.enrollmentId && `E:${target.enrollmentId}` === e.target.value) ||
-                      (target.groupMemberId && `G:${target.groupMemberId}` === e.target.value)
-                  );
-                  if (next) setAmount(Math.max(0, next.remaining));
-                }}
-                disabled={loading || targets.length === 0}
-              >
-                {targets.length === 0 ? (
-                  <option value="">{isEn ? "No outstanding dues" : "لا توجد مستحقات"}</option>
-                ) : (
-                  targets.map((target) => (
-                    <option
-                      key={target.enrollmentId ? `E:${target.enrollmentId}` : `G:${target.groupMemberId}`}
-                      value={target.enrollmentId ? `E:${target.enrollmentId}` : `G:${target.groupMemberId}`}
-                    >
-                      {`${target.label} - ${money(target.remaining)} ${isEn ? "EGP" : "ج.م"}`}
-                    </option>
-                  ))
-                )}
-              </select>
-            )}
-            {selectedTarget ? (
-              <p className="text-[11px] text-muted-foreground font-mono">
-                {isEn ? "Remaining: " : "المتبقي: "}
-                {money(selectedTarget.remaining)} {isEn ? "EGP" : "ج.م"}
-              </p>
+            <input
+              ref={amountRef}
+              id={amountId}
+              type="number"
+              min={0}
+              step="0.01"
+              className={`${FIELD_CLS} font-mono tabular-nums`}
+              value={f.amount}
+              onChange={(e) => f.handleAmountChange(e.target.value)}
+            />
+            {f.fieldErrors.amount ? (
+              <p role="alert" className={ERROR_CLS}>{f.fieldErrors.amount}</p>
             ) : null}
           </div>
+          <div className="space-y-1">
+            <label htmlFor={methodId} className={LABEL_CLS}>
+              {isEn ? "Method" : "طريقة الدفع"}
+            </label>
+            <select
+              id={methodId}
+              className={FIELD_CLS}
+              value={f.method}
+              onChange={(e) => f.setMethod(e.target.value)}
+            >
+              {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {isEn ? label.en : label.ar}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <FormSection
+          label={isEn ? "Details" : "تفاصيل"}
+          value={f.paidAt && f.paidAt !== f.today ? f.paidAt : undefined}
+        >
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-amount">
-                {isEn ? "Amount (EGP)" : "المبلغ (ج.م)"}
+              <label htmlFor={dateId} className={LABEL_CLS}>
+                {isEn ? "Date" : "التاريخ"}
               </label>
               <input
-                id="edu-pay-amount"
-                type="number"
-                min={0}
-                step="0.01"
-                className={INPUT_CLS + " font-mono tabular-nums"}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))}
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-method">
-                {isEn ? "Method" : "طريقة الدفع"}
-              </label>
-              <select
-                id="edu-pay-method"
-                className={INPUT_CLS}
-                value={method}
-                onChange={(e) => setMethod(e.target.value)}
-              >
-                {Object.entries(PAYMENT_METHOD_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {isEn ? label.en : label.ar}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-date">
-                {isEn ? "Payment date" : "تاريخ الدفع"}
-              </label>
-              <input
-                id="edu-pay-date"
+                id={dateId}
                 type="date"
-                className={INPUT_CLS + " font-mono"}
-                value={paidAt}
-                onChange={(e) => setPaidAt(e.target.value)}
+                className={`${FIELD_CLS} font-mono tabular-nums`}
+                value={f.paidAt}
+                onChange={(e) => f.setPaidAt(e.target.value)}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-reference">
-                {isEn ? "Reference / transfer no." : "مرجع / رقم التحويل"}
+              <label htmlFor={refId} className={LABEL_CLS}>
+                {isEn ? "Reference" : "المرجع"}
               </label>
               <input
-                id="edu-pay-reference"
-                className={INPUT_CLS}
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
+                id={refId}
+                type="text"
+                className={FIELD_CLS}
+                value={f.reference}
+                onChange={(e) => f.setReference(e.target.value)}
                 placeholder={isEn ? "Optional" : "اختياري"}
               />
             </div>
           </div>
-
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-notes">
+            <label htmlFor={notesId} className={LABEL_CLS}>
               {isEn ? "Notes" : "ملاحظات"}
             </label>
             <textarea
-              id="edu-pay-notes"
-              className={INPUT_CLS + " min-h-[64px] resize-y"}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              id={notesId}
+              rows={2}
+              className={TEXTAREA_CLS}
+              value={f.notes}
+              onChange={(e) => f.setNotes(e.target.value)}
               placeholder={isEn ? "Optional" : "اختياري"}
             />
           </div>
+        </FormSection>
 
-          {selectedTarget ? (
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-foreground" htmlFor="edu-pay-coupon">
-                {isEn ? "Discount code" : "كود الخصم"}
-              </label>
-              <div className="flex items-center gap-1.5">
-                <input
-                  id="edu-pay-coupon"
-                  className={INPUT_CLS + " flex-1 font-mono uppercase"}
-                  value={couponCode}
-                  onChange={(e) => {
-                    setCouponCode(e.target.value);
-                    setCouponPreview(null);
-                    setCouponError("");
-                  }}
-                  placeholder="EID25"
-                />
-                <button
-                  type="button"
-                  onClick={applyCoupon}
-                  disabled={couponBusy || !couponCode.trim()}
-                  className="px-3 py-2 rounded-lg border border-border text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
-                >
-                  {couponBusy ? (isEn ? "Checking..." : "جارٍ التحقق...") : (isEn ? "Apply" : "تطبيق")}
-                </button>
-              </div>
-              {couponPreview ? (
-                <p className="text-[11px] text-success font-mono tabular-nums">
-                  {isEn
-                    ? `${couponPreview.code}: −${money(couponPreview.discountAmount)} → ${money(couponPreview.finalAmount)} EGP`
-                    : `${couponPreview.code}: خصم ${money(couponPreview.discountAmount)} → التحصيل ${money(couponPreview.finalAmount)} ج.م`}
-                </p>
-              ) : null}
-              {couponError ? <p className="text-[11px] text-destructive">{couponError}</p> : null}
+        <FormSection
+          label={isEn ? "Discount code" : "كود الخصم"}
+          value={f.couponPreview?.code}
+        >
+          <div className="space-y-1.5">
+            <label htmlFor={couponId} className={LABEL_CLS}>
+              {isEn ? "Code" : "الكود"}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id={couponId}
+                type="text"
+                dir="ltr"
+                className={`${FIELD_CLS} flex-1 font-mono uppercase`}
+                value={f.couponCode}
+                onChange={(e) => {
+                  f.setCouponCode(e.target.value);
+                  f.clearCouponState();
+                }}
+                placeholder="EID25"
+              />
+              <button
+                type="button"
+                onClick={f.applyCoupon}
+                disabled={f.couponBusy || !f.couponCode.trim() || !f.selectedTarget}
+                className={`${BTN_SECONDARY_CLS} shrink-0 disabled:opacity-50`}
+              >
+                {f.couponBusy
+                  ? isEn ? "Checking..." : "جارٍ التحقق..."
+                  : isEn ? "Apply" : "تطبيق"}
+              </button>
             </div>
-          ) : null}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 p-4 border-t border-border/70">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-muted text-foreground hover:bg-muted/80"
-          >
-            {isEn ? "Cancel" : "إلغاء"}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={saving || !selectedTarget}
-            className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 active:scale-[0.98] transition-transform"
-          >
-            {saving ? (isEn ? "Saving..." : "جارٍ الحفظ...") : isEn ? "Confirm payment" : "تأكيد التحصيل"}
-          </button>
-        </div>
+            {f.couponPreview ? (
+              <p className="text-xs text-success">
+                <span className="font-mono">{f.couponPreview.code}</span>:{" "}
+                {isEn ? "discount" : "خصم"}{" "}
+                <span className="font-mono tabular-nums">{money(f.couponPreview.discountAmount)}</span>{" "}
+                {currency} →{" "}
+                <span className="font-mono tabular-nums">{money(f.couponPreview.finalAmount)}</span>{" "}
+                {currency}
+              </p>
+            ) : null}
+            {f.couponError ? <p role="alert" className={ERROR_CLS}>{f.couponError}</p> : null}
+          </div>
+        </FormSection>
       </div>
-    </div>
+    </FormSheet>
   );
 };
 

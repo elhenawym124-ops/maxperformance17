@@ -1,6 +1,7 @@
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { logEducationEvent } = require('../services/educationAuditService');
 const couponService = require('../services/educationCouponService');
+const { buildDateRangeFilter } = require('../utils/dateUtils');
 
 const getCompanyId = (req) => req.user?.effectiveCompanyId || req.user?.companyId || null;
 
@@ -80,8 +81,9 @@ const createCoupon = async (req, res) => {
         groupId: groupId || null,
         maxUses: numberOrNull(maxUses),
         perStudentLimit: numberOrNull(perStudentLimit),
-        validFrom: validFrom ? new Date(validFrom) : null,
-        validUntil: validUntil ? new Date(validUntil) : null,
+        // Whole Cairo days: a code valid until the 31st works all of that day.
+        validFrom: buildDateRangeFilter(validFrom).gte || null,
+        validUntil: buildDateRangeFilter(null, validUntil).lte || null,
         notes: notes ? String(notes).slice(0, 500) : null,
         isActive: isActive === undefined ? true : Boolean(isActive),
         createdById: req.user?.id || null,
@@ -135,8 +137,8 @@ const updateCoupon = async (req, res) => {
     if (body.perStudentLimit !== undefined) data.perStudentLimit = numberOrNull(body.perStudentLimit);
     if (body.packageId !== undefined) data.packageId = body.packageId || null;
     if (body.groupId !== undefined) data.groupId = body.groupId || null;
-    if (body.validFrom !== undefined) data.validFrom = body.validFrom ? new Date(body.validFrom) : null;
-    if (body.validUntil !== undefined) data.validUntil = body.validUntil ? new Date(body.validUntil) : null;
+    if (body.validFrom !== undefined) data.validFrom = buildDateRangeFilter(body.validFrom).gte || null;
+    if (body.validUntil !== undefined) data.validUntil = buildDateRangeFilter(null, body.validUntil).lte || null;
     if (body.notes !== undefined) data.notes = body.notes ? String(body.notes).slice(0, 500) : null;
     if (body.isActive !== undefined) data.isActive = Boolean(body.isActive);
 

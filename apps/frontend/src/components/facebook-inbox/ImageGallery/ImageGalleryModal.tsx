@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import i18n from "../../../i18n";
 import { createPortal } from "react-dom";
-import { apiClient } from "../../../services/apiClient";
+import { companyApi, useRecordCompanyId } from "../../../contexts/RecordCompany";
 
 const overlayStyle: React.CSSProperties = {
   background: "rgba(7, 17, 32, 0.58)",
@@ -49,7 +49,12 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
   onSelectMultipleImages,
   companyId,
 }) => {
-  const company = companyId ? { _companyId: companyId } : undefined;
+  const recordCompanyId = useRecordCompanyId();
+  const effectiveCompanyId = companyId ?? recordCompanyId ?? undefined;
+  const api = useMemo(
+    () => companyApi(effectiveCompanyId),
+    [effectiveCompanyId],
+  );
   // States
   const [savedImages, setSavedImages] = useState<SavedImage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,7 +68,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
     try {
       setLoading(true);
       console.log("🖼️ [IMAGE-GALLERY] Loading images...");
-      const response = await apiClient.get("/user/image-gallery", companyId ? { _companyId: companyId } : undefined);
+      const response = await api.get("/user/image-gallery");
       console.log("🖼️ [IMAGE-GALLERY] Response:", response.data);
       if (response.data?.images) {
         console.log(
@@ -81,7 +86,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [companyId]);
+  }, [api]);
 
   useEffect(() => {
     if (isOpen) {
@@ -97,6 +102,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
 
     setUploading(true);
     let successCount = 0;
+    const uploadApi = api;
 
     try {
       for (let i = 0; i < files.length; i++) {
@@ -106,12 +112,11 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
         const formData = new FormData();
         formData.append("image", file);
 
-        const response = await apiClient.post(
+        const response = await uploadApi.post(
           "/user/image-gallery/upload",
           formData,
           {
             headers: { "Content-Type": "multipart/form-data" },
-            ...company,
           },
         );
 
@@ -140,7 +145,7 @@ const ImageGalleryModal: React.FC<ImageGalleryModalProps> = ({
 
     try {
       setDeleting(imageId);
-      await apiClient.delete(`/user/image-gallery/${imageId}`, company);
+      await api.delete(`/user/image-gallery/${imageId}`);
       setSavedImages((prev) => prev.filter((img) => img.id !== imageId));
       setSelectedImages((prev) => {
         const newSet = new Set(prev);

@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { apiClient as api } from "../../services/apiClient";
+import { sessionApi } from "../../hooks/useWhatsAppQueries";
 
 export interface LabelContactsLabel {
   id: string;
@@ -83,7 +83,7 @@ const LabelContactsDialog: React.FC<LabelContactsDialogProps> = ({
     if (!label || !sessionId) return;
     setLoading(true);
     try {
-      const response = await api.get<{
+      const response = await sessionApi(sessionId).get<{
         contacts: LabelContact[];
         total: number;
       }>(`/whatsapp/labels/${label.id}/contacts`, {
@@ -116,7 +116,7 @@ const LabelContactsDialog: React.FC<LabelContactsDialogProps> = ({
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const response = await api.post<{ message?: string }>(
+      const response = await sessionApi(sessionId).post<{ message?: string }>(
         "/whatsapp/labels/sync",
         { sessionId },
       );

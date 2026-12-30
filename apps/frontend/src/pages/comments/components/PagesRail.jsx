@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Layers, Search } from "lucide-react";
+import { CompanyTag } from "../../../components/common/CompanyScopeSelect";
 
 const avatarLetter = (name) => (name || "?").trim().charAt(0);
 
@@ -53,7 +54,7 @@ export default function PagesRail({ pages, loading, selectedPage, onSelect }) {
     if (!q) return pages;
     return pages.filter(
       (page) =>
-        (page.pageName || "").toLowerCase().includes(q) || (page.pageId || "").includes(q),
+        [page.pageName, page.companyName].some((name) => (name || "").toLowerCase().includes(q)) || (page.pageId || "").includes(q),
     );
   }, [pages, query]);
 
@@ -85,6 +86,7 @@ export default function PagesRail({ pages, loading, selectedPage, onSelect }) {
                   }`}
                 >
                   <span className="max-w-[10rem] truncate">{page.pageName}</span>
+                  <CompanyTag name={page.companyName} className="max-w-24" />
                   <PendingChip pending={page.pendingComments} />
                 </button>
               );
@@ -153,6 +155,7 @@ export default function PagesRail({ pages, loading, selectedPage, onSelect }) {
                         >
                           {page.pageName}
                         </span>
+                        <CompanyTag name={page.companyName} className="mt-0.5" />
                         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
                           {pending > 0 ? (
                             <>

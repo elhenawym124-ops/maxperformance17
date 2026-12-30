@@ -7,6 +7,21 @@ import { MemoryRouter } from 'react-router-dom';
 
 import WhatsAppChat from '../WhatsAppChat';
 
+vi.mock('@/hooks/useWorkCompanies', () => ({
+  useWorkCompanies: () => ({
+    mine: [],
+    shown: [],
+    openId: 'comp-1',
+    scope: '',
+    setScope: vi.fn(),
+    feed: null,
+  }),
+}));
+
+vi.mock('@/contexts/RecordCompany', () => ({
+  RecordCompanyProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
 vi.mock('../hooks/useWhatsAppChatCoordinator', () => ({
   useWhatsAppChatCoordinator: () => ({
     user: { id: 'u-1', name: 'Moderator' },
