@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { GraduationCap } from 'lucide-react';
 import { Banner } from '../components/Banner';
+import { Spinner } from '../components/Spinner';
 
 export function LoginPage({
   onLogin,
@@ -53,7 +54,7 @@ export function LoginPage({
           <input
             id="login-email"
             type="email"
-            className="input mb-3 w-full"
+            className="input mb-3 w-full py-2.5 text-[13px]"
             dir="ltr"
             placeholder="name@company.com"
             value={email}
@@ -66,14 +67,14 @@ export function LoginPage({
           <input
             id="login-password"
             type="password"
-            className="input w-full"
+            className="input w-full py-2.5 text-[13px]"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
 
           <button type="submit" disabled={loading} className="btn btn-primary mt-4 w-full py-2.5">
-            {loading ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}
+            {loading ? (<><Spinner /> جارٍ تسجيل الدخول…</>) : 'تسجيل الدخول'}
           </button>
 
           <details className="mt-4 text-[11px] text-muted">

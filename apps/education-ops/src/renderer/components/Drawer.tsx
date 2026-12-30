@@ -16,8 +16,8 @@ export function Drawer({
 }) {
   return (
     <div className="fixed inset-0 z-40 flex">
-      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default bg-petrol/25" onClick={onClose} />
-      <aside className="relative z-10 ms-auto flex h-full w-full max-w-md flex-col border-s border-line bg-surface shadow-2xl">
+      <button type="button" aria-label="إغلاق" className="animate-overlay absolute inset-0 cursor-default bg-petrol/25" onClick={onClose} />
+      <aside className="animate-drawer relative z-10 ms-auto flex h-full w-full max-w-md flex-col border-s border-line bg-surface shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold">{title}</h2>

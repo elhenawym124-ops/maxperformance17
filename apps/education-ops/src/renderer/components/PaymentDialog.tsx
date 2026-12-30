@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { fmtMoney } from '../lib/format';
 import { PAYMENT_METHODS } from '../lib/labels';
+import { Spinner } from './Spinner';
 
 export interface PaymentTarget {
   enrollmentId?: string;
@@ -61,8 +62,8 @@ export function PaymentDialog({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4">
-      <button type="button" aria-label="إغلاق" className="absolute inset-0 cursor-default bg-petrol/25" onClick={busy ? undefined : onClose} />
-      <form onSubmit={(e) => void submit(e)} className="relative w-full max-w-sm rounded-xl border border-line bg-surface p-5 shadow-2xl">
+      <button type="button" aria-label="إغلاق" className="animate-overlay absolute inset-0 cursor-default bg-petrol/25" onClick={busy ? undefined : onClose} />
+      <form onSubmit={(e) => void submit(e)} className="animate-modal relative w-full max-w-sm rounded-xl border border-line bg-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold">{title}</h3>
@@ -106,7 +107,9 @@ export function PaymentDialog({
 
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>إلغاء</button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'جارٍ التحصيل…' : 'تسجيل الدفع'}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? (<><Spinner /> جارٍ التحصيل…</>) : 'تسجيل الدفع'}
+          </button>
         </div>
       </form>
     </div>

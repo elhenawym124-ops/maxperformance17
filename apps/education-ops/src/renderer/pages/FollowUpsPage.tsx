@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Clock, ListChecks, RefreshCw, TrendingUp, Users } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
 import { hasPerm } from '../api';
 import { useApi } from '../hooks/useApi';
 import { fmtDate, fmtNum } from '../lib/format';
+import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { Empty } from '../components/Empty';
 import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { PaymentDialog, type PaymentTarget } from '../components/PaymentDialog';
+import { SkeletonRows } from '../components/Skeleton';
 
-type Notice = { tone: 'success' | 'danger'; text: string } | null;
 type Target = { target: PaymentTarget; title: string; subtitle?: string; remaining: number };
 
 export function FollowUpsPage({
@@ -23,7 +24,6 @@ export function FollowUpsPage({
   const canCollect = hasPerm(user, 'education.financials.collect');
   const [tab, setTab] = useState<'enrollments' | 'groups'>(initialTab);
   const [payTarget, setPayTarget] = useState<Target | null>(null);
-  const [notice, setNotice] = useState<Notice>(null);
 
   useEffect(() => {
     setTab(initialTab);
@@ -44,32 +44,33 @@ export function FollowUpsPage({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-6 py-5">
+    <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-lg font-bold">المتابعات</h1>
+        <h1 className="text-xl font-bold">المتابعات</h1>
         <button type="button" className="btn btn-outline" onClick={refresh} disabled={duesApi.loading}>
           <RefreshCw size={14} className={duesApi.loading ? 'animate-spin' : ''} />
           تحديث
         </button>
       </div>
 
-      {notice && (
-        <div className="mb-3">
-          <Banner tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Banner>
-        </div>
-      )}
       {error && (
         <div className="mb-3">
           <Banner tone="danger">{error}</Banner>
         </div>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+      <section className="rounded-xl border border-line bg-surface">
         <div className="grid grid-cols-4 divide-x divide-x-reverse divide-line-subdued border-b border-line">
-          <Kpi label="الإيراد الشهري المتكرر" value={<Money value={report?.mrr ?? 0} className="text-xl font-semibold" />} hint="MRR" />
-          <Kpi label="اشتراكات نشطة" value={<MonoNumber>{report ? fmtNum(report.activeSubscriptions) : '—'}</MonoNumber>} />
-          <Kpi label="تجديدات آخر 6 شهور" value={<Money value={report?.totals?.amount ?? 0} className="text-xl font-semibold" />} hint={report ? `${fmtNum(report.totals?.renewals)} عملية تجديد` : ''} />
-          <Kpi label="تنتهي خلال 7 أيام" value={<MonoNumber>{report ? fmtNum(report.expiringIn7Days) : '—'}</MonoNumber>} hint="اشتراك" />
+          <Kpi icon={TrendingUp} label="الإيراد الشهري المتكرر" value={<Money value={report?.mrr ?? 0} className="font-semibold" />} hint="MRR" />
+          <Kpi icon={Users} label="اشتراكات نشطة" value={<MonoNumber>{report ? fmtNum(report.activeSubscriptions) : '—'}</MonoNumber>} />
+          <Kpi icon={RefreshCw} label="تجديدات آخر 6 شهور" value={<Money value={report?.totals?.amount ?? 0} className="font-semibold" />} hint={report ? `${fmtNum(report.totals?.renewals)} عملية تجديد` : ''} />
+          <Kpi
+            icon={Clock}
+            valueClassName={(Number(report?.expiringIn7Days) || 0) > 0 ? 'text-accent' : ''}
+            label="تنتهي خلال 7 أيام"
+            value={<MonoNumber>{report ? fmtNum(report.expiringIn7Days) : '—'}</MonoNumber>}
+            hint="اشتراك"
+          />
         </div>
 
         <div className="flex items-center gap-1 border-b border-line px-4 py-3">
@@ -90,13 +91,13 @@ export function FollowUpsPage({
         </div>
 
         {duesApi.loading && !dues ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <SkeletonRows rows={5} />
         ) : tab === 'enrollments' ? (
           enrollments.length === 0 ? (
-            <Empty>لا توجد مستحقات على الاشتراكات</Empty>
+            <Empty icon={ListChecks}>لا توجد مستحقات على الاشتراكات</Empty>
           ) : (
             <table className="w-full">
-              <thead className="bg-subtle">
+              <thead className="sticky-head">
                 <tr>
                   <th className="th">الطالب</th>
                   <th className="th">الباقة</th>
@@ -108,10 +109,10 @@ export function FollowUpsPage({
               </thead>
               <tbody>
                 {enrollments.map((d: any) => (
-                  <tr key={d.enrollmentId} className="border-t border-line-subdued">
+                  <tr key={d.enrollmentId} className="border-t border-line-subdued transition-colors hover:bg-subtle">
                     <td className="td">
                       <p className="font-semibold">{d.studentName || '—'}</p>
-                      {d.phone && <p className="mt-0.5 font-mono text-[10px] text-muted" dir="ltr">{d.phone}</p>}
+                      {d.phone && <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{d.phone}</p>}
                     </td>
                     <td className="td text-muted">{d.packageName || '—'}</td>
                     <td className="td"><Money value={d.remaining} className="font-semibold" /></td>
@@ -119,7 +120,7 @@ export function FollowUpsPage({
                       {Number(d.overdueAmount) > 0 ? (
                         <span className="text-danger">
                           <Money value={d.overdueAmount} />
-                          <span className="ms-1 text-[10px] text-muted">({fmtNum(d.overdueCount)} قسط)</span>
+                          <span className="ms-1 text-[11px] text-muted">({fmtNum(d.overdueCount)} قسط)</span>
                         </span>
                       ) : (
                         <span className="text-muted">—</span>
@@ -152,10 +153,10 @@ export function FollowUpsPage({
             </table>
           )
         ) : groups.length === 0 ? (
-          <Empty>لا توجد تجديدات مستحقة للمجموعات</Empty>
+          <Empty icon={ListChecks}>لا توجد تجديدات مستحقة للمجموعات</Empty>
         ) : (
           <table className="w-full">
-            <thead className="bg-subtle">
+            <thead className="sticky-head">
               <tr>
                 <th className="th">الطالب</th>
                 <th className="th">المجموعة</th>
@@ -166,10 +167,10 @@ export function FollowUpsPage({
             </thead>
             <tbody>
               {groups.map((g: any) => (
-                <tr key={g.groupMemberId} className="border-t border-line-subdued">
+                <tr key={g.groupMemberId} className="border-t border-line-subdued transition-colors hover:bg-subtle">
                   <td className="td">
                     <p className="font-semibold">{g.studentName || '—'}</p>
-                    {g.phone && <p className="mt-0.5 font-mono text-[10px] text-muted" dir="ltr">{g.phone}</p>}
+                    {g.phone && <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{g.phone}</p>}
                   </td>
                   <td className="td text-muted">{g.groupName || '—'}</td>
                   <td className="td"><Money value={g.remaining} className="font-semibold" /></td>
@@ -210,7 +211,7 @@ export function FollowUpsPage({
           onClose={() => setPayTarget(null)}
           onDone={(message) => {
             setPayTarget(null);
-            setNotice({ tone: 'success', text: message });
+            toast(message);
             refresh();
           }}
         />

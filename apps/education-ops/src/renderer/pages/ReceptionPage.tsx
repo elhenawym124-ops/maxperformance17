@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, Search, UserPlus } from 'lucide-react';
+import { RefreshCw, Search, UserPlus, Users } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
 import { hasPerm } from '../api';
 import { useApi } from '../hooks/useApi';
 import { fmtNum, personName } from '../lib/format';
+import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { Empty } from '../components/Empty';
 import { StudentDrawer } from '../components/StudentDrawer';
 import { PaymentDialog } from '../components/PaymentDialog';
 import { NewStudentDialog } from '../components/NewStudentDialog';
+import { SkeletonRows } from '../components/Skeleton';
 
-type Notice = { tone: 'success' | 'danger'; text: string } | null;
 type PayTarget = { student: any; enrollment: any; remaining: number } | null;
 
 export function ReceptionPage({ user }: { user: SessionUser }) {
@@ -20,7 +21,6 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
   const [selected, setSelected] = useState<any>(null);
   const [payTarget, setPayTarget] = useState<PayTarget>(null);
   const [newOpen, setNewOpen] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
   const canCollect = hasPerm(user, 'education.financials.collect');
   const canManage = hasPerm(user, 'education.students.manage');
 
@@ -46,9 +46,9 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
   const totalPages = Math.max(1, Number(body?.totalPages) || 1);
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-6 py-5">
+    <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-lg font-bold">الاستقبال</h1>
+        <h1 className="text-xl font-bold">الاستقبال</h1>
         <div className="flex items-center gap-2">
           {canManage && (
             <button type="button" className="btn btn-primary" onClick={() => setNewOpen(true)}>
@@ -63,13 +63,7 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
         </div>
       </div>
 
-      {notice && (
-        <div className="mb-3">
-          <Banner tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Banner>
-        </div>
-      )}
-
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
+      <section className="rounded-xl border border-line bg-surface">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
           <div className="relative min-w-[260px] flex-1">
             <Search size={14} className="pointer-events-none absolute inset-y-0 end-3 my-auto text-muted" />
@@ -90,12 +84,24 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
         {error ? (
           <div className="p-4"><Banner tone="danger">{error}</Banner></div>
         ) : loading && rows.length === 0 ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <SkeletonRows rows={6} />
         ) : rows.length === 0 ? (
-          <Empty>لا توجد نتائج</Empty>
+          <Empty
+            icon={Users}
+            action={
+              canManage ? (
+                <button type="button" className="btn btn-outline !py-1" onClick={() => setNewOpen(true)}>
+                  <UserPlus size={13} />
+                  طالب جديد
+                </button>
+              ) : undefined
+            }
+          >
+            لا توجد نتائج
+          </Empty>
         ) : (
           <table className="w-full">
-            <thead className="bg-subtle">
+            <thead className="sticky-head">
               <tr>
                 <th className="th">الطالب</th>
                 <th className="th">السن / المرحلة</th>
@@ -115,8 +121,15 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
                     onClick={() => setSelected(s)}
                   >
                     <td className="td">
-                      <p className="font-semibold">{personName(s.firstName, s.lastName)}</p>
-                      <p className="mt-0.5 font-mono text-[10px] text-muted">{s.code || '—'}</p>
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-petrol-tint text-[11px] font-bold text-petrol">
+                          {`${(s.firstName || '').trim().charAt(0)}${(s.lastName || '').trim().charAt(0)}`}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{personName(s.firstName, s.lastName)}</p>
+                          <p className="mt-0.5 font-mono text-[11px] text-muted">{s.code || '—'}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="td text-muted">
                       {s.age != null ? `${fmtNum(s.age)} سنة` : '—'}
@@ -190,7 +203,7 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
           onDone={(message) => {
             setPayTarget(null);
             setSelected(null);
-            setNotice({ tone: 'success', text: message });
+            toast(message);
             void reload();
           }}
         />
@@ -204,7 +217,7 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
             setSearch('');
             setQuery('');
             setPage(1);
-            setNotice({ tone: 'success', text: message });
+            toast(message);
             void reload();
           }}
         />

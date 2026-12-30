@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CalendarX, DoorOpen, RefreshCw, Wallet } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
 import { apiRequest } from '../api';
 import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, todayStr } from '../lib/format';
+import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
 import { SessionLine } from '../components/SessionLine';
 import { StatusChip } from '../components/StatusChip';
@@ -10,8 +11,7 @@ import { AttendanceDrawer } from '../components/AttendanceDrawer';
 import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { Empty } from '../components/Empty';
-
-type Notice = { tone: 'success' | 'danger'; text: string } | null;
+import { SkeletonRows } from '../components/Skeleton';
 
 export function TodayPage({
   user,
@@ -28,7 +28,6 @@ export function TodayPage({
   const [overdueGroups, setOverdueGroups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState<Notice>(null);
   const [attendance, setAttendance] = useState<any>(null);
 
   const load = useCallback(async () => {
@@ -128,11 +127,11 @@ export function TodayPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-6 py-5">
+    <div className="animate-page mx-auto w-full max-w-[1280px] px-6 py-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold">لوحة اليوم</h1>
-          <p className="mt-0.5 text-[11px] text-muted">{fmtDayLabel(new Date())}</p>
+          <h1 className="text-xl font-bold">لوحة اليوم</h1>
+          <p className="mt-0.5 text-xs text-muted">{fmtDayLabel(new Date())}</p>
         </div>
         <button type="button" className="btn btn-outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -140,11 +139,6 @@ export function TodayPage({
         </button>
       </div>
 
-      {notice && (
-        <div className="mb-3">
-          <Banner tone={notice.tone} onClose={() => setNotice(null)}>{notice.text}</Banner>
-        </div>
-      )}
       {error && (
         <div className="mb-3">
           <Banner tone="danger" onClose={() => setError('')}>{error}</Banner>
@@ -153,8 +147,9 @@ export function TodayPage({
 
       <section className="overflow-hidden rounded-xl border border-line bg-surface">
         <div className="grid grid-cols-4 divide-x divide-x-reverse divide-line-subdued border-b border-line">
-          <Kpi label="حصص اليوم" value={<MonoNumber>{fmtNum(sessions.length)}</MonoNumber>} hint={`${fmtNum(doneCount)} مؤكدة / مكتملة`} />
+          <Kpi icon={CalendarDays} label="حصص اليوم" value={<MonoNumber>{fmtNum(sessions.length)}</MonoNumber>} hint={`${fmtNum(doneCount)} مؤكدة / مكتملة`} />
           <Kpi
+            icon={DoorOpen}
             label="القاعات الآن"
             value={
               <span className="font-mono tabular-nums" dir="ltr">
@@ -163,14 +158,20 @@ export function TodayPage({
             }
             hint="قاعات مشغولة"
           />
-          <Kpi label="تحصيل اليوم" value={<Money value={summary?.today?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.today?.count)} عملية` : ''} />
-          <Kpi label="أقساط متأخرة" value={<Money value={summary?.overdueInstallments?.amount ?? 0} className="text-xl font-semibold" />} hint={summary ? `${fmtNum(summary.overdueInstallments?.count)} قسط` : ''} />
+          <Kpi icon={Wallet} label="تحصيل اليوم" value={<Money value={summary?.today?.amount ?? 0} className="font-semibold" />} hint={summary ? `${fmtNum(summary.today?.count)} عملية` : ''} />
+          <Kpi
+            icon={AlertTriangle}
+            valueClassName={(Number(summary?.overdueInstallments?.amount) || 0) > 0 ? 'text-danger' : ''}
+            label="أقساط متأخرة"
+            value={<Money value={summary?.overdueInstallments?.amount ?? 0} className="font-semibold" />}
+            hint={summary ? `${fmtNum(summary.overdueInstallments?.count)} قسط` : ''}
+          />
         </div>
 
         {tasks.length > 0 && (
           <div className="border-b border-line">
             <div className="flex items-center justify-between px-4 py-3">
-              <h2 className="text-xs font-bold">مهام اليوم</h2>
+              <h2 className="text-[13px] font-bold">مهام اليوم</h2>
               <span className="font-mono text-[11px] tabular-nums text-muted">{fmtNum(tasks.length)}</span>
             </div>
             <div className="border-t border-line-subdued">
@@ -195,14 +196,14 @@ export function TodayPage({
         )}
 
         <div className="flex items-center justify-between px-4 py-3">
-          <h2 className="text-xs font-bold">خط حصص اليوم</h2>
+          <h2 className="text-[13px] font-bold">خط حصص اليوم</h2>
           <span className="font-mono text-[11px] tabular-nums text-muted">{fmtNum(sessions.length)}</span>
         </div>
 
         {loading ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <SkeletonRows rows={4} />
         ) : sessions.length === 0 ? (
-          <Empty>لا توجد حصص مجدولة اليوم</Empty>
+          <Empty icon={CalendarX}>لا توجد حصص مجدولة اليوم</Empty>
         ) : (
           <div className="border-t border-line-subdued">
             {sessions.map((s) => (
@@ -211,7 +212,7 @@ export function TodayPage({
                 session={s}
                 user={user}
                 onChanged={() => void load()}
-                onNotice={(text, tone = 'success') => setNotice({ tone, text })}
+                onNotice={(text, tone = 'success') => toast(text, tone)}
                 onOpenAttendance={setAttendance}
               />
             ))}
@@ -219,16 +220,16 @@ export function TodayPage({
         )}
       </section>
 
-      <section className="mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+      <section className="mt-4 rounded-xl border border-line bg-surface">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <h2 className="text-xs font-bold">القاعات الآن</h2>
+          <h2 className="text-[13px] font-bold">القاعات الآن</h2>
           <span className="font-mono text-[11px] text-muted">{rooms?.at ? fmtTime(rooms.at) : ''}</span>
         </div>
         {roomsList.length === 0 ? (
-          <Empty>لا توجد قاعات مسجلة</Empty>
+          <Empty icon={DoorOpen}>لا توجد قاعات مسجلة</Empty>
         ) : (
           <table className="w-full">
-            <thead className="bg-subtle">
+            <thead className="sticky-head">
               <tr>
                 <th className="th">القاعة</th>
                 <th className="th">الفرع</th>
@@ -239,7 +240,7 @@ export function TodayPage({
             </thead>
             <tbody>
               {roomsList.map((r: any) => (
-                <tr key={`${r.branchName}-${r.id}`} className="border-t border-line-subdued">
+                <tr key={`${r.branchName}-${r.id}`} className="border-t border-line-subdued transition-colors hover:bg-subtle">
                   <td className="td font-semibold">{r.name}</td>
                   <td className="td text-muted">{r.branchName}</td>
                   <td className="td">
@@ -283,7 +284,7 @@ export function TodayPage({
           session={attendance}
           onClose={() => setAttendance(null)}
           onDone={() => void load()}
-          onNotice={(text, tone = 'success') => setNotice({ tone, text })}
+          onNotice={(text, tone = 'success') => toast(text, tone)}
         />
       )}
     </div>
