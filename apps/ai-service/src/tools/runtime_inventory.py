@@ -385,6 +385,8 @@ def merge_role_shipping_tools(
         "agency_partnerships_list",
         "agency_partnership_request",
         "agency_partnership_audit_list",
+        "agency_partner_agents_list",
+        "agency_partner_agent_ask",
         "scheduler_create_job",
         "manage_todo",
         "workspace_apps_list",

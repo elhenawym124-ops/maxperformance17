@@ -195,6 +195,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "agency_portfolio_ads_digest",
     "agency_get_pending_actions",
     "agency_approval_modes_get",
+    "agency_partner_agents_list",
+    "agency_partner_agent_ask",
     "telegram_channel_setup",
     # Content & Publishing Analytics (/publishing)
     "content_analytics_overview",

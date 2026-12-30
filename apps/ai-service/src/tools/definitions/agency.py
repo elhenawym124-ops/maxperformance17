@@ -13,6 +13,8 @@ be registered in WRITE_TOOL_NAMES before they are ever exposed.
 
 from __future__ import annotations
 
+import time
+import uuid
 from typing import Any
 
 from agent_framework import FunctionTool
@@ -1048,6 +1050,32 @@ class CompanyAgencyPartnershipManageInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class AgencyPartnerAgentsListInput(BaseModel):
+    client: str | None = Field(
+        default=None,
+        description="Optional partner client name (e.g. 'Swan' / 'سوان'), partnership ID (part_...), agency client ID, or linked company ID. Omit to list agents across all active partner companies.",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyPartnerAgentAskInput(BaseModel):
+    client: str = Field(
+        description="Partner client name (e.g. 'Swan' / 'سوان'), partnership ID (part_...), agency client ID, or linked company ID",
+    )
+    task_goal: str = Field(
+        description="Clear, read-only question or information request for the partner company's agent (e.g. 'ما هو حساب الإعلانات المربوط والحملات الشغالة؟')",
+    )
+    target_role: str | None = Field(
+        default=None,
+        description="Optional specialist role on the partner company (e.g. 'MEDIA_BUYER', 'EXECUTIVE_ASSISTANT', 'STORE_MANAGER', 'INVENTORY', 'SUPPORT'). Omit to auto-select the best matching active agent.",
+    )
+    agent_id: str | None = Field(
+        default=None,
+        description="Optional exact agent ID from agency_partner_agents_list",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def agency_partnerships_list(input_data: AgencyPartnershipsListInput) -> dict[str, Any]:
     return await _agency_get(input_data.company_id or "", "/partnerships")
 
@@ -1186,6 +1214,359 @@ company_agency_partnership_manage_tool = FunctionTool(
 )
 
 
+_PARTNER_ROLE_MODULE: dict[str, str] = {
+    "MEDIA_BUYER": "ads",
+    "CONTENT_ANALYST": "ads",
+    "COMPETITOR": "ads",
+    "MARKETING": "ads",
+    "STORE_DESIGNER": "ads",
+    "ORDER": "orders_inventory",
+    "ORDER_CONFIRMATION": "orders_inventory",
+    "SHIPPING": "orders_inventory",
+    "INVENTORY": "orders_inventory",
+    "PRICING": "orders_inventory",
+    "SALES": "orders_inventory",
+    "SALES_REP": "orders_inventory",
+    "SMART_SELLER": "orders_inventory",
+    "PRODUCT_CREATOR": "orders_inventory",
+    "AOV_SPECIALIST": "orders_inventory",
+    "STORE_MANAGER": "orders_inventory",
+    "GROWTH_DIRECTOR": "orders_inventory",
+    "SUPPORT": "inbox",
+    "WHATSAPP": "inbox",
+    "MESSENGER": "inbox",
+    "UNIFIED_INBOX": "inbox",
+    "HR_ASSISTANT": "hr",
+    "HR": "hr",
+}
+
+_PARTNER_ADS_HINTS = (
+    "اعلان", "إعلان", "اعلانات", "إعلانات", "حمل", "ميتا", "فيسبوك", "انستجرام",
+    "تيك توك", "جوجل", "بكسل", "بيكسل", "roas", "cpa", "ads", "ad account", "campaign", "meta", "pixel",
+)
+_PARTNER_COMMERCE_HINTS = (
+    "طلب", "طلبات", "اوردر", "أوردر", "مخزون", "منتج", "مبيعات", "شحن", "مرتجع",
+    "order", "orders", "stock", "inventory", "product", "sales", "shipping",
+)
+_PARTNER_INBOX_HINTS = ("رسائل", "رسايل", "محادث", "واتساب", "شيك", "دعم", "inbox", "whatsapp", "support", "message")
+_PARTNER_HR_HINTS = ("موظف", "حضور", "انصراف", "راتب", "رواتب", "اجازه", "إجازة", "hr", "attendance", "payroll")
+
+
+def _is_partner_role_allowed(role: str, approved_modules: dict[str, str]) -> bool:
+    role_upper = str(role or "").strip().upper()
+    if not approved_modules or not any(str(v or "NONE").upper() != "NONE" for v in approved_modules.values()):
+        return False
+    mod_key = _PARTNER_ROLE_MODULE.get(role_upper)
+    if mod_key:
+        return str(approved_modules.get(mod_key) or "NONE").upper() != "NONE"
+    return True
+
+
+async def _collect_partner_agents(partner_company_id: str, manager: Any) -> list[dict[str, Any]]:
+    loader = getattr(manager, "_load_company_agents_from_db", None)
+    if callable(loader):
+        await loader(partner_company_id)
+    raw = await manager.list_agents(partner_company_id)
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for item in raw or []:
+        aid = str(item.get("id") or "").strip()
+        if not aid or aid in seen:
+            continue
+        status = str(item.get("status") or "ACTIVE").upper()
+        if status != "ACTIVE":
+            continue
+        seen.add(aid)
+        out.append({
+            "id": aid,
+            "name": item.get("name") or item.get("role") or aid,
+            "role": str(item.get("role") or "").upper(),
+            "status": status,
+        })
+    return out
+
+
+def _pick_partner_agent(
+    agents: list[dict[str, Any]],
+    approved_modules: dict[str, str],
+    target_role: str | None,
+    agent_id: str | None,
+    task_goal: str,
+    role_aliases: dict[str, str],
+    default_templates: dict[str, Any],
+) -> tuple[str | None, str | None, str | None]:
+    if agent_id:
+        aid = agent_id.strip()
+        hit = next((a for a in agents if a["id"] == aid), None)
+        if not hit:
+            return None, None, "PARTNER_AGENT_NOT_FOUND"
+        if not _is_partner_role_allowed(hit["role"], approved_modules):
+            return None, None, "PARTNER_MODULE_DENIED"
+        return hit["id"], hit["role"], None
+
+    if target_role:
+        clean_role = target_role.strip()
+        canonical = role_aliases.get(clean_role, role_aliases.get(clean_role.upper(), clean_role.upper()))
+        if not _is_partner_role_allowed(canonical, approved_modules):
+            return None, None, "PARTNER_MODULE_DENIED"
+        hit = next((a for a in agents if a["role"] == canonical), None)
+        if hit:
+            return hit["id"], canonical, None
+        if canonical in default_templates:
+            return None, canonical, None
+        return None, None, "PARTNER_AGENT_NOT_FOUND"
+
+    goal_low = (task_goal or "").lower()
+    if any(h in goal_low for h in _PARTNER_ADS_HINTS) and str(approved_modules.get("ads") or "NONE").upper() != "NONE":
+        preferred = ["MEDIA_BUYER", "CONTENT_ANALYST", "COMPETITOR", "EXECUTIVE_ASSISTANT", "STORE_MANAGER"]
+    elif any(h in goal_low for h in _PARTNER_COMMERCE_HINTS) and str(approved_modules.get("orders_inventory") or "NONE").upper() != "NONE":
+        preferred = ["STORE_MANAGER", "ORDER_CONFIRMATION", "INVENTORY", "SALES", "EXECUTIVE_ASSISTANT"]
+    elif any(h in goal_low for h in _PARTNER_INBOX_HINTS) and str(approved_modules.get("inbox") or "NONE").upper() != "NONE":
+        preferred = ["SUPPORT", "EXECUTIVE_ASSISTANT", "STORE_MANAGER"]
+    elif any(h in goal_low for h in _PARTNER_HR_HINTS) and str(approved_modules.get("hr") or "NONE").upper() != "NONE":
+        preferred = ["HR_ASSISTANT", "EXECUTIVE_ASSISTANT"]
+    else:
+        preferred = ["EXECUTIVE_ASSISTANT", "STORE_MANAGER", "MEDIA_BUYER", "CEO", "SUPPORT", "INVENTORY", "CONTENT_ANALYST"]
+
+    reachable = [a for a in agents if _is_partner_role_allowed(a["role"], approved_modules)]
+    for role in preferred:
+        hit = next((a for a in reachable if a["role"] == role), None)
+        if hit:
+            return hit["id"], hit["role"], None
+    if reachable:
+        return reachable[0]["id"], reachable[0]["role"], None
+
+    for role in preferred:
+        if role in default_templates and _is_partner_role_allowed(role, approved_modules):
+            return None, role, None
+    return None, None, "PARTNER_AGENT_NOT_FOUND"
+
+
+async def agency_partner_agents_list(input_data: AgencyPartnerAgentsListInput) -> dict[str, Any]:
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID"}
+
+    from src.services.agent_manager_service import get_agent_manager_service
+
+    manager = get_agent_manager_service()
+    client_ref = (input_data.client or "").strip()
+
+    if client_ref:
+        auth = await _agency_post(
+            company_id,
+            "/partnerships/authorize-agent-access",
+            {"client": client_ref, "action": "LIST_AGENTS"},
+        )
+        if not isinstance(auth, dict) or auth.get("success") is False:
+            out = dict(auth) if isinstance(auth, dict) else {"success": False, "error": "PARTNER_ACCESS_FAILED"}
+            if isinstance(auth, dict) and auth.get("availablePartners") is not None:
+                out["available_partners"] = auth["availablePartners"]
+            return out
+        data = auth.get("data") or {}
+        partner_cid = str(data.get("clientCompanyId") or "").strip()
+        approved_modules = data.get("approvedModules") or {}
+        agents = await _collect_partner_agents(partner_cid, manager)
+        annotated = [
+            {**a, "reachable": _is_partner_role_allowed(a["role"], approved_modules)}
+            for a in agents
+        ]
+        return {
+            "success": True,
+            "partnership_id": data.get("partnershipId"),
+            "client_company_id": partner_cid,
+            "client_name": data.get("clientName"),
+            "approved_modules": approved_modules,
+            "agents": annotated,
+        }
+
+    partnerships_res = await _agency_get(company_id, "/partnerships")
+    if not isinstance(partnerships_res, dict) or partnerships_res.get("success") is False:
+        return partnerships_res if isinstance(partnerships_res, dict) else {"success": False, "error": "PARTNERSHIPS_FETCH_FAILED"}
+
+    rows = partnerships_res.get("data") or []
+    partners: list[dict[str, Any]] = []
+    for p in rows:
+        if str(p.get("status") or "").upper() != "ACTIVE" or not p.get("clientCompanyId"):
+            continue
+        partner_cid = str(p["clientCompanyId"])
+        approved_modules = p.get("approvedModules") or {}
+        agents = await _collect_partner_agents(partner_cid, manager)
+        partners.append({
+            "partnership_id": p.get("id"),
+            "client_company_id": partner_cid,
+            "client_name": p.get("clientName"),
+            "approved_modules": approved_modules,
+            "agents": [
+                {**a, "reachable": _is_partner_role_allowed(a["role"], approved_modules)}
+                for a in agents
+            ],
+        })
+
+    return {"success": True, "partners": partners, "count": len(partners)}
+
+
+async def agency_partner_agent_ask(input_data: AgencyPartnerAgentAskInput) -> dict[str, Any]:
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "MISSING_COMPANY_ID"}
+    client_ref = (input_data.client or "").strip()
+    if not client_ref:
+        return {"success": False, "error": "CLIENT_REQUIRED"}
+    task_goal = (input_data.task_goal or "").strip()
+    if not task_goal:
+        return {"success": False, "error": "TASK_GOAL_REQUIRED"}
+
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+
+    auth = await _agency_post(
+        company_id,
+        "/partnerships/authorize-agent-access",
+        {
+            "client": client_ref,
+            "action": "LIST_AGENTS",
+        },
+        extra_headers=extra_headers,
+    )
+    if not isinstance(auth, dict) or auth.get("success") is False:
+        out = dict(auth) if isinstance(auth, dict) else {"success": False, "error": "PARTNER_ACCESS_FAILED"}
+        if isinstance(auth, dict) and auth.get("availablePartners") is not None:
+            out["available_partners"] = auth["availablePartners"]
+        return out
+
+    pdata = auth.get("data") or {}
+    partner_cid = str(pdata.get("clientCompanyId") or "").strip()
+    partner_name = pdata.get("clientName") or client_ref
+    agency_name = pdata.get("agencyName") or "الوكالة الشريكة"
+    partnership_id = pdata.get("partnershipId")
+    approved_modules = pdata.get("approvedModules") or {}
+
+    from src.services.agent_manager_service import (
+        ROLE_ALIASES,
+        ROLE_DEFAULT_TEMPLATES,
+        get_agent_manager_service,
+    )
+
+    manager = get_agent_manager_service()
+    agents = await _collect_partner_agents(partner_cid, manager)
+    picked_id, picked_role, pick_err = _pick_partner_agent(
+        agents,
+        approved_modules,
+        input_data.target_role,
+        input_data.agent_id,
+        task_goal,
+        ROLE_ALIASES,
+        ROLE_DEFAULT_TEMPLATES,
+    )
+    if pick_err:
+        return {
+            "success": False,
+            "error": pick_err,
+            "partnership_id": partnership_id,
+            "client_company_id": partner_cid,
+            "client_name": partner_name,
+            "approved_modules": approved_modules,
+            "available_agents": [
+                {**a, "reachable": _is_partner_role_allowed(a["role"], approved_modules)}
+                for a in agents
+            ],
+        }
+
+    picked_agent = next((a for a in agents if a["id"] == picked_id), None) if picked_id else None
+    await _agency_post(
+        company_id,
+        "/partnerships/authorize-agent-access",
+        {
+            "partnershipId": partnership_id,
+            "action": "ASK_AGENT",
+            "targetRole": picked_role,
+            "agentId": picked_id,
+            "agentName": picked_agent["name"] if picked_agent else None,
+            "summary": task_goal[:200],
+        },
+        extra_headers=extra_headers,
+    )
+
+    thread_id = f"partner_a2a_{partner_cid[-6:]}_{time.time_ns()}_{uuid.uuid4().hex[:8]}"
+    prompt = (
+        f"[استفسار مشترك من الوكالة الشريكة ({agency_name}) — وضع قراءة فقط ضمن صلاحيات الشراكة]\n"
+        f"السؤال/المهمة المطلوب تنفيذها بدقة من بيانات شركة ({partner_name}): {task_goal}"
+    )
+
+    result = await manager.run_agent_task(
+        company_id=partner_cid,
+        message=prompt,
+        agent_id=picked_id,
+        role=picked_role,
+        thread_id=thread_id,
+        extra_task_fields={
+            "channel": "agency_partner_a2a",
+            "partner_read_only": True,
+            "partner_approved_modules": approved_modules,
+        },
+        allow_auto_spawn=True,
+    )
+
+    if not result.get("success"):
+        return {
+            "success": False,
+            "error": result.get("error") or "PARTNER_AGENT_EXECUTION_FAILED",
+            "partnership_id": partnership_id,
+            "client_company_id": partner_cid,
+            "client_name": partner_name,
+            "target_role": picked_role,
+            "agent_id": picked_id,
+        }
+
+    return {
+        "success": True,
+        "partnership_id": partnership_id,
+        "client_company_id": partner_cid,
+        "client_name": partner_name,
+        "agent_id": result.get("agent_id") or picked_id,
+        "agent_name": result.get("agent_name") or (picked_agent["name"] if picked_agent else picked_role),
+        "target_role": result.get("role") or picked_role,
+        "approved_modules": approved_modules,
+        "briefing": result.get("reply", ""),
+    }
+
+
+def _format_partner_agent_ask(result: dict) -> str:
+    if not isinstance(result, dict) or not result.get("success"):
+        err = (result or {}).get("error", "غير متاح")
+        return f"تعذر التواصل مع وكيل الشركة الشريكة: {err}"
+    client_name = result.get("client_name") or ""
+    agent_name = result.get("agent_name") or result.get("target_role") or ""
+    role = result.get("target_role") or ""
+    briefing = str(result.get("briefing") or "").strip()
+    return f"رد وكيل شركة [{client_name}] ({agent_name} - {role}):\n{briefing}"
+
+
+agency_partner_agents_list_tool = FunctionTool(
+    name="agency_partner_agents_list",
+    description=(
+        "List active AI agents on partnered client companies (or one named partner company) "
+        "along with reachability under the active partnership's approved modules."
+    ),
+    func=agency_partner_agents_list,
+    input_model=AgencyPartnerAgentsListInput,
+    format_result=_panel_formatter("وكلاء الشركات الشريكة"),
+)
+
+agency_partner_agent_ask_tool = FunctionTool(
+    name="agency_partner_agent_ask",
+    description=(
+        "Ask a partnered client company's AI agent (e.g. Swan's MEDIA_BUYER, STORE_MANAGER, EXECUTIVE_ASSISTANT) "
+        "a read-only question or information task when an ACTIVE agency partnership exists. "
+        "Strictly scoped by approved partnership modules and audited."
+    ),
+    func=agency_partner_agent_ask,
+    input_model=AgencyPartnerAgentAskInput,
+    format_result=_format_partner_agent_ask,
+)
+
+
 __all_tools__ = [
     agency_overview_tool,
     agency_clients_list_tool,
@@ -1214,6 +1595,8 @@ __all_tools__ = [
     agency_partnerships_list_tool,
     agency_partnership_request_tool,
     agency_partnership_audit_list_tool,
+    agency_partner_agents_list_tool,
+    agency_partner_agent_ask_tool,
     company_agency_partnerships_list_tool,
     company_agency_partnership_manage_tool,
 ]

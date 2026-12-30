@@ -1159,6 +1159,7 @@ class BaseAgent:
                     error=str(exc),
                 )
 
+        raw_partner_modules = task.get("partner_approved_modules")
         ctx = PipelineContext(
             message=message,
             thread_id=thread_id,
@@ -1173,6 +1174,8 @@ class BaseAgent:
             external_memory_context=self._build_external_memory_context(task),
             request_id=task.get("request_id"),
             prompt_hash=task.get("prompt_hash"),
+            partner_read_only=bool(task.get("partner_read_only", False)),
+            partner_approved_modules=dict(raw_partner_modules) if isinstance(raw_partner_modules, dict) else None,
         )
         ctx.model_selection = getattr(task_llm_client, "model_selection", None) or ({"model": self.model, "source": "primary"} if self.model else None)
         # Pre-populate native_tools from _resolve_tools so the pipeline

@@ -351,6 +351,35 @@ router.get('/partnerships/:partnershipId/audit', agencyAuth, async (req, res) =>
     }
 });
 
+router.post('/partnerships/authorize-agent-access', agencyAuth, async (req, res) => {
+    try {
+        const roleUpper = String(req.user?.role || '').toUpperCase();
+        const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+        const askingUserId = roleUpper === 'AI_SERVICE' ? headerAsker : (req.user?.id || null);
+        const result = await agencyPartnershipService.authorizePartnerAgentAccess({
+            agencyCompanyId: req.user.companyId,
+            client: req.body?.client || null,
+            partnershipId: req.body?.partnershipId || null,
+            clientId: req.body?.clientId || null,
+            clientCompanyId: req.body?.clientCompanyId || null,
+            action: req.body?.action || 'LIST_AGENTS',
+            targetRole: req.body?.targetRole || null,
+            agentId: req.body?.agentId || null,
+            agentName: req.body?.agentName || null,
+            summary: req.body?.summary || null,
+            askingUserId,
+        });
+        return res.json({ success: true, data: result });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({
+            success: false,
+            code: error.code || null,
+            message: error.message,
+            availablePartners: error.availablePartners || undefined,
+        });
+    }
+});
+
 // Cross-Client Agency Ads Copilot (Portfolio Digest + Quick-Reply Pending Actions + Spend-Guarded Execution)
 router.get('/copilot/digest', agencyAuth, async (req, res) => {
     try {
