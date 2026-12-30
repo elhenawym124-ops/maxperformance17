@@ -40,6 +40,8 @@ export function DentalDoctorDetailPage() {
     setCaseSearch,
     caseStatusFilter,
     setCaseStatusFilter,
+    casePeriod,
+    setCasePeriod,
     invoices,
     invoicesLoading,
     invoiceStatusFilter,
@@ -129,6 +131,9 @@ export function DentalDoctorDetailPage() {
           onSearchChange={setCaseSearch}
           statusFilter={caseStatusFilter}
           onStatusFilterChange={setCaseStatusFilter}
+          from={casePeriod.from}
+          to={casePeriod.to}
+          onDateRangeChange={(from, to) => setCasePeriod({ from, to })}
           onOpenQuickOrder={() => setShowQuickOrderModal(true)}
         />
       )}

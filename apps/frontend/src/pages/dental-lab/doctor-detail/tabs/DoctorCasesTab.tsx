@@ -8,6 +8,7 @@ import {
   MODAL_INPUT_CLS,
   PRIORITY_CONFIG,
 } from "../../shared";
+import { DoctorsDateFilter } from "../../doctors/components/DoctorsDateFilter";
 import type { DoctorCasesTabProps } from "../types/doctorDetailTypes";
 
 export function DoctorCasesTab({
@@ -17,6 +18,9 @@ export function DoctorCasesTab({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  from,
+  to,
+  onDateRangeChange,
   onOpenQuickOrder,
 }: DoctorCasesTabProps) {
   const filteredCases = useMemo(() => {
@@ -47,8 +51,8 @@ export function DoctorCasesTab({
   return (
     <div className="space-y-4">
       {/* Search and Filter Chips */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-xl border dark:border-border">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 bg-card p-3 sm:p-4 rounded-xl border dark:border-border">
+        <div className="relative flex-1 max-w-md sm:min-w-[240px]">
           <Search className="w-4 h-4 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" />
           <input
             className={`${MODAL_INPUT_CLS} ps-9 text-sm`}
@@ -57,6 +61,8 @@ export function DoctorCasesTab({
             onChange={(e) => onSearchChange(e.target.value)}
           />
         </div>
+
+        <DoctorsDateFilter from={from} to={to} onChange={onDateRangeChange} inCard />
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           {[
@@ -108,6 +114,7 @@ export function DoctorCasesTab({
                   <th className="py-3 px-3.5">اللون / الأسنان</th>
                   <th className="py-3 px-3.5">الحالة</th>
                   <th className="py-3 px-3.5">الأولوية</th>
+                  <th className="py-3 px-3.5">تاريخ الدخول</th>
                   <th className="py-3 px-3.5">الاستحقاق</th>
                   <th className="py-3 px-3.5">السعر</th>
                   <th className="py-3 px-3.5 text-center">الإجراء</th>
@@ -164,6 +171,9 @@ export function DoctorCasesTab({
                         <span className={`px-2 py-0.5 rounded text-xs font-medium ${pr.color}`}>
                           {pr.label}
                         </span>
+                      </td>
+                      <td className="py-3 px-3.5 text-xs font-mono tabular-nums text-muted-foreground">
+                        {fmtDate(c.receivedDate)}
                       </td>
                       <td className="py-3 px-3.5 text-xs font-mono tabular-nums">
                         <span className={isOverdue ? "text-destructive font-bold" : "text-muted-foreground"}>

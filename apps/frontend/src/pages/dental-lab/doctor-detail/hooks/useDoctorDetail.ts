@@ -47,6 +47,8 @@ export function useDoctorDetail() {
   const [casesLoading, setCasesLoading] = useState(false);
   const [caseSearch, setCaseSearch] = useState("");
   const [caseStatusFilter, setCaseStatusFilter] = useState("ALL");
+  const [casePeriod, setCasePeriod] = useState({ from: "", to: "" });
+  const lastCasesRequest = useRef(0);
 
   // Tab 2: Invoices State
   const [invoices, setInvoices] = useState<DentalInvoice[]>([]);
@@ -89,16 +91,23 @@ export function useDoctorDetail() {
   /* -------------------------------- Load Cases ------------------------------- */
   const loadCases = useCallback(async () => {
     if (!id) return;
+    const request = ++lastCasesRequest.current;
     setCasesLoading(true);
     try {
-      const res = await fetchCases({ doctorId: id, limit: 100 });
-      setCases(res.data || []);
+      const res = await fetchCases({
+        doctorId: id,
+        limit: 100,
+        receivedDateFrom: casePeriod.from || undefined,
+        receivedDateTo: casePeriod.to || undefined,
+      });
+      // A slower earlier answer must not replace the cases of the chosen period
+      if (request === lastCasesRequest.current) setCases(res.data || []);
     } catch (e) {
       console.error("Error loading doctor cases:", e);
     } finally {
-      setCasesLoading(false);
+      if (request === lastCasesRequest.current) setCasesLoading(false);
     }
-  }, [id]);
+  }, [id, casePeriod]);
 
   /* ------------------------------- Load Invoices ------------------------------ */
   const loadInvoices = useCallback(async () => {
@@ -275,6 +284,8 @@ export function useDoctorDetail() {
     setCaseSearch,
     caseStatusFilter,
     setCaseStatusFilter,
+    casePeriod,
+    setCasePeriod,
     invoices,
     invoicesLoading,
     invoiceStatusFilter,
