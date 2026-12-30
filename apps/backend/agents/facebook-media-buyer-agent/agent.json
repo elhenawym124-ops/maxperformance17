@@ -146,6 +146,7 @@
     "facebook_reply",
     "shipping_update",
     "agency_payment_record",
+    "agency_payment_reverse",
     "hr_payroll_run"
   ],
   "handoffs": [

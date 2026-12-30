@@ -124,7 +124,7 @@ function buildClientStatement(
     const adsFunded = adFundingPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const remainingAmount = Math.max(0, totalAmount - paidAmount);
     const paymentStatus =
-        totalAmount > 0 && paidAmount >= totalAmount
+        (totalAmount > 0 || paidAmount > 0) && paidAmount >= totalAmount
             ? 'paid'
             : paidAmount > 0
                 ? 'partial'

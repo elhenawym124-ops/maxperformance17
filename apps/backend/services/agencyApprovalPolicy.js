@@ -53,6 +53,14 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     supportsAmountLimit: true,
   },
   {
+    actionType: 'agency_payment_reverse',
+    labelAr: 'عكس أو إلغاء دفعة مالية مسجلة',
+    category: 'financial',
+    financialSensitive: true,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
     actionType: 'agency_client_ad_profile_update',
     labelAr: 'تحديث ملف إعلانات العميل',
     category: 'ads',
