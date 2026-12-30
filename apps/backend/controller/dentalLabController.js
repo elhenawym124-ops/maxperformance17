@@ -2803,6 +2803,12 @@ const advanceCaseStatus = async (req, res) => {
       if (to === 'OUTSOURCED') {
         return ['RECEIVED', 'DESIGN', 'MANUFACTURING'].includes(from);
       }
+      if (from === 'RECEIVED') {
+        return to === 'DESIGN' || to === 'MANUFACTURING';
+      }
+      if (from === 'DESIGN') {
+        return to === 'MANUFACTURING' || to === 'QC';
+      }
       if (from === 'MANUFACTURING') {
         return to === 'QC' || to === 'OUTSOURCED' || to === 'READY';
       }
@@ -2895,9 +2901,9 @@ const updateData = { status: target };
       if (!updateData.deliveredAt) updateData.deliveredAt = existing.deliveredAt || new Date();
     }
 
-    // منع الرجوع للخلف (إلا عبر إعادة التصنيع)
+    // منع الرجوع للخلف (إلا عبر إعادة التصنيع، أو رجوع الشغل من المعمل الخارجي للتصنيع)
     const targetIndex = CASE_STATUS_CHAIN.indexOf(target);
-    if (targetIndex >= 0 && targetIndex < currentIndex) {
+    if (targetIndex >= 0 && targetIndex < currentIndex && current !== 'OUTSOURCED') {
       return res.status(400).json({ success: false, error: 'لا يمكن الرجوع بالحالة إلى مرحلة سابقة' });
     }
 
