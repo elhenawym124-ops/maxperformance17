@@ -142,6 +142,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     # Multi-Client Agency Ad Hub (reads)
     "agency_client_ad_profile_get",
     "agency_client_ad_drafts_list",
+    "agency_client_sync_meta",
+    "agency_client_orders_summary",
     # Multi-Platform Advertising (TikTok, Google, Cross-Platform — reads)
     "tiktok_ads_status",
     "tiktok_ads_campaigns_list",
@@ -286,6 +288,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "agency_client_create",
     "agency_client_update",
     "agency_client_link_company",
+    "agency_client_link_partnership",
     "agency_performance_record",
     "agency_payment_record",
     "agency_payment_reverse",
@@ -295,6 +298,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "agency_task_create",
     "agency_task_update",
     "agency_partnership_request",
+    "agency_partnership_revoke",
     "company_agency_partnership_manage",
     # Outbound email & delegated MCP / Desktop Browser mutations (conditional reads via approval_policy.py)
     "email_send",

@@ -20,6 +20,7 @@ const {
     sanitizeApprovalModes,
 } = require('../services/agencyApprovalPolicy');
 const { filterActiveCompanyAppSlugs } = require('../middleware/checkAppAccess');
+const agencyPartnershipService = require('../services/agencyPartnershipService');
 
 /** إعادة بناء settings كاملة مع agencyData محدّث — لازم تحافظ على باقي المفاتيح. */
 function buildSettingsWithAgencyData(settingsRaw, agencyData) {
@@ -468,6 +469,9 @@ async function saveClientSyncResult(prisma, companyId, clientId, syncedClient, l
         }
 
         agencySyncMergeService.mergeSyncIntoClient(freshClient, syncedClient);
+        if (!freshClient.adAccountId && syncedClient?.adAccountId) {
+            freshClient.adAccountId = syncedClient.adAccountId;
+        }
         freshClient.updatedAt = syncedClient?.updatedAt || new Date().toISOString();
 
         await tx.company.update({
@@ -3132,7 +3136,34 @@ const syncClientMetaSpend = async (req, res) => {
             return res.status(404).json({ success: false, message: 'العميل غير موجود' });
         }
 
-        const adAccountId = agencyMetaSync.normalizeAdAccountId(client.adAccountId);
+        let partnerAccess = null;
+        let partnerAssets = null;
+        if (client.linkedCompanyId) {
+            partnerAccess = await agencyPartnershipService
+                .resolvePartnerClientAccess(prisma, {
+                    agencyCompanyId: companyId,
+                    client,
+                    requiredModule: 'ads',
+                    minLevel: 'REPORT_ONLY',
+                })
+                .catch(() => null);
+            if (partnerAccess?.allowed) {
+                partnerAssets = await agencyPartnershipService
+                    .fetchPartnerMetaAssets(prisma, partnerAccess.clientCompanyId)
+                    .catch(() => null);
+            }
+        }
+
+        const requestedAdAccount = req.body?.adAccountId
+            ? agencyMetaSync.normalizeAdAccountId(req.body.adAccountId)
+            : '';
+        const adAccountId = agencyMetaSync.normalizeAdAccountId(
+            requestedAdAccount ||
+                client.adAccountId ||
+                client.adProfile?.platforms?.meta?.adAccountId ||
+                partnerAssets?.primaryAdAccountId ||
+                '',
+        );
         if (!adAccountId || adAccountId === 'act_') {
             return res.status(400).json({
                 success: false,
@@ -3141,12 +3172,16 @@ const syncClientMetaSpend = async (req, res) => {
                 clientId,
             });
         }
+        if (!client.adAccountId && adAccountId) {
+            client.adAccountId = adAccountId;
+        }
 
-        const accessToken = await resolveSystemUserDirectToken(companyId, null, {
+        const agencyAccessToken = await resolveSystemUserDirectToken(companyId, null, {
             dedicatedToken: company?.facebookAdsAccessToken || null,
             weakFallbackToken: company?.facebookUserAccessToken || null,
             requiredScopes: ['ads_read', 'ads_management'],
         });
+        const accessToken = (partnerAccess?.allowed && partnerAssets?.metaToken) || agencyAccessToken;
         if (!accessToken) {
             return res.status(400).json({
                 success: false,

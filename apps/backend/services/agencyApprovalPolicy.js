@@ -124,6 +124,22 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     defaultMode: 'HUMAN',
     supportsAmountLimit: false,
   },
+  {
+    actionType: 'agency_partnership_revoke',
+    labelAr: 'سحب أو إلغاء شراكة وكالة',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
+    actionType: 'agency_client_link_partnership',
+    labelAr: 'ربط سجل العميل بالشراكة النشطة',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
 ];
 
 const ACTION_DEF_MAP = new Map(AGENCY_APPROVAL_ACTION_DEFS.map((d) => [d.actionType, d]));

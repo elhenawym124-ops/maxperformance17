@@ -286,6 +286,8 @@ export const AGENCY_APPROVAL_ACTION_CATALOG: AgencyApprovalActionDef[] = [
   { actionType: "agency_publish_client_ad", labelAr: "نشر إعلان العميل", category: "ads", financialSensitive: true, supportsAmountLimit: false },
   { actionType: "agency_execute_client_ad_action", labelAr: "تعديل حملة العميل (إيقاف / تفعيل / ميزانية)", category: "ads", financialSensitive: true, supportsAmountLimit: true },
   { actionType: "agency_execute_pending_actions", labelAr: "تنفيذ توصيات ملخص الحملات", category: "ads", financialSensitive: true, supportsAmountLimit: true },
+  { actionType: "agency_partnership_revoke", labelAr: "سحب أو إلغاء شراكة وكالة", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
+  { actionType: "agency_client_link_partnership", labelAr: "ربط سجل العميل بالشراكة النشطة", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
 ];
 
 export const DEFAULT_AGENCY_APPROVAL_MODES: Record<string, AgencyApprovalModeRule> = Object.fromEntries(

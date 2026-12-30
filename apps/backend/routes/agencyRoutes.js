@@ -324,10 +324,13 @@ router.post('/partnerships', agencyAuth, async (req, res) => {
 
 router.post('/partnerships/:partnershipId/revoke', agencyAuth, async (req, res) => {
     try {
+        const roleUpper = String(req.user?.role || '').toUpperCase();
+        const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+        const actorUserId = roleUpper === 'AI_SERVICE' ? (headerAsker || req.user?.id || null) : (req.user?.id || null);
         const revoked = await agencyPartnershipService.revokePartnership({
             partnershipId: req.params.partnershipId,
             agencyCompanyIdHint: req.user.companyId,
-            actorUserId: req.user?.id,
+            actorUserId,
             actorRole: req.user?.role,
             actorCompanyId: req.user.companyId,
             reason: req.body?.reason || '',
@@ -335,6 +338,44 @@ router.post('/partnerships/:partnershipId/revoke', agencyAuth, async (req, res) 
         return res.json({ success: true, message: 'تم إنهاء الشراكة بنجاح', data: revoked });
     } catch (error) {
         return res.status(error.statusCode || 400).json({ success: false, message: error.message });
+    }
+});
+
+router.post('/clients/:clientId/link-partnership', agencyAuth, async (req, res) => {
+    try {
+        const roleUpper = String(req.user?.role || '').toUpperCase();
+        const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+        const actorUserId = roleUpper === 'AI_SERVICE' ? (headerAsker || req.user?.id || null) : (req.user?.id || null);
+        const result = await agencyPartnershipService.linkClientToPartnership({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            partnershipId: req.body?.partnershipId || null,
+            adAccountId: req.body?.adAccountId || null,
+            actorUserId,
+            actorRole: req.user?.role,
+        });
+        return res.json({ success: true, message: 'تم ربط العميل بالشراكة النشطة بنجاح', data: result });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, code: error.code || null, message: error.message });
+    }
+});
+
+router.get('/clients/:clientId/orders-summary', agencyAuth, async (req, res) => {
+    try {
+        const roleUpper = String(req.user?.role || '').toUpperCase();
+        const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+        const actorUserId = roleUpper === 'AI_SERVICE' ? (headerAsker || req.user?.id || null) : (req.user?.id || null);
+        const summary = await agencyPartnershipService.getPartnerClientOrdersSummary({
+            agencyCompanyId: req.user.companyId,
+            clientId: req.params.clientId,
+            month: req.query?.month || null,
+            from: req.query?.from || null,
+            to: req.query?.to || null,
+            actorUserId,
+        });
+        return res.json({ success: true, data: summary });
+    } catch (error) {
+        return res.status(error.statusCode || 400).json({ success: false, code: error.code || null, message: error.message });
     }
 });
 
