@@ -6,6 +6,9 @@ const mockPrisma = {
     findUnique: jest.fn(),
     count: jest.fn(),
   },
+  userCompanyRole: {
+    findMany: jest.fn().mockResolvedValue([]),
+  },
 };
 
 jest.mock("../../services/sharedDatabase", () => ({
@@ -27,6 +30,7 @@ const jwt = require("jsonwebtoken");
 const {
   authenticateToken,
   requireCompanyAccess,
+  requireRole,
 } = require("../../utils/verifyToken");
 
 const createResponse = () => {
@@ -267,5 +271,54 @@ describe("verifyToken middleware", () => {
       code: "DB_UNAVAILABLE",
     });
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it("populates req.user.roles from additional company roles and grants requireRole", async () => {
+    const req = {
+      originalUrl: "/api/v1/companies/company-1/users",
+      params: {},
+      query: {},
+      body: {},
+      user: {
+        id: "user-2",
+        role: "AGENT",
+        companyId: "company-1",
+      },
+    };
+    const res = createResponse();
+    const next = jest.fn();
+
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: "user-2",
+      firstName: "Habiba",
+      lastName: "Sobhy",
+      email: "habiba@test.com",
+      role: "AGENT",
+      companyId: "company-1",
+      isActive: true,
+    });
+
+    mockPrisma.userCompany.findUnique.mockResolvedValue({
+      id: "uc-habiba",
+      role: "AGENT",
+      isActive: true,
+      roleId: "role-hr",
+      roleRef: { key: "HR_ATTENDANCE" },
+    });
+
+    mockPrisma.userCompanyRole.findMany.mockResolvedValue([
+      { role: { key: "MANAGER", isActive: true } },
+    ]);
+
+    await requireCompanyAccess(req, res, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.user.role).toBe("HR_ATTENDANCE");
+    expect(req.user.roles).toEqual(["HR_ATTENDANCE", "MANAGER"]);
+
+    const guard = requireRole(["MANAGER", "OWNER"]);
+    const guardNext = jest.fn();
+    guard(req, res, guardNext);
+    expect(guardNext).toHaveBeenCalled();
   });
 });

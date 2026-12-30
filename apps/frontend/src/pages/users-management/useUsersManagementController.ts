@@ -348,6 +348,27 @@ export function useUsersManagementController() {
       ? (Object.entries(roles).find(([, r]) => r.id === targetUser.roleId)?.[0] || targetUser.role)
       : targetUser.role;
 
+    const resolvedAdditionalRoles: string[] = [];
+    if (Array.isArray(targetUser.roles)) {
+      for (const assigned of targetUser.roles) {
+        if (assigned.isPrimary) continue;
+        const matchedKey =
+          (assigned.id && Object.entries(roles).find(([, r]) => r.id === assigned.id)?.[0]) ||
+          assigned.key;
+        if (matchedKey && matchedKey !== resolvedRole && !resolvedAdditionalRoles.includes(matchedKey)) {
+          resolvedAdditionalRoles.push(matchedKey);
+        }
+      }
+    } else if (Array.isArray(targetUser.additionalRoleIds)) {
+      for (const extraId of targetUser.additionalRoleIds) {
+        const matchedKey =
+          Object.entries(roles).find(([, r]) => r.id === extraId)?.[0] || extraId;
+        if (matchedKey && matchedKey !== resolvedRole && !resolvedAdditionalRoles.includes(matchedKey)) {
+          resolvedAdditionalRoles.push(matchedKey);
+        }
+      }
+    }
+
     setUserForm({
       firstName: targetUser.firstName || "",
       lastName: targetUser.lastName || "",
@@ -355,6 +376,7 @@ export function useUsersManagementController() {
       password: "",
       phone: targetUser.phone || "",
       role: resolvedRole || "AGENT",
+      additionalRoles: resolvedAdditionalRoles,
       isActive: targetUser.isActive ?? true,
       departmentId: targetUser.employee?.department?.id || "",
       positionId: targetUser.employee?.position?.id || "",
@@ -446,6 +468,13 @@ export function useUsersManagementController() {
       if (Array.isArray(current[field]) && Array.isArray(value)) {
         if (JSON.stringify(current[field]) === JSON.stringify(value)) return current;
       }
+      if (field === "role" && typeof value === "string") {
+        return {
+          ...current,
+          role: value,
+          additionalRoles: current.additionalRoles.filter((k) => k !== value),
+        };
+      }
       return { ...current, [field]: value };
     });
     setFormErrors((current) => {
@@ -468,6 +497,9 @@ export function useUsersManagementController() {
         email: userForm.email.trim(),
         phone: userForm.phone.trim(),
         role: userForm.role,
+        additionalRoleIds: userForm.additionalRoles
+          .filter((key) => key !== userForm.role)
+          .map((key) => roles[key]?.id || key),
         isActive: userForm.isActive,
         departmentId: userForm.departmentId || undefined,
         positionId: userForm.positionId || undefined,
@@ -484,13 +516,17 @@ export function useUsersManagementController() {
       const path = isEditMode
         ? `companies/${user.companyId}/users/${editingUser.id}`
         : `companies/${user.companyId}/users`;
-      const response = await requestApi<never>(path, {
+      const response = await requestApi<{ securityNotice?: string | null }>(path, {
         method: isEditMode ? "PUT" : "POST",
         body: JSON.stringify(payload),
       });
 
       if (!response.success) {
         throw new Error(response.message || String(t("users.saveError")));
+      }
+
+      if (response.data?.securityNotice) {
+        toast.info(response.data.securityNotice);
       }
 
       if (isEditMode && editingUser?.id === user?.id) {
@@ -642,7 +678,9 @@ export function useUsersManagementController() {
       entry.lastName,
       entry.email,
       entry.phone || "",
-      getRoleDisplayName(entry.role, entry),
+      Array.isArray(entry.roles) && entry.roles.length > 0
+        ? entry.roles.map((r) => r.name || getRoleDisplayName(r.key, entry)).join(" + ")
+        : getRoleDisplayName(entry.role, entry),
       entry.isActive ? "نشط" : "غير نشط",
     ]);
     const csv = [

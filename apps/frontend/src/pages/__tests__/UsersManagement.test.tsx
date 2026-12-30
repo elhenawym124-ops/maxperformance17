@@ -65,6 +65,12 @@ const mockUsersList = [
     email: "mokhtar@maxp.online",
     phone: "01000000000",
     role: "COMPANY_ADMIN",
+    roleId: "role-admin",
+    roles: [
+      { id: "role-admin", key: "COMPANY_ADMIN", name: "مدير الشركة", isPrimary: true },
+      { id: "role-fin", key: "FINANCE_MANAGER", name: "مدير مالي", isPrimary: false },
+    ],
+    additionalRoleIds: ["role-fin"],
     isActive: true,
     isEmailVerified: true,
     lastLoginAt: "2026-10-24T12:00:00Z",
@@ -92,9 +98,10 @@ const mockUsersList = [
 ];
 
 const mockRoles = {
-  COMPANY_ADMIN: { name: "مدير الشركة" },
-  MANAGER: { name: "مدير قسم" },
-  AGENT: { name: "وكيل / موظف" },
+  COMPANY_ADMIN: { id: "role-admin", name: "مدير الشركة" },
+  MANAGER: { id: "role-mgr", name: "مدير قسم" },
+  AGENT: { id: "role-agent", name: "وكيل / موظف" },
+  FINANCE_MANAGER: { id: "role-fin", name: "مدير مالي" },
 };
 
 describe("UsersManagement", () => {
@@ -223,6 +230,22 @@ describe("UsersManagement", () => {
 
     await waitFor(() => {
       expect(screen.getByText("لا توجد دعوات معلقة")).toBeTruthy();
+    });
+  });
+
+  it("renders additional role badges in the team table and allows multi-role selection in modal", async () => {
+    render(<UsersManagement />);
+
+    await waitFor(() => {
+      expect(screen.getByText("+ مدير مالي")).toBeTruthy();
+    });
+
+    const addBtn = screen.getByText("إضافة مستخدم");
+    fireEvent.click(addBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText("أدوار إضافية (اختياري)")).toBeTruthy();
+      expect(screen.getByText("مدير مالي")).toBeTruthy();
     });
   });
 });

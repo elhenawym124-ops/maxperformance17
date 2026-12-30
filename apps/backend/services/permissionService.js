@@ -232,6 +232,196 @@ const deleteCustomRole = async (companyId, roleId, actorId) => {
   });
 };
 
+const VALID_ROLE_ENUMS = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
+
+const isRoleAccessibleInCompany = (role, companyId) => {
+  if (!role) return false;
+  const isSystemRole = !role.companyId || role.companyId === '__system__';
+  return isSystemRole || role.companyId === companyId;
+};
+
+/**
+ * Resolve an array of role IDs or role keys belonging to a company (or built-in system roles).
+ */
+const resolveCompanyRoles = async (companyId, identifiers = []) => {
+  if (!Array.isArray(identifiers) || identifiers.length === 0) return [];
+  const clean = [...new Set(identifiers.map((v) => String(v || '').trim()).filter(Boolean))];
+  if (clean.length === 0) return [];
+
+  const prisma = getSharedPrismaClient();
+  if (typeof prisma.role?.findMany !== 'function') return [];
+
+  const candidates = await prisma.role.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        { companyId: '__system__', isBuiltIn: true },
+        { companyId: null, isBuiltIn: true },
+        { companyId },
+      ],
+      AND: [
+        {
+          OR: [
+            { id: { in: clean } },
+            { key: { in: clean } },
+          ],
+        },
+      ],
+    },
+    include: {
+      permissions: {
+        include: { permission: true },
+      },
+    },
+  });
+
+  const byIdentifier = new Map();
+  for (const r of candidates) {
+    byIdentifier.set(r.id, r);
+    if (!byIdentifier.has(r.key) || r.companyId === companyId) {
+      byIdentifier.set(r.key, r);
+    }
+  }
+
+  const resolved = [];
+  const seenIds = new Set();
+  for (const token of clean) {
+    const match = byIdentifier.get(token);
+    if (match && !seenIds.has(match.id)) {
+      seenIds.add(match.id);
+      resolved.push(match);
+    }
+  }
+  return resolved;
+};
+
+const getAdditionalRoleRecords = async (prisma, userCompany) => {
+  if (!userCompany) return [];
+  if (Array.isArray(userCompany.additionalRoles)) {
+    return userCompany.additionalRoles
+      .map((ar) => ar?.role)
+      .filter((r) => r && r.isActive !== false);
+  }
+  if (!userCompany.id || typeof prisma.userCompanyRole?.findMany !== 'function') {
+    return [];
+  }
+  try {
+    const rows = await prisma.userCompanyRole.findMany({
+      where: { userCompanyId: userCompany.id },
+      include: {
+        role: {
+          include: {
+            permissions: {
+              include: { permission: true },
+            },
+          },
+        },
+      },
+    });
+    return rows
+      .map((row) => row?.role)
+      .filter((r) => r && r.isActive !== false);
+  } catch {
+    return [];
+  }
+};
+
+const getAdditionalRoleKeys = async (userCompanyId, prismaOverride = null) => {
+  if (!userCompanyId) return [];
+  try {
+    const prisma = prismaOverride || getSharedPrismaClient();
+    if (typeof prisma?.userCompanyRole?.findMany !== 'function') return [];
+    const rows = await prisma.userCompanyRole.findMany({
+      where: { userCompanyId },
+      select: { role: { select: { key: true, isActive: true } } },
+    });
+    return rows
+      .filter((row) => row?.role?.isActive !== false && row?.role?.key)
+      .map((row) => row.role.key);
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Sync additional roles (many-to-many) for a UserCompany membership.
+ * Preserves primaryRoleId on UserCompany and stores extra roles in user_company_roles.
+ */
+const syncAdditionalUserRoles = async ({
+  userCompanyId,
+  userId,
+  companyId,
+  primaryRoleId = null,
+  additionalIdentifiers = [],
+  actorId = null,
+}) => {
+  const prisma = getSharedPrismaClient();
+  if (!userCompanyId || typeof prisma.userCompanyRole?.deleteMany !== 'function') {
+    return { additionalRoles: [], securityNotice: null };
+  }
+
+  const resolved = await resolveCompanyRoles(companyId, additionalIdentifiers);
+  const additionalRoles = resolved.filter((r) => r.id !== primaryRoleId);
+
+  await prisma.userCompanyRole.deleteMany({
+    where: { userCompanyId },
+  });
+
+  if (additionalRoles.length > 0 && typeof prisma.userCompanyRole?.createMany === 'function') {
+    await prisma.userCompanyRole.createMany({
+      data: additionalRoles.map((r) => ({
+        userCompanyId,
+        roleId: r.id,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  clearUserPermissionCache(userId, companyId);
+
+  // Detect HR + Finance combination for transparent security notice
+  let allPermKeys = [];
+  if (primaryRoleId && typeof prisma.role?.findUnique === 'function') {
+    const primaryRole = await prisma.role.findUnique({
+      where: { id: primaryRoleId },
+      include: { permissions: { include: { permission: true } } },
+    }).catch(() => null);
+    if (primaryRole?.permissions) {
+      allPermKeys.push(...primaryRole.permissions.map((rp) => rp.permission?.key).filter(Boolean));
+    }
+  }
+  for (const r of additionalRoles) {
+    if (Array.isArray(r.permissions)) {
+      allPermKeys.push(...r.permissions.map((rp) => rp.permission?.key).filter(Boolean));
+    }
+  }
+  const hasHrPerms = allPermKeys.some((k) => k.startsWith('hr.'));
+  const hasFinancePerms = allPermKeys.some(
+    (k) => k.startsWith('accounting.') || k.startsWith('treasury.') || k === 'analytics.financial.view'
+  );
+  const securityNotice = hasHrPerms && hasFinancePerms
+    ? 'تنبيه أمني: يجمع هذا العضو بين صلاحيات الموارد البشرية والصلاحيات المالية في نفس الشركة — يُنصح بمراجعة الصلاحيات دوريًا.'
+    : null;
+
+  if (actorId && additionalRoles.length > 0) {
+    await logAction('role.assign_multiple', actorId, companyId, {
+      description: `تعيين أدوار إضافية للمستخدم (${additionalRoles.map((r) => r.name).join('، ')})`,
+      targetType: 'user',
+      targetId: userId,
+      targetName: additionalRoles.map((r) => r.name).join(' + '),
+      metadata: {
+        userId,
+        primaryRoleId,
+        additionalRoleIds: additionalRoles.map((r) => r.id),
+        additionalRoleKeys: additionalRoles.map((r) => r.key),
+        securityNotice,
+      },
+    });
+  }
+
+  return { additionalRoles, securityNotice };
+};
+
 const setUserRole = async (userId, companyId, roleId, actorId) => {
   const role = await getSharedPrismaClient().role.findUnique({
     where: { id: roleId },
@@ -240,8 +430,7 @@ const setUserRole = async (userId, companyId, roleId, actorId) => {
   // الأدوار المدمجة (OWNER/COMPANY_ADMIN/MANAGER/AGENT/AFFILIATE) مخزّنة بصلاحية
   // نظامية (companyId = '__system__' أو null) ومشتركة بين كل الشركات — كانت
   // المقارنة بترفضها فكان مستحيل إسناد أي دور مدمج لأي مستخدم.
-  const isSystemRole = !role.companyId || role.companyId === '__system__';
-  if (!isSystemRole && role.companyId !== companyId) throw new Error('Role does not belong to this company');
+  if (!isRoleAccessibleInCompany(role, companyId)) throw new Error('Role does not belong to this company');
 
   const userCompany = await getSharedPrismaClient().userCompany.findUnique({
     where: { userId_companyId: { userId, companyId } },
@@ -251,7 +440,6 @@ const setUserRole = async (userId, companyId, roleId, actorId) => {
   const oldRoleId = userCompany.roleId;
   const oldRole = oldRoleId ? await getSharedPrismaClient().role.findUnique({ where: { id: oldRoleId } }) : null;
 
-  const VALID_ROLE_ENUMS = ['OWNER', 'SUPER_ADMIN', 'COMPANY_ADMIN', 'MANAGER', 'AGENT', 'AFFILIATE'];
   const ucData = { roleId };
   if (VALID_ROLE_ENUMS.includes(role.key)) {
     ucData.role = role.key;
@@ -262,6 +450,12 @@ const setUserRole = async (userId, companyId, roleId, actorId) => {
     data: ucData,
   });
 
+  if (userCompany.id && typeof getSharedPrismaClient().userCompanyRole?.deleteMany === 'function') {
+    await getSharedPrismaClient().userCompanyRole.deleteMany({
+      where: { userCompanyId: userCompany.id, roleId },
+    });
+  }
+
   clearUserPermissionCache(userId, companyId);
 
   await logAction('role.assign', actorId, companyId, {
@@ -271,6 +465,56 @@ const setUserRole = async (userId, companyId, roleId, actorId) => {
     targetName: role.name,
     metadata: { userId, oldRole: oldRole?.name || null, newRole: role.name },
   });
+};
+
+const setUserRoles = async (userId, companyId, { primaryRoleId, additionalRoleIds = [] }, actorId) => {
+  const prisma = getSharedPrismaClient();
+  const primaryRole = await prisma.role.findUnique({ where: { id: primaryRoleId } });
+  if (!primaryRole) throw new Error('Primary role not found');
+  if (!isRoleAccessibleInCompany(primaryRole, companyId)) {
+    throw new Error('Role does not belong to this company');
+  }
+
+  const userCompany = await prisma.userCompany.findUnique({
+    where: { userId_companyId: { userId, companyId } },
+  });
+  if (!userCompany) throw new Error('User not found in company');
+
+  const ucData = { roleId: primaryRole.id };
+  if (VALID_ROLE_ENUMS.includes(primaryRole.key)) {
+    ucData.role = primaryRole.key;
+  } else if (!userCompany.role || !VALID_ROLE_ENUMS.includes(userCompany.role)) {
+    ucData.role = 'AGENT';
+  }
+
+  await prisma.userCompany.update({
+    where: { userId_companyId: { userId, companyId } },
+    data: ucData,
+  });
+
+  const { additionalRoles, securityNotice } = await syncAdditionalUserRoles({
+    userCompanyId: userCompany.id,
+    userId,
+    companyId,
+    primaryRoleId: primaryRole.id,
+    additionalIdentifiers: additionalRoleIds,
+    actorId,
+  });
+
+  await logAction('role.assign', actorId, companyId, {
+    description: `تحديث أدوار المستخدم (${[primaryRole.name, ...additionalRoles.map((r) => r.name)].join(' + ')})`,
+    targetType: 'user',
+    targetId: userId,
+    targetName: primaryRole.name,
+    metadata: {
+      userId,
+      primaryRoleId: primaryRole.id,
+      additionalRoleIds: additionalRoles.map((r) => r.id),
+      securityNotice,
+    },
+  });
+
+  return { primaryRole, additionalRoles, securityNotice };
 };
 
 const getUserPermissions = async (userId, companyId) => {
@@ -389,9 +633,21 @@ const getUserPermissions = async (userId, companyId) => {
     return [];
   }
 
+  const extraRoles = await getAdditionalRoleRecords(prisma, userCompany);
+  const extraPerms = [];
+  for (const extraRole of extraRoles) {
+    if (Array.isArray(extraRole.permissions)) {
+      for (const rp of extraRole.permissions) {
+        if (rp?.permission?.key) extraPerms.push(rp.permission.key);
+      }
+    }
+  }
+
   if (userCompany.roleRef) {
     const perms = userCompany.roleRef.permissions.map(rp => rp.permission.key);
-    if (perms.length > 0) return cacheAndReturn(perms);
+    if (perms.length > 0 || extraPerms.length > 0) {
+      return cacheAndReturn([...new Set([...perms, ...extraPerms])]);
+    }
     // ponytail: roleRef exists but is empty (auto-created without permissions).
     // Fall through to lazy fix below so we attempt to resolve from role enum.
   }
@@ -437,11 +693,20 @@ const getUserPermissions = async (userId, companyId) => {
           where: { userId_companyId: { userId, companyId } },
           data: { roleId: resolvedRole.id },
         });
-        return cacheAndReturn(resolvedRole.permissions.map(rp => rp.permission.key));
+        return cacheAndReturn([
+          ...new Set([
+            ...resolvedRole.permissions.map(rp => rp.permission.key),
+            ...extraPerms,
+          ]),
+        ]);
       }
     } catch (e) {
       console.warn('[PERMISSIONS] Auto-fix roleId failed:', e.message);
     }
+  }
+
+  if (extraPerms.length > 0) {
+    return cacheAndReturn([...new Set(extraPerms)]);
   }
 
   return [];
@@ -483,13 +748,17 @@ const canViewCompanyFinancials = async (user, companyId) => {
   if (user.role === 'SUPER_ADMIN') return true;
   const membership = await getSharedPrismaClient().userCompany.findUnique({
     where: { userId_companyId: { userId: user.id, companyId } },
-    select: { isActive: true, role: true, roleRef: { select: { key: true } } },
+    select: { id: true, isActive: true, role: true, roleRef: { select: { key: true } } },
   });
   if (membership && !membership.isActive) return false;
   // A custom role keeps the old enum value in `role`, so its own key decides. Accounts
   // from before memberships have no row yet and carry the role on the user.
   const roleKey = membership ? membership.roleRef?.key || membership.role : user.role;
   if (FINANCIAL_VIEW_ROLES.includes(roleKey)) return true;
+  if (membership?.id) {
+    const extraKeys = await getAdditionalRoleKeys(membership.id);
+    if (extraKeys.some((k) => FINANCIAL_VIEW_ROLES.includes(k))) return true;
+  }
   return hasPermission(
     await getUserPermissions(user.id, companyId),
     ['analytics.financial.view', 'accounting.reports.view']
@@ -505,6 +774,10 @@ module.exports = {
   updateCustomRole,
   deleteCustomRole,
   setUserRole,
+  setUserRoles,
+  syncAdditionalUserRoles,
+  resolveCompanyRoles,
+  getAdditionalRoleKeys,
   getUserPermissions,
   hasPermission,
   canViewCompanyFinancials,
