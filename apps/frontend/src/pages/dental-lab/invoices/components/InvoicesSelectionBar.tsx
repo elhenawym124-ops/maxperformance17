@@ -13,7 +13,7 @@ export function InvoicesSelectionBar({ selected, onPay, onClear }: InvoicesSelec
     <div
       role="region"
       aria-label="الفواتير المحددة"
-      className="fixed bottom-6 inset-x-0 mx-auto w-fit max-w-[95vw] z-40 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-border bg-card text-foreground px-4 py-3 shadow-2xl"
+      className="fixed bottom-[calc(5rem+max(env(safe-area-inset-bottom,0px),var(--app-safe-bottom,0px)))] lg:bottom-6 inset-x-0 mx-auto w-fit max-w-[95vw] z-40 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-border bg-card text-foreground px-4 py-3 shadow-2xl"
     >
       <span className="text-xs font-bold whitespace-nowrap tabular-nums">الفواتير المحددة: {selected.length}</span>
       <span className="text-sm font-bold text-destructive whitespace-nowrap tabular-nums">
