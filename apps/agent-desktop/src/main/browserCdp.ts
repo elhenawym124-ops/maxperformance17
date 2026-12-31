@@ -12,7 +12,7 @@
  */
 import type { WebContents } from 'electron';
 import { randomBytes } from 'crypto';
-import type { BrowserA11yRef, BrowserA11ySnapshot } from '../shared/contract';
+import type { BrowserA11yRef, BrowserA11ySnapshot, BrowserActionVerify } from '../shared/contract';
 
 const SENSITIVE_FIELD_REGEX =
   /(pass(word)?|pwd|otp|one[-_]?time|cvv|cvc|card[-_]?num|cc[-_]|credit|debit|pin|secret|token|ssn|iban|routing)/i;
@@ -100,6 +100,53 @@ interface SnapshotCacheEntry {
 
 const snapshotCache = new Map<string, SnapshotCacheEntry>();
 const abortedScopes = new Set<string>();
+
+interface PageDiagBuffer {
+  consoleErrors: Array<{ at: number; text: string }>;
+  networkErrors: Array<{ at: number; text: string }>;
+}
+
+const MAX_DIAG_ENTRIES = 12;
+const pageDiagnostics = new WeakMap<WebContents, PageDiagBuffer>();
+
+/** Attaches lightweight console-error & load-failure telemetry once per WebContents for instant Auto-Verify. */
+export function attachPageDiagnostics(wc: WebContents): void {
+  if (!wc || wc.isDestroyed() || pageDiagnostics.has(wc)) return;
+  const buf: PageDiagBuffer = { consoleErrors: [], networkErrors: [] };
+  pageDiagnostics.set(wc, buf);
+
+  if (typeof wc.on === 'function') {
+    wc.on('console-message', (_event: unknown, level: number, message: string) => {
+      // Electron console levels: 0=verbose, 1=info, 2=warning, 3=error
+      if (Number(level) >= 3 && message) {
+        buf.consoleErrors.push({ at: Date.now(), text: String(message).replace(/\s+/g, ' ').trim().slice(0, 220) });
+        if (buf.consoleErrors.length > MAX_DIAG_ENTRIES) buf.consoleErrors.shift();
+      }
+    });
+    wc.on('did-fail-load', (_event: unknown, errorCode: number, errorDescription: string, validatedURL: string) => {
+      if (errorCode === -3) return; // ERR_ABORTED on normal navigation
+      const msg = `${errorDescription || 'LOAD_FAILED'} (${errorCode}) ${validatedURL || ''}`.trim().slice(0, 220);
+      buf.networkErrors.push({ at: Date.now(), text: msg });
+      if (buf.networkErrors.length > MAX_DIAG_ENTRIES) buf.networkErrors.shift();
+    });
+  }
+}
+
+/** Builds a compact Auto-Verify summary after any mutating browser action (URL diff + recent errors). */
+export function buildAutoVerify(wc: WebContents, urlBefore: string, sinceMs: number): BrowserActionVerify {
+  const urlAfter = wc && !wc.isDestroyed() ? wc.getURL() : urlBefore;
+  const titleAfter = wc && !wc.isDestroyed() ? wc.getTitle() || '' : '';
+  const buf = wc ? pageDiagnostics.get(wc) : undefined;
+  const cutoff = sinceMs - 500;
+  return {
+    urlChanged: urlAfter !== urlBefore,
+    urlBefore,
+    urlAfter,
+    titleAfter,
+    recentConsoleErrors: (buf?.consoleErrors || []).filter((e) => e.at >= cutoff).slice(-5).map((e) => e.text),
+    recentNetworkErrors: (buf?.networkErrors || []).filter((e) => e.at >= cutoff).slice(-5).map((e) => e.text),
+  };
+}
 
 export function setScopeKillSwitch(scope: string, enabled: boolean): void {
   if (enabled) abortedScopes.add(scope);
@@ -629,4 +676,80 @@ export async function actByCoordinatesCdp(
     await sendCdp(scope, wc, 'Input.insertText', { text: opts.text });
   }
   return { action: opts.action, x, y };
+}
+
+/**
+ * Set-of-Mark (SoM) Vision Screenshot:
+ * Resolves bounding boxes of up to 40 cached `@eN` interactive refs via CDP, temporarily paints
+ * high-contrast `@e1/@e2` labels over them, captures the JPEG frame, and always removes the overlay.
+ */
+export async function captureScreenshotWithSomCdp(
+  scope: string,
+  profileId: string,
+  cacheKey: string,
+  wc: WebContents,
+): Promise<{ dataUrl: string; markedCount: number }> {
+  assertScopeNotAborted(scope);
+  if (!snapshotCache.has(cacheKey)) {
+    await snapshotAccessibilityTree(scope, profileId, cacheKey, wc, { interactiveOnly: true, maxRefs: 45 });
+  }
+  const cached = snapshotCache.get(cacheKey);
+  const targets = (cached?.refsOrdered || []).slice(0, 40);
+  const marks: Array<{ ref: string; x: number; y: number }> = [];
+
+  if (targets.length > 0 && hasCdpDebugger(wc)) {
+    await sendCdp(scope, wc, 'DOM.enable').catch(() => {});
+    for (const item of targets) {
+      try {
+        const quadsRes = await sendCdp(scope, wc, 'DOM.getContentQuads', { backendNodeId: item.backendDOMNodeId });
+        const q: number[] | undefined = quadsRes?.quads?.[0];
+        if (Array.isArray(q) && q.length >= 8) {
+          const x = Math.round(Math.min(q[0], q[2], q[4], q[6]));
+          const y = Math.round(Math.min(q[1], q[3], q[5], q[7]));
+          if (x >= 0 && y >= 0 && x < 4000 && y < 4000) {
+            marks.push({ ref: item.ref, x, y });
+          }
+        }
+      } catch {
+        // off-screen or detached element
+      }
+    }
+  }
+
+  const OVERLAY_ID = '__maxp_som_overlay__';
+  if (marks.length > 0) {
+    const marksJson = JSON.stringify(marks);
+    await sendCdp(scope, wc, 'Runtime.evaluate', {
+      expression: `(() => {
+        const old = document.getElementById('${OVERLAY_ID}');
+        if (old) old.remove();
+        const host = document.createElement('div');
+        host.id = '${OVERLAY_ID}';
+        host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
+        for (const m of ${marksJson}) {
+          const tag = document.createElement('span');
+          tag.textContent = m.ref;
+          tag.style.cssText =
+            'position:fixed;left:' + m.x + 'px;top:' + Math.max(0, m.y - 2) + 'px;' +
+            'background:#0f766e;color:#fff;font:700 11px/1 monospace;padding:2px 4px;' +
+            'border-radius:4px;border:1px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.6);';
+          host.appendChild(tag);
+        }
+        document.documentElement.appendChild(host);
+      })()`,
+    }).catch(() => {});
+  }
+
+  try {
+    const image = await wc.capturePage();
+    const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
+    const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
+    return { dataUrl, markedCount: marks.length };
+  } finally {
+    if (marks.length > 0) {
+      await sendCdp(scope, wc, 'Runtime.evaluate', {
+        expression: `document.getElementById('${OVERLAY_ID}')?.remove();`,
+      }).catch(() => {});
+    }
+  }
 }

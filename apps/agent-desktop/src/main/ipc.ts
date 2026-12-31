@@ -41,11 +41,14 @@ import {
   submitBrowserOtp,
 } from './browserEngine';
 import {
+  activateEmbeddedTab,
   attachEmbeddedBrowser,
   captureEmbeddedBrowser,
+  closeEmbeddedTab,
   controlEmbeddedBrowser,
   detachEmbeddedBrowser,
   navigateEmbeddedBrowser,
+  newEmbeddedTab,
   setEmbeddedBrowserBounds,
   setEmbeddedOverlayHidden,
   snapshotEmbeddedBrowser,
@@ -745,7 +748,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   };
   handle(IPC.BROWSER_OPEN_PROFILE, async (profileId: string, url: string) => ({
     success: true,
-    ...(await openBrowserUrl({ scope: ownScope(), profileId, url, show: true })),
+    ...(await openBrowserUrl({ scope: ownScope(), profileId, url, show: true, popout: true })),
   }));
   handle(IPC.BROWSER_LIST_PROFILES, () => ({
     success: true,
@@ -802,6 +805,18 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_EMBED_SNAPSHOT, async (opts?: { maxChars?: number; interactiveOnly?: boolean }) => ({
     success: true,
     snapshot: await snapshotEmbeddedBrowser(ownScope(), opts ?? {}),
+  }));
+  handle(IPC.BROWSER_EMBED_NEW_TAB, (url?: string) => ({
+    success: true,
+    state: newEmbeddedTab(ownScope(), url),
+  }));
+  handle(IPC.BROWSER_EMBED_ACTIVATE_TAB, (tabId: string) => ({
+    success: true,
+    state: activateEmbeddedTab(ownScope(), String(tabId)),
+  }));
+  handle(IPC.BROWSER_EMBED_CLOSE_TAB, (tabId: string) => ({
+    success: true,
+    state: closeEmbeddedTab(ownScope(), String(tabId)),
   }));
   handle(IPC.BROWSER_EMBED_DETACH, () => {
     detachEmbeddedBrowser();

@@ -688,6 +688,23 @@ export interface EmbeddedBrowserBounds {
   visible: boolean;
 }
 
+export interface EmbeddedBrowserTabSummary {
+  id: string;
+  title: string;
+  url: string;
+  loading: boolean;
+  active: boolean;
+}
+
+export interface BrowserActionVerify {
+  urlChanged: boolean;
+  urlBefore: string;
+  urlAfter: string;
+  titleAfter: string;
+  recentConsoleErrors: string[];
+  recentNetworkErrors: string[];
+}
+
 export interface EmbeddedBrowserState {
   profileId: string;
   partition: string;
@@ -699,6 +716,8 @@ export interface EmbeddedBrowserState {
   proxyRules: string | null;
   killSwitchActive: boolean;
   agentBusy: boolean;
+  activeTabId?: string;
+  tabs?: EmbeddedBrowserTabSummary[];
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -1044,6 +1063,9 @@ export const IPC = {
   BROWSER_EMBED_STOP: 'browser:embed:stop',
   BROWSER_EMBED_CAPTURE: 'browser:embed:capture',
   BROWSER_EMBED_SNAPSHOT: 'browser:embed:snapshot',
+  BROWSER_EMBED_NEW_TAB: 'browser:embed:new-tab',
+  BROWSER_EMBED_ACTIVATE_TAB: 'browser:embed:activate-tab',
+  BROWSER_EMBED_CLOSE_TAB: 'browser:embed:close-tab',
   BROWSER_EMBED_DETACH: 'browser:embed:detach',
   BROWSER_PROFILE_SET_PROXY: 'browser:profile:set-proxy',
   BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',

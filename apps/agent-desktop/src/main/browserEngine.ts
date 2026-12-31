@@ -25,6 +25,9 @@ import { applySessionProxy, guardBrowserSession, validateBrowserUrl, validatePro
 import {
   actByCoordinatesCdp,
   assertScopeNotAborted,
+  attachPageDiagnostics,
+  buildAutoVerify,
+  captureScreenshotWithSomCdp,
   clearCdpCache,
   clickCdp,
   detachCdpDebugger,
@@ -49,6 +52,7 @@ import {
 import { browserProfileProxies } from './store';
 import type {
   BrowserA11yRef,
+  BrowserActionVerify,
   BrowserAgentActivityPayload,
   BrowserBatchStep,
   BrowserOtpRequest,
@@ -269,6 +273,7 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
   });
 
   guardBrowserSession(win.webContents.session);
+  attachPageDiagnostics(win.webContents);
   const savedProxy = browserProfileProxies.get(scope, profileId);
   void applySessionProxy(win.webContents.session, savedProxy).catch(() => {});
 
@@ -373,14 +378,17 @@ export async function openBrowserUrl(opts: {
   tabId?: string;
   url: string;
   show?: boolean;
+  popout?: boolean;
 }): Promise<{ profileId: string; url: string; title: string; embedded?: boolean }> {
   assertScopeNotAborted(opts.scope);
   const safeUrl = validateBrowserUrl(opts.url);
   const profileId = sanitizeProfileId(opts.profileId);
   await waitIfUserTookOver(opts.scope, profileId);
 
-  if (!opts.tabId && opts.show === false) {
-    const embedded = getEmbeddedWebContents(opts.scope, profileId);
+  // Unified Human+Agent surface: if the user already has this isolated profile open inside
+  // the in-app embedded WebContentsView (and popout was not explicitly requested), navigate it directly.
+  if (!opts.popout) {
+    const embedded = getEmbeddedWebContents(opts.scope, profileId, opts.tabId);
     if (embedded) {
       await loadUrlWithTimeout(embedded.wc, safeUrl);
       return {
@@ -517,9 +525,11 @@ export async function clickBrowserElement(opts: {
   selector?: string;
   text?: string;
   index?: number;
-}): Promise<{ profileId: string; clicked: boolean; target: string; url: string }> {
+}): Promise<{ profileId: string; clicked: boolean; target: string; url: string; verify?: BrowserActionVerify }> {
   const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
   return withAgentDrive(opts.scope, target, 'click', async () => {
+    const startedAt = Date.now();
+    const urlBefore = target.wc.getURL();
     const refCandidate =
       opts.ref || (typeof opts.selector === 'string' && /^@e\d+$/i.test(opts.selector.trim()) ? opts.selector.trim() : undefined);
 
@@ -537,10 +547,17 @@ export async function clickBrowserElement(opts: {
           clicked: true,
           target: cdpRes.target,
           url: target.wc.getURL(),
+          verify: buildAutoVerify(target.wc, urlBefore, startedAt),
         };
       }
       if (refCandidate) {
-        return { profileId: target.profileId, clicked: false, target: '', url: target.wc.getURL() };
+        return {
+          profileId: target.profileId,
+          clicked: false,
+          target: '',
+          url: target.wc.getURL(),
+          verify: buildAutoVerify(target.wc, urlBefore, startedAt),
+        };
       }
     }
 
@@ -576,6 +593,7 @@ export async function clickBrowserElement(opts: {
       clicked: Boolean(res?.clicked),
       target: String(res?.target || ''),
       url: target.wc.getURL(),
+      verify: buildAutoVerify(target.wc, urlBefore, startedAt),
     };
   });
 }
@@ -590,7 +608,7 @@ export async function typeBrowserText(opts: {
   clear?: boolean;
   pressEnter?: boolean;
   allowSensitiveOtp?: boolean;
-}): Promise<{ profileId: string; typed: boolean; length: number; url: string }> {
+}): Promise<{ profileId: string; typed: boolean; length: number; url: string; verify?: BrowserActionVerify }> {
   const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
   const refCandidate =
     opts.ref || (typeof opts.selector === 'string' && /^@e\d+$/i.test(opts.selector.trim()) ? opts.selector.trim() : undefined);
@@ -599,6 +617,8 @@ export async function typeBrowserText(opts: {
   }
 
   return withAgentDrive(opts.scope, target, 'type', async () => {
+    const startedAt = Date.now();
+    const urlBefore = target.wc.getURL();
     if (hasCdpDebugger(target.wc)) {
       const cdpRes = await typeCdp(opts.scope, target.cacheKey, target.wc, {
         ref: refCandidate,
@@ -613,6 +633,7 @@ export async function typeBrowserText(opts: {
         typed: cdpRes.typed,
         length: cdpRes.length,
         url: target.wc.getURL(),
+        verify: buildAutoVerify(target.wc, urlBefore, startedAt),
       };
     }
 
@@ -646,6 +667,7 @@ export async function typeBrowserText(opts: {
       typed: Boolean(res?.typed),
       length: Number(res?.length || 0),
       url: target.wc.getURL(),
+      verify: buildAutoVerify(target.wc, urlBefore, startedAt),
     };
   });
 }
@@ -684,9 +706,20 @@ export async function captureBrowserScreenshot(opts: {
   scope: string;
   profileId?: string;
   tabId?: string;
-}): Promise<{ profileId: string; url: string; title: string; dataUrl: string }> {
+  somOverlay?: boolean;
+}): Promise<{ profileId: string; url: string; title: string; dataUrl: string; markedCount?: number }> {
   const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
   return withAgentDrive(opts.scope, target, 'screenshot', async () => {
+    if (opts.somOverlay && hasCdpDebugger(target.wc)) {
+      const som = await captureScreenshotWithSomCdp(opts.scope, target.profileId, target.cacheKey, target.wc);
+      return {
+        profileId: target.profileId,
+        url: target.wc.getURL(),
+        title: target.wc.getTitle(),
+        dataUrl: som.dataUrl,
+        markedCount: som.markedCount,
+      };
+    }
     const image = await target.wc.capturePage();
     const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
     const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
@@ -889,6 +922,7 @@ export async function executeBrowserCommand(
         tabId,
         url: String(payload.url || ''),
         show: payload.show !== false,
+        popout: Boolean(payload.popout),
       });
     case 'snapshot':
     case 'a11y_snapshot':
@@ -923,29 +957,41 @@ export async function executeBrowserCommand(
       });
     case 'select': {
       const target = resolveTarget(scope, profileId, tabId);
-      return withAgentDrive(scope, target, 'select', () =>
-        selectCdp(scope, target.cacheKey, target.wc, {
+      return withAgentDrive(scope, target, 'select', async () => {
+        const startedAt = Date.now();
+        const urlBefore = target.wc.getURL();
+        const res = await selectCdp(scope, target.cacheKey, target.wc, {
           ref: payload.ref ? String(payload.ref) : undefined,
           selector: payload.selector ? String(payload.selector) : undefined,
           value: String(payload.value ?? ''),
-        }),
-      );
+        });
+        return { ...res, verify: buildAutoVerify(target.wc, urlBefore, startedAt) };
+      });
     }
     case 'press': {
       const target = resolveTarget(scope, profileId, tabId);
-      return withAgentDrive(scope, target, 'press', () => pressKeyCdp(scope, target.wc, String(payload.key || 'Enter')));
+      return withAgentDrive(scope, target, 'press', async () => {
+        const startedAt = Date.now();
+        const urlBefore = target.wc.getURL();
+        const res = await pressKeyCdp(scope, target.wc, String(payload.key || 'Enter'));
+        await new Promise((r) => setTimeout(r, 250));
+        return { ...res, verify: buildAutoVerify(target.wc, urlBefore, startedAt) };
+      });
     }
     case 'act_coords': {
       const target = resolveTarget(scope, profileId, tabId);
-      return withAgentDrive(scope, target, 'act_coords', () =>
-        actByCoordinatesCdp(scope, target.wc, {
+      return withAgentDrive(scope, target, 'act_coords', async () => {
+        const startedAt = Date.now();
+        const urlBefore = target.wc.getURL();
+        const res = await actByCoordinatesCdp(scope, target.wc, {
           action: (payload.coordAction || payload.mode || 'click') as 'click' | 'double_click' | 'type' | 'scroll',
           x: Number(payload.x),
           y: Number(payload.y),
           text: payload.text ? String(payload.text) : undefined,
           deltaY: payload.deltaY ? Number(payload.deltaY) : undefined,
-        }),
-      );
+        });
+        return { ...res, verify: buildAutoVerify(target.wc, urlBefore, startedAt) };
+      });
     }
     case 'scroll':
       return scrollBrowserPage({
@@ -961,7 +1007,7 @@ export async function executeBrowserCommand(
         ms: payload.ms ? Number(payload.ms) : undefined,
       });
     case 'screenshot':
-      return captureBrowserScreenshot({ scope, profileId, tabId });
+      return captureBrowserScreenshot({ scope, profileId, tabId, somOverlay: Boolean(payload.somOverlay) });
     case 'batch':
       return executeBrowserBatch({
         scope,

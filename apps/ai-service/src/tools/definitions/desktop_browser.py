@@ -34,59 +34,125 @@ class DesktopBridgeStatusInput(_DesktopInput):
 
 
 class DesktopBrowserOpenInput(_DesktopInput):
-    url: str = Field(description="Public HTTP(S) URL to open in the client's isolated desktop browser window")
+    url: str = Field(description="Public HTTP(S) URL to open in the client's isolated desktop browser")
     profile_id: str = Field(
         default="default",
         description="Isolated browser profile ID (pass client_id for agency clients so cookies/logins stay strictly separated)",
     )
     show: bool = Field(default=True, description="Show the browser window so the operator can watch or complete 2FA")
+    popout: bool = Field(
+        default=False,
+        description="Force a standalone browser window even when this profile is already open in the in-app embedded panel",
+    )
 
 
 class DesktopBrowserSnapshotInput(_DesktopInput):
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
-    max_text_chars: int = Field(default=4000, ge=500, le=12000, description="Max page text characters to return")
-    max_elements: int = Field(default=60, ge=10, le=120, description="Max interactive elements to return")
+    max_text_chars: int = Field(default=4000, ge=500, le=12000, description="Max page snapshot characters to return")
+    max_elements: int = Field(default=60, ge=10, le=120, description="Max interactive @eN elements to return")
+    interactive_only: bool = Field(
+        default=False,
+        description="Return only interactive @eN refs (omits static prose) for ultra-compact snapshots on dense dashboards",
+    )
 
 
 class DesktopBrowserScreenshotInput(_DesktopInput):
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
+    som_overlay: bool = Field(
+        default=False,
+        description="Temporarily draw @e1/@e2 Set-of-Mark badges over interactive elements before capturing for visual grounding",
+    )
 
 
 class DesktopBrowserBatchStep(BaseModel):
-    action: Literal["open", "click", "type", "scroll", "wait", "snapshot", "screenshot"] = Field(
-        description="Step action inside batch: open | click | type | scroll | wait | snapshot | screenshot"
+    action: Literal[
+        "open",
+        "click",
+        "type",
+        "select",
+        "press",
+        "scroll",
+        "wait",
+        "snapshot",
+        "screenshot",
+        "act_coords",
+        "otp_prompt",
+    ] = Field(
+        description=(
+            "Step action inside batch: open | click | type | select | press | scroll | wait | "
+            "snapshot | screenshot | act_coords | otp_prompt"
+        )
     )
     url: str | None = Field(default=None, description="Public HTTP(S) URL (for step action='open')")
-    selector: str | None = Field(default=None, description="CSS selector (for click or type)")
-    text: str | None = Field(default=None, description="Button label text (for click) or text to input (for type)")
+    ref: str | None = Field(default=None, description="Accessibility ref from snapshot (e.g. '@e1') — preferred over CSS selectors")
+    selector: str | None = Field(default=None, description="Optional CSS selector fallback (for click, type, select, otp_prompt)")
+    text: str | None = Field(default=None, description="Button label text (for click) or text to input (for type / act_coords)")
+    value: str | None = Field(default=None, description="Option value (for step action='select')")
+    key: str | None = Field(default=None, description="Keyboard key name e.g. Enter, Tab, Escape (for step action='press')")
     index: int | None = Field(default=None, ge=1, le=200, description="1-based element index (for click)")
     clear: bool = Field(default=True, description="Clear field before typing (for type)")
-    press_enter: bool = Field(default=False, description="Press Enter after typing (for type)")
-    delta_y: int = Field(default=700, ge=-5000, le=5000, description="Vertical scroll pixels (for scroll)")
+    press_enter: bool = Field(default=False, description="Press Enter after typing (for type / otp_prompt)")
+    delta_y: int = Field(default=700, ge=-5000, le=5000, description="Vertical scroll pixels (for scroll / act_coords)")
     ms: int = Field(default=1500, ge=100, le=10000, description="Wait duration in ms (for wait)")
+    x: int | None = Field(default=None, ge=0, le=10000, description="X coordinate in CSS pixels (for act_coords)")
+    y: int | None = Field(default=None, ge=0, le=10000, description="Y coordinate in CSS pixels (for act_coords)")
+    coord_action: Literal["click", "double_click", "type", "scroll"] | None = Field(
+        default=None, description="Sub-action for act_coords: click | double_click | type | scroll"
+    )
+    label: str | None = Field(default=None, description="User-facing prompt label (for otp_prompt)")
     max_text_chars: int | None = Field(default=None, ge=500, le=12000, description="Max text chars (for snapshot)")
     max_elements: int | None = Field(default=None, ge=10, le=120, description="Max elements (for snapshot)")
 
 
 class DesktopBrowserActInput(_DesktopInput):
-    action: Literal["click", "type", "scroll", "wait", "close_profile", "batch"] = Field(
-        description="Browser interaction action: click | type | scroll | wait | close_profile | batch"
+    action: Literal[
+        "click",
+        "type",
+        "select",
+        "press",
+        "scroll",
+        "wait",
+        "close_profile",
+        "batch",
+        "act_coords",
+        "otp_prompt",
+    ] = Field(
+        description=(
+            "Browser interaction action: click | type | select | press | scroll | wait | "
+            "close_profile | batch | act_coords | otp_prompt"
+        )
     )
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
     tab_id: str | None = Field(default=None, description="Optional embedded browser tab ID")
-    selector: str | None = Field(default=None, description="CSS selector for click or type")
-    text: str | None = Field(default=None, description="Button label text (for click) or text to input (for type)")
+    ref: str | None = Field(
+        default=None,
+        description="Stable Accessibility Tree ref from desktop_browser_snapshot (e.g. '@e3') — preferred over CSS selectors",
+    )
+    selector: str | None = Field(default=None, description="Optional CSS selector fallback for click, type, select, or otp_prompt")
+    text: str | None = Field(default=None, description="Button label text (for click) or text to input (for type / act_coords)")
+    value: str | None = Field(default=None, description="Option value to select (for action='select')")
+    key: str | None = Field(default=None, description="Key to press e.g. Enter, Tab, Escape, ArrowDown (for action='press')")
     index: int | None = Field(default=None, ge=1, le=200, description="1-based element index from desktop_browser_snapshot (for click)")
     clear: bool = Field(default=True, description="Clear field before typing (for type)")
-    press_enter: bool = Field(default=False, description="Press Enter after typing (for type)")
-    delta_y: int = Field(default=700, ge=-5000, le=5000, description="Vertical scroll pixels (for scroll)")
+    press_enter: bool = Field(default=False, description="Press Enter after typing (for type / otp_prompt)")
+    delta_y: int = Field(default=700, ge=-5000, le=5000, description="Vertical scroll pixels (for scroll / act_coords)")
     ms: int = Field(default=1500, ge=100, le=10000, description="Wait duration in ms (for wait)")
+    x: int | None = Field(default=None, ge=0, le=10000, description="Viewport X coordinate for vision fallback (action='act_coords')")
+    y: int | None = Field(default=None, ge=0, le=10000, description="Viewport Y coordinate for vision fallback (action='act_coords')")
+    coord_action: Literal["click", "double_click", "type", "scroll"] = Field(
+        default="click",
+        description="Vision coordinate sub-action when action='act_coords': click | double_click | type | scroll",
+    )
+    label: str | None = Field(
+        default=None,
+        description="Prompt label shown locally to the user when action='otp_prompt' (2FA code never enters LLM context)",
+    )
     steps: list[DesktopBrowserBatchStep] | None = Field(
         default=None,
         max_length=16,
-        description="Ordered steps on the same page for action='batch' (e.g. fill email + password + click submit in one approval)",
+        description="Ordered steps on the same page for action='batch' (up to 16 steps in a single round-trip and approval)",
     )
-    final_snapshot: bool = Field(default=True, description="Capture a page snapshot after completing batch steps")
+    final_snapshot: bool = Field(default=True, description="Capture a CDP @ref snapshot after completing batch steps")
     url: str | None = Field(default=None, description="Optional current page URL/domain context")
 
 
@@ -175,16 +241,19 @@ async def desktop_bridge_status(input_data: DesktopBridgeStatusInput) -> dict[st
 
 
 async def desktop_browser_open(input_data: DesktopBrowserOpenInput) -> dict[str, Any]:
-    """Open a URL in a client-isolated Chromium window inside MaxP Agent Studio Desktop."""
+    """Open a URL in a client-isolated Chromium profile inside MaxP Agent Studio Desktop."""
+    payload: dict[str, Any] = {
+        "url": input_data.url,
+        "profileId": input_data.profile_id,
+        "show": input_data.show,
+    }
+    if input_data.popout:
+        payload["popout"] = True
     res = await _dispatch_desktop(
         input_data,
         kind="browser",
         action="open",
-        payload={
-            "url": input_data.url,
-            "profileId": input_data.profile_id,
-            "show": input_data.show,
-        },
+        payload=payload,
         timeout_ms=35_000,
     )
     res["untrusted"] = True
@@ -192,16 +261,19 @@ async def desktop_browser_open(input_data: DesktopBrowserOpenInput) -> dict[str,
 
 
 async def desktop_browser_snapshot(input_data: DesktopBrowserSnapshotInput) -> dict[str, Any]:
-    """Read visible text and indexed interactive elements from the client's desktop browser page."""
+    """Read a compact Direct-CDP Accessibility Tree snapshot (@e1, @e2...) from the client's desktop browser page."""
+    payload: dict[str, Any] = {
+        "profileId": input_data.profile_id,
+        "maxTextChars": input_data.max_text_chars,
+        "maxElements": input_data.max_elements,
+    }
+    if input_data.interactive_only:
+        payload["interactiveOnly"] = True
     res = await _dispatch_desktop(
         input_data,
         kind="browser",
         action="snapshot",
-        payload={
-            "profileId": input_data.profile_id,
-            "maxTextChars": input_data.max_text_chars,
-            "maxElements": input_data.max_elements,
-        },
+        payload=payload,
         timeout_ms=20_000,
     )
     res["untrusted"] = True
@@ -210,12 +282,15 @@ async def desktop_browser_snapshot(input_data: DesktopBrowserSnapshotInput) -> d
 
 
 async def desktop_browser_screenshot(input_data: DesktopBrowserScreenshotInput) -> dict[str, Any]:
-    """Capture a visual verification screenshot of the client's desktop browser window."""
+    """Capture a visual verification screenshot (with optional Set-of-Mark @eN badges) of the client's desktop browser."""
+    payload: dict[str, Any] = {"profileId": input_data.profile_id}
+    if input_data.som_overlay:
+        payload["somOverlay"] = True
     return await _dispatch_desktop(
         input_data,
         kind="browser",
         action="screenshot",
-        payload={"profileId": input_data.profile_id},
+        payload=payload,
         timeout_ms=20_000,
     )
 
@@ -224,10 +299,16 @@ def _serialize_batch_step(step: DesktopBrowserBatchStep) -> dict[str, Any]:
     out: dict[str, Any] = {"action": step.action}
     if step.url is not None:
         out["url"] = step.url
+    if step.ref is not None:
+        out["ref"] = step.ref
     if step.selector is not None:
         out["selector"] = step.selector
     if step.text is not None:
         out["text"] = step.text
+    if step.value is not None:
+        out["value"] = step.value
+    if step.key is not None:
+        out["key"] = step.key
     if step.index is not None:
         out["index"] = step.index
     if step.action == "type":
@@ -237,6 +318,19 @@ def _serialize_batch_step(step: DesktopBrowserBatchStep) -> dict[str, Any]:
         out["deltaY"] = step.delta_y
     elif step.action == "wait":
         out["ms"] = step.ms
+    elif step.action == "act_coords":
+        if step.x is not None:
+            out["x"] = step.x
+        if step.y is not None:
+            out["y"] = step.y
+        if step.coord_action is not None:
+            out["coordAction"] = step.coord_action
+        if step.coord_action == "scroll":
+            out["deltaY"] = step.delta_y
+    elif step.action == "otp_prompt":
+        if step.label is not None:
+            out["label"] = step.label
+        out["pressEnter"] = step.press_enter
     elif step.action == "snapshot":
         if step.max_text_chars is not None:
             out["maxTextChars"] = step.max_text_chars
@@ -246,7 +340,7 @@ def _serialize_batch_step(step: DesktopBrowserBatchStep) -> dict[str, Any]:
 
 
 async def desktop_browser_act(input_data: DesktopBrowserActInput) -> dict[str, Any]:
-    """Execute a browser interaction (click, type, scroll, wait, close_profile, or multi-step batch) inside the client's isolated desktop browser."""
+    """Execute a Direct-CDP browser interaction (click, type, select, press, scroll, wait, act_coords, otp_prompt, close_profile, or batch)."""
     payload: dict[str, Any] = {"profileId": input_data.profile_id}
     if input_data.tab_id:
         payload["tabId"] = input_data.tab_id
@@ -259,6 +353,8 @@ async def desktop_browser_act(input_data: DesktopBrowserActInput) -> dict[str, A
         payload["finalSnapshot"] = input_data.final_snapshot
         timeout_ms = 45_000
     elif input_data.action == "click":
+        if input_data.ref:
+            payload["ref"] = input_data.ref
         if input_data.selector:
             payload["selector"] = input_data.selector
         if input_data.text:
@@ -266,10 +362,38 @@ async def desktop_browser_act(input_data: DesktopBrowserActInput) -> dict[str, A
         if input_data.index is not None:
             payload["index"] = input_data.index
     elif input_data.action == "type":
-        payload["selector"] = input_data.selector or ""
+        if input_data.ref:
+            payload["ref"] = input_data.ref
+        if input_data.selector or not input_data.ref:
+            payload["selector"] = input_data.selector or ""
         payload["text"] = input_data.text or ""
         payload["clear"] = input_data.clear
         payload["pressEnter"] = input_data.press_enter
+    elif input_data.action == "select":
+        if input_data.ref:
+            payload["ref"] = input_data.ref
+        if input_data.selector:
+            payload["selector"] = input_data.selector
+        payload["value"] = input_data.value if input_data.value is not None else (input_data.text or "")
+    elif input_data.action == "press":
+        payload["key"] = input_data.key or "Enter"
+    elif input_data.action == "act_coords":
+        if input_data.x is None or input_data.y is None:
+            return {"success": False, "error": "x and y coordinates are required when action='act_coords'"}
+        payload["x"] = input_data.x
+        payload["y"] = input_data.y
+        payload["coordAction"] = input_data.coord_action
+        if input_data.text is not None:
+            payload["text"] = input_data.text
+        if input_data.coord_action == "scroll":
+            payload["deltaY"] = input_data.delta_y
+    elif input_data.action == "otp_prompt":
+        if input_data.selector:
+            payload["selector"] = input_data.selector
+        if input_data.label:
+            payload["label"] = input_data.label
+        payload["pressEnter"] = input_data.press_enter
+        timeout_ms = 185_000
     elif input_data.action == "scroll":
         payload["deltaY"] = input_data.delta_y
     elif input_data.action == "wait":
@@ -356,21 +480,30 @@ desktop_bridge_status_tool = FunctionTool(
 
 desktop_browser_open_tool = FunctionTool(
     name="desktop_browser_open",
-    description="Open a public web page in a persistent client-isolated Chromium profile on MaxP Agent Studio Desktop (pass client_id as profile_id).",
+    description=(
+        "Open a public web page in a persistent client-isolated Chromium profile on MaxP Agent Studio Desktop "
+        "(reuses the live in-app embedded WebContentsView when open; pass client_id as profile_id)."
+    ),
     func=desktop_browser_open,
     input_model=DesktopBrowserOpenInput,
 )
 
 desktop_browser_snapshot_tool = FunctionTool(
     name="desktop_browser_snapshot",
-    description="Read the current page text, URL, and indexed clickable/fillable elements from a client's isolated desktop browser profile.",
+    description=(
+        "Read a compact Direct-CDP Accessibility Tree snapshot with stable @e1/@e2 refs (2-5KB, redacted sensitive fields) "
+        "from a client's isolated desktop browser profile. Use these @eN refs in desktop_browser_act."
+    ),
     func=desktop_browser_snapshot,
     input_model=DesktopBrowserSnapshotInput,
 )
 
 desktop_browser_screenshot_tool = FunctionTool(
     name="desktop_browser_screenshot",
-    description="Capture a verification screenshot of a client's isolated desktop browser window.",
+    description=(
+        "Capture a visual verification screenshot of a client's isolated desktop browser. "
+        "Set som_overlay=True to draw temporary @e1/@e2 Set-of-Mark badges over interactive elements."
+    ),
     func=desktop_browser_screenshot,
     input_model=DesktopBrowserScreenshotInput,
 )
@@ -378,9 +511,10 @@ desktop_browser_screenshot_tool = FunctionTool(
 desktop_browser_act_tool = FunctionTool(
     name="desktop_browser_act",
     description=(
-        "Perform a browser action (click, type, scroll, wait, close_profile) or a multi-step form sequence "
-        "(action='batch' with steps=[...]) inside a client's isolated desktop browser profile. Prefer 'batch' "
-        "when filling multi-field forms (e.g. email + password + submit) so only one approval is needed."
+        "Perform Direct-CDP browser actions (click, type, select, press, scroll, wait, act_coords, otp_prompt, close_profile) "
+        "or a multi-step sequence (action='batch', up to 16 steps in one approval). Prefer '@eN' ref from "
+        "desktop_browser_snapshot over CSS selectors, use action='otp_prompt' for 2FA codes so secrets never enter chat, "
+        "and inspect the returned auto-verify diff and console/network errors."
     ),
     func=desktop_browser_act,
     input_model=DesktopBrowserActInput,
