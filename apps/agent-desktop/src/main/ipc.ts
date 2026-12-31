@@ -8,7 +8,7 @@ import { companiesCache, crashState, scopeOf, session, settings } from './store'
 import { bus } from './bus';
 import { listActivity } from './activity';
 import { getAppVersion } from './version';
-import { getPlatform } from './device';
+import { describeDevice, getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
 import {
   applyWindowMaterialToAll,
@@ -321,7 +321,7 @@ export function registerIpcHandlers(): void {
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
     }
-    if (patch && 'localMcpServers' in patch) {
+    if (patch && ('localMcpServers' in patch || 'remoteControlEnabled' in patch)) {
       void registerDesktopBridge();
     }
     if (patch && 'windowGlass' in patch) {
@@ -1094,6 +1094,102 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     success: true,
     paused: setBrowserTakeover(ownScope(), String(profileId), Boolean(paused)),
   }));
+
+  handle(IPC.DEVICES_STATUS, async () => {
+    const dev = describeDevice();
+    const res = await client.request<any>('GET', '/api/v1/agent/desktop/status', { timeout: 10_000 });
+    return {
+      success: true,
+      currentDeviceId: dev.fingerprint,
+      currentDeviceName: dev.deviceName,
+      bridges: Array.isArray(res?.bridges) ? res.bridges : [],
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(
+    IPC.DEVICES_UPDATE,
+    async (
+      deviceId: string,
+      patch: { deviceName?: string; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: 'multi' | 'exclusive' },
+    ) => {
+      const dev = describeDevice();
+      const res = await client.request<any>('PATCH', `/api/v1/agent/desktop/devices/${encodeURIComponent(String(deviceId))}`, {
+        body: patch || {},
+        timeout: 10_000,
+      });
+      if (String(deviceId) === dev.fingerprint && typeof patch?.remoteControlEnabled === 'boolean') {
+        settings.set({ remoteControlEnabled: patch.remoteControlEnabled });
+      }
+      return {
+        success: true,
+        device: res?.device || null,
+        bridges: Array.isArray(res?.bridges) ? res.bridges : [],
+        routing: res?.routing || null,
+      };
+    },
+  );
+
+  handle(IPC.DEVICES_SET_POLICY, async (multiDeviceMode: 'multi' | 'exclusive', activeDeviceId?: string | null) => {
+    const dev = describeDevice();
+    const res = await client.request<any>('PATCH', '/api/v1/agent/desktop/policy', {
+      body: { multiDeviceMode, ...(activeDeviceId ? { activeDeviceId } : {}) },
+      timeout: 10_000,
+    });
+    const bridges = Array.isArray(res?.bridges) ? res.bridges : [];
+    const mine = bridges.find((b: any) => b?.deviceId === dev.fingerprint);
+    if (mine && typeof mine.remoteControlEnabled === 'boolean') {
+      settings.set({ remoteControlEnabled: mine.remoteControlEnabled });
+    }
+    return {
+      success: true,
+      multiDeviceMode: res?.multiDeviceMode || multiDeviceMode,
+      activeDeviceId: res?.activeDeviceId || null,
+      bridges,
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(IPC.BROWSER_NODES_LIST, async () => {
+    const dev = describeDevice();
+    const res = await client.request<any>(
+      'GET',
+      `/api/v1/browser-nodes?scope=mine&deviceName=${encodeURIComponent(dev.deviceName)}`,
+      { timeout: 10_000 },
+    );
+    return {
+      success: true,
+      nodes: Array.isArray(res?.nodes) ? res.nodes : [],
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(
+    IPC.BROWSER_NODES_UPDATE,
+    async (
+      nodeId: string,
+      patch: { label?: string; deviceName?: string | null; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: 'multi' | 'exclusive' },
+    ) => {
+      const res = await client.request<any>('PATCH', `/api/v1/browser-nodes/${encodeURIComponent(String(nodeId))}`, {
+        body: patch || {},
+        timeout: 10_000,
+      });
+      return { success: true, node: res?.node };
+    },
+  );
+
+  handle(IPC.BROWSER_NODES_SET_POLICY, async (multiDeviceMode: 'multi' | 'exclusive', activeNodeId?: string | null) => {
+    const res = await client.request<any>('PATCH', '/api/v1/browser-nodes/policy', {
+      body: { multiDeviceMode, ...(activeNodeId ? { activeNodeId } : {}) },
+      timeout: 10_000,
+    });
+    return {
+      success: true,
+      multiDeviceMode: res?.multiDeviceMode || multiDeviceMode,
+      activeNodeId: res?.activeNodeId || null,
+      nodes: Array.isArray(res?.nodes) ? res.nodes : [],
+    };
+  });
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));

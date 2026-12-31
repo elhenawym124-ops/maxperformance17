@@ -18,6 +18,7 @@ const {
   isUrlAllowedForDomains,
   sanitizeAllowedDomains,
   isBrowserExtensionOrigin,
+  computeRoutingSummary,
   NODE_TOKEN_PREFIX,
 } = require('../../services/browserBridgeService');
 
@@ -406,5 +407,127 @@ describe('Phase 1: BrowserBridgeService (Multi-Browser Socket.IO + Security)', (
       nodeId: pair.node.id,
     });
     expect(revoked.status).toBe('REVOKED');
+  });
+
+  test('enforces single active socket per node, per-node lock, remote control toggle, and exclusive vs multi policy', async () => {
+    const pair1 = await service.pairBrowserNode({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      label: 'Office Chrome',
+      deviceName: 'OFFICE-PC',
+      browserType: 'chrome',
+      allowedDomains: ['maxp.online'],
+    });
+    const pair2 = await service.pairBrowserNode({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      label: 'Home Edge',
+      deviceName: 'HOME-LAPTOP',
+      browserType: 'edge',
+      allowedDomains: ['maxp.online'],
+    });
+
+    expect(pair1.node.isDefault).toBe(true);
+    expect(pair2.node.isDefault).toBe(false);
+
+    // 1. Single active socket per node (cloned profile protection)
+    let oldCalls = 0;
+    let newCalls = 0;
+    const sockOld = await connectClient(pair1.nodeToken);
+    sockOld.on('browser:cmd', (_cmd, ack) => {
+      oldCalls += 1;
+      ack({ ok: true, data: { from: 'old' } });
+    });
+
+    const replacedEvt = new Promise((resolve) => sockOld.once('browser:session_replaced', resolve));
+    const oldDisc = new Promise((resolve) => sockOld.once('disconnect', resolve));
+
+    const sockNew = await connectClient(pair1.nodeToken);
+    sockNew.on('browser:cmd', (cmd, ack) => {
+      newCalls += 1;
+      if (cmd.actionType === 'read_page') {
+        setTimeout(() => ack({ ok: true, data: { from: 'new' } }), 120);
+      } else {
+        ack({ ok: true, data: { from: 'new' } });
+      }
+    });
+
+    const replaced = await replacedEvt;
+    await oldDisc;
+    expect(replaced.reason).toBe('REPLACED_BY_NEW_CONNECTION');
+
+    const singleRes = await service.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'list_tabs',
+    });
+    expect(singleRes.ok).toBe(true);
+    expect(oldCalls).toBe(0);
+    expect(newCalls).toBe(1);
+
+    // 2. Per-node lock (NODE_BUSY on same node while different node runs in parallel)
+    const sock2 = await connectClient(pair2.nodeToken);
+    sock2.on('browser:cmd', (_cmd, ack) => ack({ ok: true, data: { node: 2 } }));
+
+    const slow = service.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'read_page',
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    const [busy, other, slowDone] = await Promise.all([
+      service.executeBrowserCommand({ companyId: 'comp-a', userId: 'user-a', nodeId: pair1.node.id, actionType: 'list_tabs' }),
+      service.executeBrowserCommand({ companyId: 'comp-a', userId: 'user-a', nodeId: pair2.node.id, actionType: 'list_tabs' }),
+      slow,
+    ]);
+    expect(busy.ok).toBe(false);
+    expect(busy.errorCode).toBe('NODE_BUSY');
+    expect(other.ok).toBe(true);
+    expect(slowDone.ok).toBe(true);
+
+    // 3. Remote control pause + exclusive vs multi mode
+    await service.setUserMultiDevicePolicy({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      multiDeviceMode: 'exclusive',
+      activeNodeId: pair2.node.id,
+    });
+    const blocked1 = await service.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'list_tabs',
+    });
+    expect(blocked1.ok).toBe(false);
+    expect(blocked1.errorCode).toBe('REMOTE_CONTROL_DISABLED');
+
+    // Enabling pair1 in exclusive mode pauses pair2 automatically
+    await service.updateBrowserNode({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      remoteControlEnabled: true,
+    });
+    const blocked2 = await service.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair2.node.id,
+      actionType: 'list_tabs',
+    });
+    expect(blocked2.ok).toBe(false);
+    expect(blocked2.errorCode).toBe('REMOTE_CONTROL_DISABLED');
+
+    // Switch back to multi + routing summary check
+    const multiRes = await service.setUserMultiDevicePolicy({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      multiDeviceMode: 'multi',
+    });
+    expect(multiRes.multiDeviceMode).toBe('multi');
+    const routing = computeRoutingSummary(multiRes.nodes, { preferredDeviceName: 'HOME-LAPTOP' });
+    expect(routing.sameDeviceNodeId).toBe(pair2.node.id);
+    expect(routing.defaultNodeId).toBe(pair1.node.id);
   });
 });

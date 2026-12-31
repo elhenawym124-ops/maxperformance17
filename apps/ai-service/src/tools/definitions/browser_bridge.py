@@ -94,6 +94,7 @@ async def _dispatch_browser_command(
 class BrowserListNodesInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     user_id: str | None = Field(default=None, description="Actor user ID (auto-injected)")
+    device_name: str | None = Field(default=None, description="Optional client device hostname for same-device routing")
 
 
 class BrowserNodeTabInput(BaseModel):
@@ -153,15 +154,53 @@ async def browser_list_nodes(input_data: BrowserListNodesInput) -> dict[str, Any
     if not input_data.company_id or not input_data.user_id:
         return {"ok": False, "error": "A signed-in staff user is required to use a paired browser"}
     url = f"{_backend_base_url()}/api/v1/internal/browser-bridge/nodes"
+    params: dict[str, Any] = {"companyId": input_data.company_id, "userId": input_data.user_id}
+    if input_data.device_name:
+        params["deviceName"] = input_data.device_name
     try:
         async with httpx.AsyncClient(timeout=15.0, trust_env=False) as client:
             resp = await client.get(
                 url,
-                params={"companyId": input_data.company_id, "userId": input_data.user_id},
+                params=params,
                 headers=_service_headers(input_data.company_id),
             )
             body = resp.json()
-        return {"ok": resp.status_code == 200 and bool(body.get("success")), "nodes": body.get("nodes", []), "count": body.get("count", 0)}
+        nodes = body.get("nodes", [])
+        routing = body.get("routing") or {}
+        remote_online = [
+            n for n in nodes
+            if n.get("status") == "ONLINE" and n.get("remoteControlEnabled", True) is not False
+        ]
+        needs_choice = bool(routing.get("needsDisambiguation")) or (
+            len(remote_online) > 1
+            and not routing.get("sameDeviceNodeId")
+            and not routing.get("defaultNodeId")
+        )
+        routing_hint = None
+        if len(remote_online) == 0:
+            routing_hint = (
+                "No online paired browser currently allows remote control. "
+                "Ask the user to open Chrome/Edge with the MaxP extension and enable Remote Control."
+            )
+        elif needs_choice:
+            labels = ", ".join(f"{n.get('label')} ({n.get('id')})" for n in remote_online[:5])
+            routing_hint = (
+                f"Multiple browsers are ONLINE with remote control enabled ({labels}) and no default/same-device target is set. "
+                "Ask the user which browser/device to use BEFORE executing any browser action."
+            )
+        elif routing.get("sameDeviceNodeId"):
+            routing_hint = f"Prefer same-device browser node {routing['sameDeviceNodeId']} unless the user named another browser."
+        elif routing.get("defaultNodeId"):
+            routing_hint = f"Prefer user default browser node {routing['defaultNodeId']} unless the user named another browser."
+
+        return {
+            "ok": resp.status_code == 200 and bool(body.get("success")),
+            "nodes": nodes,
+            "count": body.get("count", len(nodes)),
+            "routing": routing,
+            "needs_user_choice": needs_choice,
+            "routing_hint": routing_hint,
+        }
     except Exception as exc:
         return {"ok": False, "error": f"Failed to list browser nodes: {exc}"}
 

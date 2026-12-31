@@ -1375,6 +1375,13 @@ export const IPC = {
   BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',
   BROWSER_SET_KILL_SWITCH: 'browser:set-kill-switch',
 
+  DEVICES_STATUS: 'devices:status',
+  DEVICES_UPDATE: 'devices:update',
+  DEVICES_SET_POLICY: 'devices:set-policy',
+  BROWSER_NODES_LIST: 'browser-nodes:list',
+  BROWSER_NODES_UPDATE: 'browser-nodes:update',
+  BROWSER_NODES_SET_POLICY: 'browser-nodes:set-policy',
+
   ACTIVITY_LIST: 'activity:list',
 
   WINDOW_MINIMIZE: 'window:minimize',
@@ -1441,6 +1448,50 @@ export interface UpdateStatusPayload {
 
 export type SidebarDensity = 'default' | 'compact' | 'extra-compact';
 export type LayoutMode = 'simple' | 'pro';
+export type MultiDeviceMode = 'multi' | 'exclusive';
+
+export interface DesktopDeviceBridgeInfo {
+  deviceId: string;
+  deviceName?: string | null;
+  appVersion?: string | null;
+  platform?: string | null;
+  isDefault?: boolean;
+  remoteControlEnabled?: boolean;
+  multiDeviceMode?: MultiDeviceMode;
+  isBusy?: boolean;
+  lastSeenIso?: string | null;
+  capabilities?: string[];
+}
+
+export interface DesktopRoutingSummary {
+  onlineCount: number;
+  remoteEnabledOnlineCount: number;
+  defaultDeviceId: string | null;
+  multiDeviceMode: MultiDeviceMode;
+  needsDisambiguation: boolean;
+}
+
+export interface PairedBrowserNodeInfo {
+  id: string;
+  label: string;
+  deviceName?: string | null;
+  browserType: string;
+  status: 'ONLINE' | 'OFFLINE' | 'REVOKED';
+  isDefault?: boolean;
+  remoteControlEnabled?: boolean;
+  multiDeviceMode?: MultiDeviceMode;
+  isBusy?: boolean;
+  allowedDomains?: string[];
+}
+
+export interface BrowserNodesRoutingSummary {
+  onlineCount: number;
+  remoteEnabledOnlineCount: number;
+  defaultNodeId: string | null;
+  sameDeviceNodeId: string | null;
+  multiDeviceMode: MultiDeviceMode;
+  needsDisambiguation: boolean;
+}
 
 export interface AppSettings {
   /** Hide to tray instead of quitting when the window is closed. */
@@ -1512,6 +1563,8 @@ export interface AppSettings {
   voiceCustomVocabulary?: string;
   /** Whether missed scheduled routines should run on catch-up after downtime. */
   schedulesCatchUpMissed?: boolean;
+  /** Whether remote agents/devices may execute browser & local MCP commands on this PC. */
+  remoteControlEnabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1551,4 +1604,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceMaxRecordingSeconds: 180,
   voiceCustomVocabulary: '',
   schedulesCatchUpMissed: true,
+  remoteControlEnabled: true,
 };

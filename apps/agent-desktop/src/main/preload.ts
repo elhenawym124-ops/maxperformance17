@@ -220,6 +220,15 @@ const electronAPI: ElectronAPI = {
     clearProfileData: (profileId) => invoke(IPC.BROWSER_PROFILE_CLEAR_DATA, profileId),
     setKillSwitch: (enabled) => invoke(IPC.BROWSER_SET_KILL_SWITCH, enabled),
   },
+  devices: {
+    status: () => invoke(IPC.DEVICES_STATUS),
+    update: (deviceId, patch) => invoke(IPC.DEVICES_UPDATE, deviceId, patch),
+    setPolicy: (multiDeviceMode, activeDeviceId) => invoke(IPC.DEVICES_SET_POLICY, multiDeviceMode, activeDeviceId ?? null),
+    listBrowserNodes: () => invoke(IPC.BROWSER_NODES_LIST),
+    updateBrowserNode: (nodeId, patch) => invoke(IPC.BROWSER_NODES_UPDATE, nodeId, patch),
+    setBrowserPolicy: (multiDeviceMode, activeNodeId) =>
+      invoke(IPC.BROWSER_NODES_SET_POLICY, multiDeviceMode, activeNodeId ?? null),
+  },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),
     onChanged: (callback) => subscribe(IPC_EVENTS.ACTIVITY_CHANGED, callback),

@@ -24,6 +24,7 @@ import type {
   AuthUser,
   BrowserA11ySnapshot,
   BrowserAgentActivityPayload,
+  BrowserNodesRoutingSummary,
   BrowserOtpRequest,
   ChannelReplyMap,
   ChatFeedback,
@@ -41,6 +42,8 @@ import type {
   CreateScheduleInput,
   CreateTrustPolicyInput,
   DesktopBrowserProfileInfo,
+  DesktopDeviceBridgeInfo,
+  DesktopRoutingSummary,
   EmbeddedBrowserBounds,
   EmbeddedBrowserState,
   InboundEmailRecord,
@@ -55,8 +58,10 @@ import type {
   MemoryFactItem,
   MemoryFactScope,
   MemoryListOverview,
+  MultiDeviceMode,
   OpenNewWindowOptions,
   OpenWindowInfo,
+  PairedBrowserNodeInfo,
   RealtimeEventPayload,
   RecentChat,
   ReportItem,
@@ -329,6 +334,33 @@ export interface ElectronAPI {
     setProfileProxy?(profileId: string, proxyRules: string | null): Promise<Result<{ profileId: string; proxyRules: string | null }>>;
     clearProfileData?(profileId: string): Promise<Result<{ cleared: boolean }>>;
     setKillSwitch?(enabled: boolean): Promise<Result<{ killSwitchActive: boolean }>>;
+  };
+  devices?: {
+    status(): Promise<
+      Result<{
+        currentDeviceId: string;
+        currentDeviceName: string;
+        bridges: DesktopDeviceBridgeInfo[];
+        routing: DesktopRoutingSummary | null;
+      }>
+    >;
+    update(
+      deviceId: string,
+      patch: { deviceName?: string; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: MultiDeviceMode },
+    ): Promise<Result<{ device: DesktopDeviceBridgeInfo | null; bridges: DesktopDeviceBridgeInfo[]; routing: DesktopRoutingSummary | null }>>;
+    setPolicy(
+      multiDeviceMode: MultiDeviceMode,
+      activeDeviceId?: string | null,
+    ): Promise<Result<{ multiDeviceMode: MultiDeviceMode; activeDeviceId: string | null; bridges: DesktopDeviceBridgeInfo[]; routing: DesktopRoutingSummary | null }>>;
+    listBrowserNodes(): Promise<Result<{ nodes: PairedBrowserNodeInfo[]; routing: BrowserNodesRoutingSummary | null }>>;
+    updateBrowserNode(
+      nodeId: string,
+      patch: { label?: string; deviceName?: string | null; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: MultiDeviceMode },
+    ): Promise<Result<{ node: PairedBrowserNodeInfo }>>;
+    setBrowserPolicy(
+      multiDeviceMode: MultiDeviceMode,
+      activeNodeId?: string | null,
+    ): Promise<Result<{ multiDeviceMode: MultiDeviceMode; activeNodeId: string | null; nodes: PairedBrowserNodeInfo[] }>>;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

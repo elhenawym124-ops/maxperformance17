@@ -2340,14 +2340,21 @@ router.post('/desktop/register', async (req, res) => {
     const record = await agentDesktopBridgeService.registerBridgeAsync({
       companyId,
       deviceId: req.body?.deviceId,
+      deviceName: req.body?.deviceName,
       userId: req.user?.id || null,
       appVersion: req.body?.appVersion,
       platform: req.body?.platform,
       capabilities: req.body?.capabilities,
       localMcpServers: req.body?.localMcpServers,
       browserProfiles: req.body?.browserProfiles,
+      remoteControlEnabled:
+        typeof req.body?.remoteControlEnabled === 'boolean' ? req.body.remoteControlEnabled : undefined,
     });
-    return res.json({ success: true, bridge: record });
+    const policy = req.user?.id
+      ? await agentDesktopBridgeService.getUserDesktopPolicyAsync(companyId, req.user.id)
+      : null;
+    const [enriched] = agentDesktopBridgeService.enrichBridgesWithPolicy([record], policy, companyId);
+    return res.json({ success: true, bridge: enriched || record, policy });
   } catch (error) {
     return res.status(error.statusCode || 400).json({ success: false, error: error.message });
   }
@@ -2371,13 +2378,70 @@ router.get('/desktop/status', async (req, res) => {
     const status = await agentDesktopBridgeService.getBridgeStatusAsync(companyId);
     // The computers a command could run on, by the same rule: the asker's own.
     const asker = (req.user?.service ? req.query?.userId : req.user?.id) || null;
-    const bridges = agentDesktopBridgeService
-      .bridgesOfAsker(status.bridges, asker)
+    const rawOwn = agentDesktopBridgeService.bridgesOfAsker(status.bridges, asker);
+    const ownerId = asker || rawOwn[0]?.userId || null;
+    const policy = ownerId ? await agentDesktopBridgeService.getUserDesktopPolicyAsync(companyId, ownerId) : null;
+    const enriched = agentDesktopBridgeService
+      .enrichBridgesWithPolicy(rawOwn, policy, companyId)
       // Whose computer it is stays here: an agent that could name a person could aim a command at them.
       .map(({ userId: _owner, ...rest }) => rest);
-    return res.json({ success: true, online: bridges.length > 0, count: bridges.length, bridges });
+    const routing = agentDesktopBridgeService.computeDesktopRoutingSummary(enriched, policy);
+    return res.json({
+      success: true,
+      online: enriched.length > 0,
+      count: enriched.length,
+      bridges: enriched,
+      routing,
+    });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+router.patch('/desktop/policy', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    const userId = req.user?.id;
+    if (!companyId || !userId) {
+      return res.status(403).json({ success: false, error: 'غير مصرح بتعديل سياسة الأجهزة' });
+    }
+    const { multiDeviceMode, activeDeviceId = null } = req.body || {};
+    const result = await agentDesktopBridgeService.setUserDesktopPolicyAsync({
+      companyId,
+      userId,
+      multiDeviceMode,
+      activeDeviceId,
+    });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({ success: false, error: error.message });
+  }
+});
+
+router.patch('/desktop/devices/:deviceId', async (req, res) => {
+  try {
+    const companyId = await resolveVerifiedDesktopCompanyId(req);
+    const userId = req.user?.id;
+    if (!companyId || !userId) {
+      return res.status(403).json({ success: false, error: 'غير مصرح بتعديل إعدادات الجهاز' });
+    }
+    const { deviceName, isDefault, remoteControlEnabled, multiDeviceMode } = req.body || {};
+    const result = await agentDesktopBridgeService.updateDesktopDeviceOptionsAsync({
+      companyId,
+      userId,
+      deviceId: req.params.deviceId,
+      deviceName,
+      isDefault,
+      remoteControlEnabled,
+      multiDeviceMode,
+    });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return res.status(error.statusCode || 400).json({
+      success: false,
+      code: error.code || 'DESKTOP_DEVICE_UPDATE_FAILED',
+      error: error.message,
+    });
   }
 });
 
@@ -2403,6 +2467,7 @@ router.post('/desktop/commands', requireServiceOrOwnerAdmin, async (req, res) =>
       success: false,
       code: error.code || 'DESKTOP_COMMAND_FAILED',
       error: error.message || 'تعذر تنفيذ الأمر على تطبيق الديسكتوب',
+      ...(Array.isArray(error.devices) ? { devices: error.devices } : {}),
     });
   }
 });

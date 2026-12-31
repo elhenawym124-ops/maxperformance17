@@ -394,4 +394,111 @@ describe('whose computer runs a command', () => {
       expect(await bridge.getActiveProfileUrlAsync('comp_a', 'other', 'swan')).toBeNull();
     });
   });
+
+  describe('multi-device controls (same user on two PCs)', () => {
+    const send = (extra = {}) => {
+      let frame = null;
+      const promise = bridge.dispatchCommand({
+        companyId: 'comp_a',
+        kind: 'browser',
+        action: 'open',
+        userId: 'owner',
+        timeoutMs: 2_000,
+        publishFn: (_cid, _type, data) => {
+          frame = data;
+        },
+        ...extra,
+      });
+      promise.catch(() => {});
+      return { promise, frame: () => frame };
+    };
+
+    beforeEach(async () => {
+      await bridge.registerBridgeAsync({ companyId: 'comp_a', deviceId: 'pc_office', deviceName: 'OFFICE-PC', userId: 'owner' });
+      await bridge.registerBridgeAsync({ companyId: 'comp_a', deviceId: 'pc_home', deviceName: 'HOME-LAPTOP', userId: 'owner' });
+    });
+
+    test('asks for disambiguation (409) when 2 PCs are online with no default, then routes cleanly once default or targetDeviceId is set', async () => {
+      const ambig = send();
+      await expect(ambig.promise).rejects.toMatchObject({ code: 'DESKTOP_DEVICE_AMBIGUOUS', statusCode: 409 });
+      expect(ambig.frame()).toBeNull();
+
+      // Explicit targetDeviceId works immediately
+      const targeted = send({ targetDeviceId: 'pc_home' });
+      expect(targeted.frame().targetDeviceId).toBe('pc_home');
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: targeted.frame().commandId, deviceId: 'pc_home', ok: true });
+      await expect(targeted.promise).resolves.toMatchObject({ ok: true, deviceId: 'pc_home' });
+
+      // Setting default device resolves automatic routing
+      await bridge.updateDesktopDeviceOptionsAsync({
+        companyId: 'comp_a',
+        userId: 'owner',
+        deviceId: 'pc_office',
+        isDefault: true,
+      });
+      const routed = send();
+      expect(routed.frame().targetDeviceId).toBe('pc_office');
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: routed.frame().commandId, deviceId: 'pc_office', ok: true });
+      await expect(routed.promise).resolves.toMatchObject({ ok: true, deviceId: 'pc_office' });
+    });
+
+    test('enforces per-device mutating action lock (DESKTOP_DEVICE_BUSY) while allowing parallel commands on second PC', async () => {
+      const first = send({ targetDeviceId: 'pc_office', action: 'click' });
+      const secondSame = send({ targetDeviceId: 'pc_office', action: 'type' });
+      const secondOther = send({ targetDeviceId: 'pc_home', action: 'click' });
+
+      await expect(secondSame.promise).rejects.toMatchObject({ code: 'DESKTOP_DEVICE_BUSY', statusCode: 409 });
+      expect(secondOther.frame().targetDeviceId).toBe('pc_home');
+
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: first.frame().commandId, deviceId: 'pc_office', ok: true });
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: secondOther.frame().commandId, deviceId: 'pc_home', ok: true });
+      await expect(first.promise).resolves.toMatchObject({ ok: true });
+      await expect(secondOther.promise).resolves.toMatchObject({ ok: true });
+
+      // After unlock, pc_office accepts new mutating action
+      const after = send({ targetDeviceId: 'pc_office', action: 'click' });
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: after.frame().commandId, deviceId: 'pc_office', ok: true });
+      await expect(after.promise).resolves.toMatchObject({ ok: true });
+    });
+
+    test('enforces Remote Control toggle OFF and Exclusive vs Multi-Device user policy', async () => {
+      // Switch to exclusive mode with pc_office active -> pc_home paused
+      const excl = await bridge.setUserDesktopPolicyAsync({
+        companyId: 'comp_a',
+        userId: 'owner',
+        multiDeviceMode: 'exclusive',
+        activeDeviceId: 'pc_office',
+      });
+      expect(excl.multiDeviceMode).toBe('exclusive');
+      expect(excl.activeDeviceId).toBe('pc_office');
+
+      const blockedHome = send({ targetDeviceId: 'pc_home' });
+      await expect(blockedHome.promise).rejects.toMatchObject({ code: 'DESKTOP_REMOTE_DISABLED', statusCode: 403 });
+
+      // Auto-dispatch picks the sole active device pc_office without ambiguity
+      const okOffice = send();
+      expect(okOffice.frame().targetDeviceId).toBe('pc_office');
+      bridge.resolveCommand({ companyId: 'comp_a', commandId: okOffice.frame().commandId, deviceId: 'pc_office', ok: true });
+      await expect(okOffice.promise).resolves.toMatchObject({ ok: true });
+
+      // Enabling pc_home while in exclusive mode auto-pauses pc_office
+      await bridge.updateDesktopDeviceOptionsAsync({
+        companyId: 'comp_a',
+        userId: 'owner',
+        deviceId: 'pc_home',
+        remoteControlEnabled: true,
+      });
+      const blockedOffice = send({ targetDeviceId: 'pc_office' });
+      await expect(blockedOffice.promise).rejects.toMatchObject({ code: 'DESKTOP_REMOTE_DISABLED', statusCode: 403 });
+
+      // Switching back to multi re-enables both
+      const multi = await bridge.setUserDesktopPolicyAsync({
+        companyId: 'comp_a',
+        userId: 'owner',
+        multiDeviceMode: 'multi',
+      });
+      expect(multi.multiDeviceMode).toBe('multi');
+      expect(multi.routing.remoteEnabledOnlineCount).toBe(2);
+    });
+  });
 });
