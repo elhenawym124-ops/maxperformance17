@@ -41,6 +41,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { listLibraryArtifacts, subscribeLibrary } from '@/lib/libraryStore';
 import { usePins } from '@/lib/pins';
+import { recordDeletedSession } from '@/lib/skillsGuardClient';
 import { playCompletionChime } from '@/lib/sound';
 import type { AppState } from '@/hooks/useAppState';
 import { useGrace } from '@/hooks/useGrace';
@@ -631,6 +632,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:memory', group: 'أوامر', label: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory context profile forget ذاكرة سياق نسيان', run: () => openSettings('memory') },
       { id: 'command:vault', group: 'أوامر', label: 'خزنة الدخول الآمن ورموز 2FA', keywords: 'vault password login totp 2fa autofill خزنة دخول كلمات مرور', run: () => openSettings('vault') },
+      { id: 'command:capabilities', group: 'أوامر', label: 'القدرات وأمان المهارات (Skills Guard)', keywords: 'capabilities skills guard audit security قدرات مهارات فحص أمان', run: () => openSettings('capabilities') },
+      { id: 'command:backup', group: 'أوامر', label: 'النسخ الاحتياطي وتصدير حزم الوكلاء والمحذوفات', keywords: 'backup restore export import pack trash نسخ احتياطي تصدير استيراد محذوفات', run: () => openSettings('backup') },
+      { id: 'command:usage', group: 'أوامر', label: 'الاستهلاك والميزانية وتنبيهات الرصيد', keywords: 'usage budget credits spend alert استهلاك ميزانية رصيد', run: () => openSettings('usage') },
       { id: 'command:import', group: 'أوامر', label: 'استيراد محادثة (ChatGPT / Claude / Markdown)', keywords: 'import chatgpt claude markdown json session استيراد محادثة', run: () => setImportOpen(true) },
       { id: 'command:voice', group: 'أوامر', label: 'إعدادات الصوت وقاموس الإملاء', keywords: 'voice stt tts dictation vocabulary صوت إملاء قاموس', run: () => openSettings('voice') },
       { id: 'command:doctor', group: 'أوامر', label: 'تشخيص النظام وفحص الصحة', keywords: 'doctor health diagnostics cdp ping تشخيص صحة فحص', run: () => openSettings('doctor') },
@@ -686,12 +690,22 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         void refreshRecent();
       }}
       onDelete={async (id) => {
+        const deletedItem = (snapshot?.sessions ?? []).find((s) => s.id === id);
         setHiddenDeletes((prev) => (prev.includes(id) ? prev : [...prev, id]));
         let cancelled = false;
         const timer = window.setTimeout(() => {
           if (cancelled) return;
           lastUndoDeleteRef.current = null;
           void (async () => {
+            if (deletedItem && activeAgent) {
+              recordDeletedSession(scopeKey, {
+                id: deletedItem.id,
+                agentId: activeAgent.id,
+                agentName: agentTitle(activeAgent).name,
+                title: deletedItem.title,
+                preview: deletedItem.preview,
+              });
+            }
             await snapshot?.deleteSession(id);
             pins.remove(id);
             if (activeAgent) dropTab({ agentId: activeAgent.id, id });

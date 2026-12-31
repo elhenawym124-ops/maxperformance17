@@ -289,6 +289,35 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                 "enabled": skill.enabled,
             }
 
+        # Hermes Skills Security Guard: block critical injection/exfil/destructive skills before approval or commit.
+        security_report: dict[str, Any] | None = None
+        if action in ("create", "update"):
+            from src.tools.skills_guard import scan_skill_content
+
+            guard_res = scan_skill_content(
+                name=skill_name or (skill.name if skill else target_id),
+                description=input_data.description or "",
+                trigger_phrases=input_data.trigger_phrases or "",
+                instructions=input_data.instructions or "",
+            )
+            security_report = guard_res.to_dict()
+            if guard_res.verdict == "dangerous":
+                if company_id:
+                    await log_agent_audit_event(
+                        company_id=company_id,
+                        action="AGENT_SKILL_BLOCKED_BY_GUARD",
+                        description=f"حظر مهارة '{skill_name or target_id}' بواسطة فحص الأمان: {guard_res.summary_ar}",
+                        category="SECURITY",
+                        severity="HIGH",
+                        metadata={"skill_id": target_id, "security_report": security_report},
+                    )
+                return {
+                    "success": False,
+                    "blocked": True,
+                    "securityReport": security_report,
+                    "error": f"تم رفض المهارة أمنيًا: {guard_res.summary_ar}",
+                }
+
         # Approval gate for state mutations (create, update, delete, revert)
         if not input_data.approved:
             action_labels = {
@@ -312,12 +341,20 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                         "action": action,
                         "agent_id": agent_ref or None,
                         "previous_state": previous_state,
+                        "security_report": security_report,
                     },
                 )
+
+            caution_note = (
+                f"\n⚠️ تنبيه أمني: {security_report['summaryAr']}"
+                if security_report and security_report.get("verdict") == "caution"
+                else ""
+            )
 
             return {
                 "status": "awaiting_approval",
                 "action_type": "manage_agent_skill",
+                "securityReport": security_report,
                 "action_args": {
                     "company_id": company_id,
                     "action": action,
@@ -334,7 +371,7 @@ async def manage_agent_skill(input_data: ManageAgentSkillInput) -> dict[str, Any
                 },
                 "company_id": company_id,
                 "message": (
-                    f"طلب {action_label} لمهارة «{display_title}» مستني اعتمادك. اضغط اعتماد لتطبيق التغيير."
+                    f"طلب {action_label} لمهارة «{display_title}» مستني اعتمادك. اضغط اعتماد لتطبيق التغيير.{caution_note}"
                 ),
             }
 

@@ -91,6 +91,7 @@ CORE_TOOL_NAMES: set[str] = {
     "unlock_advanced_tools",
     "knowledge_ask_merchant",
     "affiliate_get_link",
+    "read_spilled_output",
 }
 
 ADVANCED_TOOL_NAMES: set[str] = {

@@ -16,9 +16,9 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-# Same limit as ToolResultCompactor (8,000 tokens x 4). Lower would drop the middle of results
-# the model reads today: read_spilled_output is not registered as a tool yet.
-DEFAULT_SPILL_THRESHOLD_CHARS = 32_000
+# Balanced threshold: read_spilled_output is registered as an LLM tool so the model can paginate
+# or search the middle of spilled payloads on demand without bloating prompt context.
+DEFAULT_SPILL_THRESHOLD_CHARS = 24_000
 DEFAULT_HEAD_CHARS = 4_500
 DEFAULT_TAIL_CHARS = 2_500
 DEFAULT_SPILL_TTL_SECONDS = 2 * 60 * 60  # 2 hours
@@ -94,15 +94,21 @@ def spill_large_tool_output(
         "omittedChars": omitted_chars,
         "notice": (
             f"[ناتج أداة ضخم من {tool_name}: تم تفريغ النص الكامل ({total_chars:,} حرف / {total_lines:,} سطر) "
-            f"إلى ملف مؤقت لحماية نافذة السياق؛ إليك معاينة البداية والنهاية]"
+            f"في الملف المؤقت {spill_id}. يمكنك قراءة أو البحث في أي جزء منه باستخدام أداة read_spilled_output(spill_id='{spill_id}', query=..., offset=...)]"
         ),
         "headPreview": head,
         "tailPreview": tail,
     }
 
 
-def read_spilled_output(spill_id: str, *, offset: int = 0, length: int = 4_000) -> dict[str, Any]:
-    """Read a safe slice of a previously spilled tool output by ID."""
+def read_spilled_output(
+    spill_id: str,
+    *,
+    offset: int = 0,
+    length: int = 4_000,
+    query: str | None = None,
+) -> dict[str, Any]:
+    """Read a safe slice or search matching lines inside a previously spilled tool output by ID."""
     clean_id = os.path.basename(str(spill_id or "").strip())
     if not clean_id.startswith("spill_") or not clean_id.replace("_", "").isalnum():
         return {"success": False, "error": "INVALID_SPILL_ID"}
@@ -110,13 +116,36 @@ def read_spilled_output(spill_id: str, *, offset: int = 0, length: int = 4_000) 
     if not target.exists():
         return {"success": False, "error": "SPILL_NOT_FOUND"}
     text = target.read_text(encoding="utf-8")
-    safe_offset = max(0, min(offset, len(text)))
-    safe_len = max(100, min(length, 12_000))
+    safe_len = max(100, min(int(length or 4_000), 12_000))
+
+    needle = (query or "").strip()
+    if needle:
+        needle_lower = needle.lower()
+        matches: list[str] = []
+        used = 0
+        for idx, line in enumerate(text.splitlines(), start=1):
+            if needle_lower in line.lower():
+                entry = f"L{idx}: {line}"
+                if used + len(entry) + 1 > safe_len and matches:
+                    break
+                matches.append(entry)
+                used += len(entry) + 1
+        return {
+            "success": True,
+            "spillId": clean_id,
+            "query": needle,
+            "matchCount": len(matches),
+            "totalChars": len(text),
+            "content": "\n".join(matches),
+        }
+
+    safe_offset = max(0, min(int(offset or 0), len(text)))
     chunk = text[safe_offset : safe_offset + safe_len]
     return {
         "success": True,
         "spillId": clean_id,
         "offset": safe_offset,
+        "nextOffset": safe_offset + len(chunk),
         "totalChars": len(text),
         "hasMore": safe_offset + len(chunk) < len(text),
         "content": chunk,

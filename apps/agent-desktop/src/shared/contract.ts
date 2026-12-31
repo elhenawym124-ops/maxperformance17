@@ -1537,6 +1537,10 @@ export interface AppSettings {
   voiceCustomVocabulary?: string;
   /** Whether missed scheduled routines should run on catch-up after downtime. */
   schedulesCatchUpMissed?: boolean;
+  /** Auto-retention period in days for unpinned local session history (0 = keep forever). */
+  sessionRetentionDays?: number;
+  /** Percentage threshold (50–95) at which Usage & Budget alerts turn warning. */
+  monthlyBudgetAlertPct?: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1576,4 +1580,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceMaxRecordingSeconds: 180,
   voiceCustomVocabulary: '',
   schedulesCatchUpMissed: true,
+  sessionRetentionDays: 0,
+  monthlyBudgetAlertPct: 80,
 };
