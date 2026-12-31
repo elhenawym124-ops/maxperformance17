@@ -18,6 +18,7 @@ const { isSessionRevoked } = require('../utils/sessionRevocation');
 const businessSpecialtyService = require('../services/businessSpecialtyService');
 const { filterActiveCompanyAppSlugs, isCompanyAppInstallationValid, resolveEffectiveCompanyAppStatus } = require('../middleware/checkAppAccess');
 const { roleInCompany } = require('../utils/merchantAccountScope');
+const { removeAllDeviceTokens } = require('../services/firebaseMessagingService');
 const normalizeEmail = (value = '') => value.trim().toLowerCase();
 
 const sanitizeInstalledApps = (rawInstalledApps = [], company = null) => {
@@ -1815,6 +1816,12 @@ const logoutAllDevices = async (req, res) => {
       where: { id: userId },
       data: { sessionsValidAfter: new Date() }
     });
+
+    try {
+      await removeAllDeviceTokens({ userId });
+    } catch (pushError) {
+      console.error('❌ [LOGOUT-ALL] Failed to deactivate device tokens:', pushError);
+    }
 
     res.clearCookie('refreshToken', {
       path: '/',

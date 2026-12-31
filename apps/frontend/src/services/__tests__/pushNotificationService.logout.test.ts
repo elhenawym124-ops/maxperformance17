@@ -4,8 +4,39 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "../apiClient";
 import { PushNotificationService } from "../pushNotificationService";
 import { tokenManager } from "../../utils/tokenManager";
+import { savePortalSession } from "../../utils/portalSessionManager";
+import { PORTAL_FCM_TOKEN_STORAGE_KEY } from "../portalPushService";
 
 type Listener = (payload: Record<string, unknown>) => void;
+
+function createStorageMock(): Storage {
+  let store: Record<string, string> = {};
+  return {
+    get length() {
+      return Object.keys(store).length;
+    },
+    key: (index: number) => Object.keys(store)[index] ?? null,
+    getItem: (key: string) => (key in store ? store[key] : null),
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
+  };
+}
+
+function installStorageMocks() {
+  const local = createStorageMock();
+  const session = createStorageMock();
+  Object.defineProperty(window, "localStorage", { configurable: true, value: local });
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: local });
+  Object.defineProperty(window, "sessionStorage", { configurable: true, value: session });
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: session });
+}
 
 function installNativePush(initialToken = "fcm_token_1") {
   const listeners: Record<string, Listener> = {};
@@ -40,8 +71,10 @@ describe("PushNotificationService logout lifecycle", () => {
   let deleteSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    installStorageMocks();
     tokenManager.clearTokens();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({
       data: { success: true },
     } as never);
@@ -54,6 +87,7 @@ describe("PushNotificationService logout lifecycle", () => {
     vi.restoreAllMocks();
     tokenManager.clearTokens();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     if (originalCapacitor === undefined) {
       delete (window as unknown as Record<string, unknown>)["Capacitor"];
     } else {
@@ -120,24 +154,70 @@ describe("PushNotificationService logout lifecycle", () => {
     );
   });
 
-  it("ignores tokens emitted while signed out and binds them after login", async () => {
-    const { plugin, state } = installNativePush("fcm_token_1");
+  it("unregisters on a signed-out start and never registers", async () => {
+    const { plugin } = installNativePush("fcm_token_1");
+    window.localStorage.setItem(PORTAL_FCM_TOKEN_STORAGE_KEY, "fcm_token_1");
     const service = new PushNotificationService();
 
     await service.init();
-    expect(plugin.register).toHaveBeenCalledTimes(1);
+    expect(plugin.unregister).toHaveBeenCalledTimes(1);
+    expect(plugin.register).not.toHaveBeenCalled();
+    expect(plugin.requestPermissions).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(PORTAL_FCM_TOKEN_STORAGE_KEY)).toBeNull();
     expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it("keeps the device bound when a parent portal session is active", async () => {
+    const { plugin } = installNativePush("fcm_token_1");
+    savePortalSession({ role: "parent", token: "parent_token", profile: { id: "parent_1" } });
+    const service = new PushNotificationService();
+
+    await service.init();
+    expect(plugin.unregister).not.toHaveBeenCalled();
+    expect(plugin.register).not.toHaveBeenCalled();
+  });
+
+  it("unregisters after the session tokens are cleared", async () => {
+    const { plugin } = installNativePush("fcm_token_1");
+    tokenManager.setAccessToken("token_a");
+    const service = new PushNotificationService();
+    await service.init();
+    await vi.waitFor(() => expect(postSpy).toHaveBeenCalled());
+
+    tokenManager.clearTokens();
+    await service.unregisterIfSignedOut();
+    expect(plugin.unregister).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for a pending unregister before registering again", async () => {
+    const { plugin } = installNativePush("fcm_token_1");
+    let releaseUnregister: (() => void) | undefined;
+    plugin.unregister.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseUnregister = resolve;
+        }),
+    );
+    const service = new PushNotificationService();
+
+    const pendingInit = service.init();
+    await vi.waitFor(() => expect(plugin.unregister).toHaveBeenCalledTimes(1));
 
     tokenManager.setAccessToken("token_a");
-    state.token = "fcm_token_login";
-    await service.syncForCurrentUser();
+    const pendingRegister = service.syncForCurrentUser();
+    await Promise.resolve();
+    expect(plugin.register).not.toHaveBeenCalled();
+
+    releaseUnregister?.();
+    await pendingInit;
+    await pendingRegister;
     await vi.waitFor(() => {
       expect(postSpy).toHaveBeenCalledWith(
         "/notifications/device-token",
-        expect.objectContaining({ token: "fcm_token_login" }),
+        expect.objectContaining({ token: "fcm_token_1" }),
       );
     });
-    expect(plugin.register).toHaveBeenCalledTimes(2);
+    expect(plugin.register).toHaveBeenCalledTimes(1);
   });
 
   it("still unregisters locally when the backend removal fails", async () => {

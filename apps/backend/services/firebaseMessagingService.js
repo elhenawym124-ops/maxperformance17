@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { getSharedPrismaClient } = require("./sharedDatabase");
+const tenantContext = require("./tenantContext");
 
 let admin = null;
 let firebaseInitialized = false;
@@ -145,6 +146,26 @@ async function removeDeviceToken({ userId, token }) {
       lastErrorMessage: "Unregistered by client",
     },
   });
+}
+
+/**
+ * إلغاء تفعيل كل توكنات أجهزة المستخدم (عند تسجيل الخروج من جميع الأجهزة)
+ */
+async function removeAllDeviceTokens({ userId }) {
+  if (!userId) return;
+  const prisma = getSharedPrismaClient();
+
+  return tenantContext.bypass(async () => prisma.browserPushSubscription.updateMany({
+    where: {
+      userId: String(userId),
+      isActive: true,
+      endpoint: { startsWith: "fcm:" },
+    },
+    data: {
+      isActive: false,
+      lastErrorMessage: "Signed out from all devices",
+    },
+  }));
 }
 
 /**
@@ -306,6 +327,7 @@ module.exports = {
   isFirebaseInitialized: () => firebaseInitialized,
   upsertDeviceToken,
   removeDeviceToken,
+  removeAllDeviceTokens,
   sendToFcmTokens,
   sendPushToUser,
 };

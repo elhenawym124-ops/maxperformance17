@@ -234,6 +234,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const clearStoredAuth = useCallback(() => {
     tokenManager.clearTokens();
+    void pushNotificationService.unregisterIfSignedOut();
     try {
       queryClient.clear();
     } catch (_) {}

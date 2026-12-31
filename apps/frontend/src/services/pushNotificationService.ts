@@ -1,5 +1,7 @@
 import { apiClient } from "./apiClient";
 import { tokenManager } from "../utils/tokenManager";
+import { PORTAL_ROLE_STORAGE_MAP, getActivePortalToken } from "../utils/portalSessionManager";
+import { PORTAL_FCM_TOKEN_STORAGE_KEY } from "./portalPushService";
 import socketService from "./socketService";
 
 const getCapacitor = () =>
@@ -12,6 +14,7 @@ export class PushNotificationService {
   private isInitialized = false;
   private currentDeviceToken: string | null = null;
   private registerPromise: Promise<boolean> | null = null;
+  private unregisterPromise: Promise<void> | null = null;
 
   /**
    * تهيئة خدمة الإشعارات النيتيف على الهاتف (أندرويد / آيفون)
@@ -30,7 +33,12 @@ export class PushNotificationService {
 
     try {
       this.setupListeners();
-      await this.requestPermissionsAndRegister();
+      await tokenManager.restoreNativeTokens();
+      if (tokenManager.hasAccessToken()) {
+        await this.requestPermissionsAndRegister();
+      } else {
+        await this.unregisterIfSignedOut();
+      }
     } catch (error) {
       console.error("❌ [PUSH] Initialization error:", error);
     }
@@ -52,6 +60,7 @@ export class PushNotificationService {
   }
 
   private async registerWithPlugin(pushPlugin: any): Promise<boolean> {
+    if (this.unregisterPromise) await this.unregisterPromise;
     try {
       let permStatus = await pushPlugin.checkPermissions();
 
@@ -256,6 +265,44 @@ export class PushNotificationService {
     await this.requestPermissionsAndRegister();
   }
 
+  private async unregisterFromProvider(): Promise<void> {
+    try {
+      await getPushPlugin()?.unregister?.();
+    } catch (error) {
+      console.warn("⚠️ [PUSH] Failed to unregister device from push provider:", error);
+    }
+  }
+
+  private trackUnregister(task: () => Promise<void>): Promise<void> {
+    const tracked = (this.unregisterPromise ?? Promise.resolve())
+      .then(task)
+      .finally(() => {
+        if (this.unregisterPromise === tracked) this.unregisterPromise = null;
+      });
+    this.unregisterPromise = tracked;
+    return tracked;
+  }
+
+  /**
+   * A phone opening with no signed-in session (expired or logged out elsewhere) must not stay
+   * bound to the previous account. Portal sessions share the same FCM token, so keep it for them.
+   */
+  unregisterIfSignedOut(): Promise<void> {
+    if (!isNativePlatform()) return Promise.resolve();
+    return this.trackUnregister(async () => {
+      await tokenManager.restoreNativeTokens();
+      if (tokenManager.hasAccessToken()) return;
+      const hasPortalSession = Object.keys(PORTAL_ROLE_STORAGE_MAP).some((role) =>
+        getActivePortalToken(role as keyof typeof PORTAL_ROLE_STORAGE_MAP),
+      );
+      if (hasPortalSession) return;
+      this.currentDeviceToken = null;
+      // The portal toggle reads this key: left behind, it would show alerts as on after the token is gone.
+      window.localStorage.removeItem(PORTAL_FCM_TOKEN_STORAGE_KEY);
+      await this.unregisterFromProvider();
+    });
+  }
+
   /**
    * Logout: drop this device's FCM token locally and on the backend so the ended
    * account can no longer reach it. Local removal happens even if the API fails.
@@ -263,28 +310,25 @@ export class PushNotificationService {
   async unregisterOnLogout(): Promise<void> {
     const accessToken = tokenManager.getAccessToken();
     if (!isNativePlatform()) return;
-    const pushPlugin = getPushPlugin();
     const deviceToken = this.currentDeviceToken;
     this.currentDeviceToken = null;
 
-    try {
-      await pushPlugin?.unregister?.();
-    } catch (error) {
-      console.warn("⚠️ [PUSH] Failed to unregister device from push provider:", error);
-    }
+    await this.trackUnregister(async () => {
+      await this.unregisterFromProvider();
 
-    if (!deviceToken || !accessToken) return;
-    try {
-      await apiClient.delete("/notifications/device-token", {
-        data: { token: deviceToken },
-        headers: { Authorization: `Bearer ${accessToken}` },
-        _skipAuthHeader: true,
-        _skipErrorToast: true,
-        timeout: 5000,
-      });
-    } catch (error) {
-      console.warn("⚠️ [PUSH] Failed to remove device token from backend:", error);
-    }
+      if (!deviceToken || !accessToken) return;
+      try {
+        await apiClient.delete("/notifications/device-token", {
+          data: { token: deviceToken },
+          headers: { Authorization: `Bearer ${accessToken}` },
+          _skipAuthHeader: true,
+          _skipErrorToast: true,
+          timeout: 5000,
+        });
+      } catch (error) {
+        console.warn("⚠️ [PUSH] Failed to remove device token from backend:", error);
+      }
+    });
   }
 }
 
