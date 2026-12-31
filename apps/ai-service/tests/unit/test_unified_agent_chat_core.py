@@ -48,6 +48,62 @@ async def test_list_company_skills_isolates_other_tenant_private_skills(monkeypa
 
 
 @pytest.mark.asyncio
+async def test_list_company_skills_tokenized_arabic_query_and_zero_fallback(monkeypatch):
+    monkeypatch.setattr("src.db.session.async_session", None)
+    monkeypatch.setattr(
+        "src.skills.integration.get_tenant_skills_from_cache",
+        lambda cid: [
+            {"id": "hr_procedures_guide", "name": "مهارة إجراءات شؤون الموظفين", "description": "تنظيم طلبات الإجازات والأذون"},
+            {"id": "collections_followup", "name": "مهارة متابعة التحصيل", "description": "متابعة المتأخرات"},
+        ],
+    )
+    monkeypatch.setattr(
+        "src.skills.integration.get_all_skills_metadata",
+        lambda: [{"id": "order-support", "name": "Order Support", "description": "Customer order tracking", "company_id": ""}],
+    )
+
+    # Multi-word Arabic query where words aren't contiguous ("مهارة شؤون الموظفين" vs "مهارة إجراءات شؤون الموظفين")
+    res_match = await list_company_skills(
+        ListCompanySkillsInput(company_id="comp_a", query="مهارة شؤون الموظفين", include_catalog=True)
+    )
+    assert res_match["success"] is True
+    assert res_match["query_matched"] is True
+    assert res_match["company_skills"][0]["id"] == "hr_procedures_guide"
+    assert res_match["total_catalog_skills"] == 1
+    assert res_match["catalog_query_matched"] is False
+
+    # Unmatched query must STILL surface company skills + total_company_skills so agent never reports 0
+    res_miss = await list_company_skills(
+        ListCompanySkillsInput(company_id="comp_a", query="مروة", include_catalog=True)
+    )
+    assert res_miss["success"] is True
+    assert res_miss["query_matched"] is False
+    assert res_miss["total_company_skills"] == 2
+    assert res_miss["company_skills_count"] == 2
+    assert {s["id"] for s in res_miss["company_skills"]} == {"hr_procedures_guide", "collections_followup"}
+    assert "note" in res_miss
+
+
+@pytest.mark.asyncio
+async def test_list_company_skills_returns_error_when_db_fails_and_cache_empty(monkeypatch):
+    class _BrokenSessionCtx:
+        async def __aenter__(self):
+            raise RuntimeError("db connection lost")
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    monkeypatch.setattr("src.db.session.async_session", lambda: _BrokenSessionCtx())
+    monkeypatch.setattr("src.skills.integration.get_tenant_skills_from_cache", lambda cid: [])
+    monkeypatch.setattr("src.skills.integration.get_all_skills_metadata", lambda: [])
+
+    res = await list_company_skills(ListCompanySkillsInput(company_id="comp_a", include_catalog=True))
+    assert res["success"] is False
+    assert "db_error" in res
+    assert "error" in res
+
+
+@pytest.mark.asyncio
 async def test_create_approval_draft_persists_agent_id_in_metadata(monkeypatch):
     captured: dict = {}
 
