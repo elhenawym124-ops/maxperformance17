@@ -417,15 +417,32 @@ export interface TeamRoomDetail {
   updatedAt: string;
 }
 
+export type TeamAttachment =
+  | {
+      type: 'image';
+      name: string;
+      mime_type: string;
+      data_url: string;
+    }
+  | {
+      type: 'document';
+      name: string;
+      mime_type: string;
+      text: string;
+      sizeBytes?: number;
+    };
+
 export interface TeamStreamRequest {
   goal?: string;
   agentIds?: string[];
   roomId?: string | null;
   mode?: 'execute' | 'plan';
+  peerReview?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
   retryRunId?: string | null;
   retryAgentId?: string | null;
+  attachments?: TeamAttachment[];
 }
 
 export type TeamStreamEvent =
@@ -436,6 +453,7 @@ export type TeamStreamEvent =
   | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string }
   | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; drafts?: TeamApprovalDraft[] }
   | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string }
+  | { type: 'synthesis_delta'; bundleId: string; runId?: string; roomId?: string; delta: string; replace?: boolean }
   | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[] }
   | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[] }
   | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; stopped?: boolean }
@@ -881,6 +899,7 @@ export const IPC = {
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
+  TEAM_STREAM_RECONNECT: 'team:stream:reconnect',
   TEAM_STREAM_STOP: 'team:stream:stop',
   TEAM_RUN_CANCEL: 'team:run:cancel',
   TEAM_ROOMS_LIST: 'team:rooms:list',

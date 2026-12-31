@@ -274,6 +274,7 @@ class TeamSynthesizeRequest(BaseModel):
     contributions: list[TeamContributionInput] = Field(default_factory=list)
     drafts: list[TeamDraftInput] = Field(default_factory=list)
     previous_context: str | None = None
+    peer_review: bool = False
 
 
 class TeamSynthesizeResponse(BaseModel):

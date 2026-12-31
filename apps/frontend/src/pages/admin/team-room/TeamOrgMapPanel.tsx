@@ -151,7 +151,7 @@ function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
   );
 }
 
-export const TeamOrgMapPanel: React.FC = () => {
+export const TeamOrgMapPanel: React.FC<{ companyIdOverride?: string | null }> = ({ companyIdOverride = null }) => {
   const [tree, setTree] = useState<TeamOrgNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -160,13 +160,13 @@ export const TeamOrgMapPanel: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      setTree(await fetchTeamOrgMap());
+      setTree(await fetchTeamOrgMap(companyIdOverride));
     } catch (err: any) {
       setError(err?.message || "تعذر تحميل خريطة الفريق");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [companyIdOverride]);
 
   useEffect(() => {
     void load();

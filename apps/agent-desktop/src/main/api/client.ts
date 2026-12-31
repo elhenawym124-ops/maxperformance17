@@ -408,10 +408,16 @@ export class ApiClient {
   }
 
   /** Streams arbitrary JSON SSE payloads (such as Team Room orchestration) with 401 token refresh. */
-  async streamJson<T>(path: string, body: unknown, onEvent: (event: T) => void, signal: AbortSignal): Promise<void> {
+  async streamJson<T>(
+    path: string,
+    body: unknown,
+    onEvent: (event: T) => void,
+    signal: AbortSignal,
+    method: 'POST' | 'GET' = 'POST',
+  ): Promise<void> {
     let response: Response;
     try {
-      response = await this.openEventStream(path, body, signal);
+      response = await this.openEventStream(path, body, signal, method);
     } catch (err) {
       if (signal.aborted) return;
       const neverSent = NEVER_SENT.test(String((err as Error)?.message));
@@ -460,12 +466,20 @@ export class ApiClient {
     }
   }
 
-  private async openEventStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+  private async openEventStream(
+    path: string,
+    body: unknown,
+    signal: AbortSignal,
+    method: 'POST' | 'GET' = 'POST',
+  ): Promise<Response> {
     const open = (token: string | null) =>
       net.fetch(`${session.serverUrl}${path}`, {
-        method: 'POST',
-        headers: { ...baseHeaders(token), 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify(body),
+        method,
+        headers:
+          method === 'GET'
+            ? { ...baseHeaders(token), Accept: 'text/event-stream' }
+            : { ...baseHeaders(token), 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
         signal: signal as unknown as AbortSignal,
       });
     const response = await open(session.token);

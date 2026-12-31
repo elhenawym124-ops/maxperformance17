@@ -568,12 +568,16 @@ function buildFallbackSynthesis(goal, contributions = [], drafts = []) {
   };
 }
 
-function buildWorkerPrompt({ goal, agent, subtask, upstreamContributions, previousContext }) {
+function buildWorkerPrompt({ goal, agent, subtask, upstreamContributions, previousContext, documentContext }) {
   const parts = [
     `[غرفة الفريق — دورك: ${agent.name}${agent.role ? ` (${agent.role})` : ''}]`,
     `الهدف العام للمدير: ${goal}`,
     `مهمتك الفرعية المحددة: ${subtask}`,
   ];
+
+  if (documentContext) {
+    parts.push(`\n[مرفقات البيانات والملفات المرفوعة من المدير]:\n${documentContext}`);
+  }
 
   if (previousContext) {
     parts.push(`\n[سياق جولات سابقة في نفس الغرفة]:\n${previousContext}`);
@@ -591,6 +595,155 @@ function buildWorkerPrompt({ goal, agent, subtask, upstreamContributions, previo
   );
 
   return parts.join('\n');
+}
+
+/**
+ * Split uploaded attachments into multimodal image attachments and structured text/CSV/JSON documents.
+ */
+function splitTeamAttachments(attachments = []) {
+  const list = Array.isArray(attachments) ? attachments.slice(0, 4) : [];
+  const imageAttachments = [];
+  const docBlocks = [];
+
+  for (const att of list) {
+    if (!att || typeof att !== 'object') continue;
+    const kind = String(att.type || '').toLowerCase();
+    const dataUrl = typeof att.data_url === 'string' ? att.data_url : '';
+    if (kind === 'image' || dataUrl.startsWith('data:image/')) {
+      if (dataUrl) imageAttachments.push(att);
+      continue;
+    }
+    if (kind === 'document' && typeof att.text === 'string' && att.text.trim()) {
+      const name = String(att.name || 'ملف مرفق').slice(0, 120);
+      const text = att.text.trim().slice(0, 14_000);
+      docBlocks.push(`--- ملف: ${name} ---\n${text}`);
+    }
+  }
+
+  return {
+    imageAttachments,
+    documentContext: docBlocks.join('\n\n').slice(0, 28_000),
+  };
+}
+
+/**
+ * Detect explicit active-agent mentions in the goal (`الوكيل «الاسم»` or `@الاسم`)
+ * so follow-ups directed at specific agent(s) don't wake the entire team.
+ */
+function extractMentionedAgentIds(goal, activeAgents = []) {
+  const text = String(goal || '');
+  if (!text.trim() || !Array.isArray(activeAgents) || activeAgents.length === 0) return [];
+  const lower = text.toLowerCase();
+  const sorted = [...activeAgents]
+    .filter((a) => a && a.id && String(a.name || '').trim().length >= 2)
+    .sort((a, b) => String(b.name).trim().length - String(a.name).trim().length);
+
+  const matched = [];
+  const seen = new Set();
+  for (const agent of sorted) {
+    const name = String(agent.name).trim();
+    const nameLower = name.toLowerCase();
+    const hasStructured = lower.includes(`الوكيل «${nameLower}»`) || lower.includes(`الوكيل "${nameLower}"`);
+    const escaped = nameLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const atRegex = new RegExp(`(^|\\s)@${escaped}(?=\\s|$|[،,.!?:؛])`, 'i');
+    if ((hasStructured || atRegex.test(text)) && !seen.has(String(agent.id))) {
+      seen.add(String(agent.id));
+      matched.push(String(agent.id));
+    }
+  }
+  return matched;
+}
+
+/**
+ * Attach an SSE subscriber to an active in-flight run (tenant-checked) with immediate state replay.
+ */
+function subscribeToTeamRun(companyId, runId, listener) {
+  if (!companyId || !runId || typeof listener !== 'function') return null;
+  const active = activeRuns.get(String(runId));
+  if (!active || active.companyId !== String(companyId)) return null;
+
+  const safeSend = (type, data) => {
+    try {
+      listener(type, data);
+    } catch (_) {}
+  };
+
+  if (active.roomId) {
+    safeSend('room_created', {
+      roomId: active.roomId,
+      runId: active.runId,
+      bundleId: active.runId,
+      title: active.title || 'غرفة الفريق',
+    });
+  }
+  if (Array.isArray(active.plan) && active.plan.length > 0) {
+    safeSend('plan_updated', {
+      bundleId: active.runId,
+      runId: active.runId,
+      roomId: active.roomId,
+      plan: active.plan.map((s) => ({ ...s })),
+      rationale: active.rationale || '',
+    });
+  }
+  for (const entry of active.contributions || []) {
+    safeSend('agent_step_result', {
+      bundleId: active.runId,
+      runId: active.runId,
+      roomId: active.roomId,
+      ...entry,
+      drafts: [],
+    });
+  }
+  for (const act of Object.values(active.liveActivities || {})) {
+    if (act.activeTool) {
+      safeSend('agent_activity', {
+        bundleId: active.runId,
+        runId: active.runId,
+        roomId: active.roomId,
+        agentId: act.agentId,
+        agentName: act.agentName,
+        kind: 'tool_start',
+        tool: act.activeTool,
+      });
+    }
+    if (act.streamText) {
+      safeSend('agent_activity', {
+        bundleId: active.runId,
+        runId: active.runId,
+        roomId: active.roomId,
+        agentId: act.agentId,
+        agentName: act.agentName,
+        kind: 'text_delta',
+        delta: act.streamText,
+        replace: true,
+      });
+    }
+  }
+  if (active.liveSynthesis) {
+    safeSend('synthesis_delta', {
+      bundleId: active.runId,
+      runId: active.runId,
+      roomId: active.roomId,
+      delta: active.liveSynthesis,
+      replace: true,
+    });
+  }
+  if (Array.isArray(active.drafts) && active.drafts.length > 0) {
+    safeSend('approval_bundle_created', {
+      bundleId: active.runId,
+      runId: active.runId,
+      roomId: active.roomId,
+      drafts: active.drafts,
+    });
+  }
+
+  active.subscribers.add(listener);
+  return {
+    donePromise: active.donePromise,
+    unsubscribe: () => {
+      active.subscribers.delete(listener);
+    },
+  };
 }
 
 async function stopTeamRun(companyId, runId) {
@@ -621,17 +774,19 @@ async function runTeamOrchestration({
   agentIds = [],
   roomId = null,
   mode = 'execute', // 'execute' | 'plan'
+  peerReview = false,
   approvedPlan = null,
   resumeRunId = null,
   retryRunId = null,
   retryAgentId = null,
   attachments = [],
-  emit,
+  emit: rawEmit,
   signal,
   deps = {},
 }) {
   const aiClient = deps.aiClient || aiServiceAdminClient;
   const store = deps.store || teamRoomSessionService;
+  const { imageAttachments, documentContext } = splitTeamAttachments(attachments);
 
   const safePersist = async (fn) => {
     try {
@@ -651,7 +806,7 @@ async function runTeamOrchestration({
   const existingRetryRun = retryRunId ? await safePersist(() => store.getRun(companyId, retryRunId)) : null;
 
   if (retryRunId && retryAgentId && !existingRetryRun) {
-    emit('team_error', {
+    rawEmit('team_error', {
       bundleId: retryRunId,
       runId: retryRunId,
       error: 'الجولة المطلوب إعادة تشغيل الوكيل فيها غير موجودة أو لا تنتمي لهذه الشركة.',
@@ -668,7 +823,7 @@ async function runTeamOrchestration({
   const bundleId = runId;
 
   if (activeRuns.has(runId)) {
-    emit('team_error', { bundleId, runId, error: 'هذه الجولة قيد التشغيل بالفعل — انتظر انتهاءها أو أوقفها أولًا.' });
+    rawEmit('team_error', { bundleId, runId, error: 'هذه الجولة قيد التشغيل بالفعل — انتظر انتهاءها أو أوقفها أولًا.' });
     return;
   }
 
@@ -695,13 +850,88 @@ async function runTeamOrchestration({
     else signal.addEventListener('abort', onExternalAbort, { once: true });
   }
 
+  let resolveDone;
+  const donePromise = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+
   const runState = {
     companyId: String(companyId),
+    runId,
+    roomId: roomId || null,
+    title: '',
+    rationale: '',
+    plan: [],
+    contributions: [],
+    drafts: [],
+    liveActivities: {},
+    liveSynthesis: '',
+    subscribers: new Set(),
+    donePromise,
+    resolveDone,
     abortController,
     activeThreads: new Set(),
     stopped: false,
   };
   activeRuns.set(runId, runState);
+
+  const emit = (type, data = {}) => {
+    if (type === 'room_created') {
+      runState.roomId = data.roomId || runState.roomId;
+      runState.title = data.title || runState.title;
+    } else if (type === 'plan_updated' || type === 'plan_ready') {
+      if (Array.isArray(data.plan)) runState.plan = data.plan.map((s) => ({ ...s }));
+      if (typeof data.rationale === 'string') runState.rationale = data.rationale;
+    } else if (type === 'agent_activity' && data.agentId) {
+      const cur = runState.liveActivities[data.agentId] || {
+        agentId: data.agentId,
+        agentName: data.agentName || data.agentId,
+        activeTool: null,
+        streamText: '',
+      };
+      if (data.kind === 'tool_start') cur.activeTool = data.tool || null;
+      else if (data.kind === 'tool_end') cur.activeTool = null;
+      else if (data.kind === 'text_delta' && typeof data.delta === 'string') {
+        cur.streamText = data.replace ? data.delta : `${cur.streamText}${data.delta}`;
+      }
+      runState.liveActivities[data.agentId] = cur;
+    } else if (type === 'agent_step_result' && data.agentId) {
+      runState.contributions = [
+        ...runState.contributions.filter((c) => String(c.agentId) !== String(data.agentId)),
+        {
+          agentId: data.agentId,
+          agentName: data.agentName,
+          role: data.role,
+          subtask: data.subtask,
+          summary: data.summary,
+          failed: data.failed,
+          stopped: data.stopped,
+          error: data.error,
+          toolsUsed: data.toolsUsed,
+          durationMs: data.durationMs,
+          threadId: data.threadId,
+        },
+      ];
+      delete runState.liveActivities[data.agentId];
+    } else if (type === 'synthesis_delta' && typeof data.delta === 'string') {
+      runState.liveSynthesis = data.replace ? data.delta : `${runState.liveSynthesis}${data.delta}`;
+    } else if (type === 'synthesis_result') {
+      runState.liveSynthesis = '';
+    } else if (type === 'approval_bundle_created' && Array.isArray(data.drafts)) {
+      runState.drafts = data.drafts;
+    }
+
+    try {
+      rawEmit(type, data);
+    } catch (_) {}
+    for (const sub of [...runState.subscribers]) {
+      try {
+        sub(type, data);
+      } catch (_) {
+        runState.subscribers.delete(sub);
+      }
+    }
+  };
 
   let currentRoom = null;
   let planSteps = [];
@@ -788,6 +1018,7 @@ async function runTeamOrchestration({
         subtask,
         upstreamContributions: upstream,
         previousContext,
+        documentContext,
       });
 
       try {
@@ -797,7 +1028,7 @@ async function runTeamOrchestration({
           prompt: workerPrompt,
           threadId,
           customerId: userId || undefined,
-          attachments,
+          attachments: imageAttachments,
           signal: abortController.signal,
           aiClient,
           onActivity: (act) => {
@@ -905,6 +1136,10 @@ async function runTeamOrchestration({
           contributions,
           drafts,
           previousContext,
+          peerReview: Boolean(peerReview),
+          signal: abortController.signal,
+          onDelta: (delta, replace) =>
+            emit('synthesis_delta', { bundleId, runId, roomId: resolvedRoomId, delta, replace: Boolean(replace) }),
         });
         if (synthStep) synthStep.status = 'done';
         emit('plan_updated', { bundleId, runId, roomId: resolvedRoomId, plan: snapshotPlan(), rationale });
@@ -967,7 +1202,9 @@ async function runTeamOrchestration({
         );
       }
 
-      const candidates = filterEligibleAgents(rawAgents, cappedAgentIds, effectiveGoal);
+      const mentionedIds = cappedAgentIds.length === 0 ? extractMentionedAgentIds(effectiveGoal, [...activeById.values()]) : [];
+      const effectiveRequestedIds = cappedAgentIds.length > 0 ? cappedAgentIds : mentionedIds;
+      const candidates = filterEligibleAgents(rawAgents, effectiveRequestedIds, effectiveGoal);
       if (candidates.length === 0) {
         // Zero active agents in this company — fall back cleanly to executive-assistant-agent
         plannedTasks = [
@@ -987,10 +1224,13 @@ async function runTeamOrchestration({
         // Try AI Planner first, fall back to deterministic role/keyword DAG planner
         let aiPlan = null;
         if (typeof aiClient.planTeamGoal === 'function' && !abortController.signal.aborted) {
+          const plannerGoal = documentContext
+            ? `${effectiveGoal}\n\n[ملفات مرفقة للتحليل]:\n${documentContext.slice(0, 3500)}`
+            : effectiveGoal;
           aiPlan = await aiClient
             .planTeamGoal({
               companyId,
-              goal: effectiveGoal,
+              goal: plannerGoal,
               agents: candidates.map((a) => ({
                 id: String(a.id),
                 name: String(a.name || a.id),
@@ -998,7 +1238,7 @@ async function runTeamOrchestration({
                 description: String(a.description || '').slice(0, 200),
                 tools: Array.isArray(a.allowed_tools || a.allowedTools) ? (a.allowed_tools || a.allowedTools).slice(0, 15) : [],
               })),
-              requestedAgentIds: cappedAgentIds,
+              requestedAgentIds: effectiveRequestedIds,
               previousContext,
               maxAgents: 5,
             })
@@ -1027,9 +1267,11 @@ async function runTeamOrchestration({
         }
 
         if (plannedTasks.length === 0) {
-          const det = buildDeterministicPlan(effectiveGoal, candidates, cappedAgentIds, 4);
+          const det = buildDeterministicPlan(effectiveGoal, candidates, effectiveRequestedIds, 4);
           plannedTasks = det.tasks;
-          rationale = det.rationale;
+          rationale = mentionedIds.length > 0
+            ? `تم توجيه الجولة مباشرة إلى الوكلاء المشار إليهم: ${candidates.map((c) => c.name).join('، ')}.`
+            : det.rationale;
         }
       }
     } else {
@@ -1089,7 +1331,13 @@ async function runTeamOrchestration({
         wave: t.wave,
         status: 'pending',
       })),
-      { id: 'synthesize', title: 'تجميع المخرجات في خطة تنفيذية موحّدة وحزمة اعتمادات', status: 'pending' },
+      {
+        id: 'synthesize',
+        title: peerReview
+          ? 'مراجعة متبادلة وتجميع المخرجات في خطة تنفيذية موحّدة وحزمة اعتمادات'
+          : 'تجميع المخرجات في خطة تنفيذية موحّدة وحزمة اعتمادات',
+        status: 'pending',
+      },
     ];
 
     emit('plan_updated', { bundleId, runId, roomId: resolvedRoomId, plan: snapshotPlan(), rationale });
@@ -1182,6 +1430,7 @@ async function runTeamOrchestration({
             subtask: task.subtask,
             upstreamContributions,
             previousContext,
+            documentContext,
           });
 
           const threadId = `${runId}_${task.agentId}`;
@@ -1194,7 +1443,7 @@ async function runTeamOrchestration({
               prompt: workerPrompt,
               threadId,
               customerId: userId || undefined,
-              attachments,
+              attachments: imageAttachments,
               signal: abortController.signal,
               aiClient,
               onActivity: (act) => {
@@ -1286,6 +1535,14 @@ async function runTeamOrchestration({
           } finally {
             runState.activeThreads.delete(threadId);
             emit('plan_updated', { bundleId, runId, roomId: resolvedRoomId, plan: snapshotPlan(), rationale });
+            void safePersist(() =>
+              store.updateRun(companyId, runId, {
+                status: 'running',
+                plan: snapshotPlan(),
+                contributions,
+                drafts: dedupeDraftList(drafts),
+              }),
+            );
           }
         }),
       );
@@ -1309,6 +1566,10 @@ async function runTeamOrchestration({
         contributions,
         drafts,
         previousContext,
+        peerReview: Boolean(peerReview),
+        signal: abortController.signal,
+        onDelta: (delta, replace) =>
+          emit('synthesis_delta', { bundleId, runId, roomId: resolvedRoomId, delta, replace: Boolean(replace) }),
       });
 
       if (synthStep) synthStep.status = 'done';
@@ -1377,32 +1638,133 @@ async function runTeamOrchestration({
         signal.removeEventListener('abort', onExternalAbort);
       } catch (_) {}
     }
+    try {
+      runState.resolveDone?.();
+    } catch (_) {}
     activeRuns.delete(runId);
   }
 }
 
-async function synthesizeWithFallback({ aiClient, companyId, goal, contributions, drafts, previousContext }) {
+async function synthesizeWithFallback({
+  aiClient,
+  companyId,
+  goal,
+  contributions,
+  drafts,
+  previousContext,
+  peerReview = false,
+  signal,
+  onDelta,
+}) {
+  const mappedContributions = contributions.map((c) => ({
+    agent_id: c.agentId,
+    agent_name: c.agentName,
+    role: c.role || '',
+    subtask: c.subtask || '',
+    summary: c.summary || '',
+    failed: Boolean(c.failed),
+    tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed : [],
+  }));
+  const mappedDrafts = drafts.map((d) => ({
+    id: d.id,
+    action_type: d.action_type || d.tool || '',
+    agent_name: d.agentName || '',
+    action_args: d.action_args || {},
+  }));
+
+  if (typeof aiClient.streamSynthesizeTeamResults === 'function') {
+    try {
+      const response = await aiClient.streamSynthesizeTeamResults({
+        companyId,
+        goal,
+        contributions: mappedContributions,
+        drafts: mappedDrafts,
+        previousContext,
+        peerReview,
+        signal,
+      });
+      const contentType = response?.headers?.get ? String(response.headers.get('content-type') || '') : '';
+      if (response && response.ok && response.body && contentType.includes('text/event-stream')) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let streamedText = '';
+        let finalPayload = null;
+
+        const handleFrame = (rawFrame) => {
+          const dataLines = rawFrame
+            .split('\n')
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.slice(5).trim());
+          if (dataLines.length === 0) return;
+          let evt;
+          try {
+            evt = JSON.parse(dataLines.join('\n'));
+          } catch (_) {
+            return;
+          }
+          if (!evt || !evt.type) return;
+          if (evt.type === 'synthesis_delta' && typeof evt.delta === 'string') {
+            streamedText = evt.replace ? evt.delta : `${streamedText}${evt.delta}`;
+            onDelta?.(evt.delta, Boolean(evt.replace));
+          } else if (evt.type === 'synthesis_result') {
+            finalPayload = evt;
+          }
+        };
+
+        const drain = () => {
+          buffer = buffer.replace(/\r\n/g, '\n');
+          let sep = buffer.indexOf('\n\n');
+          while (sep !== -1) {
+            const frame = buffer.slice(0, sep);
+            buffer = buffer.slice(sep + 2);
+            if (frame.trim()) handleFrame(frame);
+            sep = buffer.indexOf('\n\n');
+          }
+        };
+
+        try {
+          for (;;) {
+            if (signal?.aborted) break;
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            drain();
+          }
+          buffer += decoder.decode();
+          drain();
+          if (buffer.trim()) handleFrame(buffer);
+        } finally {
+          try {
+            reader.releaseLock();
+          } catch (_) {}
+        }
+
+        const summary = String(finalPayload?.summary || streamedText || '').trim();
+        if (summary) {
+          return {
+            summary,
+            conflicts: Array.isArray(finalPayload?.conflicts) ? finalPayload.conflicts : [],
+            nextSteps: Array.isArray(finalPayload?.next_steps || finalPayload?.nextSteps)
+              ? (finalPayload.next_steps || finalPayload.nextSteps)
+              : [],
+          };
+        }
+      }
+    } catch (_) {
+      // fall through to non-stream synthesizeTeamResults
+    }
+  }
+
   if (typeof aiClient.synthesizeTeamResults === 'function') {
     try {
       const res = await aiClient.synthesizeTeamResults({
         companyId,
         goal,
-        contributions: contributions.map((c) => ({
-          agent_id: c.agentId,
-          agent_name: c.agentName,
-          role: c.role || '',
-          subtask: c.subtask || '',
-          summary: c.summary || '',
-          failed: Boolean(c.failed),
-          tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed : [],
-        })),
-        drafts: drafts.map((d) => ({
-          id: d.id,
-          action_type: d.action_type || d.tool || '',
-          agent_name: d.agentName || '',
-          action_args: d.action_args || {},
-        })),
+        contributions: mappedContributions,
+        drafts: mappedDrafts,
         previousContext,
+        peerReview,
       });
       if (res && String(res.summary || '').trim()) {
         return {
@@ -1421,6 +1783,9 @@ async function synthesizeWithFallback({ aiClient, companyId, goal, contributions
 module.exports = {
   runTeamOrchestration,
   stopTeamRun,
+  subscribeToTeamRun,
+  splitTeamAttachments,
+  extractMentionedAgentIds,
   filterEligibleAgents,
   buildDeterministicPlan,
   buildExecutionWaves,

@@ -7,6 +7,7 @@ import {
   GitBranch,
   Loader2,
   Play,
+  Plus,
   Square,
   Wrench,
   X,
@@ -15,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
-import type { TeamPlanStep } from "./types";
+import type { TeamAgent, TeamPlanStep } from "./types";
 
 interface TeamPlanViewProps {
   plan: TeamPlanStep[];
   rationale?: string;
+  goal?: string;
+  allAgents?: TeamAgent[];
   editable?: boolean;
   running?: boolean;
   onExecutePlan?: (editedSteps: TeamPlanStep[]) => void;
@@ -32,9 +35,58 @@ function formatDuration(ms?: number): string | null {
   return sec < 60 ? `${sec.toFixed(1)} ث` : `${Math.floor(sec / 60)} د ${Math.round(sec % 60)} ث`;
 }
 
+/** Check if adding `agentId -> depId` would create a cycle in `steps`. */
+function wouldCreateCycle(steps: TeamPlanStep[], agentId: string, candidateDepId: string): boolean {
+  if (agentId === candidateDepId) return true;
+  const depMap = new Map<string, string[]>();
+  for (const s of steps) {
+    if (s.agentId) depMap.set(s.agentId, [...(s.dependsOn || [])]);
+  }
+  const visited = new Set<string>();
+  const stack = [candidateDepId];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    if (cur === agentId) return true;
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    for (const next of depMap.get(cur) || []) stack.push(next);
+  }
+  return false;
+}
+
+/** Recompute wave numbers from dependsOn dynamically for live DAG preview while editing. */
+function computeDynamicWaves(steps: TeamPlanStep[]): TeamPlanStep[] {
+  const validIds = new Set(steps.filter((s) => s.agentId && s.enabled !== false).map((s) => s.agentId!));
+  const waveOf = new Map<string, number>();
+  const visiting = new Set<string>();
+
+  const resolveWave = (id: string): number => {
+    if (waveOf.has(id)) return waveOf.get(id)!;
+    if (visiting.has(id)) return 1;
+    visiting.add(id);
+    const step = steps.find((s) => s.agentId === id);
+    const deps = (step?.dependsOn || []).filter((d) => validIds.has(d) && d !== id);
+    const w = deps.length === 0 ? 1 : Math.max(...deps.map(resolveWave)) + 1;
+    visiting.delete(id);
+    waveOf.set(id, w);
+    return w;
+  };
+
+  return steps.map((s) => {
+    if (!s.agentId || s.enabled === false) return { ...s, wave: s.wave || 1 };
+    return {
+      ...s,
+      dependsOn: (s.dependsOn || []).filter((d) => validIds.has(d) && d !== s.agentId),
+      wave: resolveWave(s.agentId),
+    };
+  });
+}
+
 export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   plan,
   rationale,
+  goal,
+  allAgents = [],
   editable = false,
   running = false,
   onExecutePlan,
@@ -42,37 +94,89 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
 }) => {
   const agentSteps = useMemo(() => plan.filter((s) => Boolean(s.agentId)), [plan]);
   const [draftSteps, setDraftSteps] = useState<TeamPlanStep[]>([]);
+  const [addAgentId, setAddAgentId] = useState("");
 
   useEffect(() => {
     if (editable) {
-      setDraftSteps(agentSteps.map((s) => ({ ...s, enabled: s.enabled !== false })));
+      setDraftSteps(computeDynamicWaves(agentSteps.map((s) => ({ ...s, enabled: s.enabled !== false }))));
     }
   }, [editable, agentSteps]);
 
+  const computedDraftSteps = useMemo(
+    () => (editable ? computeDynamicWaves(draftSteps) : agentSteps),
+    [editable, draftSteps, agentSteps],
+  );
+
   const waves = useMemo(() => {
-    const source = editable ? draftSteps : agentSteps;
     const grouped = new Map<number, TeamPlanStep[]>();
-    for (const step of source) {
+    for (const step of computedDraftSteps) {
       const w = step.wave || 1;
       const list = grouped.get(w) || [];
       list.push(step);
       grouped.set(w, list);
     }
     return [...grouped.entries()].sort((a, b) => a[0] - b[0]);
-  }, [editable, draftSteps, agentSteps]);
+  }, [computedDraftSteps]);
 
   const agentNameById = useMemo(() => {
     const map = new Map<string, string>();
-    for (const step of agentSteps) {
+    for (const step of computedDraftSteps) {
       if (step.agentId) map.set(step.agentId, step.agentName || step.title);
     }
     return map;
-  }, [agentSteps]);
+  }, [computedDraftSteps]);
 
-  const enabledCount = editable ? draftSteps.filter((s) => s.enabled !== false).length : agentSteps.length;
+  const addableAgents = useMemo(() => {
+    const existing = new Set(draftSteps.map((s) => s.agentId).filter(Boolean));
+    return allAgents.filter((a) => !existing.has(a.id));
+  }, [allAgents, draftSteps]);
+
+  const enabledCount = editable ? computedDraftSteps.filter((s) => s.enabled !== false).length : agentSteps.length;
 
   const updateStep = (agentId: string, patch: Partial<TeamPlanStep>) => {
-    setDraftSteps((prev) => prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s)));
+    setDraftSteps((prev) =>
+      computeDynamicWaves(prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s))),
+    );
+  };
+
+  const toggleDependency = (agentId: string, depId: string) => {
+    setDraftSteps((prev) => {
+      const target = prev.find((s) => s.agentId === agentId);
+      if (!target) return prev;
+      const current = target.dependsOn || [];
+      if (current.includes(depId)) {
+        return computeDynamicWaves(
+          prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s)),
+        );
+      }
+      if (wouldCreateCycle(prev, agentId, depId)) return prev;
+      return computeDynamicWaves(
+        prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s)),
+      );
+    });
+  };
+
+  const handleAddAgentStep = () => {
+    const picked = addableAgents.find((a) => a.id === addAgentId);
+    if (!picked) return;
+    setDraftSteps((prev) =>
+      computeDynamicWaves([
+        ...prev,
+        {
+          id: `agent_${picked.id}`,
+          agentId: picked.id,
+          agentName: picked.name,
+          role: picked.role,
+          title: `مهمة ${picked.name}`,
+          subtask: goal ? `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${goal}` : `مهمة ${picked.name}`,
+          dependsOn: [],
+          wave: 1,
+          status: "pending",
+          enabled: true,
+        },
+      ]),
+    );
+    setAddAgentId("");
   };
 
   const synthesizeStep = plan.find((s) => s.id === "synthesize");
@@ -152,6 +256,11 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                   const depNames = (step.dependsOn || [])
                     .map((id) => agentNameById.get(id))
                     .filter(Boolean);
+                  const otherPeers = editable
+                    ? computedDraftSteps.filter(
+                        (other) => other.agentId && other.agentId !== step.agentId && other.enabled !== false,
+                      )
+                    : [];
 
                   return (
                     <div
@@ -191,7 +300,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                           <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" />
                         )}
 
-                        <div className="min-w-0 flex-1 space-y-1">
+                        <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-xs font-semibold text-foreground">
                               {step.agentName || step.title}
@@ -210,16 +319,43 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                           </div>
 
                           {editable ? (
-                            <textarea
-                              rows={2}
-                              value={step.subtask || ""}
-                              disabled={running || isDisabled}
-                              aria-label={`المهمة الفرعية لـ ${step.agentName || step.title}`}
-                              onChange={(e) =>
-                                step.agentId && updateStep(step.agentId, { subtask: e.target.value })
-                              }
-                              className="w-full resize-none rounded-md border border-border/80 bg-card px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
-                            />
+                            <>
+                              <textarea
+                                rows={2}
+                                value={step.subtask || ""}
+                                disabled={running || isDisabled}
+                                aria-label={`المهمة الفرعية لـ ${step.agentName || step.title}`}
+                                onChange={(e) =>
+                                  step.agentId && updateStep(step.agentId, { subtask: e.target.value })
+                                }
+                                className="w-full resize-none rounded-md border border-border/80 bg-card px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
+                              />
+                              {!isDisabled && otherPeers.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                  <span className="text-[10px] text-muted-foreground">ينتظر:</span>
+                                  {otherPeers.map((peer) => {
+                                    const depActive = (step.dependsOn || []).includes(peer.agentId!);
+                                    const blocked = !depActive && wouldCreateCycle(computedDraftSteps, step.agentId!, peer.agentId!);
+                                    return (
+                                      <button
+                                        key={peer.agentId}
+                                        type="button"
+                                        disabled={running || blocked}
+                                        onClick={() => step.agentId && toggleDependency(step.agentId, peer.agentId!)}
+                                        className={cn(
+                                          "rounded-full border px-2 py-0.5 text-[10px] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed",
+                                          depActive
+                                            ? "border-primary bg-primary/10 font-medium text-primary"
+                                            : "border-border/70 text-muted-foreground hover:text-foreground",
+                                        )}
+                                      >
+                                        {peer.agentName || peer.title}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </>
                           ) : (
                             step.subtask && (
                               <p className="text-[11px] leading-relaxed text-muted-foreground line-clamp-2">
@@ -235,7 +371,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                             </div>
                           )}
 
-                          {depNames.length > 0 && (
+                          {!editable && depNames.length > 0 && (
                             <p className="text-[10px] text-muted-foreground">
                               يعتمد على: {depNames.join("، ")}
                             </p>
@@ -251,6 +387,36 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
         </div>
       )}
 
+      {editable && addableAgents.length > 0 && computedDraftSteps.length < 8 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/50 pt-2.5">
+          <select
+            value={addAgentId}
+            disabled={running}
+            onChange={(e) => setAddAgentId(e.target.value)}
+            aria-label="إضافة وكيل للخطة"
+            className="h-8 rounded-lg border border-border/80 bg-card px-2.5 text-xs text-foreground focus:border-primary focus:outline-none"
+          >
+            <option value="">+ إضافة وكيل آخر للخطة…</option>
+            {addableAgents.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.role})
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={running || !addAgentId}
+            onClick={handleAddAgentStep}
+            className="h-8 gap-1 text-xs"
+          >
+            <Plus className="size-3.5" />
+            <span>إضافة للخطة</span>
+          </Button>
+        </div>
+      )}
+
       {editable && onExecutePlan && (
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
           {onCancelPlan && (
@@ -263,7 +429,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
             type="button"
             size="sm"
             disabled={running || enabledCount === 0}
-            onClick={() => onExecutePlan(draftSteps)}
+            onClick={() => onExecutePlan(computedDraftSteps)}
             className="gap-1.5"
           >
             <Play className="size-3.5" />

@@ -146,3 +146,42 @@ async def test_synthesize_team_results_extracts_summary_conflicts_and_next_steps
     assert "خصم 15%" in res.summary
     assert len(res.conflicts) == 1
     assert len(res.next_steps) == 2
+
+
+@pytest.mark.asyncio
+async def test_stream_synthesize_team_results_streams_markdown_strips_think_and_parses_meta():
+    from src.api.admin.agents import stream_synthesize_team_results
+
+    async def _fake_stream(*_args, **_kwargs):
+        chunks = [
+            "<think>internal plan</think>",
+            "### الخطة التنفيذية\n",
+            "خصم 15% على الأصناف الراكدة.\n",
+            '<!--TEAM_META {"conflicts":["المخزون محدود بـ 20 قطعة"],"next_steps":["اعتماد الخصم","إطلاق الحملة"]} -->',
+        ]
+        for delta in chunks:
+            yield {"type": "text_delta", "delta": delta}
+
+    fake_client = SimpleNamespace(generate_stream=_fake_stream)
+    body = TeamSynthesizeRequest(
+        company_id="c1",
+        goal="عرض نهاية الأسبوع",
+        peer_review=True,
+        contributions=[
+            TeamContributionInput(agent_id="inv", agent_name="المخزون", role="INVENTORY", summary="20 قطعة"),
+            TeamContributionInput(agent_id="ads", agent_name="عباس", role="MEDIA_BUYER", summary="حملة 7 أيام"),
+        ],
+    )
+    with patch("src.api.admin.agents._resolve_team_llm_client", new=AsyncMock(return_value=fake_client)):
+        resp = await stream_synthesize_team_results(body)
+        frames = []
+        async for raw in resp.body_iterator:
+            frames.append(raw.decode() if isinstance(raw, bytes) else raw)
+
+    joined = "".join(frames)
+    assert "synthesis_delta" in joined
+    assert "internal plan" not in joined
+    assert "TEAM_META" not in joined.split("synthesis_result")[0]
+    assert "synthesis_result" in joined
+    assert "المخزون محدود" in joined
+    assert "اعتماد الخصم" in joined

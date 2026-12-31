@@ -41,6 +41,7 @@ export const AI_SECTIONS: AiSection[] = [
       { path: "/super-admin/ai-hub?tab=review", label: "مراجعة الأدوات الجديدة" },
       { path: "/super-admin/ai-hub?tab=test", label: "تجربة وكيل" },
       { path: "/super-admin/ai-chat", label: "شات المساعد" },
+      { path: "/super-admin/team-room", label: "غرفة الفريق" },
     ],
   },
   {

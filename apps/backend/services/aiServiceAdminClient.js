@@ -346,13 +346,41 @@ async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previo
   });
 }
 
-async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext }) {
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false }) {
   return request('POST', '/admin/team/synthesize', {
     company_id: companyId,
     goal,
     contributions: Array.isArray(contributions) ? contributions : [],
     drafts: Array.isArray(drafts) ? drafts : [],
     previous_context: previousContext || null,
+    peer_review: Boolean(peerReview),
+  });
+}
+
+async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, signal }) {
+  const url = `${getBaseUrl()}/admin/team/synthesize/stream`;
+  const timeoutSignal = AbortSignal.timeout(180_000);
+  const combinedSignal =
+    signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, timeoutSignal])
+      : signal || timeoutSignal;
+
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${getToken()}`,
+      'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
+    },
+    body: JSON.stringify({
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      drafts: Array.isArray(drafts) ? drafts : [],
+      previous_context: previousContext || null,
+      peer_review: Boolean(peerReview),
+    }),
+    signal: combinedSignal,
   });
 }
 
@@ -752,6 +780,7 @@ module.exports = {
   evaluateSandboxResponse,
   planTeamGoal,
   synthesizeTeamResults,
+  streamSynthesizeTeamResults,
   updateGlobalConfig,
   setProviderPriority,
   createKey,

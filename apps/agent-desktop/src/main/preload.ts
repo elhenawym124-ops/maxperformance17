@@ -96,6 +96,7 @@ const electronAPI: ElectronAPI = {
   },
   team: {
     streamStart: (request) => invoke(IPC.TEAM_STREAM_START, request),
+    streamReconnect: (runId) => invoke(IPC.TEAM_STREAM_RECONNECT, runId),
     streamStop: (requestId, runId) => invoke(IPC.TEAM_STREAM_STOP, requestId, runId ?? null),
     cancelRun: (runId) => invoke(IPC.TEAM_RUN_CANCEL, runId),
     listRooms: () => invoke(IPC.TEAM_ROOMS_LIST),

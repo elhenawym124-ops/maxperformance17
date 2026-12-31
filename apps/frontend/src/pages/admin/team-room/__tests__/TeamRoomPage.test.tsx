@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TeamRoomPage from "../TeamRoomPage";
 import type { TeamStreamEvent } from "../types";
@@ -16,6 +16,7 @@ const mockApi = vi.hoisted(() => ({
   cancelPlannedTeamRun: vi.fn(),
   decideTeamDraft: vi.fn(),
   streamTeamOrchestration: vi.fn(),
+  reconnectTeamRunStream: vi.fn(),
   lookupTeamMentions: vi.fn(),
   fetchTeamOrgMap: vi.fn(),
 }));
@@ -194,5 +195,71 @@ describe("TeamRoomPage (Web Platform)", () => {
     fireEvent.click(screen.getByRole("button", { name: /اعتماد الخطة وبدء التنفيذ/ }));
 
     await waitFor(() => expect(screen.getByText("الخلاصة الصيفية جاهزة")).toBeTruthy());
+  });
+
+  it("v3: allows adding an agent and wiring dependencies in Plan Review with live wave updates", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+
+    let callNum = 0;
+    mockApi.streamTeamOrchestration.mockImplementation(
+      async (payload: any, onEvent: (e: TeamStreamEvent) => void) => {
+        callNum += 1;
+        if (callNum === 1) {
+          onEvent({ type: "room_created", roomId: "room_3", runId: "run_3", bundleId: "run_3", title: "خطة موسعة" });
+          onEvent({
+            type: "plan_ready",
+            bundleId: "run_3",
+            runId: "run_3",
+            roomId: "room_3",
+            rationale: "مبدئي",
+            plan: [
+              { id: "analyze", title: "تحليل", status: "done" },
+              { id: "agent_inv", agentId: "inv", agentName: "خبير المخزون", title: "فحص", subtask: "افحص المخزون", wave: 1, status: "pending" },
+              { id: "synthesize", title: "تجميع", status: "pending" },
+            ],
+            tasks: [],
+          });
+        } else {
+          expect(payload.approvedPlan).toHaveLength(2);
+          const adsStep = payload.approvedPlan.find((s: any) => s.agentId === "ads");
+          expect(adsStep.dependsOn).toEqual(["inv"]);
+          expect(adsStep.wave).toBe(2);
+          onEvent({ type: "synthesis_delta", bundleId: "run_3", runId: "run_3", delta: "ملخص متدفق..." });
+          onEvent({
+            type: "team_finished",
+            bundleId: "run_3",
+            runId: "run_3",
+            summaries: [],
+            synthesis: "اكتملت الخطة المعدّلة بموجتين",
+            drafts: [],
+            stopped: false,
+          });
+        }
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+    fireEvent.click(screen.getByLabelText(/مراجعة الخطة قبل التنفيذ/));
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "خطة موسعة" } });
+    fireEvent.click(screen.getByRole("button", { name: /تجهيز الخطة/ }));
+
+    await waitFor(() => expect(screen.getByLabelText("إضافة وكيل للخطة")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("إضافة وكيل للخطة"), { target: { value: "ads" } });
+    fireEvent.click(screen.getByRole("button", { name: /إضافة للخطة/ }));
+
+    // Wire ads to depend on inv (moving ads to Wave 2 dynamically)
+    const planSection = screen.getByLabelText("خطة عمل الفريق");
+    fireEvent.click(within(planSection).getByRole("button", { name: "خبير المخزون" }));
+    await waitFor(() => expect(screen.getByText("الموجة 2")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: /اعتماد الخطة وبدء التنفيذ \(2\)/ }));
+    await waitFor(() => expect(screen.getByText("اكتملت الخطة المعدّلة بموجتين")).toBeTruthy());
   });
 });

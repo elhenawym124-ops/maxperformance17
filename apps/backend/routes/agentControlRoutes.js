@@ -717,6 +717,115 @@ router.patch('/team-rooms/runs/:runId/drafts/:draftId', agentManagersOnly, async
   }
 });
 
+// ── Live Reconnect / Resume Stream for an Active or Completed Team Room Run ──
+router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res) => {
+  const companyId = getCompanyId(req);
+  if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+  const runId = String(req.params.runId || '').trim();
+  if (!runId) return res.status(400).json({ success: false, error: 'runId is required' });
+
+  const openSse = () => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+  };
+
+  let closed = false;
+  res.on('close', () => {
+    closed = true;
+  });
+
+  const emit = (type, data = {}) => {
+    if (closed || res.writableEnded) return;
+    try {
+      res.write(`event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
+    } catch (_) {}
+  };
+
+  // 1. If the run is still active on this worker, attach to its live stream with state replay
+  if (typeof teamRoomOrchestratorService.subscribeToTeamRun === 'function') {
+    let sub = null;
+    // Open headers before subscribe so replay frames flush immediately
+    const activeCheck = teamRoomOrchestratorService._activeRuns?.get?.(runId);
+    if (activeCheck && activeCheck.companyId === String(companyId)) {
+      openSse();
+      sub = teamRoomOrchestratorService.subscribeToTeamRun(companyId, runId, emit);
+    }
+    if (sub) {
+      const heartbeat = setInterval(() => {
+        if (closed || res.writableEnded) return;
+        try { res.write(': keepalive\n\n'); } catch (_) {}
+      }, 20_000);
+      res.on('close', () => {
+        clearInterval(heartbeat);
+        sub.unsubscribe();
+      });
+      try {
+        await sub.donePromise;
+      } finally {
+        clearInterval(heartbeat);
+        sub.unsubscribe();
+        if (!res.writableEnded) res.end();
+      }
+      return;
+    }
+  }
+
+  // 2. Otherwise replay the persisted DB run snapshot cleanly
+  try {
+    const run = await teamRoomSessionService.getRun(companyId, runId);
+    if (!run) return res.status(404).json({ success: false, error: 'الجولة غير موجودة' });
+    openSse();
+    emit('room_created', { roomId: run.roomId, runId: run.id, bundleId: run.id, title: run.goal?.slice(0, 72) || 'غرفة الفريق' });
+    if (Array.isArray(run.plan) && run.plan.length > 0) {
+      emit('plan_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, plan: run.plan, rationale: run.rationale || '' });
+    }
+    for (const c of run.contributions || []) {
+      emit('agent_step_result', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...c, drafts: [] });
+    }
+    if (run.synthesis) {
+      emit('synthesis_result', {
+        bundleId: run.id,
+        runId: run.id,
+        roomId: run.roomId,
+        summary: run.synthesis,
+        conflicts: run.conflicts || [],
+        nextSteps: run.nextSteps || [],
+      });
+    }
+    if (Array.isArray(run.drafts) && run.drafts.length > 0) {
+      emit('approval_bundle_created', { bundleId: run.id, runId: run.id, roomId: run.roomId, drafts: run.drafts });
+    }
+    if (run.status === 'awaiting_plan') {
+      emit('plan_ready', { bundleId: run.id, runId: run.id, roomId: run.roomId, rationale: run.rationale || '', plan: run.plan || [], tasks: (run.plan || []).filter((s) => Boolean(s.agentId)) });
+    } else if (run.status === 'failed') {
+      emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: run.error || 'تعذر إكمال الجولة' });
+    } else {
+      emit('team_finished', {
+        bundleId: run.id,
+        runId: run.id,
+        roomId: run.roomId,
+        plan: run.plan || [],
+        summaries: run.contributions || [],
+        synthesis: run.synthesis || '',
+        conflicts: run.conflicts || [],
+        nextSteps: run.nextSteps || [],
+        drafts: run.drafts || [],
+        stopped: run.status === 'stopped',
+      });
+    }
+    if (!res.writableEnded) res.end();
+  } catch (error) {
+    if (!res.headersSent) {
+      return res.status(500).json({ success: false, error: error.message || 'تعذر استئناف بث الجولة' });
+    }
+    emit('team_error', { runId, error: error.message || 'تعذر استئناف بث الجولة' });
+    if (!res.writableEnded) res.end();
+  }
+});
+
 // ── Streaming Multi-Agent Team Room Orchestrator (DAG Waves + Live SSE) ──
 router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) => {
   const companyId = getCompanyId(req);
@@ -735,7 +844,7 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   }
   const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
   if (attachments.length > 4) {
-    return res.status(400).json({ success: false, error: 'الحد الأقصى للمرفقات هو 4 صور فقط' });
+    return res.status(400).json({ success: false, error: 'الحد الأقصى للمرفقات هو 4 ملفات أو صور فقط' });
   }
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -744,22 +853,23 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   res.setHeader('X-Accel-Buffering', 'no');
   if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
-  const streamAbort = new AbortController();
+  // Do NOT abort the backend run when the browser tab closes/reloads — let it finish & persist
+  // so the client can reconnect seamlessly via GET /team-rooms/runs/:runId/stream.
+  // Explicit user cancellation goes through POST /team-rooms/runs/:runId/stop.
+  let clientClosed = false;
   res.on('close', () => {
-    if (!res.writableEnded) {
-      streamAbort.abort();
-    }
+    clientClosed = true;
   });
 
   const emit = (type, data = {}) => {
-    if (res.writableEnded) return;
+    if (clientClosed || res.writableEnded) return;
     try {
       res.write(`event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
     } catch (_) {}
   };
 
   const heartbeat = setInterval(() => {
-    if (res.writableEnded) return;
+    if (clientClosed || res.writableEnded) return;
     try {
       res.write(': keepalive\n\n');
     } catch (_) {}
@@ -773,13 +883,13 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
       agentIds: Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [],
       roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
       mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
+      peerReview: Boolean(req.body?.peerReview),
       approvedPlan: Array.isArray(req.body?.approvedPlan) ? req.body.approvedPlan : null,
       resumeRunId: req.body?.resumeRunId ? String(req.body.resumeRunId).trim() : null,
       retryRunId,
       retryAgentId,
       attachments,
       emit,
-      signal: streamAbort.signal,
     });
   } catch (error) {
     emit('team_error', { error: error.message || 'تعذر تشغيل غرفة الفريق' });

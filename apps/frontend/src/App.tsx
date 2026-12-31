@@ -1303,6 +1303,9 @@ const SuperAdminAIKeyLogs = React.lazy(
 const SuperAdminAIChatPage = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIChatPage"),
 );
+const SuperAdminTeamRoomPage = React.lazy(
+  () => import("./pages/super-admin/SuperAdminTeamRoomPage"),
+);
 const SuperAdminAIHubLayout = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIHubLayout"),
 );
@@ -3495,6 +3498,14 @@ const AppContent = () => {
               element={
                 <Layout fullWidth>
                   <SuperAdminAIChatPage />
+                </Layout>
+              }
+            />
+            <Route
+              path="/super-admin/team-room"
+              element={
+                <Layout fullWidth>
+                  <SuperAdminTeamRoomPage />
                 </Layout>
               }
             />

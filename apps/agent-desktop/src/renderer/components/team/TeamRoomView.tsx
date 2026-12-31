@@ -4,6 +4,7 @@ import {
   AtSign,
   Bot,
   Check,
+  FileSpreadsheet,
   GitBranch,
   History,
   Loader2,
@@ -11,8 +12,10 @@ import {
   Package,
   PanelRightClose,
   PanelRightOpen,
+  Paperclip,
   Pencil,
   Plus,
+  Scale,
   Send,
   ShieldCheck,
   ShoppingBag,
@@ -29,6 +32,7 @@ import type {
   AgentRecord,
   LookupItem,
   TeamApprovalDraft,
+  TeamAttachment,
   TeamPlanStep,
   TeamRoomSummary,
   TeamRunRecord,
@@ -100,15 +104,19 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [goal, setGoal] = useState('');
   const [reviewPlanFirst, setReviewPlanFirst] = useState(false);
+  const [peerReview, setPeerReview] = useState(false);
+  const [attachments, setAttachments] = useState<TeamAttachment[]>([]);
   const [running, setRunning] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [liveActivities, setLiveActivities] = useState<Record<string, DesktopLiveActivity>>({});
+  const [liveSynthesis, setLiveSynthesis] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const [mention, setMention] = useState<Mention | null>(null);
   const [mentionCursor, setMentionCursor] = useState(0);
   const lookupItems = useLookup(mention ? mention.query : null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activePickerAgents = useMemo(
     () => agents.filter((a) => String(a.status || 'ACTIVE').toUpperCase() === 'ACTIVE'),
@@ -259,7 +267,10 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
             },
           ],
         }));
+      } else if (event.type === 'synthesis_delta') {
+        setLiveSynthesis((prev) => (event.replace ? event.delta : `${prev}${event.delta}`));
       } else if (event.type === 'synthesis_result') {
+        setLiveSynthesis('');
         const rid = event.runId || activeRunIdRef.current || '';
         if (!rid) return;
         upsertRun(rid, (r) => ({
@@ -306,6 +317,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       manualStopRef.current = false;
       setRunning(false);
       setLiveActivities({});
+      setLiveSynthesis('');
 
       if (endErr && !stoppedManually) {
         lastOutcomeRef.current = 'failed';
@@ -373,6 +385,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setError(null);
       setRunning(true);
       setLiveActivities({});
+      setLiveSynthesis('');
       manualStopRef.current = false;
       lastOutcomeRef.current = null;
       currentGoalTitleRef.current = meta.goalLabel.slice(0, 64);
@@ -432,10 +445,104 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     [activeRoomId, upsertRun, handleStreamEvent, finishStream],
   );
 
+  const reconnectToRun = useCallback(
+    async (runId: string, goalLabel: string) => {
+      const reconnectFn = bridge().team?.streamReconnect;
+      if (!reconnectFn || runningRef.current) return;
+      runningRef.current = true;
+      setError(null);
+      setRunning(true);
+      setLiveActivities({});
+      setLiveSynthesis('');
+      manualStopRef.current = false;
+      lastOutcomeRef.current = null;
+      currentGoalTitleRef.current = goalLabel.slice(0, 64);
+      activeRunIdRef.current = runId;
+      setActiveRunId(runId);
+
+      startingRef.current = true;
+      earlyEventsRef.current = [];
+      earlyEndsRef.current = [];
+
+      const res = await reconnectFn(runId);
+      if (!res.success) {
+        runningRef.current = false;
+        startingRef.current = false;
+        earlyEventsRef.current = [];
+        earlyEndsRef.current = [];
+        setRunning(false);
+        return;
+      }
+
+      activeReqRef.current = res.requestId;
+      startingRef.current = false;
+      for (const env of earlyEventsRef.current) {
+        if (env.requestId === res.requestId) handleStreamEvent(env.event);
+      }
+      earlyEventsRef.current = [];
+      const finalEnd = earlyEndsRef.current.find((env) => env.requestId === res.requestId);
+      earlyEndsRef.current = [];
+      if (finalEnd) finishStream(finalEnd.error);
+    },
+    [handleStreamEvent, finishStream],
+  );
+
+  const handleFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const remaining = Math.max(0, 4 - attachments.length);
+    const picked = Array.from(files).slice(0, remaining);
+    const TEXT_EXT = /\.(csv|tsv|txt|md|json)$/i;
+    for (const file of picked) {
+      if (file.type.startsWith('image/')) {
+        if (file.size > 6 * 1024 * 1024) {
+          toast.error(`الصورة «${file.name}» أكبر من 6 ميجابايت`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (!dataUrl) return;
+          setAttachments((prev) => [
+            ...prev.slice(0, 3),
+            { type: 'image', name: file.name, mime_type: file.type, data_url: dataUrl },
+          ]);
+        };
+        reader.readAsDataURL(file);
+        continue;
+      }
+      if (file.type.startsWith('text/') || file.type === 'application/json' || TEXT_EXT.test(file.name)) {
+        if (file.size > 512 * 1024) {
+          toast.error(`الملف «${file.name}» أكبر من 512 كيلوبايت`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '').trim();
+          if (!text) return;
+          setAttachments((prev) => [
+            ...prev.slice(0, 3),
+            {
+              type: 'document',
+              name: file.name,
+              mime_type: file.type || 'text/plain',
+              text: text.slice(0, 14_000),
+              sizeBytes: file.size,
+            },
+          ]);
+        };
+        reader.readAsText(file);
+        continue;
+      }
+      toast.error('الملفات المدعومة: الصور أو ملفات CSV / TXT / JSON / MD');
+    }
+  };
+
   const startRun = async (customGoal?: string) => {
     const text = (customGoal ?? goal).trim();
     if (!text || running) return;
+    const pickedAttachments = [...attachments];
     setGoal('');
+    setAttachments([]);
     setMention(null);
     await launchStream(
       {
@@ -443,6 +550,8 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         agentIds: selectedIds.length ? selectedIds : undefined,
         roomId: activeRoomId,
         mode: reviewPlanFirst ? 'plan' : 'execute',
+        peerReview,
+        attachments: pickedAttachments.length ? pickedAttachments : undefined,
       },
       { goalLabel: text, mode: reviewPlanFirst ? 'plan' : 'execute' },
     );
@@ -460,6 +569,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     activeReqRef.current = null;
     setRunning(false);
     setLiveActivities({});
+    setLiveSynthesis('');
     if (runId) {
       upsertRun(runId, (r) => ({ ...r, status: r.status === 'completed' ? 'completed' : 'stopped' }));
     }
@@ -476,6 +586,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         roomId: target.roomId || activeRoomId,
         resumeRunId: runId,
         mode: 'execute',
+        peerReview,
         approvedPlan: editedSteps,
       },
       { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
@@ -491,6 +602,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         roomId: target.roomId || activeRoomId,
         retryRunId: runId,
         retryAgentId: agentId,
+        peerReview,
       },
       { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
     );
@@ -551,6 +663,12 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         setActiveRoomTitle(res.room.title);
         setRuns(res.room.runs || []);
         setSelectedIds(res.room.selectedAgentIds || []);
+        const liveRun = [...(res.room.runs || [])].reverse().find(
+          (r) => r.status === 'running' || r.status === 'planning',
+        );
+        if (liveRun) {
+          void reconnectToRun(liveRun.id, liveRun.goal || res.room.title);
+        }
       }
     } catch {
       toast.error('تعذر فتح الغرفة');
@@ -647,7 +765,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   };
 
   return (
-    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-frame-stage">
       <PageHeader>
         <button
           type="button"
@@ -820,6 +938,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     agents={agents}
                     isLive={running && run.id === activeRunId}
                     liveActivities={running && run.id === activeRunId ? liveActivities : {}}
+                    liveSynthesis={running && run.id === activeRunId ? liveSynthesis : ''}
                     busy={running}
                     onExecutePlan={(rid, steps) => void executeApprovedPlan(rid, steps)}
                     onCancelPlan={(rid) => void cancelPlannedRun(rid)}
@@ -834,8 +953,8 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           </div>
 
           {/* Sticky Composer */}
-          <div className="shrink-0 border-t border-border/70 bg-surface px-6 py-3">
-            <div className="relative mx-auto max-w-[920px] rounded-2xl border border-border bg-card p-3.5 space-y-3 shadow-xs">
+          <div className="shrink-0 border-t border-border/70 bg-frame-stage px-6 py-3">
+            <div className="relative mx-auto max-w-[920px] rounded-2xl border border-border/80 bg-card p-3.5 space-y-3 shadow-xs">
               {mention && (
                 <ComposerMenu
                   label="إشارة سريعة"
@@ -880,6 +999,42 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                 })}
               </div>
 
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {attachments.map((att, idx) =>
+                    att.type === 'image' ? (
+                      <div key={`${att.name}-${idx}`} className="relative size-14 overflow-hidden rounded-lg border border-border bg-surface-subtle">
+                        <img src={att.data_url} alt={att.name} className="size-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                          aria-label={`إزالة ${att.name}`}
+                          className="absolute top-0.5 end-0.5 rounded-full bg-card/90 p-0.5 text-foreground shadow hover:bg-destructive hover:text-white cursor-pointer"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        key={`${att.name}-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 text-xs text-foreground"
+                      >
+                        <FileSpreadsheet className="size-3.5 shrink-0 text-petrol" />
+                        <span className="max-w-[160px] truncate font-medium">{att.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                          aria-label={`إزالة ${att.name}`}
+                          className="rounded p-0.5 text-muted-foreground hover:text-destructive cursor-pointer"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </div>
+                    ),
+                  )}
+                </div>
+              )}
+
               <textarea
                 ref={textareaRef}
                 rows={runs.length > 0 ? 2 : 3}
@@ -920,14 +1075,34 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                 }}
                 placeholder={
                   runs.length > 0
-                    ? 'اكتب توجيه متابعة على نفس الخطة… استخدم @ للإشارة لطلب أو منتج أو حملة'
-                    : 'اكتب هدفًا تجاريًا مركّبًا ليتعاون عليه الفريق… استخدم @ للإشارة لطلب أو منتج أو حملة'
+                    ? 'اكتب توجيه متابعة على نفس الخطة… استخدم @ للإشارة لوكيل أو طلب أو منتج أو حملة'
+                    : 'اكتب هدفًا تجاريًا مركّبًا ليتعاون عليه الفريق… استخدم @ للإشارة لوكيل أو طلب أو منتج أو حملة'
                 }
                 className="w-full resize-none rounded-xl border border-border/70 bg-surface p-3 text-[15px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      handleFiles(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={running || attachments.length >= 4}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40"
+                  >
+                    <Paperclip className="size-3.5" />
+                    إرفاق ملف / صورة
+                  </button>
                   <button
                     type="button"
                     disabled={running}
@@ -952,6 +1127,17 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     />
                     <GitBranch className="size-3 text-petrol" />
                     مراجعة الخطة قبل التنفيذ
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={peerReview}
+                      disabled={running}
+                      onChange={(e) => setPeerReview(e.target.checked)}
+                      className="size-3.5 accent-petrol cursor-pointer"
+                    />
+                    <Scale className="size-3 text-petrol" />
+                    مراجعة متبادلة للتعارضات
                   </label>
                 </div>
 

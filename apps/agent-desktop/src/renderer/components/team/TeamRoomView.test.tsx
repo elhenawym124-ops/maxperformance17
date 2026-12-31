@@ -18,6 +18,7 @@ let endListener: ((env: TeamStreamEndEnvelope) => void) | null = null;
 
 function createMockApi() {
   const streamStart = vi.fn();
+  const streamReconnect = vi.fn();
   const streamStop = vi.fn(async () => ({ success: true as const, stopped: true }));
   const cancelRun = vi.fn(async () => ({ success: true as const, cancelled: true }));
   const listRooms = vi.fn(async () => ({ success: true as const, rooms: [] }));
@@ -30,6 +31,7 @@ function createMockApi() {
   return {
     team: {
       streamStart,
+      streamReconnect,
       streamStop,
       cancelRun,
       listRooms,
@@ -211,5 +213,30 @@ describe('TeamRoomView (Desktop Agent Studio)', () => {
 
     await waitFor(() => expect(screen.getAllByText(/انقطع الاتصال قبل اكتمال الجولة/).length).toBeGreaterThan(0));
     expect(onBackgroundComplete).toHaveBeenCalledWith('جولة مقطوعة', 'failed');
+  });
+
+  it('v3: supports live synthesis_delta streaming and peer-review toggle in desktop parity', async () => {
+    mockApi.team.streamStart.mockImplementation(async (req: any) => {
+      expect(req.peerReview).toBe(true);
+      eventListener?.({
+        requestId: 'req_v3',
+        event: { type: 'room_created', roomId: 'room_v3', runId: 'run_v3', bundleId: 'run_v3', title: 'اختبار v3' },
+      });
+      eventListener?.({
+        requestId: 'req_v3',
+        event: { type: 'synthesis_delta', bundleId: 'run_v3', runId: 'run_v3', delta: 'جاري كتابة الملخص الحي...' },
+      });
+      return { success: true as const, requestId: 'req_v3' };
+    });
+
+    render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+
+    fireEvent.click(screen.getByLabelText(/مراجعة متبادلة للتعارضات/));
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), {
+      target: { value: 'هدف v3 مع مراجعة متبادلة' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(screen.getByText('جاري كتابة الملخص الحي...')).toBeTruthy());
   });
 });

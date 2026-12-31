@@ -28,6 +28,7 @@ import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
 import { TeamPlanView } from "./TeamPlanView";
 import type {
+  TeamAgent,
   TeamApprovalDraft,
   TeamLiveActivity,
   TeamPlanStep,
@@ -36,8 +37,10 @@ import type {
 
 interface TeamRunViewProps {
   run: TeamRun;
+  allAgents?: TeamAgent[];
   isLiveRun?: boolean;
   liveActivities?: Record<string, TeamLiveActivity>;
+  liveSynthesis?: string;
   busy?: boolean;
   onExecuteApprovedPlan?: (runId: string, editedSteps: TeamPlanStep[]) => void;
   onCancelPlan?: (runId: string) => void;
@@ -84,8 +87,10 @@ function buildFullExportMarkdown(run: TeamRun): string {
 
 export const TeamRunView: React.FC<TeamRunViewProps> = ({
   run,
+  allAgents = [],
   isLiveRun = false,
   liveActivities = {},
+  liveSynthesis = "",
   busy = false,
   onExecuteApprovedPlan,
   onCancelPlan,
@@ -254,6 +259,8 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
       <TeamPlanView
         plan={run.plan}
         rationale={run.rationale}
+        goal={run.goal}
+        allAgents={allAgents}
         editable={run.status === "awaiting_plan"}
         running={busy}
         onExecutePlan={
@@ -287,6 +294,22 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
               )}
             </div>
           ))}
+        </section>
+      )}
+
+      {/* Live Streaming Executive Synthesis */}
+      {isLiveRun && !run.synthesis && liveSynthesis && (
+        <section
+          aria-label="جاري صياغة الملخص التنفيذي"
+          className="rounded-xl border border-primary/35 bg-primary/5 p-4 space-y-2.5"
+        >
+          <div className="flex items-center gap-2">
+            <Loader2 className="size-4 animate-spin text-primary shrink-0" />
+            <h3 className="text-sm font-bold text-foreground">جاري صياغة الملخص التنفيذي…</h3>
+          </div>
+          <div className="text-sm leading-relaxed text-foreground">
+            <AgentChatMessageBody text={liveSynthesis} />
+          </div>
         </section>
       )}
 

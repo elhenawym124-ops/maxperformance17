@@ -3,6 +3,9 @@ const {
   buildDeterministicPlan,
   buildExecutionWaves,
   extractDraftsFromOutcome,
+  extractMentionedAgentIds,
+  splitTeamAttachments,
+  subscribeToTeamRun,
   runTeamOrchestration,
   stopTeamRun,
 } = require('../../services/teamRoomOrchestratorService');
@@ -423,5 +426,130 @@ describe('teamRoomOrchestratorService — full streaming orchestration', () => {
 
     expect(events.some((e) => e.type === 'team_error')).toBe(true);
     expect(aiClient.streamChatWithAgent).not.toHaveBeenCalled();
+  });
+
+  test('v3: directed @agent mention routes ONLY to mentioned active agent(s)', async () => {
+    const store = makeMemoryStore();
+    const events = [];
+    const agents = [
+      { id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' },
+      { id: 'ads', name: 'عباس', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+      { id: 'ship', name: 'مروان', role: 'SHIPPING', status: 'ACTIVE' },
+    ];
+    expect(extractMentionedAgentIds('عدّل الميزانية يا @عباس فقط', agents)).toEqual(['ads']);
+    expect(extractMentionedAgentIds('توجيه للـ الوكيل «مروان» بخصوص بوليصة 102', agents)).toEqual(['ship']);
+
+    const aiClient = {
+      listAgents: jest.fn(async () => agents),
+      planTeamGoal: jest.fn(async () => ({ tasks: [] })),
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([{ type: 'run_finished', status: 'ok', reply: 'تم تعديل الميزانية.', tool_calls: [] }]),
+      ),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'تم التنفيذ', conflicts: [], next_steps: [] })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'عدّل الميزانية اليومية يا @عباس',
+      emit: (type, data) => events.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(1);
+    expect(aiClient.streamChatWithAgent.mock.calls[0][0].agentId).toBe('ads');
+  });
+
+  test('v3: document attachments inject into worker prompt while images pass multimodally + streaming synthesis emits synthesis_delta', async () => {
+    const store = makeMemoryStore();
+    const events = [];
+    const split = splitTeamAttachments([
+      { type: 'image', name: 'ad.png', mime_type: 'image/png', data_url: 'data:image/png;base64,AAA' },
+      { type: 'document', name: 'stock.csv', mime_type: 'text/csv', text: 'sku,qty\nSHOE-1,42' },
+    ]);
+    expect(split.imageAttachments).toHaveLength(1);
+    expect(split.documentContext).toContain('SHOE-1,42');
+
+    const aiClient = {
+      listAgents: jest.fn(async () => [{ id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' }]),
+      planTeamGoal: jest.fn(async () => ({ tasks: [{ agent_id: 'inv', title: 'تحليل', subtask: 'حلّل الملف', depends_on: [] }] })),
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([{ type: 'run_finished', status: 'ok', reply: 'SHOE-1 به 42 قطعة.', tool_calls: [] }]),
+      ),
+      streamSynthesizeTeamResults: jest.fn(async () =>
+        makeSseResponse([
+          { type: 'synthesis_delta', delta: '### ملخص حي\n' },
+          { type: 'synthesis_delta', delta: '42 قطعة جاهزة للعرض.' },
+          { type: 'synthesis_result', summary: '### ملخص حي\n42 قطعة جاهزة للعرض.', conflicts: [], next_steps: ['إطلاق العرض'] },
+        ]),
+      ),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'حلّل ملف المخزون',
+      peerReview: true,
+      attachments: [
+        { type: 'image', name: 'ad.png', mime_type: 'image/png', data_url: 'data:image/png;base64,AAA' },
+        { type: 'document', name: 'stock.csv', mime_type: 'text/csv', text: 'sku,qty\nSHOE-1,42' },
+      ],
+      emit: (type, data) => events.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    const callArg = aiClient.streamChatWithAgent.mock.calls[0][0];
+    expect(callArg.message).toContain('SHOE-1,42');
+    expect(callArg.attachments).toHaveLength(1);
+    expect(callArg.attachments[0].type).toBe('image');
+    expect(events.filter((e) => e.type === 'synthesis_delta').length).toBe(2);
+    expect(events.find((e) => e.type === 'synthesis_result').summary).toContain('42 قطعة');
+  });
+
+  test('v3: subscribeToTeamRun replays in-flight snapshot to reconnecting client and blocks foreign tenant', async () => {
+    const store = makeMemoryStore();
+    const events = [];
+    const reconnectedEvents = [];
+    let releaseAgent;
+
+    const aiClient = {
+      listAgents: jest.fn(async () => [{ id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' }]),
+      planTeamGoal: jest.fn(async () => ({ tasks: [{ agent_id: 'inv', title: 'فحص', subtask: 'افحص', depends_on: [] }] })),
+      streamChatWithAgent: jest.fn(() => new Promise((resolve) => {
+        releaseAgent = () =>
+          resolve(makeSseResponse([{ type: 'run_finished', status: 'ok', reply: 'اكتمل الفحص.', tool_calls: [] }]));
+      })),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'ملخص بعد الاستئناف', conflicts: [], next_steps: [] })),
+    };
+
+    const runPromise = runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'تحليل مستمر',
+      emit: (type, data) => events.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    await new Promise((r) => setTimeout(r, 30));
+    const roomCreated = events.find((e) => e.type === 'room_created');
+    expect(roomCreated).toBeDefined();
+
+    // Cross-tenant reconnect must be denied
+    expect(subscribeToTeamRun('c_other', roomCreated.runId, () => {})).toBeNull();
+
+    // Same-tenant reconnect receives replay + live completion
+    const sub = subscribeToTeamRun('c1', roomCreated.runId, (type, data) =>
+      reconnectedEvents.push({ type, ...data }),
+    );
+    expect(sub).not.toBeNull();
+    expect(reconnectedEvents.some((e) => e.type === 'room_created')).toBe(true);
+    expect(reconnectedEvents.some((e) => e.type === 'plan_updated')).toBe(true);
+
+    releaseAgent();
+    await runPromise;
+    await sub.donePromise;
+    sub.unsubscribe();
+
+    expect(reconnectedEvents.some((e) => e.type === 'team_finished')).toBe(true);
   });
 });

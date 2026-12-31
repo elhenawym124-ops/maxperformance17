@@ -13,19 +13,19 @@ import type {
   TeamStreamEvent,
 } from "./types";
 
-function getTeamAuthHeaders(extra?: Record<string, string>): Record<string, string> {
-  const companyId = extractCompanyIdFromToken(tokenManager.getAccessToken());
+function getTeamAuthHeaders(extra?: Record<string, string>, companyIdOverride?: string | null): Record<string, string> {
+  const companyId = companyIdOverride || extractCompanyIdFromToken(tokenManager.getAccessToken());
   return tokenManager.createAuthHeaders({
     ...(companyId ? { "X-Company-Id": companyId } : {}),
     ...(extra || {}),
   });
 }
 
-async function jsonRequest<T>(path: string, init?: RequestInit): Promise<T> {
+async function jsonRequest<T>(path: string, init?: RequestInit, companyIdOverride?: string | null): Promise<T> {
   const response = await fetch(buildApiUrl(path), {
     ...init,
     headers: {
-      ...getTeamAuthHeaders(init?.body ? { "Content-Type": "application/json" } : undefined),
+      ...getTeamAuthHeaders(init?.body ? { "Content-Type": "application/json" } : undefined, companyIdOverride),
       ...(init?.headers || {}),
     },
   });
@@ -36,44 +36,49 @@ async function jsonRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export async function fetchActiveTeamAgents(): Promise<TeamAgent[]> {
-  const data = await jsonRequest<{ success: true; agents?: TeamAgent[] }>("agent/agents");
+export async function fetchActiveTeamAgents(companyIdOverride?: string | null): Promise<TeamAgent[]> {
+  const data = await jsonRequest<{ success: true; agents?: TeamAgent[] }>("agent/agents", undefined, companyIdOverride);
   const list = Array.isArray(data.agents) ? data.agents : [];
   return list.filter((a) => String(a.status || "ACTIVE").toUpperCase() === "ACTIVE");
 }
 
-export async function listTeamRooms(limit = 30): Promise<TeamRoomSummary[]> {
+export async function listTeamRooms(limit = 30, companyIdOverride?: string | null): Promise<TeamRoomSummary[]> {
   const data = await jsonRequest<{ success: true; rooms?: TeamRoomSummary[] }>(
     `agent/team-rooms?limit=${encodeURIComponent(String(limit))}`,
+    undefined,
+    companyIdOverride,
   );
   return Array.isArray(data.rooms) ? data.rooms : [];
 }
 
-export async function getTeamRoom(roomId: string): Promise<TeamRoomDetail> {
+export async function getTeamRoom(roomId: string, companyIdOverride?: string | null): Promise<TeamRoomDetail> {
   const data = await jsonRequest<{ success: true; room: TeamRoomDetail }>(
     `agent/team-rooms/${encodeURIComponent(roomId)}`,
+    undefined,
+    companyIdOverride,
   );
   return data.room;
 }
 
-export async function renameTeamRoom(roomId: string, title: string): Promise<TeamRoomSummary> {
+export async function renameTeamRoom(roomId: string, title: string, companyIdOverride?: string | null): Promise<TeamRoomSummary> {
   const data = await jsonRequest<{ success: true; room: TeamRoomSummary }>(
     `agent/team-rooms/${encodeURIComponent(roomId)}`,
     { method: "PATCH", body: JSON.stringify({ title }) },
+    companyIdOverride,
   );
   return data.room;
 }
 
-export async function deleteTeamRoom(roomId: string): Promise<void> {
-  await jsonRequest(`agent/team-rooms/${encodeURIComponent(roomId)}`, { method: "DELETE" });
+export async function deleteTeamRoom(roomId: string, companyIdOverride?: string | null): Promise<void> {
+  await jsonRequest(`agent/team-rooms/${encodeURIComponent(roomId)}`, { method: "DELETE" }, companyIdOverride);
 }
 
-export async function stopTeamRun(runId: string): Promise<void> {
-  await jsonRequest(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" });
+export async function stopTeamRun(runId: string, companyIdOverride?: string | null): Promise<void> {
+  await jsonRequest(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" }, companyIdOverride);
 }
 
-export async function cancelPlannedTeamRun(runId: string): Promise<void> {
-  await jsonRequest(`agent/team-rooms/runs/${encodeURIComponent(runId)}`, { method: "DELETE" });
+export async function cancelPlannedTeamRun(runId: string, companyIdOverride?: string | null): Promise<void> {
+  await jsonRequest(`agent/team-rooms/runs/${encodeURIComponent(runId)}`, { method: "DELETE" }, companyIdOverride);
 }
 
 export async function decideTeamDraft(
@@ -81,12 +86,13 @@ export async function decideTeamDraft(
   draft: TeamApprovalDraft,
   approved: boolean,
   reason?: string,
+  companyIdOverride?: string | null,
 ): Promise<{ status: "approved" | "rejected" | "failed"; note?: string }> {
   const id = String(draft.id || draft.draftId || "");
   const action = approved ? "approve" : "reject";
   const res = await fetch(buildApiUrl(`agent-approvals/${encodeURIComponent(id)}/${action}`), {
     method: "POST",
-    headers: getTeamAuthHeaders({ "Content-Type": "application/json" }),
+    headers: getTeamAuthHeaders({ "Content-Type": "application/json" }, companyIdOverride),
     body: JSON.stringify({
       threadId: draft.threadId || undefined,
       tool: draft.tool || draft.action_type,
@@ -112,7 +118,7 @@ export async function decideTeamDraft(
       buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/drafts/${encodeURIComponent(id)}`),
       {
         method: "PATCH",
-        headers: getTeamAuthHeaders({ "Content-Type": "application/json" }),
+        headers: getTeamAuthHeaders({ "Content-Type": "application/json" }, companyIdOverride),
         body: JSON.stringify({ status: nextStatus, note }),
       },
     ).catch(() => null);
@@ -121,8 +127,8 @@ export async function decideTeamDraft(
   return { status: nextStatus, note };
 }
 
-export async function fetchTeamOrgMap(): Promise<TeamOrgNode[]> {
-  const data = await jsonRequest<{ success: true; tree?: TeamOrgNode[] }>("agent/team-map");
+export async function fetchTeamOrgMap(companyIdOverride?: string | null): Promise<TeamOrgNode[]> {
+  const data = await jsonRequest<{ success: true; tree?: TeamOrgNode[] }>("agent/team-map", undefined, companyIdOverride);
   return Array.isArray(data.tree) ? data.tree : [];
 }
 
@@ -131,6 +137,7 @@ export interface StreamTeamPayload {
   agentIds?: string[];
   roomId?: string | null;
   mode?: "execute" | "plan";
+  peerReview?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
   retryRunId?: string | null;
@@ -138,21 +145,10 @@ export interface StreamTeamPayload {
   attachments?: TeamAttachment[];
 }
 
-export async function streamTeamOrchestration(
-  payload: StreamTeamPayload,
+async function consumeTeamSseResponse(
+  response: Response,
   onEvent: (event: TeamStreamEvent) => void,
-  signal: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(buildApiUrl("agent/agents/orchestrate/stream"), {
-    method: "POST",
-    headers: getTeamAuthHeaders({
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-    }),
-    body: JSON.stringify(payload),
-    signal,
-  });
-
   if (!response.ok || !response.body) {
     const errData = await response.json().catch(() => ({}));
     throw new Error(errData?.error || errData?.message || `تعذر تشغيل غرفة الفريق (${response.status})`);
@@ -205,6 +201,41 @@ export async function streamTeamOrchestration(
       // ignore
     }
   }
+}
+
+export async function streamTeamOrchestration(
+  payload: StreamTeamPayload,
+  onEvent: (event: TeamStreamEvent) => void,
+  signal: AbortSignal,
+  companyIdOverride?: string | null,
+): Promise<void> {
+  const response = await fetch(buildApiUrl("agent/agents/orchestrate/stream"), {
+    method: "POST",
+    headers: getTeamAuthHeaders(
+      {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      companyIdOverride,
+    ),
+    body: JSON.stringify(payload),
+    signal,
+  });
+  await consumeTeamSseResponse(response, onEvent);
+}
+
+export async function reconnectTeamRunStream(
+  runId: string,
+  onEvent: (event: TeamStreamEvent) => void,
+  signal: AbortSignal,
+  companyIdOverride?: string | null,
+): Promise<void> {
+  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`), {
+    method: "GET",
+    headers: getTeamAuthHeaders({ Accept: "text/event-stream" }, companyIdOverride),
+    signal,
+  });
+  await consumeTeamSseResponse(response, onEvent);
 }
 
 const LOOKUP_LIMIT = 4;

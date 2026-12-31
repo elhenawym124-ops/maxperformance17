@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AtSign,
   Bot,
+  FileSpreadsheet,
   GitBranch,
-  Image as ImageIcon,
   Loader2,
   Megaphone,
   Package,
+  Paperclip,
+  Scale,
   Send,
   ShoppingBag,
   Square,
@@ -28,6 +30,8 @@ interface TeamRoomComposerProps {
   onGoalChange: (value: string) => void;
   reviewPlanFirst: boolean;
   onReviewPlanFirstChange: (value: boolean) => void;
+  peerReview?: boolean;
+  onPeerReviewChange?: (value: boolean) => void;
   attachments: TeamAttachment[];
   onAttachmentsChange: React.Dispatch<React.SetStateAction<TeamAttachment[]>>;
   running: boolean;
@@ -59,6 +63,8 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   onGoalChange,
   reviewPlanFirst,
   onReviewPlanFirstChange,
+  peerReview = false,
+  onPeerReviewChange,
   attachments,
   onAttachmentsChange,
   running,
@@ -121,25 +127,51 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
     if (!files || files.length === 0) return;
     const remaining = Math.max(0, 4 - attachments.length);
     const picked = Array.from(files).slice(0, remaining);
+    const TEXT_EXT = /\.(csv|tsv|txt|md|json)$/i;
     for (const file of picked) {
-      if (!file.type.startsWith("image/")) {
-        toast.error("المرفقات المدعومة حاليًا هي الصور فقط");
+      if (file.type.startsWith("image/")) {
+        if (file.size > 6 * 1024 * 1024) {
+          toast.error(`الصورة «${file.name}» أكبر من 6 ميجابايت`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          if (!dataUrl) return;
+          onAttachmentsChange((prev) => [
+            ...prev.slice(0, 3),
+            { type: "image", name: file.name, mime_type: file.type, data_url: dataUrl },
+          ]);
+        };
+        reader.readAsDataURL(file);
         continue;
       }
-      if (file.size > 6 * 1024 * 1024) {
-        toast.error(`الصورة «${file.name}» أكبر من 6 ميجابايت`);
+
+      if (file.type.startsWith("text/") || file.type === "application/json" || TEXT_EXT.test(file.name)) {
+        if (file.size > 512 * 1024) {
+          toast.error(`الملف «${file.name}» أكبر من 512 كيلوبايت`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || "").trim();
+          if (!text) return;
+          onAttachmentsChange((prev) => [
+            ...prev.slice(0, 3),
+            {
+              type: "document",
+              name: file.name,
+              mime_type: file.type || "text/plain",
+              text: text.slice(0, 14_000),
+              sizeBytes: file.size,
+            },
+          ]);
+        };
+        reader.readAsText(file);
         continue;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        if (!dataUrl) return;
-        onAttachmentsChange((prev) => [
-          ...prev.slice(0, 3),
-          { type: "image", name: file.name, mime_type: file.type, data_url: dataUrl },
-        ]);
-      };
-      reader.readAsDataURL(file);
+
+      toast.error("الملفات المدعومة: الصور أو ملفات CSV / TXT / JSON / MD");
     }
   };
 
@@ -177,7 +209,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   };
 
   return (
-    <div className="relative rounded-2xl border border-border bg-card p-3.5 shadow-sm space-y-3">
+    <div className="relative rounded-xl sm:rounded-2xl border border-border/80 bg-card p-2.5 sm:p-3.5 shadow-sm space-y-2 sm:space-y-3">
       {/* Mention Popover */}
       {mention && (
         <div
@@ -228,14 +260,14 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
       )}
 
       {/* Agent Participant Picker */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-medium text-muted-foreground">الفريق المشارك:</span>
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5 sm:pb-0">
+        <span className="text-[11px] font-medium text-muted-foreground shrink-0">الفريق المشارك:</span>
         <button
           type="button"
           disabled={running}
           onClick={onClearAgents}
           className={cn(
-            "rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer",
+            "shrink-0 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer",
             selectedAgentIds.length === 0
               ? "border-primary bg-primary/10 font-semibold text-primary"
               : "border-border text-muted-foreground hover:text-foreground",
@@ -252,7 +284,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
               disabled={running}
               onClick={() => onToggleAgent(agent.id)}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer",
+                "shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer",
                 active
                   ? "border-primary bg-primary/10 font-semibold text-primary"
                   : "border-border/80 text-foreground hover:bg-muted",
@@ -264,25 +296,43 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
         })}
       </div>
 
-      {/* Attached Images */}
+      {/* Attached Images & Data Files */}
       {attachments.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {attachments.map((att, idx) => (
-            <div
-              key={`${att.name}-${idx}`}
-              className="relative group size-14 overflow-hidden rounded-lg border border-border bg-muted"
-            >
-              <img src={att.data_url} alt={att.name} className="size-full object-cover" />
-              <button
-                type="button"
-                onClick={() => onAttachmentsChange((prev) => prev.filter((_, i) => i !== idx))}
-                aria-label={`إزالة ${att.name}`}
-                className="absolute top-0.5 end-0.5 rounded-full bg-background/90 p-0.5 text-foreground shadow hover:bg-destructive hover:text-destructive-foreground"
+          {attachments.map((att, idx) =>
+            att.type === "image" ? (
+              <div
+                key={`${att.name}-${idx}`}
+                className="relative group size-14 overflow-hidden rounded-lg border border-border bg-muted"
               >
-                <X className="size-3" />
-              </button>
-            </div>
-          ))}
+                <img src={att.data_url} alt={att.name} className="size-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => onAttachmentsChange((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label={`إزالة ${att.name}`}
+                  className="absolute top-0.5 end-0.5 rounded-full bg-background/90 p-0.5 text-foreground shadow hover:bg-destructive hover:text-destructive-foreground"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            ) : (
+              <div
+                key={`${att.name}-${idx}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-2.5 py-1.5 text-xs text-foreground"
+              >
+                <FileSpreadsheet className="size-3.5 shrink-0 text-primary" />
+                <span className="max-w-[160px] truncate font-medium">{att.name}</span>
+                <button
+                  type="button"
+                  onClick={() => onAttachmentsChange((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label={`إزالة ${att.name}`}
+                  className="rounded p-0.5 text-muted-foreground hover:text-destructive cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            ),
+          )}
         </div>
       )}
 
@@ -303,12 +353,12 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
       />
 
       {/* Footer Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none min-w-0">
           <input
             ref={fileRef}
             type="file"
-            accept="image/*"
+            accept="image/*,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
             multiple
             className="hidden"
             onChange={(e) => {
@@ -322,10 +372,10 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
             size="sm"
             disabled={running || attachments.length >= 4}
             onClick={() => fileRef.current?.click()}
-            className="h-8 gap-1 text-xs text-muted-foreground"
+            className="h-8 gap-1 text-xs text-muted-foreground shrink-0"
           >
-            <ImageIcon className="size-3.5" />
-            <span>إرفاق صورة</span>
+            <Paperclip className="size-3.5" />
+            <span>إرفاق ملف / صورة</span>
           </Button>
           <Button
             type="button"
@@ -339,13 +389,13 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
               setMention({ start: next.length - 1, query: "" });
               window.requestAnimationFrame(() => el?.focus());
             }}
-            className="h-8 gap-1 text-xs text-muted-foreground"
+            className="h-8 gap-1 text-xs text-muted-foreground shrink-0"
           >
             <AtSign className="size-3.5" />
             <span>إشارة @</span>
           </Button>
 
-          <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none px-1.5">
+          <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none px-1.5 shrink-0">
             <input
               type="checkbox"
               checked={reviewPlanFirst}
@@ -356,6 +406,20 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
             <GitBranch className="size-3 text-primary" />
             <span>مراجعة الخطة قبل التنفيذ</span>
           </label>
+
+          {onPeerReviewChange && (
+            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none px-1.5 shrink-0">
+              <input
+                type="checkbox"
+                checked={peerReview}
+                disabled={running}
+                onChange={(e) => onPeerReviewChange(e.target.checked)}
+                className="size-3.5 accent-primary cursor-pointer"
+              />
+              <Scale className="size-3 text-primary" />
+              <span>مراجعة متبادلة للتعارضات</span>
+            </label>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

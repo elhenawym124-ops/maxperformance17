@@ -760,6 +760,21 @@ export const api = {
     return client.streamJson<TeamStreamEvent>('/api/v1/agent/agents/orchestrate/stream', request, onEvent, signal);
   },
 
+  /** Reconnects to an active or persisted Team Room run SSE stream. */
+  streamTeamRunReconnect(
+    runId: string,
+    onEvent: (event: TeamStreamEvent) => void,
+    signal: AbortSignal,
+  ): Promise<void> {
+    return client.streamJson<TeamStreamEvent>(
+      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`,
+      undefined,
+      onEvent,
+      signal,
+      'GET',
+    );
+  },
+
   stopTeamRun(runId: string): Promise<boolean> {
     return client
       .request<Json>('POST', `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`, { retry: true })

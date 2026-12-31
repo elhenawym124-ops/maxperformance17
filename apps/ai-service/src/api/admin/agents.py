@@ -1803,12 +1803,7 @@ async def plan_team_goal(body: TeamPlanRequest) -> TeamPlanResponse:
     return TeamPlanResponse(rationale=rationale, tasks=cleaned, source="llm")
 
 
-@router.post("/team/synthesize", response_model=TeamSynthesizeResponse)
-async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesizeResponse:
-    """Synthesize multi-agent outputs into one executive plan, highlighting conflicts and next steps."""
-    if not body.contributions:
-        return TeamSynthesizeResponse(summary="", conflicts=[], next_steps=[], source="fallback")
-
+def _build_team_synthesize_blocks(body: TeamSynthesizeRequest) -> tuple[str, str, str]:
     contrib_blocks = []
     for c in body.contributions:
         status_note = "فشل في الإكمال" if c.failed else "مكتمل"
@@ -1832,13 +1827,54 @@ async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesize
         if body.previous_context
         else ""
     )
+    return "\n\n".join(contrib_blocks), drafts_block, prior_block
+
+
+def _parse_streamed_synthesis(raw_text: str) -> tuple[str, list[str], list[str]]:
+    """Strip any <think> block and extract trailing <!--TEAM_META {...} --> JSON."""
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_text or "", flags=re.IGNORECASE).strip()
+    conflicts: list[str] = []
+    next_steps: list[str] = []
+    meta_match = re.search(r"<!--\s*TEAM_META\s*(\{[\s\S]*?\})\s*-->", cleaned)
+    if meta_match:
+        try:
+            meta = json.loads(meta_match.group(1))
+            if isinstance(meta, dict):
+                conflicts = [
+                    str(x).strip()[:400]
+                    for x in (meta.get("conflicts") if isinstance(meta.get("conflicts"), list) else [])
+                    if str(x).strip()
+                ][:8]
+                next_steps = [
+                    str(x).strip()[:300]
+                    for x in (meta.get("next_steps") if isinstance(meta.get("next_steps"), list) else [])
+                    if str(x).strip()
+                ][:6]
+        except Exception:
+            pass
+        cleaned = cleaned[: meta_match.start()].strip()
+    return cleaned[:8000], conflicts, next_steps
+
+
+@router.post("/team/synthesize", response_model=TeamSynthesizeResponse)
+async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesizeResponse:
+    """Synthesize multi-agent outputs into one executive plan, highlighting conflicts and next steps."""
+    if not body.contributions:
+        return TeamSynthesizeResponse(summary="", conflicts=[], next_steps=[], source="fallback")
+
+    contrib_text, drafts_block, prior_block = _build_team_synthesize_blocks(body)
+    peer_review_rule = (
+        "3. (مراجعة متبادلة مفعّلة): قارن أرقام وتوصيات كل وكيل مقابل الآخرين بدقة؛ استخرج كل تناقض رقمي أو مخاطرة مخزون/ميزانية/تعارض أولويات بوضوح في `conflicts` واقترح حسمًا عمليًا في الملخص.\n"
+        if body.peer_review
+        else "3. إذا وجد تعارض أو فجوة أو مخاطرة بين تقريري وكيلين (مثلاً نقص مخزون يمنع الإعلان، أو وكيل فشل)، اذكرها بوضوح في `conflicts`.\n"
+    )
 
     prompt = (
         "أنت المدير التنفيذي الذي يجمع تقارير فريق الوكلاء في خطة قرار واحدة موجزة وعملية بالعربية للمدير.\n"
         "قواعد إلزامية:\n"
         "1. لا تخترع أي رقم أو منتج أو سعر غير موجود صراحةً في تقارير الوكلاء أدناه.\n"
         "2. اكتب `summary` بصيغة Markdown منظمة ومختصرة: (الخلاصة والتوصية، الأرقام والنتائج الأساسية، خطة التنفيذ المرتبة).\n"
-        "3. إذا وجد تعارض أو فجوة أو مخاطرة بين تقريري وكيلين (مثلاً نقص مخزون يمنع الإعلان، أو وكيل فشل)، اذكرها بوضوح في `conflicts`.\n"
+        f"{peer_review_rule}"
         "4. اكتب `next_steps` كقائمة خطوات عملية قصيرة (2 إلى 5 نقاط).\n"
         "5. أرجع JSON صالح فقط بهذا الشكل الدقيق:\n"
         "{\"summary\":\"...\",\"conflicts\":[\"...\"],\"next_steps\":[\"...\"]}\n\n"
@@ -1846,7 +1882,7 @@ async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesize
         f"{prior_block}"
         f"{drafts_block}\n"
         "تقارير الوكلاء:\n"
-        + "\n\n".join(contrib_blocks)
+        + contrib_text
     )
 
     parsed = await _invoke_team_llm_json(
@@ -1878,6 +1914,128 @@ async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesize
         next_steps=next_steps,
         source="llm",
     )
+
+
+@router.post("/team/synthesize/stream")
+async def stream_synthesize_team_results(body: TeamSynthesizeRequest):
+    """Stream executive Markdown synthesis live as SSE frames, ending with parsed conflicts & next_steps."""
+    from fastapi.responses import StreamingResponse
+
+    sse_headers = {
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    async def _gen():
+        if not body.contributions:
+            yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': '', 'conflicts': [], 'next_steps': [], 'source': 'fallback'}, ensure_ascii=False)}\n\n"
+            return
+
+        contrib_text, drafts_block, prior_block = _build_team_synthesize_blocks(body)
+        peer_rule = (
+            "3. (مراجعة متبادلة مفعّلة): قارن أرقام وتوصيات كل وكيل مقابل الآخرين بدقة؛ استخرج أي تعارض رقمي أو مخاطرة مخزون/ميزانية أو فجوة تنفيذ، وحسمها بوضوح.\n"
+            if body.peer_review
+            else "3. أبرِز أي تعارض أو فجوة بين تقارير الوكلاء إن وُجدت.\n"
+        )
+        prompt = (
+            "أنت المدير التنفيذي الذي يجمع تقارير فريق الوكلاء في خطة قرار واحدة موجزة وعملية بالعربية للمدير.\n"
+            "قواعد إلزامية:\n"
+            "1. لا تخترع أي رقم أو منتج أو سعر غير موجود صراحةً في تقارير الوكلاء أدناه.\n"
+            "2. اكتب الخطة مباشرة بصيغة Markdown منظمة ومختصرة بالعربية (الخلاصة والتوصية، الأرقام الأساسية، خطة التنفيذ المرتبة) — بدون تغليفها في JSON.\n"
+            f"{peer_rule}"
+            "4. في السطر الأخير فقط بعد انتهاء الخطة، أضف تعليق HTML واحد بهذا الشكل الدقيق:\n"
+            "<!--TEAM_META {\"conflicts\":[\"...\"],\"next_steps\":[\"...\"]} -->\n"
+            "حيث `conflicts` قائمة قصيرة بالتعارضات/المخاطر (أو [] إن لم توجد) و`next_steps` من 2 إلى 5 خطوات عملية قصيرة.\n\n"
+            f"هدف المدير:\n{body.goal[:2000]}\n"
+            f"{prior_block}"
+            f"{drafts_block}\n"
+            "تقارير الوكلاء:\n"
+            + contrib_text
+        )
+
+        emitted_any = False
+        raw_acc = ""
+        in_think = False
+        in_meta = False
+        pending = ""
+
+        try:
+            client = await _resolve_team_llm_client(body.company_id)
+            if client is not None and callable(getattr(client, "generate_stream", None)):
+                async for chunk in client.generate_stream(
+                    [{"role": "user", "content": prompt}],
+                    tools=None,
+                    temperature=0.2,
+                    max_tokens=3200,
+                ):
+                    if not isinstance(chunk, dict) or chunk.get("type") != "text_delta":
+                        continue
+                    delta = str(chunk.get("delta") or "")
+                    if not delta:
+                        continue
+                    raw_acc += delta
+                    if in_meta:
+                        continue
+                    pending += delta
+
+                    # Filter out <think>...</think> blocks and stop emitting once <!--TEAM_META starts
+                    while pending:
+                        if in_think:
+                            end_idx = pending.lower().find("</think>")
+                            if end_idx == -1:
+                                pending = pending[-10:] if len(pending) > 10 else pending
+                                break
+                            pending = pending[end_idx + 8 :]
+                            in_think = False
+                            continue
+
+                        think_idx = pending.lower().find("<think>")
+                        meta_idx = pending.find("<!--")
+                        cut_candidates = [idx for idx in (think_idx, meta_idx) if idx != -1]
+
+                        if cut_candidates:
+                            first_idx = min(cut_candidates)
+                            if first_idx > 0:
+                                safe = pending[:first_idx]
+                                emitted_any = True
+                                yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': safe}, ensure_ascii=False)}\n\n"
+                                pending = pending[first_idx:]
+                            if pending.lower().startswith("<think>"):
+                                in_think = True
+                                pending = pending[7:]
+                                continue
+                            if pending.startswith("<!--"):
+                                in_meta = True
+                                pending = ""
+                                break
+                        else:
+                            # Keep last 8 chars buffered in case a tag boundary splits across chunks
+                            if len(pending) > 8:
+                                safe = pending[:-8]
+                                pending = pending[-8:]
+                                emitted_any = True
+                                yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': safe}, ensure_ascii=False)}\n\n"
+                            break
+
+                if pending and not in_think and not in_meta:
+                    emitted_any = True
+                    yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': pending}, ensure_ascii=False)}\n\n"
+
+                summary, conflicts, next_steps = _parse_streamed_synthesis(raw_acc)
+                if summary:
+                    yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': summary, 'conflicts': conflicts, 'next_steps': next_steps, 'source': 'llm'}, ensure_ascii=False)}\n\n"
+                    return
+        except Exception as exc:
+            logger.warning("team_synthesize_stream_fallback", company_id=body.company_id, error=str(exc)[:240])
+
+        # Fallback to non-streaming JSON synthesis (only if streaming produced no final summary)
+        fallback = await synthesize_team_results(body)
+        if fallback.summary and not emitted_any:
+            yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': fallback.summary, 'replace': True}, ensure_ascii=False)}\n\n"
+        yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': fallback.summary, 'conflicts': fallback.conflicts, 'next_steps': fallback.next_steps, 'source': fallback.source}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_gen(), media_type="text/event-stream", headers=sse_headers)
 
 
 async def _ensure_agent_in_db(agent_id: str, session: AsyncSession, company_id: str | None = None) -> AgentModel | None:

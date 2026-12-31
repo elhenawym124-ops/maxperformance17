@@ -19,6 +19,11 @@ jest.mock('../../services/sharedDatabase', () => ({
 jest.mock('../../services/teamRoomSessionService', () => ({
   listRooms: jest.fn(async () => [{ id: 'room_1', title: 'غرفة تجريبية', runCount: 1, pendingDraftsCount: 0 }]),
   getRoom: jest.fn(async (_cid, id) => (id === 'room_1' ? { id: 'room_1', title: 'غرفة تجريبية', runs: [] } : null)),
+  getRun: jest.fn(async (_cid, id) =>
+    id === 'run_1'
+      ? { id: 'run_1', roomId: 'room_1', goal: 'عرض الصيف', status: 'completed', plan: [], contributions: [], synthesis: 'ملخص محفوظ', conflicts: [], nextSteps: [], drafts: [] }
+      : null,
+  ),
   renameRoom: jest.fn(async (_cid, id, title) => (id === 'room_1' ? { id: 'room_1', title } : null)),
   deleteRoom: jest.fn(async (_cid, id) => ({ deleted: id === 'room_1' })),
   cancelPlannedRun: jest.fn(async (_cid, id) => ({ cancelled: id === 'run_1' })),
@@ -47,6 +52,7 @@ describe('Team Room routes — RBAC & API contract', () => {
     ['get', '/agent/team-rooms/room_1'],
     ['patch', '/agent/team-rooms/room_1'],
     ['delete', '/agent/team-rooms/room_1'],
+    ['get', '/agent/team-rooms/runs/run_1/stream'],
     ['post', '/agent/team-rooms/runs/run_1/stop'],
     ['delete', '/agent/team-rooms/runs/run_1'],
     ['patch', '/agent/team-rooms/runs/run_1/drafts/d1'],
@@ -112,5 +118,14 @@ describe('Team Room routes — RBAC & API contract', () => {
     expect(res.headers['content-type']).toContain('text/event-stream');
     expect(res.text).toContain('event: room_created');
     expect(res.text).toContain('event: team_finished');
+
+    const replayMissing = await request(app).get('/agent/team-rooms/runs/run_missing/stream');
+    expect(replayMissing.status).toBe(404);
+
+    const replayOk = await request(app).get('/agent/team-rooms/runs/run_1/stream');
+    expect(replayOk.status).toBe(200);
+    expect(replayOk.headers['content-type']).toContain('text/event-stream');
+    expect(replayOk.text).toContain('ملخص محفوظ');
+    expect(replayOk.text).toContain('event: team_finished');
   });
 });

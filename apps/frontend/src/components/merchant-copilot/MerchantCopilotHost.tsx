@@ -212,6 +212,7 @@ export const MerchantCopilotHost: React.FC = () => {
   // overlaps the composer submit button (still accessible via Ctrl+J and the top header button).
   const isFullChatWorkspaceRoute =
     location.pathname.startsWith('/admin/team-room') ||
+    location.pathname.startsWith('/super-admin/team-room') ||
     location.pathname.startsWith('/admin/agent-profiles');
 
   return (
