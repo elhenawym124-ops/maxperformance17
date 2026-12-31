@@ -329,7 +329,8 @@ async def channel_products_check(input_data: ChannelProductsCheckInput) -> dict[
         products = data.get("products") or []
     else:
         products = data if isinstance(data, list) else []
-    return {"success": True, "products": products}
+    total = data.get("total") if isinstance(data, dict) else None
+    return {"success": True, "products": products, "total": total}
 
 
 def _format_products_check(result: dict[str, Any]) -> str:
@@ -339,6 +340,12 @@ def _format_products_check(result: dict[str, Any]) -> str:
     if not products:
         return "مفيش منتجات مطابقة للبحث ده."
     lines = ["### المنتجات المتاحة:"]
+    total = result.get("total")
+    if isinstance(total, int) and total > len(products):
+        lines.append(
+            f"- المعروض {len(products)} من {total} منتج. قول للتاجر العددين، "
+            "وللوصول لمنتج مش ظاهر استخدم search."
+        )
     for product in products:
         if not isinstance(product, dict):
             continue

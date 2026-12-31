@@ -151,7 +151,7 @@ def test_budget_model_policy_and_skill_wiring():
         "fallback": [],
     }
     marketplace = manifest["marketplace"]
-    assert marketplace["allowedCompanyIds"] == ["cmvgsn2wg01mfjux20yv27uqv"]
+    assert not marketplace.get("allowedCompanyIds")  # open to every company
     assert marketplace["tier"] == "free"
     assert marketplace["priceMonthly"] == 0
     assert marketplace["visible"] is True
