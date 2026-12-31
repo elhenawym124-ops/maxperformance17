@@ -10,6 +10,7 @@ export type MarketplacePlatform =
   | 'woocommerce'
   | 'shein';
 export type CountryCode = 'EGY' | 'KSA' | 'UAE';
+export type ConnectionStatus = 'CONNECTED' | 'CONFIGURED' | 'ERROR' | 'PENDING_OAUTH';
 
 export interface CountryMeta {
   code: CountryCode;
@@ -154,9 +155,11 @@ export interface ChannelConnection {
   platform: MarketplacePlatform;
   country: CountryCode;
   storeName: string | null;
-  status: string;
+  status: ConnectionStatus;
   authMode: string;
   updatedAt: string;
+  accountName?: string | null;
+  message?: string | null;
 }
 
 export interface AmazonOAuthInfo {
@@ -485,13 +488,22 @@ export const marketplaceHubService = {
     authMode: string;
     credentials: Record<string, string>;
   }): Promise<ChannelConnection> {
-    const res = await apiClient.post<{ data: ChannelConnection }>('/marketplace-hub/connections', payload);
+    const res = await apiClient.post<{ data: ChannelConnection }>('/marketplace-hub/connections', payload, { _skipErrorToast: true, timeout: 60000 });
     return res.data.data;
   },
 
   async deleteConnection(platform: MarketplacePlatform, country: CountryCode) {
     const res = await apiClient.delete<{ data: { removed: boolean } }>(
       `/marketplace-hub/connections/${platform}/${country}`,
+    );
+    return res.data.data;
+  },
+
+  async verifyConnection(platform: MarketplacePlatform, country: CountryCode): Promise<ChannelConnection> {
+    const res = await apiClient.post<{ data: ChannelConnection }>(
+      `/marketplace-hub/connections/${platform}/${country}/verify`,
+      undefined,
+      { _skipErrorToast: true, timeout: 60000 },
     );
     return res.data.data;
   },
@@ -511,7 +523,7 @@ export const marketplaceHubService = {
         ordersCount: number;
         sampleOrders: Array<Record<string, unknown>>;
       };
-    }>('/marketplace-hub/connections/test-amazon-sandbox', payload);
+    }>('/marketplace-hub/connections/test-amazon-sandbox', payload, { _skipErrorToast: true });
     return res.data.data;
   },
 
@@ -551,7 +563,7 @@ export const marketplaceHubService = {
   },
 
   async exchangeAmazonOAuth(payload: { code: string; sellingPartnerId?: string; country: CountryCode; state: string }) {
-    const res = await apiClient.post<{ data: ChannelConnection }>('/marketplace-hub/connections/amazon-oauth-exchange', payload);
+    const res = await apiClient.post<{ data: ChannelConnection }>('/marketplace-hub/connections/amazon-oauth-exchange', payload, { _skipErrorToast: true, timeout: 60000 });
     return res.data.data;
   },
 

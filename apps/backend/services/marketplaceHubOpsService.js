@@ -224,6 +224,41 @@ async function getSavedConnectionCredentials(companyId, platform, country, prism
   return found?.encryptedConfig ? decryptConfig(found.encryptedConfig) : null;
 }
 
+async function getConnectionRecord(companyId, platform, country = 'EGY', prisma = safeGetPrisma()) {
+  const key = String(companyId || 'default');
+  const plat = String(platform || '').toLowerCase();
+  const ctry = String(country || 'EGY').toUpperCase();
+  if (prisma?.marketplaceChannelConnection?.findFirst) {
+    return prisma.marketplaceChannelConnection.findFirst({
+      where: { companyId: key, platform: plat, country: ctry },
+    });
+  }
+  const found = (memoryConnections.get(key) || []).find(
+    (item) => item.platform === plat && item.country === ctry,
+  );
+  return found ? { ...found } : null;
+}
+
+async function updateConnectionRecord(companyId, platform, country = 'EGY', data = {}, prisma = safeGetPrisma()) {
+  const key = String(companyId || 'default');
+  const plat = String(platform || '').toLowerCase();
+  const ctry = String(country || 'EGY').toUpperCase();
+  if (prisma?.marketplaceChannelConnection?.update) {
+    return prisma.marketplaceChannelConnection.update({
+      where: { companyId_platform_country: { companyId: key, platform: plat, country: ctry } },
+      data,
+      select: { id: true, platform: true, country: true, storeName: true, status: true, authMode: true, updatedAt: true },
+    });
+  }
+  const list = memoryConnections.get(key) || [];
+  const idx = list.findIndex((item) => item.platform === plat && item.country === ctry);
+  if (idx < 0) return null;
+  const next = { ...list[idx], ...data, updatedAt: new Date().toISOString() };
+  list[idx] = next;
+  memoryConnections.set(key, list);
+  return { ...next };
+}
+
 const SUPPORTED_PLATFORMS = ['amazon', 'noon', 'jumia', 'trendyol', 'shopify', 'zid', 'woocommerce', 'shein'];
 
 async function saveConnection({ companyId, platform, country = 'EGY', storeName, authMode = 'API_KEY', credentials, verified = false }, prisma = safeGetPrisma()) {
@@ -240,12 +275,13 @@ async function saveConnection({ companyId, platform, country = 'EGY', storeName,
   const status = credentials && Object.keys(credentials).length > 0
     ? (verified ? 'CONNECTED' : 'CONFIGURED')
     : 'PENDING_OAUTH';
+  const syncAt = verified ? new Date() : null;
 
   if (prisma?.marketplaceChannelConnection?.upsert) {
     return prisma.marketplaceChannelConnection.upsert({
       where: { companyId_platform_country: { companyId: key, platform: plat, country: ctry } },
-      update: { storeName: storeName || null, authMode, encryptedConfig, status, lastSyncAt: null },
-      create: { companyId: key, platform: plat, country: ctry, storeName: storeName || null, authMode, encryptedConfig, status },
+      update: { storeName: storeName || null, authMode, encryptedConfig, status, lastSyncAt: syncAt },
+      create: { companyId: key, platform: plat, country: ctry, storeName: storeName || null, authMode, encryptedConfig, status, lastSyncAt: syncAt },
       select: { id: true, platform: true, country: true, storeName: true, status: true, authMode: true, updatedAt: true },
     });
   }
@@ -259,7 +295,7 @@ async function saveConnection({ companyId, platform, country = 'EGY', storeName,
     status,
     authMode,
     encryptedConfig,
-    lastSyncAt: null,
+    lastSyncAt: syncAt ? syncAt.toISOString() : null,
     updatedAt: new Date().toISOString(),
   };
   const idx = list.findIndex((item) => item.platform === plat && item.country === ctry);
@@ -306,9 +342,10 @@ function buildAmazonOAuthConsentUrl(country = 'EGY', appId = process.env.AMAZON_
     nonce: crypto.randomBytes(16).toString('hex'),
     exp: Date.now() + 10 * 60 * 1000,
   });
+  const betaSuffix = process.env.AMAZON_SP_API_APP_PUBLISHED === 'true' ? '' : '&version=beta';
   return {
     ready: true,
-    oauthUrl: `https://${host}/apps/authorize/consent?application_id=${encodeURIComponent(appId)}&state=${state}&version=beta`,
+    oauthUrl: `https://${host}/apps/authorize/consent?application_id=${encodeURIComponent(appId)}&state=${state}${betaSuffix}`,
   };
 }
 
@@ -468,6 +505,13 @@ async function getChannelAnalytics({ companyId, country = 'EGY', dateRange = '30
       usedSavedCredentials = true;
     }
   }
+  if (usedSavedCredentials && activeCreds) {
+    const envClientId = String(process.env.AMAZON_SP_API_CLIENT_ID || '').trim();
+    const envSecret = String(process.env.AMAZON_SP_API_CLIENT_SECRET || '').trim();
+    if (envClientId && envSecret && activeCreds.apiKey === envClientId) {
+      activeCreds = { ...activeCreds, apiSecret: envSecret };
+    }
+  }
 
   if (!activeCreds || !activeCreds.apiKey || !activeCreds.apiSecret || !activeCreds.refreshToken) {
     return {
@@ -544,14 +588,40 @@ async function exchangeAmazonOAuthCode({ companyId, code, sellingPartnerId, coun
     client_secret: activeClientSecret,
   });
 
-  const tokenRes = await fetch('https://api.amazon.com/auth/o2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: params.toString(),
-  });
-  const tokenJson = await tokenRes.json();
+  let tokenRes;
+  try {
+    tokenRes = await fetch('https://api.amazon.com/auth/o2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: params.toString(),
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+    err.statusCode = 424;
+    throw err;
+  }
+  const tokenJson = await tokenRes.json().catch(() => ({}));
   if (!tokenRes.ok || !tokenJson.refresh_token) {
     const err = new Error(`فشل تبديل كود OAuth: ${tokenJson.error_description || tokenJson.error || tokenRes.status}`);
+    err.statusCode = tokenRes.status === 429 || tokenRes.status >= 500 ? 424 : 400;
+    if (err.statusCode === 424) err.message = 'تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.';
+    throw err;
+  }
+
+  const connectionService = require('./marketplaceHubConnectionService');
+  const verification = await connectionService.verifyCredentials({
+    platform: 'amazon',
+    country: oauthCountry,
+    credentials: {
+      apiKey: activeClientId,
+      apiSecret: activeClientSecret,
+      refreshToken: tokenJson.refresh_token,
+    },
+  });
+  if (!verification.verified) {
+    const err = new Error(verification.message || 'حساب أمازون هذا لا يبيع في البلد المحدد.');
     err.statusCode = 400;
     throw err;
   }
@@ -665,18 +735,54 @@ async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPr
   return { created, updated, skipped: 0, mode: 'database' };
 }
 
-async function lookupAmazonCatalog({ clientId, clientSecret, refreshToken, region = 'na', mode = 'sandbox', keywords = '', asin = '' }) {
-  const cleanId = String(clientId || '').trim();
-  const cleanSecret = String(clientSecret || '').trim();
-  const cleanToken = String(refreshToken || '').trim();
-  if (!cleanId || !cleanSecret || !cleanToken) {
-    const err = new Error('بيانات SP-API مطلوبة للبحث في كتالوج أمازون');
-    err.statusCode = 400;
-    throw err;
+async function lookupAmazonCatalog({
+  companyId,
+  country = 'EGY',
+  clientId,
+  clientSecret,
+  refreshToken,
+  credentials,
+  region = 'na',
+  mode,
+  keywords = '',
+  asin = '',
+  prisma,
+}) {
+  const normalizedCountry = String(country || 'EGY').toUpperCase();
+  const rawId = String(clientId || credentials?.apiKey || '').trim();
+  const rawSecret = String(clientSecret || credentials?.apiSecret || '').trim();
+  const rawToken = String(refreshToken || credentials?.refreshToken || '').trim();
+
+  let cleanId = rawId;
+  let cleanSecret = rawSecret;
+  let cleanToken = rawToken;
+  let normalizedRegion;
+  let marketplaceId;
+  let hostPrefix;
+
+  if (cleanId && cleanSecret && cleanToken) {
+    const effectiveMode = mode || 'sandbox';
+    normalizedRegion = ['na', 'eu', 'fe'].includes(String(region).toLowerCase()) ? String(region).toLowerCase() : 'na';
+    const marketplaceByRegion = { na: 'ATVPDKIKX0DER', eu: 'ARBP9OOSHTCHU', fe: 'A1VC38T7YXB528' };
+    marketplaceId = marketplaceByRegion[normalizedRegion];
+    hostPrefix = effectiveMode === 'production' ? 'sellingpartnerapi' : 'sandbox.sellingpartnerapi';
+  } else {
+    const saved = companyId ? await getSavedConnectionCredentials(companyId, 'amazon', normalizedCountry, prisma) : null;
+    if (!saved?.apiKey || !saved?.apiSecret || !saved?.refreshToken) {
+      const err = new Error('بيانات SP-API مطلوبة للبحث في كتالوج أمازون أو اتصال أمازون محفوظ لهذا البلد');
+      err.statusCode = 400;
+      throw err;
+    }
+    const envClientId = String(process.env.AMAZON_SP_API_CLIENT_ID || '').trim();
+    const envSecret = String(process.env.AMAZON_SP_API_CLIENT_SECRET || '').trim();
+    cleanId = saved.apiKey;
+    cleanSecret = envClientId && envSecret && saved.apiKey === envClientId ? envSecret : saved.apiSecret;
+    cleanToken = saved.refreshToken;
+    const resolved = resolveAmazonMarketplace({ country: normalizedCountry, mode: 'production' });
+    normalizedRegion = resolved.region;
+    marketplaceId = resolved.marketplaceId;
+    hostPrefix = 'sellingpartnerapi';
   }
-  const normalizedRegion = ['na', 'eu', 'fe'].includes(String(region).toLowerCase()) ? String(region).toLowerCase() : 'na';
-  const marketplaceByRegion = { na: 'ATVPDKIKX0DER', eu: 'ARBP9OOSHTCHU', fe: 'A1VC38T7YXB528' };
-  const marketplaceId = marketplaceByRegion[normalizedRegion];
 
   const tokenParams = new URLSearchParams({
     grant_type: 'refresh_token',
@@ -684,31 +790,52 @@ async function lookupAmazonCatalog({ clientId, clientSecret, refreshToken, regio
     client_id: cleanId,
     client_secret: cleanSecret,
   });
-  const lwaRes = await fetch('https://api.amazon.com/auth/o2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: tokenParams.toString(),
-  });
-  const lwaJson = await lwaRes.json();
+  let lwaRes;
+  try {
+    lwaRes = await fetch('https://api.amazon.com/auth/o2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: tokenParams.toString(),
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+    err.statusCode = 424;
+    throw err;
+  }
+  const lwaJson = await lwaRes.json().catch(() => ({}));
   if (!lwaRes.ok || !lwaJson.access_token) {
-    const err = new Error(`فشل مصادقة Amazon LWA: ${lwaJson.error_description || lwaJson.error || lwaRes.status}`);
-    err.statusCode = 400;
+    const err = new Error(
+      lwaRes.status === 429 || lwaRes.status >= 500
+        ? 'تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.'
+        : 'فشل مصادقة Amazon LWA: بيانات الاعتماد غير صحيحة',
+    );
+    err.statusCode = lwaRes.status === 429 || lwaRes.status >= 500 ? 424 : 400;
     throw err;
   }
 
-  const hostPrefix = mode === 'production' ? 'sellingpartnerapi' : 'sandbox.sellingpartnerapi';
   const query = new URLSearchParams({ marketplaceIds: marketplaceId });
   if (asin) query.set('identifiers', String(asin).trim()), query.set('identifiersType', 'ASIN');
   else query.set('keywords', String(keywords || 'headphones').trim());
 
-  const spRes = await fetch(`https://${hostPrefix}-${normalizedRegion}.amazon.com/catalog/2022-04-01/items?${query.toString()}`, {
-    method: 'GET',
-    headers: { 'x-amz-access-token': lwaJson.access_token, Accept: 'application/json' },
-  });
-  const spJson = await spRes.json();
+  let spRes;
+  try {
+    spRes = await fetch(`https://${hostPrefix}-${normalizedRegion}.amazon.com/catalog/2022-04-01/items?${query.toString()}`, {
+      method: 'GET',
+      headers: { 'x-amz-access-token': lwaJson.access_token, Accept: 'application/json' },
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+    err.statusCode = 424;
+    throw err;
+  }
+  const spJson = await spRes.json().catch(() => ({}));
   if (!spRes.ok) {
     const err = new Error(spJson?.errors?.[0]?.message || `SP-API Catalog HTTP ${spRes.status}`);
-    err.statusCode = 400;
+    err.statusCode = spRes.status === 429 || spRes.status >= 500 ? 424 : 400;
     throw err;
   }
   return {
@@ -726,56 +853,30 @@ async function testStoreConnection({ platform, storeUrl, apiKey, apiSecret }) {
   }
 
   if (plat === 'shopify') {
-    const host = String(storeUrl || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-    const token = String(apiSecret || apiKey || '').trim();
-    if (!host || !token) {
-      const err = new Error('نطاق متجر Shopify و Access Token مطلوبان');
-      err.statusCode = 400;
-      throw err;
-    }
-    const res = await fetch(`https://${host}/admin/api/2024-10/shop.json`, {
-      method: 'GET',
-      headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
+    const connectionService = require('./marketplaceHubConnectionService');
+    const result = await connectionService.verifyCredentials({
+      platform: 'shopify',
+      credentials: { storeUrl, apiSecret: apiSecret || apiKey },
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(json?.errors || `Shopify HTTP ${res.status}`);
-      err.statusCode = 400;
-      throw err;
-    }
     return {
       connected: true,
       platform: 'shopify',
-      storeTitle: json?.shop?.name || host,
-      currency: json?.shop?.currency || 'USD',
+      storeTitle: result.accountName,
+      currency: result.currency || 'USD',
     };
   }
 
   if (plat === 'woocommerce') {
-    const cleanUrl = String(storeUrl || '').trim().replace(/\/+$/, '');
-    const ck = String(apiKey || '').trim();
-    const cs = String(apiSecret || '').trim();
-    if (!cleanUrl || !ck || !cs) {
-      const err = new Error('رابط متجر WooCommerce و Consumer Key و Secret مطلوبان');
-      err.statusCode = 400;
-      throw err;
-    }
-    const basicAuth = Buffer.from(`${ck}:${cs}`).toString('base64');
-    const res = await fetch(`${cleanUrl}/wp-json/wc/v3/system_status`, {
-      method: 'GET',
-      headers: { Authorization: `Basic ${basicAuth}`, Accept: 'application/json' },
+    const connectionService = require('./marketplaceHubConnectionService');
+    const result = await connectionService.verifyCredentials({
+      platform: 'woocommerce',
+      credentials: { storeUrl, apiKey, apiSecret },
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(json?.message || `WooCommerce HTTP ${res.status}`);
-      err.statusCode = 400;
-      throw err;
-    }
     return {
       connected: true,
       platform: 'woocommerce',
-      storeTitle: json?.environment?.site_url || cleanUrl,
-      currency: json?.settings?.currency || 'USD',
+      storeTitle: result.accountName,
+      currency: result.currency || 'USD',
     };
   }
 
@@ -942,6 +1043,10 @@ module.exports = {
   getVendors,
   parseMarketplaceCsv,
   listConnections,
+  getConnectionRecord,
+  updateConnectionRecord,
+  encryptConfig,
+  decryptConfig,
   saveConnection,
   removeConnection,
   buildAmazonOAuthConsentUrl,

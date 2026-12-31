@@ -1,6 +1,7 @@
 const marketplaceHubService = require('../services/marketplaceHubCalculatorService');
 const marketplaceHubAiService = require('../services/marketplaceHubAiService');
 const marketplaceHubOpsService = require('../services/marketplaceHubOpsService');
+const marketplaceHubConnectionService = require('../services/marketplaceHubConnectionService');
 const marketplaceHubStage3Service = require('../services/marketplaceHubStage3Service');
 
 function getCompanyId(req) {
@@ -175,14 +176,31 @@ exports.listConnections = async (req, res) => {
 
 exports.saveConnection = async (req, res) => {
   try {
-    const { verified: _ignoredVerified, ...body } = req.body || {};
-    const data = await marketplaceHubOpsService.saveConnection({
-      ...body,
+    const body = req.body || {};
+    const data = await marketplaceHubConnectionService.saveVerifiedConnection({
       companyId: getCompanyId(req),
+      platform: body.platform,
+      country: body.country,
+      storeName: body.storeName,
+      authMode: body.authMode,
+      credentials: body.credentials,
     });
     return res.json({ success: true, data });
   } catch (error) {
     return handleError(res, error, 'Failed to save channel connection');
+  }
+};
+
+exports.verifyConnection = async (req, res) => {
+  try {
+    const data = await marketplaceHubConnectionService.verifySavedConnection(
+      getCompanyId(req),
+      req.params?.platform,
+      req.params?.country,
+    );
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'Failed to verify channel connection');
   }
 };
 
@@ -282,7 +300,11 @@ exports.pushToCompanyCatalog = async (req, res) => {
 
 exports.lookupAmazonCatalog = async (req, res) => {
   try {
-    const data = await marketplaceHubOpsService.lookupAmazonCatalog(req.body || {});
+    const { companyId: _ignoredCompanyId, ...body } = req.body || {};
+    const data = await marketplaceHubOpsService.lookupAmazonCatalog({
+      ...body,
+      companyId: getCompanyId(req),
+    });
     return res.json({ success: true, data });
   } catch (error) {
     return handleError(res, error, 'Failed to lookup Amazon catalog');

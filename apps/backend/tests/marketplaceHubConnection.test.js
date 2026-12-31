@@ -2,6 +2,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'marketplace-hub-test-secret'
 
 const assert = require('assert');
 const ops = require('../services/marketplaceHubOpsService');
+const connectionService = require('../services/marketplaceHubConnectionService');
 const ai = require('../services/marketplaceHubAiService');
 const controller = require('../controller/marketplaceHubController');
 
@@ -102,7 +103,7 @@ async function testStockDistributionPersistence() {
 async function testControllerTenantIsolation() {
   const originals = {
     generateProductCopy: ai.generateProductCopy,
-    saveConnection: ops.saveConnection,
+    saveConnection: connectionService.saveVerifiedConnection,
     exchangeAmazonOAuthCode: ops.exchangeAmazonOAuthCode,
     buildAmazonOAuthConsentUrl: ops.buildAmazonOAuthConsentUrl,
     getChannelAnalytics: ops.getChannelAnalytics,
@@ -122,7 +123,7 @@ async function testControllerTenantIsolation() {
     assert.strictEqual(captured.companyId, 'company-a');
     assert.strictEqual(res.body.success, true);
 
-    ops.saveConnection = async (payload) => {
+    connectionService.saveVerifiedConnection = async (payload) => {
       captured = payload;
       return payload;
     };
@@ -178,8 +179,10 @@ async function testControllerTenantIsolation() {
     assert.strictEqual(captured.mode, 'sandbox');
   } finally {
     Object.assign(ai, { generateProductCopy: originals.generateProductCopy });
+    Object.assign(connectionService, {
+      saveVerifiedConnection: originals.saveConnection,
+    });
     Object.assign(ops, {
-      saveConnection: originals.saveConnection,
       exchangeAmazonOAuthCode: originals.exchangeAmazonOAuthCode,
       buildAmazonOAuthConsentUrl: originals.buildAmazonOAuthConsentUrl,
       getChannelAnalytics: originals.getChannelAnalytics,
