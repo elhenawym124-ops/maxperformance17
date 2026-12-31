@@ -580,4 +580,69 @@ async def test_turn_telemetry_and_runtime_config_overrides():
     assert telemetry["historyCompacted"] is False
 
 
+def test_workflow_snapshot_preserves_turn_telemetry_across_stages():
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.sdk_workflow import PipelineWorkflowSnapshot
+
+    ctx = PipelineContext(
+        message="ملخص",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="m1",
+        channel="dashboard",
+    )
+    ctx.actual_model = "deepseek-v4.1-flash"
+    ctx.actual_provider = "DEEPSEEK"
+    ctx.llm_usage = {"prompt_tokens": 12000, "completion_tokens": 180, "cached_tokens": 10200}
+    ctx.history_compacted = True
+    ctx.history_dropped_count = 3
+    ctx.offered_tool_count = 24
+
+    snap = PipelineWorkflowSnapshot.from_context(ctx)
+    restored = snap.to_context()
+    assert restored.actual_model == "deepseek-v4.1-flash"
+    assert restored.actual_provider == "DEEPSEEK"
+    assert restored.llm_usage == {"prompt_tokens": 12000, "completion_tokens": 180, "cached_tokens": 10200}
+    assert restored.history_compacted is True
+    assert restored.history_dropped_count == 3
+    assert restored.offered_tool_count == 24
+
+
+@pytest.mark.asyncio
+async def test_stream_openai_compat_handles_dict_usage_without_attribute_error():
+    """_stream_openai_compat returns ChatCompletion.construct with usage as a dict;
+    _generate_openai_compat must extract prompt_cache_hit_tokens cleanly without calling .model_dump() on a dict."""
+    from openai.types.chat import ChatCompletion
+
+    client = LLMClient(provider="DEEPSEEK", model="deepseek-flash", api_key="dummy")
+    streamed_completion = ChatCompletion.construct(
+        id="chatcmpl-1",
+        created=1,
+        model="deepseek-flash",
+        object="chat.completion",
+        usage={"prompt_tokens": 10000, "completion_tokens": 100, "prompt_cache_hit_tokens": 9000},
+        choices=[
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "تمام", "reasoning_content": "quick check"},
+            }
+        ],
+    )
+    with patch.object(client, "_get_pooled_openai_client", return_value=MagicMock()), patch.object(
+        client, "_stream_openai_compat", new=AsyncMock(return_value=streamed_completion)
+    ):
+        resp = await client._generate_openai_compat(
+            messages=[{"role": "user", "content": "اختبار"}],
+            tools=None,
+            options={"on_text": lambda _: None},
+        )
+    assert resp.text == "تمام"
+    assert resp.provider == "DEEPSEEK"
+    assert resp.usage["prompt_tokens"] == 10000
+    assert resp.usage["prompt_cache_hit_tokens"] == 9000
+    assert resp.usage["cache_hit_ratio"] == 0.9
+
+
+
 
