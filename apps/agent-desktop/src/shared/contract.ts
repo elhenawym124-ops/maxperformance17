@@ -703,6 +703,7 @@ export interface DesktopBrowserProfileInfo {
   title: string;
   proxyRules?: string | null;
   embedded?: boolean;
+  open?: boolean;
 }
 
 export interface BrowserA11yRef {
@@ -840,13 +841,34 @@ export interface BrowserAgentActivityPayload {
 }
 
 export interface BrowserBatchStep {
-  action: 'open' | 'click' | 'type' | 'select' | 'press' | 'scroll' | 'wait' | 'snapshot' | 'a11y_snapshot' | 'screenshot' | 'act_coords';
+  action:
+    | 'open'
+    | 'goto'
+    | 'navigate'
+    | 'back'
+    | 'forward'
+    | 'reload'
+    | 'click'
+    | 'type'
+    | 'select'
+    | 'press'
+    | 'hover'
+    | 'scroll'
+    | 'wait'
+    | 'snapshot'
+    | 'a11y_snapshot'
+    | 'extract_table'
+    | 'upload_file'
+    | 'screenshot'
+    | 'act_coords';
   url?: string;
   ref?: string;
   selector?: string;
   text?: string;
   value?: string;
   key?: string;
+  modifiers?: string[];
+  filePath?: string;
   index?: number;
   clear?: boolean;
   pressEnter?: boolean;
@@ -858,6 +880,7 @@ export interface BrowserBatchStep {
   ms?: number;
   maxTextChars?: number;
   maxElements?: number;
+  maxRows?: number;
 }
 
 export interface RealtimeEventPayload {
