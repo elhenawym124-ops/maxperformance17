@@ -50,6 +50,7 @@ const electronAPI: ElectronAPI = {
     previewCopy: (agentId, targetCompanyId) => invoke(IPC.AGENTS_COPY_PREVIEW, agentId, targetCompanyId),
     copyToCompany: (agentId, targetCompanyId, name) => invoke(IPC.AGENTS_COPY, agentId, targetCompanyId, name),
     templates: () => invoke(IPC.AGENTS_TEMPLATES),
+    catalog: () => invoke(IPC.AGENTS_CATALOG),
     create: (input) => invoke(IPC.AGENTS_CREATE, input),
     sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
     recentChats: () => invoke(IPC.AGENTS_RECENT_CHATS),

@@ -401,6 +401,7 @@ export function registerIpcHandlers(): void {
     ...(await api.copyAgentToCompany(String(agentId), String(targetCompanyId), name)),
   }));
   handle(IPC.AGENTS_TEMPLATES, async () => ({ success: true, templates: await api.listAgentTemplates() }));
+  handle(IPC.AGENTS_CATALOG, async () => ({ success: true, ...(await api.getAgentCatalog()) }));
   handle(IPC.AGENTS_CREATE, async (input: CreateAgentInput) => {
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (!name || name.length > 80) return { success: false, error: 'اسم الوكيل مطلوب' };

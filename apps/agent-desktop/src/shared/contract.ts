@@ -79,6 +79,33 @@ export interface AgentTemplate {
   description?: string | null;
 }
 
+/** Rich marketplace agent card (GET /api/v1/agent-manager/catalog). */
+export interface AgentCatalogEntry {
+  slug: string;
+  name: string;
+  role: string;
+  category: string;
+  position?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  capabilities: string[];
+  tier: 'free' | 'pro';
+  priceMonthly: number;
+  isHired: boolean;
+  featured?: boolean;
+}
+
+export interface AgentCatalogCategory {
+  id: string;
+  label: string;
+}
+
+export interface AgentCatalogOverview {
+  agents: AgentCatalogEntry[];
+  categories: AgentCatalogCategory[];
+  walletBalance: number | null;
+}
+
 /** POST /api/v1/agent/agents: the same body the website's «إضافة وكيل» sends. */
 export interface CreateAgentInput {
   name: string;
@@ -962,6 +989,7 @@ export const IPC = {
   AGENTS_COPY_PREVIEW: 'agents:copy:preview',
   AGENTS_COPY: 'agents:copy',
   AGENTS_TEMPLATES: 'agents:templates',
+  AGENTS_CATALOG: 'agents:catalog',
   AGENTS_CREATE: 'agents:create',
   AGENTS_SESSIONS: 'agents:sessions',
   AGENTS_RECENT_CHATS: 'agents:recent-chats',

@@ -1,5 +1,6 @@
 import type {
   ActivityEntry,
+  AgentCatalogOverview,
   AgentChatSession,
   AgentConflictItem,
   AgentGuardrailRule,
@@ -135,6 +136,7 @@ export interface ElectronAPI {
     previewCopy(agentId: string, targetCompanyId: string): Promise<Result<{ preview: CopyAgentPreview }>>;
     copyToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<Result<{ agentId?: string }>>;
     templates(): Promise<Result<{ templates: AgentTemplate[] }>>;
+    catalog?(): Promise<Result<AgentCatalogOverview>>;
     create(input: CreateAgentInput): Promise<Result<{ agent: AgentRecord }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
