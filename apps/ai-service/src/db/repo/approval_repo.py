@@ -139,6 +139,22 @@ class ApprovalRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def get_by_company_and_draft_id(
+        self, company_id: str, draft_id: str
+    ) -> Approval | None:
+        """Get an approval strictly scoped to (company_id, draft_id)."""
+        stmt = (
+            select(Approval)
+            .where(
+                Approval.company_id == company_id,
+                Approval.draft_id == draft_id,
+            )
+            .order_by(Approval.created_at.desc())
+            .limit(1)
+        )
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
     async def update_status(
         self,
         draft_id: str,

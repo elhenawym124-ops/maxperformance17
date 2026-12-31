@@ -550,7 +550,15 @@ export interface TeamBlackboard {
 
 export interface TeamWaveDecision {
   waveIndex?: number;
-  action: 'continue' | 'adjust' | 'spawn_agent' | 'halt_early' | 'peer_verify' | 'checkpoint_pause';
+  action:
+    | 'continue'
+    | 'adjust'
+    | 'adjust_tasks'
+    | 'skip_tasks'
+    | 'spawn_agent'
+    | 'halt_early'
+    | 'peer_verify'
+    | 'checkpoint_pause';
   reason?: string;
   skipAgentIds?: string[];
   updatedAgentIds?: string[];
@@ -678,22 +686,22 @@ export interface TeamStreamRequest {
 }
 
 export type TeamStreamEvent =
-  | { type: 'room_created'; roomId: string; runId: string; bundleId: string; title: string; traceId?: string; eventId?: number; seq?: number }
-  | { type: 'plan_updated'; bundleId: string; runId?: string; roomId?: string; plan: TeamPlanStep[]; rationale?: string; eventId?: number; seq?: number }
-  | { type: 'plan_ready'; bundleId: string; runId: string; roomId: string; rationale?: string; plan: TeamPlanStep[]; tasks: TeamPlanStep[]; telemetry?: TeamTelemetry; eventId?: number; seq?: number }
-  | { type: 'agent_delegated'; bundleId: string; runId?: string; roomId?: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string; wave?: number; eventId?: number; seq?: number }
-  | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string; eventId?: number; seq?: number }
-  | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; isVerification?: boolean; drafts?: TeamApprovalDraft[]; eventId?: number; seq?: number }
-  | { type: 'wave_decision'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; action: TeamWaveDecision['action']; reason?: string; skipAgentIds?: string[]; updatedAgentIds?: string[]; spawnedAgentId?: string | null; verifierAgentId?: string | null; source?: string; ts?: string; eventId?: number; seq?: number }
-  | { type: 'blackboard_updated'; bundleId: string; runId?: string; roomId?: string; blackboard: TeamBlackboard; eventId?: number; seq?: number }
-  | { type: 'budget_updated'; bundleId: string; runId?: string; roomId?: string; telemetry: TeamTelemetry; eventId?: number; seq?: number }
-  | { type: 'checkpoint_paused'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; pendingDraftCount?: number; remainingTasksCount?: number; plan?: TeamPlanStep[]; drafts?: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; traceId?: string; eventId?: number; seq?: number }
-  | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string; eventId?: number; seq?: number }
-  | { type: 'synthesis_delta'; bundleId: string; runId?: string; roomId?: string; delta: string; replace?: boolean; eventId?: number; seq?: number }
-  | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[]; eventId?: number; seq?: number }
-  | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[]; eventId?: number; seq?: number }
-  | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; traceId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; stopped?: boolean; eventId?: number; seq?: number }
-  | { type: 'team_error'; bundleId?: string; runId?: string; roomId?: string; error: string; eventId?: number; seq?: number };
+  | { type: 'room_created'; roomId: string; runId: string; bundleId: string; title: string; traceId?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'plan_updated'; bundleId: string; runId?: string; roomId?: string; plan: TeamPlanStep[]; rationale?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'plan_ready'; bundleId: string; runId: string; roomId: string; rationale?: string; plan: TeamPlanStep[]; tasks: TeamPlanStep[]; telemetry?: TeamTelemetry; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'agent_delegated'; bundleId: string; runId?: string; roomId?: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string; wave?: number; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; isVerification?: boolean; drafts?: TeamApprovalDraft[]; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'wave_decision'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; action: TeamWaveDecision['action']; reason?: string; skipAgentIds?: string[]; updatedAgentIds?: string[]; spawnedAgentId?: string | null; verifierAgentId?: string | null; source?: string; ts?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'blackboard_updated'; bundleId: string; runId?: string; roomId?: string; blackboard: TeamBlackboard; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'budget_updated'; bundleId: string; runId?: string; roomId?: string; telemetry: TeamTelemetry; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'checkpoint_paused'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; pendingDraftCount?: number; remainingTasksCount?: number; plan?: TeamPlanStep[]; drafts?: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; traceId?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'synthesis_delta'; bundleId: string; runId?: string; roomId?: string; delta: string; replace?: boolean; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[]; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[]; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; traceId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; stopped?: boolean; eventId?: string | number; seq?: number; epoch?: number }
+  | { type: 'team_error'; bundleId?: string; runId?: string; roomId?: string; error: string; eventId?: string | number; seq?: number; epoch?: number };
 
 export interface TeamStreamEventEnvelope {
   requestId: string;
@@ -703,6 +711,7 @@ export interface TeamStreamEventEnvelope {
 export interface TeamStreamEndEnvelope {
   requestId: string;
   error?: string;
+  aborted?: boolean;
 }
 
 // ── Scheduled work (GET /agent/schedules, /broadcast/campaigns) ─────────────

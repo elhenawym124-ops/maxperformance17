@@ -236,3 +236,101 @@ def test_eval_l1_read_only_analysts_stage1_and_store_product_pricing_stage2():
     assert by_id["sm"].depends_on == ["ca"]
     assert by_id["pc"].depends_on == ["ca"]
     assert by_id["pr"].depends_on == ["ca"]
+
+
+def test_eval_r2_m2a_transitive_deterministic_wave_review_halts_early():
+    from src.api.admin.team_room_helpers import deterministic_wave_review
+
+    # A(failed) -> B -> C must skip BOTH B and C and halt_early (even if C appears before B)
+    body = TeamWaveReviewRequest(
+        company_id="c_trans",
+        goal="خطة ثلاثية متتابعة",
+        wave_index=0,
+        completed_contributions=[
+            TeamContributionInput(agent_id="A", agent_name="المخزون", role="INVENTORY", failed=True, summary="timeout"),
+        ],
+        remaining_tasks=[
+            TeamWaveReviewTaskInput(agent_id="B", agent_name="التسعير", role="PRICING", subtask="تسعير", depends_on=["A"]),
+            TeamWaveReviewTaskInput(agent_id="C", agent_name="الإعلانات", role="MEDIA_BUYER", subtask="حملة", depends_on=["B"]),
+        ],
+    )
+    res = deterministic_wave_review(body)
+    assert res is not None
+    assert res.action == "halt_early"
+    assert res.source == "deterministic"
+    assert res.skip_agent_ids == ["B", "C"]
+
+    # Reverse task ordering also converges to halt_early skipping both B and C
+    rev_body = TeamWaveReviewRequest(
+        company_id="c_trans_rev",
+        goal="خطة عكسية",
+        wave_index=0,
+        completed_contributions=[
+            TeamContributionInput(agent_id="A", agent_name="المخزون", role="INVENTORY", failed=True, summary="timeout"),
+        ],
+        remaining_tasks=[
+            TeamWaveReviewTaskInput(agent_id="C", agent_name="الإعلانات", role="MEDIA_BUYER", subtask="حملة", depends_on=["B"]),
+            TeamWaveReviewTaskInput(agent_id="B", agent_name="التسعير", role="PRICING", subtask="تسعير", depends_on=["A"]),
+        ],
+    )
+    rev_res = deterministic_wave_review(rev_body)
+    assert rev_res is not None
+    assert rev_res.action == "halt_early"
+    assert set(rev_res.skip_agent_ids) == {"B", "C"}
+
+
+def test_eval_r2_m2b_arabic_routing_avoids_false_positives_and_covers_browser_and_onboarding():
+    roster = [
+        TeamAgentCandidate(id="ag_support", name="خدمة العملاء", role="SUPPORT", tools=["ticket_list"]),
+        TeamAgentCandidate(id="ag_dental", name="المعمل", role="DENTAL_LAB", tools=["dental_case_list"]),
+        TeamAgentCandidate(id="ag_agency", name="الوكالة", role="AGENCY", tools=["agency_client_health"]),
+        TeamAgentCandidate(id="ag_inv", name="المخزون", role="INVENTORY", tools=["inventory_check"]),
+        TeamAgentCandidate(id="ag_growth", name="النمو", role="GROWTH", tools=["growth_funnel"]),
+        TeamAgentCandidate(id="ag_browser", name="مساعد المتصفح", role="BROWSER_COPILOT", tools=["browser_read_page"]),
+        TeamAgentCandidate(id="ag_onboard", name="الإعداد", role="ONBOARDING", tools=[]),
+    ]
+
+    # 1. "الدعم الفني" + "العميل" must route to SUPPORT, NOT DENTAL_LAB ("فني") or AGENCY ("عميل")
+    support_plan = build_manifest_fallback_plan(
+        TeamPlanRequest(
+            company_id="c_ar1",
+            goal="مراجعة شكاوى الدعم الفني وتأخر الرد على العميل",
+            agents=roster,
+            max_agents=3,
+            include_manifest_fallback=True,
+        )
+    )
+    support_ids = [t.agent_id for t in support_plan.tasks]
+    assert support_ids[0] == "ag_support"
+    assert "ag_dental" not in support_ids
+    assert "ag_agency" not in support_ids
+
+    # 2. "نموذج استلام بضاعة جديدة للمخزن" must route to INVENTORY, NOT GROWTH ("نمو" inside "نموذج")
+    inv_plan = build_manifest_fallback_plan(
+        TeamPlanRequest(
+            company_id="c_ar2",
+            goal="تجهيز نموذج استلام بضاعة جديدة للمخزن",
+            agents=roster,
+            max_agents=3,
+            include_manifest_fallback=True,
+        )
+    )
+    inv_ids = [t.agent_id for t in inv_plan.tasks]
+    assert inv_ids[0] == "ag_inv"
+    assert "ag_growth" not in inv_ids
+
+    # 3. BROWSER_COPILOT and ONBOARDING domains match and separate into Stage 1 -> Stage 2
+    ops_plan = build_manifest_fallback_plan(
+        TeamPlanRequest(
+            company_id="c_ar3",
+            goal="استخراج جدول من تبويب المتصفح ثم إعداد المتجر وربط القنوات",
+            agents=roster,
+            max_agents=3,
+            include_manifest_fallback=True,
+        )
+    )
+    ops_by_id = {t.agent_id: t for t in ops_plan.tasks}
+    assert "ag_browser" in ops_by_id
+    assert "ag_onboard" in ops_by_id
+    assert ops_by_id["ag_browser"].depends_on == []
+    assert "ag_browser" in ops_by_id["ag_onboard"].depends_on

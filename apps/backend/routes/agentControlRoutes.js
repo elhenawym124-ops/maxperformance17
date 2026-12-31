@@ -19,10 +19,21 @@ const teamRoomEventBus = require('../services/teamRoomEventBus');
 const teamRoomOrchestratorService = require('../services/teamRoomOrchestratorService');
 
 const TEAM_CLIENT_RUN_ID_REGEX = /^run_[a-zA-Z0-9_-]{8,40}$/;
-const TEAM_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/;
+const TEAM_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,\s*[A-Za-z0-9+/=][A-Za-z0-9+/=\s]*$/;
 const TEAM_MAX_SINGLE_IMAGE_CHARS = 2 * 1024 * 1024;
 const TEAM_MAX_TOTAL_ATTACHMENTS_CHARS = 4 * 1024 * 1024;
 const TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY = 3;
+// Synchronous in-process slot reservation so parallel burst requests cannot bypass max-3 cap (M6)
+const inFlightTeamRoomSlots = new Map(); // companyId -> count
+
+function sanitizeTeamTelemetryForEmit(tel) {
+  if (!tel || typeof tel !== 'object') return tel;
+  if (!tel.runOptions || typeof tel.runOptions !== 'object' || !('documentContext' in tel.runOptions)) {
+    return tel;
+  }
+  const { documentContext: _stripped, ...safeRunOptions } = tel.runOptions;
+  return { ...tel, runOptions: safeRunOptions };
+}
 
 function validateAndSanitizeTeamAttachments(rawAttachments) {
   if (!Array.isArray(rawAttachments)) return { ok: true, attachments: [] };
@@ -869,6 +880,9 @@ router.delete('/team-rooms/runs/:runId', agentManagersOnly, async (req, res) => 
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
     const result = await teamRoomSessionService.cancelPlannedRun(companyId, req.params.runId);
+    if (result?.stopped) {
+      await teamRoomEventBus.updateRunMetaStatus?.(req.params.runId, 'stopped').catch(() => null);
+    }
     return res.json({ success: true, ...result });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message || 'تعذر إلغاء الخطة' });
@@ -884,41 +898,64 @@ router.patch('/team-rooms/runs/:runId/drafts/:draftId', agentManagersOnly, async
       return res.status(400).json({ success: false, error: 'حالة الاعتماد غير صالحة' });
     }
 
-    // Authoritative verification: prevent forging 'approved' when AI service still shows pending/rejected/expired (H1)
-    if (status === 'approved') {
-      let authoritativeStatus = null;
-      try {
-        if (typeof aiSdkClient.getDraft === 'function') {
-          const rec = await aiSdkClient.getDraft({ companyId, draftId: req.params.draftId });
-          if (rec?.status) authoritativeStatus = String(rec.status).trim().toLowerCase();
-        } else if (typeof aiServiceAdminClient.getDraft === 'function') {
-          const rec = await aiServiceAdminClient.getDraft(companyId, req.params.draftId);
-          if (rec?.status) authoritativeStatus = String(rec.status).trim().toLowerCase();
-        } else if (
-          typeof aiSdkClient.listApprovals === 'function' &&
-          (process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN)
-        ) {
-          const nonApproved = await aiSdkClient.listApprovals({
-            companyId,
-            status: 'pending,rejected,expired',
-          });
-          const found = (nonApproved?.approvals || []).find(
-            (a) => String(a?.draft_id || a?.id || '') === String(req.params.draftId),
-          );
-          if (found) authoritativeStatus = String(found.status || 'pending').trim().toLowerCase();
-        }
-      } catch (_) {
-        // Graceful fallback when AI service lookup is unavailable or unmocked in unit tests
-      }
+    // R2-C1: Fail-closed authoritative verification for EVERY status change ('approved' | 'rejected' | 'failed' | 'pending').
+    const lookupDraft =
+      typeof aiSdkClient.getDraft === 'function'
+        ? () => aiSdkClient.getDraft({ companyId, draftId: req.params.draftId })
+        : typeof aiServiceAdminClient.getDraft === 'function'
+          ? () => aiServiceAdminClient.getDraft(companyId, req.params.draftId)
+          : null;
 
-      const APPROVED_REMOTE = new Set(['approved', 'executing', 'completed', 'executed']);
-      if (authoritativeStatus && !APPROVED_REMOTE.has(authoritativeStatus)) {
-        return res.status(409).json({
-          success: false,
-          error: 'DRAFT_NOT_APPROVED',
-          message: 'لا يمكن تعليم المسودة كمعتمدة قبل اعتمادها فعليًا من بوابة الموافقات.',
-        });
-      }
+    if (!lookupDraft) {
+      return res.status(503).json({
+        success: false,
+        error: 'APPROVAL_VERIFICATION_UNAVAILABLE',
+        message: 'تعذر التحقق من حالة المسودة لدى خدمة الذكاء الاصطناعي حاليًا.',
+      });
+    }
+
+    let remoteDraft;
+    try {
+      remoteDraft = await lookupDraft();
+    } catch (_) {
+      return res.status(503).json({
+        success: false,
+        error: 'APPROVAL_VERIFICATION_UNAVAILABLE',
+        message: 'تعذر التحقق من حالة المسودة لدى خدمة الذكاء الاصطناعي حاليًا.',
+      });
+    }
+
+    if (!remoteDraft) {
+      return res.status(404).json({
+        success: false,
+        error: 'DRAFT_NOT_FOUND',
+        message: 'المسودة غير موجودة.',
+      });
+    }
+
+    const authoritativeStatus = String(remoteDraft.status || '').trim().toLowerCase();
+    const APPROVED_REMOTE = new Set(['approved', 'executing', 'completed', 'executed']);
+    const REJECTED_REMOTE = new Set(['rejected', 'cancelled', 'expired']);
+    const FAILED_REMOTE = new Set(['failed', 'error']);
+    const PENDING_REMOTE = new Set(['pending', 'awaiting_approval']);
+    const REMOTE_BUCKETS = {
+      approved: APPROVED_REMOTE,
+      rejected: REJECTED_REMOTE,
+      failed: FAILED_REMOTE,
+      pending: PENDING_REMOTE,
+    };
+
+    const allowedRemote = REMOTE_BUCKETS[status];
+    if (!allowedRemote || !allowedRemote.has(authoritativeStatus)) {
+      return res.status(409).json({
+        success: false,
+        error: status === 'approved' ? 'DRAFT_NOT_APPROVED' : 'DRAFT_STATUS_MISMATCH',
+        authoritativeStatus: authoritativeStatus || null,
+        message:
+          status === 'approved'
+            ? 'لا يمكن تعليم المسودة كمعتمدة قبل اعتمادها فعليًا من بوابة الموافقات.'
+            : 'لا يمكن تغيير حالة المسودة بما يخالف حالتها المعتمدة لدى خدمة الذكاء الاصطناعي.',
+      });
     }
 
     const run = await teamRoomSessionService.updateDraftDecision(companyId, req.params.runId, req.params.draftId, {
@@ -940,7 +977,8 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
   const runId = String(req.params.runId || '').trim();
   if (!runId) return res.status(400).json({ success: false, error: 'runId is required' });
 
-  const lastEventId = Number(req.query?.lastEventId || req.headers['last-event-id'] || 0) || 0;
+  // Compound "${epoch}:${seq}" cursor (or legacy numeric seq) — NEVER cast to Number()!
+  const lastEventId = String(req.query?.lastEventId || req.headers['last-event-id'] || '').trim();
 
   let sseOpened = false;
   const openSse = () => {
@@ -967,6 +1005,39 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
     } catch (_) {}
   };
 
+  const emitDbSnapshot = (run) => {
+    if (!run) return;
+    emit('room_created', { roomId: run.roomId, runId: run.id, bundleId: run.id, traceId: run.traceId || null, title: run.goal?.slice(0, 72) || 'غرفة الفريق' });
+    if (Array.isArray(run.plan) && run.plan.length > 0) {
+      emit('plan_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, plan: run.plan, rationale: run.rationale || '' });
+    }
+    for (const c of run.contributions || []) {
+      emit('agent_step_result', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...c, drafts: [] });
+    }
+    if (run.blackboard && Object.keys(run.blackboard).length > 0) {
+      emit('blackboard_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, blackboard: run.blackboard });
+    }
+    for (const wd of run.waveDecisions || []) {
+      emit('wave_decision', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...wd });
+    }
+    if (run.telemetry && Object.keys(run.telemetry).length > 0) {
+      emit('budget_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, telemetry: sanitizeTeamTelemetryForEmit(run.telemetry) });
+    }
+    if (run.synthesis) {
+      emit('synthesis_result', {
+        bundleId: run.id,
+        runId: run.id,
+        roomId: run.roomId,
+        summary: run.synthesis,
+        conflicts: run.conflicts || [],
+        nextSteps: run.nextSteps || [],
+      });
+    }
+    if (Array.isArray(run.drafts) && run.drafts.length > 0) {
+      emit('approval_bundle_created', { bundleId: run.id, runId: run.id, roomId: run.roomId, drafts: run.drafts });
+    }
+  };
+
   try {
     // 1. Attach to live run stream (works both on this worker and cross-worker via Redis Streams/PubSub)
     const subFn =
@@ -974,13 +1045,34 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
         ? teamRoomOrchestratorService.subscribeToTeamRunDistributed
         : teamRoomOrchestratorService.subscribeToTeamRun;
     if (typeof subFn === 'function') {
-      const sub = await Promise.resolve(subFn(companyId, runId, emit, { lastEventId }));
+      let bufferingReplay = true;
+      const bufferedReplayFrames = [];
+      const subEmit = (type, data = {}) => {
+        if (bufferingReplay) {
+          bufferedReplayFrames.push([type, data]);
+          return;
+        }
+        emit(type, data);
+      };
+      const sub = await Promise.resolve(subFn(companyId, runId, subEmit, { lastEventId }));
       if (sub) {
         if (closed || res.writableEnded) {
           sub.unsubscribe();
           return;
         }
         openSse();
+        // M4: If evicted stream frames caused a replayGap, replay persisted DB snapshot + resync_required first
+        if (sub.replayGap) {
+          emit('resync_required', { bundleId: runId, runId, reason: 'replay_gap' });
+          const snapshotRun = await teamRoomSessionService.getRun?.(companyId, runId).catch(() => null);
+          if (snapshotRun) emitDbSnapshot(snapshotRun);
+        }
+        bufferingReplay = false;
+        for (const [fType, fData] of bufferedReplayFrames) {
+          emit(fType, fData);
+        }
+        bufferedReplayFrames.length = 0;
+
         const heartbeat = setInterval(() => {
           if (closed || res.writableEnded) return;
           try { res.write(': keepalive\n\n'); } catch (_) {}
@@ -1004,35 +1096,7 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
     const run = await teamRoomSessionService.getRun(companyId, runId);
     if (!run) return res.status(404).json({ success: false, error: 'الجولة غير موجودة' });
     openSse();
-    emit('room_created', { roomId: run.roomId, runId: run.id, bundleId: run.id, traceId: run.traceId || null, title: run.goal?.slice(0, 72) || 'غرفة الفريق' });
-    if (Array.isArray(run.plan) && run.plan.length > 0) {
-      emit('plan_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, plan: run.plan, rationale: run.rationale || '' });
-    }
-    for (const c of run.contributions || []) {
-      emit('agent_step_result', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...c, drafts: [] });
-    }
-    if (run.blackboard && Object.keys(run.blackboard).length > 0) {
-      emit('blackboard_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, blackboard: run.blackboard });
-    }
-    for (const wd of run.waveDecisions || []) {
-      emit('wave_decision', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...wd });
-    }
-    if (run.telemetry && Object.keys(run.telemetry).length > 0) {
-      emit('budget_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, telemetry: run.telemetry });
-    }
-    if (run.synthesis) {
-      emit('synthesis_result', {
-        bundleId: run.id,
-        runId: run.id,
-        roomId: run.roomId,
-        summary: run.synthesis,
-        conflicts: run.conflicts || [],
-        nextSteps: run.nextSteps || [],
-      });
-    }
-    if (Array.isArray(run.drafts) && run.drafts.length > 0) {
-      emit('approval_bundle_created', { bundleId: run.id, runId: run.id, roomId: run.roomId, drafts: run.drafts });
-    }
+    emitDbSnapshot(run);
     if (run.status === 'awaiting_plan') {
       emit('plan_ready', { bundleId: run.id, runId: run.id, roomId: run.roomId, rationale: run.rationale || '', plan: run.plan || [], tasks: (run.plan || []).filter((s) => Boolean(s.agentId)) });
     } else if (run.status === 'awaiting_approval') {
@@ -1044,14 +1108,49 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
         plan: run.plan || [],
         drafts: run.drafts || [],
         blackboard: run.blackboard || {},
-        telemetry: run.telemetry || {},
+        telemetry: sanitizeTeamTelemetryForEmit(run.telemetry || {}),
         waveDecisions: run.waveDecisions || [],
       });
     } else if (run.status === 'running' || run.status === 'planning') {
-      // Orphaned/crashed run: no live worker holds it, yet DB still says running/planning -> mark failed & emit team_error (H12)
-      const orphanMsg = 'انقطع تنفيذ الجولة بشكل غير متوقع على الخادم — يمكنك إعادة المحاولة.';
-      await teamRoomSessionService.updateRun?.(companyId, run.id, { status: 'failed', error: orphanMsg }).catch(() => null);
-      emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: orphanMsg });
+      // R2-H7: Safe orphan detection — ONLY mark failed when Redis state is trustworthy (healthy or single-process),
+      // no distributed lock / active meta exists, AND updatedAt is stale (>60s).
+      const redisConfigured =
+        typeof teamRoomEventBus.isRedisConfigured === 'function'
+          ? teamRoomEventBus.isRedisConfigured()
+          : false;
+      const redisHealthy =
+        typeof teamRoomEventBus.isRedisReady === 'function'
+          ? teamRoomEventBus.isRedisReady()
+          : !redisConfigured;
+      const canTrustClusterAbsence = !redisConfigured || redisHealthy;
+      const hasActiveLock =
+        typeof teamRoomEventBus.hasRunLock === 'function'
+          ? await teamRoomEventBus.hasRunLock(run.id).catch(() => true)
+          : false;
+      const busMeta =
+        typeof teamRoomEventBus.getRunMeta === 'function'
+          ? await teamRoomEventBus.getRunMeta(run.id).catch(() => null)
+          : null;
+      const hasActiveMeta = Boolean(
+        busMeta && (busMeta.status === 'running' || busMeta.status === 'planning'),
+      );
+      const rawTs = run.updatedAt || run.createdAt || null;
+      const parsedTs = rawTs ? Date.parse(rawTs) : 0;
+      const isStale = Number.isFinite(parsedTs) ? Date.now() - parsedTs > 60_000 : true;
+
+      if (canTrustClusterAbsence && !hasActiveLock && !hasActiveMeta && isStale) {
+        const orphanMsg = 'انقطع تنفيذ الجولة بشكل غير متوقع على الخادم — يمكنك إعادة المحاولة.';
+        await teamRoomSessionService.updateRun?.(companyId, run.id, { status: 'failed', error: orphanMsg }).catch(() => null);
+        emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: orphanMsg });
+      } else {
+        emit('resync_required', {
+          bundleId: run.id,
+          runId: run.id,
+          roomId: run.roomId,
+          status: run.status,
+          reason: !canTrustClusterAbsence ? 'redis_reconnecting' : 'run_in_progress',
+        });
+      }
     } else if (run.status === 'failed') {
       emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: run.error || 'تعذر إكمال الجولة' });
     } else {
@@ -1067,7 +1166,7 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
         nextSteps: run.nextSteps || [],
         drafts: run.drafts || [],
         blackboard: run.blackboard || {},
-        telemetry: run.telemetry || {},
+        telemetry: sanitizeTeamTelemetryForEmit(run.telemetry || {}),
         waveDecisions: run.waveDecisions || [],
         stopped: run.status === 'stopped',
       });
@@ -1118,92 +1217,131 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
     return res.status(attCheck.status || 400).json({ success: false, error: attCheck.error });
   }
 
-  // Validate optional clientRunId for pre-room_created cancellation (H12)
-  if (clientRunId) {
-    if (!TEAM_CLIENT_RUN_ID_REGEX.test(clientRunId)) {
-      return res.status(400).json({ success: false, error: 'صيغة معرّف الجولة (clientRunId) غير صالحة' });
-    }
-    if (!resumeRunId && !resumeCheckpointRunId && !isRetry) {
-      const existingDb = await teamRoomSessionService.getRun?.(companyId, clientRunId).catch(() => null);
-      const existingBus = await teamRoomEventBus.getRunMeta?.(clientRunId).catch(() => null);
-      if (existingDb || existingBus || teamRoomOrchestratorService._activeRuns?.has?.(clientRunId)) {
-        return res.status(409).json({ success: false, error: 'معرّف الجولة مستخدم بالفعل — أعد المحاولة بمعرّف جديد' });
-      }
-    }
+  if (clientRunId && !TEAM_CLIENT_RUN_ID_REGEX.test(clientRunId)) {
+    return res.status(400).json({ success: false, error: 'صيغة معرّف الجولة (clientRunId) غير صالحة' });
   }
 
-  // Enforce max 3 concurrent active Team Room runs per company (H11)
+  // M6: Synchronously reserve an in-process slot BEFORE any await so burst requests cannot bypass max-3 cap
+  const cidKey = String(companyId);
   const localActiveCount =
     typeof teamRoomOrchestratorService.countActiveRunsForCompany === 'function'
       ? teamRoomOrchestratorService.countActiveRunsForCompany(companyId)
       : 0;
-  const dbActiveCount =
-    typeof teamRoomSessionService.countActiveRuns === 'function'
-      ? await teamRoomSessionService.countActiveRuns(companyId).catch(() => 0)
-      : 0;
-  if (Math.max(localActiveCount, dbActiveCount) >= TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY) {
+  const currentInFlight = inFlightTeamRoomSlots.get(cidKey) || 0;
+  if (Math.max(localActiveCount, currentInFlight) >= TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY) {
     return res.status(429).json({
       success: false,
       error: 'CONCURRENT_RUN_LIMIT',
       message: 'الحد الأقصى هو 3 جولات فريق نشطة في نفس الوقت — انتظر انتهاء جولة أو أوقفها أولًا.',
     });
   }
-
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-  if (typeof res.flushHeaders === 'function') res.flushHeaders();
-
-  // Do NOT abort the backend run when the browser tab closes/reloads — let it finish & persist
-  // so the client can reconnect seamlessly via GET /team-rooms/runs/:runId/stream.
-  // Explicit user cancellation goes through POST /team-rooms/runs/:runId/stop.
-  let clientClosed = false;
-  res.on('close', () => {
-    clientClosed = true;
-  });
-
-  const emit = (type, data = {}) => {
-    if (clientClosed || res.writableEnded) return;
-    try {
-      const idLine = data.eventId ? `id: ${data.eventId}\n` : '';
-      res.write(`${idLine}event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
-    } catch (_) {}
+  const reservedSlotNumber = currentInFlight + 1;
+  inFlightTeamRoomSlots.set(cidKey, reservedSlotNumber);
+  let slotReleased = false;
+  const releaseSlot = () => {
+    if (slotReleased) return;
+    slotReleased = true;
+    const cur = inFlightTeamRoomSlots.get(cidKey) || 0;
+    if (cur <= 1) inFlightTeamRoomSlots.delete(cidKey);
+    else inFlightTeamRoomSlots.set(cidKey, cur - 1);
   };
 
-  const heartbeat = setInterval(() => {
-    if (clientClosed || res.writableEnded) return;
-    try {
-      res.write(': keepalive\n\n');
-    } catch (_) {}
-  }, 20_000);
-
+  let heartbeat = null;
   try {
-    await teamRoomOrchestratorService.runTeamOrchestration({
-      companyId,
-      userId: req.user?.id || req.user?.userId || null,
-      goal,
-      agentIds: Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [],
-      roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
-      mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
-      peerReview: req.body?.peerReview !== undefined ? Boolean(req.body.peerReview) : undefined,
-      effort: req.body?.effort ? String(req.body.effort).trim() : null,
-      budgetTokens: req.body?.budgetTokens ? Number(req.body.budgetTokens) : null,
-      pauseForApprovals: req.body?.pauseForApprovals !== undefined ? Boolean(req.body.pauseForApprovals) : undefined,
-      approvedPlan,
-      clientRunId,
-      resumeRunId,
-      resumeCheckpointRunId,
-      retryRunId,
-      retryAgentId,
-      attachments: attCheck.attachments,
-      emit,
+    // R2-H9: Validate optional clientRunId globally across all tenants to prevent historical PK collision
+    if (clientRunId && !resumeRunId && !resumeCheckpointRunId && !isRetry) {
+      const existsGlobally =
+        typeof teamRoomSessionService.runIdExists === 'function'
+          ? await teamRoomSessionService.runIdExists(clientRunId).catch(() => false)
+          : false;
+      const existingDb = !existsGlobally
+        ? await teamRoomSessionService.getRun?.(companyId, clientRunId).catch(() => null)
+        : null;
+      const existingBus = await teamRoomEventBus.getRunMeta?.(clientRunId).catch(() => null);
+      if (existsGlobally || existingDb || existingBus || teamRoomOrchestratorService._activeRuns?.has?.(clientRunId)) {
+        return res.status(409).json({
+          success: false,
+          error: 'RUN_ID_CONFLICT',
+          message: 'معرّف الجولة مستخدم بالفعل — أعد المحاولة.',
+        });
+      }
+    }
+
+    // Cross-worker DB active count check (H11 / M6)
+    const dbActiveCount =
+      typeof teamRoomSessionService.countActiveRuns === 'function'
+        ? await teamRoomSessionService.countActiveRuns(companyId).catch(() => 0)
+        : 0;
+    const estimatedTotal = Math.max(
+      localActiveCount + 1,
+      reservedSlotNumber,
+      dbActiveCount + Math.max(1, reservedSlotNumber - localActiveCount),
+    );
+    if (estimatedTotal > TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY) {
+      return res.status(429).json({
+        success: false,
+        error: 'CONCURRENT_RUN_LIMIT',
+        message: 'الحد الأقصى هو 3 جولات فريق نشطة في نفس الوقت — انتظر انتهاء جولة أو أوقفها أولًا.',
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+    // Do NOT abort the backend run when the browser tab closes/reloads — let it finish & persist
+    // so the client can reconnect seamlessly via GET /team-rooms/runs/:runId/stream.
+    // Explicit user cancellation goes through POST /team-rooms/runs/:runId/stop.
+    let clientClosed = false;
+    res.on('close', () => {
+      clientClosed = true;
     });
-  } catch (error) {
-    emit('team_error', { error: error.message || 'تعذر تشغيل غرفة الفريق' });
+
+    const emit = (type, data = {}) => {
+      if (clientClosed || res.writableEnded) return;
+      try {
+        const idLine = data.eventId ? `id: ${data.eventId}\n` : '';
+        res.write(`${idLine}event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
+      } catch (_) {}
+    };
+
+    heartbeat = setInterval(() => {
+      if (clientClosed || res.writableEnded) return;
+      try {
+        res.write(': keepalive\n\n');
+      } catch (_) {}
+    }, 20_000);
+
+    try {
+      await teamRoomOrchestratorService.runTeamOrchestration({
+        companyId,
+        userId: req.user?.id || req.user?.userId || null,
+        goal,
+        agentIds: Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [],
+        roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
+        mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
+        peerReview: req.body?.peerReview !== undefined ? Boolean(req.body.peerReview) : undefined,
+        effort: req.body?.effort ? String(req.body.effort).trim() : null,
+        budgetTokens: req.body?.budgetTokens ? Number(req.body.budgetTokens) : null,
+        pauseForApprovals: req.body?.pauseForApprovals !== undefined ? Boolean(req.body.pauseForApprovals) : undefined,
+        approvedPlan,
+        clientRunId,
+        resumeRunId,
+        resumeCheckpointRunId,
+        retryRunId,
+        retryAgentId,
+        attachments: attCheck.attachments,
+        emit,
+      });
+    } catch (error) {
+      emit('team_error', { error: error.message || 'تعذر تشغيل غرفة الفريق' });
+    }
   } finally {
-    clearInterval(heartbeat);
-    if (!res.writableEnded) res.end();
+    if (heartbeat) clearInterval(heartbeat);
+    releaseSlot();
+    if (res.headersSent && !res.writableEnded) res.end();
   }
 });
 

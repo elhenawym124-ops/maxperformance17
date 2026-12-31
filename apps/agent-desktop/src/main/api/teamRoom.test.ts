@@ -62,4 +62,28 @@ describe('Desktop Team Room API client', () => {
       { body: { status: 'approved', note: 'ok' } },
     );
   });
+
+  it('encodes compound epoch:seq string lastEventId on streamTeamRunReconnect without Number truncation', async () => {
+    streamJsonMock.mockResolvedValue(undefined);
+    const onEvent = vi.fn();
+    const signal = new AbortController().signal;
+
+    await api.streamTeamRunReconnect('run_2', onEvent, signal, '2:5');
+    expect(streamJsonMock).toHaveBeenLastCalledWith(
+      '/api/v1/agent/team-rooms/runs/run_2/stream?lastEventId=2%3A5',
+      undefined,
+      onEvent,
+      signal,
+      'GET',
+    );
+
+    await api.streamTeamRunReconnect('run_2', onEvent, signal, 0);
+    expect(streamJsonMock).toHaveBeenLastCalledWith(
+      '/api/v1/agent/team-rooms/runs/run_2/stream',
+      undefined,
+      onEvent,
+      signal,
+      'GET',
+    );
+  });
 });

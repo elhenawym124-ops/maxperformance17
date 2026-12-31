@@ -346,6 +346,43 @@ async function listApprovals({ companyId, status = "pending" }) {
 }
 
 /**
+ * Authoritative single-draft lookup from Python AI service (`GET /approvals/:draftId`).
+ * Returns `null` on HTTP 404 (missing or foreign tenant), JSON object on 200,
+ * and throws on 5xx / network / timeout so callers can fail closed.
+ * @param {Object} params
+ * @param {string} params.companyId
+ * @param {string} params.draftId
+ * @returns {Promise<Object|null>}
+ */
+async function getDraft({ companyId, draftId }) {
+  const cleanDraftId = String(draftId || '').trim();
+  if (!companyId || !cleanDraftId) return null;
+  const url = new URL(`/approvals/${encodeURIComponent(cleanDraftId)}`, getAiServiceUrl());
+  const token = getAiServiceToken();
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Company-Id': String(companyId),
+      'Authorization': `Bearer ${token}`,
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`AI service draft lookup error ${response.status}: ${text}`);
+  }
+
+  return await response.json();
+}
+
+/**
  * Consolidate dreamer memories via Python ai-service.
  * @param {Object} params
  * @param {string} params.companyId
@@ -566,6 +603,7 @@ module.exports = {
   resumeWorkflow,
   healthCheck,
   listApprovals,
+  getDraft,
   listKnowledgeQuestions,
   countPendingKnowledgeQuestions,
   answerKnowledgeQuestion,

@@ -17,6 +17,7 @@ const agentTrustPolicyService = require('../services/agentTrustPolicyService');
 const agentDesktopBridgeService = require('../services/agentDesktopBridgeService');
 const marketingCopilotSessionService = require('../services/marketingCopilotSessionService');
 const teamRoomSessionService = require('../services/teamRoomSessionService');
+const teamRoomEventBus = require('../services/teamRoomEventBus');
 const { hasPermission } = require('../services/permissionService');
 
 router.use(verifyToken.authenticateToken);
@@ -305,49 +306,108 @@ router.post('/:id/approve', async (req, res) => {
       });
     }
 
-    // Enforce conflictGroupId mutual exclusion for Team Room sibling drafts (H11)
-    if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
-      const conflictCtx = await teamRoomSessionService
-        .findDraftConflictContext(companyId, [req.params.id])
-        .catch(() => null);
-      const draftInfo = conflictCtx?.get?.(String(req.params.id));
-      if (draftInfo?.conflictGroupId) {
-        const alreadyApprovedSibling = (draftInfo.siblings || []).find(
-          (s) => String(s?.id || s?.draftId || '') !== String(req.params.id) && s?.status === 'approved',
-        );
-        if (alreadyApprovedSibling) {
-          const conflictingDraftId = String(alreadyApprovedSibling.id || alreadyApprovedSibling.draftId);
-          return res.status(409).json({
-            success: false,
-            error: 'DRAFT_CONFLICT_GROUP_ALREADY_APPROVED',
-            conflictGroupId: draftInfo.conflictGroupId,
-            conflictingDraftId,
-            message: `لا يمكن اعتماد هذا الإجراء لأنه يتعارض مع مسودة أخرى تم اعتمادها بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${draftInfo.conflictGroupId}).`,
-          });
+    // Enforce conflictGroupId mutual exclusion for Team Room sibling drafts with atomic lock (H11 / R2-C2)
+    let cgLockToken = null;
+    let lockedRunId = null;
+    let lockedGroupId = null;
+    let resumeResult;
+    let approvedNote;
+    let drafts = null;
+
+    try {
+      if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
+        const conflictCtx = await teamRoomSessionService
+          .findDraftConflictContext(companyId, [req.params.id])
+          .catch(() => null);
+        const draftInfo = conflictCtx?.get?.(String(req.params.id));
+        if (draftInfo?.conflictGroupId) {
+          const preApprovedSibling = (draftInfo.siblings || []).find(
+            (s) => String(s?.id || s?.draftId || '') !== String(req.params.id) && s?.status === 'approved',
+          );
+          if (preApprovedSibling) {
+            const conflictingDraftId = String(preApprovedSibling.id || preApprovedSibling.draftId);
+            return res.status(409).json({
+              success: false,
+              error: 'DRAFT_CONFLICT_GROUP_ALREADY_APPROVED',
+              conflictGroupId: draftInfo.conflictGroupId,
+              conflictingDraftId,
+              message: `لا يمكن اعتماد هذا الإجراء لأنه يتعارض مع مسودة أخرى تم اعتمادها بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${draftInfo.conflictGroupId}).`,
+            });
+          }
+
+          if (typeof teamRoomEventBus.acquireConflictGroupLock === 'function') {
+            const lockRes = await teamRoomEventBus.acquireConflictGroupLock(
+              companyId,
+              draftInfo.runId,
+              draftInfo.conflictGroupId,
+              60,
+            );
+            if (!lockRes?.acquired) {
+              return res.status(409).json({
+                success: false,
+                error: 'DRAFT_CONFLICT_GROUP_LOCKED',
+                conflictGroupId: draftInfo.conflictGroupId,
+                message: `يتم حاليًا اعتماد مسودة متعارضة أخرى ضمن نفس مجموعة التعارض (${draftInfo.conflictGroupId}) — أعد المحاولة بعد لحظات.`,
+              });
+            }
+            cgLockToken = lockRes.token;
+            lockedRunId = draftInfo.runId;
+            lockedGroupId = draftInfo.conflictGroupId;
+          }
+
+          // Re-check under the lock to eliminate TOCTOU race with concurrent sibling approval
+          const freshCtx = await teamRoomSessionService
+            .findDraftConflictContext(companyId, [req.params.id])
+            .catch(() => null);
+          const freshInfo = freshCtx?.get?.(String(req.params.id)) || draftInfo;
+          const alreadyApprovedSibling = (freshInfo.siblings || []).find(
+            (s) => String(s?.id || s?.draftId || '') !== String(req.params.id) && s?.status === 'approved',
+          );
+          if (alreadyApprovedSibling) {
+            const conflictingDraftId = String(alreadyApprovedSibling.id || alreadyApprovedSibling.draftId);
+            return res.status(409).json({
+              success: false,
+              error: 'DRAFT_CONFLICT_GROUP_ALREADY_APPROVED',
+              conflictGroupId: freshInfo.conflictGroupId || draftInfo.conflictGroupId,
+              conflictingDraftId,
+              message: `لا يمكن اعتماد هذا الإجراء لأنه يتعارض مع مسودة أخرى تم اعتمادها بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${freshInfo.conflictGroupId || draftInfo.conflictGroupId}).`,
+            });
+          }
         }
       }
+
+      resumeResult = await aiSdkClient.resumeWorkflow({
+        companyId,
+        threadId: req.body.threadId || null,
+        draftId: req.params.id,
+        approved: true,
+        reason: req.body.reason,
+        decidedBy,
+        // A tool the agent asked for: lent to this conversation, or added for good.
+        duration: ['task', 'always'].includes(req.body.duration) ? req.body.duration : undefined,
+      });
+
+      // Mirror the outcome into the chat session ledger so the merchant and the
+      // agent see the executed action instead of re-asking for approval.
+      approvedNote = buildApprovalNote({ approved: true, result: resumeResult, draftId: req.params.id });
+      drafts = resumeResult?.drafts || null;
+      await mirrorApprovalOutcome(companyId, req.body.threadId || null, approvedNote, drafts);
+      const syncedApproveStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
+      await teamRoomSessionService
+        .syncDraftDecisionByDraftId(companyId, req.params.id, { status: syncedApproveStatus, note: approvedNote, decidedBy })
+        .catch(() => null);
+    } finally {
+      if (
+        cgLockToken &&
+        lockedRunId &&
+        lockedGroupId &&
+        typeof teamRoomEventBus.releaseConflictGroupLock === 'function'
+      ) {
+        await teamRoomEventBus
+          .releaseConflictGroupLock(companyId, lockedRunId, lockedGroupId, cgLockToken)
+          .catch(() => {});
+      }
     }
-
-    const resumeResult = await aiSdkClient.resumeWorkflow({
-      companyId,
-      threadId: req.body.threadId || null,
-      draftId: req.params.id,
-      approved: true,
-      reason: req.body.reason,
-      decidedBy,
-      // A tool the agent asked for: lent to this conversation, or added for good.
-      duration: ['task', 'always'].includes(req.body.duration) ? req.body.duration : undefined,
-    });
-
-    // Mirror the outcome into the chat session ledger so the merchant and the
-    // agent see the executed action instead of re-asking for approval.
-    const approvedNote = buildApprovalNote({ approved: true, result: resumeResult, draftId: req.params.id });
-    const drafts = resumeResult?.drafts || null;
-    await mirrorApprovalOutcome(companyId, req.body.threadId || null, approvedNote, drafts);
-    const syncedApproveStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
-    await teamRoomSessionService
-      .syncDraftDecisionByDraftId(companyId, req.params.id, { status: syncedApproveStatus, note: approvedNote, decidedBy })
-      .catch(() => null);
 
     try {
       const prisma = getSharedPrismaClient();
@@ -464,10 +524,11 @@ router.post('/batch-approve', async (req, res) => {
     const pending = await pendingTools(companyId);
     const slicedItems = items.slice(0, 25);
 
-    // Enforce conflictGroupId mutual exclusion across batch items & already-approved Team Room siblings (H11)
+    // Enforce conflictGroupId mutual exclusion across batch items & already-approved Team Room siblings (H11 / R2-C2)
+    let conflictCtx = null;
     if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
       const requestedIds = slicedItems.map((it) => String(it?.id || '').trim()).filter(Boolean);
-      const conflictCtx = await teamRoomSessionService
+      conflictCtx = await teamRoomSessionService
         .findDraftConflictContext(companyId, requestedIds)
         .catch(() => null);
       if (conflictCtx && conflictCtx.size > 0) {
@@ -520,31 +581,54 @@ router.post('/batch-approve', async (req, res) => {
         results.push({ id, ok: false, error: 'يتطلب اعتماد مالك الشركة أو المدير العام' });
         continue;
       }
-      try {
-        // Enforce conflictGroupId mutual exclusion for Team Room sibling drafts (H11)
-    if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
-      const conflictCtx = await teamRoomSessionService
-        .findDraftConflictContext(companyId, [req.params.id])
-        .catch(() => null);
-      const draftInfo = conflictCtx?.get?.(String(req.params.id));
-      if (draftInfo?.conflictGroupId) {
-        const alreadyApprovedSibling = (draftInfo.siblings || []).find(
-          (s) => String(s?.id || s?.draftId || '') !== String(req.params.id) && s?.status === 'approved',
-        );
-        if (alreadyApprovedSibling) {
-          const conflictingDraftId = String(alreadyApprovedSibling.id || alreadyApprovedSibling.draftId);
-          return res.status(409).json({
-            success: false,
-            error: 'DRAFT_CONFLICT_GROUP_ALREADY_APPROVED',
-            conflictGroupId: draftInfo.conflictGroupId,
-            conflictingDraftId,
-            message: `لا يمكن اعتماد هذا الإجراء لأنه يتعارض مع مسودة أخرى تم اعتمادها بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${draftInfo.conflictGroupId}).`,
-          });
-        }
-      }
-    }
 
-    const resumeResult = await aiSdkClient.resumeWorkflow({
+      let itemCgLock = null;
+      let itemLockedRunId = null;
+      let itemLockedGroupId = null;
+      try {
+        // R2-C2: Acquire per-item conflict-group lock & re-check under lock (never return 409 mid-loop)
+        const itemInfo = conflictCtx?.get?.(id);
+        if (itemInfo?.conflictGroupId) {
+          itemLockedRunId = itemInfo.runId;
+          itemLockedGroupId = itemInfo.conflictGroupId;
+          if (typeof teamRoomEventBus.acquireConflictGroupLock === 'function') {
+            const lockRes = await teamRoomEventBus.acquireConflictGroupLock(
+              companyId,
+              itemLockedRunId,
+              itemLockedGroupId,
+              60,
+            );
+            if (!lockRes?.acquired) {
+              results.push({
+                id,
+                ok: false,
+                error: `يتم حاليًا معالجة اعتماد لمسودة متعارضة ضمن نفس مجموعة التعارض (${itemLockedGroupId})`,
+              });
+              continue;
+            }
+            itemCgLock = lockRes.token;
+          }
+          if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
+            const freshCtx = await teamRoomSessionService
+              .findDraftConflictContext(companyId, [id])
+              .catch(() => null);
+            const freshInfo = freshCtx?.get?.(id) || itemInfo;
+            const newlyApprovedSibling = (freshInfo.siblings || []).find(
+              (s) => String(s?.id || s?.draftId || '') !== id && s?.status === 'approved',
+            );
+            if (newlyApprovedSibling) {
+              const conflictingDraftId = String(newlyApprovedSibling.id || newlyApprovedSibling.draftId);
+              results.push({
+                id,
+                ok: false,
+                error: `تتعارض هذه المسودة مع مسودة معتمدة بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${itemLockedGroupId})`,
+              });
+              continue;
+            }
+          }
+        }
+
+        const resumeResult = await aiSdkClient.resumeWorkflow({
           companyId,
           threadId: item?.threadId || null,
           draftId: id,
@@ -562,6 +646,17 @@ router.post('/batch-approve', async (req, res) => {
         results.push({ id, ok: true, note, approvalStatus: resumeResult?.status || null });
       } catch (err) {
         results.push({ id, ok: false, error: err.message || 'تعذر تنفيذ الاعتماد' });
+      } finally {
+        if (
+          itemCgLock &&
+          itemLockedRunId &&
+          itemLockedGroupId &&
+          typeof teamRoomEventBus.releaseConflictGroupLock === 'function'
+        ) {
+          await teamRoomEventBus
+            .releaseConflictGroupLock(companyId, itemLockedRunId, itemLockedGroupId, itemCgLock)
+            .catch(() => {});
+        }
       }
     }
 
@@ -787,56 +882,105 @@ router.post('/internal/notify', async (req, res) => {
         allowFullAccessOverride: true,
       });
       if (evalResult.allowed && evalResult.policy) {
-        // Enforce conflictGroupId mutual exclusion for Team Room sibling drafts (H11)
-    if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
-      const conflictCtx = await teamRoomSessionService
-        .findDraftConflictContext(companyId, [req.params.id])
-        .catch(() => null);
-      const draftInfo = conflictCtx?.get?.(String(req.params.id));
-      if (draftInfo?.conflictGroupId) {
-        const alreadyApprovedSibling = (draftInfo.siblings || []).find(
-          (s) => String(s?.id || s?.draftId || '') !== String(req.params.id) && s?.status === 'approved',
-        );
-        if (alreadyApprovedSibling) {
-          const conflictingDraftId = String(alreadyApprovedSibling.id || alreadyApprovedSibling.draftId);
-          return res.status(409).json({
-            success: false,
-            error: 'DRAFT_CONFLICT_GROUP_ALREADY_APPROVED',
-            conflictGroupId: draftInfo.conflictGroupId,
-            conflictingDraftId,
-            message: `لا يمكن اعتماد هذا الإجراء لأنه يتعارض مع مسودة أخرى تم اعتمادها بالفعل (${conflictingDraftId}) ضمن نفس مجموعة التعارض (${draftInfo.conflictGroupId}).`,
-          });
-        }
-      }
-    }
+        // R2-C2: Check conflictGroupId using `draftId` (NOT req.params.id!).
+        // Conflicting actions must NEVER auto-approve silently and NEVER return 409 to fire-and-forget Python;
+        // instead skip auto-approval cleanly and fall through to human notification (emitApprovalCreated + WhatsApp).
+        let skipAutoApprove = false;
+        let autoCgLock = null;
+        let autoLockedRunId = null;
+        let autoLockedGroupId = null;
 
-    const resumeResult = await aiSdkClient.resumeWorkflow({
-          companyId,
-          threadId: threadId || null,
-          draftId,
-          approved: true,
-          reason: `اعتماد تلقائي وفق سياسة الثقة (${evalResult.policy.id})`,
-          decidedBy: 'trust-policy',
-        });
-        const autoNote = buildApprovalNote({ approved: true, result: resumeResult, draftId });
-        await mirrorApprovalOutcome(companyId, threadId || null, `${autoNote} (تلقائي ضمن سياسة الثقة)`);
-        const autoSyncStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
-        await teamRoomSessionService
-          .syncDraftDecisionByDraftId(companyId, draftId, {
-            status: autoSyncStatus,
-            note: `${autoNote} (تلقائي ضمن سياسة الثقة)`,
-            decidedBy: 'trust-policy',
-          })
-          .catch(() => null);
-        await agentTrustPolicyService.recordAutoApproval(companyId, {
-          policyId: evalResult.policy.id,
-          tool: actionType,
-          draftId,
-          summary: `${label}${detail ? ` — ${detail}` : ''}`,
-          amount: evalResult.amount || 0,
-        });
-        agentRealtimeBus.emitApprovalDecided(companyId, { id: draftId, approved: true, autoApproved: true, actionType });
-        return res.json({ success: true, autoApproved: true, policyId: evalResult.policy.id, notified: 0 });
+        try {
+          if (typeof teamRoomSessionService.findDraftConflictContext === 'function') {
+            const conflictCtx = await teamRoomSessionService
+              .findDraftConflictContext(companyId, [String(draftId)])
+              .catch(() => null);
+            const draftInfo = conflictCtx?.get?.(String(draftId));
+            if (draftInfo?.conflictGroupId) {
+              const hasActiveSiblingConflict =
+                !Array.isArray(draftInfo.siblings) ||
+                draftInfo.siblings.length === 0 ||
+                draftInfo.siblings.some(
+                  (s) =>
+                    String(s?.id || s?.draftId || '') !== String(draftId) &&
+                    s?.status !== 'rejected' &&
+                    s?.status !== 'failed',
+                );
+              if (hasActiveSiblingConflict) {
+                skipAutoApprove = true;
+              } else if (typeof teamRoomEventBus.acquireConflictGroupLock === 'function') {
+                const lockRes = await teamRoomEventBus.acquireConflictGroupLock(
+                  companyId,
+                  draftInfo.runId,
+                  draftInfo.conflictGroupId,
+                  60,
+                );
+                if (!lockRes?.acquired) {
+                  skipAutoApprove = true;
+                } else {
+                  autoCgLock = lockRes.token;
+                  autoLockedRunId = draftInfo.runId;
+                  autoLockedGroupId = draftInfo.conflictGroupId;
+                  // Re-check under the lock before auto-approving
+                  const freshCtx = await teamRoomSessionService
+                    .findDraftConflictContext(companyId, [String(draftId)])
+                    .catch(() => null);
+                  const freshInfo = freshCtx?.get?.(String(draftId)) || draftInfo;
+                  const freshConflict = (freshInfo.siblings || []).some(
+                    (s) =>
+                      String(s?.id || s?.draftId || '') !== String(draftId) &&
+                      s?.status !== 'rejected' &&
+                      s?.status !== 'failed',
+                  );
+                  if (freshConflict) {
+                    skipAutoApprove = true;
+                  }
+                }
+              }
+            }
+          }
+
+          if (!skipAutoApprove) {
+            const resumeResult = await aiSdkClient.resumeWorkflow({
+              companyId,
+              threadId: threadId || null,
+              draftId,
+              approved: true,
+              reason: `اعتماد تلقائي وفق سياسة الثقة (${evalResult.policy.id})`,
+              decidedBy: 'trust-policy',
+            });
+            const autoNote = buildApprovalNote({ approved: true, result: resumeResult, draftId });
+            await mirrorApprovalOutcome(companyId, threadId || null, `${autoNote} (تلقائي ضمن سياسة الثقة)`);
+            const autoSyncStatus = resumeResult?.status && resumeResult.status !== 'ok' ? 'failed' : 'approved';
+            await teamRoomSessionService
+              .syncDraftDecisionByDraftId(companyId, draftId, {
+                status: autoSyncStatus,
+                note: `${autoNote} (تلقائي ضمن سياسة الثقة)`,
+                decidedBy: 'trust-policy',
+              })
+              .catch(() => null);
+            await agentTrustPolicyService.recordAutoApproval(companyId, {
+              policyId: evalResult.policy.id,
+              tool: actionType,
+              draftId,
+              summary: `${label}${detail ? ` — ${detail}` : ''}`,
+              amount: evalResult.amount || 0,
+            });
+            agentRealtimeBus.emitApprovalDecided(companyId, { id: draftId, approved: true, autoApproved: true, actionType });
+            return res.json({ success: true, autoApproved: true, policyId: evalResult.policy.id, notified: 0 });
+          }
+        } finally {
+          if (
+            autoCgLock &&
+            autoLockedRunId &&
+            autoLockedGroupId &&
+            typeof teamRoomEventBus.releaseConflictGroupLock === 'function'
+          ) {
+            await teamRoomEventBus
+              .releaseConflictGroupLock(companyId, autoLockedRunId, autoLockedGroupId, autoCgLock)
+              .catch(() => {});
+          }
+        }
       }
     } catch (policyErr) {
       console.warn('[AgentApprovals] Trust policy evaluation failed, falling back to manual approval:', policyErr.message);

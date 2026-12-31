@@ -4,6 +4,7 @@ const {
   buildExecutionWaves,
   extractDraftsFromOutcome,
   extractMentionedAgentIds,
+  validateTeamAttachments,
   splitTeamAttachments,
   subscribeToTeamRun,
   runTeamOrchestration,
@@ -16,6 +17,11 @@ const {
   formatBlackboardForPrompt,
   estimateUsdFromTokens,
 } = require('../../services/teamRoomHelpers');
+const {
+  TeamRoomSessionService,
+  mergeDraftsPreservingDecisions,
+} = require('../../services/teamRoomSessionService');
+const { createTeamRoomEventBus } = require('../../services/teamRoomEventBus');
 
 function makeSseResponse(frames) {
   const encoded = frames.map((f) => new TextEncoder().encode(`event: ${f.type}\ndata: ${JSON.stringify(f)}\n\n`));
@@ -1196,5 +1202,469 @@ describe('teamRoomOrchestratorService & helpers — v4 hardening regressions', (
     expect(res.imageAttachments[0]).toEqual({ type: 'image', data_url: 'data:image/png;base64,AAAA', name: 'safe.png' });
     expect(res.imageAttachments[0].url).toBeUndefined();
     expect(res.imageAttachments[0].base64_data).toBeUndefined();
+  });
+});
+
+describe('teamRoomOrchestratorService & sessionService — Wave 3 (R2) hardening regressions', () => {
+  test('R2-H1: slices oversized payloads across planTeamGoal, buildDeterministicPlan, reviewTeamWave, checkTeamPeerConflicts, and synthesizeWithFallback', async () => {
+    // 1. buildDeterministicPlan caps subtask <= 4000
+    const longGoal = 'غ'.repeat(12_000);
+    const det = buildDeterministicPlan(longGoal, [{ id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' }]);
+    expect(det.tasks[0].subtask.length).toBeLessThanOrEqual(4000);
+
+    // 2. planTeamGoal slices plannerGoal <= 15000, candidates <= 40, previousContext <= 8000
+    const store = makeMemoryStore();
+    store.buildPreviousContext.mockReturnValue('س'.repeat(12_000));
+    const fiftyAgents = Array.from({ length: 50 }, (_, i) => ({
+      id: `a_${i}`,
+      name: `وكيل ${i}`,
+      role: i === 0 ? 'INVENTORY' : 'MARKETING',
+      status: 'ACTIVE',
+    }));
+    const planTeamGoal = jest.fn(async () => ({
+      tasks: [
+        { agent_id: 'a_0', title: 'w1', subtask: 'مهمة 1', depends_on: [] },
+        { agent_id: 'a_1', title: 'w2', subtask: 'مهمة 2', depends_on: ['a_0'] },
+      ],
+    }));
+    const reviewTeamWave = jest.fn(async () => ({ action: 'continue', reason: 'ok' }));
+    const checkTeamPeerConflicts = jest.fn(async () => ({ has_conflict: false }));
+    const hugeSummary = 'ت'.repeat(20_000);
+    const sixtyTools = Array.from({ length: 60 }, (_, i) => `tool_${i}`);
+
+    const aiClient = {
+      listAgents: jest.fn(async () => fiftyAgents),
+      planTeamGoal,
+      reviewTeamWave,
+      checkTeamPeerConflicts,
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([
+          {
+            type: 'run_finished',
+            status: 'ok',
+            reply: hugeSummary,
+            tool_calls: sixtyTools.map((t) => ({ tool: t, status: 'ok' })),
+          },
+        ]),
+      ),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'ملخص', conflicts: [], next_steps: [] })),
+    };
+
+    const room = await store.createRoom({ companyId: 'c1', userId: 'u1', title: 'r', selectedAgentIds: [] });
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      roomId: room.id,
+      goal: 'ه'.repeat(12_000),
+      peerReview: true,
+      attachments: [{ type: 'document', name: 'doc.txt', text: 'د'.repeat(5000) }],
+      emit: () => {},
+      deps: { aiClient, store },
+    });
+
+    const planArg = planTeamGoal.mock.calls[0][0];
+    expect(planArg.goal.length).toBeLessThanOrEqual(15_000);
+    expect(planArg.agents.length).toBe(40);
+    expect(planArg.previousContext.length).toBeLessThanOrEqual(8000);
+
+    const revArg = reviewTeamWave.mock.calls[0][0];
+    expect(revArg.completedContributions[0].summary.length).toBeLessThanOrEqual(15_000);
+    expect(revArg.completedContributions[0].tools_used.length).toBeLessThanOrEqual(50);
+
+    const peerArg = checkTeamPeerConflicts.mock.calls[0][0];
+    expect(peerArg.contributions[0].summary.length).toBeLessThanOrEqual(15_000);
+    expect(peerArg.contributions[0].tools_used.length).toBeLessThanOrEqual(50);
+
+    // 3. synthesizeWithFallback slices contributions <= 12, drafts <= 25, tools_used <= 50, previousContext <= 8000
+    const synthMock = jest.fn(async () => ({ summary: 'ok', conflicts: [], next_steps: [] }));
+    await synthesizeWithFallback({
+      aiClient: { synthesizeTeamResults: synthMock },
+      companyId: 'c1',
+      goal: 'غ'.repeat(20_000),
+      previousContext: 'س'.repeat(10_000),
+      contributions: Array.from({ length: 15 }, (_, i) => ({
+        agentId: `a${i}`,
+        agentName: `A${i}`,
+        subtask: 'م'.repeat(5000),
+        summary: 'ت'.repeat(20_000),
+        toolsUsed: sixtyTools,
+      })),
+      drafts: Array.from({ length: 30 }, (_, i) => ({ id: `d${i}`, action_type: 'discount_create' })),
+    });
+    const synthArg = synthMock.mock.calls[0][0];
+    expect(synthArg.goal.length).toBe(15_000);
+    expect(synthArg.previousContext.length).toBe(8000);
+    expect(synthArg.contributions.length).toBe(12);
+    expect(synthArg.contributions[0].subtask.length).toBe(4000);
+    expect(synthArg.contributions[0].summary.length).toBe(15_000);
+    expect(synthArg.contributions[0].tools_used.length).toBe(50);
+    expect(synthArg.drafts.length).toBe(25);
+  });
+
+  test('R2-H2: stopTeamRun stops awaiting_approval run in DB and updates Redis meta even when eventBus still holds awaiting_approval meta', async () => {
+    const kv = new Map();
+    const fakeRedis = {
+      status: 'ready',
+      on: () => {},
+      once: () => {},
+      off: () => {},
+      get: async (k) => (kv.has(k) ? kv.get(k) : null),
+      set: async (k, v) => { kv.set(k, String(v)); return 'OK'; },
+      del: async (k) => (kv.delete(k) ? 1 : 0),
+      expire: async () => 1,
+      xadd: async () => '1-0',
+      publish: async () => 1,
+    };
+    const bus = createTeamRoomEventBus({ redis: fakeRedis, subRedis: null });
+    await bus.registerRun('run_cp_stop_bus', 'c1');
+    bus.publishEvent('run_cp_stop_bus', 'checkpoint_paused', { drafts: [] });
+    await new Promise((r) => setTimeout(r, 20));
+
+    const store = makeMemoryStore();
+    store.stopAwaitingApprovalRun = jest.fn(async (cid, rid) => {
+      const r = store.runs.get(rid);
+      if (!r || r.companyId !== cid || r.status !== 'awaiting_approval') return null;
+      r.status = 'stopped';
+      return r;
+    });
+    await store.createRun({ id: 'run_cp_stop_bus', roomId: 'room_1', companyId: 'c1', goal: 'g', status: 'awaiting_approval' });
+
+    const res = await stopTeamRun('c1', 'run_cp_stop_bus', { eventBus: bus, store });
+    expect(res).toMatchObject({ stopped: true, wasAwaitingApproval: true });
+    expect(store.stopAwaitingApprovalRun).toHaveBeenCalledWith('c1', 'run_cp_stop_bus');
+    expect(store.runs.get('run_cp_stop_bus').status).toBe('stopped');
+    expect(JSON.parse(kv.get('maxp:team:meta:run_cp_stop_bus')).status).toBe('stopped');
+  });
+
+  test('R2-H4 & R2-H5: extractDraftsFromOutcome maps executed/completed to approved, mergeDraftsPreservingDecisions protects approved drafts, auto-approved draft skips false checkpoint pause, and detectDraftConflicts preserves conflictGroupId with approved sibling', async () => {
+    // 1. extractDraftsFromOutcome maps executed/completed -> approved
+    const extracted = extractDraftsFromOutcome({
+      toolCalls: [
+        { draft_id: 'd_exec', action_type: 'discount_create', status: 'executed' },
+        { draft_id: 'd_comp', action_type: 'discount_create', status: 'completed' },
+      ],
+      agentId: 'price',
+      agentName: 'التسعير',
+      threadId: 'thr_1',
+    });
+    expect(extracted.map((d) => [d.id, d.status])).toEqual([
+      ['d_exec', 'approved'],
+      ['d_comp', 'approved'],
+    ]);
+
+    // 2. mergeDraftsPreservingDecisions preserves decided drafts when incoming says pending
+    const merged = mergeDraftsPreservingDecisions(
+      [{ id: 'd1', status: 'approved', decidedBy: 'trust-policy', decidedAt: '2026-01-01T00:00:00Z', decisionNote: 'auto' }],
+      [{ id: 'd1', status: 'pending', conflictGroupId: 'cg_1' }, { id: 'd2', status: 'pending' }],
+    );
+    expect(merged[0]).toMatchObject({
+      id: 'd1',
+      status: 'approved',
+      decidedBy: 'trust-policy',
+      decisionNote: 'auto',
+      conflictGroupId: 'cg_1',
+    });
+    expect(merged[1].status).toBe('pending');
+
+    // 3. TeamRoomSessionService.updateRun emits atomic SQL JSONB merge when patch.drafts is provided
+    const sessionSvc = new TeamRoomSessionService();
+    const mockQueryRaw = jest.fn(async () => [{ id: 'run_1', roomId: 'room_1', companyId: 'c1', drafts: [] }]);
+    const mockExecRaw = jest.fn(async () => 1);
+    sessionSvc.setPrismaClient({ $queryRawUnsafe: mockQueryRaw, $executeRawUnsafe: mockExecRaw });
+    await sessionSvc.updateRun('c1', 'run_1', { drafts: [{ id: 'd1', status: 'pending' }] });
+    const updateSql = mockQueryRaw.mock.calls.find(([sql]) => sql.includes('UPDATE public.agent_team_room_runs'))[0];
+    expect(updateSql).toContain('jsonb_array_elements');
+    expect(updateSql).toContain('LEFT JOIN LATERAL');
+    expect(updateSql).toContain("!= 'pending'");
+
+    // 4. R2-H5: detectDraftConflicts keeps conflictGroupId when sibling A is 'approved' and sibling B is 'pending'
+    const withApproved = detectDraftConflicts([
+      { id: 'd_15', action_type: 'discount_create', agentName: 'المخزون', status: 'approved', action_args: { sku: 'SKU-7', discount: 15 } },
+      { id: 'd_30', action_type: 'discount_create', agentName: 'التسعير', status: 'pending', action_args: { sku: 'SKU-7', discount: 30 } },
+    ]);
+    expect(withApproved.conflictGroups).toHaveLength(1);
+    expect(withApproved.drafts[0].conflictGroupId).toBeTruthy();
+    expect(withApproved.drafts[1].conflictGroupId).toBe(withApproved.drafts[0].conflictGroupId);
+
+    // Rejected sibling should NOT block pending sibling
+    const withRejected = detectDraftConflicts([
+      { id: 'd_15', action_type: 'discount_create', agentName: 'المخزون', status: 'rejected', action_args: { sku: 'SKU-7', discount: 15 } },
+      { id: 'd_30', action_type: 'discount_create', agentName: 'التسعير', status: 'pending', action_args: { sku: 'SKU-7', discount: 30 } },
+    ]);
+    expect(withRejected.conflictGroups).toHaveLength(0);
+    expect(withRejected.drafts[1].conflictGroupId).toBeUndefined();
+
+    // 5. Trust-Policy auto-approved draft does NOT trigger a false HITL checkpoint pause
+    const store = makeMemoryStore();
+    const events = [];
+    const aiClient = {
+      listAgents: jest.fn(async () => [
+        { id: 'price', name: 'التسعير', role: 'PRICING', status: 'ACTIVE' },
+        { id: 'ads', name: 'عباس', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+      ]),
+      planTeamGoal: jest.fn(async () => ({
+        tasks: [
+          { agent_id: 'price', title: 'خصم', subtask: 'خصم', depends_on: [] },
+          { agent_id: 'ads', title: 'إعلان', subtask: 'إعلان', depends_on: ['price'] },
+        ],
+      })),
+      streamChatWithAgent: jest.fn(async ({ agentId }) => {
+        if (agentId === 'price') {
+          return makeSseResponse([
+            { type: 'approval_required', draft_id: 'd_auto_1', action_type: 'discount_create', action_args: { discount: 10 } },
+            { type: 'run_finished', status: 'ok', reply: 'تم الخصم', tool_calls: [] },
+          ]);
+        }
+        return makeSseResponse([{ type: 'run_finished', status: 'ok', reply: 'تم الإعلان', tool_calls: [] }]);
+      }),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'اكتمل بدون توقف كاذب', conflicts: [], next_steps: [] })),
+    };
+    const aiSdkMock = {
+      getDraft: jest.fn(async () => ({ id: 'd_auto_1', status: 'executed', decided_by: 'trust-policy' })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'خصم ثم إعلان',
+      pauseForApprovals: true,
+      emit: (t, d) => events.push({ type: t, ...d }),
+      deps: { aiClient, aiSdkClient: aiSdkMock, store },
+    });
+
+    expect(events.some((e) => e.type === 'checkpoint_paused')).toBe(false);
+    expect(events.some((e) => e.type === 'team_finished')).toBe(true);
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(2);
+    expect(events.find((e) => e.type === 'team_finished').drafts[0].status).toBe('approved');
+  });
+
+  test('R2-H8: reverts claimed status on early return, uses verifiedResumeRun.goal, validates retry status, claims retry atomically, and preserves decided drafts on retry', async () => {
+    const store = makeMemoryStore();
+    store.claimRunForExecution = jest.fn(async (cid, rid, allowed) => {
+      const r = store.runs.get(rid);
+      if (!r || r.companyId !== cid || !allowed.includes(r.status)) return null;
+      r.status = 'running';
+      return r;
+    });
+
+    const room = await store.createRoom({ companyId: 'c1', userId: 'u1', title: 'R2-H8', selectedAgentIds: [] });
+
+    // 1. Early return after claimRunForExecution (approvedPlan has no active agents) reverts status back to awaiting_plan!
+    await store.createRun({
+      id: 'run_revert_plan',
+      roomId: room.id,
+      companyId: 'c1',
+      goal: 'الهدف المحفوظ في الخطة',
+      status: 'awaiting_plan',
+    });
+    const revertEvents = [];
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      resumeRunId: 'run_revert_plan',
+      goal: '', // intentionally empty to verify verifiedResumeRun.goal is used!
+      approvedPlan: [{ agentId: 'inactive_agent', enabled: true }],
+      emit: (t, d) => revertEvents.push({ type: t, ...d }),
+      deps: { aiClient: { listAgents: jest.fn(async () => []) }, store },
+    });
+    expect(revertEvents.some((e) => e.type === 'team_error')).toBe(true);
+    expect(store.runs.get('run_revert_plan').status).toBe('awaiting_plan');
+
+    // 2. Retry rejected on awaiting_approval run
+    await store.createRun({
+      id: 'run_no_retry_cp',
+      roomId: room.id,
+      companyId: 'c1',
+      goal: 'توقف',
+      status: 'awaiting_approval',
+    });
+    const badRetryEvents = [];
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      retryRunId: 'run_no_retry_cp',
+      retryAgentId: 'inv',
+      emit: (t, d) => badRetryEvents.push({ type: t, ...d }),
+      deps: { aiClient: { listAgents: jest.fn(async () => []) }, store },
+    });
+    expect(badRetryEvents.some((e) => e.type === 'team_error')).toBe(true);
+    expect(store.runs.get('run_no_retry_cp').status).toBe('awaiting_approval');
+
+    // 3. Retry on completed run claims atomically and preserves already-approved drafts of retryAgentId
+    await store.createRun({
+      id: 'run_retry_keep_approved',
+      roomId: room.id,
+      companyId: 'c1',
+      goal: 'تسعير',
+      status: 'completed',
+      plan: [
+        { id: 'agent_price', agentId: 'price', agentName: 'التسعير', status: 'failed' },
+        { id: 'synthesize', title: 'تجميع', status: 'done' },
+      ],
+    });
+    store.runs.get('run_retry_keep_approved').drafts = [
+      { id: 'd_approved', agentId: 'price', action_type: 'discount_create', status: 'approved', action_args: { sku: 'SKU-1', discount: 10 } },
+      { id: 'd_old_pending', agentId: 'price', action_type: 'discount_create', status: 'pending', action_args: { sku: 'SKU-1', discount: 25 } },
+    ];
+    const retryEvents = [];
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      retryRunId: 'run_retry_keep_approved',
+      retryAgentId: 'price',
+      emit: (t, d) => retryEvents.push({ type: t, ...d }),
+      deps: {
+        aiClient: {
+          listAgents: jest.fn(async () => [{ id: 'price', name: 'التسعير', role: 'PRICING', status: 'ACTIVE' }]),
+          streamChatWithAgent: jest.fn(async () =>
+            makeSseResponse([
+              { type: 'approval_required', draft_id: 'd_new_pending', action_type: 'discount_create', action_args: { sku: 'SKU-1', discount: 20 } },
+              { type: 'run_finished', status: 'ok', reply: 'تمت إعادة التسعير', tool_calls: [] },
+            ]),
+          ),
+          synthesizeTeamResults: jest.fn(async () => ({ summary: 'ملخص', conflicts: [], next_steps: [] })),
+        },
+        store,
+      },
+    });
+    expect(store.claimRunForExecution).toHaveBeenCalledWith('c1', 'run_retry_keep_approved', ['completed', 'failed', 'stopped']);
+    const fin = retryEvents.find((e) => e.type === 'team_finished');
+    expect(fin.drafts.map((d) => d.id)).toEqual(['d_approved', 'd_new_pending']);
+    // R2-H5: Both d_approved and d_new_pending must share conflictGroupId!
+    expect(fin.drafts[0].conflictGroupId).toBeTruthy();
+    expect(fin.drafts[1].conflictGroupId).toBe(fin.drafts[0].conflictGroupId);
+  });
+
+  test('R2-H9, M3, M4, M5, M7 & LOW: clientRunId 23505 abort, M3 synthesis_result guard + fallback usage, M4 telemetry strip & runState hydration, M5 cancelPlannedRun, M7 action=adjust, whitespace base64 rejection, and Wave 2+ deterministic skip', async () => {
+    // M3: stream closing WITHOUT synthesis_result must call onDelta('', true) and fall through to non-stream
+    const onDelta = jest.fn();
+    const nonStream = jest.fn(async () => ({ summary: 'ملخص كامل من غير البث', conflicts: [], next_steps: [] }));
+    const m3Res = await synthesizeWithFallback({
+      aiClient: {
+        streamSynthesizeTeamResults: jest.fn(async () =>
+          makeSseResponse([{ type: 'synthesis_delta', delta: 'نصف نص مبتور...' }]),
+        ),
+        synthesizeTeamResults: nonStream,
+      },
+      companyId: 'c1',
+      goal: 'هدف',
+      contributions: [{ agentId: 'inv', agentName: 'المخزون', summary: 'بيانات' }],
+      drafts: [],
+      onDelta,
+    });
+    expect(onDelta).toHaveBeenCalledWith('', true);
+    expect(nonStream).toHaveBeenCalledTimes(1);
+    expect(m3Res.summary).toBe('ملخص كامل من غير البث');
+
+    // M3: empty fallback preserves usage
+    const emptyFbRes = await synthesizeWithFallback({
+      aiClient: {
+        streamSynthesizeTeamResults: jest.fn(async () =>
+          makeSseResponse([
+            { type: 'synthesis_result', source: 'fallback', summary: '', usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 } },
+          ]),
+        ),
+        synthesizeTeamResults: jest.fn(),
+      },
+      companyId: 'c1',
+      goal: 'هدف',
+      contributions: [{ agentId: 'inv', agentName: 'المخزون', summary: 'بيانات' }],
+      drafts: [],
+    });
+    expect(emptyFbRes.usage).toEqual({ prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 });
+
+    // LOW: whitespace-only base64 image rejected
+    expect(validateTeamAttachments([{ type: 'image', data_url: 'data:image/png;base64,    ' }]).ok).toBe(false);
+    expect(splitTeamAttachments([{ type: 'image', data_url: 'data:image/png;base64,  \n ' }]).imageAttachments).toHaveLength(0);
+
+    // M5: TeamRoomSessionService.cancelPlannedRun deletes awaiting_plan/planning only, transitions awaiting_approval -> stopped
+    const sessionSvc = new TeamRoomSessionService();
+    const mockExec = jest.fn(async () => 0); // 0 rows deleted -> falls through to stopAwaitingApprovalRun
+    const mockQuery = jest.fn(async () => [{ id: 'run_cp', roomId: 'room_1', companyId: 'c1', status: 'stopped' }]);
+    sessionSvc.setPrismaClient({ $executeRawUnsafe: mockExec, $queryRawUnsafe: mockQuery });
+    const cancelRes = await sessionSvc.cancelPlannedRun('c1', 'run_cp');
+    expect(cancelRes).toEqual({ cancelled: true, stopped: true, deleted: false });
+    const deleteSql = mockExec.mock.calls.find(([sql]) => sql.includes('DELETE FROM public.agent_team_room_runs'))[0];
+    expect(deleteSql).not.toContain('awaiting_approval');
+
+    // R2-H9: 23505 on createRun fails cleanly before running planner/agents and does NOT overwrite foreign run
+    const collisionStore = makeMemoryStore();
+    collisionStore.createRun = jest.fn(async () => {
+      const err = new Error('duplicate key 23505');
+      err.code = '23505';
+      throw err;
+    });
+    const planSpy = jest.fn();
+    const colEvents = [];
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'اختبار تصادم',
+      clientRunId: 'run_collide_99999',
+      emit: (t, d) => colEvents.push({ type: t, ...d }),
+      deps: { aiClient: { listAgents: jest.fn(async () => [{ id: 'inv', name: 'م', role: 'INVENTORY', status: 'ACTIVE' }]), planTeamGoal: planSpy }, store: collisionStore },
+    });
+    expect(colEvents.some((e) => e.type === 'team_error')).toBe(true);
+    expect(planSpy).not.toHaveBeenCalled();
+    expect(collisionStore.updateRun).not.toHaveBeenCalled();
+
+    // M4 (strip documentContext from emitted budget_updated) + M7 (action: 'adjust') + LOW (Wave 2+ deterministic skip even after replanCount >= 1)
+    const store3 = makeMemoryStore();
+    const events3 = [];
+    const aiClient3 = {
+      listAgents: jest.fn(async () => [
+        { id: 'a1', name: 'أ1', role: 'INVENTORY', status: 'ACTIVE' },
+        { id: 'a2', name: 'أ2', role: 'PRICING', status: 'ACTIVE' },
+        { id: 'a2_ok', name: 'أ2ب', role: 'COMPETITOR', status: 'ACTIVE' },
+        { id: 'a3', name: 'أ3', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+        { id: 'a4', name: 'أ4', role: 'MARKETING', status: 'ACTIVE' },
+      ]),
+      planTeamGoal: jest.fn(async () => ({
+        tasks: [
+          { agent_id: 'a1', title: 'w1', subtask: 'w1', depends_on: [] },
+          { agent_id: 'a2', title: 'w2a', subtask: 'w2a', depends_on: ['a1'] },
+          { agent_id: 'a2_ok', title: 'w2b', subtask: 'w2b', depends_on: ['a1'] },
+          { agent_id: 'a3', title: 'w3a', subtask: 'w3a', depends_on: ['a2'] },
+          { agent_id: 'a4', title: 'w3b', subtask: 'w3b', depends_on: ['a2_ok'] },
+        ],
+      })),
+      streamChatWithAgent: jest.fn(async ({ agentId }) => {
+        if (agentId === 'a2') {
+          return makeSseResponse([{ type: 'run_finished', status: 'error', error: 'a2 failed', reply: '' }]);
+        }
+        return makeSseResponse([{ type: 'run_finished', status: 'ok', reply: `ok ${agentId}`, tool_calls: [] }]);
+      }),
+      // Wave 1 LLM replan sets replanCount = 1 with adjust_tasks
+      reviewTeamWave: jest.fn(async () => ({
+        action: 'adjust_tasks',
+        reason: 'تعديل مهمة أ2',
+        updated_subtasks: { a2: 'مهمة معدلة' },
+      })),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'ملخص', conflicts: [], next_steps: [] })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'ثلاث موجات',
+      attachments: [{ type: 'document', name: 'secret.csv', text: 'SUPER_BULKY_DOC_CONTENT' }],
+      emit: (t, d) => events3.push({ type: t, ...d }),
+      deps: { aiClient: aiClient3, store: store3 },
+    });
+
+    const waveDecs = events3.filter((e) => e.type === 'wave_decision');
+    // Wave 1 normalized 'adjust_tasks' -> 'adjust', AND Wave 2 deterministic dep-failure ran even though replanCount === 1 -> skipped a3 with action 'adjust' while a4 ran!
+    expect(waveDecs.every((w) => w.action !== 'skip_tasks' && w.action !== 'adjust_tasks')).toBe(true);
+    expect(waveDecs.some((w) => w.source === 'deterministic' && w.action === 'adjust' && w.skipAgentIds.includes('a3'))).toBe(true);
+    const ranAgents = aiClient3.streamChatWithAgent.mock.calls.map(([c]) => c.agentId);
+    expect(ranAgents).not.toContain('a3');
+    expect(ranAgents).toContain('a4');
+
+    // M4: emitted budget_updated / team_finished must never contain documentContext
+    for (const ev of events3) {
+      if (ev.telemetry?.runOptions) {
+        expect(ev.telemetry.runOptions.documentContext).toBeUndefined();
+      }
+    }
   });
 });

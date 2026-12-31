@@ -87,8 +87,16 @@ export async function deleteTeamRoom(roomId: string, companyIdOverride?: string 
   await jsonRequest(`agent/team-rooms/${encodeURIComponent(roomId)}`, { method: "DELETE" }, companyIdOverride);
 }
 
-export async function stopTeamRun(runId: string, companyIdOverride?: string | null): Promise<void> {
-  await jsonRequest(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`, { method: "POST" }, companyIdOverride);
+export async function stopTeamRun(
+  runId: string,
+  companyIdOverride?: string | null,
+): Promise<{ stopped: boolean }> {
+  const data = await jsonRequest<{ success?: boolean; stopped?: boolean }>(
+    `agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`,
+    { method: "POST" },
+    companyIdOverride,
+  );
+  return { stopped: Boolean(data?.stopped) };
 }
 
 export async function cancelPlannedTeamRun(runId: string, companyIdOverride?: string | null): Promise<void> {
@@ -257,7 +265,11 @@ async function consumeTeamSseResponse(
 ): Promise<void> {
   if (!response.ok || !response.body) {
     const errData = await response.json().catch(() => ({}));
-    throw new Error(errData?.error || errData?.message || `تعذر تشغيل غرفة الفريق (${response.status})`);
+    const err = new Error(
+      errData?.error || errData?.message || `تعذر تشغيل غرفة الفريق (${response.status})`,
+    ) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
   }
 
   const reader = response.body.getReader();
@@ -335,9 +347,14 @@ export async function reconnectTeamRunStream(
   onEvent: (event: TeamStreamEvent) => void,
   signal: AbortSignal,
   companyIdOverride?: string | null,
-  lastEventId?: number,
+  lastEventId?: string | number,
 ): Promise<void> {
-  const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : "";
+  const hasCursor =
+    typeof lastEventId === "string"
+      ? lastEventId.trim().length > 0 && lastEventId.trim() !== "0"
+      : typeof lastEventId === "number" && Number.isFinite(lastEventId) && lastEventId > 0;
+  const cursorStr = hasCursor ? String(lastEventId).trim() : "";
+  const qs = cursorStr ? `?lastEventId=${encodeURIComponent(cursorStr)}` : "";
   const response = await fetch(
     buildTeamApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`, companyIdOverride),
     {
@@ -345,7 +362,7 @@ export async function reconnectTeamRunStream(
       headers: getTeamAuthHeaders(
         {
           Accept: "text/event-stream",
-          ...(lastEventId && lastEventId > 0 ? { "Last-Event-ID": String(lastEventId) } : {}),
+          ...(cursorStr ? { "Last-Event-ID": cursorStr } : {}),
         },
         companyIdOverride,
       ),

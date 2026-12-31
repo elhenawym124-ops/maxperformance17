@@ -56,6 +56,37 @@ const KIND_ICON = {
   campaign: { label: "حملة", Icon: Megaphone },
 };
 
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_SINGLE_IMAGE_DATA_URL_LEN = 2 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENTS_ENCODED_LEN = 4 * 1024 * 1024;
+
+function getAttachmentEncodedLen(att: TeamAttachment): number {
+  return att.type === "image" ? att.data_url.length : att.text.length;
+}
+
+function readFileAsDataURL(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("read_error"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("read_error"));
+    reader.readAsText(file);
+  });
+}
+
 function findMentionAtCaret(text: string, caret: number): { start: number; query: string } | null {
   const match = /(?:^|\s)@([^@\n]{0,40})$/.exec(text.slice(0, caret));
   const captured = match?.[1];
@@ -137,55 +168,87 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
     setMention(detected);
   };
 
-  const handleFiles = (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const remaining = Math.max(0, 4 - attachments.length);
     const picked = Array.from(files).slice(0, remaining);
     const TEXT_EXT = /\.(csv|tsv|txt|md|json)$/i;
+    const UNSUPPORTED_IMG_EXT = /\.(svg|bmp|heic|heif|ico|tiff?)$/i;
+    let totalEncoded = attachments.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+
     for (const file of picked) {
-      if (file.type.startsWith("image/")) {
-        if (file.size > 6 * 1024 * 1024) {
-          toast.error(`الصورة «${file.name}» أكبر من 6 ميجابايت`);
+      const mime = String(file.type || "").toLowerCase();
+      if (mime.startsWith("image/") || UNSUPPORTED_IMG_EXT.test(file.name)) {
+        if (!ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+          toast.error(`صيغة الصورة «${file.name}» غير مدعومة — الصيغ المسموحة فقط: PNG / JPEG / WebP / GIF`);
           continue;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || "");
-          if (!dataUrl) return;
-          onAttachmentsChange((prev) => [
-            ...prev.slice(0, 3),
-            { type: "image", name: file.name, mime_type: file.type, data_url: dataUrl },
-          ]);
-        };
-        reader.readAsDataURL(file);
+        if (file.size > MAX_SINGLE_IMAGE_DATA_URL_LEN) {
+          toast.error(`الصورة «${file.name}» أكبر من الحد المسموح (1.5 ميجابايت للصورة الواحدة)`);
+          continue;
+        }
+        let dataUrl = "";
+        try {
+          dataUrl = await readFileAsDataURL(file);
+        } catch {
+          toast.error(`تعذر قراءة الصورة «${file.name}»`);
+          continue;
+        }
+        if (!dataUrl) continue;
+        if (dataUrl.length > MAX_SINGLE_IMAGE_DATA_URL_LEN) {
+          toast.error(`الصورة «${file.name}» تتجاوز الحد الأقصى المسموح (1.5 ميجابايت للصورة الواحدة)`);
+          continue;
+        }
+        if (totalEncoded + dataUrl.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) {
+          toast.error(`إجمالي حجم المرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت)`);
+          continue;
+        }
+        totalEncoded += dataUrl.length;
+        onAttachmentsChange((prev) => {
+          const prevTotal = prev.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+          if (prev.length >= 4 || prevTotal + dataUrl.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) return prev;
+          return [...prev, { type: "image", name: file.name, mime_type: mime, data_url: dataUrl }];
+        });
         continue;
       }
 
-      if (file.type.startsWith("text/") || file.type === "application/json" || TEXT_EXT.test(file.name)) {
+      if (mime.startsWith("text/") || mime === "application/json" || TEXT_EXT.test(file.name)) {
         if (file.size > 512 * 1024) {
           toast.error(`الملف «${file.name}» أكبر من 512 كيلوبايت`);
           continue;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const text = String(reader.result || "").trim();
-          if (!text) return;
-          onAttachmentsChange((prev) => [
-            ...prev.slice(0, 3),
+        let text = "";
+        try {
+          text = (await readFileAsText(file)).trim();
+        } catch {
+          toast.error(`تعذر قراءة الملف «${file.name}»`);
+          continue;
+        }
+        if (!text) continue;
+        const clipped = text.slice(0, 14_000);
+        if (totalEncoded + clipped.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) {
+          toast.error(`إجمالي حجم المرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت)`);
+          continue;
+        }
+        totalEncoded += clipped.length;
+        onAttachmentsChange((prev) => {
+          const prevTotal = prev.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+          if (prev.length >= 4 || prevTotal + clipped.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) return prev;
+          return [
+            ...prev,
             {
               type: "document",
               name: file.name,
-              mime_type: file.type || "text/plain",
-              text: text.slice(0, 14_000),
+              mime_type: mime || "text/plain",
+              text: clipped,
               sizeBytes: file.size,
             },
-          ]);
-        };
-        reader.readAsText(file);
+          ];
+        });
         continue;
       }
 
-      toast.error("الملفات المدعومة: الصور أو ملفات CSV / TXT / JSON / MD");
+      toast.error("الملفات المدعومة: صور PNG / JPEG / WebP / GIF أو ملفات CSV / TXT / JSON / MD");
     }
   };
 
@@ -372,11 +435,11 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
           <input
             ref={fileRef}
             type="file"
-            accept="image/*,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
+            accept="image/png,image/jpeg,image/webp,image/gif,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
             multiple
             className="hidden"
             onChange={(e) => {
-              handleFiles(e.target.files);
+              void handleFiles(e.target.files);
               e.target.value = "";
             }}
           />

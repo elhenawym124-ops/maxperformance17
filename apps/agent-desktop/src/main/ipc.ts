@@ -516,6 +516,17 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.AUDIT_FINDINGS_LIST, async () => ({ success: true, findings: await api.listAuditFindings() }));
 
+function normalizeTeamEventCursor(lastEventId?: string | number | null): string | number | undefined {
+  if (typeof lastEventId === 'string') {
+    const trimmed = lastEventId.trim();
+    return trimmed && trimmed !== '0' ? trimmed : undefined;
+  }
+  if (typeof lastEventId === 'number' && Number.isFinite(lastEventId) && lastEventId > 0) {
+    return Math.floor(lastEventId);
+  }
+  return undefined;
+}
+
 function startTeamStream(request: TeamStreamRequest, sender: WebContents): { success: boolean; requestId: string } {
   const send = (channel: string, payload: unknown) => {
     if (!sender.isDestroyed()) sender.send(channel, payload);
@@ -533,9 +544,13 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
         },
         controller.signal,
       );
-      send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+      send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: controller.signal.aborted });
     } catch (err) {
-      send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+      if (controller.signal.aborted) {
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: true });
+      } else {
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message, aborted: false });
+      }
     } finally {
       activeTeamStreams.delete(requestId);
     }
@@ -546,7 +561,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   function startTeamReconnectStream(
     runId: string,
     sender: WebContents,
-    lastEventId?: number,
+    lastEventId?: string | number,
   ): { success: boolean; requestId: string } {
     const requestId = randomUUID();
     const controller = new AbortController();
@@ -554,6 +569,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     const send = (channel: string, payload: unknown) => {
       if (!sender.isDestroyed()) sender.send(channel, payload);
     };
+    const normalizedCursor = normalizeTeamEventCursor(lastEventId);
     void (async () => {
       try {
         await api.streamTeamRunReconnect(
@@ -563,11 +579,15 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
             if (event.type === 'approval_bundle_created') kickApprovalWatcher();
           },
           controller.signal,
-          Number(lastEventId || 0) || undefined,
+          normalizedCursor,
         );
-        send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: controller.signal.aborted });
       } catch (err) {
-        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+        if (controller.signal.aborted) {
+          send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: true });
+        } else {
+          send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message, aborted: false });
+        }
       } finally {
         activeTeamStreams.delete(requestId);
       }
@@ -577,7 +597,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
-  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: number) =>
+  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: string | number) =>
     startTeamReconnectStream(runId, event.sender, lastEventId),
   );
   handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
@@ -588,8 +608,11 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       activeTeamStreams.delete(reqKey);
       activeStreams.delete(reqKey);
     }
-    const serverStopped = runId ? await api.stopTeamRun(String(runId)).catch(() => false) : false;
-    return { success: true, stopped: Boolean(controller || serverStopped) };
+    if (runId) {
+      const serverStopped = await api.stopTeamRun(String(runId));
+      return { success: true, stopped: Boolean(controller || serverStopped) };
+    }
+    return { success: true, stopped: Boolean(controller) };
   });
   handle(IPC.TEAM_RUN_CANCEL, async (runId: string) => ({
     success: true,

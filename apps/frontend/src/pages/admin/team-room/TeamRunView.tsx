@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -140,24 +140,28 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     return map;
   }, [run.drafts]);
 
-  const hasApprovedConflictSibling = (draft: TeamApprovalDraft): boolean => {
-    if (!draft.conflictGroupId) return false;
-    const targetId = getDraftId(draft);
-    return (run.drafts || []).some(
-      (other) =>
-        getDraftId(other) !== targetId &&
-        other.conflictGroupId === draft.conflictGroupId &&
-        other.status === "approved",
-    );
-  };
+  const hasApprovedConflictSibling = useCallback(
+    (draft: TeamApprovalDraft): boolean => {
+      if (!draft.conflictGroupId) return false;
+      const targetId = getDraftId(draft);
+      return (run.drafts || []).some(
+        (other) =>
+          getDraftId(other) !== targetId &&
+          other.conflictGroupId === draft.conflictGroupId &&
+          other.status === "approved",
+      );
+    },
+    [run.drafts],
+  );
 
   // Enforce mutual exclusion per conflictGroupId by default and on every toggle
   const activeSelectedIds = useMemo(() => {
-    const pendingSet = new Set(pendingDrafts.map(getDraftId));
+    const pendingById = new Map(pendingDrafts.map((d) => [getDraftId(d), d]));
     if (selectedDraftIds === null) {
       const seenGroups = new Set<string>();
       const out: string[] = [];
       for (const d of pendingDrafts) {
+        if (hasApprovedConflictSibling(d)) continue;
         if (d.conflictGroupId) {
           if (seenGroups.has(d.conflictGroupId)) continue;
           seenGroups.add(d.conflictGroupId);
@@ -166,8 +170,20 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
       }
       return out;
     }
-    return selectedDraftIds.filter((id) => pendingSet.has(id));
-  }, [pendingDrafts, selectedDraftIds]);
+    return selectedDraftIds.filter((id) => {
+      const d = pendingById.get(id);
+      return Boolean(d && !hasApprovedConflictSibling(d));
+    });
+  }, [pendingDrafts, selectedDraftIds, hasApprovedConflictSibling]);
+
+  const approvableSelectedIds = useMemo(
+    () =>
+      activeSelectedIds.filter((id) => {
+        const d = pendingDrafts.find((item) => getDraftId(item) === id);
+        return Boolean(d && !hasApprovedConflictSibling(d));
+      }),
+    [activeSelectedIds, pendingDrafts, hasApprovedConflictSibling],
+  );
 
   const toggleDraftSelect = (draft: TeamApprovalDraft) => {
     const id = getDraftId(draft);
@@ -175,6 +191,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     if (current.has(id)) {
       current.delete(id);
     } else {
+      if (hasApprovedConflictSibling(draft)) return;
       if (draft.conflictGroupId) {
         for (const sibling of pendingDrafts) {
           if (sibling.conflictGroupId === draft.conflictGroupId) {
@@ -275,6 +292,8 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
   const checkpointBusy = busy || bulkBusy || Object.values(decidingIds).some(Boolean);
 
   const badge = STATUS_BADGE[run.status] || STATUS_BADGE.running;
+  const badgeLabel =
+    run.status === "awaiting_approval" ? t("statusAwaitingApproval") : badge.label;
 
   return (
     <article className="space-y-4 rounded-2xl border border-border/80 bg-card/70 p-4 md:p-5 shadow-xs">
@@ -286,7 +305,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
               {run.status === "running" || run.status === "planning" ? (
                 <Loader2 className="size-3 animate-spin me-1" />
               ) : null}
-              {badge.label}
+              {badgeLabel}
             </Badge>
             <span className="text-[11px] text-muted-foreground">
               {new Date(run.createdAt).toLocaleString("ar-EG", {
@@ -393,8 +412,8 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
         </section>
       )}
 
-      {/* Live Streaming Executive Synthesis */}
-      {isLiveRun && !run.synthesis && liveSynthesis && (
+      {/* Live Streaming Executive Synthesis (takes precedence over stale run.synthesis during single-agent retry) */}
+      {isLiveRun && Boolean(liveSynthesis) ? (
         <section
           aria-label="جاري صياغة الملخص التنفيذي"
           className="rounded-xl border border-primary/35 bg-primary/5 p-4 space-y-2.5"
@@ -407,50 +426,50 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
             <AgentChatMessageBody text={liveSynthesis} />
           </div>
         </section>
-      )}
-
-      {/* Executive Synthesis Card */}
-      {run.synthesis && (
-        <section
-          aria-label="الملخص التنفيذي الموحّد"
-          className="rounded-xl border border-primary/30 bg-gradient-to-b from-primary/5 to-card p-4 space-y-3"
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-primary shrink-0" />
-            <h3 className="text-sm font-bold text-foreground">الملخص التنفيذي وخطة القرار</h3>
-          </div>
-
-          <div className="text-sm leading-relaxed text-foreground">
-            <AgentChatMessageBody text={run.synthesis} />
-          </div>
-
-          {run.conflicts && run.conflicts.length > 0 && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 space-y-1.5">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-warning">
-                <AlertTriangle className="size-3.5 text-warning shrink-0" />
-                <span>تعارضات أو ملاحظات تحتاج انتباهك:</span>
-              </p>
-              <ul className="list-disc ps-5 space-y-1 text-xs text-foreground/90">
-                {run.conflicts.map((conflict, idx) => (
-                  <li key={idx}>{conflict}</li>
-                ))}
-              </ul>
+      ) : (
+        /* Executive Synthesis Card */
+        run.synthesis && (
+          <section
+            aria-label="الملخص التنفيذي الموحّد"
+            className="rounded-xl border border-primary/30 bg-gradient-to-b from-primary/5 to-card p-4 space-y-3"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary shrink-0" />
+              <h3 className="text-sm font-bold text-foreground">الملخص التنفيذي وخطة القرار</h3>
             </div>
-          )}
 
-          {run.nextSteps && run.nextSteps.length > 0 && (
-            <div className="rounded-lg border border-border/70 bg-background/80 p-3 space-y-1.5">
-              <p className="text-xs font-semibold text-foreground">الخطوات التنفيذية المقترحة:</p>
-              <ol className="list-decimal ps-5 space-y-1 text-xs text-muted-foreground">
-                {run.nextSteps.map((step, idx) => (
-                  <li key={idx} className="text-foreground/90">
-                    {step}
-                  </li>
-                ))}
-              </ol>
+            <div className="text-sm leading-relaxed text-foreground">
+              <AgentChatMessageBody text={run.synthesis} />
             </div>
-          )}
-        </section>
+
+            {run.conflicts && run.conflicts.length > 0 && (
+              <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 space-y-1.5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-warning">
+                  <AlertTriangle className="size-3.5 text-warning shrink-0" />
+                  <span>تعارضات أو ملاحظات تحتاج انتباهك:</span>
+                </p>
+                <ul className="list-disc ps-5 space-y-1 text-xs text-foreground/90">
+                  {run.conflicts.map((conflict, idx) => (
+                    <li key={idx}>{conflict}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {run.nextSteps && run.nextSteps.length > 0 && (
+              <div className="rounded-lg border border-border/70 bg-background/80 p-3 space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">الخطوات التنفيذية المقترحة:</p>
+                <ol className="list-decimal ps-5 space-y-1 text-xs text-muted-foreground">
+                  {run.nextSteps.map((step, idx) => (
+                    <li key={idx} className="text-foreground/90">
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )
       )}
 
       {/* Approval Bundle Card */}
@@ -513,10 +532,11 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={isRowBusy}
+                        disabled={isRowBusy || siblingApproved}
+                        title={siblingApproved ? "تم اعتماد بديل متعارض بالفعل" : undefined}
                         onChange={() => toggleDraftSelect(draft)}
                         aria-label={`تحديد ${titleText}`}
-                        className="mt-1 size-4 accent-primary cursor-pointer"
+                        className="mt-1 size-4 accent-primary cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       />
                     ) : draft.status === "approved" ? (
                       <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -651,12 +671,12 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
               <Button
                 type="button"
                 size="sm"
-                disabled={bulkBusy || activeSelectedIds.length === 0}
+                disabled={bulkBusy || approvableSelectedIds.length === 0}
                 onClick={() => void handleBulkDecision(true)}
                 className="gap-1.5"
               >
                 {bulkBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                <span>اعتماد الحزمة المحددة ({activeSelectedIds.length})</span>
+                <span>اعتماد الحزمة المحددة ({approvableSelectedIds.length})</span>
               </Button>
             </div>
           )}

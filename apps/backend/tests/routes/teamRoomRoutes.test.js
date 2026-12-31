@@ -21,17 +21,31 @@ jest.mock('../../services/aiSdkClient', () => ({
 jest.mock('../../services/sharedDatabase', () => ({
   getSharedPrismaClient: () => ({
     activityLog: { create: jest.fn(async () => ({})) },
+    userCompany: { findMany: jest.fn(async () => [{ role: 'OWNER', user: { phone: '01000000000' } }]) },
+    company: { findUnique: jest.fn(async () => ({ name: 'متجر تجريبي' })) },
   }),
+}));
+jest.mock('../../services/whatsapp/WhatsAppNotificationService', () => ({
+  sendViaLocalWhatsApp: jest.fn(async () => ({ success: true })),
+}));
+jest.mock('../../services/agentTrustPolicyService', () => ({
+  NEVER_AUTO_APPROVE_TOOLS: new Set(['order_refund']),
+  evaluatePolicy: jest.fn(async () => ({ allowed: false, policy: null })),
+  recordAutoApproval: jest.fn(async () => ({})),
 }));
 jest.mock('../../services/teamRoomSessionService', () => ({
   listRooms: jest.fn(async () => [{ id: 'room_1', title: 'غرفة تجريبية', runCount: 1, pendingDraftsCount: 0 }]),
   getRoom: jest.fn(async (_cid, id) => (id === 'room_1' ? { id: 'room_1', title: 'غرفة تجريبية', runs: [] } : null)),
+  runIdExists: jest.fn(async () => false),
   getRun: jest.fn(async (_cid, id) => {
     if (id === 'run_1') {
       return { id: 'run_1', roomId: 'room_1', goal: 'عرض الصيف', status: 'completed', plan: [], contributions: [], synthesis: 'ملخص محفوظ', conflicts: [], nextSteps: [], drafts: [] };
     }
     if (id === 'run_orphan') {
-      return { id: 'run_orphan', roomId: 'room_1', goal: 'جولة معلّقة', status: 'running', plan: [], contributions: [], synthesis: '', conflicts: [], nextSteps: [], drafts: [] };
+      return { id: 'run_orphan', roomId: 'room_1', goal: 'جولة معلّقة', status: 'running', updatedAt: new Date(Date.now() - 120_000).toISOString(), plan: [], contributions: [], synthesis: '', conflicts: [], nextSteps: [], drafts: [] };
+    }
+    if (id === 'run_fresh_running') {
+      return { id: 'run_fresh_running', roomId: 'room_1', goal: 'جولة جارية', status: 'running', updatedAt: new Date().toISOString(), plan: [], contributions: [], synthesis: '', conflicts: [], nextSteps: [], drafts: [] };
     }
     return null;
   }),
@@ -69,9 +83,13 @@ jest.mock('../../services/teamRoomOrchestratorService', () => ({
   }),
   stopTeamRun: jest.fn(async () => ({ stopped: true, cancelledThreads: 1 })),
   countActiveRunsForCompany: jest.fn(() => 0),
+  subscribeToTeamRunDistributed: jest.fn(async () => null),
 }));
 
 const aiSdkClient = require('../../services/aiSdkClient');
+const agentTrustPolicyService = require('../../services/agentTrustPolicyService');
+const whatsappNotificationService = require('../../services/whatsapp/WhatsAppNotificationService');
+const teamRoomEventBus = require('../../services/teamRoomEventBus');
 const teamRoomSessionService = require('../../services/teamRoomSessionService');
 const teamRoomOrchestratorService = require('../../services/teamRoomOrchestratorService');
 const router = require('../../routes/agentControlRoutes');
@@ -118,6 +136,7 @@ describe('Team Room routes — RBAC & API contract', () => {
     const badStatus = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'invalid' });
     expect(badStatus.status).toBe(400);
 
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'approved' });
     const draftRes = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'approved' });
     expect(draftRes.status).toBe(200);
     expect(draftRes.body.run.drafts[0].status).toBe('approved');
@@ -353,5 +372,235 @@ describe('Team Room routes — RBAC & API contract', () => {
 
     const delRes = await request(app).delete('/agent/team-rooms/schedules/tsched_1');
     expect(delRes.status).toBe(200);
+  });
+
+  test('R2-C1: PATCH /drafts/:draftId fails closed (503 on AI down, 404 on missing, 409 on status mismatch for pending/rejected/approved)', async () => {
+    mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+
+    // 1. AI service error / timeout -> 503 APPROVAL_VERIFICATION_UNAVAILABLE
+    aiSdkClient.getDraft.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    const downRes = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'approved' });
+    expect(downRes.status).toBe(503);
+    expect(downRes.body.error).toBe('APPROVAL_VERIFICATION_UNAVAILABLE');
+
+    // 2. Missing / foreign-tenant draft -> 404 DRAFT_NOT_FOUND
+    aiSdkClient.getDraft.mockResolvedValueOnce(null);
+    const missingRes = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'approved' });
+    expect(missingRes.status).toBe(404);
+    expect(missingRes.body.error).toBe('DRAFT_NOT_FOUND');
+
+    // 3. Attempting to revert an already-approved draft back to 'pending' -> 409 DRAFT_STATUS_MISMATCH
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'executed' });
+    const revertPending = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'pending' });
+    expect(revertPending.status).toBe(409);
+    expect(revertPending.body.error).toBe('DRAFT_STATUS_MISMATCH');
+    expect(revertPending.body.authoritativeStatus).toBe('executed');
+
+    // 4. Attempting to mark an already-approved draft as 'rejected' -> 409 DRAFT_STATUS_MISMATCH
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'approved' });
+    const forgeReject = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'rejected' });
+    expect(forgeReject.status).toBe(409);
+    expect(forgeReject.body.error).toBe('DRAFT_STATUS_MISMATCH');
+
+    // 5. Remote 'executed' satisfies 'approved' -> 200
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'executed' });
+    const okExecuted = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'approved' });
+    expect(okExecuted.status).toBe(200);
+
+    // 6. Remote 'expired' satisfies 'rejected' -> 200
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'expired' });
+    const okRejected = await request(app).patch('/agent/team-rooms/runs/run_1/drafts/d1').send({ status: 'rejected' });
+    expect(okRejected.status).toBe(200);
+  });
+
+  test('R2-C2: concurrent /:id/approve conflict lock, /batch-approve mid-loop conflict handling, and /internal/notify conflict skip (falls through to human notify, never 409)', async () => {
+    teamRoomEventBus.resetForTests();
+    mockUser = { id: 'u1', username: 'owner', companyId: 'c1', role: 'OWNER' };
+
+    // 1. Concurrent /:id/approve on two competing drafts in cg_race: first holds lock while second gets 409 DRAFT_CONFLICT_GROUP_LOCKED
+    let releaseFirstResume;
+    let markFirstEntered;
+    const firstEntered = new Promise((resolve) => {
+      markFirstEntered = resolve;
+    });
+    aiSdkClient.resumeWorkflow.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseFirstResume = () => resolve({ status: 'ok' });
+          markFirstEntered();
+        }),
+    );
+    const raceMap = (id) =>
+      new Map([
+        [
+          id,
+          {
+            runId: 'run_race',
+            conflictGroupId: 'cg_race',
+            draft: { id, status: 'pending', conflictGroupId: 'cg_race' },
+            siblings: [
+              { id: 'd_race_1', status: 'pending', conflictGroupId: 'cg_race' },
+              { id: 'd_race_2', status: 'pending', conflictGroupId: 'cg_race' },
+            ],
+          },
+        ],
+      ]);
+    teamRoomSessionService.findDraftConflictContext.mockImplementation(async (_cid, ids) => raceMap(ids[0]));
+
+    // Kick off req1 immediately (.then() starts Supertest execution) and wait until it holds the lock inside resumeWorkflow
+    const req1 = request(app).post('/approvals/d_race_1/approve').send({}).then((r) => r);
+    await firstEntered;
+    const req2Res = await request(app).post('/approvals/d_race_2/approve').send({});
+    expect(req2Res.status).toBe(409);
+    expect(req2Res.body.error).toBe('DRAFT_CONFLICT_GROUP_LOCKED');
+
+    releaseFirstResume();
+    const req1Res = await req1;
+    expect(req1Res.status).toBe(200);
+    expect(aiSdkClient.resumeWorkflow).toHaveBeenCalledTimes(1);
+
+    // 2. /batch-approve: if a conflict group is locked mid-loop, records { ok: false } in results without returning 409 mid-loop
+    aiSdkClient.resumeWorkflow.mockClear();
+    aiSdkClient.listApprovals.mockResolvedValueOnce({
+      approvals: [
+        { draft_id: 'd_batch_ok', action_type: 'discount_create' },
+        { draft_id: 'd_batch_cg', action_type: 'discount_create' },
+      ],
+      count: 2,
+    });
+    const externalLock = await teamRoomEventBus.acquireConflictGroupLock('c1', 'run_b', 'cg_busy', 60);
+    teamRoomSessionService.findDraftConflictContext.mockImplementation(async (_cid, ids) => {
+      const m = new Map();
+      if (ids.includes('d_batch_cg')) {
+        m.set('d_batch_cg', {
+          runId: 'run_b',
+          conflictGroupId: 'cg_busy',
+          siblings: [{ id: 'd_batch_cg', status: 'pending' }, { id: 'd_batch_other', status: 'pending' }],
+        });
+      }
+      return m;
+    });
+    const batchRes = await request(app)
+      .post('/approvals/batch-approve')
+      .send({ items: [{ id: 'd_batch_ok' }, { id: 'd_batch_cg' }] });
+    await teamRoomEventBus.releaseConflictGroupLock('c1', 'run_b', 'cg_busy', externalLock.token);
+
+    expect(batchRes.status).toBe(200);
+    expect(batchRes.body.approvedCount).toBe(1);
+    expect(batchRes.body.failedCount).toBe(1);
+    expect(batchRes.body.results.find((r) => r.id === 'd_batch_ok').ok).toBe(true);
+    expect(batchRes.body.results.find((r) => r.id === 'd_batch_cg').ok).toBe(false);
+
+    // 3. /internal/notify: Trust policy allows auto-approve, but draft is in a conflictGroup -> MUST skip auto-approve,
+    // NEVER return 409, and fall through to human notification (WhatsApp)
+    aiSdkClient.resumeWorkflow.mockClear();
+    whatsappNotificationService.sendViaLocalWhatsApp.mockClear();
+    mockUser = { id: 'ai-service', role: 'AI_SERVICE', service: true, companyId: 'c1' };
+    agentTrustPolicyService.evaluatePolicy.mockResolvedValueOnce({
+      allowed: true,
+      policy: { id: 'pol_auto' },
+      amount: 10,
+    });
+    teamRoomSessionService.findDraftConflictContext.mockResolvedValueOnce(
+      new Map([
+        [
+          'd_auto_conflict',
+          {
+            runId: 'run_1',
+            conflictGroupId: 'cg_1',
+            siblings: [
+              { id: 'd_auto_conflict', status: 'pending' },
+              { id: 'd_sibling', status: 'pending' },
+            ],
+          },
+        ],
+      ]),
+    );
+    const notifyRes = await request(app)
+      .post('/approvals/internal/notify')
+      .send({ draftId: 'd_auto_conflict', actionType: 'discount_create', actionArgs: { discount: 15 } });
+
+    expect(notifyRes.status).toBe(200);
+    expect(notifyRes.body.autoApproved).toBeUndefined();
+    expect(notifyRes.body.notified).toBe(1);
+    expect(aiSdkClient.resumeWorkflow).not.toHaveBeenCalled();
+    expect(whatsappNotificationService.sendViaLocalWhatsApp).toHaveBeenCalledTimes(1);
+  });
+
+  test('R2-H7, R2-H9, M4, M6 & LOW: compound lastEventId string, replayGap DB snapshot, non-destructive fresh orphan guard, global clientRunId 409, atomic max-3 burst cap, and whitespace base64 rejection', async () => {
+    mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+
+    // 1. Compound lastEventId ("2:15") passed as trimmed string (NOT cast to Number/NaN) + sub.replayGap emits resync_required & DB snapshot
+    teamRoomOrchestratorService.subscribeToTeamRunDistributed.mockImplementationOnce(async (_cid, _rid, emit, opts) => {
+      expect(opts.lastEventId).toBe('2:15');
+      emit('team_finished', { runId: 'run_1', synthesis: 'بعد الفجوة' });
+      return { replayGap: true, donePromise: Promise.resolve(), unsubscribe: jest.fn() };
+    });
+    const gapRes = await request(app).get('/agent/team-rooms/runs/run_1/stream?lastEventId=2:15');
+    expect(gapRes.status).toBe(200);
+    expect(gapRes.text).toContain('event: resync_required');
+    expect(gapRes.text).toContain('ملخص محفوظ');
+    expect(gapRes.text).toContain('event: team_finished');
+
+    // 2. R2-H7: Fresh running run (<60s updatedAt) must NOT be marked failed or emit team_error!
+    teamRoomSessionService.updateRun.mockClear();
+    const freshRes = await request(app).get('/agent/team-rooms/runs/run_fresh_running/stream');
+    expect(freshRes.status).toBe(200);
+    expect(freshRes.text).toContain('event: resync_required');
+    expect(freshRes.text).not.toContain('event: team_error');
+    expect(teamRoomSessionService.updateRun).not.toHaveBeenCalled();
+
+    // 3. R2-H9: Global runIdExists collision returns opaque 409 RUN_ID_CONFLICT even when getRun returns null for this tenant
+    teamRoomSessionService.runIdExists.mockResolvedValueOnce(true);
+    const globalCol = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'اختبار', clientRunId: 'run_other_tenant_1234' });
+    expect(globalCol.status).toBe(409);
+    expect(globalCol.body.error).toBe('RUN_ID_CONFLICT');
+
+    // 4. LOW: Whitespace-only base64 image rejected with 400
+    const blankImg = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'صورة', attachments: [{ type: 'image', data_url: 'data:image/png;base64,   ' }] });
+    expect(blankImg.status).toBe(400);
+
+    // 5. M6: Atomic burst concurrency cap (5 simultaneous requests -> 3 allowed, 2 rejected with 429, then slots freed)
+    const releases = [];
+    let markAllThreeStarted;
+    const allThreeStarted = new Promise((resolve) => {
+      markAllThreeStarted = resolve;
+    });
+    teamRoomOrchestratorService.runTeamOrchestration.mockImplementation(
+      ({ emit }) =>
+        new Promise((resolve) => {
+          releases.push(() => {
+            emit('team_finished', { runId: 'run_burst', stopped: false });
+            resolve();
+          });
+          if (releases.length >= 3) markAllThreeStarted();
+        }),
+    );
+
+    // Trigger all 5 Supertest requests concurrently (.then() dispatches immediately)
+    const burstPromises = Array.from({ length: 5 }, (_, i) =>
+      request(app)
+        .post('/agent/agents/orchestrate/stream')
+        .send({ goal: `دفعة ${i}` })
+        .then((r) => r),
+    );
+    await allThreeStarted;
+    // Wait briefly so the 2 excess requests hit the 429 cap while all 3 slots are occupied
+    await new Promise((r) => setTimeout(r, 40));
+    while (releases.length > 0) releases.shift()();
+    const burstResults = await Promise.all(burstPromises);
+    const statuses = burstResults.map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 200, 200, 429, 429]);
+
+    // After burst finishes, slots are cleanly released and next request succeeds
+    teamRoomOrchestratorService.runTeamOrchestration.mockImplementationOnce(async ({ emit }) => {
+      emit('team_finished', { runId: 'run_after', stopped: false });
+    });
+    const afterBurst = await request(app).post('/agent/agents/orchestrate/stream').send({ goal: 'بعد الدفعة' });
+    expect(afterBurst.status).toBe(200);
   });
 });

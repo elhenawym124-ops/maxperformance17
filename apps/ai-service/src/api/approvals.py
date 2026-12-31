@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import structlog
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.repo.approval_repo import ApprovalRepository
@@ -56,4 +56,32 @@ async def list_approvals(
             for a in approvals
         ],
         "count": len(approvals),
+    }
+
+
+@router.get("/approvals/{draft_id}")
+async def get_approval_by_draft_id(
+    draft_id: str,
+    request: Request,
+    session: AsyncSession = Depends(get_session),  # noqa: B008
+):
+    """Return authoritative state for a single approval draft scoped to the authenticated company."""
+    company_id = get_company_id(request)
+    repo = ApprovalRepository(session)
+    await repo.expire_stale(company_id)
+    a = await repo.get_by_company_and_draft_id(company_id, draft_id)
+    if a is None or str(a.company_id) != str(company_id):
+        raise HTTPException(status_code=404, detail="Approval draft not found")
+
+    return {
+        "id": a.draft_id,
+        "draft_id": a.draft_id,
+        "company_id": a.company_id,
+        "thread_id": str(a.thread_id),
+        "action_type": a.action_type,
+        "status": a.status,
+        "decided_by": a.decided_by,
+        "decided_at": a.decided_at.isoformat() if a.decided_at else None,
+        "created_at": a.created_at.isoformat() if a.created_at else None,
+        "expires_at": a.expires_at.isoformat() if a.expires_at else None,
     }

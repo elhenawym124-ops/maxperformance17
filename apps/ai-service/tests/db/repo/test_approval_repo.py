@@ -140,3 +140,20 @@ async def test_list_by_company_accepts_several_statuses(repo, mock_session):
 
     params = mock_session.execute.await_args.args[0].compile().params
     assert ["completed", "failed"] in params.values()
+
+
+@pytest.mark.asyncio
+async def test_get_by_company_and_draft_id_scopes_query_to_tenant(repo, mock_session):
+    expected = MagicMock()
+    expected.draft_id = "draft_scoped_1"
+    expected.company_id = "co_a"
+    mock_session.execute.return_value = MagicMock(
+        scalar_one_or_none=MagicMock(return_value=expected)
+    )
+
+    result = await repo.get_by_company_and_draft_id("co_a", "draft_scoped_1")
+
+    assert result is expected
+    params = mock_session.execute.await_args.args[0].compile().params
+    assert "co_a" in params.values()
+    assert "draft_scoped_1" in params.values()

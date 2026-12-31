@@ -26,7 +26,11 @@ const TERMINAL_EVENT_TYPES = new Set([
 function metaKey(runId) {
   return `maxp:team:meta:${runId}`;
 }
-function streamKey(runId) {
+function streamKey(runId, epoch = 1) {
+  const safeEpoch = Math.max(1, Number(epoch) || 1);
+  return `maxp:team:stream:${runId}:e${safeEpoch}`;
+}
+function legacyStreamKey(runId) {
   return `maxp:team:stream:${runId}`;
 }
 function pubsubChannel(runId) {
@@ -40,6 +44,39 @@ function stopChannel(runId) {
 }
 function lockKey(runId) {
   return `maxp:team:lock:${runId}`;
+}
+function conflictGroupLockKey(companyId, runId, conflictGroupId) {
+  return `maxp:team:cg:${companyId}:${runId}:${conflictGroupId}`;
+}
+
+/**
+ * Parse a compound "${epoch}:${seq}" cursor or legacy numeric seq cursor.
+ * When a compound cursor belongs to a different epoch than `currentEpoch`,
+ * resets `afterSeq` to 0 so the current epoch replays cleanly from seq = 1.
+ */
+function parseEventCursor(lastEventId, currentEpoch = 0) {
+  const curEpoch = Math.max(0, Number(currentEpoch) || 0);
+  if (lastEventId === null || lastEventId === undefined || lastEventId === '') {
+    return { afterSeq: 0, clientEpoch: null, epochReset: false };
+  }
+  const raw = String(lastEventId).trim();
+  if (!raw) return { afterSeq: 0, clientEpoch: null, epochReset: false };
+
+  const match = /^(\d+):(\d+)$/.exec(raw);
+  if (match) {
+    const clientEpoch = Number(match[1]);
+    const clientSeq = Number(match[2]);
+    if (curEpoch > 0 && clientEpoch !== curEpoch) {
+      return { afterSeq: 0, clientEpoch, epochReset: true };
+    }
+    return { afterSeq: Math.max(0, clientSeq), clientEpoch, epochReset: false };
+  }
+
+  const numeric = Number(raw);
+  if (Number.isFinite(numeric) && numeric > 0) {
+    return { afterSeq: Math.floor(numeric), clientEpoch: null, epochReset: false };
+  }
+  return { afterSeq: 0, clientEpoch: null, epochReset: false };
 }
 
 function isEphemeralDeltaEvent(type, payload) {
@@ -74,6 +111,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
   // Local in-memory state (always maintained for low-latency local delivery & test/no-Redis fallback)
   const localRuns = new Map();
   const localLocks = new Set();
+  const lockTokensByRun = new Map(); // runId -> unique acquisition token
+  const localConflictGroupLocks = new Map(); // cgKey -> { token, expiresAt }
   const remoteListenersByChannel = new Map(); // channel -> Set<fn(rawMsg)>
   let subListenersBound = false;
 
@@ -129,15 +168,28 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
   function canUseRedis() {
     ensureClients();
     if (!cmdClient) return false;
-    if (redis) return cmdClient.status !== 'end'; // injected test client
+    if (redis) {
+      return cmdClient.status !== 'end' && cmdClient.status !== 'connecting' && cmdClient.status !== 'close';
+    }
     return redisReady && cmdClient.status === 'ready';
+  }
+
+  function isRedisReady() {
+    return canUseRedis();
+  }
+
+  function isRedisConfigured() {
+    ensureClients();
+    return Boolean(cmdClient);
   }
 
   function canUseSubRedis() {
     ensureClients();
     if (!subClient) return false;
     bindSubListener();
-    if (subRedis) return subClient.status !== 'end'; // injected test client
+    if (subRedis) {
+      return subClient.status !== 'end' && subClient.status !== 'connecting' && subClient.status !== 'close';
+    }
     return subClient.status === 'ready';
   }
 
@@ -269,7 +321,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
 
   /**
    * Distributed execution lock preventing cross-worker double execution of the same runId.
-   * Uses Redis SET NX EX with a local Set fallback when Redis is unavailable.
+   * Uses a unique per-acquisition token stored in `lockTokensByRun` so renew/release are owner-safe
+   * while preserving the boolean return contract for callers.
    */
   async function acquireRunLock(runId, ttlSec = 600) {
     const id = String(runId || '').trim();
@@ -277,11 +330,15 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     await waitForRedisReady();
 
     const safeTtl = Math.max(10, Math.round(Number(ttlSec) || 600));
+    const token = `${workerId}:${crypto.randomUUID()}`;
     if (canUseRedis()) {
       try {
-        const res = await cmdClient.set(lockKey(id), workerId, 'NX', 'EX', safeTtl);
+        const res = await cmdClient.set(lockKey(id), token, 'NX', 'EX', safeTtl);
         const acquired = res === 'OK';
-        if (acquired) localLocks.add(id);
+        if (acquired) {
+          localLocks.add(id);
+          lockTokensByRun.set(id, token);
+        }
         return acquired;
       } catch (_) {
         // Fall through to local lock on transient Redis error
@@ -290,26 +347,67 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
 
     if (localLocks.has(id)) return false;
     localLocks.add(id);
+    lockTokensByRun.set(id, token);
     return true;
+  }
+
+  /**
+   * Owner-checked TTL renewal for long-running Team Room executions (R2-H6 / R2-H8).
+   */
+  async function renewRunLock(runId, ttlSec = 600) {
+    const id = String(runId || '').trim();
+    const token = lockTokensByRun.get(id);
+    if (!id || !token) return false;
+
+    const safeTtl = Math.max(10, Math.round(Number(ttlSec) || 600));
+    const safeTtlMs = safeTtl * 1000;
+    if (canUseRedis()) {
+      try {
+        if (typeof cmdClient.eval === 'function') {
+          const renewed = await cmdClient.eval(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end",
+            1,
+            lockKey(id),
+            token,
+            String(safeTtlMs),
+          );
+          return Number(renewed) === 1;
+        }
+        if (typeof cmdClient.get === 'function' && typeof cmdClient.expire === 'function') {
+          const cur = await cmdClient.get(lockKey(id));
+          if (cur === token) {
+            await cmdClient.expire(lockKey(id), safeTtl);
+            return true;
+          }
+          return false;
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return localLocks.has(id);
   }
 
   async function releaseRunLock(runId) {
     const id = String(runId || '').trim();
     if (!id) return;
+    const token = lockTokensByRun.get(id);
     localLocks.delete(id);
+    lockTokensByRun.delete(id);
 
-    if (canUseRedis()) {
+    if (canUseRedis() && token) {
       try {
         if (typeof cmdClient.eval === 'function') {
           await cmdClient.eval(
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
             1,
             lockKey(id),
-            workerId,
+            token,
           );
         } else if (typeof cmdClient.get === 'function' && typeof cmdClient.del === 'function') {
           const cur = await cmdClient.get(lockKey(id));
-          if (!cur || cur === workerId) {
+          if (cur === token) {
             await cmdClient.del(lockKey(id));
           }
         }
@@ -317,13 +415,136 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     }
   }
 
+  async function hasRunLock(runId) {
+    const id = String(runId || '').trim();
+    if (!id) return false;
+    if (localLocks.has(id)) return true;
+    await waitForRedisReady();
+    if (canUseRedis()) {
+      try {
+        const cur = await cmdClient.get(lockKey(id));
+        return Boolean(cur);
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Atomic distributed lock per Team Room approval conflict group (R2-C2).
+   * Prevents concurrent TOCTOU approvals of mutually exclusive sibling drafts.
+   */
+  async function acquireConflictGroupLock(companyId, runId, conflictGroupId, ttlSec = 60) {
+    const cid = String(companyId || '').trim();
+    const rid = String(runId || '').trim();
+    const cgid = String(conflictGroupId || '').trim();
+    if (!cid || !rid || !cgid) return { acquired: false, token: null };
+
+    await waitForRedisReady();
+    const key = conflictGroupLockKey(cid, rid, cgid);
+    const safeTtl = Math.max(5, Math.round(Number(ttlSec) || 60));
+    const token = `${workerId}:${crypto.randomUUID()}`;
+    const now = Date.now();
+
+    if (canUseRedis()) {
+      try {
+        const res = await cmdClient.set(key, token, 'NX', 'EX', safeTtl);
+        const acquired = res === 'OK';
+        if (acquired) {
+          localConflictGroupLocks.set(key, { token, expiresAt: now + safeTtl * 1000 });
+        }
+        return { acquired, token: acquired ? token : null };
+      } catch (_) {
+        // Fall through to local lock on transient Redis error
+      }
+    }
+
+    const existing = localConflictGroupLocks.get(key);
+    if (existing && existing.expiresAt > now) {
+      return { acquired: false, token: null };
+    }
+    localConflictGroupLocks.set(key, { token, expiresAt: now + safeTtl * 1000 });
+    return { acquired: true, token };
+  }
+
+  async function releaseConflictGroupLock(companyId, runId, conflictGroupId, token) {
+    const cid = String(companyId || '').trim();
+    const rid = String(runId || '').trim();
+    const cgid = String(conflictGroupId || '').trim();
+    const tok = String(token || '').trim();
+    if (!cid || !rid || !cgid || !tok) return;
+
+    const key = conflictGroupLockKey(cid, rid, cgid);
+    const existing = localConflictGroupLocks.get(key);
+    if (existing && existing.token === tok) {
+      localConflictGroupLocks.delete(key);
+    }
+
+    if (canUseRedis()) {
+      try {
+        if (typeof cmdClient.eval === 'function') {
+          await cmdClient.eval(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+            1,
+            key,
+            tok,
+          );
+        } else if (typeof cmdClient.get === 'function' && typeof cmdClient.del === 'function') {
+          const cur = await cmdClient.get(key);
+          if (cur === tok) {
+            await cmdClient.del(key);
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  async function updateRunMetaStatus(runId, status) {
+    const id = String(runId || '').trim();
+    const nextStatus = String(status || '').trim();
+    if (!id || !nextStatus) return false;
+    await waitForRedisReady();
+
+    const now = Date.now();
+    const local = localRuns.get(id);
+    if (local) {
+      local.meta = { ...local.meta, status: nextStatus, updatedAt: now };
+      if (nextStatus !== 'running' && nextStatus !== 'planning') {
+        local.finished = true;
+      }
+    }
+
+    if (canUseRedis()) {
+      try {
+        const raw = await cmdClient.get(metaKey(id));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          await cmdClient.set(
+            metaKey(id),
+            JSON.stringify({ ...parsed, status: nextStatus, updatedAt: now }),
+            'EX',
+            STREAM_TTL_SECONDS,
+          );
+          return true;
+        }
+      } catch (_) {}
+    }
+    return Boolean(local);
+  }
+
   async function registerRun(runId, companyId, meta = {}) {
     const id = String(runId);
     await waitForRedisReady();
 
+    // Wait for any pending Redis writes from the previous local epoch before replacing localRuns (R2-H6)
+    const prevLocal = localRuns.get(id);
+    if (prevLocal?.redisChain) {
+      await Promise.resolve(prevLocal.redisChain).catch(() => {});
+    }
+
     // Compute monotonically increasing epoch across workers for safe runId reuse (plan/checkpoint/retry)
     let prevEpoch = 0;
-    const prevLocal = localRuns.get(id);
     if (prevLocal?.meta?.epoch) {
       prevEpoch = Math.max(prevEpoch, Number(prevLocal.meta.epoch) || 0);
     }
@@ -336,14 +557,19 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
         }
       } catch (_) {}
 
-      // Clean stale stop flag and old stream frames before starting the new phase
+      // Clean stale stop flag and old epoch/legacy streams before starting the new phase
       if (typeof cmdClient.del === 'function') {
         try {
           await cmdClient.del(stopKey(id));
         } catch (_) {}
         try {
-          await cmdClient.del(streamKey(id));
+          await cmdClient.del(legacyStreamKey(id));
         } catch (_) {}
+        if (prevEpoch > 0) {
+          try {
+            await cmdClient.del(streamKey(id, prevEpoch));
+          } catch (_) {}
+        }
       }
     }
 
@@ -373,16 +599,19 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     const id = String(runId);
     const entry = ensureLocalRun(id, payload.companyId || '');
     const ephemeral = isEphemeralDeltaEvent(type, payload);
+    const entryEpoch = entry.epoch;
 
     let seq = 0;
+    let eventId = null;
     let enriched;
     if (ephemeral) {
-      enriched = { ...payload, type, epoch: entry.epoch };
+      enriched = { ...payload, type, epoch: entryEpoch };
     } else {
       entry.seq += 1;
       seq = entry.seq;
-      enriched = { ...payload, type, eventId: seq, seq, epoch: entry.epoch };
-      entry.events.push({ seq, type, payload: enriched });
+      eventId = `${entryEpoch}:${seq}`;
+      enriched = { ...payload, type, eventId, seq, epoch: entryEpoch };
+      entry.events.push({ seq, epoch: entryEpoch, eventId, type, payload: enriched });
       if (entry.events.length > MAX_STREAM_LEN) {
         entry.events.shift();
       }
@@ -396,27 +625,32 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
       }
     }
 
-    const serialized = JSON.stringify({ seq, type, payload: enriched, epoch: entry.epoch });
+    const serialized = JSON.stringify({ seq, eventId, type, payload: enriched, epoch: entryEpoch });
+    const targetStreamKey = streamKey(id, entryEpoch);
     if (canUseRedis()) {
-      // Strictly serialize per-run Redis writes so frames never reorder and markFinished runs after terminal XADD
+      // Strictly serialize per-run Redis writes to epoch-scoped stream so lagging Epoch 1 xadd never contaminates Epoch 2
       enqueueRedisOp(entry, async () => {
         if (!canUseRedis()) return;
         if (!ephemeral && typeof cmdClient.xadd === 'function') {
           await cmdClient.xadd(
-            streamKey(id),
+            targetStreamKey,
             'MAXLEN',
             '~',
             String(MAX_STREAM_LEN),
             '*',
             'seq',
             String(seq),
+            'epoch',
+            String(entryEpoch),
+            'eventId',
+            String(eventId),
             'type',
             String(type),
             'payload',
             JSON.stringify(enriched),
           );
           if (typeof cmdClient.expire === 'function') {
-            await cmdClient.expire(streamKey(id), STREAM_TTL_SECONDS);
+            await cmdClient.expire(targetStreamKey, STREAM_TTL_SECONDS);
           }
         }
         if (typeof cmdClient.publish === 'function') {
@@ -429,7 +663,9 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
       void markFinished(id, mapTerminalStatus(type));
     }
 
-    return ephemeral ? { seq: 0, eventId: null, ephemeral: true } : { seq, eventId: seq };
+    return ephemeral
+      ? { seq: 0, eventId: null, epoch: entryEpoch, ephemeral: true }
+      : { seq, eventId, epoch: entryEpoch };
   }
 
   async function markFinished(runId, status = 'completed') {
@@ -488,7 +724,7 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
           const remoteEpoch = Number(remote?.epoch || 0);
           const localEpoch = Number(local.meta?.epoch || 0);
           if (remoteEpoch > localEpoch || remote?.status === 'running' || remote?.status === 'planning') {
-            if (local.listeners.size === 0) {
+            if (local.listeners.size === 0 && localRuns.get(id) === local) {
               if (local.pruneTimer) clearTimeout(local.pruneTimer);
               localRuns.delete(id);
             }
@@ -510,15 +746,24 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     return null;
   }
 
-  async function readStreamEvents(runId, afterSeq = 0) {
+  async function readStreamEvents(runId, afterSeq = 0, targetEpoch = 0) {
     const id = String(runId);
     const local = localRuns.get(id);
-    if (local && !local.finished) {
+    let resolvedEpoch = Math.max(0, Number(targetEpoch) || 0);
+    if (resolvedEpoch === 0 && local?.epoch && !local.finished) {
+      resolvedEpoch = Number(local.epoch) || 0;
+    }
+
+    if (local && !local.finished && (resolvedEpoch === 0 || Number(local.epoch) === resolvedEpoch)) {
       return local.events.filter((e) => e.seq > afterSeq);
     }
     if (canUseRedis() && typeof cmdClient.xrange === 'function') {
       try {
-        const rawEntries = await cmdClient.xrange(streamKey(id), '-', '+');
+        if (resolvedEpoch === 0) {
+          const meta = await getRunMeta(id);
+          resolvedEpoch = Math.max(1, Number(meta?.epoch || local?.epoch || 1));
+        }
+        const rawEntries = await cmdClient.xrange(streamKey(id, resolvedEpoch), '-', '+');
         const parsed = [];
         for (const row of rawEntries || []) {
           const fields = Array.isArray(row) ? row[1] : null;
@@ -533,12 +778,14 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
           try {
             payload = JSON.parse(map.payload || '{}');
           } catch (_) {}
-          parsed.push({ seq, type: map.type || payload.type || 'event', payload });
+          const entryEpoch = Number(payload?.epoch || map.epoch || resolvedEpoch);
+          if (resolvedEpoch > 0 && entryEpoch !== resolvedEpoch) continue;
+          parsed.push({ seq, epoch: entryEpoch, type: map.type || payload.type || 'event', payload });
         }
         return parsed;
       } catch (_) {}
     }
-    if (local) {
+    if (local && (resolvedEpoch === 0 || Number(local.epoch) === resolvedEpoch)) {
       return local.events.filter((e) => e.seq > afterSeq);
     }
     return [];
@@ -546,7 +793,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
 
   /**
    * Subscribe to an active run (either local to this worker OR running on another PM2 worker via Redis).
-   * Replays any events with seq > lastEventId and streams live frames until terminal event.
+   * Accepts `lastEventId` as either compound "${epoch}:${seq}" string OR legacy numeric seq.
+   * Replays any events with seq > afterSeq (resetting afterSeq=0 across epochs) and streams live frames.
    */
   async function subscribeRun(
     companyId,
@@ -566,7 +814,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     const meta = await getRunMeta(id);
     if (!meta || String(meta.companyId) !== String(companyId)) return null;
 
-    const afterSeq = Math.max(0, Number(lastEventId) || 0);
+    const targetEpoch = Math.max(1, Number(meta.epoch || 1));
+    const { afterSeq } = parseEventCursor(lastEventId, targetEpoch);
     let lastDeliveredSeq = afterSeq;
 
     const deliver = (seq, type, payload) => {
@@ -588,14 +837,17 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
         meta.status === 'planning');
 
     if (local && !localShadowedByRemote) {
-      const history = local.events.filter((e) => e.seq > afterSeq);
-      const replayGap = afterSeq > 0 && history.length > 0 && history[0].seq > afterSeq + 1;
+      const localCursor = parseEventCursor(lastEventId, local.epoch);
+      const localAfterSeq = localCursor.afterSeq;
+      lastDeliveredSeq = localAfterSeq;
+      const history = local.events.filter((e) => e.seq > localAfterSeq);
+      const replayGap = localAfterSeq > 0 && history.length > 0 && history[0].seq > localAfterSeq + 1;
       let sawTerminal = false;
       for (const evt of history) {
         if (deliver(evt.seq, evt.type, evt.payload)) sawTerminal = true;
       }
       if (sawTerminal || local.finished) {
-        if (local.finished && local.listeners.size === 0) {
+        if (local.finished && local.listeners.size === 0 && localRuns.get(id) === local) {
           if (local.pruneTimer) clearTimeout(local.pruneTimer);
           localRuns.delete(id);
         }
@@ -616,7 +868,7 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
         donePromise: local.donePromise,
         unsubscribe: () => {
           local.listeners.delete(listener);
-          if (local.finished && local.listeners.size === 0) {
+          if (local.finished && local.listeners.size === 0 && localRuns.get(id) === local) {
             if (local.pruneTimer) clearTimeout(local.pruneTimer);
             localRuns.delete(id);
           }
@@ -627,7 +879,6 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     // Remote path: run lives on ANOTHER PM2 worker -> subscribe Pub/Sub first, then replay XRANGE to avoid gaps
     if (!canUseRedis()) return null;
 
-    const targetEpoch = Number(meta.epoch || 0);
     let resolveRemote;
     const donePromise = new Promise((resolve) => {
       resolveRemote = resolve;
@@ -663,7 +914,7 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
         return;
       }
       if (!parsed || !parsed.type) return;
-      if (targetEpoch > 0 && parsed.epoch && Number(parsed.epoch) < targetEpoch) return;
+      if (targetEpoch > 0 && parsed.epoch && Number(parsed.epoch) !== targetEpoch) return;
       if (replaying) {
         queuedLive.push(parsed);
         return;
@@ -672,7 +923,7 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
       if (isTerm) finishRemote();
     });
 
-    const history = await readStreamEvents(id, afterSeq);
+    const history = await readStreamEvents(id, afterSeq, targetEpoch);
     const replayGap = afterSeq > 0 && history.length > 0 && history[0].seq > afterSeq + 1;
     replaying = false;
     let sawTerminal = false;
@@ -734,12 +985,16 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
   async function onStopSignal(runId, handler) {
     const id = String(runId);
     await waitForRedisReady();
+    ensureClients();
 
     const entry = ensureLocalRun(id);
     entry.stopListeners.add(handler);
 
+    // R2-H6: Register channel listener whenever subClient exists (even before 'ready'),
+    // because addChannelListener stores it in remoteListenersByChannel and subClient.on('ready') auto-subscribes.
     let unsubRedis = null;
-    if (canUseSubRedis()) {
+    if (subClient) {
+      bindSubListener();
       unsubRedis = await addChannelListener(stopChannel(id), () => {
         try {
           handler();
@@ -763,6 +1018,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
 
   /**
    * Issue a tenant-verified stop signal that reaches the owning worker across PM2 instances.
+   * R2-H2: Only stops runs that are actively executing/planning on the bus so paused
+   * `awaiting_approval` runs fall through cleanly to `store.stopAwaitingApprovalRun`.
    */
   async function requestStop(companyId, runId) {
     const id = String(runId);
@@ -772,6 +1029,11 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     const meta = await getRunMeta(id);
     if (!meta || String(meta.companyId) !== String(companyId)) {
       return { stopped: false };
+    }
+
+    const isActiveOnBus = meta.status === 'running' || meta.status === 'planning';
+    if (!isActiveOnBus) {
+      return { stopped: false, status: meta.status };
     }
 
     const local = localRuns.get(id);
@@ -800,7 +1062,7 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     let removed = 0;
     for (const [id, entry] of localRuns.entries()) {
       const lastTouched = Number(entry.meta?.updatedAt || entry.createdAt || 0);
-      if (now - lastTouched > ttlMs && entry.listeners.size === 0) {
+      if (now - lastTouched > ttlMs && entry.listeners.size === 0 && localRuns.get(id) === entry) {
         if (entry.pruneTimer) clearTimeout(entry.pruneTimer);
         localRuns.delete(id);
         removed += 1;
@@ -815,6 +1077,8 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
     }
     localRuns.clear();
     localLocks.clear();
+    lockTokensByRun.clear();
+    localConflictGroupLocks.clear();
     remoteListenersByChannel.clear();
   }
 
@@ -831,8 +1095,15 @@ function createTeamRoomEventBus({ redis = null, subRedis = null, useGlobalRedis 
 
   return {
     waitForRedisReady,
+    isRedisReady,
+    isRedisConfigured,
     acquireRunLock,
+    renewRunLock,
     releaseRunLock,
+    hasRunLock,
+    acquireConflictGroupLock,
+    releaseConflictGroupLock,
+    updateRunMetaStatus,
     registerRun,
     publishEvent,
     markFinished,
@@ -854,3 +1125,4 @@ module.exports = defaultBus;
 module.exports.createTeamRoomEventBus = createTeamRoomEventBus;
 module.exports.TERMINAL_EVENT_TYPES = TERMINAL_EVENT_TYPES;
 module.exports.isEphemeralDeltaEvent = isEphemeralDeltaEvent;
+module.exports.parseEventCursor = parseEventCursor;

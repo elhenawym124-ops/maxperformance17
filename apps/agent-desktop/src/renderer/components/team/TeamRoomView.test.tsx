@@ -665,4 +665,368 @@ describe('TeamRoomView (Desktop Agent Studio)', () => {
     await waitFor(() => expect(mockApi.team.runScheduleNow).toHaveBeenCalledWith('tsched_d1'));
     await waitFor(() => expect(mockApi.team.getRoom).toHaveBeenCalledWith('room_desk_sched'));
   });
+
+  it('R2-H2 & R2-H3 regressions: cancelCheckpoint surfaces errors without flipping to stopped; resumeCheckpoint omits peerReview/pauseForApprovals and preserves effort', async () => {
+    const { toast } = await import('sonner');
+    mockApi.team.listRooms.mockResolvedValue({
+      success: true as const,
+      rooms: [
+        {
+          id: 'room_cp',
+          title: 'غرفة توقف ديسكتوب',
+          selectedAgentIds: [],
+          runCount: 1,
+          pendingDraftsCount: 1,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    mockApi.team.getRoom.mockResolvedValue({
+      success: true as const,
+      room: {
+        id: 'room_cp',
+        title: 'غرفة توقف ديسكتوب',
+        selectedAgentIds: [],
+        runs: [
+          {
+            id: 'run_cp',
+            roomId: 'room_cp',
+            goal: 'هدف توقف ديسكتوب',
+            mode: 'execute',
+            status: 'awaiting_approval',
+            telemetry: { effort: 'deep' },
+            plan: [
+              { id: 'agent_inv', agentId: 'inv', agentName: 'خبير المخزون', title: 'فحص', wave: 1, status: 'done' },
+              { id: 'agent_ads', agentId: 'ads', agentName: 'عباس الميديا باير', title: 'إعلان', wave: 2, status: 'pending' },
+            ],
+            contributions: [],
+            synthesis: '',
+            conflicts: [],
+            nextSteps: [],
+            drafts: [],
+            waveDecisions: [
+              { waveIndex: 1, action: 'skip_tasks', reason: 'تم تخطي مهمة' },
+              { waveIndex: 1, action: 'adjust_tasks', reason: 'تم تعديل المهام' },
+            ],
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    });
+    mockApi.team.streamStop.mockResolvedValueOnce({ success: false as any, error: 'فشل إلغاء الجولة على الخادم' } as any);
+
+    const resumeRequests: any[] = [];
+    mockApi.team.streamStart.mockImplementation(async (req: any) => {
+      resumeRequests.push(req);
+      eventListener?.({
+        requestId: 'req_cp_resume',
+        event: {
+          type: 'team_finished',
+          bundleId: 'run_cp',
+          runId: 'run_cp',
+          summaries: [],
+          synthesis: 'اكتمل الاستكمال في الديسكتوب',
+          drafts: [],
+          stopped: false,
+        },
+      });
+      endListener?.({ requestId: 'req_cp_resume' });
+      return { success: true as const, requestId: 'req_cp_resume' };
+    });
+
+    render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText('غرفة توقف ديسكتوب')).toBeTruthy());
+    fireEvent.click(screen.getByText('غرفة توقف ديسكتوب'));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /إلغاء المتبقي/ })).toBeTruthy());
+    expect(screen.getByText('تخطي مهام')).toBeTruthy();
+    expect(screen.getByText('تعديل المهام')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /إلغاء المتبقي/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('فشل إلغاء الجولة على الخادم'));
+    expect(screen.getByRole('button', { name: /إلغاء المتبقي/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /استكمال الموجات المتبقية/ }));
+    await waitFor(() => expect(screen.getByText('اكتمل الاستكمال في الديسكتوب')).toBeTruthy());
+
+    expect(resumeRequests).toHaveLength(1);
+    expect(resumeRequests[0].resumeCheckpointRunId).toBe('run_cp');
+    expect(resumeRequests[0].effort).toBe('deep');
+    expect('peerReview' in resumeRequests[0]).toBe(false);
+    expect('pauseForApprovals' in resumeRequests[0]).toBe(false);
+  });
+
+  it('R2-H11 regression: clears epoch 1 cursor on resume, tracks epoch:seq, and auto-reconnects on premature EOF', async () => {
+    let startCall = 0;
+    mockApi.team.streamStart.mockImplementation(async () => {
+      startCall += 1;
+      if (startCall === 1) {
+        eventListener?.({
+          requestId: 'req_ep_1',
+          event: { type: 'room_created', roomId: 'room_ep', runId: 'run_ep', bundleId: 'run_ep', title: 'إيبوك ديسكتوب', eventId: '1:1' },
+        });
+        eventListener?.({
+          requestId: 'req_ep_1',
+          event: {
+            type: 'checkpoint_paused',
+            bundleId: 'run_ep',
+            runId: 'run_ep',
+            roomId: 'room_ep',
+            pendingDraftCount: 0,
+            remainingTasksCount: 1,
+            plan: [{ id: 'agent_ads', agentId: 'ads', agentName: 'عباس الميديا باير', title: 'إعلان', wave: 2, status: 'pending' }],
+            drafts: [],
+            eventId: '1:25',
+          },
+        });
+        endListener?.({ requestId: 'req_ep_1' });
+        return { success: true as const, requestId: 'req_ep_1' };
+      }
+      // Epoch 2 starts at "2:4" then drops prematurely
+      eventListener?.({
+        requestId: 'req_ep_2',
+        event: {
+          type: 'budget_updated',
+          bundleId: 'run_ep',
+          runId: 'run_ep',
+          telemetry: { effort: 'standard', totalTokens: 600, budgetTokens: 50000 },
+          eventId: '2:4',
+        },
+      });
+      endListener?.({ requestId: 'req_ep_2' });
+      return { success: true as const, requestId: 'req_ep_2' };
+    });
+
+    mockApi.team.streamReconnect.mockImplementation(async () => {
+      eventListener?.({
+        requestId: 'req_ep_rec',
+        event: {
+          type: 'team_finished',
+          bundleId: 'run_ep',
+          runId: 'run_ep',
+          summaries: [],
+          synthesis: 'اكتمل إيبوك 2 بعد الاستعادة التلقائية',
+          drafts: [],
+          stopped: false,
+          eventId: '2:7',
+        },
+      });
+      endListener?.({ requestId: 'req_ep_rec' });
+      return { success: true as const, requestId: 'req_ep_rec' };
+    });
+
+    render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: 'إيبوك ديسكتوب' } });
+    fireEvent.click(screen.getByRole('button', { name: /توجيه الفريق/ }));
+
+    await waitFor(() => {
+      const btn = screen.getByRole('button', { name: /استكمال الموجات المتبقية/ }) as HTMLButtonElement;
+      expect(btn.disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByRole('button', { name: /استكمال الموجات المتبقية/ }));
+
+    await waitFor(() => expect(screen.getByText(/بعد الاستعادة التلقائية/)).toBeTruthy());
+    expect(mockApi.team.streamReconnect).toHaveBeenCalledWith('run_ep', '2:4');
+  });
+
+  it('R2-H12 regressions: aborted TEAM_STREAM_END does NOT trigger failure notification, and pre-room_created stop passes tempRunId', async () => {
+    const onBackgroundComplete = vi.fn();
+    mockApi.team.streamStart.mockImplementationOnce(async () => {
+      eventListener?.({
+        requestId: 'req_switch',
+        event: { type: 'room_created', roomId: 'room_sw', runId: 'run_sw', bundleId: 'run_sw', title: 'جولة شركة سابقة' },
+      });
+      return { success: true as const, requestId: 'req_switch' };
+    });
+
+    render(
+      <TeamRoomView
+        agents={AGENTS}
+        onOpenApprovals={vi.fn()}
+        onBackgroundComplete={onBackgroundComplete}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: 'هدف قبل التبديل' } });
+    fireEvent.click(screen.getByRole('button', { name: /توجيه الفريق/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /إيقاف التشغيل/ })).toBeTruthy());
+
+    // Simulate COMPANIES_SWITCH abortTeamStreams() -> main sends TEAM_STREAM_END { aborted: true }
+    act(() => {
+      endListener?.({ requestId: 'req_switch', aborted: true });
+    });
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /إيقاف التشغيل/ })).toBeNull());
+    expect(onBackgroundComplete).not.toHaveBeenCalled();
+    expect(screen.queryByText(/تعذر التنفيذ/)).toBeNull();
+
+    // Now test pre-room_created Stop race: streamStart stays pending while user clicks Stop
+    let resolveLateStart!: (v: { success: true; requestId: string }) => void;
+    let sentClientRunId = '';
+    mockApi.team.streamStart.mockImplementationOnce((req: any) => {
+      sentClientRunId = req.clientRunId;
+      return new Promise((resolve) => {
+        resolveLateStart = resolve;
+      });
+    });
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب توجيه متابعة على نفس الخطة/), { target: { value: 'هدف إيقاف مبكر' } });
+    fireEvent.click(screen.getByRole('button', { name: /إرسال المتابعة/ }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /إيقاف التشغيل/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /إيقاف التشغيل/ }));
+
+    // Resolve streamStart late after Stop -> MUST call streamStop with tempRunId (clientRunId), NOT null!
+    await act(async () => {
+      resolveLateStart({ success: true, requestId: 'req_late' });
+    });
+
+    await waitFor(() =>
+      expect(mockApi.team.streamStop).toHaveBeenCalledWith('req_late', sentClientRunId),
+    );
+    expect(sentClientRunId).toMatch(/^run_/);
+  });
+
+  it('M9 & M10 regressions: conflict sibling stays unchecked/disabled after sibling A approval, and liveSynthesis renders during retryAgent', async () => {
+    let startCall = 0;
+    mockApi.team.streamStart.mockImplementation(async (req: any) => {
+      startCall += 1;
+      if (startCall === 1) {
+        eventListener?.({
+          requestId: 'req_m9_1',
+          event: { type: 'room_created', roomId: 'room_m9', runId: 'run_m9', bundleId: 'run_m9', title: 'جولة تعارض' },
+        });
+        eventListener?.({
+          requestId: 'req_m9_1',
+          event: {
+            type: 'team_finished',
+            bundleId: 'run_m9',
+            runId: 'run_m9',
+            telemetry: { effort: 'deep' },
+            summaries: [{ agentId: 'inv', agentName: 'خبير المخزون', summary: 'تقرير قديم' }],
+            synthesis: 'الملخص القديم في الديسكتوب',
+            drafts: [
+              {
+                id: 'd_a',
+                tool: 'discount_create',
+                action_type: 'discount_create',
+                action_args: { product_name: 'شوز ص', discount_value: 15 },
+                status: 'pending',
+                conflictGroupId: 'cg_1',
+              },
+              {
+                id: 'd_b',
+                tool: 'discount_create',
+                action_type: 'discount_create',
+                action_args: { product_name: 'شوز ص', discount_value: 30 },
+                status: 'pending',
+                conflictGroupId: 'cg_1',
+              },
+              {
+                id: 'd_c',
+                tool: 'discount_create',
+                action_type: 'discount_create',
+                action_args: { product_name: 'شوز ع', discount_value: 10 },
+                status: 'pending',
+              },
+            ],
+            stopped: false,
+          },
+        });
+        endListener?.({ requestId: 'req_m9_1' });
+        return { success: true as const, requestId: 'req_m9_1' };
+      }
+      expect(req.retryRunId).toBe('run_m9');
+      expect(req.effort).toBe('deep');
+      return { success: true as const, requestId: 'req_m9_retry' };
+    });
+
+    render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: 'تعارض وريتراي' } });
+    fireEvent.click(screen.getByRole('button', { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(screen.getByText('الملخص القديم في الديسكتوب')).toBeTruthy());
+
+    const approvalSection = screen.getByLabelText('حزمة اعتمادات الفريق');
+    expect(screen.getByRole('button', { name: /اعتماد الحزمة المحددة \(2\)/ })).toBeTruthy();
+
+    const approveButtons = within(approvalSection).getAllByRole('button', { name: 'اعتماد' });
+    fireEvent.click(approveButtons[0]);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /اعتماد الحزمة المحددة \(1\)/ })).toBeTruthy());
+    const remainingCheckboxes = within(approvalSection).getAllByRole('checkbox') as HTMLInputElement[];
+    expect(remainingCheckboxes).toHaveLength(2);
+    expect(remainingCheckboxes[0].checked).toBe(false);
+    expect(remainingCheckboxes[0].disabled).toBe(true);
+    expect(remainingCheckboxes[1].checked).toBe(true);
+    expect(remainingCheckboxes[1].disabled).toBe(false);
+
+    // Trigger retryAgent -> liveSynthesis MUST render over stale run.synthesis
+    fireEvent.click(screen.getByRole('button', { name: 'تحديث' }));
+    await waitFor(() => expect(mockApi.team.streamStart).toHaveBeenCalledTimes(2));
+
+    act(() => {
+      eventListener?.({
+        requestId: 'req_m9_retry',
+        event: {
+          type: 'synthesis_delta',
+          bundleId: 'run_m9',
+          runId: 'run_m9',
+          delta: 'تجميع حي أثناء إعادة تشغيل وكيل ديسكتوب...',
+        },
+      });
+    });
+
+    await waitFor(() => expect(screen.getByText(/تجميع حي أثناء إعادة تشغيل وكيل ديسكتوب/)).toBeTruthy());
+    expect(screen.queryByText('الملخص القديم في الديسكتوب')).toBeNull();
+
+    act(() => {
+      eventListener?.({
+        requestId: 'req_m9_retry',
+        event: {
+          type: 'team_finished',
+          bundleId: 'run_m9',
+          runId: 'run_m9',
+          summaries: [{ agentId: 'inv', agentName: 'خبير المخزون', summary: 'تقرير محدث' }],
+          synthesis: 'الملخص النهائي المحدث في الديسكتوب',
+          drafts: [],
+          stopped: false,
+        },
+      });
+      endListener?.({ requestId: 'req_m9_retry' });
+    });
+
+    await waitFor(() => expect(screen.getByText('الملخص النهائي المحدث في الديسكتوب')).toBeTruthy());
+  });
+
+  it('M8 regression: rejects SVG attachment and removes optimistic placeholder card on pre-room_created streamStart failure', async () => {
+    const { toast } = await import('sonner');
+    mockApi.team.streamStart.mockResolvedValueOnce({
+      success: false as const,
+      error: 'حجم المرفقات يتجاوز الحد المسموح',
+    });
+
+    const { container } = render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput.accept).toContain('image/png,image/jpeg,image/webp,image/gif');
+    expect(fileInput.accept).not.toContain('image/*');
+
+    const svgFile = new File(['<svg></svg>'], 'bad.svg', { type: 'image/svg+xml' });
+    fireEvent.change(fileInput, { target: { files: [svgFile] } });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('PNG / JPEG / WebP / GIF')),
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: 'هدف فاشل مبكرًا' } });
+    fireEvent.click(screen.getByRole('button', { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('حجم المرفقات يتجاوز الحد المسموح'));
+    expect(screen.queryByText('تعذر التنفيذ')).toBeNull();
+  });
 });
