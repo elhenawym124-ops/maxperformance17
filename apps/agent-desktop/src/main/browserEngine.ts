@@ -36,6 +36,7 @@ import {
   assertScopeNotAborted,
   attachPageDiagnostics,
   buildAutoVerify,
+  capturePageJpegWithFallback,
   captureScreenshotWithSomCdp,
   clearCdpCache,
   clickCdp,
@@ -741,9 +742,7 @@ export async function captureBrowserScreenshot(opts: {
         markedCount: som.markedCount,
       };
     }
-    const image = await target.wc.capturePage();
-    const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
-    const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
+    const dataUrl = await capturePageJpegWithFallback(opts.scope, target.wc, 75);
     return {
       profileId: target.profileId,
       url: target.wc.getURL(),

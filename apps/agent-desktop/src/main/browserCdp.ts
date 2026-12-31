@@ -16,7 +16,7 @@ import path from 'path';
 import type { BrowserA11yRef, BrowserA11ySnapshot, BrowserActionVerify } from '../shared/contract';
 
 const SENSITIVE_FIELD_REGEX =
-  /(pass(word)?|pwd|otp|one[-_]?time|cvv|cvc|card[-_]?num|cc[-_]|credit|debit|pin|secret|token|ssn|iban|routing)/i;
+  /(pass(word)?|pwd|otp|one[-_]?time|cvv|cvc|card[-_]?num|cc[-_]|credit|debit|pin|secret|token|ssn|iban|routing|كلمة\s*(?:المرور|السر)|رمز\s*التحقق|الرقم\s*السري)/i;
 
 const INTERACTIVE_ROLES = new Set([
   'button',
@@ -70,6 +70,16 @@ const SKIP_CONTAINER_ROLES = new Set([
   'LayoutTableCell',
 ]);
 
+const HIDDEN_IGNORED_REASONS = new Set([
+  'notRendered',
+  'notVisible',
+  'ariaHiddenSubtree',
+  'ariaHiddenElement',
+  'inertSubtree',
+  'inertElement',
+  'ancestorDisallowsChild',
+]);
+
 interface RawAXProperty {
   name: string;
   value?: { type?: string; value?: unknown };
@@ -78,6 +88,7 @@ interface RawAXProperty {
 interface RawAXNode {
   nodeId: string;
   ignored?: boolean;
+  ignoredReasons?: RawAXProperty[];
   role?: { type?: string; value?: string };
   name?: { type?: string; value?: string };
   description?: { type?: string; value?: string };
@@ -228,11 +239,12 @@ export async function snapshotAccessibilityTree(
   const interactiveOnly = Boolean(opts.interactiveOnly);
 
   await sendCdp(scope, wc, 'Accessibility.enable');
-  const raw = await sendCdp(scope, wc, 'Accessibility.getFullAXTree', { depth: 18 });
+  const raw = await sendCdp(scope, wc, 'Accessibility.getFullAXTree');
   const nodes: RawAXNode[] = Array.isArray(raw?.nodes) ? raw.nodes : [];
 
   const byId = new Map<string, RawAXNode>();
   for (const n of nodes) byId.set(n.nodeId, n);
+  const visited = new Set<string>();
 
   let strippedHiddenCount = 0;
   let redactedFieldCount = 0;
@@ -249,13 +261,32 @@ export async function snapshotAccessibilityTree(
     return true;
   };
 
-  const visit = (nodeId: string, depth: number): void => {
-    if (totalChars >= maxChars || refsOrdered.length >= maxRefs) return;
+  const visit = (nodeId: string, depth: number, parentLabel = ''): void => {
+    if (totalChars >= maxChars || refsOrdered.length >= maxRefs || visited.has(nodeId)) return;
+    visited.add(nodeId);
     const node = byId.get(nodeId);
     if (!node) return;
 
-    if (node.ignored || getAxProp(node, 'hidden') === true) {
+    const isHiddenSubtree =
+      getAxProp(node, 'hidden') === true ||
+      Boolean(node.ignoredReasons?.some((r) => HIDDEN_IGNORED_REASONS.has(r.name)));
+
+    if (isHiddenSubtree) {
       if (String(node.name?.value || '').trim()) strippedHiddenCount += 1;
+      return;
+    }
+
+    // Chromium marks layout wrappers (`<html>`, `<body>`, generic `<div>`) as `ignored: true`
+    // with `ignoredReasons: [{ name: "uninteresting" }]` while their `childIds` hold the real visible DOM.
+    // Never emit the ignored node itself, count if it carried text, and keep traversing its children.
+    if (node.ignored) {
+      if (String(node.name?.value || '').trim()) strippedHiddenCount += 1;
+      if (Array.isArray(node.childIds)) {
+        for (const childId of node.childIds) {
+          visit(childId, depth, parentLabel);
+          if (totalChars >= maxChars) break;
+        }
+      }
       return;
     }
 
@@ -266,6 +297,7 @@ export async function snapshotAccessibilityTree(
     const isStructural = STRUCTURAL_TEXT_ROLES.has(role);
 
     let nextDepth = depth;
+    let nextParentLabel = parentLabel;
 
     if (isInteractive && node.backendDOMNodeId) {
       const sensitive = isSensitiveAxNode(node);
@@ -316,18 +348,23 @@ export async function snapshotAccessibilityTree(
       const flagPart = flags.length ? ` [${flags.join(', ')}]` : '';
       pushLine(`${indent}${ref} ${role}${labelPart}${valPart}${flagPart}`);
       nextDepth = depth + 1;
+      nextParentLabel = item.name;
     } else if (!interactiveOnly && isStructural && name && !SKIP_CONTAINER_ROLES.has(role)) {
-      const indent = '  '.repeat(Math.min(depth, 6));
-      const displayRole = role === 'StaticText' ? 'text' : role;
-      pushLine(`${indent}${displayRole}: "${name.slice(0, 160)}"`);
+      if (!(role === 'StaticText' && parentLabel && name === parentLabel)) {
+        const indent = '  '.repeat(Math.min(depth, 6));
+        const displayRole = role === 'StaticText' ? 'text' : role;
+        pushLine(`${indent}${displayRole}: "${name.slice(0, 160)}"`);
+      }
       nextDepth = depth + 1;
+      nextParentLabel = name;
     } else if (role === 'RootWebArea') {
       nextDepth = 0;
+      nextParentLabel = '';
     }
 
     if (Array.isArray(node.childIds)) {
       for (const childId of node.childIds) {
-        visit(childId, nextDepth);
+        visit(childId, nextDepth, nextParentLabel);
         if (totalChars >= maxChars) break;
       }
     }
@@ -763,6 +800,23 @@ export async function actByCoordinatesCdp(
   return { action: opts.action, x, y };
 }
 
+/** Captures a JPEG screenshot of `wc`, falling back to CDP `Page.captureScreenshot` when Viz is occluded/minimized. */
+export async function capturePageJpegWithFallback(scope: string, wc: WebContents, quality = 75): Promise<string> {
+  assertScopeNotAborted(scope);
+  try {
+    const image = await wc.capturePage();
+    const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
+    return `data:image/jpeg;base64,${resized.toJPEG(quality).toString('base64')}`;
+  } catch (err) {
+    if (!hasCdpDebugger(wc)) throw err;
+    const res = await sendCdp(scope, wc, 'Page.captureScreenshot', { format: 'jpeg', quality });
+    if (typeof res?.data === 'string' && res.data.length > 0) {
+      return `data:image/jpeg;base64,${res.data}`;
+    }
+    throw err;
+  }
+}
+
 /**
  * Set-of-Mark (SoM) Vision Screenshot:
  * Resolves bounding boxes of up to 40 cached `@eN` interactive refs via CDP, temporarily paints
@@ -805,7 +859,8 @@ export async function captureScreenshotWithSomCdp(
   if (marks.length > 0) {
     const marksJson = JSON.stringify(marks);
     await sendCdp(scope, wc, 'Runtime.evaluate', {
-      expression: `(() => {
+      awaitPromise: true,
+      expression: `new Promise((resolve) => {
         const old = document.getElementById('${OVERLAY_ID}');
         if (old) old.remove();
         const host = document.createElement('div');
@@ -816,19 +871,19 @@ export async function captureScreenshotWithSomCdp(
           tag.textContent = m.ref;
           tag.style.cssText =
             'position:fixed;left:' + m.x + 'px;top:' + Math.max(0, m.y - 2) + 'px;' +
+            'direction:ltr;unicode-bidi:isolate;' +
             'background:#0f766e;color:#fff;font:700 11px/1 monospace;padding:2px 4px;' +
             'border-radius:4px;border:1px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.6);';
           host.appendChild(tag);
         }
         document.documentElement.appendChild(host);
-      })()`,
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      })`,
     }).catch(() => {});
   }
 
   try {
-    const image = await wc.capturePage();
-    const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
-    const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
+    const dataUrl = await capturePageJpegWithFallback(scope, wc, 75);
     return { dataUrl, markedCount: marks.length };
   } finally {
     if (marks.length > 0) {
