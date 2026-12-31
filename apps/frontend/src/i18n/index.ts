@@ -2,6 +2,8 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import ar from "../locales/ar/translation.json";
+import arCopilot from "../locales/ar/copilot.json";
+import enCopilot from "../locales/en/copilot.json";
 import { getBackendUrl, isProduction } from "../config/environment";
 
 let enPromise: Promise<void> | null = null;
@@ -132,7 +134,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources: {
-      ar: { translation: ar },
+      ar: { translation: ar, copilot: arCopilot },
+      en: { copilot: enCopilot },
     },
     lng: initialLanguage,
     fallbackLng: "ar",

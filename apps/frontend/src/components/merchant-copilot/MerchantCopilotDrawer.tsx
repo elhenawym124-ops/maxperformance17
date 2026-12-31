@@ -14,6 +14,7 @@ import { CopilotHeader } from './CopilotHeader';
 import { AgentStudioMarkdownMessage } from '../agent-studio/AgentStudioMarkdownMessage';
 import type { CopilotMessage, ActionCardData } from './types';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 interface MerchantCopilotDrawerProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
   onClose,
 }) => {
   const [hasEverOpened, setHasEverOpened] = useState(isOpen);
+  const { t, i18n } = useTranslation('copilot');
   useEffect(() => {
     if (isOpen && !hasEverOpened) {
       setHasEverOpened(true);
@@ -86,7 +88,7 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
       abortControllerRef.current = null;
     }
     setLoading(false);
-    toast.info('تم إيقاف تنفيذ الطلب');
+    toast.info(t('stopped_toast'));
   }, []);
 
   // Handle Escape key to close drawer
@@ -135,14 +137,14 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
           // لا نمسح المحادثة الظاهرة عند فشل تحميل الهيستوري — الخطأ يظهر كبانر فوق الرسائل
           setSessionError({
             code: result.errorCode || 'LOAD_ERROR',
-            message: result.error || 'الجلسة غير متاحة',
+            message: result.error || t('session_unavailable'),
           });
         }
       } catch (err: any) {
         if (!isMounted) return;
         setSessionError({
           code: 'LOAD_ERROR',
-          message: 'تعذر الاتصال بالمساعد التنفيذي.',
+          message: t('connect_failed'),
         });
       } finally {
         if (isMounted) {
@@ -164,7 +166,7 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
           `/agent-approvals/${cardId}/${approved ? 'approve' : 'reject'}`,
           {
             threadId: activeSessionId,
-            reason: approved ? 'اعتمد بواسطة التاجر من المساعد التنفيذي' : 'ألغي الإجراء من قبل التاجر',
+            reason: approved ? t('decision_approved_note') : t('decision_cancelled_note'),
           }
         );
 
@@ -195,7 +197,7 @@ export const MerchantCopilotDrawer: React.FC<MerchantCopilotDrawerProps> = ({
           ]);
         }
       } catch (err: any) {
-        const errMsg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'تعذر تنفيذ قرار الاعتماد';
+        const errMsg = err?.response?.data?.message || err?.response?.data?.error || err?.message || t('decision_failed');
         toast.error(errMsg);
         console.error('[Copilot] Approval error:', err);
       }
@@ -267,11 +269,11 @@ const compressImageFile = (file: File): Promise<string> => {
           const dataUrl = await readRawDataUrl(file);
           if (dataUrl) setAttachedImages((prev) => [...prev, dataUrl]);
         } else {
-          toast.error('نوع الملف غير مدعوم (صور، صوت، PDF فقط)');
+          toast.error(t('file_type_unsupported'));
         }
       } catch (err) {
         console.error('[Copilot] Attachment encode error:', err);
-        toast.error('تعذر قراءة الملف المرفق');
+        toast.error(t('file_read_failed'));
       }
     }
     e.target.value = '';
@@ -298,14 +300,14 @@ const compressImageFile = (file: File): Promise<string> => {
     let targetSessionId = activeSessionId;
     if (!targetSessionId) {
       try {
-        targetSessionId = await createNewCloudSession(text.slice(0, 30) || 'فحص صورة مرفقة');
+        targetSessionId = await createNewCloudSession(text.slice(0, 30) || t('image_review_prompt'));
       } catch (sessErr: any) {
         setMessages((prev) => [
           ...prev,
           {
             id: `err-${Date.now()}`,
             sender: 'assistant',
-            text: 'تنبيه: تعذر إنشاء الجلسة السحابية وحفظها في قاعدة البيانات. يرجى التحقق من الاتصال وإعادة المحاولة.',
+            text: t('cloud_session_failed'),
             timestamp: new Date().toISOString(),
           },
         ]);
@@ -329,7 +331,7 @@ const compressImageFile = (file: File): Promise<string> => {
     setLoading(true);
 
     const startTime = Date.now();
-    const promptToSend = text || (currentImages.length > 0 ? 'يرجى مراجعة وفحص المرفق والإفادة بالتحليل والإجراء المقترح.' : '');
+    const promptToSend = text || (currentImages.length > 0 ? t('attachment_prompt') : '');
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
@@ -388,13 +390,13 @@ const compressImageFile = (file: File): Promise<string> => {
             id: String(evt.draft_id),
             toolCallId: String(evt.draft_id),
             tool: toolName.replace(/[.-]/g, '_') || undefined,
-            title: toolName || 'إجراء بانتظار الاعتماد',
+            title: toolName || t('action_awaiting_title'),
             actionType: mapActionType(toolName),
             summary:
               rawParams?.reason ||
               rawParams?.rule_title ||
               rawParams?.name ||
-              'إجراء تشغيلي ينتظر اعتمادك النهائي لتطبيقه.',
+              t('action_awaiting_summary'),
             parameters: rawParams,
             status: 'pending',
           };
@@ -422,7 +424,7 @@ const compressImageFile = (file: File): Promise<string> => {
         } else if (type === 'run_error') {
           gotFinished = true;
           patchAssistant({
-            text: streamedText || 'تعذر توليد رد من المساعد التنفيذي — أعد المحاولة.',
+            text: streamedText || t('generation_failed'),
             streaming: false,
           });
         }
@@ -500,7 +502,7 @@ const compressImageFile = (file: File): Promise<string> => {
 
       if (!gotFinished) {
         patchAssistant({
-          text: streamedText || 'انقطع الاتصال قبل اكتمال الرد — أعد المحاولة.',
+          text: streamedText || t('disconnected_retry'),
           streaming: false,
         });
       }
@@ -509,7 +511,7 @@ const compressImageFile = (file: File): Promise<string> => {
         patchAssistant({ streaming: false });
         return;
       }
-      const errorText = err?.response?.data?.error || err?.message || 'تعذر الاتصال بالمساعد التنفيذي.';
+      const errorText = err?.response?.data?.error || err?.message || t('connect_failed');
       setMessages((prev) =>
         prev.flatMap((m) =>
           m.id === assistantMsgId
@@ -519,7 +521,7 @@ const compressImageFile = (file: File): Promise<string> => {
                   {
                     id: `err-${Date.now()}`,
                     sender: 'assistant' as const,
-                    text: `تنبيه: ${errorText}`,
+                    text: t('error_alert', { message: errorText }),
                     timestamp: new Date().toISOString(),
                   },
                 ]
@@ -561,7 +563,7 @@ const compressImageFile = (file: File): Promise<string> => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden" dir="rtl">
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Precision Backdrop */}
       <div
         className="absolute inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs transition-opacity duration-200"
@@ -618,14 +620,14 @@ const compressImageFile = (file: File): Promise<string> => {
 
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2">
                 {sessionError.code === 'FORBIDDEN_SESSION'
-                  ? 'لا تملك صلاحية الوصول إلى هذه الجلسة'
-                  : 'الجلسة غير متاحة'}
+                  ? t('session_forbidden')
+                  : t('session_unavailable')}
               </h3>
 
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm leading-relaxed mb-6">
                 {sessionError.code === 'FORBIDDEN_SESSION'
-                  ? 'هذا الرابط يخص حساباً أو شركة أخرى ولا يمكن فتحه إلا لصاحب الحساب المسجل.'
-                  : 'الجلسة المطلوبة قد تكون حُذفت مسبقاً أو أن رابط الجلسة غير صحيح.'}
+                  ? t('link_other_account')
+                  : t('session_missing_or_bad_link')}
               </p>
 
               <div className="flex items-center gap-2">
@@ -723,11 +725,11 @@ const compressImageFile = (file: File): Promise<string> => {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="relative block rounded-xl overflow-hidden border border-indigo-400/40 max-w-[240px] max-h-52 group shadow-xs cursor-pointer bg-slate-950/20"
-                                  title="عرض الصورة بحجمها الكامل"
+                                  title={t('view_full_image')}
                                 >
                                   <img
                                     src={img}
-                                    alt="مرفق"
+                                    alt={t('attachment')}
                                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                                   />
                                 </a>
@@ -740,7 +742,7 @@ const compressImageFile = (file: File): Promise<string> => {
                             </div>
                           ) : null}
                           <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 px-1 tabular-nums font-mono">
-                            {new Date(msg.timestamp).toLocaleTimeString('ar-EG', {
+                            {new Date(msg.timestamp).toLocaleTimeString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
@@ -760,7 +762,7 @@ const compressImageFile = (file: File): Promise<string> => {
                               {msg.telemetry?.model || 'DeepSeek-V3'}
                             </span>
                             <span className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums font-mono mr-auto">
-                              {new Date(msg.timestamp).toLocaleTimeString('ar-EG', {
+                              {new Date(msg.timestamp).toLocaleTimeString(i18n.language === 'ar' ? 'ar-EG' : 'en-GB', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
@@ -769,7 +771,7 @@ const compressImageFile = (file: File): Promise<string> => {
 
                           <div className="pr-8 text-slate-800 dark:text-slate-200 leading-relaxed text-xs sm:text-sm">
                             {msg.streaming && !msg.text ? (
-                              <span className="inline-flex gap-1 py-1" aria-label="جاري التوليد">
+                              <span className="inline-flex gap-1 py-1" aria-label={t('generating')}>
                                 <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse" />
                                 <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse [animation-delay:150ms]" />
                                 <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-pulse [animation-delay:300ms]" />
@@ -794,8 +796,8 @@ const compressImageFile = (file: File): Promise<string> => {
                     <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
                     <span>
                       {reconnecting
-                        ? 'اتصالك انقطع — جاري استكمال الرد من حيث توقف…'
-                        : 'جاري فحص مؤشرات المنظومة وتوليد القرار التشغيلي…'}
+                        ? t('reconnecting')
+                        : t('working_status')}
                     </span>
                     {telemetry?.model && (
                       <span className="font-mono text-[9px] text-slate-400 dark:text-slate-500 mr-auto">{telemetry.model}</span>
