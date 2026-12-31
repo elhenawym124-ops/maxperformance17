@@ -76,7 +76,7 @@ export function DoctorStatementTab({
               )}
             </div>
             <div className="text-left text-xs text-muted-foreground font-mono">
-              <p>تاريخ الاستخراج: {new Date().toLocaleDateString("ar-EG")}</p>
+              <p>تاريخ الاستخراج: {fmtDate(new Date().toISOString())}</p>
               {from && <p>من: {from}</p>}
               {to && <p>إلى: {to}</p>}
             </div>

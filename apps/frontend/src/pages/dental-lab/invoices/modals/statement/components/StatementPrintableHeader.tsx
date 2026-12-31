@@ -32,7 +32,7 @@ export const StatementPrintableHeader: React.FC<StatementPrintableHeaderProps> =
         </div>
         <div className="text-left text-xs text-foreground space-y-1 font-mono tabular-nums">
           <p className="font-semibold text-foreground">
-            تاريخ الاستخراج: {new Date().toLocaleDateString("ar-EG")}
+            تاريخ الاستخراج: {fmtDate(new Date().toISOString())}
           </p>
           {from && <p>الفترة من: {fmtDate(from)}</p>}
           {to && <p>إلى: {fmtDate(to)}</p>}

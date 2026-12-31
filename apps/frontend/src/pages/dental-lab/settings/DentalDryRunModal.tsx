@@ -3,6 +3,7 @@ import {
   Play, CheckCircle2, Clock, User, Layers, DollarSign, Bell, AlertTriangle, RefreshCw, X 
 } from 'lucide-react';
 import { apiClient } from '../../../services/apiClient';
+import { fmtDate } from '../shared';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
@@ -118,7 +119,7 @@ export default function DentalDryRunModal({ open, onClose }: DryRunModalProps) {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold tabular-nums">
-                    {result.calculatedDueDate ? new Date(result.calculatedDueDate).toLocaleDateString('ar-EG') : '…'}
+                    {fmtDate(result.calculatedDueDate)}
                   </span>
                   <span className="text-xs text-muted-foreground">{result.leadTimeReason || 'حسب نوع الشغل'}</span>
                 </div>

@@ -16,6 +16,16 @@ import {
 import type { DentalInvoice } from "../../shared";
 import { fetchInvoicePaymentLink, fetchInvoicePdf, fmtDate, fmtMoney } from "../../shared";
 import { invoiceBadge, shareInvoiceWhatsApp } from "../types/dentalInvoicesTypes";
+import { getInvoiceItems } from "../utils/invoiceSheet";
+
+/** The day its case came in, or the first and last day when an invoice covers several cases. */
+const entryDates = (inv: DentalInvoice): string => {
+  const days = getInvoiceItems(inv)
+    .flatMap((it) => it.receivedDate ?? [])
+    .sort()
+    .map(fmtDate);
+  return [...new Set([days[0], days[days.length - 1]])].join(" – ") || "…";
+};
 
 export interface DentalInvoicesTableProps {
   loading: boolean;
@@ -75,7 +85,8 @@ export function DentalInvoicesTable({
               <thead className="border-b dark:border-border bg-muted dark:bg-muted text-muted-foreground dark:text-muted-foreground font-bold">
                 <tr>
                   <th className="py-3 px-3.5 whitespace-nowrap">رقم الفاتورة</th>
-                  <th className="py-3 px-3 whitespace-nowrap">التاريخ</th>
+                  <th className="py-3 px-3 whitespace-nowrap">تاريخ الفاتورة</th>
+                  <th className="py-3 px-3 whitespace-nowrap">تاريخ الدخول</th>
                   <th className="py-3 px-3.5 whitespace-nowrap">{t("dentalLab.invoices.doctorName")}</th>
                   <th className="py-3 px-3.5 whitespace-nowrap">الحالة / المريض</th>
                   <th className="py-3 px-3 whitespace-nowrap">{t("dentalLab.invoices.total")}</th>
@@ -100,6 +111,9 @@ export function DentalInvoicesTable({
                     </td>
                     <td className="py-3 px-3 text-muted-foreground whitespace-nowrap">
                       {fmtDate(inv.createdAt)}
+                    </td>
+                    <td className="py-3 px-3 text-muted-foreground whitespace-nowrap">
+                      {entryDates(inv)}
                     </td>
                     <td className="py-3 px-3.5 font-semibold text-foreground whitespace-nowrap">
                       {inv.doctorName || "…"}

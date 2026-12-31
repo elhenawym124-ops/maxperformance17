@@ -1,5 +1,5 @@
 import { Plus, Printer, Receipt, X as XMarkIcon } from "lucide-react";
-import type { DentalTechnician } from "../../../../shared";
+import { fmtDate, type DentalTechnician } from "../../../../shared";
 
 interface TechnicianLedgerModalHeaderProps {
   tech: DentalTechnician;
@@ -69,7 +69,7 @@ export function TechnicianLedgerModalHeader({
           <div className="text-left font-mono" dir="ltr">
             <p>
               <span className="font-bold">تاريخ الطباعة:</span>{" "}
-              {new Date().toLocaleDateString("ar-EG")}
+              {fmtDate(new Date().toISOString())}
             </p>
           </div>
         </div>

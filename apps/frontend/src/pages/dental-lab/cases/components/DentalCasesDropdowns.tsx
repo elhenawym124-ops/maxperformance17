@@ -1,6 +1,7 @@
 import { FilterX, X as XMarkIcon } from "lucide-react";
 import type { DentalLabDoctor, DentalTechnician, DentalWorkType } from "../../shared";
 import { CASE_STATUSES } from "../../shared";
+import { labToday } from "../../cairoDate";
 import { DateInput } from '../../../../components/ui/DateInput';
 
 export interface DentalCasesDropdownsProps {
@@ -68,8 +69,8 @@ export function DentalCasesDropdowns({
       ? (technicians as any).items
       : [];
 
-  const todayStr = new Date().toLocaleDateString("en-CA");
-  const yesterdayDate = new Date();
+  const todayStr = labToday().toLocaleDateString("en-CA");
+  const yesterdayDate = labToday();
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterdayStr = yesterdayDate.toLocaleDateString("en-CA");
 

@@ -210,6 +210,29 @@ describe("DentalInvoicesTab Modular Component", () => {
     expect(screen.getByText("عدد الفواتير: 2")).toBeInTheDocument();
   });
 
+  it("shows the day each case came in beside the day of its invoice", async () => {
+    const received = (day: string) => `${day}T00:00:00.000Z`;
+    const grouped = { isConsolidated: true, items: [{ caseId: "c-2", total: 600 }, { caseId: "c-1", total: 300 }] };
+    vi.mocked(fetchInvoices).mockResolvedValueOnce([
+      // Made at 1 am in Egypt, when it is still the day before in UTC
+      { ...mockInvoices[0], createdAt: "2026-12-26T23:00:00.000Z", case: { ...mockInvoices[0].case, receivedDate: received("2026-12-21") } },
+      { ...mockInvoices[1], id: "g", invoiceNumber: "GROUP-1", notes: JSON.stringify(grouped), caseDates: { "c-1": received("2026-12-05"), "c-2": received("2026-12-19") } },
+      { ...mockInvoices[1], id: "s", invoiceNumber: "GROUP-2", notes: JSON.stringify(grouped), caseDates: { "c-1": received("2026-12-05"), "c-2": received("2026-12-05") } },
+      { ...mockInvoices[1], id: "h", invoiceNumber: "HAND-1" },
+    ] as never);
+    show();
+
+    await screen.findByText("INV-1001");
+    const column = (name: string) => screen.getAllByRole("columnheader").findIndex((th) => th.textContent === name);
+    const cell = (number: string, name: string) =>
+      screen.getByText(number).closest("tr")!.children[column(name)]!.textContent!.replace(/\u200f/g, "");
+    expect(cell("INV-1001", "تاريخ الفاتورة")).toBe("٢٧/١٢/٢٠٢٦");
+    expect(cell("INV-1001", "تاريخ الدخول")).toBe("٢١/١٢/٢٠٢٦");
+    expect(cell("GROUP-1", "تاريخ الدخول")).toBe("٥/١٢/٢٠٢٦ – ١٩/١٢/٢٠٢٦");
+    expect(cell("GROUP-2", "تاريخ الدخول")).toBe("٥/١٢/٢٠٢٦");
+    expect(cell("HAND-1", "تاريخ الدخول")).toBe("…");
+  });
+
   it("opens create invoice modal when clicking 'فاتورة جديدة'", async () => {
     show();
 
