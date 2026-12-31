@@ -197,10 +197,45 @@ const deleteDevice = async (req, res) => {
   }
 };
 
+/**
+ * Get device movement & attendance punch failure report (Admin / HR)
+ * GET /api/v1/devices/activity
+ */
+const getDeviceActivityReport = async (req, res) => {
+  try {
+    const companyId = req.user.companyId || req.user.effectiveCompanyId;
+    const { startDate, endDate, userId, deviceId, fingerprint, result, page, limit } = req.query;
+
+    const report = await deviceService.getDeviceActivityReport({
+      companyId,
+      startDate,
+      endDate,
+      userId,
+      deviceId,
+      fingerprint,
+      result,
+      page,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: report,
+    });
+  } catch (error) {
+    console.error('❌ [DEVICE-CONTROLLER] Error in getDeviceActivityReport:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'فشل استرجاع تقرير حركة الأجهزة ومحاولات البصمة',
+    });
+  }
+};
+
 module.exports = {
   registerDevice,
   getCurrentDeviceStatus,
   listDevices,
   updateDevice,
   deleteDevice,
+  getDeviceActivityReport,
 };

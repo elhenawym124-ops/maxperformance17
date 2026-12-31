@@ -837,3 +837,118 @@ class HrRepository(BaseRepository):
             "monthly_amount": monthly_amt,
             "status": "PENDING",
         }
+
+    async def get_company_attendance_attempts(
+        self,
+        company_id: str,
+        start_date: date,
+        end_date: date,
+        *,
+        manager_employee_id: str | None = None,
+        employee_name: str | None = None,
+        result_filter: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """Fetch attendance punch attempts (including device identity, location, failure reason, and same-day attendance)."""
+        clauses = [
+            'a."companyId" = :cid',
+            'a."attendanceDate" >= :start_d',
+            'a."attendanceDate" <= :end_d',
+        ]
+        params: dict[str, Any] = {
+            "cid": company_id,
+            "start_d": start_date,
+            "end_d": end_date,
+            "limit": max(1, min(200, int(limit or 50))),
+        }
+
+        if manager_employee_id:
+            clauses.append('e."managerId" = :mid')
+            params["mid"] = manager_employee_id
+        if employee_name:
+            clauses.append(
+                '(LOWER(CONCAT(COALESCE(u."firstName", \'\'), \' \', COALESCE(u."lastName", \'\'))) LIKE :ename '
+                'OR LOWER(COALESCE(e."employeeNumber", u."employeeNumber", \'\')) LIKE :ename)'
+            )
+            params["ename"] = f"%{employee_name.strip().lower()}%"
+
+        rf = (result_filter or "FAILED").strip().upper()
+        if rf == "FAILED":
+            clauses.append("a.result::text <> 'SUCCESS'")
+        elif rf != "ALL":
+            clauses.append("a.result::text = :res_filter")
+            params["res_filter"] = rf
+
+        where_sql = " AND ".join(clauses)
+        rows_res = await self._session.execute(
+            text(f"""
+                SELECT a.id, a."userId", a."attendanceDate", a."attemptedAt",
+                       a.action::text AS action, a.result::text AS result, a.reason,
+                       a.latitude, a.longitude, a."accuracyMeters", a."distanceMeters",
+                       a."effectiveDistanceMeters", a."allowedRadiusMeters",
+                       a."branchIpMatch", a."clientIp", a."userAgent",
+                       COALESCE(ud."deviceType", a."deviceType") AS "deviceType",
+                       COALESCE(a."deviceFingerprint", ud.fingerprint) AS "deviceFingerprint",
+                       COALESCE(a."deviceId", ud.id) AS "deviceId",
+                       COALESCE(a."deviceName", ud."deviceName") AS "deviceName",
+                       a.method, a."workMode", a."attendanceId",
+                       u."firstName", u."lastName", u.email,
+                       COALESCE(e."employeeNumber", u."employeeNumber") AS "employeeNumber",
+                       att."checkIn" AS "sameDayCheckIn",
+                       att."lateMinutes" AS "sameDayLateMinutes"
+                FROM hr_attendance_attempts a
+                LEFT JOIN public.users u ON u.id = a."userId"
+                LEFT JOIN hr_employees e ON e."companyId" = a."companyId" AND e."userId" = a."userId"
+                LEFT JOIN user_devices ud
+                  ON ud."companyId" = a."companyId"
+                 AND ((a."deviceId" IS NOT NULL AND ud.id = a."deviceId")
+                      OR (a."deviceFingerprint" IS NOT NULL AND ud.fingerprint = a."deviceFingerprint"))
+                LEFT JOIN hr_attendances att
+                  ON att."companyId" = a."companyId"
+                 AND att."userId" = a."userId"
+                 AND att.date = a."attendanceDate"
+                WHERE {where_sql}
+                ORDER BY a."attemptedAt" DESC
+                LIMIT 500
+            """),
+            params,
+        )
+        all_rows = [dict(r) for r in rows_res.mappings().all()]
+
+        summary_res = await self._session.execute(
+            text("""
+                SELECT a.result::text AS result, COUNT(*) AS cnt
+                FROM hr_attendance_attempts a
+                LEFT JOIN hr_employees e ON e."companyId" = a."companyId" AND e."userId" = a."userId"
+                LEFT JOIN public.users u ON u.id = a."userId"
+                WHERE a."companyId" = :cid
+                  AND a."attendanceDate" >= :start_d
+                  AND a."attendanceDate" <= :end_d
+                GROUP BY a.result
+            """),
+            {"cid": company_id, "start_d": start_date, "end_d": end_date},
+        )
+        breakdown = {str(r["result"]): int(r["cnt"]) for r in summary_res.mappings().all()}
+
+        devices_res = await self._session.execute(
+            text("""
+                SELECT ud.id, ud."deviceName", ud."deviceType", ud."clientType",
+                       ud.fingerprint, ud."isApproved", ud."lastActiveAt",
+                       u."firstName", u."lastName"
+                FROM user_devices ud
+                LEFT JOIN public.users u ON u.id = ud."userId"
+                WHERE ud."companyId" = :cid
+                ORDER BY ud."lastActiveAt" DESC
+                LIMIT 100
+            """),
+            {"cid": company_id},
+        )
+        devices = [dict(r) for r in devices_res.mappings().all()]
+
+        return {
+            "attempts": all_rows[: params["limit"]],
+            "total_matched": len(all_rows),
+            "all_attempts_rows": all_rows,
+            "breakdown": breakdown,
+            "registered_devices": devices,
+        }

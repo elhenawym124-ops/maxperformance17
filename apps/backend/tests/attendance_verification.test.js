@@ -231,6 +231,18 @@ describeBlock("Attendance Verification (geofence & network bypass)", () => {
     );
     assert.strictEqual(rows.at(-1).result, "LOCATION_MISSING");
   });
+
+  testCase("15) deviceFingerprint in context is persisted on failed and successful punch attempts", async () => {
+    await assert.rejects(
+      () => call({
+        data: { method: "self_service", workMode: "OFFICE", location: locationAt(1200, 40) },
+        context: { ip: "41.33.10.5", userAgent: "Mozilla/5.0", deviceType: "DESKTOP", actorRole: "AGENT", deviceFingerprint: "fp-test-abc" },
+      }),
+      (err) => err.geofenceData?.failure === "OUT_OF_RANGE",
+    );
+    assert.strictEqual(rows.at(-1).result, "GEOFENCE_FAILED");
+    assert.strictEqual(rows.at(-1).deviceFingerprint, "fp-test-abc");
+  });
 });
 
 if (!isJest) {

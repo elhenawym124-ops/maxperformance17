@@ -371,6 +371,210 @@ class DeviceService {
       where: { id: deviceId },
     });
   }
+
+  /**
+   * Device movement & attendance attempt failure report (location, device, and failure reasons)
+   */
+  async getDeviceActivityReport({
+    companyId,
+    startDate,
+    endDate,
+    userId,
+    deviceId,
+    fingerprint,
+    result,
+    page = 1,
+    limit = 50,
+  }) {
+    if (!companyId) {
+      return { summary: {}, devices: [], attempts: [], pagination: { page: 1, limit: 50, total: 0, pages: 1 } };
+    }
+    await this.ensureTable();
+    const db = this.getDb();
+
+    const where = { companyId };
+    if (userId) where.userId = userId;
+    if (deviceId) where.deviceId = deviceId;
+    if (fingerprint) where.deviceFingerprint = String(fingerprint).trim();
+    if (result && String(result).toUpperCase() !== 'ALL') {
+      where.result = String(result).toUpperCase();
+    }
+    if (startDate || endDate) {
+      where.attendanceDate = {};
+      if (startDate) where.attendanceDate.gte = new Date(startDate);
+      if (endDate) where.attendanceDate.lte = new Date(endDate);
+    }
+
+    const take = Math.min(200, Math.max(1, Number(limit) || 50));
+    const currentPage = Math.max(1, Number(page) || 1);
+    const skip = (currentPage - 1) * take;
+
+    const [attempts, registeredDevices, totalCount] = await Promise.all([
+      db.hrAttendanceAttempt.findMany({
+        where,
+        orderBy: { attemptedAt: 'desc' },
+        take: 1000,
+      }),
+      db.userDevice.findMany({
+        where: { companyId, ...(userId ? { userId } : {}) },
+        include: {
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
+        },
+        orderBy: { lastActiveAt: 'desc' },
+      }),
+      db.hrAttendanceAttempt.count({ where }),
+    ]);
+
+    const userIds = [...new Set(attempts.map((a) => a.userId))];
+    const [users, employees, attendances] = userIds.length
+      ? await Promise.all([
+          db.user.findMany({
+            where: { id: { in: userIds } },
+            select: { id: true, firstName: true, lastName: true, email: true },
+          }),
+          db.employee.findMany({
+            where: { companyId, userId: { in: userIds } },
+            select: { id: true, userId: true, employeeNumber: true },
+          }),
+          db.attendance.findMany({
+            where: {
+              companyId,
+              userId: { in: userIds },
+              ...(where.attendanceDate ? { date: where.attendanceDate } : {}),
+            },
+            select: { userId: true, date: true, checkIn: true, lateMinutes: true, status: true },
+          }),
+        ])
+      : [[], [], []];
+
+    const userMap = new Map(users.map((u) => [u.id, u]));
+    const empMap = new Map(employees.map((e) => [e.userId, e]));
+    const deviceByFp = new Map(registeredDevices.map((d) => [d.fingerprint, d]));
+    const deviceById = new Map(registeredDevices.map((d) => [d.id, d]));
+    const attByUserDay = new Map(
+      attendances.map((a) => {
+        const dStr = a.date instanceof Date ? a.date.toISOString().slice(0, 10) : String(a.date).slice(0, 10);
+        return [`${a.userId}_${dStr}`, a];
+      }),
+    );
+
+    const byResult = {};
+    const deviceStats = new Map();
+
+    for (const dev of registeredDevices) {
+      deviceStats.set(dev.fingerprint, {
+        deviceId: dev.id,
+        fingerprint: dev.fingerprint,
+        deviceName: dev.deviceName,
+        deviceType: dev.deviceType,
+        clientType: dev.clientType,
+        isApproved: dev.isApproved,
+        ownerUserId: dev.userId,
+        ownerName: dev.user ? `${dev.user.firstName || ''} ${dev.user.lastName || ''}`.trim() : null,
+        lastActiveAt: dev.lastActiveAt,
+        totalAttempts: 0,
+        successAttempts: 0,
+        failedAttempts: 0,
+        failureBreakdown: {},
+        lastAttemptAt: null,
+      });
+    }
+
+    const enrichedAttempts = attempts.map((a) => {
+      const rKey = String(a.result || 'ERROR');
+      byResult[rKey] = (byResult[rKey] || 0) + 1;
+
+      const dStr = a.attendanceDate instanceof Date
+        ? a.attendanceDate.toISOString().slice(0, 10)
+        : String(a.attendanceDate).slice(0, 10);
+      const dayAtt = attByUserDay.get(`${a.userId}_${dStr}`);
+      const u = userMap.get(a.userId);
+      const emp = empMap.get(a.userId);
+      const dev = (a.deviceId && deviceById.get(a.deviceId)) || (a.deviceFingerprint && deviceByFp.get(a.deviceFingerprint)) || null;
+      const fpKey = a.deviceFingerprint || dev?.fingerprint || `untracked:${a.deviceType || 'UNKNOWN'}:${a.userId}`;
+
+      if (!deviceStats.has(fpKey)) {
+        deviceStats.set(fpKey, {
+          deviceId: a.deviceId || dev?.id || null,
+          fingerprint: a.deviceFingerprint || dev?.fingerprint || null,
+          deviceName: a.deviceName || dev?.deviceName || (a.deviceType ? `جهاز (${a.deviceType})` : 'بدون بصمة جهاز'),
+          deviceType: a.deviceType || dev?.deviceType || 'UNKNOWN',
+          clientType: dev?.clientType || null,
+          isApproved: dev?.isApproved ?? null,
+          ownerUserId: a.userId,
+          ownerName: u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email : null,
+          lastActiveAt: dev?.lastActiveAt || a.attemptedAt,
+          totalAttempts: 0,
+          successAttempts: 0,
+          failedAttempts: 0,
+          failureBreakdown: {},
+          lastAttemptAt: null,
+        });
+      }
+      const stat = deviceStats.get(fpKey);
+      stat.totalAttempts += 1;
+      if (rKey === 'SUCCESS') {
+        stat.successAttempts += 1;
+      } else {
+        stat.failedAttempts += 1;
+        stat.failureBreakdown[rKey] = (stat.failureBreakdown[rKey] || 0) + 1;
+      }
+      if (!stat.lastAttemptAt || new Date(a.attemptedAt) > new Date(stat.lastAttemptAt)) {
+        stat.lastAttemptAt = a.attemptedAt;
+      }
+
+      return {
+        id: a.id,
+        userId: a.userId,
+        userName: u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email : 'غير معروف',
+        employeeCode: emp?.employeeNumber || null,
+        attendanceDate: dStr,
+        attemptedAt: a.attemptedAt,
+        action: a.action,
+        result: rKey,
+        reason: a.reason,
+        deviceId: a.deviceId || dev?.id || null,
+        deviceFingerprint: a.deviceFingerprint || dev?.fingerprint || null,
+        deviceName: a.deviceName || dev?.deviceName || null,
+        deviceType: a.deviceType || dev?.deviceType || null,
+        clientIp: a.clientIp,
+        latitude: a.latitude,
+        longitude: a.longitude,
+        accuracyMeters: a.accuracyMeters,
+        distanceMeters: a.distanceMeters,
+        effectiveDistanceMeters: a.effectiveDistanceMeters,
+        allowedRadiusMeters: a.allowedRadiusMeters,
+        branchIpMatch: a.branchIpMatch,
+        hasSuccessfulAttendanceSameDay: Boolean(dayAtt?.checkIn),
+        sameDayLateMinutes: dayAtt?.lateMinutes ?? null,
+      };
+    });
+
+    const failedAttemptsTotal = enrichedAttempts.filter((a) => a.result !== 'SUCCESS').length;
+    const failedWithSameDaySuccess = enrichedAttempts.filter(
+      (a) => a.result !== 'SUCCESS' && a.hasSuccessfulAttendanceSameDay,
+    ).length;
+
+    return {
+      summary: {
+        totalAttempts: totalCount,
+        sampledAttempts: enrichedAttempts.length,
+        successAttempts: enrichedAttempts.length - failedAttemptsTotal,
+        failedAttempts: failedAttemptsTotal,
+        failedWithSameDaySuccess,
+        byResult,
+        registeredDevicesCount: registeredDevices.length,
+      },
+      devices: Array.from(deviceStats.values()).sort((a, b) => b.totalAttempts - a.totalAttempts),
+      attempts: enrichedAttempts.slice(skip, skip + take),
+      pagination: {
+        page: currentPage,
+        limit: take,
+        total: enrichedAttempts.length,
+        pages: Math.ceil(enrichedAttempts.length / take) || 1,
+      },
+    };
+  }
 }
 
 module.exports = new DeviceService();
