@@ -1,6 +1,7 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { PanelRightClose, PanelRightOpen, SquarePen } from "lucide-react";
+import { GitBranch, PanelRightClose, PanelRightOpen, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AgentChatNav, UnifiedChatSession } from "@/components/unified-agent-chat/types";
 import type { AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
@@ -30,6 +31,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
   onCloseDrawer,
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const rail = collapsed && !isDrawer;
   const archived = profile?.agent.status?.toUpperCase() === "ARCHIVED";
 
@@ -48,6 +50,20 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
       disabled={!chatNav || archived}
       onClick={() => openChat(null)}
       className={cn(!rail && "min-w-0 flex-1 border border-border/70")}
+    />
+  );
+
+  const teamRoomLink = (
+    <AgentSidebarRow
+      icon={GitBranch}
+      label={t("agentProfiles.sidebar.teamRoom", "غرفة الفريق")}
+      collapsed={rail}
+      active={false}
+      onClick={() => {
+        onCloseDrawer?.();
+        navigate("/admin/team-room");
+      }}
+      className={cn(!rail && "w-full border border-border/60 bg-muted/30")}
     />
   );
 
@@ -72,6 +88,7 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto scrollbar-none">
           {collapseButton}
           {profile && newChat}
+          {teamRoomLink}
         </div>
       </aside>
     );
@@ -88,6 +105,9 @@ export const AgentProfilesSidebar: React.FC<AgentProfilesSidebarProps> = ({
       <div className={cn("flex shrink-0 items-center gap-1 p-2", isDrawer && "ps-12")}>
         {profile ? newChat : <span className="flex-1" />}
         {collapseButton}
+      </div>
+      <div className="shrink-0 px-2 pb-2">
+        {teamRoomLink}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 pb-3">

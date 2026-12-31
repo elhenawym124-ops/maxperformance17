@@ -301,29 +301,110 @@ export interface LookupItem {
 export interface TeamPlanStep {
   id: string;
   title: string;
-  status: 'pending' | 'running' | 'done' | 'failed';
+  status: 'pending' | 'running' | 'done' | 'failed' | 'stopped';
   agentId?: string;
+  agentName?: string;
+  role?: string;
+  subtask?: string;
+  dependsOn?: string[];
+  wave?: number;
+  activeTool?: string | null;
+  durationMs?: number;
+  toolCount?: number;
+  enabled?: boolean;
 }
 
 export interface TeamAgentContribution {
   agentId: string;
   agentName: string;
+  role?: string;
+  subtask?: string;
   summary: string;
   failed?: boolean;
+  stopped?: boolean;
+  error?: string | null;
+  toolsUsed?: string[];
+  durationMs?: number;
+  threadId?: string;
+}
+
+export interface TeamApprovalDraft {
+  id: string;
+  draftId?: string;
+  tool?: string;
+  action_type?: string;
+  args?: Record<string, unknown>;
+  action_args?: Record<string, unknown>;
+  agentId?: string;
+  agentName?: string;
+  threadId?: string;
+  status?: 'pending' | 'approved' | 'rejected' | 'failed';
+  decisionNote?: string | null;
+  decidedAt?: string | null;
+}
+
+export interface TeamRunRecord {
+  id: string;
+  roomId: string;
+  goal: string;
+  mode: 'execute' | 'plan';
+  status: 'planning' | 'awaiting_plan' | 'running' | 'completed' | 'stopped' | 'failed';
+  rationale?: string;
+  plan: TeamPlanStep[];
+  contributions: TeamAgentContribution[];
+  synthesis: string;
+  conflicts: string[];
+  nextSteps: string[];
+  drafts: TeamApprovalDraft[];
+  error?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface TeamRoomSummary {
+  id: string;
+  title: string;
+  selectedAgentIds: string[];
+  runCount: number;
+  lastGoal?: string | null;
+  lastStatus?: string | null;
+  pendingDraftsCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeamRoomDetail {
+  id: string;
+  title: string;
+  selectedAgentIds: string[];
+  runs: TeamRunRecord[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface TeamStreamRequest {
-  goal: string;
+  goal?: string;
   agentIds?: string[];
+  roomId?: string | null;
+  mode?: 'execute' | 'plan';
+  approvedPlan?: TeamPlanStep[];
+  resumeRunId?: string | null;
+  retryRunId?: string | null;
+  retryAgentId?: string | null;
 }
 
 export type TeamStreamEvent =
-  | { type: 'plan_updated'; bundleId: string; plan: TeamPlanStep[] }
-  | { type: 'agent_delegated'; bundleId: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string }
-  | { type: 'agent_step_result'; bundleId: string; agentId: string; agentName: string; summary: string; failed?: boolean }
-  | { type: 'approval_bundle_created'; bundleId: string; drafts: Array<{ id: string; tool?: string; action_type?: string; args?: unknown; action_args?: unknown; agentId?: string; agentName?: string }> }
-  | { type: 'team_finished'; bundleId: string; summaries: TeamAgentContribution[]; drafts: unknown[] }
-  | { type: 'team_error'; bundleId?: string; error: string };
+  | { type: 'room_created'; roomId: string; runId: string; bundleId: string; title: string }
+  | { type: 'plan_updated'; bundleId: string; runId?: string; roomId?: string; plan: TeamPlanStep[]; rationale?: string }
+  | { type: 'plan_ready'; bundleId: string; runId: string; roomId: string; rationale?: string; plan: TeamPlanStep[]; tasks: TeamPlanStep[] }
+  | { type: 'agent_delegated'; bundleId: string; runId?: string; roomId?: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string; wave?: number }
+  | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string }
+  | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; drafts?: TeamApprovalDraft[] }
+  | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string }
+  | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[] }
+  | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[] }
+  | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; stopped?: boolean }
+  | { type: 'team_error'; bundleId?: string; runId?: string; roomId?: string; error: string };
 
 export interface TeamStreamEventEnvelope {
   requestId: string;
@@ -755,6 +836,13 @@ export const IPC = {
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
+  TEAM_STREAM_STOP: 'team:stream:stop',
+  TEAM_RUN_CANCEL: 'team:run:cancel',
+  TEAM_ROOMS_LIST: 'team:rooms:list',
+  TEAM_ROOMS_GET: 'team:rooms:get',
+  TEAM_ROOMS_RENAME: 'team:rooms:rename',
+  TEAM_ROOMS_DELETE: 'team:rooms:delete',
+  TEAM_DRAFT_SYNC: 'team:draft:sync',
   CHAT_STOP: 'chat:stop',
   CHAT_SEND: 'chat:send',
   CHAT_FEEDBACK: 'chat:feedback',

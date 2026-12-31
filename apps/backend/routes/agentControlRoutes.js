@@ -12,6 +12,8 @@ const aiServiceAdminClient = require('../services/aiServiceAdminClient');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
 const { getCategoryForRole } = require('../services/agentCategoryService');
 const agentChangeLogService = require('../services/agentChangeLogService');
+const teamRoomSessionService = require('../services/teamRoomSessionService');
+const teamRoomOrchestratorService = require('../services/teamRoomOrchestratorService');
 
 const router = express.Router();
 router.use(verifyToken.authenticateToken);
@@ -606,7 +608,7 @@ router.post('/agents/:id/run-task', async (req, res) => {
   }
 });
 
-router.post('/agents/orchestrate', async (req, res) => {
+router.post('/agents/orchestrate', agentManagersOnly, async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ error: 'companyId is required' });
@@ -622,12 +624,119 @@ router.post('/agents/orchestrate', async (req, res) => {
   }
 });
 
-// ── v3.0.0: Streaming Multi-Agent Team Room Orchestrator (A2A + AG-UI SSE) ──
-router.post('/agents/orchestrate/stream', async (req, res) => {
+// ── Team Room Persistent Sessions & Runs ─────────────────────────────────
+
+router.get('/team-rooms', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const rooms = await teamRoomSessionService.listRooms(companyId, { limit: req.query?.limit });
+    return res.json({ success: true, rooms, count: rooms.length });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تحميل غرف الفريق' });
+  }
+});
+
+router.get('/team-rooms/:roomId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const room = await teamRoomSessionService.getRoom(companyId, req.params.roomId);
+    if (!room) return res.status(404).json({ success: false, error: 'غرفة الفريق غير موجودة' });
+    return res.json({ success: true, room });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تحميل غرفة الفريق' });
+  }
+});
+
+router.patch('/team-rooms/:roomId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const title = String(req.body?.title || '').trim();
+    if (!title) return res.status(400).json({ success: false, error: 'العنوان مطلوب' });
+    const room = await teamRoomSessionService.renameRoom(companyId, req.params.roomId, title);
+    if (!room) return res.status(404).json({ success: false, error: 'غرفة الفريق غير موجودة' });
+    return res.json({ success: true, room });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تعديل عنوان الغرفة' });
+  }
+});
+
+router.delete('/team-rooms/:roomId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await teamRoomSessionService.deleteRoom(companyId, req.params.roomId);
+    if (!result.deleted) return res.status(404).json({ success: false, error: 'غرفة الفريق غير موجودة' });
+    return res.json({ success: true, deleted: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر حذف غرفة الفريق' });
+  }
+});
+
+router.post('/team-rooms/runs/:runId/stop', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await teamRoomOrchestratorService.stopTeamRun(companyId, req.params.runId);
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر إيقاف التشغيل' });
+  }
+});
+
+router.delete('/team-rooms/runs/:runId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await teamRoomSessionService.cancelPlannedRun(companyId, req.params.runId);
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر إلغاء الخطة' });
+  }
+});
+
+router.patch('/team-rooms/runs/:runId/drafts/:draftId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const status = String(req.body?.status || '').trim().toLowerCase();
+    if (!['approved', 'rejected', 'failed', 'pending'].includes(status)) {
+      return res.status(400).json({ success: false, error: 'حالة الاعتماد غير صالحة' });
+    }
+    const run = await teamRoomSessionService.updateDraftDecision(companyId, req.params.runId, req.params.draftId, {
+      status,
+      note: req.body?.note ? String(req.body.note).slice(0, 500) : null,
+      decidedBy: req.user?.id || req.user?.userId || null,
+    });
+    if (!run) return res.status(404).json({ success: false, error: 'الجولة غير موجودة' });
+    return res.json({ success: true, run });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تحديث حالة الاعتماد' });
+  }
+});
+
+// ── Streaming Multi-Agent Team Room Orchestrator (DAG Waves + Live SSE) ──
+router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) => {
   const companyId = getCompanyId(req);
   if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+
   const goal = String(req.body?.goal || '').trim();
-  if (!goal) return res.status(400).json({ success: false, error: 'اكتب الهدف المطلوب من الفريق' });
+  const retryRunId = req.body?.retryRunId ? String(req.body.retryRunId).trim() : null;
+  const retryAgentId = req.body?.retryAgentId ? String(req.body.retryAgentId).trim() : null;
+  const isRetry = Boolean(retryRunId && retryAgentId);
+
+  if (!goal && !isRetry) {
+    return res.status(400).json({ success: false, error: 'اكتب الهدف المطلوب من الفريق' });
+  }
+  if (goal.length > 12_000) {
+    return res.status(413).json({ success: false, error: 'نص الهدف أطول من الحد المسموح (12,000 حرف)' });
+  }
+  const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
+  if (attachments.length > 4) {
+    return res.status(400).json({ success: false, error: 'الحد الأقصى للمرفقات هو 4 صور فقط' });
+  }
 
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -635,103 +744,48 @@ router.post('/agents/orchestrate/stream', async (req, res) => {
   res.setHeader('X-Accel-Buffering', 'no');
   if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
+  const streamAbort = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      streamAbort.abort();
+    }
+  });
+
   const emit = (type, data = {}) => {
+    if (res.writableEnded) return;
     try {
-      res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+      res.write(`event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
     } catch (_) {}
   };
 
-  const bundleId = `bundle_${Date.now()}`;
-  const requestedIds = Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [];
+  const heartbeat = setInterval(() => {
+    if (res.writableEnded) return;
+    try {
+      res.write(': keepalive\n\n');
+    } catch (_) {}
+  }, 20_000);
 
   try {
-    const allAgents = (await aiServiceAdminClient.listAgents(companyId).catch(() => [])) || [];
-    const participants = requestedIds.length
-      ? allAgents.filter((a) => requestedIds.includes(String(a.id)))
-      : allAgents.slice(0, 4);
-
-    const plan = [
-      { id: 'analyze', title: 'تحليل الهدف وتوزيع الأدوار على الفريق', status: 'running' },
-      ...participants.map((a) => ({ id: `agent_${a.id}`, title: `مراجعة وتنفيذ عبر ${a.name}`, status: 'pending', agentId: a.id })),
-      { id: 'synthesize', title: 'تجميع المخرجات وحزمة الاعتمادات', status: 'pending' },
-    ];
-    emit('plan_updated', { bundleId, plan });
-
-    plan[0].status = 'done';
-    emit('plan_updated', { bundleId, plan });
-
-    const drafts = [];
-    const summaries = [];
-    const customerId = req.user?.id || req.user?.userId || undefined;
-
-    if (participants.length === 0) {
-      const outcome = await aiServiceAdminClient.chatWithAgent({
-        companyId,
-        agentId: 'manager-ceo',
-        customerId,
-        message: goal,
-        threadId: bundleId,
-      });
-      const reply = String(outcome?.reply || outcome?.response || '').trim();
-      summaries.push({ agentId: 'manager-ceo', agentName: 'المنسّق العام', summary: reply || 'تم استلام الهدف.' });
-      if (Array.isArray(outcome?.drafts)) drafts.push(...outcome.drafts);
-      emit('agent_step_result', { bundleId, agentId: 'manager-ceo', agentName: 'المنسّق العام', summary: reply });
-    } else {
-      for (let i = 0; i < participants.length; i += 1) {
-        const agent = participants[i];
-        const stepIdx = i + 1;
-        plan[stepIdx].status = 'running';
-        emit('plan_updated', { bundleId, plan });
-        emit('agent_delegated', {
-          bundleId,
-          fromAgent: 'المنسّق',
-          toAgentId: String(agent.id),
-          toAgentName: String(agent.name || agent.id),
-          subtask: goal,
-        });
-
-        try {
-          const outcome = await aiServiceAdminClient.chatWithAgent({
-            companyId,
-            agentId: String(agent.id),
-            customerId,
-            message: `[مهمة فريق مشتركة — دورك كـ ${agent.name}]: ${goal}\nقدّم مساهمتك المختصرة والعملية فقط ضمن تخصصك، وجهّز أي إجراء يتطلب اعتماد المدير.`,
-            threadId: `${bundleId}_${agent.id}`,
-          });
-          const text = String(outcome?.reply || outcome?.response || 'تمت المراجعة.').trim();
-          summaries.push({ agentId: String(agent.id), agentName: String(agent.name), summary: text });
-          if (Array.isArray(outcome?.drafts)) {
-            for (const d of outcome.drafts) {
-              drafts.push({ ...d, agentId: String(agent.id), agentName: String(agent.name) });
-            }
-          }
-          plan[stepIdx].status = 'done';
-          emit('agent_step_result', { bundleId, agentId: String(agent.id), agentName: String(agent.name), summary: text });
-        } catch (agentErr) {
-          plan[stepIdx].status = 'failed';
-          emit('agent_step_result', {
-            bundleId,
-            agentId: String(agent.id),
-            agentName: String(agent.name),
-            summary: 'تعذر إكمال مساهمة هذا الوكيل في هذه الجولة.',
-            failed: true,
-          });
-        }
-        emit('plan_updated', { bundleId, plan });
-      }
-    }
-
-    plan[plan.length - 1].status = 'done';
-    emit('plan_updated', { bundleId, plan });
-
-    if (drafts.length > 0) {
-      emit('approval_bundle_created', { bundleId, drafts });
-    }
-    emit('team_finished', { bundleId, summaries, drafts });
+    await teamRoomOrchestratorService.runTeamOrchestration({
+      companyId,
+      userId: req.user?.id || req.user?.userId || null,
+      goal,
+      agentIds: Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [],
+      roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
+      mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
+      approvedPlan: Array.isArray(req.body?.approvedPlan) ? req.body.approvedPlan : null,
+      resumeRunId: req.body?.resumeRunId ? String(req.body.resumeRunId).trim() : null,
+      retryRunId,
+      retryAgentId,
+      attachments,
+      emit,
+      signal: streamAbort.signal,
+    });
   } catch (error) {
-    emit('team_error', { bundleId, error: error.message || 'تعذر تشغيل غرفة الفريق' });
+    emit('team_error', { error: error.message || 'تعذر تشغيل غرفة الفريق' });
   } finally {
-    res.end();
+    clearInterval(heartbeat);
+    if (!res.writableEnded) res.end();
   }
 });
 

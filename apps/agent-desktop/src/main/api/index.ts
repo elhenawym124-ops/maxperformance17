@@ -2,7 +2,6 @@ import { ApiClient, toApiError } from './client';
 import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
 import { loadOfflineSnapshot, saveOfflineSnapshot } from '../offlineCache';
-import { SseParser } from '../../shared/sse';
 import type {
   AgentChatSession,
   AgentConflictItem,
@@ -46,6 +45,8 @@ import type {
   ScheduleSource,
   SkillCatalogItem,
   SkillImportReport,
+  TeamRoomDetail,
+  TeamRoomSummary,
   TeamStreamEvent,
   TeamStreamRequest,
   AutomaticOverview,
@@ -695,41 +696,64 @@ export const api = {
     ]);
   },
 
-  /** Streams a Multi-Agent Team Room orchestration over SSE. */
-  async streamTeamOrchestrate(
+  /** Streams a Multi-Agent Team Room orchestration over SSE with automatic 401 refresh. */
+  streamTeamOrchestrate(
     request: TeamStreamRequest,
     onEvent: (event: TeamStreamEvent) => void,
     signal: AbortSignal,
   ): Promise<void> {
-    const token = session.token;
-    const baseUrl = session.serverUrl.replace(/\/+$/, '');
-    const res = await fetch(`${baseUrl}/api/v1/agent/agents/orchestrate/stream`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        'x-client': 'maxp-agent-studio',
-      },
-      body: JSON.stringify({ goal: request.goal, agentIds: request.agentIds }),
-      signal,
-    });
-    if (!res.ok || !res.body) throw new Error(`تعذر تشغيل غرفة الفريق (${res.status})`);
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    const parser = new SseParser();
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      for (const frame of parser.push(decoder.decode(value, { stream: true }))) {
-        try {
-          const parsed = JSON.parse(frame.data) as TeamStreamEvent;
-          if (parsed && parsed.type) onEvent(parsed);
-        } catch {
-          // ignore non-JSON keepalive
-        }
-      }
-    }
+    return client.streamJson<TeamStreamEvent>('/api/v1/agent/agents/orchestrate/stream', request, onEvent, signal);
+  },
+
+  stopTeamRun(runId: string): Promise<boolean> {
+    return client
+      .request<Json>('POST', `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stop`, { retry: true })
+      .then((data) => Boolean(data?.stopped));
+  },
+
+  cancelPlannedTeamRun(runId: string): Promise<boolean> {
+    return client
+      .request<Json>('DELETE', `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}`)
+      .then((data) => Boolean(data?.cancelled));
+  },
+
+  listTeamRooms(): Promise<TeamRoomSummary[]> {
+    return client
+      .request<Json>('GET', '/api/v1/agent/team-rooms', { query: { limit: '40' } })
+      .then((data) => (Array.isArray(data?.rooms) ? (data.rooms as TeamRoomSummary[]) : []));
+  },
+
+  getTeamRoom(roomId: string): Promise<TeamRoomDetail> {
+    return client
+      .request<Json>('GET', `/api/v1/agent/team-rooms/${encodeURIComponent(roomId)}`)
+      .then((data) => data?.room as TeamRoomDetail);
+  },
+
+  renameTeamRoom(roomId: string, title: string): Promise<TeamRoomSummary> {
+    return client
+      .request<Json>('PATCH', `/api/v1/agent/team-rooms/${encodeURIComponent(roomId)}`, { body: { title } })
+      .then((data) => data?.room as TeamRoomSummary);
+  },
+
+  deleteTeamRoom(roomId: string): Promise<void> {
+    return client
+      .request<Json>('DELETE', `/api/v1/agent/team-rooms/${encodeURIComponent(roomId)}`)
+      .then(() => undefined);
+  },
+
+  syncTeamDraftDecision(
+    runId: string,
+    draftId: string,
+    status: 'approved' | 'rejected' | 'failed',
+    note?: string,
+  ): Promise<void> {
+    return client
+      .request<Json>(
+        'PATCH',
+        `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/drafts/${encodeURIComponent(draftId)}`,
+        { body: { status, note } },
+      )
+      .then(() => undefined);
   },
 
   /** What the agents and the company's broadcasts do on a timetable. */

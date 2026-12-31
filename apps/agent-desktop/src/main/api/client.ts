@@ -407,6 +407,59 @@ export class ApiClient {
     if (!gotTerminal && firstError) throw firstError;
   }
 
+  /** Streams arbitrary JSON SSE payloads (such as Team Room orchestration) with 401 token refresh. */
+  async streamJson<T>(path: string, body: unknown, onEvent: (event: T) => void, signal: AbortSignal): Promise<void> {
+    let response: Response;
+    try {
+      response = await this.openEventStream(path, body, signal);
+    } catch (err) {
+      if (signal.aborted) return;
+      const neverSent = NEVER_SENT.test(String((err as Error)?.message));
+      throw new ApiError('تعذر الاتصال بالخادم', 0, undefined, false, !neverSent);
+    }
+    const contentType = response.headers.get('content-type') || '';
+    if (!response.ok || !response.body || !contentType.includes('text/event-stream')) {
+      const text = await response.text().catch(() => '');
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = null;
+      }
+      const code = pickCode(parsed);
+      const routeMissing = !code && (response.status === 404 || response.status === 405);
+      const gatewayError = !code && !routeMissing && (response.ok || response.status >= 500);
+      throw new ApiError(pickMessage(parsed, 'تعذر تشغيل البث الحي'), response.status, code, routeMissing, gatewayError);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    const parser = new SseParser();
+    const emit = (frame: SseFrame) => {
+      try {
+        const parsed = JSON.parse(frame.data) as T;
+        if (parsed) onEvent(parsed);
+      } catch {
+        // ignore keepalive comments or malformed JSON
+      }
+    };
+
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parser.push(decoder.decode(value, { stream: true })).forEach(emit);
+      }
+      const tail = parser.flush();
+      if (tail) emit(tail);
+    } catch (err) {
+      if (signal.aborted) return;
+      throw new ApiError('انقطع الاتصال بالخادم', 0, undefined, false, true);
+    } finally {
+      reader.releaseLock();
+    }
+  }
+
   private async openEventStream(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
     const open = (token: string | null) =>
       net.fetch(`${session.serverUrl}${path}`, {

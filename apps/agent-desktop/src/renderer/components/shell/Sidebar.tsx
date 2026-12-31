@@ -262,7 +262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
-                {key === 'team' ? 'الفريق' : 'المحادثات'}
+                {key === 'team' ? 'الوكلاء' : 'المحادثات'}
               </button>
             ))}
           </div>
@@ -270,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       ) : (
         <div className="flex shrink-0 items-center justify-between border-b border-border/70 pe-1 ps-3.5">
-          <span className="text-[13px] font-medium text-muted-foreground">الفريق</span>
+          <span className="text-[13px] font-medium text-muted-foreground">الوكلاء</span>
           {teamActions}
         </div>
       )}

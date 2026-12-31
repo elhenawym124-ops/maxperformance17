@@ -90,6 +90,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [agentsLoadKey, setAgentsLoadKey] = useState(0);
   const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user)));
   const [view, setView] = useState<View>('today');
+  const [teamMounted, setTeamMounted] = useState(false);
+  const [teamRunning, setTeamRunning] = useState(false);
+  const viewRef = useRef<View>(view);
+  viewRef.current = view;
+  useEffect(() => {
+    if (view === 'team') setTeamMounted(true);
+  }, [view]);
   const [splitView, setSplitView] = useState<RailScreen | null>(null);
   const [hubAgentId, setHubAgentId] = useState<string | null>(null);
   const [crashInfo, setCrashInfo] = useState<CrashRecoveryInfo | null>(null);
@@ -420,6 +427,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     () =>
       api.os.onNotificationClicked(({ open, agentId, sessionId, companyId }) => {
         if (open === 'updates') openSettings('updates');
+        else if (open === 'team') setView('team');
         else if (open === 'company') goToCompany(String(companyId));
         else if (open === 'chat' && typeof agentId === 'string') {
           if (typeof sessionId === 'string') openChat({ agentId, id: sessionId });
@@ -549,7 +557,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     if (screen === 'schedules') {
       return <SchedulesView agents={agents} onAsk={askAgent} scope={scopeKey} onInboxChanged={refreshUnreadRoutines} />;
     }
-    if (screen === 'team') return <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />;
+    if (screen === 'team') {
+      return (
+        <TeamRoomView
+          key={`split:${user.companyId}`}
+          agents={agents}
+          onOpenApprovals={() => openApprovals()}
+          onOpenAgent={(agentId) => openAgent(agentId)}
+        />
+      );
+    }
     if (screen === 'approvals') {
       return (
         <ApprovalsCenter
@@ -630,6 +647,51 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           onOpenSplit={() => setSplitView('approvals')}
         />
       )}
+      {(teamMounted || view === 'team') && (
+        <div className={view === 'team' ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'hidden'}>
+          <TeamRoomView
+            key={user.companyId}
+            agents={agents}
+            onOpenApprovals={() => openApprovals()}
+            onOpenAgent={(agentId) => openAgent(agentId)}
+            onRunningChange={setTeamRunning}
+            onBackgroundComplete={(title, outcome) => {
+              if (viewRef.current === 'team') return;
+              const heading =
+                outcome === 'failed'
+                  ? 'غرفة الفريق: تعذر الإكمال'
+                  : outcome === 'awaiting_plan'
+                    ? 'غرفة الفريق: الخطة جاهزة للمراجعة'
+                    : 'غرفة الفريق: الخطة جاهزة';
+              const body =
+                outcome === 'failed'
+                  ? `تعذر إكمال جولة «${title}»`
+                  : outcome === 'awaiting_plan'
+                    ? `راجع وعدّل خطة «${title}» قبل بدء التنفيذ`
+                    : `انتهى الفريق من خطة «${title}»`;
+              pushNotification({
+                title: heading,
+                body,
+                kind: 'team',
+                clickPayload: { open: 'team' },
+              });
+              playCompletionChime(app.settings?.soundVolume ?? 40);
+              if (document.hasFocus()) {
+                toast(heading, {
+                  description: body,
+                  action: { label: 'فتح', onClick: () => setView('team') },
+                });
+              } else {
+                void api.os.notify({
+                  title: heading,
+                  body,
+                  clickPayload: { open: 'team' },
+                });
+              }
+            }}
+          />
+        </div>
+      )}
       {activeAgent && !agentsLoading ? (
         <>
           {view === 'today' && (
@@ -685,7 +747,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <SchedulesView agents={agents} onAsk={askAgent} scope={scopeKey} onInboxChanged={refreshUnreadRoutines} />
           )}
           {view === 'reports' && <ReportsView agents={agents} serverUrl={app.serverUrl} />}
-          {view === 'team' && <TeamRoomView agents={agents} onOpenApprovals={() => openApprovals()} />}
           {agents
             .filter((agent) => agent.id === activeAgent.id || runs.running.some((run) => run.agentId === agent.id))
             .map((agent) => (
@@ -719,7 +780,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               </ErrorBoundary>
             ))}
         </>
-      ) : view === 'activity' || view === 'settings' || view === 'library' || view === 'agent-hub' ? null : (
+      ) : view === 'activity' || view === 'settings' || view === 'library' || view === 'agent-hub' || view === 'team' ? null : (
         <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
           {agentsLoading ? (
             <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>
@@ -755,6 +816,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         pendingApprovals={inbox.cases.length + extras.questions.length}
         unreadRoutines={unreadRoutines}
         libraryCount={libraryCount}
+        teamRunning={teamRunning}
         splitActive={splitView !== null}
         connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
         updateVersion={updateVersion}
@@ -812,6 +874,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
                 else if (p?.open === 'approvals') openApprovals();
                 else if (p?.open === 'schedules') setView('schedules');
+                else if (p?.open === 'team') setView('team');
               }}
               onMarkAllRead={notifications.markAllRead}
               onClear={notifications.clear}
@@ -842,7 +905,6 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             }}
           />
         )}
-
         {splitView ? (
           <SplitPane
             primary={primaryContent}

@@ -1348,6 +1348,9 @@ app.use("/api/v1/oauth", oauthAppRoutes.oauthPublicRouter);
 app.use("/api/v1/developer", developerRoutes);
 app.use("/api/v1/internal/developer", internalDeveloperRoutes);
 app.use("/api/v1/public/ext", externalApiV1Routes);
+// Per-Tenant External MCP Connectors Hub — merchant routes + internal ai-service bridge
+app.use("/api/v1/connectors/mcp", require("./routes/companyMcpRoutes").router);
+app.use("/api/v1/ai-bridge/connectors", require("./routes/companyMcpRoutes").internalRouter);
 app.use("/api/v1/admin/lp-pages", require("./routes/lpAdminRoutes").adminRouter);
 app.use("/api/v1/proxy", proxyRoutes);
 
