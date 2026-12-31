@@ -189,3 +189,47 @@ it("collapses known auto-reply channels, hides unknown channel keys, and omits r
   expect(screen.getByText("إنستجرام")).toBeInTheDocument();
   expect(screen.queryByText("قناة أخرى")).toBeNull();
 });
+
+it("opens guided Arabic instructions mode with quick chips and MERCHANT_RULES.md support, and collapses advanced AI perf controls", async () => {
+  instructions.mockResolvedValueOnce({
+    success: true,
+    files: { ...files, MERCHANT_RULES: "- لا خصومات بدون اعتماد" },
+  });
+  const runtimeConfig = vi.fn().mockResolvedValue({
+    success: true,
+    config: { customer_reasoning_effort: "low", manager_reasoning_effort: "high" },
+    modelPolicy: null,
+  });
+  Object.assign(window, {
+    electronAPI: {
+      agents: { instructions, runtimeConfig, saveFiles },
+      control: {},
+    },
+  });
+
+  render(panel("ندى"));
+  await open();
+  expect(await screen.findByRole("tab", { name: "تعديل مبسّط" })).toHaveAttribute("aria-selected", "true");
+  await userEvent.click(screen.getByRole("tab", { name: "قواعد متجرك الخاصة" }));
+  expect(screen.getByRole("textbox")).toHaveValue("- لا خصومات بدون اعتماد");
+  await userEvent.click(screen.getByRole("button", { name: /لا تعد العميل بخصم/ }));
+  await userEvent.click(save());
+
+  await waitFor(() =>
+    expect(saveFiles).toHaveBeenCalledWith(
+      "ندى",
+      expect.objectContaining({
+        files: expect.objectContaining({
+          "MERCHANT_RULES.md": expect.stringContaining("لا تعد العميل بخصم"),
+        }),
+      }),
+    ),
+  );
+
+  // AI settings hides technical controls until "إعدادات الأداء المتقدمة" is expanded
+  await userEvent.click(screen.getByRole("button", { name: /إعدادات الذكاء والتفكير/ }));
+  await screen.findByLabelText("تفكير قنوات العملاء");
+  expect(screen.queryByLabelText("وضع تحميل الأدوات")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /إعدادات الأداء المتقدمة/ }));
+  expect(screen.getByLabelText("وضع تحميل الأدوات")).toBeInTheDocument();
+});

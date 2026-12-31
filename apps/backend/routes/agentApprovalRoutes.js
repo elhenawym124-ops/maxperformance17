@@ -613,6 +613,7 @@ const APPROVAL_ACTION_LABELS = {
   storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',
   desktop_browser_act: 'التحكم في المتصفح المكتبي',
   desktop_local_mcp_call: 'تشغيل أداة MCP محلية',
+  desktop_workspace_write: 'حفظ ملف في مجلد العمل المحلي',
   browser_fill_and_click: 'تعبئة نموذج المتصفح والضغط',
   browser_submit_form: 'إرسال نموذج المتصفح',
 };

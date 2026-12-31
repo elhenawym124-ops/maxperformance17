@@ -139,7 +139,7 @@ export interface AgentProfileMeta {
 }
 
 export interface AgentSaveFilesPayload {
-  files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>;
+  files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md' | 'MERCHANT_RULES.md', string>>;
   allowedSkills?: string[];
   allowedTools?: string[];
   name?: string;
@@ -154,6 +154,7 @@ export interface AgentInstructions {
   AGENTS: string;
   TOOLS: string;
   PERSONA: string;
+  MERCHANT_RULES?: string;
 }
 
 /** Live runtime configuration & template policy (GET /ai-sandbox/agents/:agentId/profile). */
@@ -1393,12 +1394,16 @@ export interface AppSettings {
   surfaceGrain?: boolean;
   /** Global navigation rail expanded with labels vs icon-only compact rail. */
   railExpanded?: boolean;
+  /** Agent IDs pinned to the top of the Team sidebar list. */
+  pinnedAgentIds?: string[];
   /** Agent IDs hidden from the primary sidebar list into the bottom disclosure. */
   hiddenAgentIds?: string[];
   /** Whether the user completed or dismissed the "Make It Yours" appearance onboarding. */
   onboardingCompleted?: boolean;
   /** Watch the approved local workspace folder for newly dropped merchant files. */
   folderWatchEnabled?: boolean;
+  /** Automatically send newly dropped text/CSV/image workspace files to the Super Orchestrator / active agent. */
+  autoAnalyzeWorkspaceDrops?: boolean;
   /** Enable persistent agent memory notes layer. */
   memoryEnabled?: boolean;
   /** Enable persistent merchant user-profile memory layer. */
@@ -1442,9 +1447,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   windowGlass: false,
   surfaceGrain: true,
   railExpanded: false,
+  pinnedAgentIds: [],
   hiddenAgentIds: [],
   onboardingCompleted: false,
   folderWatchEnabled: true,
+  autoAnalyzeWorkspaceDrops: false,
   memoryEnabled: true,
   userProfileEnabled: true,
   memoryApprovalRequired: true,

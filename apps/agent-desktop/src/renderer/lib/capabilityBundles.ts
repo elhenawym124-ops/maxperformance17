@@ -93,7 +93,7 @@ export const CAPABILITY_BUNDLES: CapabilityBundle[] = [
   {
     id: 'desktop_mcp',
     label: 'أدوات الديسكتوب (المتصفح ومجلد العمل وMCP)',
-    description: 'قيادة المتصفح المعزول، قراءة مجلد العمل المحلي، واستدعاء خوادم MCP المحلية والسحابية.',
+    description: 'قيادة المتصفح المعزول، قراءة وحفظ تقارير مجلد العمل المحلي، واستدعاء خوادم MCP المحلية والسحابية.',
     tools: [
       'desktop_bridge_status',
       'desktop_browser_open',
@@ -102,6 +102,7 @@ export const CAPABILITY_BUNDLES: CapabilityBundle[] = [
       'desktop_browser_act',
       'desktop_workspace_list',
       'desktop_workspace_read',
+      'desktop_workspace_write',
       'desktop_local_mcp_list',
       'desktop_local_mcp_call',
       'remote_mcp_tools_list',

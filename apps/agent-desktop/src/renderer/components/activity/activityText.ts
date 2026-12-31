@@ -21,6 +21,8 @@ export function activitySentence(entry: Pick<ActivityEntry, 'action' | 'target' 
       return 'استعرض ملفات مجلد العمل المحلي';
     case 'read_file':
       return entry.target ? `قرأ الملف «${entry.target}» من مجلد العمل` : 'قرأ ملفًا من مجلد العمل المحلي';
+    case 'write_file':
+      return entry.target ? `حفظ الملف «${entry.target}» في مجلد العمل` : 'حفظ ملفًا في مجلد العمل المحلي';
     default:
       return entry.action;
   }

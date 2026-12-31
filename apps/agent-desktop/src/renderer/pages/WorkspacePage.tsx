@@ -114,6 +114,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const layoutMode = app.settings?.layoutMode ?? 'pro';
   const sidebarDensity = app.settings?.sidebarDensity ?? 'default';
   const railExpanded = Boolean(app.settings?.railExpanded);
+  const pinnedAgentIds = app.settings?.pinnedAgentIds ?? [];
+  const togglePinnedAgent = useCallback(
+    (agentId: string) => {
+      const next = pinnedAgentIds.includes(agentId)
+        ? pinnedAgentIds.filter((id) => id !== agentId)
+        : [agentId, ...pinnedAgentIds];
+      void app.updateSettings?.({ pinnedAgentIds: next });
+    },
+    [app, pinnedAgentIds],
+  );
   const hiddenAgentIds = app.settings?.hiddenAgentIds ?? [];
   const toggleHiddenAgent = useCallback(
     (agentId: string) => {
@@ -124,6 +134,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     },
     [app, hiddenAgentIds],
   );
+  const recentAutoAnalyzedRef = useRef<Map<string, number>>(new Map());
   const notifications = useNotifications(scopeKey);
   const [libraryCount, setLibraryCount] = useState(() => listLibraryArtifacts(scopeKey).length);
   const [unreadRoutines, setUnreadRoutines] = useState(0);
@@ -495,11 +506,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     return () => window.removeEventListener('keydown', onNewWindowShortcut);
   }, [activeAgent?.id, openNewWindow]);
 
-  // Folder Auto-Watcher: notify when a new merchant file drops into the local workspace folder with 1-click send to agent.
+  // Folder Auto-Watcher: notify or auto-analyze with Omar (SUPER_ORCHESTRATOR) when a new merchant file drops into the local workspace folder.
   useEffect(() => {
     const off = window.electronAPI?.localWorkspace?.onFileAdded?.((file) => {
-      const sendToActiveAgent = async () => {
-        const target = activeAgent ?? agentsRef.current[0];
+      const pickTarget = () =>
+        agentsRef.current.find((a) => String(a.role || '').toUpperCase() === 'SUPER_ORCHESTRATOR') ??
+        activeAgent ??
+        agentsRef.current[0];
+
+      const sendToTargetAgent = async () => {
+        const target = pickTarget();
         if (!target) return;
         const res = await bridge().localWorkspace.readFile(file.relativePath);
         if (!res.success) {
@@ -508,23 +524,47 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         }
         const prompt =
           res.kind === 'text'
-            ? `ملف جديد وصل في مجلد العمل (${file.relativePath}) — راجعه ولخّصه:\n\`\`\`\n${res.content.slice(0, 4000)}\n\`\`\``
-            : `وصلت صورة جديدة في مجلد العمل (${file.relativePath}) — أرفقها وراجعها.`;
+            ? `ملف جديد وصل في مجلد العمل (${file.relativePath}) — حلّل الأرقام الرئيسية، اكتشف أي ملاحظات أو فرص سريعة، وقدّم توصيات عملية:\n\`\`\`\n${res.content.slice(0, 4000)}\n\`\`\``
+            : `وصلت صورة جديدة في مجلد العمل (${file.relativePath}) — راجعها ولخّص أبرز ما فيها.`;
         askAgent(target, prompt);
       };
+
+      const target = pickTarget();
+      const targetName = target ? agentTitle(target).name : 'الوكيل';
+      const autoAnalyze = Boolean(app.settings?.autoAnalyzeWorkspaceDrops);
+      const ext = String(file.ext || '').toLowerCase();
+      const autoReadable = ['.csv', '.txt', '.md', '.json', '.png', '.jpg', '.jpeg', '.webp'].includes(ext);
+
+      if (autoAnalyze && autoReadable && target) {
+        const now = Date.now();
+        const prev = recentAutoAnalyzedRef.current.get(file.relativePath) ?? 0;
+        if (now - prev >= 10_000) {
+          recentAutoAnalyzedRef.current.set(file.relativePath, now);
+          pushNotification({
+            title: `بدأ ${targetName} تحليل: ${file.name}`,
+            body: 'تم التقاط الملف الجديد تلقائيًا من مجلد العمل',
+            kind: 'system',
+            clickPayload: { open: 'chat', agentId: target.id },
+          });
+          toast.success(`بدأ ${targetName} تحليل «${file.name}» تلقائيًا`);
+          void sendToTargetAgent();
+          return;
+        }
+      }
+
       pushNotification({
         title: `ملف جديد في مجلد العمل: ${file.name}`,
-        body: `${Math.max(1, Math.round(file.size / 1024))} KB — جاهز للإرسال للوكيل`,
+        body: `${Math.max(1, Math.round(file.size / 1024))} KB — جاهز للتحليل مع ${targetName}`,
         kind: 'system',
-        clickPayload: { open: 'chat', agentId: activeAgent?.id },
+        clickPayload: { open: 'chat', agentId: target?.id },
       });
       toast(`ملف جديد في مجلد العمل: «${file.name}»`, {
         duration: 9000,
-        action: { label: 'إرسال للوكيل', onClick: () => void sendToActiveAgent() },
+        action: { label: `تحليل مع ${targetName}`, onClick: () => void sendToTargetAgent() },
       });
     });
     return () => off?.();
-  }, [activeAgent, askAgent, pushNotification]);
+  }, [activeAgent, app.settings?.autoAnalyzeWorkspaceDrops, askAgent, pushNotification]);
 
   useShortcuts({
     KeyK: () => onPaletteOpenChange(!paletteOpen),
@@ -999,6 +1039,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             agentsError={agentsError}
             agentsLoading={agentsLoading}
             activeAgentId={activeAgent?.id ?? null}
+            pinnedAgentIds={pinnedAgentIds}
+            onTogglePinAgent={togglePinnedAgent}
             hiddenAgentIds={hiddenAgentIds}
             onToggleHiddenAgent={toggleHiddenAgent}
             running={runs.running}

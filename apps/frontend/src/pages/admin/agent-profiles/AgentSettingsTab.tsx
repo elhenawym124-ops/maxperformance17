@@ -67,7 +67,7 @@ export default function AgentSettingsTab({
   const reasoningOptions = [
     {
       key: "adaptive",
-      label: t("agentProfiles.settings.reasoningAdaptive", "ذكي تلقائي (Adaptive)"),
+      label: t("agentProfiles.settings.reasoningAdaptive", "تلقائي ذكي"),
       desc: t("agentProfiles.settings.reasoningAdaptiveDesc", "يتكيف تلقائياً مع صعوبة الرسالة: سريع للأسئلة البسيطة، ويفعّل التفكير للشكاوى والمرتجعات والعمليات المعقدة"),
       icon: Sparkles,
       badge: "موصى به",
@@ -163,7 +163,7 @@ export default function AgentSettingsTab({
   const tokenBudgetValue = draftConfig.token_budget ?? modelPolicy?.token_budget ?? "";
 
   const toolModeLabels: Record<string, string> = {
-    auto: "تلقائي (on-demand فوق 30 أداة)",
+    auto: "تلقائي عند الحاجة",
     on_demand: "عند الطلب دائماً",
     eager: "تحميل كل الأدوات",
   };
