@@ -235,3 +235,43 @@ async def test_attachment_hook_no_attachments_when_reply_does_not_mention_produc
     # Agent reply didn't mention spider, so nothing should be attached
     assert len(ctx.response_attachments) == 0
 
+
+@pytest.mark.asyncio
+async def test_attachment_hook_supports_alternatives_and_multi_photo_resend():
+    """Explicit force_resend=True attaches up to 2 product gallery images and supports `alternatives` key."""
+    hook = AttachmentHook()
+    ctx = PipelineContext(
+        message="ممكن صور Swan Boot؟",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="cust1",
+        channel="whatsapp",
+        final_reply="اتفضلي يا فندم صور Swan Boot المتاح بـ 475 جنيه.",
+        session_state={"sent_image_urls": ["https://maxp.online/uploads/products/boot-1.jpg"]},
+        tool_evidence=[
+            {
+                "tool": "product_find_alternatives",
+                "result": {
+                    "force_resend": True,
+                    "alternatives": [
+                        {
+                            "name": "Swan Boot",
+                            "images": [
+                                "/uploads/products/boot-1.jpg",
+                                "/uploads/products/boot-2.jpg",
+                                "/uploads/products/boot-3.jpg",
+                            ],
+                        }
+                    ],
+                },
+            }
+        ],
+    )
+    await hook.before_reply(ctx, [])
+
+    assert len(ctx.response_attachments) == 2
+    urls = [a["url"] for a in ctx.response_attachments]
+    assert any("boot-3.jpg" in u for u in urls)
+    assert any("boot-2.jpg" in u for u in urls)
+
+

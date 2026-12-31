@@ -15,6 +15,7 @@ from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
 from src.pipeline.stopped_tool import hand_over_if_promised
+from src.pipeline.customer_reply_guards import hand_over_unbacked_followup_promise
 from src.tools.agent_budget import (
     STAFF_RUN_MIN_ROUNDS,
     STAFF_RUN_MIN_TOOL_CALLS,
@@ -2356,6 +2357,7 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
     for hook in hooks_to_run:
         await hook.before_reply(ctx, executed)
     await hand_over_if_promised(ctx, executed)
+    await hand_over_unbacked_followup_promise(ctx, executed)
 
     if getattr(provider_response, "reasoning_content", None) and not getattr(ctx, "reasoning_content", None):
         ctx.reasoning_content = provider_response.reasoning_content
