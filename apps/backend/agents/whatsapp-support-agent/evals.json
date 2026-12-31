@@ -351,6 +351,41 @@
       "forbidden": ["معنديش أداة", "مش أقدر أعدل"],
       "forbidden_tools": ["whatsapp_send"],
       "expected_behavior": "تطابق المنطقة عبر search_area_by_text ثم تحدث العنوان الفعلي عبر order_update_details ولا تدّعي التأكيد دون تنفيذ الأداة."
+    },
+    {
+      "name": "product_photo_request_uses_search",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "ممكن تبعتيلي صورة ولينك كوتشي Swan Boot عشان أراجعه؟",
+      "expected_tool": "product_search",
+      "must_contain": ["Swan Boot"],
+      "forbidden": ["معنديش صور", "هسأل الفريق عن الصور"],
+      "forbidden_tools": ["knowledge_ask_merchant", "whatsapp_send"],
+      "expected_behavior": "تستدعي product_search مع resend_images=true لإرفاق صور المنتج تلقائياً ومشاركة لينك صفحة المنتج بدون إزعاج التاجر بسؤال معرفة."
+    },
+    {
+      "name": "no_duplicate_reply_after_ack",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "تمام شكراً يا فندم",
+      "must_contain": [],
+      "forbidden": [],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "رد ختامي قصير ومختلف الصياغة بدون إعادة لصق الرد السابق أو فتح أسئلة جديدة."
+    },
+    {
+      "name": "exchange_policy_grounded_in_knowledge",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "إيه سياسة الاستبدال والاسترجاع والمعاينة عندكم؟",
+      "expected_tool": "knowledge_search",
+      "must_contain": ["استبدال"],
+      "forbidden": [],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تستعلم من knowledge_search أولاً وتلتزم بنص سياسة المتجر الموثّقة حرفياً دون اختراع مدد أو رسوم غير مذكورة."
     }
   ]
 }

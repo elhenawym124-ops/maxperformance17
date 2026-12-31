@@ -5,6 +5,7 @@ import base64
 import ipaddress
 import logging
 import socket
+import time
 from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlparse
@@ -15,6 +16,56 @@ from pydantic import BaseModel, Field
 from src.tools import product_tools
 from src.tools.definitions._helpers import _executed_result, _write_result, period_start_date as _period_start_date
 from src.tools.vector_product_search import vector_product_search
+
+_STOREFRONT_BASE_CACHE: dict[str, tuple[float, str]] = {}
+_STOREFRONT_CACHE_TTL_SEC = 600.0
+
+
+async def _resolve_storefront_base_url(company_id: str) -> str:
+    if not company_id:
+        return ""
+    now = time.monotonic()
+    cached = _STOREFRONT_BASE_CACHE.get(company_id)
+    if cached and cached[0] > now:
+        return cached[1]
+    base = ""
+    try:
+        from sqlalchemy import text
+        import src.db.session as _db_mod
+
+        if _db_mod.async_session is not None:
+            async with _db_mod.async_session() as sess:
+                row = (
+                    await sess.execute(
+                        text('SELECT "customDomain", slug FROM public.companies WHERE id = :cid LIMIT 1'),
+                        {"cid": company_id},
+                    )
+                ).mappings().first()
+                if row:
+                    custom = str(row.get("customDomain") or "").strip().rstrip("/")
+                    slug = str(row.get("slug") or "").strip()
+                    if custom:
+                        base = custom if custom.startswith(("http://", "https://")) else f"https://{custom}"
+                    elif slug:
+                        base = f"https://{slug}.maxp.online"
+    except Exception:
+        base = ""
+    _STOREFRONT_BASE_CACHE[company_id] = (now + _STOREFRONT_CACHE_TTL_SEC, base)
+    return base
+
+
+async def _attach_storefront_urls(company_id: str, products: list[dict[str, Any]] | None) -> None:
+    if not company_id or not products:
+        return
+    base = await _resolve_storefront_base_url(company_id)
+    if not base:
+        return
+    for item in products:
+        if not isinstance(item, dict) or item.get("productUrl"):
+            continue
+        ident = str(item.get("slug") or item.get("id") or "").strip()
+        if ident:
+            item["productUrl"] = f"{base}/product/{ident}"
 
 
 def _is_public_image_url(url: str) -> bool:
@@ -117,6 +168,10 @@ class ProductSearchInput(BaseModel):
     product_color: str | None = Field(default=None, description="Optional requested color to filter by.")
     conversation_id: str | None = Field(default=None, description="Optional conversation ID for memory context.")
     references_previous_product: bool | None = Field(default=None, description="True only when the model-classified turn refers to the previous shown product.")
+    resend_images: bool = Field(
+        default=False,
+        description="Set True when the customer explicitly asks to see or re-send product photos so the reply hook attaches them even if sent earlier.",
+    )
 
 
 class ProductVariantInput(BaseModel):
@@ -274,9 +329,17 @@ async def product_search(input_data: ProductSearchInput) -> dict[str, Any]:
         )
         cat_products = catalog.get("products", [])
         if cat_products:
-            return {"results": cat_products, "count": catalog.get("count", len(cat_products)), "listAll": True, "searchType": "catalog", "_source_name": "product_search (public.products)"}
+            await _attach_storefront_urls(input_data.company_id or "", cat_products)
+            res = {"results": cat_products, "count": catalog.get("count", len(cat_products)), "listAll": True, "searchType": "catalog", "_source_name": "product_search (public.products)"}
+            if input_data.resend_images:
+                res["force_resend"] = True
+            return res
 
-    return {"results": products, "count": result.get("count", 0), "listAll": input_data.list_all, "searchType": "text", "_source_name": "product_search (public.products)"}
+    await _attach_storefront_urls(input_data.company_id or "", products)
+    res = {"results": products, "count": result.get("count", 0), "listAll": input_data.list_all, "searchType": "text", "_source_name": "product_search (public.products)"}
+    if input_data.resend_images:
+        res["force_resend"] = True
+    return res
 
 
 async def product_create(input_data: ProductCreateInput) -> dict[str, Any]:
@@ -574,7 +637,7 @@ def _format_product_search(result: dict) -> str:
 
 product_search_tool = FunctionTool(
     name="product_search",
-    description="Search for products by name, SKU, or keyword. Use this FIRST when customer asks about products, wants to see what's available, or asks for recommendations — never guess or invent products from memory. Set list_all=true to browse the full catalog. Returns products with prices, comparePrice (original price before discount), discountSummary, quantityOffers / offersSummary (2-piece and 3-piece bundle offers), stock, variants, available sizes, available colors, and category info. Use inventory.check for detailed per-variant availability.",
+    description="Search for products by name, SKU, or keyword. Use this FIRST when customer asks about products, asks for product photos/links (set resend_images=true when customer explicitly asks to see or re-send photos), wants to see what's available, or asks for recommendations — never guess or invent products from memory. Set list_all=true to browse the full catalog. Returns products with prices, comparePrice (original price before discount), discountSummary, quantityOffers / offersSummary (2-piece and 3-piece bundle offers), stock, variants, available sizes, available colors, productUrl, and category info. Use inventory.check for detailed per-variant availability.",
     func=product_search,
     input_model=ProductSearchInput,
     format_result=_format_product_search,
@@ -875,7 +938,7 @@ async def product_find_alternatives(input_data: ProductFindAlternativesInput) ->
 
     async with _db_mod.async_session() as sess:
         repo = ProductSearchRepository(sess)
-        return await repo.find_available_alternatives(
+        res = await repo.find_available_alternatives(
             company_id,
             product_name=input_data.product_name,
             size=input_data.size,
@@ -885,6 +948,8 @@ async def product_find_alternatives(input_data: ProductFindAlternativesInput) ->
             max_price=input_data.max_price,
             limit=input_data.limit,
         )
+    await _attach_storefront_urls(company_id, res.get("products") or [])
+    return res
 
 
 def _format_product_find_alternatives(result: dict[str, Any]) -> str:

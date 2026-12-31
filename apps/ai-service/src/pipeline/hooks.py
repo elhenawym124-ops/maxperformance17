@@ -353,7 +353,7 @@ class AttachmentHook:
         reply_tokens = set(_tokenize_plain(reply_lower))
         tool_name = str(evidence.get("tool") or "product_search")
 
-        for key in ("results", "products"):
+        for key in ("results", "products", "alternatives"):
             items = result.get(key) or []
             if not isinstance(items, list) or not items:
                 continue
@@ -402,9 +402,11 @@ class AttachmentHook:
                 if not matched:
                     continue
 
-                # One product image per turn, preferring the last gallery image (live UX contract).
+                # One product image per turn by default (live UX contract);
+                # up to 2 gallery images when the caller explicitly requested photos (force_resend=True).
+                img_cap = 2 if force_resend else 1
                 for img in reversed(raw_images):
-                    if self._append_attachment(
+                    self._append_attachment(
                         ctx,
                         img,
                         base_url,
@@ -412,10 +414,11 @@ class AttachmentHook:
                         tool_name=tool_name,
                         already_sent_urls=already_sent_urls,
                         force_resend=force_resend,
-                        max_total=1,
-                    ):
+                        max_total=img_cap,
+                    )
+                    if len(ctx.response_attachments) >= img_cap:
                         break
-                if len(ctx.response_attachments) >= 1:
+                if len(ctx.response_attachments) >= img_cap:
                     break
 
     def _extract_and_strip_reply_images(

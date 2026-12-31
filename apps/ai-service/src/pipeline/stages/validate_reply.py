@@ -8,6 +8,7 @@ from typing import Any
 import structlog
 
 from src.contracts.response_schema import AgentResponse
+from src.guardrails.base import GuardrailResult
 from src.guardrails.output import OUTPUT_GUARDRAILS
 from src.llm.client import LLMClient
 from src.observability.context_metrics import compute_context_metrics
@@ -463,6 +464,20 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
             except Exception as e:
                 logger.warning("merchant_guardrails_validation_failed", error=str(e))
 
+        if guardrail_result is None and attempt < MAX_OUTPUT_RETRIES and ctx.is_customer_channel and not ctx.dry_run:
+            try:
+                from src.pipeline.customer_reply_guards import evaluate_customer_reply_guards
+
+                guard_violations = evaluate_customer_reply_guards(ctx, reply)
+                if guard_violations:
+                    guardrail_result = GuardrailResult(
+                        allowed=False,
+                        reason="Customer reply quality guard triggered",
+                        violations=guard_violations,
+                    )
+            except Exception as guard_err:
+                logger.warning("customer_reply_guards_failed", error=str(guard_err))
+
         if guardrail_result is not None:
             if attempt >= MAX_OUTPUT_RETRIES:
                 ctx.escalation_requested = True
@@ -580,6 +595,8 @@ async def validate_reply(ctx: PipelineContext) -> PipelineContext:
         ctx.final_reply = None
         ctx.llm_response = ""
     else:
+        if ctx.final_reply and isinstance(getattr(ctx, "session_state", None), dict):
+            ctx.session_state["last_assistant_reply"] = ctx.final_reply
         await _finalize_platform_updates(ctx)
 
     return ctx
