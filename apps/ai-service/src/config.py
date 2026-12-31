@@ -126,6 +126,16 @@ class Settings(BaseSettings):
         description="Max company FAQ+Policy tokens to inject via static CAG prefix before falling back to RAG",
     )
 
+    enable_chat_vector_embeddings: bool = Field(
+        default=False,
+        description=(
+            "When False (2026 default), chat retrieval stages (episodic memory, "
+            "merchant guardrails, knowledge_search, corrective RAG vector store) "
+            "use CAG + Structured Memory + Postgres native Arabic search with zero "
+            "external embedding API calls. Customer image visual matching stays active."
+        ),
+    )
+
     enable_pgvector: bool = Field(
         default=True,
         description="Use pgvector for embedding search instead of client-side cosine similarity",

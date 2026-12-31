@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from calendar import monthrange
-from datetime import date, datetime
+import json
 import re
+from calendar import monthrange
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from agent_framework import FunctionTool
@@ -10,7 +11,7 @@ from pydantic import BaseModel, Field
 
 import src.db.session as _db_mod
 from src.tools.backend_client import BackendAPIError, get_backend_client
-from src.tools.datetime_labels import parse_datetime, resolve_tz
+from src.tools.datetime_labels import now_in, parse_datetime, resolve_tz
 from src.tools.repositories.hr_repository import HrRepository
 
 
@@ -798,6 +799,284 @@ def _resolve_report_range(
     return date(y, m, 1), date(y, m, last_day), f"{y}-{m:02d}"
 
 
+_ATTENDED_STATUSES = frozenset({"PRESENT", "LATE", "REMOTE", "EARLY_LEAVE", "HALF_DAY"})
+_JS_DAY_NAMES = {
+    "sunday": 0,
+    "monday": 1,
+    "tuesday": 2,
+    "wednesday": 3,
+    "thursday": 4,
+    "friday": 5,
+    "saturday": 6,
+}
+
+
+def _parse_work_days(raw: Any) -> set[int]:
+    """Parse HRSettings.workDays (JS 0=Sun..6=Sat); matches attendanceReports.js fallback [1..5]."""
+    if raw is None or raw == "":
+        return {1, 2, 3, 4, 5}
+    items = raw
+    if isinstance(raw, str):
+        try:
+            items = json.loads(raw)
+        except Exception:
+            items = [part.strip() for part in raw.split(",") if part.strip()]
+    if not isinstance(items, list):
+        return {1, 2, 3, 4, 5}
+    days: set[int] = set()
+    for item in items:
+        if isinstance(item, int) and 0 <= item <= 6:
+            days.add(item)
+        elif isinstance(item, str):
+            low = item.strip().lower()
+            if low in _JS_DAY_NAMES:
+                days.add(_JS_DAY_NAMES[low])
+            elif low.isdigit() and 0 <= int(low) <= 6:
+                days.add(int(low))
+    return days or {1, 2, 3, 4, 5}
+
+
+def _parse_public_holidays(raw: Any) -> set[str]:
+    """Parse HRSettings.publicHolidays into normalized YYYY-MM-DD strings."""
+    if not raw:
+        return set()
+    items = raw
+    if isinstance(raw, str):
+        try:
+            items = json.loads(raw)
+        except Exception:
+            return set()
+    if not isinstance(items, list):
+        return set()
+    out: set[str] = set()
+    for item in items:
+        val = item.get("date") if isinstance(item, dict) else item
+        if val:
+            s = str(val).strip().split("T")[0]
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+                out.add(s)
+    return out
+
+
+def _to_db_date(value: Any) -> date | None:
+    """Convert a DATE column or YYYY-MM-DD string to a date without timezone shift."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value).strip()[:10])
+    except ValueError:
+        return None
+
+
+def _to_local_date(value: Any, tz_name: str) -> date | None:
+    """Convert a timestamp column (e.g. hireDate) to local calendar date in company timezone."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    dt = parse_datetime(value)
+    if dt is not None:
+        return dt.astimezone(resolve_tz(tz_name)).date()
+    return _to_db_date(value)
+
+
+def _has_attendance(rec: dict[str, Any] | None) -> bool:
+    """True when an attendance record represents actual presence (mirrors attendanceReports.js)."""
+    if not rec:
+        return False
+    status = str(rec.get("status") or "PRESENT")
+    if status in _ATTENDED_STATUSES:
+        return True
+    if not rec.get("checkIn"):
+        return False
+    return status == "WEEKEND" or (status == "ON_LEAVE" and not rec.get("changeReason"))
+
+
+def _build_daily_record_entry(
+    rec: dict[str, Any],
+    tz_name: str,
+    today_iso: str,
+) -> tuple[dict[str, Any], bool]:
+    """Serialize one hr_attendances row and report whether check-out is missing."""
+    d_str = str(rec.get("date") or "")[:10]
+    status = str(rec.get("status") or "PRESENT")
+    late_min = int(rec.get("lateMinutes") or 0)
+    work_hrs = float(rec.get("workHours") or 0.0)
+    has_ci = rec.get("checkIn") is not None and rec.get("checkIn") != ""
+    has_co = rec.get("checkOut") is not None and rec.get("checkOut") != ""
+    is_incomplete = _has_attendance(rec) and has_ci and not has_co
+    incomplete_reason = None
+    if is_incomplete:
+        incomplete_reason = (
+            "اليوم الجاري — لم ينصرف بعد" if d_str == today_iso else "بدون بصمة انصراف"
+        )
+    return (
+        {
+            "date": d_str,
+            "status": status,
+            "check_in": _format_hhmm(rec.get("checkIn"), tz_name) or None,
+            "check_out": _format_hhmm(rec.get("checkOut"), tz_name) or None,
+            "work_hours": round(work_hrs, 2),
+            "late_minutes": late_min,
+            "incomplete": is_incomplete,
+            "incomplete_reason": incomplete_reason,
+        },
+        is_incomplete,
+    )
+
+
+def _evaluate_employee_attendance(
+    emp: dict[str, Any],
+    *,
+    rows: list[dict[str, Any]],
+    emp_leaves: list[tuple[date, date]],
+    emp_perm_dates: set[str],
+    emp_exc_dates: set[str],
+    d_start: date,
+    effective_end: date,
+    today_local: date,
+    tz_name: str,
+    work_days: set[int],
+    public_holidays: set[str],
+    include_daily: bool,
+) -> dict[str, Any]:
+    """Compute monthly attendance, inferred absence, leaves, and incomplete days for one employee."""
+    eid = str(emp.get("id") or "")
+    today_iso = today_local.isoformat()
+    record_by_day = {str(r.get("date") or "")[:10]: r for r in rows if r.get("date")}
+
+    hired_on = _to_local_date(emp.get("hireDate"), tz_name)
+    emp_status = str(emp.get("status") or "ACTIVE").upper()
+    has_left = (
+        emp_status in ("TERMINATED", "RESIGNED")
+        or emp.get("userIsActive") is False
+        or emp.get("membershipIsActive") is False
+    )
+    left_on = _to_local_date(emp.get("terminationDate"), tz_name) if has_left else None
+
+    attended_days = 0
+    completed_days = 0
+    incomplete_days = 0
+    late_days = 0
+    recorded_absent_days = 0
+    inferred_absent_days = 0
+    half_day_absent = 0.0
+    on_leave_days = 0
+    excused_days = 0
+    scheduled_work_days = 0
+    absent_dates: list[str] = []
+    incomplete_dates: list[str] = []
+    emp_work_hours = 0.0
+    emp_late_minutes = 0
+
+    cur = d_start
+    while cur <= effective_end:
+        d_iso = cur.isoformat()
+        rec = record_by_day.get(d_iso)
+        attended = _has_attendance(rec)
+        is_working_day = ((cur.weekday() + 1) % 7) in work_days
+        is_holiday = d_iso in public_holidays
+        employed = (hired_on is None or cur >= hired_on) and (
+            not has_left or (left_on is not None and cur <= left_on)
+        )
+        on_leave = any(s <= cur <= e for s, e in emp_leaves)
+        on_excuse = (d_iso in emp_perm_dates) or (d_iso in emp_exc_dates)
+        rec_status = str(rec.get("status") or "") if rec else ""
+
+        if (not employed and not attended) or is_holiday or (not is_working_day and not attended):
+            cur += timedelta(days=1)
+            continue
+
+        if on_leave or (rec_status == "ON_LEAVE" and not attended):
+            scheduled_work_days += 1
+            on_leave_days += 1
+        elif attended:
+            scheduled_work_days += 1
+            attended_days += 1
+            late_min = int(rec.get("lateMinutes") or 0)
+            work_hrs = float(rec.get("workHours") or 0.0)
+            if rec_status == "LATE" or late_min > 0:
+                late_days += 1
+            if rec_status == "HALF_DAY":
+                half_day_absent += 0.5
+                absent_dates.append(d_iso)
+            has_ci = rec.get("checkIn") is not None and rec.get("checkIn") != ""
+            has_co = rec.get("checkOut") is not None and rec.get("checkOut") != ""
+            if has_ci and not has_co:
+                incomplete_days += 1
+                incomplete_dates.append(d_iso)
+            else:
+                completed_days += 1
+            emp_work_hours += work_hrs
+            emp_late_minutes += late_min
+        elif rec_status == "ABSENT":
+            scheduled_work_days += 1
+            recorded_absent_days += 1
+            absent_dates.append(d_iso)
+        elif rec_status in ("HOLIDAY", "WEEKEND"):
+            pass
+        elif on_excuse:
+            scheduled_work_days += 1
+            excused_days += 1
+        elif cur != today_local:
+            scheduled_work_days += 1
+            inferred_absent_days += 1
+            absent_dates.append(d_iso)
+
+        cur += timedelta(days=1)
+
+    daily_records: list[dict[str, Any]] = []
+    if include_daily:
+        for r in rows:
+            entry, _ = _build_daily_record_entry(r, tz_name, today_iso)
+            daily_records.append(entry)
+
+    total_absent = recorded_absent_days + inferred_absent_days + half_day_absent
+    absent_days: int | float = (
+        int(total_absent) if float(total_absent).is_integer() else round(total_absent, 1)
+    )
+    has_records = len(rows) > 0
+    if not has_records:
+        record_status = "NO_RECORDS"
+        record_status_label = "لا توجد سجلات بصمة"
+    elif incomplete_days > 0:
+        record_status = "HAS_INCOMPLETE_DAY"
+        record_status_label = "يوجد يوم غير مكتمل"
+    else:
+        record_status = "COMPLETE"
+        record_status_label = "مكتمل"
+
+    return {
+        "employee_id": eid,
+        "name": f"{emp.get('firstName', '')} {emp.get('lastName', '')}".strip(),
+        "employee_number": emp.get("employeeNumber") or "",
+        "department": emp.get("departmentName") or "بدون قسم",
+        "records_count": len(rows),
+        "has_attendance_records": has_records,
+        "record_status": record_status,
+        "record_status_label": record_status_label,
+        "scheduled_work_days": scheduled_work_days,
+        "attended_days": attended_days,
+        "completed_days": completed_days,
+        "incomplete_days": incomplete_days,
+        "incomplete_dates": incomplete_dates,
+        "late_days": late_days,
+        "absent_days": absent_days,
+        "recorded_absent_days": recorded_absent_days,
+        "inferred_absent_days": inferred_absent_days,
+        "absent_dates": absent_dates,
+        "on_leave_days": on_leave_days,
+        "excused_days": excused_days,
+        "total_work_hours": round(emp_work_hours, 2),
+        "total_late_minutes": emp_late_minutes,
+        "daily_records": daily_records,
+    }
+
+
 async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInput) -> dict[str, Any]:
     company_id = input_data.company_id or ""
     if not company_id:
@@ -846,82 +1125,98 @@ async def hr_monthly_attendance_report(input_data: HrMonthlyAttendanceReportInpu
 
     employees = raw.get("employees") or []
     records = raw.get("records") or []
+    settings = raw.get("settings") or {}
+    work_days = _parse_work_days(settings.get("workDays"))
+    public_holidays = _parse_public_holidays(settings.get("publicHolidays"))
+
+    today_local = now_in(tz_name).date()
+    effective_end = min(d_end, today_local)
+
     by_user: dict[str, list[dict[str, Any]]] = {}
     for rec in records:
         uid = str(rec.get("userId") or "")
         if uid:
             by_user.setdefault(uid, []).append(rec)
 
+    leaves_by_user: dict[str, list[tuple[date, date]]] = {}
+    leaves_by_emp: dict[str, list[tuple[date, date]]] = {}
+    for lv in raw.get("leaves") or []:
+        s_d = _to_db_date(lv.get("startDate"))
+        e_d = _to_db_date(lv.get("endDate"))
+        if not s_d or not e_d:
+            continue
+        if lv.get("userId"):
+            leaves_by_user.setdefault(str(lv["userId"]), []).append((s_d, e_d))
+        if lv.get("employeeId"):
+            leaves_by_emp.setdefault(str(lv["employeeId"]), []).append((s_d, e_d))
+
+    perms_by_emp: dict[str, set[str]] = {}
+    for pm in raw.get("permissions") or []:
+        pm_d = _to_db_date(pm.get("date"))
+        if pm.get("employeeId") and pm_d:
+            perms_by_emp.setdefault(str(pm["employeeId"]), set()).add(pm_d.isoformat())
+
+    excs_by_user: dict[str, set[str]] = {}
+    for ex in raw.get("exceptions") or []:
+        ex_d = _to_db_date(ex.get("date"))
+        if ex.get("userId") and ex_d:
+            excs_by_user.setdefault(str(ex["userId"]), set()).add(ex_d.isoformat())
+
     employee_reports: list[dict[str, Any]] = []
     grand_work_hours = 0.0
     grand_late_minutes = 0
+    grand_absent_days = 0.0
+    grand_on_leave_days = 0
+    grand_incomplete_days = 0
+    no_records_count = 0
+
     for emp in employees:
+        eid = str(emp.get("id") or "")
         uid = str(emp.get("userId") or "")
-        rows = by_user.get(uid, [])
-        attended_days = 0
-        late_days = 0
-        absent_days = 0
-        on_leave_days = 0
-        emp_work_hours = 0.0
-        emp_late_minutes = 0
-        daily_records: list[dict[str, Any]] = []
-
-        for r in rows:
-            status = str(r.get("status") or "PRESENT")
-            late_min = int(r.get("lateMinutes") or 0)
-            work_hrs = float(r.get("workHours") or 0.0)
-            if status in ("PRESENT", "LATE", "REMOTE", "EARLY_LEAVE", "HALF_DAY"):
-                attended_days += 1
-            if status == "LATE" or late_min > 0:
-                late_days += 1
-            if status == "ABSENT":
-                absent_days += 1
-            if status == "ON_LEAVE":
-                on_leave_days += 1
-            emp_work_hours += work_hrs
-            emp_late_minutes += late_min
-            if input_data.include_daily:
-                daily_records.append(
-                    {
-                        "date": str(r.get("date") or "")[:10],
-                        "status": status,
-                        "check_in": _format_hhmm(r.get("checkIn"), tz_name) or None,
-                        "check_out": _format_hhmm(r.get("checkOut"), tz_name) or None,
-                        "work_hours": round(work_hrs, 2),
-                        "late_minutes": late_min,
-                    }
-                )
-
-        emp_work_hours = round(emp_work_hours, 2)
-        grand_work_hours += emp_work_hours
-        grand_late_minutes += emp_late_minutes
-        employee_reports.append(
-            {
-                "employee_id": emp["id"],
-                "name": f"{emp.get('firstName', '')} {emp.get('lastName', '')}".strip(),
-                "employee_number": emp.get("employeeNumber") or "",
-                "department": emp.get("departmentName") or "بدون قسم",
-                "records_count": len(rows),
-                "attended_days": attended_days,
-                "late_days": late_days,
-                "absent_days": absent_days,
-                "on_leave_days": on_leave_days,
-                "total_work_hours": emp_work_hours,
-                "total_late_minutes": emp_late_minutes,
-                "daily_records": daily_records,
-            }
+        rows = by_user.get(uid, []) if uid else []
+        report = _evaluate_employee_attendance(
+            emp,
+            rows=rows,
+            emp_leaves=[*leaves_by_user.get(uid, []), *leaves_by_emp.get(eid, [])],
+            emp_perm_dates=perms_by_emp.get(eid, set()),
+            emp_exc_dates=excs_by_user.get(uid, set()),
+            d_start=d_start,
+            effective_end=effective_end,
+            today_local=today_local,
+            tz_name=tz_name,
+            work_days=work_days,
+            public_holidays=public_holidays,
+            include_daily=input_data.include_daily,
         )
+        grand_work_hours += report["total_work_hours"]
+        grand_late_minutes += report["total_late_minutes"]
+        grand_absent_days += float(report["absent_days"])
+        grand_on_leave_days += report["on_leave_days"]
+        grand_incomplete_days += report["incomplete_days"]
+        if not report["has_attendance_records"]:
+            no_records_count += 1
+        employee_reports.append(report)
 
+    grand_absent_out: int | float = (
+        int(grand_absent_days)
+        if float(grand_absent_days).is_integer()
+        else round(grand_absent_days, 1)
+    )
     return {
         "period": period_label,
         "start_date": d_start.isoformat(),
         "end_date": d_end.isoformat(),
+        "evaluated_until": effective_end.isoformat() if effective_end >= d_start else None,
         "timezone": tz_name,
         "scope": scope,
         "total_employees": len(employee_reports),
         "total_records": len(records),
         "total_work_hours": round(grand_work_hours, 2),
         "total_late_minutes": grand_late_minutes,
+        "total_absent_days": grand_absent_out,
+        "total_on_leave_days": grand_on_leave_days,
+        "total_incomplete_days": grand_incomplete_days,
+        "employees_without_records_count": no_records_count,
         "employees": employee_reports,
     }
 
@@ -935,14 +1230,22 @@ def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
     if not employees:
         return f"لا يوجد موظفون مطابقون في تقرير الحضور للفترة ({period})."
 
+    summary_parts = [
+        f"الإجمالي: {res.get('total_employees', 0)} موظف",
+        f"{res.get('total_records', 0)} سجل",
+        f"إجمالي ساعات العمل: {res.get('total_work_hours', 0):,.2f} ساعة",
+        f"إجمالي دقائق التأخير: {res.get('total_late_minutes', 0)} دقيقة",
+        f"إجمالي الغياب: {res.get('total_absent_days', 0)} يوم",
+        f"إجازات معتمدة: {res.get('total_on_leave_days', 0)} يوم",
+    ]
+    if res.get("total_incomplete_days", 0):
+        summary_parts.append(f"أيام غير مكتملة (بدون انصراف): {res['total_incomplete_days']}")
+    if res.get("employees_without_records_count", 0):
+        summary_parts.append(f"موظفون بلا سجلات: {res['employees_without_records_count']}")
+
     lines = [
         f"تقرير الحضور الشهري للفترة ({period}) — التوقيت: {res.get('timezone', 'Africa/Cairo')}",
-        (
-            f"الإجمالي: {res.get('total_employees', 0)} موظف | "
-            f"{res.get('total_records', 0)} سجل | "
-            f"إجمالي ساعات العمل: {res.get('total_work_hours', 0):,.2f} ساعة | "
-            f"إجمالي دقائق التأخير: {res.get('total_late_minutes', 0)} دقيقة"
-        ),
+        " | ".join(summary_parts),
     ]
     daily_budget = 250
     rendered_daily = 0
@@ -950,25 +1253,54 @@ def _format_hr_monthly_attendance_report(res: dict[str, Any]) -> str:
     for emp in employees:
         num = emp.get("employee_number") or "-"
         dept = emp.get("department") or "بدون قسم"
+        inferred_abs = emp.get("inferred_absent_days", 0)
+        recorded_abs = emp.get("recorded_absent_days", 0)
+        abs_detail = ""
+        if inferred_abs and recorded_abs:
+            abs_detail = f" (مسجل {recorded_abs} + بدون بصمة {inferred_abs})"
+        elif inferred_abs:
+            abs_detail = " (بدون بصمة)"
+
+        extra_flags = []
+        if emp.get("excused_days", 0):
+            extra_flags.append(f"أذونات/استثناءات {emp['excused_days']}")
+        if emp.get("incomplete_days", 0):
+            extra_flags.append(f"غير مكتمل {emp['incomplete_days']} يوم")
+        if emp.get("record_status") == "NO_RECORDS":
+            extra_flags.append(
+                f"لا توجد سجلات بصمة — أيام العمل المستحقة: {emp.get('scheduled_work_days', 0)}"
+            )
+        extra_str = f" | {' | '.join(extra_flags)}" if extra_flags else ""
+
         lines.append(
             f"\n• {emp.get('name', '')} ({num} — {dept}): "
             f"حضور {emp.get('attended_days', 0)} يوم | "
             f"تأخير {emp.get('late_days', 0)} يوم ({emp.get('total_late_minutes', 0)} د) | "
-            f"غياب {emp.get('absent_days', 0)} | إجازة {emp.get('on_leave_days', 0)} | "
-            f"ساعات {emp.get('total_work_hours', 0):,.2f}"
+            f"غياب {emp.get('absent_days', 0)}{abs_detail} | إجازة {emp.get('on_leave_days', 0)} | "
+            f"ساعات {emp.get('total_work_hours', 0):,.2f}{extra_str}"
         )
+        absent_dates = emp.get("absent_dates") or []
+        if absent_dates:
+            preview = ", ".join(absent_dates[:10])
+            more = f" (+{len(absent_dates) - 10})" if len(absent_dates) > 10 else ""
+            lines.append(f"  - أيام الغياب: {preview}{more}")
         for d in emp.get("daily_records") or []:
             if rendered_daily >= daily_budget:
                 truncated = True
                 break
             rendered_daily += 1
             ci = d.get("check_in") or "—"
-            co = d.get("check_out") or "—"
+            co = d.get("check_out") or ("لم ينصرف بعد" if d.get("incomplete") else "—")
             late = d.get("late_minutes") or 0
             hrs = d.get("work_hours") or 0
             late_str = f" | تأخير {late} د" if late else ""
             hrs_str = f" | {hrs} س" if hrs else ""
-            lines.append(f"  - {d.get('date')}: {d.get('status')} [{ci} - {co}]{hrs_str}{late_str}")
+            incomp_str = (
+                f" ({d.get('incomplete_reason') or 'غير مكتمل'})" if d.get("incomplete") else ""
+            )
+            lines.append(
+                f"  - {d.get('date')}: {d.get('status')} [{ci} - {co}]{hrs_str}{late_str}{incomp_str}"
+            )
     if truncated:
         lines.append("\n(تم اختصار بقية السطور اليومية لطول التقرير — يمكنك التصفية باسم موظف معين عبر employee_name)")
 

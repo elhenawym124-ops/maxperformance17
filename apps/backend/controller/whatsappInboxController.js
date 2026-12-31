@@ -359,22 +359,40 @@ exports.getContactWindow = async (req, res) => {
  * @route GET /api/v1/whatsapp-inbox/employee-analytics
  * @desc Employee performance analytics for WhatsApp conversations
  * @query date - ISO date string (defaults to today)
- * @query startDate - ISO date string (optional range start)
- * @query endDate - ISO date string (optional range end)
+ * @query startDate / dateFrom - ISO date string (optional range start)
+ * @query endDate / dateTo - ISO date string (optional range end)
+ * @query search - Optional employee name/email substring filter
  */
 exports.getEmployeeAnalytics = async (req, res) => {
   try {
     const prisma = getSharedPrismaClient();
-    const companyId = req.user.companyId;
-    const { date, startDate, endDate } = req.query;
+    const companyId = req.user.effectiveCompanyId || req.user.companyId;
+    const { date, startDate, endDate, dateFrom, dateTo, search } = req.query;
+
+    const rawStart = startDate || dateFrom || date;
+    const rawEnd = endDate || dateTo || rawStart;
 
     let start, end;
-    if (startDate && endDate) {
-      start = new Date(startDate);
-      end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
+    if (rawStart) {
+      start = new Date(rawStart);
+      end = new Date(rawEnd);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        return res.status(400).json({ success: false, error: 'Invalid date range' });
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(rawStart).trim())) {
+        start.setHours(0, 0, 0, 0);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(rawEnd).trim()) || (!endDate && !dateTo)) {
+        end.setHours(23, 59, 59, 999);
+      }
+      if (start > end) {
+        return res.status(400).json({
+          success: false,
+          error: 'Invalid date range: start date must be on or before end date',
+        });
+      }
     } else {
-      const targetDate = date ? new Date(date) : new Date();
+      const targetDate = new Date();
       start = new Date(targetDate);
       start.setHours(0, 0, 0, 0);
       end = new Date(targetDate);
@@ -551,6 +569,15 @@ exports.getEmployeeAnalytics = async (req, res) => {
 
     employeeStats.sort((a, b) => b.assignedConversations - a.assignedConversations);
 
+    const searchTerm = typeof search === 'string' ? search.trim().toLowerCase() : '';
+    const filteredEmployees = searchTerm
+      ? employeeStats.filter(
+          (emp) =>
+            String(emp.userName || '').toLowerCase().includes(searchTerm) ||
+            String(emp.userEmail || '').toLowerCase().includes(searchTerm)
+        )
+      : employeeStats;
+
     // Overall summary
     const allTimes = [];
     for (const [, msgs] of msgsByConv) {
@@ -589,7 +616,7 @@ exports.getEmployeeAnalytics = async (req, res) => {
       success: true,
       period: { start: start.toISOString(), end: end.toISOString() },
       summary,
-      employees: employeeStats,
+      employees: filteredEmployees,
     });
   } catch (error) {
     console.error('[InboxController] getEmployeeAnalytics error:', error.message);
