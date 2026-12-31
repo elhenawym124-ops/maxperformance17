@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalInvoicesTab from "../../DentalInvoicesTab";
@@ -424,6 +424,44 @@ describe("DentalInvoicesTab Modular Component", () => {
       expect(await dialog.findByRole("alert")).toHaveTextContent("الاتصال اتقطع");
       expect(addInvoicePayment).toHaveBeenCalledTimes(1);
       expect(dialog.getByRole("button", { name: /^سداد ٥٠٠/ })).toBeEnabled();
+    });
+
+    it("draws a long list near the screen only, and still selects and pays all of it", async () => {
+      const watched = new Map<Element, (near: boolean) => void>();
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(private tell: (changes: object[]) => void) {}
+          observe(el: Element) {
+            watched.set(el, (isIntersecting) => this.tell([{ isIntersecting, boundingClientRect: { height: 1000 } }]));
+          }
+          disconnect() {}
+        }
+      );
+      try {
+        vi.mocked(fetchInvoices).mockResolvedValueOnce(Array.from({ length: 60 }, (_, i) => open(i + 1)) as never);
+        show();
+        const drawn = () => screen.getAllByRole("checkbox", { name: /^تحديد الفاتورة/ }).length;
+        await waitFor(() => expect(drawn()).toBe(25));
+        fireEvent.click(all());
+        expect(bar()).toHaveTextContent("الفواتير المحددة: 60");
+
+        const parts = [...watched.entries()];
+        expect(parts).toHaveLength(3);
+        act(() => {
+          parts[0]![1](false);
+          parts[2]![1](true);
+        });
+        expect(drawn()).toBe(10);
+        expect(box("OPEN-1")).toBeNull();
+        expect(box("OPEN-60")).toBeChecked();
+
+        fireEvent.click(pay().getByRole("button", { name: /^سداد/ }));
+        await waitFor(() => expect(addInvoicePayment).toHaveBeenCalledTimes(60));
+        await waitFor(() => expect(bar()).toBeNull());
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it("never pays an invoice the filters have hidden", async () => {
