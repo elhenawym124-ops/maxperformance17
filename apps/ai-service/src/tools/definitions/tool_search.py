@@ -6,12 +6,44 @@ verbose schemas into Turn 1 context.
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
+import structlog
 from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.names import canonical_tool_name
+
+_log = structlog.get_logger(__name__)
+
+_AR_NORM_MAP = str.maketrans({
+    "أ": "ا",
+    "إ": "ا",
+    "آ": "ا",
+    "ة": "ه",
+    "ى": "ي",
+})
+_AR_STRIP_RE = re.compile(r"[\u0640\u064b-\u065f\u0670]")
+
+
+def _normalize_skill_search_text(text: str) -> str:
+    lowered = (text or "").strip().lower()
+    stripped = _AR_STRIP_RE.sub("", lowered)
+    return stripped.translate(_AR_NORM_MAP)
+
+
+def _score_skill_match(norm_q: str, terms: list[str], haystack: str) -> int:
+    if not norm_q:
+        return 1
+    norm_haystack = _normalize_skill_search_text(haystack)
+    score = 0
+    if norm_q in norm_haystack:
+        score += 10
+    for term in terms:
+        if term in norm_haystack:
+            score += 2
+    return score
 
 
 class SearchToolsInput(BaseModel):
@@ -133,19 +165,22 @@ async def list_company_skills(input_data: ListCompanySkillsInput) -> dict[str, A
     )
 
     company_id = str(input_data.company_id or "").strip()
-    q = (input_data.query or "").strip().lower()
+    raw_query = (input_data.query or "").strip()
+    norm_q = _normalize_skill_search_text(raw_query)
+    terms = [t for t in re.split(r"[\s,،]+", norm_q) if len(t) >= 2]
 
-    company_skills: list[dict[str, Any]] = []
+    all_company_skills: list[tuple[dict[str, Any], str]] = []
     seen_ids: set[str] = set()
+    db_error: str | None = None
 
-    # 1. Read live DB skills scoped to this company
+    # 1. Read live DB skills scoped to this company (unfiltered first so we always know true count)
     if company_id and _db_session.async_session is not None:
         try:
             async with _db_session.async_session() as sess:
                 res = await sess.execute(
                     _sa_text(
                         """
-                        SELECT id, name, description, enabled, priority, allowed_tools
+                        SELECT id, name, description, enabled, priority, allowed_tools, trigger_phrases
                         FROM ai.skills
                         WHERE company_id = :cid
                         ORDER BY priority DESC, updated_at DESC
@@ -160,20 +195,23 @@ async def list_company_skills(input_data: ListCompanySkillsInput) -> dict[str, A
                         continue
                     name = str(row.get("name") or sid)
                     desc = str(row.get("description") or "")
-                    if q and q not in f"{sid} {name} {desc}".lower():
-                        continue
+                    triggers = str(row.get("trigger_phrases") or "")
                     seen_ids.add(sid)
-                    company_skills.append({
-                        "id": sid,
-                        "name": name,
-                        "description": desc[:180],
-                        "enabled": bool(row.get("enabled", True)),
-                        "source": "company",
-                    })
-        except Exception:
-            pass
+                    all_company_skills.append((
+                        {
+                            "id": sid,
+                            "name": name,
+                            "description": desc[:180],
+                            "enabled": bool(row.get("enabled", True)),
+                            "source": "company",
+                        },
+                        f"{sid} {name} {desc} {triggers}",
+                    ))
+        except Exception as exc:
+            db_error = str(exc)
+            _log.warning("list_company_skills_db_failed", company_id=company_id, error=db_error)
 
-    # 2. Merge cached tenant skills if DB was unavailable
+    # 2. Merge cached tenant skills if DB was unavailable or had extras
     if company_id:
         for meta in get_tenant_skills_from_cache(company_id):
             sid = str(meta.get("id") or "")
@@ -181,19 +219,21 @@ async def list_company_skills(input_data: ListCompanySkillsInput) -> dict[str, A
                 continue
             name = str(meta.get("name") or sid)
             desc = str(meta.get("description") or "")
-            if q and q not in f"{sid} {name} {desc}".lower():
-                continue
+            triggers = str(meta.get("trigger_phrases") or "")
             seen_ids.add(sid)
-            company_skills.append({
-                "id": sid,
-                "name": name,
-                "description": desc[:180],
-                "enabled": True,
-                "source": "company",
-            })
+            all_company_skills.append((
+                {
+                    "id": sid,
+                    "name": name,
+                    "description": desc[:180],
+                    "enabled": bool(meta.get("enabled", True)),
+                    "source": "company",
+                },
+                f"{sid} {name} {desc} {triggers}",
+            ))
 
     # 3. Built-in / platform catalog skills (never leak other companies' private skills)
-    catalog_skills: list[dict[str, Any]] = []
+    all_catalog_skills: list[tuple[dict[str, Any], str]] = []
     if input_data.include_catalog:
         for meta in get_all_skills_metadata():
             owner = str(meta.get("company_id") or "").strip()
@@ -204,28 +244,97 @@ async def list_company_skills(input_data: ListCompanySkillsInput) -> dict[str, A
                 continue
             name = str(meta.get("name") or sid)
             desc = str(meta.get("description") or "")
-            if q and q not in f"{sid} {name} {desc}".lower():
-                continue
+            triggers = " ".join(str(t) for t in (meta.get("trigger_phrases") or []))
             seen_ids.add(sid)
-            catalog_skills.append({
-                "id": sid,
-                "name": name,
-                "description": desc[:180],
-                "source": "catalog",
-            })
+            all_catalog_skills.append((
+                {
+                    "id": sid,
+                    "name": name,
+                    "description": desc[:180],
+                    "source": "catalog",
+                },
+                f"{sid} {name} {desc} {triggers}",
+            ))
 
-    return {
+    def _filter_items(items: list[tuple[dict[str, Any], str]]) -> tuple[list[dict[str, Any]], bool]:
+        if not norm_q:
+            return [entry for entry, _ in items], True
+        scored: list[tuple[int, int, dict[str, Any]]] = []
+        for idx, (entry, haystack) in enumerate(items):
+            score = _score_skill_match(norm_q, terms, haystack)
+            if score > 0:
+                scored.append((score, idx, entry))
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return [item[2] for item in scored], bool(scored)
+
+    matched_catalog, catalog_query_matched = _filter_items(all_catalog_skills)
+    total_catalog_skills = len(all_catalog_skills)
+    shown_catalog = matched_catalog[:30]
+
+    # Never report 0 company skills with success=True when the DB query failed and cache was empty
+    if db_error and not all_company_skills:
+        return {
+            "success": False,
+            "error": "تعذر قراءة سجل مهارات الشركة مؤقتاً من قاعدة البيانات — لا تفترض أن العدد صفر وأعد المحاولة.",
+            "db_error": db_error,
+            "company_skills_count": 0,
+            "total_company_skills": 0,
+            "company_skills": [],
+            "catalog_skills_count": len(shown_catalog),
+            "total_catalog_skills": total_catalog_skills,
+            "catalog_skills": shown_catalog,
+        }
+
+    total_company_skills = len(all_company_skills)
+    matched_company, company_query_matched = _filter_items(all_company_skills)
+
+    notes: list[str] = []
+    if norm_q and not company_query_matched and total_company_skills > 0:
+        # Fallback: surface all company skills so an overly narrow query never causes a false-zero report
+        shown_company = [
+            {**entry, "matched_query": False}
+            for entry, _ in all_company_skills[:30]
+        ]
+        notes.append(
+            f"تنبيه: عبارة البحث '{raw_query}' لم تطابق مهارة بعينها، لكن يوجد {total_company_skills} مهارة مسجلة على الشركة وهي معروضة أعلاه بالكامل."
+        )
+    else:
+        shown_company = matched_company[:30]
+
+    if norm_q and input_data.include_catalog and not catalog_query_matched and total_catalog_skills > 0:
+        notes.append(
+            f"يوجد {total_catalog_skills} مهارة في كتالوج المنصة (أغلب أوصافها بالإنجليزية — استدعِ الأداة بدون query لاستعراضها)."
+        )
+
+    if db_error:
+        notes.append("تنبيه: تعذر الوصول لقاعدة البيانات مؤقتاً، تم عرض المهارات من الذاكرة المؤقتة فقط.")
+
+    result: dict[str, Any] = {
         "success": True,
-        "company_skills_count": len(company_skills),
-        "company_skills": company_skills[:30],
-        "catalog_skills_count": len(catalog_skills),
-        "catalog_skills": catalog_skills[:30],
+        "company_skills_count": len(shown_company),
+        "total_company_skills": total_company_skills,
+        "company_skills": shown_company,
+        "catalog_skills_count": len(shown_catalog),
+        "total_catalog_skills": total_catalog_skills,
+        "catalog_skills": shown_catalog,
     }
+    if norm_q:
+        result["query_applied"] = raw_query
+        result["query_matched"] = company_query_matched
+        if input_data.include_catalog:
+            result["catalog_query_matched"] = catalog_query_matched
+    if notes:
+        result["note"] = " ".join(notes)
+    return result
 
 
 list_company_skills_tool = FunctionTool(
     name="list_company_skills",
-    description="List existing skills for this company and available platform catalog skills so the agent can inspect what skills exist before proposing a new one.",
+    description=(
+        "List existing skills for this company and available platform catalog skills so the agent can inspect what skills exist before proposing a new one. "
+        "Omit query (pass empty string '') when auditing or counting all skills on the company. "
+        "Never tell the user there are 0 skills if success is false or total_company_skills > 0."
+    ),
     func=list_company_skills,
     input_model=ListCompanySkillsInput,
     approval_mode="never_require",
