@@ -24,7 +24,9 @@ interface TrustPolicyItem {
   id: string;
   tool: string;
   maxValue: number | null;
-  dailyLimit: number;
+  dailyLimit: number | null;
+  allowAllTools?: boolean;
+  allowedDomains?: string[] | null;
   enabled: boolean;
   expiresAt?: string | null;
 }
@@ -72,6 +74,8 @@ const AgentApprovalsInboxPage: React.FC = () => {
   const [policyMax, setPolicyMax] = useState('15');
   const [policyDaily, setPolicyDaily] = useState('20');
   const [policyDays, setPolicyDays] = useState('');
+  const [policyMinutes, setPolicyMinutes] = useState('');
+  const [policyDomains, setPolicyDomains] = useState('');
   const [savingPolicy, setSavingPolicy] = useState(false);
 
   const loadPolicies = useCallback(async () => {
@@ -175,6 +179,15 @@ const AgentApprovalsInboxPage: React.FC = () => {
   const handleCreatePolicy = async () => {
     setSavingPolicy(true);
     try {
+      const parsedDomains = policyDomains
+        .split(/[\s,،]+/)
+        .map((d) => d.trim())
+        .filter(Boolean);
+      const supportsDomains =
+        policyTool === 'desktop_browser_act' ||
+        policyTool === 'browser_fill_and_click' ||
+        policyTool === 'browser_submit_form' ||
+        policyTool === '*';
       const res = await fetch(buildApiUrl('agent/trust-policies'), {
         method: 'POST',
         headers: tokenManager.createAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -182,7 +195,8 @@ const AgentApprovalsInboxPage: React.FC = () => {
           tool: policyTool,
           maxValue: policyMax.trim() ? Number(policyMax) : null,
           dailyLimit: Number(policyDaily) || 20,
-          ...(policyDays.trim() ? { expiresInDays: Number(policyDays) } : {}),
+          ...(policyMinutes.trim() ? { expiresInMinutes: Number(policyMinutes) } : policyDays.trim() ? { expiresInDays: Number(policyDays) } : {}),
+          ...(supportsDomains && parsedDomains.length > 0 ? { allowedDomains: parsedDomains } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -191,6 +205,7 @@ const AgentApprovalsInboxPage: React.FC = () => {
         return;
       }
       toast.success('تم إنشاء سياسة الثقة التلقائية');
+      setPolicyDomains('');
       await loadPolicies();
     } finally {
       setSavingPolicy(false);
@@ -312,6 +327,48 @@ const AgentApprovalsInboxPage: React.FC = () => {
               <option value="facebook_ad_update_status">إيقاف/تفعيل حملة إعلانية</option>
               <option value="facebook_ad_bulk_action">إجراء جماعي على الحملات</option>
               <option value="facebook_ad_publish_draft">نشر مسودة إعلان</option>
+              <option value="desktop_browser_act">التحكم في المتصفح المكتبي</option>
+              <option value="browser_fill_and_click">تعبئة نموذج المتصفح والضغط</option>
+              <option value="browser_submit_form">إرسال نموذج المتصفح</option>
+              <option value="*">كامل الصلاحيات التشغيلية</option>
+            </select>
+            {(policyTool === 'desktop_browser_act' ||
+              policyTool === 'browser_fill_and_click' ||
+              policyTool === 'browser_submit_form' ||
+              policyTool === '*') && (
+              <input
+                type="text"
+                dir="ltr"
+                value={policyDomains}
+                onChange={(e) => setPolicyDomains(e.target.value)}
+                placeholder="نطاقات مسموحة (مثل maxp.online)"
+                className="w-52 rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+              />
+            )}
+            <select
+              aria-label="مدة جلسة الثقة"
+              value={policyMinutes ? `m:${policyMinutes}` : policyDays ? `d:${policyDays}` : ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val.startsWith('m:')) {
+                  setPolicyMinutes(val.slice(2));
+                  setPolicyDays('');
+                } else if (val.startsWith('d:')) {
+                  setPolicyDays(val.slice(2));
+                  setPolicyMinutes('');
+                } else {
+                  setPolicyMinutes('');
+                  setPolicyDays('');
+                }
+              }}
+              className="rounded-lg border border-border/70 bg-card px-2.5 py-1.5 text-xs text-foreground"
+            >
+              <option value="">دائمة</option>
+              <option value="m:60">جلسة ساعة (60 د)</option>
+              <option value="m:120">جلسة ساعتين (120 د)</option>
+              <option value="d:1">24 ساعة</option>
+              <option value="d:7">7 أيام</option>
+              <option value="d:30">30 يومًا</option>
             </select>
             <input
               type="number"
@@ -355,7 +412,8 @@ const AgentApprovalsInboxPage: React.FC = () => {
                 <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                   <span>
                     <strong dir="ltr" className="font-mono">{p.tool}</strong>
-                    {p.maxValue !== null ? ` · سقف ≤ ${p.maxValue}` : ''} · حد يومي: {p.dailyLimit}
+                    {p.maxValue !== null ? ` · سقف ≤ ${p.maxValue}` : ''} · حد يومي: {p.dailyLimit ?? 'غير محدود'}
+                    {Array.isArray(p.allowedDomains) && p.allowedDomains.length > 0 ? ` · نطاقات: ${p.allowedDomains.join(', ')}` : ''}
                     {p.expiresAt ? ` · حتى ${formatDateTime(p.expiresAt)}` : ''}
                     {!p.enabled ? ' · (متوقفة)' : ''}
                   </span>

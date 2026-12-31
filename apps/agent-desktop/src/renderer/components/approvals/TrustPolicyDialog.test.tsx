@@ -148,4 +148,39 @@ describe('TrustPolicyDialog', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('supports session-scoped duration and domain allowlist for desktop_browser_act', async () => {
+    createTrustPolicy.mockResolvedValue({ success: true, policy: { id: 'p-browser' } });
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <TrustPolicyDialog
+        open={true}
+        onClose={onClose}
+        tool="desktop_browser_act"
+        label="التحكم في المتصفح المكتبي"
+        agentId="agent-media"
+        onSaved={onSaved}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('النطاقات المسموحة للمتصفح (اختياري)'), {
+      target: { value: 'maxp.online, business.facebook.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'ساعة واحدة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تفعيل السياسة' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(createTrustPolicy).toHaveBeenCalledWith(
+      {
+        tool: 'desktop_browser_act',
+        agentId: 'agent-media',
+        dailyLimit: 20,
+        allowedDomains: ['maxp.online', 'business.facebook.com'],
+        expiresInMinutes: 60,
+      },
+      undefined,
+    );
+  });
 });

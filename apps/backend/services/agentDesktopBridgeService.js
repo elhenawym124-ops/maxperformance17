@@ -262,6 +262,51 @@ async function listAliveBridgesCluster(companyId) {
   return alive;
 }
 
+function sanitizeProfileId(raw) {
+  const cleaned = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return cleaned || 'default';
+}
+
+function updateProfileState(bridgeRec, data) {
+  if (!bridgeRec || !data || typeof data !== 'object') return false;
+  const rawUrl = typeof data.url === 'string' ? data.url.trim().slice(0, 400) : '';
+  const rawProfile = data.profileId ? sanitizeProfileId(data.profileId) : '';
+  if (!rawUrl || !rawProfile) return false;
+  const list = Array.isArray(bridgeRec.browserProfiles) ? [...bridgeRec.browserProfiles] : [];
+  const nextEntry = {
+    profileId: rawProfile,
+    url: rawUrl,
+    title: typeof data.title === 'string' ? data.title.trim().slice(0, 200) : '',
+  };
+  const idx = list.findIndex((p) => sanitizeProfileId(p?.profileId) === rawProfile);
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], ...nextEntry };
+  } else {
+    list.unshift(nextEntry);
+  }
+  bridgeRec.browserProfiles = list.slice(0, 40);
+  return true;
+}
+
+async function getActiveProfileUrlAsync(companyId, userId = null, profileId = 'default') {
+  const cid = String(companyId || '').trim();
+  if (!cid) return null;
+  const targetProfile = sanitizeProfileId(profileId);
+  const alive = await listAliveBridgesCluster(cid);
+  const candidates = bridgesOfAsker(alive, userId);
+  for (const rec of candidates) {
+    const profiles = Array.isArray(rec?.browserProfiles) ? rec.browserProfiles : [];
+    const match = profiles.find((p) => sanitizeProfileId(p?.profileId) === targetProfile && p?.url);
+    if (match?.url) return String(match.url);
+  }
+  return null;
+}
+
 async function getBridgeStatusAsync(companyId) {
   const alive = await listAliveBridgesCluster(companyId);
   return {
@@ -440,6 +485,9 @@ function resolveLocalPending({ companyId, commandId, deviceId = null, ok, data =
   if (bridgeRec) {
     bridgeRec.lastSeenAt = Date.now();
     bridgeRec.lastSeenIso = new Date(bridgeRec.lastSeenAt).toISOString();
+    if (ok && pending.kind === 'browser') {
+      updateProfileState(bridgeRec, data);
+    }
     void persistBridgeInRedis(bridgeRec);
   }
 
@@ -547,6 +595,7 @@ module.exports = {
   signOutBridge,
   getBridgeStatus,
   getBridgeStatusAsync,
+  getActiveProfileUrlAsync,
   dispatchCommand,
   bridgesOfAsker,
   isForListener,

@@ -47,6 +47,12 @@ export const CEILING_REQUIRED_TOOLS: ReadonlySet<string> = new Set([
   'agency_payment_record',
 ]);
 
+export const DOMAIN_SCOPED_BROWSER_TOOLS: ReadonlySet<string> = new Set([
+  'desktop_browser_act',
+  'browser_fill_and_click',
+  'browser_submit_form',
+]);
+
 export type ToolPolicyKind = 'never' | 'count_only' | 'amount' | 'amount_and_percent' | 'full_permissions';
 
 export interface ToolPolicyProfile {
@@ -56,10 +62,12 @@ export interface ToolPolicyProfile {
   supportsAmount: boolean;
   supportsPercent: boolean;
   supportsDailyAmount: boolean;
+  supportsDomains: boolean;
 }
 
 export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
   const norm = String(tool || '').trim().toLowerCase();
+  const supportsDomains = DOMAIN_SCOPED_BROWSER_TOOLS.has(norm) || norm === FULL_PERMISSIONS_TOOL;
   if (norm === FULL_PERMISSIONS_TOOL) {
     return {
       tool: FULL_PERMISSIONS_TOOL,
@@ -68,6 +76,7 @@ export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
       supportsAmount: true,
       supportsPercent: true,
       supportsDailyAmount: true,
+      supportsDomains: true,
     };
   }
   if (!norm || NEVER_AUTOMATIC_TOOLS.has(norm)) {
@@ -78,6 +87,7 @@ export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
       supportsAmount: false,
       supportsPercent: false,
       supportsDailyAmount: false,
+      supportsDomains: false,
     };
   }
   if (AMOUNT_AND_PERCENT_TOOLS.has(norm)) {
@@ -88,6 +98,7 @@ export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
       supportsAmount: true,
       supportsPercent: true,
       supportsDailyAmount: norm === 'discount_create',
+      supportsDomains: false,
     };
   }
   if (AMOUNT_TOOLS.has(norm)) {
@@ -98,6 +109,7 @@ export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
       supportsAmount: true,
       supportsPercent: false,
       supportsDailyAmount: true,
+      supportsDomains: false,
     };
   }
   return {
@@ -107,6 +119,7 @@ export function getToolPolicyProfile(tool: string): ToolPolicyProfile {
     supportsAmount: false,
     supportsPercent: false,
     supportsDailyAmount: false,
+    supportsDomains,
   };
 }
 

@@ -14,6 +14,7 @@ const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { inCompany } = require('../utils/companyLink');
 const agentRealtimeBus = require('../services/agentRealtimeBus');
 const agentTrustPolicyService = require('../services/agentTrustPolicyService');
+const agentDesktopBridgeService = require('../services/agentDesktopBridgeService');
 const marketingCopilotSessionService = require('../services/marketingCopilotSessionService');
 const teamRoomSessionService = require('../services/teamRoomSessionService');
 const { hasPermission } = require('../services/permissionService');
@@ -521,6 +522,10 @@ const APPROVAL_ACTION_LABELS = {
   facebook_ad_schedule_review: 'جدولة مراجعة الحملات',
   facebook_ad_record_learned_rule: 'تثبيت قاعدة تشغيلية',
   storefront_pixel_configure: 'تركيب وتفعيل بيكسل ميتا على المتجر',
+  desktop_browser_act: 'التحكم في المتصفح المكتبي',
+  desktop_local_mcp_call: 'تشغيل أداة MCP محلية',
+  browser_fill_and_click: 'تعبئة نموذج المتصفح والضغط',
+  browser_submit_form: 'إرسال نموذج المتصفح',
 };
 
 function normalizeOwnerPhone(raw) {
@@ -573,6 +578,14 @@ function summarizeApprovalArgs(actionType, args = {}) {
   if (actionType === 'inventory_adjust' || actionType === 'product_configure_conversion') {
     return args.product_id || args.productId || '';
   }
+  if (actionType === 'desktop_browser_act') {
+    const act = String(args.action || '').toLowerCase();
+    const profile = String(args.profile_id || args.profileId || 'default');
+    if (act === 'batch' && Array.isArray(args.steps)) {
+      return `تنفيذ ${args.steps.length} خطوات (${profile})`;
+    }
+    return act ? `${act} (${profile})` : profile;
+  }
   return '';
 }
 
@@ -597,7 +610,14 @@ router.post('/internal/evaluate', async (req, res) => {
     if (!resolvedActorRole && actorUserId) {
       try {
         const prisma = getSharedPrismaClient();
-        if (prisma?.user?.findFirst) {
+        if (prisma?.userCompany?.findFirst) {
+          const membership = await prisma.userCompany.findFirst({
+            where: { userId: String(actorUserId), companyId: String(companyId), isActive: true },
+            select: { role: true },
+          });
+          if (membership?.role) resolvedActorRole = membership.role;
+        }
+        if (!resolvedActorRole && prisma?.user?.findFirst) {
           const actor = await prisma.user.findFirst({
             where: { id: String(actorUserId), companyId: String(companyId) },
             select: { role: true },
@@ -608,6 +628,16 @@ router.post('/internal/evaluate', async (req, res) => {
         // Best-effort role lookup; missing DB mock in tests falls through cleanly.
       }
     }
+    let currentUrl = null;
+    if (agentTrustPolicyService.DOMAIN_SCOPED_BROWSER_TOOLS?.has(tool)) {
+      const profileId = actionArgs?.profile_id || actionArgs?.profileId || 'default';
+      currentUrl = await agentDesktopBridgeService
+        .getActiveProfileUrlAsync(companyId, actorUserId || null, profileId)
+        .catch(() => null);
+      if (!currentUrl) {
+        currentUrl = actionArgs?.url || actionArgs?.domain || null;
+      }
+    }
     const result = await agentTrustPolicyService.evaluateAndRecord(companyId, {
       tool,
       args: actionArgs || {},
@@ -616,6 +646,7 @@ router.post('/internal/evaluate', async (req, res) => {
       actorUserId: actorUserId || null,
       actorRole: resolvedActorRole,
       channelType: channelType || null,
+      currentUrl,
     });
     if (!result.allowed) return res.json({ success: true, allowed: false });
     try {

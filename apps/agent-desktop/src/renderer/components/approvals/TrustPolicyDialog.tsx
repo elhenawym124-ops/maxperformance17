@@ -12,11 +12,12 @@ export { FULL_PERMISSIONS_TOOL, NEVER_AUTOMATIC_TOOLS };
 
 export type TrustPolicyMode = 'single_tool' | 'full_permissions';
 
-const EXPIRY_OPTIONS: Array<{ label: string; days: number | null }> = [
-  { label: 'دائم', days: null },
-  { label: '24 ساعة', days: 1 },
-  { label: '7 أيام', days: 7 },
-  { label: '30 يومًا', days: 30 },
+const EXPIRY_OPTIONS: Array<{ label: string; days: number | null; minutes?: number | null }> = [
+  { label: 'دائم', days: null, minutes: null },
+  { label: 'ساعة واحدة', days: null, minutes: 60 },
+  { label: '24 ساعة', days: 1, minutes: null },
+  { label: '7 أيام', days: 7, minutes: null },
+  { label: '30 يومًا', days: 30, minutes: null },
 ];
 
 export interface TrustPolicyDialogProps {
@@ -51,6 +52,7 @@ export const TrustPolicyDialog: React.FC<TrustPolicyDialogProps> = ({
   const dailyAmountId = useId();
   const dailyLimitId = useId();
   const allowAllId = useId();
+  const allowedDomainsId = useId();
 
   const isStandaloneFull = tool === FULL_PERMISSIONS_TOOL || initialMode === 'full_permissions';
   const [mode, setMode] = useState<TrustPolicyMode>(isStandaloneFull ? 'full_permissions' : 'single_tool');
@@ -61,7 +63,9 @@ export const TrustPolicyDialog: React.FC<TrustPolicyDialogProps> = ({
   const [dailyLimit, setDailyLimit] = useState('20');
   const [unlimitedDaily, setUnlimitedDaily] = useState(false);
   const [allowAllTools, setAllowAllTools] = useState(false);
+  const [allowedDomainsText, setAllowedDomainsText] = useState('');
   const [expiresInDays, setExpiresInDays] = useState<number | null>(null);
+  const [expiresInMinutes, setExpiresInMinutes] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -89,7 +93,9 @@ export const TrustPolicyDialog: React.FC<TrustPolicyDialogProps> = ({
     setDailyLimit('20');
     setUnlimitedDaily(nextMode === 'full_permissions');
     setAllowAllTools(false);
+    setAllowedDomainsText('');
     setExpiresInDays(null);
+    setExpiresInMinutes(null);
     setError('');
   }, [open, tool, agentId, initialMode]);
 
@@ -150,7 +156,17 @@ export const TrustPolicyDialog: React.FC<TrustPolicyDialogProps> = ({
       }
     }
 
-    if (expiresInDays !== null) {
+    if (activeProfile.supportsDomains) {
+      const domains = allowedDomainsText
+        .split(/[\s,،]+/)
+        .map((d) => d.trim())
+        .filter(Boolean);
+      if (domains.length > 0) input.allowedDomains = domains;
+    }
+
+    if (expiresInMinutes !== null) {
+      input.expiresInMinutes = expiresInMinutes;
+    } else if (expiresInDays !== null) {
       input.expiresInDays = expiresInDays;
     }
 
@@ -395,17 +411,37 @@ export const TrustPolicyDialog: React.FC<TrustPolicyDialogProps> = ({
             </div>
           )}
 
+          {activeProfile.supportsDomains && (
+            <div>
+              <label htmlFor={allowedDomainsId} className="mb-1 block text-[12px] font-medium text-foreground">
+                النطاقات المسموحة للمتصفح (اختياري)
+              </label>
+              <input
+                id={allowedDomainsId}
+                type="text"
+                dir="ltr"
+                placeholder="مثال: maxp.online, business.facebook.com"
+                value={allowedDomainsText}
+                onChange={(e) => setAllowedDomainsText(e.target.value)}
+                className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground"
+              />
+            </div>
+          )}
+
           <div>
             <span className="mb-1 block text-[12px] font-medium text-foreground">مدة الصلاحية</span>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-5 gap-1.5">
               {EXPIRY_OPTIONS.map((opt) => (
                 <button
                   key={opt.label}
                   type="button"
-                  onClick={() => setExpiresInDays(opt.days)}
+                  onClick={() => {
+                    setExpiresInDays(opt.days);
+                    setExpiresInMinutes(opt.minutes ?? null);
+                  }}
                   className={cn(
-                    'rounded-lg border px-2 py-1 text-[12px] transition-colors cursor-pointer',
-                    expiresInDays === opt.days
+                    'rounded-lg border px-1.5 py-1 text-[11px] transition-colors cursor-pointer',
+                    expiresInDays === opt.days && expiresInMinutes === (opt.minutes ?? null)
                       ? 'border-petrol bg-petrol-tint font-medium text-petrol'
                       : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground',
                   )}

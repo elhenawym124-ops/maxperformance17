@@ -877,9 +877,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "education_demo_lead_assign",
             "store_design_publish",
             "store_design_restore",
+            "desktop_browser_act",
         ):
             try:
-                tool.input_model(**arguments)
+                validated_input = tool.input_model(**arguments)
+                if (
+                    canonical_tool_name(func_name) == "desktop_browser_act"
+                    and getattr(validated_input, "action", None) == "batch"
+                    and not getattr(validated_input, "steps", None)
+                ):
+                    raise ValueError("steps is required when action='batch'")
             except ValueError as invalid:
                 return {
                     "tool": func_name,
@@ -1066,7 +1073,13 @@ async def _run_under_trust_policy(
     mem_ctx = getattr(ctx, "external_memory_context", None) or getattr(ctx, "memory_context", None)
     actor_role: str | None = None
     if isinstance(mem_ctx, dict):
-        raw_role = mem_ctx.get("userRole") or mem_ctx.get("user_role") or mem_ctx.get("role")
+        mgr_ctx = mem_ctx.get("managerContext")
+        raw_role = (
+            mem_ctx.get("userRole")
+            or mem_ctx.get("user_role")
+            or mem_ctx.get("role")
+            or (mgr_ctx.get("role") if isinstance(mgr_ctx, dict) else None)
+        )
         if isinstance(raw_role, str) and raw_role.strip():
             actor_role = raw_role.strip().upper()
     ch = str(getattr(ctx, "channel", "") or "").strip().lower()

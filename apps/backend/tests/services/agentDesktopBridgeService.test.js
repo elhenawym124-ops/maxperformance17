@@ -368,5 +368,30 @@ describe('whose computer runs a command', () => {
       expect(worker.getBridgeStatus('comp_a').online).toBe(false);
       await expect(ask(worker)).rejects.toMatchObject({ code: 'DESKTOP_BRIDGE_OFFLINE' });
     });
+
+    test('tracks active browser profile URL from resolved browser commands', async () => {
+      bridge.registerBridge({ companyId: 'comp_a', deviceId: 'dev_1', userId: 'owner' });
+      let cmdId = '';
+      const p = bridge.dispatchCommand({
+        companyId: 'comp_a',
+        kind: 'browser',
+        action: 'open',
+        userId: 'owner',
+        payload: { profileId: 'swan', url: 'https://maxp.online/auth/login' },
+        publishFn: (_cid, _type, data) => {
+          cmdId = data.commandId;
+        },
+      });
+      bridge.resolveCommand({
+        companyId: 'comp_a',
+        commandId: cmdId,
+        deviceId: 'dev_1',
+        ok: true,
+        data: { profileId: 'swan', url: 'https://maxp.online/auth/login', title: 'Login' },
+      });
+      await p;
+      expect(await bridge.getActiveProfileUrlAsync('comp_a', 'owner', 'swan')).toBe('https://maxp.online/auth/login');
+      expect(await bridge.getActiveProfileUrlAsync('comp_a', 'other', 'swan')).toBeNull();
+    });
   });
 });

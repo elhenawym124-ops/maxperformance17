@@ -43,6 +43,7 @@ model AgentApprovalPolicy {
   dailyAmountLimit Float?
   dailyLimit       Int?      @default(20)
   allowAllTools    Boolean   @default(false)
+  allowedDomains   Json?
   enabled          Boolean   @default(true)
   expiresAt        DateTime?
   createdBy        String?

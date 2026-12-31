@@ -90,4 +90,60 @@ describe('POST /internal/evaluate: may this action run now under a trust policy'
     expect(recorded()).toHaveLength(0);
     expect(mockActivity).not.toHaveBeenCalled();
   });
+
+  test('evaluates desktop_browser_act against server-tracked desktop profile URL and userCompany role', async () => {
+    const bridge = require('../../services/agentDesktopBridgeService');
+    bridge._resetForTests();
+    bridge.registerBridge({
+      companyId: 'company-1',
+      deviceId: 'dev_1',
+      userId: 'user-owner',
+      browserProfiles: [{ profileId: 'default', url: 'https://maxp.online/auth/login', title: 'Login' }],
+    });
+    mockPolicies = [
+      {
+        id: 'pol_browser',
+        tool: 'desktop_browser_act',
+        allowedDomains: ['maxp.online'],
+        dailyLimit: 20,
+        enabled: true,
+      },
+    ];
+
+    const ok = await ask({
+      actionType: 'desktop_browser_act',
+      actionArgs: {
+        action: 'batch',
+        profile_id: 'default',
+        steps: [
+          { action: 'type', selector: '#email', text: 'a@maxp.online' },
+          { action: 'click', selector: 'button[type=submit]' },
+        ],
+      },
+      agentId: 'agent-1',
+      actorUserId: 'user-owner',
+      channelType: 'owner_studio',
+    });
+
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ success: true, allowed: true, policyId: 'pol_browser' });
+
+    bridge.registerBridge({
+      companyId: 'company-1',
+      deviceId: 'dev_1',
+      userId: 'user-owner',
+      browserProfiles: [{ profileId: 'default', url: 'https://untrusted.example.com', title: 'Other' }],
+    });
+
+    const blocked = await ask({
+      actionType: 'desktop_browser_act',
+      actionArgs: { action: 'click', profile_id: 'default', selector: 'button' },
+      agentId: 'agent-1',
+      actorUserId: 'user-owner',
+      channelType: 'owner_studio',
+    });
+    expect(blocked.status).toBe(200);
+    expect(blocked.body).toEqual({ success: true, allowed: false });
+    bridge._resetForTests();
+  });
 });

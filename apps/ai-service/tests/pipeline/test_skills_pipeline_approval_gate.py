@@ -611,3 +611,74 @@ async def test_instruction_update_runs_when_unrestricted_full_permissions_policy
     assert result["status"] == "success"
     asked.assert_awaited_once()
     run.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_act_runs_under_trust_policy_and_reads_manager_context_role(monkeypatch):
+    from src.tools.gateway import ToolResultStatus
+
+    asked = _policy(monkeypatch, "pol_browser_1")
+    run = _gateway(monkeypatch, {"status": ToolResultStatus.SUCCESS, "result": {"ok": True, "completedSteps": 3}})
+    ctx = _open_ctx(agent_config={})
+    ctx.external_memory_context = {
+        "chatMode": "manager",
+        "managerContext": {"name": "H2m Office", "role": "OWNER", "isManager": True},
+    }
+
+    from src.tools.definitions.desktop_browser import DesktopBrowserActInput
+
+    registry = SimpleNamespace(
+        resolve=lambda name: SimpleNamespace(
+            name=name,
+            func=AsyncMock(),
+            input_model=DesktopBrowserActInput,
+            approval_mode="always_require",
+        )
+    )
+
+    result = await _execute_one_tool(
+        ctx,
+        registry,
+        _tool_call(
+            "desktop_browser_act",
+            {
+                "action": "batch",
+                "profile_id": "default",
+                "steps": [
+                    {"action": "type", "selector": "#email", "text": "a@b.com"},
+                    {"action": "click", "selector": "button[type=submit]"},
+                ],
+            },
+        ),
+    )
+
+    assert result["status"] == "success"
+    asked.assert_awaited_once()
+    assert asked.await_args.kwargs["actor_role"] == "OWNER"
+    assert asked.await_args.kwargs["channel_type"] == "owner_studio"
+    run.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_act_batch_without_steps_fails_before_approval_card(monkeypatch):
+    from src.tools.definitions.desktop_browser import DesktopBrowserActInput
+
+    asked = _policy(monkeypatch, None)
+    registry = SimpleNamespace(
+        resolve=lambda name: SimpleNamespace(
+            name=name,
+            func=AsyncMock(),
+            input_model=DesktopBrowserActInput,
+            approval_mode="always_require",
+        )
+    )
+
+    result = await _execute_one_tool(
+        _open_ctx(agent_config={}),
+        registry,
+        _tool_call("desktop_browser_act", {"action": "batch", "steps": []}),
+    )
+
+    assert result["status"] == "failed"
+    assert "steps" in result["error"]
+    asked.assert_not_awaited()

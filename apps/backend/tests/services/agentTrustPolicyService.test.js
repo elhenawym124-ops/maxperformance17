@@ -109,3 +109,69 @@ test('createPolicy strips monetary ceiling on count_only tools and supports unli
   expect(full.allowAllTools).toBe(true);
   expect(full.dailyLimit).toBeNull();
 });
+
+test('enforces allowedDomains (fail-closed) and expiresInMinutes for desktop_browser_act policies', async () => {
+  const pol = await createPolicy('c1', {
+    tool: 'desktop_browser_act',
+    agentId: 'ag-1',
+    allowedDomains: ['https://maxp.online/auth/login', '*.facebook.com'],
+    expiresInMinutes: 60,
+  });
+  expect(pol.allowedDomains).toEqual(['maxp.online', '*.facebook.com']);
+  expect(pol.expiresAt).toBeInstanceOf(Date);
+
+  mockPolicies = [
+    {
+      id: 'pol_dom',
+      tool: 'desktop_browser_act',
+      allowedDomains: ['maxp.online', '*.facebook.com'],
+      dailyLimit: 20,
+      enabled: true,
+    },
+  ];
+  expect(
+    (
+      await evaluatePolicy('c1', {
+        tool: 'desktop_browser_act',
+        args: { action: 'batch', steps: [{ action: 'type', selector: '#email', text: 'a@b.com' }] },
+        currentUrl: 'https://maxp.online/auth/login',
+      })
+    ).allowed,
+  ).toBe(true);
+  expect(
+    (
+      await evaluatePolicy('c1', {
+        tool: 'desktop_browser_act',
+        args: { action: 'click', selector: 'button' },
+        currentUrl: 'https://adsmanager.facebook.com/ads',
+      })
+    ).allowed,
+  ).toBe(true);
+  // Disallowed domain, missing domain (fail-closed), lookalike suffix, and sneaked open step are blocked.
+  expect(
+    (
+      await evaluatePolicy('c1', {
+        tool: 'desktop_browser_act',
+        args: { action: 'click', selector: 'button' },
+        currentUrl: 'https://evilmaxp.online/login',
+      })
+    ).allowed,
+  ).toBe(false);
+  expect(
+    (
+      await evaluatePolicy('c1', {
+        tool: 'desktop_browser_act',
+        args: { action: 'click', selector: 'button' },
+      })
+    ).allowed,
+  ).toBe(false);
+  expect(
+    (
+      await evaluatePolicy('c1', {
+        tool: 'desktop_browser_act',
+        args: { action: 'batch', steps: [{ action: 'open', url: 'https://evil.com' }] },
+        currentUrl: 'https://maxp.online/auth/login',
+      })
+    ).allowed,
+  ).toBe(false);
+});

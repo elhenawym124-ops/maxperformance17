@@ -529,7 +529,9 @@ export interface CreateTrustPolicyInput {
   dailyLimit?: number | null;
   unlimitedDaily?: boolean;
   allowAllTools?: boolean;
+  allowedDomains?: string[] | null;
   expiresInDays?: number | null;
+  expiresInMinutes?: number | null;
 }
 
 export interface TrustPolicyItem {
@@ -542,6 +544,7 @@ export interface TrustPolicyItem {
   dailyAmountLimit?: number | null;
   dailyLimit: number | null;
   allowAllTools?: boolean;
+  allowedDomains?: string[] | null;
   enabled: boolean;
   expiresAt?: string | null;
   createdAt?: string;
