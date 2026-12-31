@@ -592,6 +592,7 @@ export type TeamAttachment =
     };
 
 export interface TeamStreamRequest {
+  clientRunId?: string;
   goal?: string;
   agentIds?: string[];
   roomId?: string | null;

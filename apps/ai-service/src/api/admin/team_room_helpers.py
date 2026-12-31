@@ -14,6 +14,12 @@ from src.api.admin.agents_schemas import (
     TeamWaveReviewResponse,
 )
 
+_EDUCATION_KEYWORDS: tuple[str, ...] = (
+    "طالب", "طلاب", "كورس", "كورسات", "دورة", "دورات", "مجموعة", "حضور", "غياب",
+    "امتحان", "اشتراك", "أكاديمية", "اكاديمية", "مركز تعليمي", "تدريس", "معلم",
+    "student", "course", "enrollment", "education", "academy",
+)
+
 # Multi-vertical domain keywords (Arabic + English) covering all 40 roles in roles.manifest.yaml
 _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
     "INVENTORY": ("مخزون", "راكد", "نواقص", "كمية", "مخزن", "منتجات", "sku", "stock", "inventory"),
@@ -26,18 +32,21 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
     "OPERATIONS": ("طلبات", "شحن", "تأكيد", "مرتجع", "توصيل", "بوالص", "shipping", "orders", "returns"),
     "STORE_OPS": ("متجر", "تشغيل", "إدارة المتجر", "كتالوج", "منتج", "store", "catalog"),
     "COMPETITOR": ("منافس", "منافسين", "سوق", "تسعير", "خصم", "أسعار", "competitor", "pricing"),
+    "PRICING": (
+        "تسعير", "سعر", "أسعار", "اسعار", "خصم", "كوبون", "هامش", "ربحية", "تكلفة",
+        "pricing", "price", "discount", "coupon", "margin",
+    ),
     "AOV": ("متوسط الطلب", "سلة", "باندل", "باقة", "upsell", "bundle", "aov"),
     "GROWTH": ("نمو", "توسع", "قمع", "funnel", "growth"),
     "RETENTION": ("احتفاظ", "ولاء", "نقاط", "استرجاع", "تفعيل", "retention", "loyalty", "winback"),
     "ANALYTICS": ("تحليل", "أداء", "تقرير", "إحصائيات", "إيراد", "أرباح", "analytics", "kpi", "revenue"),
     "EXECUTIVE": ("خطة", "استراتيجية", "قرار", "تقرير تنفيذي", "أولوية", "executive", "strategy"),
-    "EDUCATION_CENTER": (
-        "طالب", "طلاب", "كورس", "كورسات", "دورة", "دورات", "مجموعة", "حضور", "غياب",
-        "امتحان", "اشتراك", "أكاديمية", "مركز تعليمي", "تدريس", "معلم", "student", "course", "enrollment", "education",
-    ),
+    "EDUCATION": _EDUCATION_KEYWORDS,
+    "EDUCATION_CENTER": _EDUCATION_KEYWORDS,
     "DENTAL_LAB": (
-        "معمل", "أسنان", "اسنان", "تركيبة", "تركيبات", "زركون", "زيركون", "تيجان", "دكتور", "حالة",
-        "طابعة", "تصنيع", "كاد", "فني", "dental", "lab", "crown", "zircon", "prosthesis", "case",
+        "معمل", "معمل أسنان", "أسنان", "اسنان", "تركيبة", "تركيبات", "زركون", "زيركون", "تيجان",
+        "دكتور", "حالة أسنان", "طابعة", "تصنيع", "كاد كام", "cad/cam", "فني",
+        "dental", "lab", "crown", "zircon", "prosthesis", "dental case",
     ),
     "CLINIC": (
         "عيادة", "مريض", "مرضى", "حجز", "كشف", "موعد", "مواعيد", "طبيب", "دكتور", "متابعة طبية",
@@ -68,6 +77,7 @@ _STAGE1_DOMAINS: frozenset[str] = frozenset({
     "OPERATIONS",
     "CLINIC",
     "DENTAL_LAB",
+    "EDUCATION",
     "EDUCATION_CENTER",
     "HOTEL",
     "HR",
@@ -78,6 +88,11 @@ _STAGE2_DOMAINS: frozenset[str] = frozenset({
     "MARKETING",
     "STORE_DESIGNER",
     "STOREFRONT",
+    "STORE_OPS",
+    "STORE_MANAGER",
+    "PRODUCT",
+    "PRODUCT_CREATOR",
+    "PRICING",
     "AOV",
     "GROWTH",
     "RETENTION",
@@ -85,6 +100,37 @@ _STAGE2_DOMAINS: frozenset[str] = frozenset({
     "EXECUTIVE",
     "AGENCY",
 })
+
+_READ_ONLY_ROLE_SUFFIXES: tuple[str, ...] = ("_ANALYST", "_AUDITOR", "_MONITOR", "_WATCHER")
+
+# Short ASCII tokens and ambiguous Arabic stems that must match on whole-word boundaries
+# (e.g. avoid "hr" inside "three", "ads" inside "leads", "كاد" inside "أكاديمية", "عرض" inside "معرض").
+_BOUNDARY_KEYWORDS: frozenset[str] = frozenset({
+    "hr", "ads", "sku", "kpi", "aov", "roas", "cpa", "lab", "meta", "case",
+    "كاد", "حالة", "بيع", "عرض",
+})
+
+_BOUNDARY_PATTERNS: dict[str, re.Pattern[str]] = {}
+
+_FLAGSHIP_MODEL_RE = re.compile(r"(?:gpt-4o|pro|sonnet|opus|\bo1\b|\bo3\b)", re.IGNORECASE)
+
+
+def _needs_word_boundary(kw: str) -> bool:
+    if kw in _BOUNDARY_KEYWORDS:
+        return True
+    return kw.isascii() and len(kw) <= 4 and " " not in kw and "/" not in kw
+
+
+def _keyword_matches(kw: str, goal_norm: str) -> bool:
+    if not kw or not goal_norm:
+        return False
+    if _needs_word_boundary(kw):
+        pat = _BOUNDARY_PATTERNS.get(kw)
+        if pat is None:
+            pat = re.compile(rf"(?<!\w){re.escape(kw)}(?!\w)")
+            _BOUNDARY_PATTERNS[kw] = pat
+        return pat.search(goal_norm) is not None
+    return kw in goal_norm
 
 
 def _get_write_tool_names() -> set[str]:
@@ -100,10 +146,11 @@ def _estimate_cost_usd(model: str | None, prompt_tokens: int, completion_tokens:
     if prompt_tokens <= 0 and completion_tokens <= 0:
         return 0.0
     m = (model or "").lower()
-    if any(k in m for k in ("pro", "sonnet", "opus", "gpt-4o", "o1", "o3")):
-        in_rate, out_rate = 0.0025, 0.010
-    elif any(k in m for k in ("deepseek", "flash", "mini", "haiku", "nano")):
+    # Check cheap/compact tier BEFORE flagship tier so e.g. "gpt-4o-mini" or "o1-mini" gets cheap pricing.
+    if any(k in m for k in ("mini", "nano", "flash", "haiku", "deepseek")):
         in_rate, out_rate = 0.00015, 0.0006
+    elif _FLAGSHIP_MODEL_RE.search(m):
+        in_rate, out_rate = 0.0025, 0.010
     else:
         in_rate, out_rate = 0.0005, 0.0015
     return round((prompt_tokens / 1000.0) * in_rate + (completion_tokens / 1000.0) * out_rate, 6)
@@ -121,11 +168,22 @@ def extract_usage_stats(response: Any, client: Any = None) -> TeamUsageStats | N
     total_tokens = int(raw.get("total_tokens") or raw.get("totalTokenCount") or (prompt_tokens + completion_tokens))
     if total_tokens <= 0:
         return None
-    model = str(raw.get("model") or getattr(client, "model", None) or "") or None
+    model = str(
+        raw.get("model")
+        or getattr(response, "model", None)
+        or getattr(client, "model", None)
+        or ""
+    ) or None
     cost_val = raw.get("cost_usd")
+    if cost_val is None or isinstance(cost_val, bool):
+        cost_val = raw.get("cost")
+    if cost_val is None or isinstance(cost_val, bool):
+        resp_cost = getattr(response, "cost", None)
+        if resp_cost is not None and not isinstance(resp_cost, bool):
+            cost_val = resp_cost
     cost_usd = (
         round(float(cost_val), 6)
-        if isinstance(cost_val, (int, float)) and float(cost_val) >= 0
+        if isinstance(cost_val, (int, float)) and not isinstance(cost_val, bool) and float(cost_val) >= 0
         else _estimate_cost_usd(model, prompt_tokens, completion_tokens)
     )
     return TeamUsageStats(
@@ -137,10 +195,19 @@ def extract_usage_stats(response: Any, client: Any = None) -> TeamUsageStats | N
     )
 
 
+def _estimate_text_tokens(text: str) -> int:
+    if not text:
+        return 0
+    # Arabic / non-ASCII scripts average ~0.5 BPE tokens/char vs ~0.25 for ASCII.
+    non_ascii = sum(1 for ch in text if ord(ch) > 127)
+    ascii_chars = len(text) - non_ascii
+    return max(1, round(ascii_chars * 0.25 + non_ascii * 0.5))
+
+
 def estimate_stream_usage(prompt: str, output_text: str, client: Any = None) -> TeamUsageStats:
     """Fallback token estimator when a streaming client does not emit usage metadata."""
-    prompt_tokens = max(1, len(prompt or "") // 4)
-    completion_tokens = max(1, len(output_text or "") // 4)
+    prompt_tokens = max(1, _estimate_text_tokens(prompt or ""))
+    completion_tokens = max(1, _estimate_text_tokens(output_text or ""))
     total_tokens = prompt_tokens + completion_tokens
     model = str(getattr(client, "model", None) or "") or None
     return TeamUsageStats(
@@ -157,24 +224,50 @@ def _normalize_text(text: str) -> str:
 
 
 def _resolve_role_spec(role_name: str, roles_map: dict[str, RoleSpec]) -> RoleSpec | None:
-    upper = (role_name or "").strip().upper()
+    raw = (role_name or "").strip()
+    upper = raw.upper()
     if upper in roles_map:
         return roles_map[upper]
-    alias = CATEGORY_DOMAIN_ALIASES.get(role_name.strip()) or CATEGORY_DOMAIN_ALIASES.get(upper)
+    alias = CATEGORY_DOMAIN_ALIASES.get(raw) or CATEGORY_DOMAIN_ALIASES.get(upper)
     if alias:
-        for spec in roles_map.values():
-            if spec.domain.upper() == alias.upper():
+        alias_upper = alias.upper()
+        if alias_upper in roles_map:
+            return roles_map[alias_upper]
+        for role_key in sorted(roles_map):
+            spec = roles_map[role_key]
+            if spec.domain.upper() == alias_upper:
                 return spec
     return None
 
 
 def _is_stage2_candidate(candidate: TeamAgentCandidate, spec: RoleSpec | None, write_tools: set[str]) -> bool:
-    domain = (spec.domain if spec else candidate.role or "").upper()
-    if domain in _STAGE2_DOMAINS:
+    role_upper = (candidate.role or "").strip().upper()
+    spec_name_upper = (spec.name if spec else "").strip().upper()
+    domain = (spec.domain if spec else candidate.role or "").strip().upper()
+
+    # 1. Explicit read-only specialist roles (e.g. CONTENT_ANALYST, AOV_ANALYST, AOV_AUDITOR, STOCK_TARGET_MONITOR)
+    if any(
+        name.endswith(_READ_ONLY_ROLE_SUFFIXES)
+        for name in (role_upper, spec_name_upper)
+        if name
+    ):
+        return False
+
+    # 2. Explicit candidate toolset with zero write tools -> Stage 1 (read-only)
+    cand_tools = set(candidate.tools or ())
+    if write_tools and cand_tools and not (cand_tools & write_tools):
+        return False
+
+    # 3. Role / domain classification (specific role takes precedence over generic domain)
+    if role_upper in _STAGE1_DOMAINS:
+        return False
+    if role_upper in _STAGE2_DOMAINS or domain in _STAGE2_DOMAINS:
         return True
     if domain in _STAGE1_DOMAINS:
         return False
-    tools = list(candidate.tools or []) + (list(spec.tools) if spec else [])
+
+    # 4. Fallback heuristic on deduplicated toolset
+    tools = cand_tools | (set(spec.tools) if spec else set())
     if not tools:
         return False
     write_count = sum(1 for t in tools if t in write_tools)
@@ -187,11 +280,16 @@ def _score_candidate(
     spec: RoleSpec | None,
 ) -> float:
     score = 0.0
-    domain = (spec.domain if spec else candidate.role or "").upper()
+    domain = (spec.domain if spec else candidate.role or "").strip().upper()
+    role_upper = (candidate.role or "").strip().upper()
+    lookup_keys = list(dict.fromkeys(k for k in (domain, role_upper) if k))
 
-    # 1. Domain keywords
-    for kw in _DOMAIN_KEYWORDS.get(domain, ()):
-        if kw in goal_norm:
+    # 1. Domain & role keywords (deduplicated across domain + candidate.role)
+    domain_kws: list[str] = []
+    for key in lookup_keys:
+        domain_kws.extend(_DOMAIN_KEYWORDS.get(key, ()))
+    for kw in dict.fromkeys(domain_kws):
+        if _keyword_matches(kw, goal_norm):
             score += 3.0
 
     # 2. Manifest label + playbook title + role aliases
@@ -199,23 +297,30 @@ def _score_candidate(
     if spec:
         manifest_tokens.extend(re.findall(r"[\w\u0600-\u06FF]{3,}", _normalize_text(spec.label)))
         manifest_tokens.extend(re.findall(r"[\w\u0600-\u06FF]{3,}", _normalize_text(spec.playbook_title)))
+
+    effective_domains = set(lookup_keys)
+    if "EDUCATION" in effective_domains:
+        effective_domains.add("EDUCATION_CENTER")
+    if "EDUCATION_CENTER" in effective_domains:
+        effective_domains.add("EDUCATION")
+
     for alias_key, alias_domain in CATEGORY_DOMAIN_ALIASES.items():
-        if alias_domain.upper() == domain and _normalize_text(alias_key) in goal_norm:
+        if alias_domain.upper() in effective_domains and _keyword_matches(_normalize_text(alias_key), goal_norm):
             score += 3.5
 
     for tok in set(manifest_tokens):
-        if len(tok) >= 3 and tok in goal_norm:
+        if len(tok) >= 3 and _keyword_matches(tok, goal_norm):
             score += 1.5
 
     # 3. Candidate own name, description, tools
     cand_text = _normalize_text(f"{candidate.name} {candidate.role} {candidate.description}")
     for tok in set(re.findall(r"[\w\u0600-\u06FF]{3,}", cand_text)):
-        if tok in goal_norm:
+        if _keyword_matches(tok, goal_norm):
             score += 1.2
 
     for tool_name in candidate.tools[:15]:
         for seg in tool_name.lower().split("_"):
-            if len(seg) >= 4 and seg in goal_norm:
+            if len(seg) >= 4 and _keyword_matches(seg, goal_norm):
                 score += 1.0
 
     return score
@@ -307,10 +412,11 @@ def deterministic_wave_review(body: TeamWaveReviewRequest) -> TeamWaveReviewResp
 
     failed_ids = {c.agent_id for c in body.completed_contributions if c.failed}
     succeeded_ids = {c.agent_id for c in body.completed_contributions if not c.failed}
+    known_ids = failed_ids | succeeded_ids | {t.agent_id for t in body.remaining_tasks}
     skip_ids: list[str] = []
 
     for task in body.remaining_tasks:
-        deps = [d for d in (task.depends_on or []) if d in failed_ids or d in succeeded_ids]
+        deps = [d for d in (task.depends_on or []) if d in known_ids]
         if deps and all(d in failed_ids for d in deps):
             skip_ids.append(task.agent_id)
 

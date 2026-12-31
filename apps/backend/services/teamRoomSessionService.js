@@ -70,74 +70,89 @@ class TeamRoomSessionService {
     if (_tablesEnsured) return;
     if (_ensuringPromise) return _ensuringPromise;
 
+    const isIgnorableDdlError = (err) => {
+      const code = String(err?.code || err?.meta?.code || '');
+      const msg = String(err?.message || '');
+      return (
+        code === '23505' ||
+        code === '42P07' ||
+        msg.includes('23505') ||
+        msg.includes('42P07') ||
+        msg.includes('already exists')
+      );
+    };
+
+    const ddlStatements = [
+      `
+        CREATE TABLE IF NOT EXISTS public.agent_team_rooms (
+            id TEXT NOT NULL PRIMARY KEY,
+            "companyId" TEXT NOT NULL,
+            "userId" TEXT,
+            title TEXT NOT NULL DEFAULT 'غرفة فريق جديدة',
+            "selectedAgentIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      `
+        CREATE INDEX IF NOT EXISTS agent_team_rooms_company_updated_idx
+            ON public.agent_team_rooms ("companyId", "updatedAt" DESC);
+      `,
+      `
+        CREATE TABLE IF NOT EXISTS public.agent_team_room_runs (
+            id TEXT NOT NULL PRIMARY KEY,
+            "roomId" TEXT NOT NULL,
+            "companyId" TEXT NOT NULL,
+            "userId" TEXT,
+            goal TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'execute',
+            status TEXT NOT NULL DEFAULT 'running',
+            "traceId" TEXT,
+            rationale TEXT,
+            plan JSONB NOT NULL DEFAULT '[]'::jsonb,
+            contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
+            synthesis TEXT,
+            conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
+            "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
+            blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+            telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+            "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            error TEXT,
+            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      // Idempotent v4 schema migration for existing deployments
+      `
+        ALTER TABLE public.agent_team_room_runs
+          ADD COLUMN IF NOT EXISTS "traceId" TEXT,
+          ADD COLUMN IF NOT EXISTS blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ADD COLUMN IF NOT EXISTS telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ADD COLUMN IF NOT EXISTS "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb;
+      `,
+      `
+        CREATE INDEX IF NOT EXISTS agent_team_room_runs_room_created_idx
+            ON public.agent_team_room_runs ("companyId", "roomId", "createdAt" ASC);
+      `,
+    ];
+
     _ensuringPromise = (async () => {
       try {
-        await this.prisma.$executeRawUnsafe(`
-          CREATE TABLE IF NOT EXISTS public.agent_team_rooms (
-              id TEXT NOT NULL PRIMARY KEY,
-              "companyId" TEXT NOT NULL,
-              "userId" TEXT,
-              title TEXT NOT NULL DEFAULT 'غرفة فريق جديدة',
-              "selectedAgentIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
-              status TEXT NOT NULL DEFAULT 'ACTIVE',
-              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE INDEX IF NOT EXISTS agent_team_rooms_company_updated_idx
-              ON public.agent_team_rooms ("companyId", "updatedAt" DESC);
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE TABLE IF NOT EXISTS public.agent_team_room_runs (
-              id TEXT NOT NULL PRIMARY KEY,
-              "roomId" TEXT NOT NULL,
-              "companyId" TEXT NOT NULL,
-              "userId" TEXT,
-              goal TEXT NOT NULL,
-              mode TEXT NOT NULL DEFAULT 'execute',
-              status TEXT NOT NULL DEFAULT 'running',
-              "traceId" TEXT,
-              rationale TEXT,
-              plan JSONB NOT NULL DEFAULT '[]'::jsonb,
-              contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
-              synthesis TEXT,
-              conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
-              "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
-              drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
-              blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
-              telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
-              "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb,
-              error TEXT,
-              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-
-        // Idempotent v4 schema migration for existing deployments
-        await this.prisma.$executeRawUnsafe(`
-          ALTER TABLE public.agent_team_room_runs
-            ADD COLUMN IF NOT EXISTS "traceId" TEXT,
-            ADD COLUMN IF NOT EXISTS blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
-            ADD COLUMN IF NOT EXISTS telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
-            ADD COLUMN IF NOT EXISTS "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb;
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE INDEX IF NOT EXISTS agent_team_room_runs_room_created_idx
-              ON public.agent_team_room_runs ("companyId", "roomId", "createdAt" ASC);
-        `);
-
+        for (const sql of ddlStatements) {
+          try {
+            await this.prisma.$executeRawUnsafe(sql);
+          } catch (stmtErr) {
+            if (!isIgnorableDdlError(stmtErr)) {
+              throw stmtErr;
+            }
+          }
+        }
         _tablesEnsured = true;
       } catch (err) {
-        if (err?.message && (err.message.includes('already exists') || err.message.includes('23505'))) {
-          _tablesEnsured = true;
-        } else {
-          _tablesEnsured = false;
-          throw err;
-        }
+        _tablesEnsured = false;
+        throw err;
       } finally {
         _ensuringPromise = null;
       }
@@ -460,6 +475,110 @@ class TeamRoomSessionService {
     });
   }
 
+  /**
+   * Atomically claim a run for execution by transitioning from one of `allowedStatuses` to `'running'`.
+   * Returns the normalized run if claimed, or `null` if 0 rows matched (already claimed/running elsewhere).
+   */
+  async claimRunForExecution(companyId, runId, allowedStatuses = []) {
+    if (!companyId || !runId || !Array.isArray(allowedStatuses) || allowedStatuses.length === 0) {
+      return null;
+    }
+    const statuses = allowedStatuses.map((s) => String(s || '').trim()).filter(Boolean);
+    if (statuses.length === 0) return null;
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET status = 'running', "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status = ANY($3::text[])
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
+      `,
+        runId,
+        companyId,
+        statuses,
+      );
+      const claimed = rows && rows[0] ? this._mapRun(rows[0]) : null;
+      if (claimed?.roomId) {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE public.agent_team_rooms SET "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+          claimed.roomId,
+          companyId,
+        ).catch(() => null);
+      }
+      return claimed;
+    });
+  }
+
+  /** Count active Team Room runs for a company (bounded by recent activity so orphaned runs don't permanently block). */
+  async countActiveRuns(companyId) {
+    if (!companyId) return 0;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT COUNT(*)::int AS cnt
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1
+          AND status IN ('running', 'planning')
+          AND "updatedAt" > CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+      `,
+        companyId,
+      );
+      return Number(rows?.[0]?.cnt || 0);
+    });
+  }
+
+  /**
+   * Look up Team Room draft conflictGroupId context for one or more draftIds within a company.
+   * Returns Map<draftId, { runId, conflictGroupId, draft, siblings }>.
+   */
+  async findDraftConflictContext(companyId, draftIds = []) {
+    const ids = [...new Set((Array.isArray(draftIds) ? draftIds : []).map((id) => String(id || '').trim()).filter(Boolean))];
+    const result = new Map();
+    if (!companyId || ids.length === 0) return result;
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, drafts
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1
+          AND drafts != '[]'::jsonb
+          AND EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(drafts) AS elem
+            WHERE COALESCE(elem->>'id', elem->>'draftId') = ANY($2::text[])
+          )
+        ORDER BY "updatedAt" DESC
+      `,
+        companyId,
+        ids,
+      );
+
+      for (const row of rows || []) {
+        const drafts = parseJsonValue(row.drafts, []);
+        if (!Array.isArray(drafts) || drafts.length === 0) continue;
+        for (const targetId of ids) {
+          if (result.has(targetId)) continue;
+          const match = drafts.find((d) => String(d?.id || d?.draftId || '') === targetId);
+          if (!match) continue;
+          const groupId = match.conflictGroupId ? String(match.conflictGroupId) : null;
+          const siblings = groupId
+            ? drafts.filter((d) => String(d?.conflictGroupId || '') === groupId)
+            : [];
+          result.set(targetId, {
+            runId: row.id,
+            conflictGroupId: groupId,
+            draft: match,
+            siblings,
+          });
+        }
+      }
+      return result;
+    });
+  }
+
   async updateRun(companyId, runId, patch = {}) {
     if (!companyId || !runId) return null;
     const sets = [];
@@ -593,6 +712,7 @@ class TeamRoomSessionService {
             ), drafts),
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE "companyId" = $1
+          AND drafts != '[]'::jsonb
           AND EXISTS (
             SELECT 1
             FROM jsonb_array_elements(drafts) AS elem
@@ -607,19 +727,38 @@ class TeamRoomSessionService {
     });
   }
 
-  /** Cancel a draft `awaiting_plan` run (deletes draft run so it never reappears on reload). */
+  /** Cancel a draft `awaiting_plan` / `planning` / `awaiting_approval` run cleanly. */
   async cancelPlannedRun(companyId, runId) {
     if (!companyId || !runId) return { cancelled: false };
     return this._executeWithRetry(async () => {
       const deleted = await this.prisma.$executeRawUnsafe(
         `
         DELETE FROM public.agent_team_room_runs
-        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning')
+        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning', 'awaiting_approval')
       `,
         runId,
         companyId,
       );
       return { cancelled: Number(deleted) > 0 };
+    });
+  }
+
+  /** Mark a paused `awaiting_approval` run as `stopped` when the merchant clicks Stop. */
+  async stopAwaitingApprovalRun(companyId, runId) {
+    if (!companyId || !runId) return null;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET status = 'stopped', "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status = 'awaiting_approval'
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
+      `,
+        runId,
+        companyId,
+      );
+      return rows && rows[0] ? this._mapRun(rows[0]) : null;
     });
   }
 

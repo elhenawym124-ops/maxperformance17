@@ -18,7 +18,15 @@ const roleToneClass = (role: string) => {
   return "border-border bg-card";
 };
 
-function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: boolean }) {
+function AgentOrgCard({
+  node,
+  fluid = false,
+  hideMerchantLinks = false,
+}: {
+  node: TeamOrgNode;
+  fluid?: boolean;
+  hideMerchantLinks?: boolean;
+}) {
   const statusInfo = formatTeamStatusAr(node.status);
   return (
     <div
@@ -47,24 +55,34 @@ function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: bool
           </p>
         )}
       </div>
-      <div className="pt-2">
-        <RouterLink
-          to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
-          className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <ExternalLink className="me-1 size-3" />
-          فتح ملف الوكيل
-        </RouterLink>
-      </div>
+      {!hideMerchantLinks && (
+        <div className="pt-2">
+          <RouterLink
+            to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
+            className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          >
+            <ExternalLink className="me-1 size-3" />
+            فتح ملف الوكيل
+          </RouterLink>
+        </div>
+      )}
     </div>
   );
 }
 
-function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
+function TreeBranch({
+  node,
+  depth,
+  hideMerchantLinks = false,
+}: {
+  node: TeamOrgNode;
+  depth: number;
+  hideMerchantLinks?: boolean;
+}) {
   const children = node.children || [];
   return (
     <div className="relative px-3 text-center">
-      <AgentOrgCard node={node} />
+      <AgentOrgCard node={node} hideMerchantLinks={hideMerchantLinks} />
 
       {children.length > 0 && (
         <>
@@ -83,7 +101,7 @@ function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
                   </>
                 )}
                 <div className="absolute left-1/2 top-[-24px] h-6 w-0.5 -translate-x-1/2 bg-border" />
-                <TreeBranch node={child} depth={depth + 1} />
+                <TreeBranch node={child} depth={depth + 1} hideMerchantLinks={hideMerchantLinks} />
               </div>
             ))}
           </div>
@@ -150,15 +168,27 @@ export const TeamOrgMapPanel: React.FC<{ companyIdOverride?: string | null }> = 
             لا يوجد وكلاء مسجلون في الهيكل التنظيمي بعد.
           </div>
         ) : hasHierarchy ? (
-          <div className="flex flex-wrap items-start justify-center gap-6 overflow-x-auto pb-2">
-            {tree.map((node) => (
-              <TreeBranch key={node.id} node={node} depth={0} />
-            ))}
+          <div className="overflow-x-auto pb-2">
+            <div className="mx-auto flex w-max items-start justify-center gap-6">
+              {tree.map((node) => (
+                <TreeBranch
+                  key={node.id}
+                  node={node}
+                  depth={0}
+                  hideMerchantLinks={Boolean(companyIdOverride)}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {tree.map((node) => (
-              <AgentOrgCard key={node.id} node={node} fluid />
+              <AgentOrgCard
+                key={node.id}
+                node={node}
+                fluid
+                hideMerchantLinks={Boolean(companyIdOverride)}
+              />
             ))}
           </div>
         )}

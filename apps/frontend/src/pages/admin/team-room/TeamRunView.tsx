@@ -50,16 +50,22 @@ interface TeamRunViewProps {
   liveActivities?: Record<string, TeamLiveActivity>;
   liveSynthesis?: string;
   busy?: boolean;
+  hideMerchantLinks?: boolean;
   onExecuteApprovedPlan?: (runId: string, editedSteps: TeamPlanStep[]) => void;
   onCancelPlan?: (runId: string) => void;
   onResumeCheckpoint?: (runId: string) => void;
+  onCancelCheckpoint?: (runId: string) => void;
   onRetryAgent?: (runId: string, agentId: string) => void;
   onDecideDraft: (
     runId: string,
     draft: TeamApprovalDraft,
     approved: boolean,
+    silent?: boolean,
   ) => Promise<void>;
+  onBulkDecideComplete?: () => void;
 }
+
+const getDraftId = (draft: TeamApprovalDraft): string => String(draft.id || draft.draftId || "");
 
 const STATUS_BADGE: Record<TeamRun["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   planning: { label: "جاري التخطيط", variant: "secondary" },
@@ -102,11 +108,14 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
   liveActivities = {},
   liveSynthesis = "",
   busy = false,
+  hideMerchantLinks = false,
   onExecuteApprovedPlan,
   onCancelPlan,
   onResumeCheckpoint,
+  onCancelCheckpoint,
   onRetryAgent,
   onDecideDraft,
+  onBulkDecideComplete,
 }) => {
   const navigate = useNavigate();
   const { t } = useTeamRoomI18n();
@@ -121,9 +130,30 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     [run.drafts],
   );
 
+  const conflictGroupNumbers = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const d of run.drafts || []) {
+      if (d.conflictGroupId && !map.has(d.conflictGroupId)) {
+        map.set(d.conflictGroupId, map.size + 1);
+      }
+    }
+    return map;
+  }, [run.drafts]);
+
+  const hasApprovedConflictSibling = (draft: TeamApprovalDraft): boolean => {
+    if (!draft.conflictGroupId) return false;
+    const targetId = getDraftId(draft);
+    return (run.drafts || []).some(
+      (other) =>
+        getDraftId(other) !== targetId &&
+        other.conflictGroupId === draft.conflictGroupId &&
+        other.status === "approved",
+    );
+  };
+
   // Enforce mutual exclusion per conflictGroupId by default and on every toggle
   const activeSelectedIds = useMemo(() => {
-    const pendingSet = new Set(pendingDrafts.map((d) => d.id));
+    const pendingSet = new Set(pendingDrafts.map(getDraftId));
     if (selectedDraftIds === null) {
       const seenGroups = new Set<string>();
       const out: string[] = [];
@@ -132,7 +162,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
           if (seenGroups.has(d.conflictGroupId)) continue;
           seenGroups.add(d.conflictGroupId);
         }
-        out.push(d.id);
+        out.push(getDraftId(d));
       }
       return out;
     }
@@ -140,35 +170,42 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
   }, [pendingDrafts, selectedDraftIds]);
 
   const toggleDraftSelect = (draft: TeamApprovalDraft) => {
+    const id = getDraftId(draft);
     const current = new Set(activeSelectedIds);
-    if (current.has(draft.id)) {
-      current.delete(draft.id);
+    if (current.has(id)) {
+      current.delete(id);
     } else {
       if (draft.conflictGroupId) {
         for (const sibling of pendingDrafts) {
           if (sibling.conflictGroupId === draft.conflictGroupId) {
-            current.delete(sibling.id);
+            current.delete(getDraftId(sibling));
           }
         }
       }
-      current.add(draft.id);
+      current.add(id);
     }
     setSelectedDraftIds([...current]);
   };
 
   const handleSingleDecision = async (draft: TeamApprovalDraft, approved: boolean) => {
-    setDecidingIds((prev) => ({ ...prev, [draft.id]: true }));
+    if (approved && hasApprovedConflictSibling(draft)) {
+      toast.warning("تم اعتماد إجراء بديل في نفس مجموعة التعارض بالفعل — ارفض هذا الإجراء أو راجع البديل المعتمد");
+      return;
+    }
+    const id = getDraftId(draft);
+    setDecidingIds((prev) => ({ ...prev, [id]: true }));
     try {
       await onDecideDraft(run.id, draft, approved);
     } finally {
-      setDecidingIds((prev) => ({ ...prev, [draft.id]: false }));
+      setDecidingIds((prev) => ({ ...prev, [id]: false }));
     }
   };
 
   const handleBulkDecision = async (approved: boolean) => {
     const seenGroups = new Set<string>();
     const targets = pendingDrafts.filter((d) => {
-      if (!activeSelectedIds.includes(d.id)) return false;
+      if (!activeSelectedIds.includes(getDraftId(d))) return false;
+      if (approved && hasApprovedConflictSibling(d)) return false;
       if (approved && d.conflictGroupId) {
         if (seenGroups.has(d.conflictGroupId)) return false;
         seenGroups.add(d.conflictGroupId);
@@ -181,7 +218,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     try {
       for (const draft of targets) {
         try {
-          await onDecideDraft(run.id, draft, approved);
+          await onDecideDraft(run.id, draft, approved, true);
           ok += 1;
         } catch {
           // individual error already toasted
@@ -193,6 +230,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
             ? `تم اعتماد ${ok} من أصل ${targets.length} إجراء`
             : `تم رفض ${ok} من أصل ${targets.length} إجراء`,
         );
+        onBulkDecideComplete?.();
       }
     } finally {
       setBulkBusy(false);
@@ -233,11 +271,8 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     return Boolean(failed) || !run.synthesis;
   };
 
-  const activeLiveList = Object.values(liveActivities).filter((act) => {
-    const stepRunning = run.plan.some((s) => s.agentId === act.agentId && s.status === "running");
-    const alreadyDone = run.contributions.some((c) => c.agentId === act.agentId) && !stepRunning;
-    return !alreadyDone && (act.activeTool || act.streamText);
-  });
+  const activeLiveList = Object.values(liveActivities).filter((act) => Boolean(act.activeTool || act.streamText));
+  const checkpointBusy = busy || bulkBusy || Object.values(decidingIds).some(Boolean);
 
   const badge = STATUS_BADGE[run.status] || STATUS_BADGE.running;
 
@@ -306,8 +341,9 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
           runId={run.id}
           pendingDraftCount={pendingDrafts.length}
           remainingTasksCount={run.plan.filter((s) => Boolean(s.agentId) && s.status === "pending").length}
-          busy={busy}
+          busy={checkpointBusy}
           onResume={onResumeCheckpoint}
+          onCancelCheckpoint={onCancelCheckpoint}
         />
       )}
 
@@ -316,6 +352,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
 
       {/* Plan & Waves */}
       <TeamPlanView
+        runId={run.id}
         plan={run.plan}
         rationale={run.rationale}
         goal={run.goal}
@@ -434,31 +471,36 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                 </Badge>
               )}
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate("/admin/agent-approvals")}
-              className="h-7 gap-1 text-xs"
-            >
-              <span>مركز الموافقات</span>
-              <ExternalLink className="size-3" />
-            </Button>
+            {!hideMerchantLinks && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate("/admin/agent-approvals")}
+                className="h-7 gap-1 text-xs"
+              >
+                <span>مركز الموافقات</span>
+                <ExternalLink className="size-3" />
+              </Button>
+            )}
           </div>
 
           <ul className="space-y-2">
             {run.drafts.map((draft) => {
+              const draftId = getDraftId(draft);
               const toolKey = draft.tool || draft.action_type || "إجراء";
               const args = (draft.action_args || draft.args || {}) as Record<string, unknown>;
               const titleText = describeApproval(toolKey, args);
               const details = approvalDetails(toolKey, args, []).slice(0, 6);
               const isPending = !draft.status || draft.status === "pending";
-              const checked = activeSelectedIds.includes(draft.id);
-              const isRowBusy = Boolean(decidingIds[draft.id]) || bulkBusy;
+              const checked = activeSelectedIds.includes(draftId);
+              const isRowBusy = Boolean(decidingIds[draftId]) || bulkBusy;
+              const siblingApproved = isPending && hasApprovedConflictSibling(draft);
+              const groupNum = draft.conflictGroupId ? conflictGroupNumbers.get(draft.conflictGroupId) : undefined;
 
               return (
                 <li
-                  key={draft.id}
+                  key={draftId}
                   className={cn(
                     "rounded-lg border bg-card p-3 space-y-2",
                     draft.conflictGroupId && isPending
@@ -469,8 +511,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                   <div className="flex items-start gap-2.5">
                     {isPending ? (
                       <input
-                        type={draft.conflictGroupId ? "radio" : "checkbox"}
-                        name={draft.conflictGroupId ? `conflict_${run.id}_${draft.conflictGroupId}` : undefined}
+                        type="checkbox"
                         checked={checked}
                         disabled={isRowBusy}
                         onChange={() => toggleDraftSelect(draft)}
@@ -494,8 +535,19 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                           {approvalToolLabel(toolKey, args)}
                         </Badge>
                         {draft.conflictGroupId && isPending && (
-                          <Badge variant="outline" className="border-warning/60 bg-warning/10 text-warning text-[10px]">
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px]"
+                          >
                             {t("conflictBadge")}
+                          </Badge>
+                        )}
+                        {groupNum && conflictGroupNumbers.size > 1 && isPending && (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-300 text-[10px]"
+                          >
+                            {t("conflictGroupPrefix")} #{groupNum}
                           </Badge>
                         )}
                         {draft.agentName && (
@@ -504,6 +556,19 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                           </span>
                         )}
                       </div>
+
+                      {draft.conflictWarning && isPending && (
+                        <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                          <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+                          <span>{draft.conflictWarning}</span>
+                        </p>
+                      )}
+
+                      {siblingApproved && (
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                          تم اعتماد بديل آخر ضمن نفس مجموعة التعارض — لا يمكن اعتماد هذا الإجراء بالتوازي.
+                        </p>
+                      )}
 
                       {details.length > 0 && (
                         <dl className="grid gap-x-4 gap-y-1 pt-1 text-[11px] sm:grid-cols-2">
@@ -526,7 +591,8 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                         <Button
                           type="button"
                           size="sm"
-                          disabled={isRowBusy}
+                          disabled={isRowBusy || siblingApproved}
+                          title={siblingApproved ? "تم اعتماد بديل متعارض بالفعل" : undefined}
                           onClick={() => void handleSingleDecision(draft, true)}
                           className="h-7 px-2.5 text-xs gap-1"
                         >
@@ -670,7 +736,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                           <span>{item.failed ? "إعادة التشغيل" : "تحديث"}</span>
                         </Button>
                       )}
-                      {item.agentId !== "manager-ceo" && (
+                      {!hideMerchantLinks && item.agentId !== "manager-ceo" && (
                         <Button
                           type="button"
                           variant="ghost"

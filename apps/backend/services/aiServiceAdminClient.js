@@ -14,8 +14,14 @@ function getToken() {
   return process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN || '';
 }
 
-async function request(method, path, body, extraHeaders = {}) {
+async function request(method, path, body, extraHeaders = {}, { signal = null } = {}) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      const abortErr = new Error('Request aborted');
+      abortErr.name = 'AbortError';
+      return reject(abortErr);
+    }
+
     const base = getBaseUrl();
     const url = new URL(`${base}${path}`);
     const isHttps = url.protocol === 'https:';
@@ -35,6 +41,26 @@ async function request(method, path, body, extraHeaders = {}) {
       },
     };
 
+    let settled = false;
+    let onAbort = null;
+    const cleanup = () => {
+      if (signal && onAbort) {
+        try { signal.removeEventListener('abort', onAbort); } catch (_) {}
+      }
+    };
+    const doneResolve = (val) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const doneReject = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
     const req = lib.request(options, (res) => {
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
@@ -52,20 +78,30 @@ async function request(method, path, body, extraHeaders = {}) {
             }
             const err = new Error(detail || parsed.message || parsed.error || `AI service error (${res.statusCode})`);
             err.statusCode = res.statusCode;
-            return reject(err);
+            return doneReject(err);
           }
-          resolve(parsed);
+          doneResolve(parsed);
         } catch (e) {
-          reject(new Error(res.statusCode >= 400 ? `AI service error (${res.statusCode})` : 'Invalid JSON from AI service'));
+          doneReject(new Error(res.statusCode >= 400 ? `AI service error (${res.statusCode})` : 'Invalid JSON from AI service'));
         }
       });
     });
 
-    req.on('error', reject);
+    onAbort = () => {
+      try { req.destroy(); } catch (_) {}
+      const abortErr = new Error('Request aborted');
+      abortErr.name = 'AbortError';
+      doneReject(abortErr);
+    };
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    req.on('error', doneReject);
     const responseTimeoutMs = parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000;
     req.setTimeout(responseTimeoutMs, () => {
       req.destroy();
-      reject(new Error('Request timeout'));
+      doneReject(new Error('Request timeout'));
     });
     if (payload) req.write(payload);
     req.end();
@@ -154,7 +190,7 @@ function buildAgentChatRequestBody({ companyId, agentId, message, threadId, conv
   return body;
 }
 
-async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId, traceId }) {
+async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId, traceId, signal = null }) {
   const incomingMemoryContext = memoryContext || memory_context || null;
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId || conversationId, incomingMemoryContext);
@@ -166,7 +202,7 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
     ...(requestId ? { 'X-Request-Id': requestId } : {}),
     ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
   };
-  return request('POST', '/admin/agents/chat', body, Object.keys(headers).length ? headers : undefined);
+  return request('POST', '/admin/agents/chat', body, Object.keys(headers).length ? headers : undefined, { signal });
 }
 
 /**
@@ -341,7 +377,7 @@ async function evaluateSandboxResponse({ companyId, message, response, toolCalls
   });
 }
 
-async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5, includeManifestFallback = true, traceId = null }) {
+async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5, includeManifestFallback = true, traceId = null, signal = null }) {
   return request(
     'POST',
     '/admin/team/plan',
@@ -355,6 +391,7 @@ async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previo
       include_manifest_fallback: Boolean(includeManifestFallback),
     },
     traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
   );
 }
 
@@ -367,6 +404,7 @@ async function reviewTeamWave({
   availableAgents = [],
   blackboard = {},
   traceId = null,
+  signal = null,
 }) {
   return request(
     'POST',
@@ -381,10 +419,11 @@ async function reviewTeamWave({
       blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
     },
     traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
   );
 }
 
-async function checkTeamPeerConflicts({ companyId, goal, contributions = [], blackboard = {}, traceId = null }) {
+async function checkTeamPeerConflicts({ companyId, goal, contributions = [], blackboard = {}, traceId = null, signal = null }) {
   return request(
     'POST',
     '/admin/team/peer-check',
@@ -395,10 +434,11 @@ async function checkTeamPeerConflicts({ companyId, goal, contributions = [], bla
       blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
     },
     traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
   );
 }
 
-async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null }) {
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null, signal = null }) {
   return request(
     'POST',
     '/admin/team/synthesize',
@@ -411,6 +451,7 @@ async function synthesizeTeamResults({ companyId, goal, contributions, drafts, p
       peer_review: Boolean(peerReview),
     },
     traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
   );
 }
 

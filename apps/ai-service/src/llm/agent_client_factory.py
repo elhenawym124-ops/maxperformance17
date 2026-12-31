@@ -66,6 +66,25 @@ class AgentClientAdapter:
             model=response.model,
         )
 
+    async def generate_stream(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[Any] | None = None,
+        **options: Any,
+    ):
+        opts = dict(options)
+        tools_enabled = opts.pop("tools_enabled", None)
+        if tools_enabled is False:
+            resolved_tools = None
+        else:
+            resolved_tools = tools if tools is not None else self._tools
+        async for chunk in self._llm_client.generate_stream(
+            messages,
+            tools=resolved_tools,
+            **opts,
+        ):
+            yield chunk
+
     async def aclose(self) -> None:
         pass
 

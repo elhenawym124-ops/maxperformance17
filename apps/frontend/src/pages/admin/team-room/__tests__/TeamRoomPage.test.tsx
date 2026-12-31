@@ -379,24 +379,268 @@ describe("TeamRoomPage (Web Platform)", () => {
     expect(screen.getByText(/تم تعديل مهمة الموجة الثانية/)).toBeTruthy();
     expect(screen.getByText(/توقّف التنفيذ مؤقتًا لاعتماد مسودات الموجة الحالية/)).toBeTruthy();
 
-    // Conflicting drafts render as mutually exclusive radios -> only 1 selected in bulk button
-    const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(2);
-    expect((radios[0] as HTMLInputElement).checked).toBe(true);
-    expect((radios[1] as HTMLInputElement).checked).toBe(false);
+    // Conflicting drafts render as mutually exclusive toggleable checkboxes -> only 1 selected by default
+    const approvalSection = screen.getByLabelText("حزمة اعتمادات الخطة");
+    const checkboxes = within(approvalSection).getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(2);
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(true);
+    expect((checkboxes[1] as HTMLInputElement).checked).toBe(false);
     expect(screen.getByRole("button", { name: /اعتماد الحزمة المحددة \(1\)/ })).toBeTruthy();
+    expect(within(approvalSection).getAllByText("تعارض").length).toBeGreaterThan(0);
 
-    // Switching radio deselects sibling automatically
-    fireEvent.click(radios[1]);
-    expect((radios[0] as HTMLInputElement).checked).toBe(false);
-    expect((radios[1] as HTMLInputElement).checked).toBe(true);
+    // Switching checkbox deselects sibling automatically
+    fireEvent.click(checkboxes[1]);
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(false);
+    expect((checkboxes[1] as HTMLInputElement).checked).toBe(true);
 
-    // Open Shared Blackboard panel and verify structured SKU entity
+    // Clicking the selected conflicting checkbox again deselects it cleanly (0 selected)
+    fireEvent.click(checkboxes[1]);
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(false);
+    expect((checkboxes[1] as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("button", { name: /اعتماد الحزمة المحددة \(0\)/ })).toBeTruthy();
+
+    // Open Shared Blackboard panel and verify structured SKU entity & blockers
     fireEvent.click(screen.getByRole("button", { name: /البيانات المشتركة \(Blackboard\)/ }));
     await waitFor(() => expect(screen.getByText("SKU-900")).toBeTruthy());
+    expect(screen.getByText("SKU-900 نفد")).toBeTruthy();
 
     // Resume checkpoint
     fireEvent.click(screen.getByRole("button", { name: /استكمال الموجات المتبقية/ }));
     await waitFor(() => expect(screen.getByText("اكتملت الموجة الثانية بنجاح بعد الاعتماد.")).toBeTruthy());
+  });
+
+  it("H7 regression: isolates lastEventId per runId so switching rooms never poisons Run B reconnect", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([
+      {
+        id: "room_b",
+        title: "غرفة ب الجارية",
+        selectedAgentIds: [],
+        runCount: 1,
+        pendingDraftsCount: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+    mockApi.streamTeamOrchestration.mockImplementation(
+      async (_payload: unknown, onEvent: (e: TeamStreamEvent) => void) => {
+        onEvent({ type: "room_created", roomId: "room_a", runId: "run_a", bundleId: "run_a", title: "غرفة أ", eventId: 40 });
+        onEvent({
+          type: "team_finished",
+          bundleId: "run_a",
+          runId: "run_a",
+          summaries: [],
+          synthesis: "اكتملت غرفة أ",
+          drafts: [],
+          stopped: false,
+          eventId: 50,
+        });
+      },
+    );
+    mockApi.getTeamRoom.mockResolvedValue({
+      id: "room_b",
+      title: "غرفة ب الجارية",
+      selectedAgentIds: [],
+      runs: [
+        {
+          id: "run_b",
+          roomId: "room_b",
+          goal: "هدف ب",
+          mode: "execute",
+          status: "running",
+          plan: [],
+          contributions: [],
+          synthesis: "",
+          conflicts: [],
+          nextSteps: [],
+          drafts: [],
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    mockApi.reconnectTeamRunStream.mockImplementation(
+      async (_runId: string, onEvent: (e: TeamStreamEvent) => void) => {
+        onEvent({
+          type: "team_finished",
+          bundleId: "run_b",
+          runId: "run_b",
+          summaries: [],
+          synthesis: "اكتملت غرفة ب بعد إعادة الاتصال",
+          drafts: [],
+          stopped: false,
+          eventId: 3,
+        });
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("غرفة ب الجارية")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "هدف أ" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+    await waitFor(() => expect(screen.getByText("اكتملت غرفة أ")).toBeTruthy());
+
+    // Switch to Room B (running run_b) — reconnect MUST pass lastEventId = 0, never Run A's 50
+    fireEvent.click(screen.getByText("غرفة ب الجارية"));
+    await waitFor(() => expect(mockApi.reconnectTeamRunStream).toHaveBeenCalled());
+    const reconnectArgs = mockApi.reconnectTeamRunStream.mock.calls[0];
+    expect(reconnectArgs[0]).toBe("run_b");
+    expect(reconnectArgs[4]).toBe(0);
+    await waitFor(() => expect(screen.getByText("اكتملت غرفة ب بعد إعادة الاتصال")).toBeTruthy());
+  });
+
+  it("H8 & v4 localization regressions: shows live peer_verify activity, deduplicates replay wave_decision & verification contributions, and localizes v4 panels", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+
+    let emitEvent: ((e: TeamStreamEvent) => void) | null = null;
+    let finishStreamPromise!: () => void;
+    mockApi.streamTeamOrchestration.mockImplementation(
+      (_payload: unknown, onEvent: (e: TeamStreamEvent) => void) => {
+        emitEvent = onEvent;
+        return new Promise<void>((resolve) => {
+          finishStreamPromise = resolve;
+        });
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "تحقق من تعارض السعر" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(emitEvent).toBeTruthy());
+
+    // Wave 1 completes for agent "inv"
+    emitEvent!({ type: "room_created", roomId: "room_pv", runId: "run_pv", bundleId: "run_pv", title: "جولة تحقق" });
+    emitEvent!({
+      type: "plan_updated",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      plan: [
+        { id: "agent_inv", agentId: "inv", agentName: "خبير المخزون", title: "فحص", wave: 1, status: "done" },
+      ],
+    });
+    emitEvent!({
+      type: "agent_activity",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      agentId: "inv",
+      agentName: "خبير المخزون",
+      kind: "text_delta",
+      delta: "نص الموجة الأولى المؤقت",
+    });
+    emitEvent!({
+      type: "agent_step_result",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      agentId: "inv",
+      agentName: "خبير المخزون",
+      summary: "تقرير الموجة الأولى النهائي",
+    });
+
+    // Now peer_verify runs for the SAME agentId ("inv") while plan step is still "done"
+    emitEvent!({
+      type: "agent_activity",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      agentId: "inv",
+      agentName: "خبير المخزون",
+      kind: "text_delta",
+      delta: "جاري التحقق المتبادل المباشر...",
+    });
+
+    // Live peer_verify card MUST be visible and MUST NOT contain stale Wave 1 live text
+    const liveRegion = await screen.findByLabelText("النشاط الحي للوكلاء");
+    expect(within(liveRegion).getByText(/جاري التحقق المتبادل المباشر/)).toBeTruthy();
+    expect(within(liveRegion).queryByText(/نص الموجة الأولى المؤقت/)).toBeNull();
+
+    // Emit duplicate wave_decision (with action="continue") and duplicate verification agent_step_result (replay)
+    emitEvent!({
+      type: "wave_decision",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      waveIndex: 1,
+      action: "continue",
+      reason: "تم التحقق واستكمال التنفيذ",
+    });
+    emitEvent!({
+      type: "wave_decision",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      waveIndex: 1,
+      action: "continue",
+      reason: "تم التحقق واستكمال التنفيذ",
+    });
+    emitEvent!({
+      type: "agent_step_result",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      agentId: "inv",
+      agentName: "خبير المخزون",
+      summary: "قرار التحقق من التعارض",
+      isVerification: true,
+    });
+    emitEvent!({
+      type: "agent_step_result",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      agentId: "inv",
+      agentName: "خبير المخزون",
+      summary: "قرار التحقق من التعارض",
+      isVerification: true,
+    });
+    emitEvent!({
+      type: "blackboard_updated",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      blackboard: {
+        version: 2,
+        signals: { blockers: ["المخزون منخفض جدًا"] },
+        entities: ["SKU-101"],
+        entries: [{ agentId: "inv", agentName: "خبير المخزون", wave: 1, keyFacts: ["متبقي 3 قطع فقط"] }],
+        approvedDecisions: [{ draftId: "d_9", actionType: "discount_create", status: "approved" }],
+      },
+    });
+    emitEvent!({
+      type: "team_finished",
+      bundleId: "run_pv",
+      runId: "run_pv",
+      summaries: [],
+      synthesis: "اكتملت جولة التحقق",
+      drafts: [],
+      stopped: false,
+    });
+    finishStreamPromise();
+
+    await waitFor(() => expect(screen.getByText("اكتملت جولة التحقق")).toBeTruthy());
+
+    // Wave decision deduplicated & localized ("استكمال", never raw "continue")
+    const waveSection = screen.getByLabelText("قرارات التخطيط التكيّفي");
+    expect(within(waveSection).getAllByText("تم التحقق واستكمال التنفيذ")).toHaveLength(1);
+    expect(within(waveSection).getByText("استكمال")).toBeTruthy();
+    expect(within(waveSection).queryByText("continue")).toBeNull();
+
+    // Verification contribution not duplicated AND Wave 1 contribution preserved (2 total contributions)
+    expect(screen.getByText("مساهمات الوكلاء التفصيلية (2)")).toBeTruthy();
+
+    // Blackboard panel localizes actionType & status and renders blockers + keyFacts
+    fireEvent.click(screen.getByRole("button", { name: /البيانات المشتركة \(Blackboard\)/ }));
+    await waitFor(() => expect(screen.getByText("متبقي 3 قطع فقط")).toBeTruthy());
+    expect(screen.getByText("المخزون منخفض جدًا")).toBeTruthy();
+    expect(screen.getByText(/إنشاء كوبون خصم.*تم الاعتماد/)).toBeTruthy();
+    expect(screen.queryByText(/discount_create/)).toBeNull();
+    expect(screen.queryByText(/\bapproved\b/)).toBeNull();
   });
 });

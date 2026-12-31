@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,6 +20,7 @@ import { formatTeamRoleAr } from "./roleLabels";
 import type { TeamAgent, TeamPlanStep } from "./types";
 
 interface TeamPlanViewProps {
+  runId?: string;
   plan: TeamPlanStep[];
   rationale?: string;
   goal?: string;
@@ -36,12 +37,18 @@ function formatDuration(ms?: number): string | null {
   return sec < 60 ? `${sec.toFixed(1)} ث` : `${Math.floor(sec / 60)} د ${Math.round(sec % 60)} ث`;
 }
 
-/** Check if adding `agentId -> depId` would create a cycle in `steps`. */
+/** Check if adding `agentId -> depId` would create a cycle among enabled steps. */
 function wouldCreateCycle(steps: TeamPlanStep[], agentId: string, candidateDepId: string): boolean {
   if (agentId === candidateDepId) return true;
+  const enabledIds = new Set(steps.filter((s) => s.agentId && s.enabled !== false).map((s) => s.agentId!));
   const depMap = new Map<string, string[]>();
   for (const s of steps) {
-    if (s.agentId) depMap.set(s.agentId, [...(s.dependsOn || [])]);
+    if (s.agentId && s.enabled !== false) {
+      depMap.set(
+        s.agentId,
+        (s.dependsOn || []).filter((d) => enabledIds.has(d)),
+      );
+    }
   }
   const visited = new Set<string>();
   const stack = [candidateDepId];
@@ -84,6 +91,7 @@ function computeDynamicWaves(steps: TeamPlanStep[]): TeamPlanStep[] {
 }
 
 export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
+  runId,
   plan,
   rationale,
   goal,
@@ -96,12 +104,31 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   const agentSteps = useMemo(() => plan.filter((s) => Boolean(s.agentId)), [plan]);
   const [draftSteps, setDraftSteps] = useState<TeamPlanStep[]>([]);
   const [addAgentId, setAddAgentId] = useState("");
+  const initKeyRef = useRef("");
+
+  const planInitKey = useMemo(
+    () =>
+      editable
+        ? `${runId || ""}:${agentSteps.map((s) => `${s.id}:${s.agentId || ""}:${s.subtask || ""}`).join("|")}`
+        : "",
+    [editable, runId, agentSteps],
+  );
 
   useEffect(() => {
-    if (editable) {
-      setDraftSteps(computeDynamicWaves(agentSteps.map((s) => ({ ...s, enabled: s.enabled !== false }))));
+    if (!editable) {
+      initKeyRef.current = "";
+      return;
     }
-  }, [editable, agentSteps]);
+    if (initKeyRef.current === planInitKey) return;
+    initKeyRef.current = planInitKey;
+    setDraftSteps(
+      agentSteps.map((s) => ({
+        ...s,
+        enabled: s.enabled !== false,
+        dependsOn: [...(s.dependsOn || [])],
+      })),
+    );
+  }, [editable, planInitKey, agentSteps]);
 
   const computedDraftSteps = useMemo(
     () => (editable ? computeDynamicWaves(draftSteps) : agentSteps),
@@ -135,9 +162,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   const enabledCount = editable ? computedDraftSteps.filter((s) => s.enabled !== false).length : agentSteps.length;
 
   const updateStep = (agentId: string, patch: Partial<TeamPlanStep>) => {
-    setDraftSteps((prev) =>
-      computeDynamicWaves(prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s))),
-    );
+    setDraftSteps((prev) => prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s)));
   };
 
   const toggleDependency = (agentId: string, depId: string) => {
@@ -146,37 +171,31 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
       if (!target) return prev;
       const current = target.dependsOn || [];
       if (current.includes(depId)) {
-        return computeDynamicWaves(
-          prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s)),
-        );
+        return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s));
       }
       if (wouldCreateCycle(prev, agentId, depId)) return prev;
-      return computeDynamicWaves(
-        prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s)),
-      );
+      return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s));
     });
   };
 
   const handleAddAgentStep = () => {
     const picked = addableAgents.find((a) => a.id === addAgentId);
     if (!picked) return;
-    setDraftSteps((prev) =>
-      computeDynamicWaves([
-        ...prev,
-        {
-          id: `agent_${picked.id}`,
-          agentId: picked.id,
-          agentName: picked.name,
-          role: picked.role,
-          title: `مهمة ${picked.name}`,
-          subtask: goal ? `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${goal}` : `مهمة ${picked.name}`,
-          dependsOn: [],
-          wave: 1,
-          status: "pending",
-          enabled: true,
-        },
-      ]),
-    );
+    setDraftSteps((prev) => [
+      ...prev,
+      {
+        id: `agent_${picked.id}`,
+        agentId: picked.id,
+        agentName: picked.name,
+        role: picked.role,
+        title: `مهمة ${picked.name}`,
+        subtask: goal ? `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${goal}` : `مهمة ${picked.name}`,
+        dependsOn: [],
+        wave: 1,
+        status: "pending",
+        enabled: true,
+      },
+    ]);
     setAddAgentId("");
   };
 
