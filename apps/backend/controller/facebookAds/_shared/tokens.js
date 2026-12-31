@@ -3,8 +3,22 @@
  */
 const { getSharedPrismaClient, validateFacebookPageAccessToken } = require("./dependencies");
 const {
+  resolveEffectiveSystemUserToken,
   resolveSystemUserDirectToken,
 } = require("../../../services/facebookSystemUserTokenService");
+
+function isSystemUserSyncedAdAccount(adAccount) {
+  if (!adAccount?.settings) return false;
+  try {
+    const parsed =
+      typeof adAccount.settings === "string"
+        ? JSON.parse(adAccount.settings)
+        : adAccount.settings;
+    return parsed?.syncSource === "system_user";
+  } catch (_) {
+    return false;
+  }
+}
 
 async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
   try {
@@ -20,6 +34,9 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
         },
         select: {
           accessToken: true,
+          settings: true,
+          facebookAppKey: true,
+          fbAppKey: true,
           connectionSource: {
             select: { accessToken: true, status: true },
           },
@@ -41,6 +58,16 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
         return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
           requiredScopes: ["ads_management", "ads_read"],
         });
+      }
+      // حساب مزامن عبر توكن السيستم يوزر (بدون تكرار التوكن كنص خام): يقرأ مباشرة من مصدر الحقيقة المشفّر
+      if (adAccount && isSystemUserSyncedAdAccount(adAccount)) {
+        const sysEffective = await resolveEffectiveSystemUserToken(companyId, {
+          appKey: adAccount.fbAppKey || adAccount.facebookAppKey || null,
+          requiredScopes: ["ads_management", "ads_read"],
+        });
+        if (sysEffective?.token) {
+          return sysEffective.token;
+        }
       }
     }
 

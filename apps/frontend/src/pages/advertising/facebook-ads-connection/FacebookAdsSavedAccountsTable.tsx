@@ -124,7 +124,11 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                   <td className="hidden px-4 py-3 font-medium text-foreground sm:table-cell dark:text-muted-foreground">
                     {account.connectionSource?.facebookUserName ||
                       account.connectionSource?.facebookUserEmail ||
-                      (account.connectionSourceId ? t.facebookAccount : t.legacySource)}
+                      (account.tokenSource === "system_user"
+                        ? t.systemUserSource
+                        : account.connectionSourceId
+                          ? t.facebookAccount
+                          : t.legacySource)}
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">
                     <span className="rounded-md bg-muted px-2 py-0.5 font-mono font-semibold tabular-nums text-foreground dark:bg-muted dark:text-muted-foreground">
@@ -201,9 +205,11 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                   <td className="hidden px-4 py-3 font-medium text-foreground sm:table-cell dark:text-muted-foreground">
                     {account.tokenSource === "facebook_account"
                       ? t.tokenFromSource
-                      : account.hasIsolatedToken
-                        ? t.tokenIsolated
-                        : t.tokenMissing}
+                      : account.tokenSource === "system_user"
+                        ? t.tokenSystemUser
+                        : account.hasIsolatedToken
+                          ? t.tokenIsolated
+                          : t.tokenMissing}
                   </td>
                 </tr>
               );

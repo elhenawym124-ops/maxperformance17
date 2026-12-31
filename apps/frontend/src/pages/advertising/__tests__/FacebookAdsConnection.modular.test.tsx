@@ -406,4 +406,126 @@ describe("FacebookAdsConnection Component", () => {
     expect(screen.queryByText("نشط")).not.toBeInTheDocument();
     expect(screen.queryByText("نشط في Meta")).not.toBeInTheDocument();
   });
+
+  it("auto-expands System User Token panel in app-less mode and saves + syncs ad accounts", async () => {
+    const appLessStatus = {
+      ...mockStatus,
+      connected: true,
+      systemUserConnected: true,
+      connectedFacebookAccountsCount: 0,
+      connectionSources: [],
+      remoteSources: [],
+      appsContext: {
+        hasConfiguredApps: false,
+        activeAppKey: null,
+        fallbackAppKey: null,
+        apps: [],
+      },
+      systemUser: {
+        connected: true,
+        source: "TENANT",
+        mode: "PRIMARY",
+        appKey: "standalone",
+        tokenLast4: "8899",
+        checked: true,
+        ok: true,
+        accountsCount: 1,
+        error: null,
+      },
+      savedAdAccounts: [
+        {
+          id: "su-acc-1",
+          accountId: "555001",
+          name: "حساب السيستم يوزر",
+          currency: "EGP",
+          timezone: "Africa/Cairo",
+          isActive: true,
+          hasIsolatedToken: false,
+          tokenSource: "system_user",
+          systemUserAppKey: "standalone",
+          connectionSourceId: null,
+          connectionSource: null,
+          metaHealth: { accountStatus: "1", disableReason: null },
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(appLessStatus as any);
+
+    const originalFetch = global.fetch;
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url.includes("/facebook-system-user/status")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              tenant: null,
+              central: null,
+              effective: null,
+              tenantTokens: [],
+              centralTokens: [],
+              appsContext: { hasConfiguredApps: false, activeAppKey: null, fallbackAppKey: null, apps: [] },
+            }),
+        });
+      }
+      if (url.includes("/facebook-system-user/token") && init?.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              adAccountsSync: { syncedCount: 1 },
+              tenant: {
+                id: "tok-su-1",
+                scope: "TENANT",
+                mode: "PRIMARY",
+                appKey: "standalone",
+                tokenLast4: "8899",
+                label: "رئيسي",
+                scopes: ["ads_management", "ads_read"],
+                updatedAt: "2026-12-31T12:00:00.000Z",
+                isEffective: true,
+              },
+              tenantTokens: [],
+              centralTokens: [],
+              effective: { source: "TENANT", mode: "PRIMARY" },
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true }) });
+    });
+    global.fetch = fetchMock as any;
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ads-system-user-panel")).toBeInTheDocument();
+      expect(screen.getByLabelText("الربط عبر System User Token")).toBeInTheDocument();
+      expect(screen.getByText("حساب السيستم يوزر")).toBeInTheDocument();
+      expect(screen.getAllByText("توكن السيستم يوزر").length).toBeGreaterThan(0);
+    });
+
+    fireEvent.change(screen.getByLabelText("الربط عبر System User Token"), {
+      target: { value: "EAAvalidSystemUserTokenForAds1234568899" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ ومزامنة الحسابات" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("تم حفظ التوكن ومزامنة 1 حساب إعلاني.")).toBeInTheDocument();
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/facebook-system-user/token"),
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining('"syncAdAccounts":true'),
+      }),
+    );
+
+    global.fetch = originalFetch;
+  });
 });

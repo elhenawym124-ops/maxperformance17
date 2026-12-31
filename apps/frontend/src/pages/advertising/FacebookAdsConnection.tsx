@@ -23,6 +23,7 @@ import {
 import { remoteReasonText, safeStr, i18nTexts } from "./facebookAdsConnection.constants";
 import { FacebookAdsConnectionSources } from "./facebook-ads-connection/FacebookAdsConnectionSources";
 import { FacebookAdsSavedAccountsTable } from "./facebook-ads-connection/FacebookAdsSavedAccountsTable";
+import { FacebookAdsSystemUserPanel } from "./facebook-ads-connection/FacebookAdsSystemUserPanel";
 import {
   StatusPill,
   MetricTile,
@@ -50,6 +51,7 @@ const FacebookAdsConnection: React.FC = () => {
   const savedAdAccounts = status?.savedAdAccounts ?? [];
   const connectionSources = status?.connectionSources ?? [];
   const canManage = status?.canManage !== false;
+  const oauthAppsUnavailable = status?.appsContext?.hasConfiguredApps === false;
   const remoteSourcesById = useMemo(
     () => new Map((status?.remoteSources ?? []).map((s) => [s.sourceId, s])),
     [status?.remoteSources],
@@ -355,15 +357,20 @@ const FacebookAdsConnection: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleConnectAds}
-                    disabled={connecting}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm shadow-primary/25 transition-all hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:opacity-60"
+                    disabled={connecting || oauthAppsUnavailable}
+                    title={oauthAppsUnavailable ? t.suNoAppsOAuthDisabled : undefined}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm shadow-primary/25 transition-all hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {connecting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <PlugZap className="h-4 w-4" />
                     )}
-                    {connecting ? t.connecting : t.connectAnother}
+                    {connecting
+                      ? t.connecting
+                      : oauthAppsUnavailable
+                        ? t.suAppLessBadge
+                        : t.connectAnother}
                   </button>
                 ) : null}
               </div>
@@ -398,6 +405,16 @@ const FacebookAdsConnection: React.FC = () => {
                 t={t}
               />
             </div>
+
+            {/* System User Token Panel (Single Source of Truth — Primary / Growth / Standalone) */}
+            <FacebookAdsSystemUserPanel
+              companyId={user?.companyId}
+              userRole={user?.role}
+              canManage={canManage}
+              externalAppsContext={status?.appsContext ?? null}
+              onSynced={loadStatus}
+              t={t}
+            />
           </section>
 
           {/* Aside: Meta Health & Diagnostics */}
@@ -429,6 +446,32 @@ const FacebookAdsConnection: React.FC = () => {
                   label={status?.remote.ok ? t.metaApiValid : t.needsTest}
                 />
               </div>
+              {status?.systemUser?.connected ? (
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs dark:bg-muted">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground dark:text-muted-foreground">
+                    <span className="truncate">{t.systemUserSource}</span>
+                    {status.systemUser.tokenLast4 ? (
+                      <span dir="ltr" className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
+                        ••••{status.systemUser.tokenLast4}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={[
+                      "shrink-0 font-semibold tabular-nums",
+                      status.systemUser.ok !== false
+                        ? "text-success dark:text-success"
+                        : "text-warning dark:text-warning",
+                    ].join(" ")}
+                  >
+                    {status.systemUser.checked
+                      ? status.systemUser.ok
+                        ? `${status.systemUser.accountsCount ?? 0} ${t.fromMeta}`
+                        : t.testFailed
+                      : t.connected}
+                  </span>
+                </div>
+              ) : null}
               {status?.remoteSources?.length ? (
                 <div className="mt-3 space-y-1.5">
                   {status.remoteSources.map((sourceRemote) => {

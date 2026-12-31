@@ -296,6 +296,106 @@ describe("facebookAdsController Isolated Ads Connection", () => {
       expect(res.statusCode).toBe(400);
       expect(res.payload.success).toBe(false);
     });
+
+    test("keeps System User synced ad accounts visible and checks System User health when old OAuth source is disconnected or failing", async () => {
+      process.env.DATA_ENCRYPTION_KEY = "test-data-encryption-key";
+      const { encryptField } = require("../../utils/fieldEncryption");
+      const suService = require("../../services/facebookSystemUserTokenService");
+      suService.invalidateSystemUserTokenCache();
+
+      mockPrisma.$executeRawUnsafe = jest.fn().mockResolvedValue(1);
+      mockPrisma.$queryRawUnsafe = jest.fn(async (sql) => {
+        if (sql.includes("IS NULL")) return [];
+        return [
+          {
+            id: "su-tok-1",
+            companyId: "company-1",
+            scope: "TENANT",
+            label: "Standalone SU",
+            tokenEncrypted: encryptField("EAAsystemUserAdsSecret9999"),
+            tokenLast4: "9999",
+            businessId: null,
+            appId: null,
+            appKey: "standalone",
+            scopes: JSON.stringify(["ads_management", "ads_read"]),
+            mode: "PRIMARY",
+            isActive: true,
+            priority: 100,
+            updatedAt: new Date().toISOString(),
+          },
+        ];
+      });
+      mockPrisma.facebookApp = {
+        findMany: jest.fn(async () => [
+          { key: "primary", appId: "111", appSecretRef: "MISSING_SECRET_1", isActive: false },
+          { key: "growth", appId: "222", appSecretRef: "MISSING_SECRET_2", isActive: false },
+        ]),
+      };
+
+      mockPrisma.facebookAdsConnectionSource.findMany.mockResolvedValue([
+        {
+          id: "source-old",
+          companyId: "company-1",
+          facebookUserId: "fb-old",
+          facebookUserName: "Old OAuth",
+          accessToken: null,
+          status: "disconnected",
+          adAccounts: [],
+        },
+      ]);
+      mockPrisma.facebookAdAccount.findMany.mockResolvedValue([
+        {
+          id: "acc-su-1",
+          accountId: "555001",
+          name: "System User Account",
+          currency: "EGP",
+          timezone: "Africa/Cairo",
+          accessToken: null,
+          connectionSourceId: null,
+          connectionSource: null,
+          isActive: true,
+          settings: JSON.stringify({
+            accountStatus: "1",
+            syncSource: "system_user",
+            systemUserAppKey: "standalone",
+          }),
+        },
+      ]);
+      mockGetAdAccounts.mockResolvedValue({
+        success: true,
+        data: [{ id: "act_555001", account_id: "555001" }],
+      });
+
+      const req = { user: { companyId: "company-1", role: "OWNER" } };
+      const res = createResponseMock();
+
+      await facebookAdsController.getAdsConnectionStatus(req, res);
+
+      delete mockPrisma.$queryRawUnsafe;
+      delete mockPrisma.$executeRawUnsafe;
+      delete mockPrisma.facebookApp;
+      suService.invalidateSystemUserTokenCache();
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload.connected).toBe(true);
+      expect(res.payload.systemUserConnected).toBe(true);
+      expect(res.payload.systemUser).toEqual(
+        expect.objectContaining({
+          connected: true,
+          source: "TENANT",
+          mode: "PRIMARY",
+          appKey: "standalone",
+          tokenLast4: "9999",
+          ok: true,
+          accountsCount: 1,
+        }),
+      );
+      expect(res.payload.appsContext.hasConfiguredApps).toBe(false);
+      expect(res.payload.remote.ok).toBe(true);
+      expect(res.payload.savedAdAccounts).toHaveLength(1);
+      expect(res.payload.savedAdAccounts[0].tokenSource).toBe("system_user");
+      expect(JSON.stringify(res.payload)).not.toContain("EAAsystemUserAdsSecret9999");
+    });
   });
 
   describe("disconnectAdsConnectionSource", () => {

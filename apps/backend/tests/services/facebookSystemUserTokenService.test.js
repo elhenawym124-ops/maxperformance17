@@ -310,4 +310,151 @@ describe("facebookSystemUserTokenService", () => {
     });
     expect(skippedMissingScope).toBe("EAApageOnlyUserToken");
   });
+
+  test("multi-app slots (primary + growth + standalone) coexist and failover by active app and required scopes", async () => {
+    const prisma = getSharedPrismaClient();
+    prisma.facebookApp = {
+      findMany: jest.fn(async () => [
+        {
+          key: "primary",
+          appId: "111111111111111",
+          appSecretRef: "TEST_PRIMARY_SECRET",
+          isActive: true,
+          isDefaultForSignup: true,
+        },
+        {
+          key: "growth",
+          appId: "222222222222222",
+          appSecretRef: "TEST_GROWTH_SECRET",
+          isActive: true,
+          isDefaultForSignup: false,
+        },
+      ]),
+    };
+    process.env.TEST_PRIMARY_SECRET = "real_primary_secret_value_abc";
+    process.env.TEST_GROWTH_SECRET = "real_growth_secret_value_xyz";
+
+    // Primary token only has Page scopes; Growth backup token has Ads scopes
+    queryResults.tenantRows = [
+      buildRow({
+        id: "tok-primary",
+        appKey: "primary",
+        tokenEncrypted: encryptField("EAAprimaryPageOnlyToken"),
+        scopes: JSON.stringify(["pages_show_list", "pages_messaging"]),
+      }),
+      buildRow({
+        id: "tok-growth",
+        appKey: "growth",
+        tokenEncrypted: encryptField("EAAgrowthAdsBackupToken"),
+        scopes: JSON.stringify(["ads_management", "ads_read", "business_management"]),
+      }),
+      buildRow({
+        id: "tok-standalone",
+        appKey: "standalone",
+        tokenEncrypted: encryptField("EAAstandaloneToken"),
+        scopes: JSON.stringify(["ads_read"]),
+      }),
+    ];
+
+    invalidateSystemUserTokenCache();
+
+    // Unfiltered prefers active app (primary)
+    const general = await resolveEffectiveSystemUserToken(COMPANY_ID);
+    expect(general.token).toBe("EAAprimaryPageOnlyToken");
+    expect(general.appKey).toBe("primary");
+
+    // Ads request automatically fails over to growth backup token that holds ads_management
+    const forAds = await resolveEffectiveSystemUserToken(COMPANY_ID, {
+      requiredScopes: ["ads_management", "ads_read"],
+    });
+    expect(forAds.token).toBe("EAAgrowthAdsBackupToken");
+    expect(forAds.appKey).toBe("growth");
+
+    // Save into growth slot only deactivates growth, not primary
+    axios.get.mockImplementation(async (url) => {
+      if (url.includes("/me/permissions")) return { data: { data: [{ permission: "ads_management" }] } };
+      if (url.includes("/app")) return { data: { id: "222222222222222", name: "Growth" } };
+      return { data: { id: "su-growth", name: "Growth SU" } };
+    });
+    await saveSystemUserToken({
+      companyId: COMPANY_ID,
+      token: "EAAnewGrowthBackupToken1234567890",
+      appKey: "growth",
+    });
+    expect(executedStatements[0]).toContain('LOWER("appKey") = $2');
+
+    delete process.env.TEST_PRIMARY_SECRET;
+    delete process.env.TEST_GROWTH_SECRET;
+  });
+
+  test("app-less mode (0 configured Meta apps) prefers standalone token and syncs ad accounts without duplicating raw token", async () => {
+    const prisma = getSharedPrismaClient();
+    prisma.facebookApp = {
+      findMany: jest.fn(async () => [
+        { key: "primary", appId: "111", appSecretRef: "MISSING_SECRET_1", isActive: false },
+        { key: "growth", appId: "222", appSecretRef: "MISSING_SECRET_2", isActive: false },
+      ]),
+    };
+    const upserts = [];
+    prisma.facebookAdAccount = {
+      findMany: jest.fn(async () => []),
+      upsert: jest.fn(async (args) => {
+        upserts.push(args);
+        return { id: "ad-row-1", isActive: args.create.isActive };
+      }),
+    };
+
+    queryResults.tenantRows = [
+      buildRow({
+        id: "tok-primary",
+        appKey: "primary",
+        tokenEncrypted: encryptField("EAAprimaryToken"),
+        scopes: JSON.stringify(["ads_management", "ads_read"]),
+      }),
+      buildRow({
+        id: "tok-standalone",
+        appKey: "standalone",
+        tokenEncrypted: encryptField("EAAstandaloneAdsToken9999"),
+        tokenLast4: "9999",
+        scopes: JSON.stringify(["ads_management", "ads_read"]),
+      }),
+    ];
+
+    invalidateSystemUserTokenCache();
+
+    const status = await getSystemUserTokenStatus(COMPANY_ID);
+    expect(status.appsContext.hasConfiguredApps).toBe(false);
+    expect(status.tenant.appKey).toBe("standalone");
+    expect(status.tenantTokens).toHaveLength(2);
+
+    axios.get.mockResolvedValueOnce({
+      data: {
+        data: [
+          {
+            id: "act_555001",
+            account_id: "555001",
+            name: "Standalone Ads Account",
+            currency: "EGP",
+            timezone_name: "Africa/Cairo",
+            account_status: 1,
+          },
+        ],
+      },
+    });
+
+    const { syncAdAccountsForSystemUserToken } = require("../../services/facebookSystemUserTokenService");
+    const synced = await syncAdAccountsForSystemUserToken(COMPANY_ID);
+
+    expect(synced.syncedCount).toBe(1);
+    expect(upserts).toHaveLength(1);
+    expect(upserts[0].create.accessToken).toBeNull();
+    expect(upserts[0].create.connectionSourceId).toBeNull();
+    expect(upserts[0].create.isActive).toBe(true);
+    expect(JSON.parse(upserts[0].create.settings)).toEqual(
+      expect.objectContaining({
+        syncSource: "system_user",
+        systemUserAppKey: "standalone",
+      }),
+    );
+  });
 });

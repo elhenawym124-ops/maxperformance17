@@ -720,6 +720,7 @@ export interface FacebookAdsSavedAdAccountStatus {
     facebookUserEmail?: string | null;
   } | null;
   tokenSource?: string;
+  systemUserAppKey?: "primary" | "growth" | "standalone" | string | null;
   hasIsolatedToken: boolean;
   metaHealth?: {
     accountStatus?: string | null;
@@ -736,11 +737,41 @@ export interface FacebookAdsRemoteSourceStatus {
   reason?: string | null;
 }
 
+export interface FacebookAdsSystemUserSummary {
+  connected: boolean;
+  source: "TENANT" | "CENTRAL" | null;
+  mode: "PRIMARY" | "FALLBACK" | null;
+  appKey: "primary" | "growth" | "standalone" | string | null;
+  appId?: string | null;
+  label?: string | null;
+  tokenLast4?: string | null;
+  checked?: boolean;
+  ok?: boolean;
+  accountsCount?: number;
+  error?: string | null;
+}
+
+export interface FacebookMetaAppsContext {
+  hasConfiguredApps: boolean;
+  activeAppKey: string | null;
+  fallbackAppKey: string | null;
+  apps: Array<{
+    key: string;
+    appId?: string | null;
+    isActive: boolean;
+    isDefaultForSignup?: boolean;
+    hasSecretConfigured: boolean;
+    isUsableForOAuth: boolean;
+  }>;
+}
+
 export interface FacebookAdsConnectionStatus {
   success?: boolean;
   connected: boolean;
   canManage?: boolean;
   systemUserConnected?: boolean;
+  systemUser?: FacebookAdsSystemUserSummary | null;
+  appsContext?: FacebookMetaAppsContext | null;
   connectedFacebookAccountsCount: number;
   isolatedAdAccountsCount: number;
   savedAdAccounts: FacebookAdsSavedAdAccountStatus[];
