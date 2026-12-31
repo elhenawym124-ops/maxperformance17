@@ -1,9 +1,12 @@
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import { CreditCard, Loader2, X as XMarkIcon } from "lucide-react";
 import type { DentalInvoice } from "../../shared";
 import { canPay } from "../types/dentalInvoicesTypes";
 import { DentalInvoiceRow } from "./DentalInvoiceRow";
+import { RowsChunk } from "./RowsChunk";
+
+const ROWS_PER_CHUNK = 25;
 
 export interface DentalInvoicesTableProps {
   loading: boolean;
@@ -17,6 +20,21 @@ export interface DentalInvoicesTableProps {
   onCancelPaymentClick: (inv: DentalInvoice) => void;
   onVoidClick: (inv: DentalInvoice) => void;
 }
+
+/** The rows that set the column widths, wherever they are in the list. */
+const widestRows = (rows: DentalInvoice[]): DentalInvoice[] => {
+  if (rows.length <= ROWS_PER_CHUNK) return [];
+  const widest = (size: (inv: DentalInvoice) => number) => rows.reduce((a, b) => (size(b) > size(a) ? b : a));
+  return [
+    ...new Set([
+      widest((inv) => inv.doctorName?.length ?? 0),
+      widest((inv) => (inv.patientName || inv.case?.patientName || "").length),
+      widest((inv) => inv.total),
+      widest((inv) => Number(inv.paid > 0 && inv.remaining > 0)),
+      widest((inv) => inv.notes?.length ?? 0),
+    ]),
+  ];
+};
 
 export function DentalInvoicesTable({
   loading,
@@ -41,6 +59,20 @@ export function DentalInvoicesTable({
         return ids;
       }),
     [onSelectionChange]
+  );
+  const widest = useMemo(() => widestRows(rows), [rows]);
+  const drawRow = (inv: DentalInvoice) => (
+    <DentalInvoiceRow
+      key={inv.id}
+      inv={inv}
+      selected={selectedIds.has(inv.id)}
+      t={t}
+      onToggle={toggle}
+      onRowClick={onRowClick}
+      onPaymentClick={onPaymentClick}
+      onCancelPaymentClick={onCancelPaymentClick}
+      onVoidClick={onVoidClick}
+    />
   );
 
   return (
@@ -104,21 +136,23 @@ export function DentalInvoicesTable({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y dark:divide-border">
-                {rows.map((inv) => (
-                  <DentalInvoiceRow
-                    key={inv.id}
-                    inv={inv}
-                    selected={selectedIds.has(inv.id)}
-                    t={t}
-                    onToggle={toggle}
-                    onRowClick={onRowClick}
-                    onPaymentClick={onPaymentClick}
-                    onCancelPaymentClick={onCancelPaymentClick}
-                    onVoidClick={onVoidClick}
-                  />
-                ))}
-              </tbody>
+              {widest.length > 0 && (
+                // Keeps the columns still while scrolling: these rows take width but no height
+                <tbody
+                  aria-hidden
+                  className="invisible [&_*]:h-0! [&_*]:min-h-0! [&_*]:py-0! [&_*]:leading-0! [&_*]:border-y-0!"
+                >
+                  {widest.map(drawRow)}
+                </tbody>
+              )}
+              {Array.from({ length: Math.ceil(rows.length / ROWS_PER_CHUNK) }, (_, i) => {
+                const chunk = rows.slice(i * ROWS_PER_CHUNK, (i + 1) * ROWS_PER_CHUNK);
+                return (
+                  <RowsChunk key={i} count={chunk.length} startsDrawn={i === 0}>
+                    {() => chunk.map(drawRow)}
+                  </RowsChunk>
+                );
+              })}
             </table>
           </div>
         )}
