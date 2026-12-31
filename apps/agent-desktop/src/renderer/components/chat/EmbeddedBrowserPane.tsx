@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   Camera,
+  Circle,
   Eraser,
   ExternalLink,
   Globe,
@@ -18,13 +19,23 @@ import {
   RotateCw,
   ScanSearch,
   ShieldCheck,
+  Square,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { BrowserAgentActivityPayload, EmbeddedBrowserState, EmbeddedBrowserTabSummary, VaultItemSummary } from '@shared/contract';
+import type {
+  BrowserAgentActivityPayload,
+  BrowserBookmark,
+  BrowserDownloadRecord,
+  BrowserRecordingState,
+  EmbeddedBrowserState,
+  EmbeddedBrowserTabSummary,
+  VaultItemSummary,
+} from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
+import { BrowserProfileExtrasBar } from './BrowserProfileExtrasBar';
 
 export interface BrowserAttachmentPayload {
   note: string;
@@ -44,13 +55,6 @@ interface PinDraft {
   y: number;
   note: string;
 }
-
-const BOOKMARKS = [
-  { label: 'MaxP', url: 'https://maxp.online' },
-  { label: 'Meta Ads', url: 'https://adsmanager.facebook.com' },
-  { label: 'Amazon Seller', url: 'https://sellercentral.amazon.eg' },
-  { label: 'TikTok Ads', url: 'https://ads.tiktok.com' },
-];
 
 const PROFILES_STORAGE_KEY = 'agent-studio:browser-profiles:v1';
 
@@ -111,6 +115,11 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [killSwitchActive, setKillSwitchActive] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
   const [tabs, setTabs] = useState<EmbeddedBrowserTabSummary[]>([]);
+  const [bookmarks, setBookmarks] = useState<BrowserBookmark[]>([]);
+  const [downloads, setDownloads] = useState<BrowserDownloadRecord[]>([]);
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
+  const [recording, setRecording] = useState<BrowserRecordingState>({ recording: false, profileId: 'default', steps: [] });
+  const [recordedBatch, setRecordedBatch] = useState<Array<Record<string, unknown>>>([]);
 
   const [agentActivity, setAgentActivity] = useState<BrowserAgentActivityPayload | null>(null);
   const [userTookOver, setUserTookOver] = useState(false);
@@ -196,6 +205,9 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     setKillSwitchActive(Boolean(st.killSwitchActive));
     setAgentBusy(Boolean(st.agentBusy));
     if (Array.isArray(st.tabs)) setTabs(st.tabs);
+    if (Array.isArray(st.bookmarks)) setBookmarks(st.bookmarks);
+    if (Array.isArray(st.downloads)) setDownloads(st.downloads);
+    if (st.recording) setRecording(st.recording);
   }, []);
 
   // Attach native WebContentsView for the selected isolated profile
@@ -285,7 +297,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', pushBounds);
     };
-  }, [ready, visible, proxyOpen, agentActivity, userTookOver, tabs.length]);
+  }, [ready, visible, proxyOpen, agentActivity, userTookOver, tabs.length, downloadsOpen, downloads.length, recording.recording, recording.steps.length]);
 
   // Detect any open app dialog/modal so native WebContentsView never covers popups
   useEffect(() => {
@@ -512,6 +524,97 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     void bridge().browser?.openProfile(profileId, address);
   };
 
+  const handleAddBookmark = async () => {
+    const fn = window.electronAPI?.browser?.addBookmark;
+    if (!fn) return;
+    const res = await fn(profileId, { label: pageTitle || address, url: address });
+    if (res.success && Array.isArray(res.bookmarks)) {
+      setBookmarks(res.bookmarks);
+      toast.success('تم حفظ الصفحة في مفضلات الجلسة');
+    } else if (!res.success && res.error) {
+      toast.error(res.error);
+    }
+  };
+
+  const handleRemoveBookmark = async (bookmarkId: string) => {
+    const fn = window.electronAPI?.browser?.removeBookmark;
+    if (!fn) return;
+    const res = await fn(profileId, bookmarkId);
+    if (res.success && Array.isArray(res.bookmarks)) {
+      setBookmarks(res.bookmarks);
+      toast.info('تمت إزالة الرابط من مفضلات الجلسة');
+    }
+  };
+
+  const handleRevealDownload = async (downloadId: string) => {
+    const fn = window.electronAPI?.browser?.revealDownload;
+    if (!fn) return;
+    const res = await fn(profileId, downloadId);
+    if (!res.success || !res.revealed) toast.error('الملف غير موجود في المسار المسجّل');
+  };
+
+  const handleSendDownloadToAgent = (item: BrowserDownloadRecord) => {
+    const note = item.savedToWorkspace && item.relativePath
+      ? `تم تنزيل التقرير «${item.filename}» داخل مجلد العمل المحلي (${item.relativePath}). اقرأه عبر desktop_workspace_read وحلّل أهم النتائج.`
+      : `تم تنزيل الملف «${item.filename}» من المتصفح (${item.url || address}) في البروفايل "${profileId}".`;
+    onAttachToChat({ note, url: item.url || address, title: item.filename });
+    toast.success('تم إرسال الملف للمحادثة');
+  };
+
+  const toggleRecording = async () => {
+    const api = window.electronAPI?.browser;
+    if (!api) return;
+    if (recording.recording) {
+      const res = await api.recordStop?.();
+      if (res?.success) {
+        setRecording(res.recording);
+        setRecordedBatch(res.batchSteps || []);
+        toast.success(`تم إيقاف التسجيل (${res.recording.steps.length} خطوة)`);
+      }
+      return;
+    }
+    const res = await api.recordStart?.();
+    if (res?.success) {
+      setRecording(res.recording);
+      setRecordedBatch([]);
+      toast.info('بدأ تسجيل خطواتك — تصفّح وانقر كالمعتاد، وكلمات المرور محمية تلقائياً');
+    } else if (res && !res.success && res.error) {
+      toast.error(res.error);
+    }
+  };
+
+  const handleClearRecording = async () => {
+    const res = await window.electronAPI?.browser?.recordClear?.();
+    if (res?.success) setRecording(res.recording);
+    else setRecording({ recording: false, profileId, steps: [] });
+    setRecordedBatch([]);
+  };
+
+  const handleSendRecordingToAgent = (mode: 'run' | 'schedule') => {
+    const stepsPayload =
+      recordedBatch.length > 0
+        ? recordedBatch
+        : recording.steps.map((s) => ({
+            action: s.redacted ? 'otp_prompt' : s.action,
+            ...(s.url ? { url: s.url } : {}),
+            ...(s.selector ? { selector: s.selector } : {}),
+            ...(s.label && s.action === 'click' ? { text: s.label } : {}),
+            ...(s.text && !s.redacted ? { text: s.text } : {}),
+            ...(s.value ? { value: s.value } : {}),
+            ...(s.key ? { key: s.key } : {}),
+          }));
+    const header =
+      mode === 'schedule'
+        ? `احفظ الخطوات المسجلة التالية كروتين يومي مجدول عبر scheduler_create_job على بروفايل المتصفح "${profileId}" باستخدام desktop_browser_act(action="batch"):`
+        : `نفّذ الخطوات المسجلة التالية على بروفايل المتصفح "${profileId}" باستخدام desktop_browser_act(action="batch"):`;
+    onAttachToChat({
+      note: `${header}\n\`\`\`json\n${JSON.stringify({ profile_id: profileId, action: 'batch', steps: stepsPayload }, null, 2)}\n\`\`\``,
+      url: address,
+      title: pageTitle,
+    });
+    toast.success(mode === 'schedule' ? 'تم إرسال الروتين للجدولة في المحادثة' : 'تم إرسال الخطوات المسجلة للوكيل');
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-frame-stage">
       {/* Client-profile isolation bar, CDP @ref Snapshot, Annotate, Proxy, Kill Switch & Pop-out */}
@@ -626,6 +729,28 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
               </button>
             </Tip>
           )}
+          <Tip label={recording.recording ? 'إيقاف تسجيل الخطوات' : 'سجّل خطواتك بالماوس وحوّلها لروتين يعيده الوكيل تلقائياً'} side="bottom">
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => void toggleRecording()}
+              aria-label="تسجيل خطوات للوكيل"
+              aria-pressed={recording.recording}
+              className={cn(
+                'instant-hover inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium cursor-pointer disabled:opacity-40',
+                recording.recording
+                  ? 'border-destructive bg-destructive text-destructive-foreground'
+                  : 'border-border/70 bg-frame-stage text-foreground hover:border-petrol/40 hover:text-petrol',
+              )}
+            >
+              {recording.recording ? (
+                <Square className="size-3 fill-current" />
+              ) : (
+                <Circle className="size-3 fill-destructive text-destructive" />
+              )}
+              <span>{recording.recording ? `إيقاف (${recording.steps.length})` : 'تعلّم'}</span>
+            </button>
+          </Tip>
           <Tip label="التقاط شجرة وصول دلالية (@ref) خفيفة للوكيل عبر CDP" side="bottom">
             <button
               type="button"
@@ -879,29 +1004,28 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         </form>
       </div>
 
-      {/* Quick merchant bookmarks + Live Agent / Kill Switch status */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 px-2.5 py-1 text-[11px]">
-        <div className="flex items-center gap-1 overflow-x-auto">
-          {BOOKMARKS.map((bm) => (
-            <button
-              key={bm.url}
-              type="button"
-              onClick={() => navigate(bm.url)}
-              className="instant-hover shrink-0 rounded-md px-2 py-0.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-            >
-              {bm.label}
-            </button>
-          ))}
-        </div>
-        {killSwitchActive ? (
-          <span className="shrink-0 font-semibold text-destructive">Kill Switch مفعل</span>
-        ) : agentBusy ? (
-          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-petrol">
-            <Loader2 className="size-3 animate-spin" />
-            الوكيل يعمل عبر CDP
-          </span>
-        ) : null}
-      </div>
+      {/* Per-profile bookmarks + Live Teach/Record Macro Bar + Live Downloads Tray */}
+      <BrowserProfileExtrasBar
+        profileId={profileId}
+        currentUrl={address}
+        currentTitle={pageTitle}
+        ready={ready}
+        bookmarks={bookmarks}
+        downloads={downloads}
+        downloadsOpen={downloadsOpen}
+        onToggleDownloads={() => setDownloadsOpen((v) => !v)}
+        recording={recording}
+        killSwitchActive={killSwitchActive}
+        agentBusy={agentBusy}
+        onNavigate={navigate}
+        onAddBookmark={() => void handleAddBookmark()}
+        onRemoveBookmark={(id) => void handleRemoveBookmark(id)}
+        onRevealDownload={(id) => void handleRevealDownload(id)}
+        onSendDownloadToAgent={handleSendDownloadToAgent}
+        onStopRecording={() => void toggleRecording()}
+        onClearRecording={() => void handleClearRecording()}
+        onSendRecordingToAgent={handleSendRecordingToAgent}
+      />
 
       {/* Native WebContentsView Viewport Anchor + Frozen Annotate & Pin Overlay */}
       <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden bg-frame-sidebar/40">

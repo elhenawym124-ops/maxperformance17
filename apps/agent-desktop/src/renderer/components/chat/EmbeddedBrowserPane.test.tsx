@@ -85,6 +85,39 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
     });
     const embedActivateTab = vi.fn().mockResolvedValue({ success: true });
     const embedCloseTab = vi.fn().mockResolvedValue({ success: true });
+    const addBookmark = vi.fn().mockResolvedValue({
+      success: true,
+      bookmarks: [{ id: 'bm_1', label: 'MaxP Dashboard', url: 'https://maxp.online' }],
+    });
+    const removeBookmark = vi.fn().mockResolvedValue({ success: true, bookmarks: [] });
+    const revealDownload = vi.fn().mockResolvedValue({ success: true, revealed: true });
+    const recordStart = vi.fn().mockResolvedValue({
+      success: true,
+      recording: {
+        recording: true,
+        profileId: 'default',
+        steps: [{ id: 's1', action: 'goto', url: 'https://maxp.online', at: '2026-12-31T00:00:00Z' }],
+      },
+    });
+    const recordStop = vi.fn().mockResolvedValue({
+      success: true,
+      recording: {
+        recording: false,
+        profileId: 'default',
+        steps: [
+          { id: 's1', action: 'goto', url: 'https://maxp.online', at: '2026-12-31T00:00:00Z' },
+          { id: 's2', action: 'click', selector: '#go', label: 'تصدير', at: '2026-12-31T00:00:01Z' },
+        ],
+      },
+      batchSteps: [
+        { action: 'goto', url: 'https://maxp.online' },
+        { action: 'click', selector: '#go', text: 'تصدير' },
+      ],
+    });
+    const recordClear = vi.fn().mockResolvedValue({
+      success: true,
+      recording: { recording: false, profileId: 'default', steps: [] },
+    });
 
     (window as unknown as { electronAPI: unknown }).electronAPI = {
       browser: {
@@ -101,6 +134,12 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
         setProfileProxy,
         clearProfileData: vi.fn().mockResolvedValue({ success: true, cleared: true }),
         setKillSwitch,
+        addBookmark,
+        removeBookmark,
+        revealDownload,
+        recordStart,
+        recordStop,
+        recordClear,
       },
     };
 
@@ -161,5 +200,24 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
     expect(screen.getByText('Meta Ads Manager')).toBeInTheDocument();
     fireEvent.click(screen.getByText('MaxP Dashboard'));
     await waitFor(() => expect(embedActivateTab).toHaveBeenCalledWith('tab_1'));
+
+    // 6. Per-Profile Bookmarks: pin current page to this isolated profile
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ في مفضلات الجلسة' }));
+    await waitFor(() => expect(addBookmark).toHaveBeenCalled());
+
+    // 7. Teach / Record Macro: start -> stop -> send as batch workflow to agent
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل خطوات للوكيل' }));
+    await waitFor(() => expect(recordStart).toHaveBeenCalled());
+    expect(screen.getByText(/جاري تسجيل خطواتك/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إيقاف' }));
+    await waitFor(() => expect(recordStop).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'كروتين مجدول' }));
+    await waitFor(() =>
+      expect(onAttachToChat).toHaveBeenCalledWith(
+        expect.objectContaining({
+          note: expect.stringContaining('scheduler_create_job'),
+        }),
+      ),
+    );
   });
 });

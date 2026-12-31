@@ -8,10 +8,18 @@
  * - Shared live surface: when an AI agent acts on `(scope, profileId)`, `browserEngine.ts` drives
  *   the active visible `WebContentsView` tab directly via Direct CDP (`webContents.debugger`).
  */
-import { session as electronSession, WebContentsView } from 'electron';
+import { session as electronSession, shell, WebContentsView } from 'electron';
 import type { WebContents } from 'electron';
 import { randomBytes } from 'crypto';
-import { applySessionProxy, guardBrowserSession, trackSessionDownloads, validateBrowserUrl } from './browserGuard';
+import { existsSync } from 'fs';
+import {
+  applySessionProxy,
+  getTrackedDownloadPath,
+  guardBrowserSession,
+  listSessionDownloads,
+  trackSessionDownloads,
+  validateBrowserUrl,
+} from './browserGuard';
 import {
   attachPageDiagnostics,
   clearCdpCache,
@@ -19,12 +27,21 @@ import {
   isScopeKillSwitchActive,
   snapshotAccessibilityTree,
 } from './browserCdp';
-import { browserProfileProxies, settings } from './store';
+import {
+  buildRecordedBatchSteps,
+  clearBrowserRecording,
+  getBrowserRecordingState,
+  startBrowserRecording,
+  stopBrowserRecording,
+} from './browserRecorder';
+import { browserProfileBookmarks, browserProfileProxies, settings } from './store';
 import { resolveVaultSecretForUrl } from './vault';
 import { getMainWindow, sendToRenderer } from './window';
 import {
   IPC_EVENTS,
   type BrowserA11ySnapshot,
+  type BrowserBookmark,
+  type BrowserRecordingState,
   type DesktopBrowserProfileInfo,
   type EmbeddedBrowserBounds,
   type EmbeddedBrowserState,
@@ -142,6 +159,9 @@ function toState(group: EmbeddedProfileGroup): EmbeddedBrowserState {
     agentBusy: group.agentBusy,
     activeTabId: active?.id,
     tabs,
+    bookmarks: browserProfileBookmarks.list(group.scope, group.profileId),
+    downloads: listSessionDownloads(group.partition),
+    recording: getBrowserRecordingState(group.scope, group.profileId),
   };
 }
 
@@ -240,7 +260,9 @@ function evictProfileIfNeeded(): void {
 function createTabInGroup(group: EmbeddedProfileGroup, rawUrl?: string, activate = true): EmbeddedTabEntry {
   const ses = electronSession.fromPartition(group.partition);
   guardBrowserSession(ses);
-  trackSessionDownloads(ses, group.partition, () => settings?.get?.()?.localWorkspacePath);
+  trackSessionDownloads(ses, group.partition, () => settings?.get?.()?.localWorkspacePath, () => {
+    emitState(group);
+  });
   const savedProxy = browserProfileProxies.get(group.scope, group.profileId);
   void applySessionProxy(ses, savedProxy).catch(() => {});
 
@@ -774,6 +796,62 @@ export function detachScopeDebuggers(scope: string): void {
     }
   }
   notifyEmbeddedScopeState(scope);
+}
+
+export function addEmbeddedBookmark(
+  scope: string,
+  rawProfileId: string,
+  input: { label: string; url: string },
+): BrowserBookmark[] {
+  const profileId = sanitizeId(rawProfileId);
+  const safeUrl = validateBrowserUrl(input.url);
+  const bookmarks = browserProfileBookmarks.add(scope, profileId, { label: input.label, url: safeUrl });
+  notifyEmbeddedScopeState(scope);
+  return bookmarks;
+}
+
+export function removeEmbeddedBookmark(scope: string, rawProfileId: string, bookmarkId: string): BrowserBookmark[] {
+  const profileId = sanitizeId(rawProfileId);
+  const bookmarks = browserProfileBookmarks.remove(scope, profileId, String(bookmarkId || ''));
+  notifyEmbeddedScopeState(scope);
+  return bookmarks;
+}
+
+export function revealEmbeddedDownload(scope: string, rawProfileId: string, downloadId: string): boolean {
+  const profileId = sanitizeId(rawProfileId);
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  const fullPath = getTrackedDownloadPath(partition, String(downloadId || ''));
+  if (!fullPath || !existsSync(fullPath)) return false;
+  shell.showItemInFolder(fullPath);
+  return true;
+}
+
+export function startEmbeddedRecording(scope: string): BrowserRecordingState {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!group || !tab || tab.view.webContents.isDestroyed()) {
+    throw new Error('لا توجد صفحة مفتوحة في المتصفح المدمج للتسجيل');
+  }
+  return startBrowserRecording(scope, group.profileId, tab.view.webContents, () => emitState(group));
+}
+
+export function stopEmbeddedRecording(scope: string): {
+  recording: BrowserRecordingState;
+  batchSteps: Array<Record<string, unknown>>;
+} {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const profileId = group && group.scope === scope ? group.profileId : 'default';
+  const recording = stopBrowserRecording(scope, profileId);
+  if (group && group.scope === scope) emitState(group);
+  return { recording, batchSteps: buildRecordedBatchSteps(recording.steps) };
+}
+
+export function clearEmbeddedRecording(scope: string): BrowserRecordingState {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const profileId = group && group.scope === scope ? group.profileId : 'default';
+  const recording = clearBrowserRecording(scope, profileId);
+  if (group && group.scope === scope) emitState(group);
+  return recording;
 }
 
 export function destroyEmbeddedViewsForScope(scope: string): void {

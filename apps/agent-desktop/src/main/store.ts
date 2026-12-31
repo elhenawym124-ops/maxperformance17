@@ -1,8 +1,8 @@
 import { app, safeStorage } from 'electron';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { AppSettings, AuthUser, CompanyBranding, CompanyOption, CrashRecoveryInfo, DEFAULT_SETTINGS } from '../shared/contract';
+import { AppSettings, AuthUser, BrowserBookmark, CompanyBranding, CompanyOption, CrashRecoveryInfo, DEFAULT_SETTINGS } from '../shared/contract';
 
 /** Same file name as v1 so existing logins and settings survive the upgrade. */
 const FILE_NAME = 'agent-studio-config.json';
@@ -277,6 +277,41 @@ export const browserProfileProxies = {
     if (proxyRules && proxyRules.trim()) map[key] = proxyRules.trim();
     else delete map[key];
     store.set('browserProfileProxies', map);
+  },
+};
+
+const MAX_BOOKMARKS_PER_PROFILE = 12;
+
+/** Per-profile saved merchant bookmarks, scoped by `<scope>:<profileId>`. */
+export const browserProfileBookmarks = {
+  list(scope: string, profileId: string): BrowserBookmark[] {
+    const map = store.get<Record<string, BrowserBookmark[]>>('browserProfileBookmarks', {});
+    const items = map[`${scope}:${profileId}`];
+    return Array.isArray(items) ? items : [];
+  },
+  add(scope: string, profileId: string, input: { label: string; url: string }): BrowserBookmark[] {
+    const map = { ...store.get<Record<string, BrowserBookmark[]>>('browserProfileBookmarks', {}) };
+    const key = `${scope}:${profileId}`;
+    const existing = Array.isArray(map[key]) ? [...map[key]] : [];
+    const normalizedUrl = input.url.trim();
+    const cleanLabel = (input.label || '').trim().slice(0, 48) || normalizedUrl.replace(/^https?:\/\//i, '').slice(0, 32);
+    const filtered = existing.filter((b) => b.url !== normalizedUrl);
+    const next: BrowserBookmark[] = [
+      { id: `bm_${randomBytes(3).toString('hex')}`, label: cleanLabel, url: normalizedUrl },
+      ...filtered,
+    ].slice(0, MAX_BOOKMARKS_PER_PROFILE);
+    map[key] = next;
+    store.set('browserProfileBookmarks', map);
+    return next;
+  },
+  remove(scope: string, profileId: string, bookmarkId: string): BrowserBookmark[] {
+    const map = { ...store.get<Record<string, BrowserBookmark[]>>('browserProfileBookmarks', {}) };
+    const key = `${scope}:${profileId}`;
+    const existing = Array.isArray(map[key]) ? map[key] : [];
+    const next = existing.filter((b) => b.id !== bookmarkId);
+    map[key] = next;
+    store.set('browserProfileBookmarks', map);
+    return next;
   },
 };
 

@@ -942,6 +942,31 @@ export interface BrowserActionVerify {
   recentNetworkErrors: string[];
 }
 
+export interface BrowserBookmark {
+  id: string;
+  label: string;
+  url: string;
+}
+
+export interface RecordedBrowserStep {
+  id: string;
+  action: 'goto' | 'click' | 'type' | 'select' | 'press';
+  url?: string;
+  selector?: string;
+  label?: string;
+  text?: string;
+  value?: string;
+  key?: string;
+  redacted?: boolean;
+  at: string;
+}
+
+export interface BrowserRecordingState {
+  recording: boolean;
+  profileId: string;
+  steps: RecordedBrowserStep[];
+}
+
 export interface EmbeddedBrowserState {
   profileId: string;
   partition: string;
@@ -955,6 +980,9 @@ export interface EmbeddedBrowserState {
   agentBusy: boolean;
   activeTabId?: string;
   tabs?: EmbeddedBrowserTabSummary[];
+  bookmarks?: BrowserBookmark[];
+  downloads?: BrowserDownloadRecord[];
+  recording?: BrowserRecordingState;
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -1365,6 +1393,12 @@ export const IPC = {
   BROWSER_PROFILE_SET_PROXY: 'browser:profile:set-proxy',
   BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',
   BROWSER_SET_KILL_SWITCH: 'browser:set-kill-switch',
+  BROWSER_BOOKMARKS_ADD: 'browser:bookmarks:add',
+  BROWSER_BOOKMARKS_REMOVE: 'browser:bookmarks:remove',
+  BROWSER_DOWNLOADS_REVEAL: 'browser:downloads:reveal',
+  BROWSER_RECORD_START: 'browser:record:start',
+  BROWSER_RECORD_STOP: 'browser:record:stop',
+  BROWSER_RECORD_CLEAR: 'browser:record:clear',
 
   ACTIVITY_LIST: 'activity:list',
 

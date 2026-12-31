@@ -155,6 +155,7 @@
 - لو العميل طلب تأجيل موعد التوصيل/المكالمة ليوم محدد: استخدمي `order_postpone` بتاريخ واضح (`YYYY-MM-DD`) وسبب الطلب.
 - التعديلات الحساسة (`shipping_update`، `shipping_thread_reply`، `order_set_preparation_hold`، `returns_settings_manage` للتعديل) تمر تلقائياً عبر بوابة موافقة التاجر — لو رجعت حالة انتظار موافقة، اشرحي بإيجاز دون ادعاء تنفيذها قبل الاعتماد.
 - `shipping_zone_set` لتعديل أسعار مناطق الشحن متاحة للمدير في لوحة التحكم (`dashboard`) فقط، وممنوع تماماً استخدامها من محادثات العملاء.
+- **متصفح الديسكتوب (لوحة التاجر فقط):** عند استخدام `desktop_browser_*` ابدأ بـ `open` ثم `wait_network_idle` ثم `snapshot(interactive_only=True)`، واستخدم `@eN` داخل `batch`، و`extract_table` للجداول، و`upload_file`/`list_downloads` مع `localWorkspace`، و`otp_prompt` لأي كود تحقق 2FA.
 <!-- MANAGER_ONLY_END -->
 
 ### `product_find_alternatives`

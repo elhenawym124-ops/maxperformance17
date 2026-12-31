@@ -43,17 +43,23 @@ import {
 } from './browserEngine';
 import {
   activateEmbeddedTab,
+  addEmbeddedBookmark,
   attachEmbeddedBrowser,
   autofillVaultInEmbeddedBrowser,
   captureEmbeddedBrowser,
+  clearEmbeddedRecording,
   closeEmbeddedTab,
   controlEmbeddedBrowser,
   detachEmbeddedBrowser,
   navigateEmbeddedBrowser,
   newEmbeddedTab,
+  removeEmbeddedBookmark,
+  revealEmbeddedDownload,
   setEmbeddedBrowserBounds,
   setEmbeddedOverlayHidden,
   snapshotEmbeddedBrowser,
+  startEmbeddedRecording,
+  stopEmbeddedRecording,
 } from './browserEmbed';
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
@@ -1036,6 +1042,33 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_SET_KILL_SWITCH, (enabled: boolean) => ({
     success: true,
     killSwitchActive: setBrowserKillSwitch(ownScope(), Boolean(enabled)),
+  }));
+  handle(IPC.BROWSER_BOOKMARKS_ADD, (profileId: string, input: { label: string; url: string }) => ({
+    success: true,
+    bookmarks: addEmbeddedBookmark(ownScope(), String(profileId), {
+      label: String(input?.label || ''),
+      url: String(input?.url || ''),
+    }),
+  }));
+  handle(IPC.BROWSER_BOOKMARKS_REMOVE, (profileId: string, bookmarkId: string) => ({
+    success: true,
+    bookmarks: removeEmbeddedBookmark(ownScope(), String(profileId), String(bookmarkId)),
+  }));
+  handle(IPC.BROWSER_DOWNLOADS_REVEAL, (profileId: string, downloadId: string) => ({
+    success: true,
+    revealed: revealEmbeddedDownload(ownScope(), String(profileId), String(downloadId)),
+  }));
+  handle(IPC.BROWSER_RECORD_START, () => ({
+    success: true,
+    recording: startEmbeddedRecording(ownScope()),
+  }));
+  handle(IPC.BROWSER_RECORD_STOP, () => ({
+    success: true,
+    ...stopEmbeddedRecording(ownScope()),
+  }));
+  handle(IPC.BROWSER_RECORD_CLEAR, () => ({
+    success: true,
+    recording: clearEmbeddedRecording(ownScope()),
   }));
   handle(IPC.BROWSER_CAPTURE_GUEST, async (guestWebContentsId: number, rect?: { x: number; y: number; width: number; height: number }) => {
     const scope = ownScope();
