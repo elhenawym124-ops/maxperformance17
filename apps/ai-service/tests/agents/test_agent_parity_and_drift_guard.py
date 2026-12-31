@@ -51,10 +51,118 @@ def test_yasmine_model_policy_uses_v41_adaptive_thinking_and_clean_fallbacks():
     mp = _yasmine_manifest()["modelPolicy"]
     assert mp["default"] == "deepseek-flash"
     assert mp["thinking"] == "adaptive"
-    fallbacks = mp["fallback"] if isinstance(mp["fallback"], list) else [mp["fallback"]]
-    for fb in fallbacks:
-        assert "gpt-oss" not in str(fb).lower(), f"banned Arabic-degrading fallback found: {fb}"
-    assert any("gemini-2.5-flash" in str(fb) for fb in fallbacks)
+    assert mp["allowModelFallback"] is False
+    assert mp["fallback"] == []
+
+
+def test_all_text_agents_share_single_deepseek_flash_policy():
+    """Platform-wide Single Source of Truth guard: every text agent stays on
+    deepseek-flash with thinking enabled and cross-model fallback disabled."""
+    checked = 0
+    for entry in sorted(AGENTS_DIR.iterdir()):
+        if not entry.is_dir() or entry.name.startswith("_") or entry.name == "social-media-image-agent":
+            continue
+        manifest_path = entry / "agent.json"
+        if not manifest_path.exists():
+            continue
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        mp = data.get("modelPolicy") or {}
+        assert mp.get("default") == "deepseek-flash", f"{entry.name}: expected deepseek-flash, got {mp.get('default')}"
+        assert mp.get("thinking") == "adaptive", f"{entry.name}: expected thinking=adaptive, got {mp.get('thinking')}"
+        assert mp.get("allowModelFallback") is False, f"{entry.name}: allowModelFallback must be False"
+        assert mp.get("fallback") == [], f"{entry.name}: fallback must be empty, got {mp.get('fallback')}"
+        checked += 1
+    assert checked >= 30, f"expected >= 30 text agents checked, got {checked}"
+
+
+def test_roles_manifest_drives_operator_and_self_edit_roles_without_drift():
+    from src.tools.agent_budget import is_operator_role
+    from src.tools.registry import SELF_EDIT_ROLES, SELF_SERVICE_SKILL_ROLES
+
+    for role in ("AGENCY_MANAGER", "GROWTH_DIRECTOR", "MEDIA_BUYER", "EXECUTIVE_ASSISTANT", "STORE_MANAGER"):
+        assert is_operator_role(role), f"{role} must be derived as operator from roles.manifest.yaml"
+        assert role in SELF_SERVICE_SKILL_ROLES, f"{role} missing from SELF_SERVICE_SKILL_ROLES"
+        assert role in SELF_EDIT_ROLES, f"{role} missing from SELF_EDIT_ROLES"
+
+
+def test_reem_auto_on_demand_keeps_own_agency_tools():
+    reem = json.loads((AGENTS_DIR / "agency-manager-agent" / "agent.json").read_text(encoding="utf-8"))
+    tool_names = sorted({canonical_tool_name(t) for t in reem["allowedTools"]} | {"search_tools"})
+    specs = [{"type": "function", "function": {"name": name, "description": name}} for name in tool_names]
+    ctx = SimpleNamespace(
+        company_id="comp_1",
+        conversation_id="t_reem",
+        agent=SimpleNamespace(id="ag_reem", role="AGENCY_MANAGER"),
+    )
+    start = on_demand.starting_tools(ctx, staff_run=True, total_tools=len(specs))
+    assert start is not None, "AGENCY_MANAGER with 44 tools must auto-activate on_demand"
+    offered = on_demand.offered(ctx, specs, start)
+    offered_names = {s["function"]["name"] for s in offered}
+    assert "search_tools" in offered_names
+    assert len(offered) < len(specs)
+    agency_started = [n for n in offered_names if n.startswith("agency_")]
+    assert len(agency_started) >= 10, f"Reem must keep her own agency starter tools, got {agency_started}"
+
+
+@pytest.mark.asyncio
+async def test_ensure_client_respects_allow_model_fallback_false():
+    from src.agents.base import BaseAgent, BaseAgentConfig
+
+    agent = BaseAgent(
+        BaseAgentConfig(
+            id="ag_1",
+            name="ريم",
+            role="AGENCY_MANAGER",
+            company_id="comp_1",
+            model="deepseek-flash",
+            policies={
+                "model_policy": {
+                    "default": "deepseek-flash",
+                    "thinking": "adaptive",
+                    "allowModelFallback": False,
+                    "fallback": ["gemini-2.5-flash"],
+                }
+            },
+        )
+    )
+    called_models: list[str] = []
+
+    async def fake_try_build(*, provider=None, model="", key_id=None, tools=None, instructions=""):
+        called_models.append(model)
+        return None
+
+    with patch.object(agent, "_try_build_client", side_effect=fake_try_build):
+        with pytest.raises(RuntimeError, match="cross-model fallback disabled"):
+            await agent.ensure_client()
+
+    assert called_models == ["deepseek-flash"]
+
+
+def test_agent_config_from_record_preserves_db_model_policy():
+    from src.api.admin.agents import _agent_config_from_record
+
+    fake_db_agent = SimpleNamespace(
+        id="ag_reem",
+        name="ريم",
+        role="AGENCY_MANAGER",
+        company_id="comp_1",
+        description=None,
+        icon="🤖",
+        template_slug="agency-manager-agent",
+        model="deepseek-flash",
+        config={},
+        persona={},
+        guardrails={},
+        budget={},
+        model_policy={"default": "deepseek-flash", "thinking": "medium", "allowModelFallback": False, "fallback": []},
+        allowed_tools=[],
+        allowed_skills=[],
+        channels=["dashboard"],
+        status="ACTIVE",
+    )
+    cfg = _agent_config_from_record(fake_db_agent)
+    assert cfg["policies"]["model_policy"]["thinking"] == "medium"
+    assert cfg["policies"]["model_policy"]["allowModelFallback"] is False
 
 
 def test_provider_catalog_reflects_deepseek_v41_flash_1m_and_vision():

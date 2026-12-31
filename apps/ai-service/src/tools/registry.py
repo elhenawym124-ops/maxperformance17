@@ -239,22 +239,37 @@ GATED_CORE_TOOL_NAMES: set[str] = {
 }
 
 # Self-editing a skill grants the agent whatever tools that skill declares.
-# That is a privilege change, not learning: only roles that own the agent
-# configuration keep the tool. Every other role must propose the skill and let
-# the merchant/owner approve it (OWASP ASI03 / LLM03).
-SELF_SERVICE_SKILL_ROLES: set[str] = {
-    "SUPER_ORCHESTRATOR",
-    "EXECUTIVE_ASSISTANT",
-    "STORE_MANAGER",
-    "MEDIA_BUYER",
-    "AOV_SPECIALIST",
-    "CEO",
-}
+# Derived from roles.manifest.yaml (Single Source of Truth) so internal operator
+# roles (SUPER_ORCHESTRATOR, EXECUTIVE_ASSISTANT, STORE_MANAGER, MEDIA_BUYER,
+# AGENCY_MANAGER, GROWTH_DIRECTOR, etc.) inherit this consistently without drift,
+# while customer-facing roles stay approval-gated (OWASP ASI03 / LLM03).
+def _load_self_service_skill_roles() -> set[str]:
+    try:
+        from src.agents.role_registry import internal_operator_roles
+
+        roles = set(internal_operator_roles())
+        if roles:
+            return roles
+    except Exception:
+        pass
+    return {
+        "SUPER_ORCHESTRATOR",
+        "EXECUTIVE_ASSISTANT",
+        "STORE_MANAGER",
+        "MEDIA_BUYER",
+        "AGENCY_MANAGER",
+        "GROWTH_DIRECTOR",
+        "AOV_SPECIALIST",
+        "CEO",
+    }
+
+
+SELF_SERVICE_SKILL_ROLES: set[str] = _load_self_service_skill_roles()
 
 # Editing your own instruction files / capability list is a behaviour and
 # privilege change too, but it stays self-scoped (the verified running agent
 # only) and owner-approved. Education front desks run their own knowledge and
-# need it; the store roles above already own their configuration.
+# need it; the internal operator roles above already own their configuration.
 SELF_EDIT_ROLES: set[str] = SELF_SERVICE_SKILL_ROLES | {"EDUCATION_CENTER"}
 
 READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {

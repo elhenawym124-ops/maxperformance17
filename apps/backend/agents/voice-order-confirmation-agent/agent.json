@@ -6,7 +6,9 @@
   "icon": "📞",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/openai/gpt-oss-120b"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -50,7 +52,11 @@
     "voice"
   ],
   "voiceSettings": {
-    "supportedDialects": ["egyptian", "saudi", "gulf"],
+    "supportedDialects": [
+      "egyptian",
+      "saudi",
+      "gulf"
+    ],
     "voiceProvider": "vapi",
     "voiceModel": "elevenlabs/eleven_multilingual_v2",
     "maxCallDurationSeconds": 120,

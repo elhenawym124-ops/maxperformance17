@@ -289,6 +289,14 @@ def _agent_config_from_record(agent: AgentModel) -> dict[str, Any]:
     # contains the merged values, so we skip the old merge logic.
     config = dict(getattr(agent, "config", None) or {})
 
+    raw_model_policy = dict(getattr(agent, "model_policy", None) or {})
+    policies: dict[str, Any] = {
+        "guardrails": agent.guardrails or {},
+        "budget": agent.budget or {},
+    }
+    if raw_model_policy:
+        policies["model_policy"] = raw_model_policy
+
     return {
         "id": agent.id,
         "name": agent.name,
@@ -302,10 +310,7 @@ def _agent_config_from_record(agent: AgentModel) -> dict[str, Any]:
         "keyId": _first_present(config, "keyId", "key_id"),
         "config": config,
         "persona": dict(agent.persona or {}),
-        "policies": {
-            "guardrails": agent.guardrails or {},
-            "budget": agent.budget or {},
-        },
+        "policies": policies,
         "allowed_tools": agent.allowed_tools or [],
         "allowed_skills": agent.allowed_skills or [],
         "allowed_channels": _safe_list(agent.channels),
@@ -905,6 +910,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         template_slug=template_slug,
         status="INACTIVE" if body.paused else "ACTIVE",
         model=model,
+        model_policy=dict(template.model_policy or {}) if template else {},
         soul=body.soul or (template.soul if template else None),
         rules=body.rules,
         persona=(

@@ -1884,10 +1884,17 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         # Call-time failover: retry with agent-configured fallback models
         # (model_policy.fallback) before surfacing an error to the customer.
         raw_fallbacks = []
+        allow_model_fallback: bool = True
         if ctx.agent is not None:
             policies = getattr(ctx.agent, "policies", None) or {}
             mp = policies.get("model_policy") or getattr(ctx.agent, "model_policy", None) or {}
-            raw_fallbacks = mp.get("fallback") or []
+            if isinstance(mp, dict):
+                raw_fallbacks = mp.get("fallback") or []
+                raw_allow = mp.get("allowModelFallback")
+                if raw_allow is None:
+                    raw_allow = mp.get("allow_model_fallback")
+                if raw_allow is False:
+                    allow_model_fallback = False
         if isinstance(raw_fallbacks, (str, dict)):
             raw_fallbacks = [raw_fallbacks]
         elif not isinstance(raw_fallbacks, list):
@@ -2004,8 +2011,14 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     )
 
         # Phase 2: only after all healthy keys for the primary model are exhausted,
-        # use the existing fallback model policy unchanged.
-        if not recovered:
+        # and only when model_policy permits cross-model fallback.
+        if not recovered and not allow_model_fallback:
+            logger.warning(
+                "skills_pipeline_cross_model_fallback_disabled",
+                primary_model=primary_model,
+                agent_id=str(getattr(ctx.agent, "id", "") or ""),
+            )
+        elif not recovered:
             for fb_model in retry_candidates:
                 try:
                     routing = await model_manager.get_next_key(fb_model, ctx.company_id)
@@ -2429,29 +2442,6 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
     return None
 
 
-_CUSTOMER_FACING_FAST_ROLES: frozenset[str] = frozenset({
-    "SALES",
-    "SUPPORT",
-    "CUSTOMER_SUPPORT",
-    "FACEBOOK_SALES_SUPPORT",
-    "SMART_SELLER",
-    "SALES_REP",
-    "SAS_SALES",
-    "ORDER",
-    "ORDER_CONFIRMATION",
-    "SHIPPING",
-    "VOICE_ORDER_CONFIRMATION",
-    "MEDICAL_CENTER",
-    "PHYSIOTHERAPY",
-    "DENTAL",
-    "AESTHETIC",
-    "MEDICAL_LAB",
-    "MENTAL_HEALTH",
-    "EDUCATION_CENTER",
-    "HOTEL",
-})
-
-
 _COMPLEX_CUSTOMER_THINKING_MARKERS: tuple[str, ...] = (
     "استبدال", "تبديل", "استرجاع", "مرتجع", "رجع", "ارجاع", "فلوس", "استرداد",
     "الغي", "الغاء", "إلغاء", "كنسل", "مشكلة", "شكوى", "متأخر", "اتأخر", "مكلمنيش",
@@ -2503,9 +2493,9 @@ def _resolve_adaptive_reasoning_effort(ctx: PipelineContext) -> str:
 def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
     """Resolve explicit or channel-aware adaptive reasoning effort for DeepSeek V4.1 Flash.
 
-    Preserves low latency on trivial customer replies ('none'), while unlocking
-    DeepSeek V4.1 Flash's controllable thinking mode ('low'/'medium') for staff/ops
-    chats and complex customer issues (disputes, returns, courier problems, edits).
+    Single source of truth: explicit ``config.reasoning_effort`` or ``model_policy.thinking``
+    always wins. When unspecified on DeepSeek V4.1 Flash, defaults uniformly to adaptive
+    channel-aware thinking for every role (no hidden per-role fast-list drift).
     """
     explicit = _resolve_reasoning_effort(ctx)
     if explicit == "adaptive":
@@ -2516,14 +2506,7 @@ def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> st
         return explicit
     if not _is_deepseek_v4_flash(client):
         return None
-    role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
-    if role_upper in _CUSTOMER_FACING_FAST_ROLES:
-        # Channel-aware: dual-purpose agents like SUPPORT running on staff/dashboard
-        # channels should never have thinking force-disabled by a customer role list.
-        if not _is_customer_run(ctx):
-            return "low"
-        return "none"
-    return None
+    return _resolve_adaptive_reasoning_effort(ctx)
 
 
 def _inject_dynamic_tail_into_messages(
@@ -3051,7 +3034,7 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     tools_tokens = tools_chars // 4
     ctx.tools_budget_tokens = tools_tokens  # exposed for logging/metrics
     _role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
-    if _is_customer_run(ctx) and _role_upper in _CUSTOMER_FACING_FAST_ROLES and (len(tool_dicts) > 28 or tools_tokens > 10_500):
+    if _is_customer_run(ctx) and (len(tool_dicts) > 28 or tools_tokens > 10_500):
         logger.warning(
             "customer_tool_schema_budget_exceeded",
             role=_role_upper,

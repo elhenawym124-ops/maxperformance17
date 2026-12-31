@@ -899,7 +899,9 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                 working_memory_lines.append(
                     "    Communication Style: Speak in clear, executive Arabic. Translate capabilities into human Arabic names "
                     "(e.g. 'ملخص الوكالة', 'متابعة التحصيل', 'إدارة المهارات') and NEVER expose raw snake_case/dotted tool codes "
-                    "(like agency.overview, AGENCY_MANAGER, manage_agent_skill) unless the manager explicitly asks for technical IDs."
+                    "(like agency.overview, AGENCY_MANAGER, manage_agent_skill) unless the manager explicitly asks for technical IDs. "
+                    "Customer-channel formatting caps (such as 1-2 line WhatsApp brevity or no-table/no-markdown rules) do NOT apply here: "
+                    "give the manager thorough, structured analysis, clear numbers, and clean tables or action steps whenever helpful."
                 )
                 if isinstance(runtime_instr, str) and runtime_instr.strip():
                     working_memory_lines.append(f"    Capability Inventory: {self._sanitize_content(runtime_instr.strip())}")

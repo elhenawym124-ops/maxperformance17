@@ -6,7 +6,9 @@
   "icon": "🚚",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/openai/gpt-oss-120b"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

@@ -8,6 +8,8 @@ from src.agents.role_registry import validate_all
 from src.tools.names import canonical_tool_name
 from src.tools.registry import (
     DIRECT_WRITE_TOOL_NAMES,
+    SELF_EDIT_ROLES,
+    SELF_SERVICE_SKILL_ROLES,
     WRITE_TOOL_NAMES,
     get_tool,
     get_tool_names_for_role,
@@ -73,9 +75,16 @@ def test_every_allowed_tool_resolves_in_registry():
 def test_manifest_tools_match_role_yaml():
     manifest_tools = {canonical_tool_name(n) for n in _manifest()["allowedTools"]}
     role_tools = set(get_tool_names_for_role("AGENCY_MANAGER"))
-    assert role_tools == manifest_tools, (
+    derived_self_tools: set[str] = set()
+    if "AGENCY_MANAGER" in SELF_SERVICE_SKILL_ROLES:
+        derived_self_tools.add("manage_agent_skill")
+    if "AGENCY_MANAGER" in SELF_EDIT_ROLES:
+        derived_self_tools.update(
+            {"read_agent_instructions", "update_agent_instructions", "update_agent_capabilities"}
+        )
+    assert (role_tools - derived_self_tools) == manifest_tools, (
         "role_tools.yaml AGENCY_MANAGER must mirror agent.json allowedTools; "
-        f"yaml-only={sorted(role_tools - manifest_tools)}, "
+        f"yaml-only={sorted(role_tools - derived_self_tools - manifest_tools)}, "
         f"manifest-only={sorted(manifest_tools - role_tools)}"
     )
 

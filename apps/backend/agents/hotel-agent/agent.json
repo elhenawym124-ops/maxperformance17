@@ -5,7 +5,9 @@
   "version": "1.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "gemini-2.5-flash"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

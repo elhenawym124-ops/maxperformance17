@@ -6,9 +6,10 @@
   "icon": "🧠",
   "description": "القائد التنفيذي الأعلى وعيًا وقدرة على منصة MaxP — تفكير عميق، وصول كامل لعمليات المتجر والإعلانات والوكالة، تحكم مباشر بمتصفح الديسكتوب وخوادم MCP ومجلد العمل المحلي، وتنسيق وتطوير فريق الوكلاء.",
   "modelPolicy": {
-    "default": "deepseek-v4.1-flash",
-    "fallback": "deepseek-flash",
-    "thinking": "deep"
+    "default": "deepseek-flash",
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -230,7 +231,7 @@
     "maxRounds": 24
   },
   "config": {
-    "reasoning_effort": "high"
+    "reasoning_effort": "medium"
   },
   "isActive": true
 }

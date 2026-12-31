@@ -33,18 +33,47 @@ SUPER_ROLES: frozenset[str] = frozenset({
     "SUPER_ORCHESTRATOR",
 })
 
-OPERATOR_ROLES: frozenset[str] = frozenset({
-    "SUPER_ORCHESTRATOR",
-    "MEDIA_BUYER",
-    "MARKETING",
-    "EXECUTIVE_ASSISTANT",
-    "CEO",
-    "STORE_MANAGER",
-    "GROWTH_DIRECTOR",
-    "COMPETITOR",
-    "AOV_SPECIALIST",
-    "STORE_DESIGNER",
-})
+
+def _load_operator_roles() -> frozenset[str]:
+    try:
+        from src.agents.role_registry import internal_operator_roles
+
+        roles = internal_operator_roles()
+        if roles:
+            return roles | SUPER_ROLES
+    except Exception:
+        pass
+    return frozenset({
+        "SUPER_ORCHESTRATOR",
+        "MEDIA_BUYER",
+        "MARKETING",
+        "EXECUTIVE_ASSISTANT",
+        "CEO",
+        "STORE_MANAGER",
+        "GROWTH_DIRECTOR",
+        "AGENCY_MANAGER",
+        "COMPETITOR",
+        "AOV_SPECIALIST",
+        "STORE_DESIGNER",
+    })
+
+
+def is_operator_role(role: str | None) -> bool:
+    """Single source of truth check derived from roles.manifest.yaml."""
+    if not role:
+        return False
+    role_upper = str(role).strip().upper()
+    if role_upper in SUPER_ROLES:
+        return True
+    try:
+        from src.agents.role_registry import is_internal_operator_role
+
+        return is_internal_operator_role(role_upper)
+    except Exception:
+        return role_upper in OPERATOR_ROLES
+
+
+OPERATOR_ROLES: frozenset[str] = _load_operator_roles()
 
 
 def _extract_role(source: Any) -> str:
@@ -98,7 +127,7 @@ def resolve_max_rounds(source: Any) -> int:
     default_rounds = (
         SUPER_CAP_MAX_ROUNDS
         if role in SUPER_ROLES
-        else (OPERATOR_DEFAULT_MAX_ROUNDS if role in OPERATOR_ROLES else DEFAULT_MAX_ROUNDS)
+        else (OPERATOR_DEFAULT_MAX_ROUNDS if is_operator_role(role) else DEFAULT_MAX_ROUNDS)
     )
     budget = _extract_budget(source)
 
@@ -126,7 +155,7 @@ def resolve_max_tool_calls(source: Any) -> int:
     default_calls = (
         SUPER_CAP_MAX_TOOL_CALLS
         if role in SUPER_ROLES
-        else (OPERATOR_DEFAULT_MAX_TOOL_CALLS if role in OPERATOR_ROLES else DEFAULT_MAX_TOOL_CALLS)
+        else (OPERATOR_DEFAULT_MAX_TOOL_CALLS if is_operator_role(role) else DEFAULT_MAX_TOOL_CALLS)
     )
     budget = _extract_budget(source)
 

@@ -7,7 +7,9 @@
   "description": "مساعد المتصفح الفوري لمنصة MaxP — إرشاد، فحص الطلبات والمخزون، وتحليل صفحات الويب وإعلانات المنافسين مباشرة من شريط الأدوات",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/llama-3.3-70b-versatile"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

@@ -98,7 +98,8 @@ STARTING_TOOLS: dict[str, frozenset[str]] = {
 
 # Anti-drift threshold: any staff run carrying more than this many tools automatically
 # activates on-demand loading even if its role wasn't manually listed in STARTING_TOOLS.
-AUTO_ON_DEMAND_THRESHOLD = 28
+AUTO_ON_DEMAND_THRESHOLD = 20
+_AUTO_DOMAIN_STARTER_CAP = 15
 _AUTO_DEFAULT_STARTERS: frozenset[str] = _EVERY_ROLE | _STORE_BASICS
 
 # In memory: the service runs one process, and after a restart the agent only has to look a tool up again.
@@ -157,11 +158,28 @@ def offered(ctx: Any, specs: list[dict[str, Any]], start: frozenset[str] | None)
     if start is None or "search_tools" not in {_name(spec) for spec in specs}:
         return specs
     by_name = {_name(spec): spec for spec in specs}
-    loaded = [name for name in _loaded.get(_conversation(ctx), ()) if name in by_name and name not in start]
-    waiting = sorted(by_name.keys() - start - set(loaded))
+    effective_start: set[str] = {name for name in by_name if name in start}
+    # Non-store roles (e.g. AGENCY_MANAGER, HR, CLINIC) auto-opted into on-demand
+    # have domain tools outside `_STORE_BASICS`. Derive their starter set from their
+    # own tool list (Single Source of Truth) instead of hiding their core tools.
+    if start is _AUTO_DEFAULT_STARTERS:
+        domain_matched = [name for name in effective_start if name not in _EVERY_ROLE]
+        if len(domain_matched) < 5:
+            own_domain = [
+                _name(spec)
+                for spec in specs
+                if _name(spec) not in _EVERY_ROLE
+            ][:_AUTO_DOMAIN_STARTER_CAP]
+            effective_start.update(own_domain)
+    loaded = [name for name in _loaded.get(_conversation(ctx), ()) if name in by_name and name not in effective_start]
+    waiting = sorted(by_name.keys() - effective_start - set(loaded))
     if not waiting:
         return specs
-    first = [_listing(spec, waiting) if _name(spec) == "search_tools" else spec for spec in specs if _name(spec) in start]
+    first = [
+        _listing(spec, waiting) if _name(spec) == "search_tools" else spec
+        for spec in specs
+        if _name(spec) in effective_start
+    ]
     return [*first, *(by_name[name] for name in loaded)]
 
 

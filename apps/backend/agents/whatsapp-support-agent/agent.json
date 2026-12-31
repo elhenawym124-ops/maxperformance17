@@ -5,9 +5,9 @@
   "version": "2.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": ["gemini-2.5-flash", "deepseek-chat"],
     "thinking": "adaptive",
-    "allowModelFallback": true
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -29,13 +29,23 @@
     "visible": true,
     "requiredAppSlug": null,
     "allowedCompanyIds": [],
-    "channels": ["whatsapp", "facebook", "store_chat", "dashboard"],
+    "channels": [
+      "whatsapp",
+      "facebook",
+      "store_chat",
+      "dashboard"
+    ],
     "department": "operations",
     "position": "مسؤولة الشحن والعمليات وخدمة العملاء",
     "summary": "تدير خدمة العملاء وعمليات الطلبات والشحن والمرتجعات لأي متجر عبر القنوات المفعّلة (واتساب، ماسنجر، شات المتجر، ولوحة التاجر): استفسارات المنتجات، متابعة الشحنات عبر شركات الشحن المربوطة، تعديل وتأكيد الطلبات، إدارة تذاكر الشحن المدعومة، ومراجعة المرتجعات بصلاحيات محمية.",
     "sortOrder": 60
   },
-  "channels": ["whatsapp", "messenger", "store_chat", "dashboard"],
+  "channels": [
+    "whatsapp",
+    "messenger",
+    "store_chat",
+    "dashboard"
+  ],
   "channelToolProfiles": {
     "customer": [
       "product_search",
@@ -89,7 +99,10 @@
       "desktop_local_mcp_call"
     ],
     "approvalCode": false,
-    "merchantChannels": ["DASHBOARD", "WHATSAPP"]
+    "merchantChannels": [
+      "DASHBOARD",
+      "WHATSAPP"
+    ]
   },
   "allowedTools": [
     "product_search",

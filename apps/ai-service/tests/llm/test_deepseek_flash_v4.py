@@ -207,8 +207,8 @@ def test_resolve_reasoning_effort_from_agent_config():
 
 
 def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_none():
-    """Customer-facing roles on deepseek-v4.1-flash disable hidden thinking by default;
-    internal strategy roles or explicit overrides are preserved."""
+    """DeepSeek V4.1 Flash uses uniform channel-aware adaptive thinking by default;
+    explicit overrides are always preserved."""
     from src.pipeline.context import PipelineContext
     from src.pipeline.stages.skills_pipeline import _resolve_effective_reasoning_effort
 
@@ -219,7 +219,10 @@ def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_no
     sales_agent.config = {}
     sales_agent.policies = {}
     sales_agent.default_options = {}
-    sales_ctx = PipelineContext(message="بكام؟", thread_id="t1", company_id="c1", customer_id="u1", agent=sales_agent)
+    sales_ctx = PipelineContext(
+        message="بكام؟", thread_id="t1", company_id="c1", customer_id="u1",
+        agent=sales_agent, channel="whatsapp", is_customer_channel=True,
+    )
     assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "none"
 
     sales_agent.policies = {"model_policy": {"thinking": "low"}}
@@ -230,8 +233,11 @@ def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_no
     mgr_agent.config = {}
     mgr_agent.policies = {}
     mgr_agent.default_options = {}
-    mgr_ctx = PipelineContext(message="حلل الحملات", thread_id="t2", company_id="c1", customer_id="m1", agent=mgr_agent)
-    assert _resolve_effective_reasoning_effort(mgr_ctx, flash_client) is None
+    mgr_ctx = PipelineContext(
+        message="عرض الحملات", thread_id="t2", company_id="c1", customer_id="m1",
+        agent=mgr_agent, channel="dashboard", is_customer_channel=False,
+    )
+    assert _resolve_effective_reasoning_effort(mgr_ctx, flash_client) == "low"
 
 
 def test_opencode_deepseek_preserves_reasoning_content_and_strict_tools():

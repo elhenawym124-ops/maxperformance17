@@ -5,7 +5,9 @@
   "version": "1.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/llama-3.3-70b-versatile"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

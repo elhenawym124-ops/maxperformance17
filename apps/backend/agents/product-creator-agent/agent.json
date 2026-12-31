@@ -5,7 +5,9 @@
   "version": "1.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/openai/gpt-oss-120b"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -51,18 +53,39 @@
       "product": {
         "type": "object",
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "price": { "type": "number" },
-          "comparePrice": { "type": "number" },
-          "sku": { "type": "string" },
-          "category": { "type": "string" },
-          "variantsCount": { "type": "integer" }
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "comparePrice": {
+            "type": "number"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "variantsCount": {
+            "type": "integer"
+          }
         },
-        "required": ["name", "price"]
+        "required": [
+          "name",
+          "price"
+        ]
       },
-      "summary": { "type": "string" }
+      "summary": {
+        "type": "string"
+      }
     },
-    "required": ["summary"]
+    "required": [
+      "summary"
+    ]
   }
 }

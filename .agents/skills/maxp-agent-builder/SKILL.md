@@ -64,8 +64,7 @@ apps/backend/
 ├── routes/agentControlRoutes.js            <-- /agents/:id/files (:390) /agents/:id/status (:308)
 ├── services/ai/agentRBACGate.js            <-- بوابة صلاحيات إيجنتات الموظفين
 ├── services/ai/dataMaskingService.js       <-- إخفاء PII لموظفي الشركة
-├── services/agentMarketplaceCatalogService.js <-- سوق الوكلاء + allowlist (403 AGENT_NOT_AVAILABLE_FOR_COMPANY)
-└── workers/swanAgentWorker.js              <-- عامل المحاكاة 24/7 (shadow mode)
+└── services/agentMarketplaceCatalogService.js <-- سوق الوكلاء + allowlist (403 AGENT_NOT_AVAILABLE_FOR_COMPANY)
 
 docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه المهارة
 ```
@@ -83,7 +82,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
   "name": "ياسمين — مسؤولة الدعم الفني",
   "role": "SUPPORT",
   "version": "1.8.0",
-  "modelPolicy": { "default": "deepseek-flash", "fallback": "groq/openai/gpt-oss-120b", "allowModelFallback": true },
+  "modelPolicy": { "default": "deepseek-flash", "thinking": "adaptive", "allowModelFallback": false, "fallback": [] },
   "instructions": { "agents": "AGENTS.md", "soul": "SOUL.md", "tools": "TOOLS.md", "persona": "PERSONA.md" },
   "personaMeta": { "language": "arabic", "dialect": "egyptian_white", "tone": "warm_concise_helpful", "formality": "polite_friendly" },
   "channels": ["whatsapp", "messenger", "store_chat"],
