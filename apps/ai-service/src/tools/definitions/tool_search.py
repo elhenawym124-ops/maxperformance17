@@ -89,3 +89,5 @@ search_tools_tool = FunctionTool(
 )
 
 TOOLS = [search_tools_tool]
+
+__all_tools__ = [search_tools_tool]

@@ -187,6 +187,10 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
 
 
 WRITE_TOOL_NAMES: set[str] = {
+    # Skill aliases of order/refund code tools (skills pipeline surface)
+    "cancel_order",
+    "create_draft_order",
+    "support_refund",
     "product_create",
     "product_update_price",
     "product_configure_conversion",
@@ -265,6 +269,9 @@ WRITE_TOOL_NAMES: set[str] = {
 }
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
+    # Skills (registered from src/skills via register_all/seed) — mirrored on their code-tool equivalents
+    "booking_reserve_skill",
+    "create_confirmed_order",
     "order_create_confirmed",
     "order_confirm",
     "order_update_details",
@@ -272,7 +279,6 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # Live-conversation bookings: customer scheduling an appointment via chat
     # executes immediately without waiting for merchant manual approval
     "booking_reserve",
-    "booking_reserve_skill",
     # Live-conversation replies (agents whose job is real-time customer
     # messaging) — immediate execution; bulk message_broadcast stays gated.
     "whatsapp_send",

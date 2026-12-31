@@ -160,7 +160,7 @@ def test_acceptance_existing_agents_equality_before_after():
     karim = roles["STORE_MANAGER"]
     assert karim.domain == "STORE_OPS"
     assert karim.playbook_title == "كتيب إدارة وعمليات المتجر"
-    assert len(karim.tools) == 81
+    assert len(karim.tools) == 100  # grew: browser-bridge, connectors, google-workspace, agent_directory, onboarding_status
     assert karim.capabilities == {
         "episodic_memory": True,
         "knowledge_retrieval": True,

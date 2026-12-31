@@ -297,14 +297,16 @@ class TestSystemPrompt:
         assert "product.search" in prompt
 
     def test_caching(self, agent: BaseAgent):
-        agent._system_prompt_cache = "cached"
-        agent._system_prompt_cache_at = datetime.now(UTC).timestamp()
-        assert agent._get_system_prompt() == "cached"
+        first = agent._get_system_prompt()
+        # map-based cache keyed by (hash(instructions), model) — see base.py
+        assert getattr(agent, "_system_prompt_cache_map", {})
+        assert agent._get_system_prompt() == first
 
     def test_clear_prompt_cache(self, agent: BaseAgent):
-        agent._system_prompt_cache = "cached"
-        agent._system_prompt_cache_at = 1.0
+        agent._get_system_prompt()
+        assert getattr(agent, "_system_prompt_cache_map", {})
         agent.clear_prompt_cache()
+        assert agent._system_prompt_cache_map == {}
         assert agent._system_prompt_cache is None
         assert agent._system_prompt_cache_at == 0.0
 
@@ -494,13 +496,16 @@ class TestBuild:
 
     def test_resolve_tools_returns_all_when_no_scope(self, cfg: BaseAgentConfig):
         from src.tools.registry import CORE_TOOLS
+        from src.tools.role_config import get_tool_names_for_role
 
         cfg.allowed_tools = []
         cfg.allowed_skills = []
         agent = BaseAgent(cfg)
         with patch("src.tools.registry.CORE_TOOLS", CORE_TOOLS):
             tools = agent._resolve_tools()
-        assert [tool.name for tool in tools] == [tool.name for tool in CORE_TOOLS]
+        # No explicit scope -> tools resolve from role_tools.yaml (role fallback)
+        expected = set(get_tool_names_for_role(agent.role.upper())) | {"unlock_advanced_tools"}
+        assert {t.name for t in tools} == expected
 
     def test_agent_name_format(self, agent: BaseAgent):
         name = agent._agent_name()

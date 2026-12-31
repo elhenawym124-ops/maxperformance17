@@ -749,7 +749,7 @@ CURATED_CAPABILITIES: list[dict] = [
 
     # ── Affiliates (read + settings) ───────────────────────────────────
     {
-        "name": "affiliates_list",
+        "name": "affiliates_listing",
         "domain": "affiliates",
         "description_en": (
             "List affiliate partners with status and performance. Use when the merchant asks "
@@ -769,7 +769,7 @@ CURATED_CAPABILITIES: list[dict] = [
         "source": "curated",
     },
     {
-        "name": "affiliate_settings_read",
+        "name": "affiliate_settings_listing",
         "domain": "affiliates",
         "description_en": "Read affiliate program settings (commission percent, program status).",
         "usage_hint_ar": "استخدمها لقراءة إعدادات برنامج الأفلييت ونسبة العمولة",

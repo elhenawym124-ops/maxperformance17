@@ -314,6 +314,58 @@ facebook_pages_connected_list_tool = FunctionTool(
     input_model=FacebookPagesConnectedListInput,
 )
 
+# ── 7. Unanswered Overdue Conversations Check (SLA & Human Handover Watchdog) ──
+class UnansweredConversationsCheckInput(BaseModel):
+    minutes_threshold: int = Field(
+        default=30,
+        ge=1,
+        le=10080,
+        description="Minimum minutes since last customer message without a reply (default 30)",
+    )
+    include_human_overdue: bool = Field(
+        default=True,
+        description="Include conversations paused for human handover where staff missed SLA",
+    )
+    limit: int = Field(default=20, ge=1, le=50, description="Max overdue conversations to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def unanswered_conversations_check(input_data: UnansweredConversationsCheckInput) -> dict[str, Any]:
+    """Scan WhatsApp inbox for unanswered customer messages past SLA (both AI-missed and human-overdue)."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    client = get_backend_client()
+    params: dict[str, Any] = {
+        "companyId": company_id,
+        "minutesThreshold": input_data.minutes_threshold,
+        "includeHumanOverdue": "true" if input_data.include_human_overdue else "false",
+        "limit": input_data.limit,
+    }
+    try:
+        res = await client._request("GET", "/api/v1/whatsapp/automation/overdue/unanswered", params=params)
+        data = res.get("data", res) if isinstance(res, dict) else res
+        return {"success": True, "data": data}
+    except Exception as exc:
+        logger.error("unanswered_conversations_check_failed", error=str(exc))
+        return {
+            "success": False,
+            "error": str(exc),
+            "message": f"تعذر فحص المحادثات المتأخرة: {exc}",
+        }
+
+
+unanswered_conversations_check_tool = FunctionTool(
+    name="unanswered_conversations_check",
+    description=(
+        "Find unanswered WhatsApp customer conversations past SLA threshold (default 30 minutes), "
+        "including human-handover SLA breaches, with Meta 24h window & anti-spam guard status."
+    ),
+    func=unanswered_conversations_check,
+    input_model=UnansweredConversationsCheckInput,
+)
+
 __all_tools__ = [
     orders_bulk_status_update_tool,
     order_set_preparation_hold_tool,
@@ -321,4 +373,5 @@ __all_tools__ = [
     returns_settings_manage_tool,
     unified_inbox_manage_tool,
     facebook_pages_connected_list_tool,
+    unanswered_conversations_check_tool,
 ]

@@ -306,7 +306,9 @@ def test_write_tool_approval_modes():
 def test_direct_write_tools_dont_require_approval():
     """Direct write tools (order_create_confirmed) should never require approval."""
     from src.skills.registry import get_skill_registry
+    from src.skills.register_all import register_all_skills
     from src.tools.registry import DIRECT_WRITE_TOOL_NAMES
+    register_all_skills()  # DIRECT_WRITE includes skill-backed names (booking/orders)
     r = get_skill_registry()
     for name in DIRECT_WRITE_TOOL_NAMES:
         tool = r.resolve(name)
@@ -496,7 +498,7 @@ async def test_shipping_thread_reply_executes_via_backend(monkeypatch):
         thread_id="th_123", message="العنوان مؤكد", company_id="comp_qa",
     ))
     assert result["status"] == "EXECUTED"
-    assert result["data"]["success"] is True
+    assert result["result"]["success"] is True  # _executed_result puts the payload under "result"
     assert captured["thread_id"] == "th_123"
     assert captured["message"] == "العنوان مؤكد"
 

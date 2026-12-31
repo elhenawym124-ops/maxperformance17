@@ -854,6 +854,7 @@ class BaseAgent:
         """Invalidate the cached system prompt (call after persona/policy edits)."""
         self._system_prompt_cache = None
         self._system_prompt_cache_at = 0.0
+        getattr(self, "_system_prompt_cache_map", {}).clear()
 
     # ------------------------------------------------------------------
     # Tool / skill permissions
