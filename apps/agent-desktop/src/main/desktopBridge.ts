@@ -10,7 +10,7 @@
  * company of this user neither see nor reach what belongs to another.
  */
 import { client } from './api';
-import { getDeviceFingerprint, getPlatform } from './device';
+import { describeDevice, getDeviceFingerprint, getPlatform } from './device';
 import { getAppVersion } from './version';
 import { companiesCache, scopeOf, session, settings } from './store';
 import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
@@ -45,6 +45,8 @@ export async function registerDesktopBridge(): Promise<void> {
   if (!companyIds.length) return;
 
   const deviceId = getDeviceFingerprint();
+  const deviceName = describeDevice().deviceName;
+  const remoteControlEnabled = settings?.get?.()?.remoteControlEnabled !== false;
 
   await Promise.allSettled(
     companyIds.map((companyId) => {
@@ -54,6 +56,8 @@ export async function registerDesktopBridge(): Promise<void> {
         timeout: 10_000,
         body: {
           deviceId,
+          deviceName,
+          remoteControlEnabled,
           appVersion: getAppVersion(),
           platform: getPlatform(),
           capabilities: ['browser', 'local_mcp', 'workspace'],
@@ -198,6 +202,16 @@ export async function handleDesktopCommand(
       /* not recorded */
     }
   };
+
+  // Defense in depth: honor local Remote Control pause toggle immediately on this device.
+  if (settings?.get?.()?.remoteControlEnabled === false) {
+    await postResult(companyId, commandId, {
+      deviceId: myDeviceId,
+      ok: false,
+      error: 'التحكم عن بُعد متوقف محلياً على هذا الجهاز من إعدادات الأجهزة والمتصفح.',
+    }).catch(() => {});
+    return;
+  }
 
   let recorded = false;
   try {

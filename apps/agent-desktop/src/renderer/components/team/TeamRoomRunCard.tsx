@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -285,24 +285,28 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
     return map;
   }, [run.drafts]);
 
-  const hasApprovedConflictSibling = (draft: TeamApprovalDraft): boolean => {
-    if (!draft.conflictGroupId) return false;
-    const targetId = getDraftId(draft);
-    return (run.drafts || []).some(
-      (other) =>
-        getDraftId(other) !== targetId &&
-        other.conflictGroupId === draft.conflictGroupId &&
-        other.status === 'approved',
-    );
-  };
+  const hasApprovedConflictSibling = useCallback(
+    (draft: TeamApprovalDraft): boolean => {
+      if (!draft.conflictGroupId) return false;
+      const targetId = getDraftId(draft);
+      return (run.drafts || []).some(
+        (other) =>
+          getDraftId(other) !== targetId &&
+          other.conflictGroupId === draft.conflictGroupId &&
+          other.status === 'approved',
+      );
+    },
+    [run.drafts],
+  );
 
   // Mutually exclusive default & toggle per conflictGroupId
   const activeSelectedIds = useMemo(() => {
-    const pendingSet = new Set(pendingDrafts.map(getDraftId));
+    const pendingById = new Map(pendingDrafts.map((d) => [getDraftId(d), d]));
     if (selectedDraftIds === null) {
       const seenGroups = new Set<string>();
       const out: string[] = [];
       for (const d of pendingDrafts) {
+        if (hasApprovedConflictSibling(d)) continue;
         if (d.conflictGroupId) {
           if (seenGroups.has(d.conflictGroupId)) continue;
           seenGroups.add(d.conflictGroupId);
@@ -311,8 +315,20 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
       }
       return out;
     }
-    return selectedDraftIds.filter((id) => pendingSet.has(id));
-  }, [pendingDrafts, selectedDraftIds]);
+    return selectedDraftIds.filter((id) => {
+      const d = pendingById.get(id);
+      return Boolean(d && !hasApprovedConflictSibling(d));
+    });
+  }, [pendingDrafts, selectedDraftIds, hasApprovedConflictSibling]);
+
+  const approvableSelectedIds = useMemo(
+    () =>
+      activeSelectedIds.filter((id) => {
+        const d = pendingDrafts.find((item) => getDraftId(item) === id);
+        return Boolean(d && !hasApprovedConflictSibling(d));
+      }),
+    [activeSelectedIds, pendingDrafts, hasApprovedConflictSibling],
+  );
 
   const toggleDraft = (draft: TeamApprovalDraft) => {
     const id = getDraftId(draft);
@@ -320,6 +336,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
     if (cur.has(id)) {
       cur.delete(id);
     } else {
+      if (hasApprovedConflictSibling(draft)) return;
       if (draft.conflictGroupId) {
         for (const sibling of pendingDrafts) {
           if (sibling.conflictGroupId === draft.conflictGroupId) cur.delete(getDraftId(sibling));
@@ -739,8 +756,8 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
         </section>
       )}
 
-      {/* Live Streaming Synthesis */}
-      {isLive && !run.synthesis && liveSynthesis && (
+      {/* Live Streaming Synthesis (takes precedence over stale run.synthesis during single-agent retry) */}
+      {isLive && Boolean(liveSynthesis) ? (
         <section aria-label="جاري صياغة الملخص التنفيذي" className="rounded-xl border border-petrol/40 bg-petrol-tint/20 p-4 space-y-2.5">
           <div className="flex items-center gap-2">
             <Loader2 className="size-4 animate-spin text-petrol" />
@@ -750,42 +767,42 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
             <AgentChatMessageBody text={liveSynthesis} />
           </div>
         </section>
-      )}
-
-      {/* Executive Summary */}
-      {run.synthesis && (
-        <section aria-label="الملخص التنفيذي الموحّد" className="rounded-xl border border-petrol/40 bg-petrol-tint/20 p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-petrol" />
-            <h3 className="text-sm font-bold text-foreground">الملخص التنفيذي وخطة القرار</h3>
-          </div>
-          <div className="text-sm leading-relaxed text-foreground">
-            <AgentChatMessageBody text={run.synthesis} />
-          </div>
-          {run.conflicts?.length > 0 && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-1">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
-                <AlertTriangle className="size-3.5" />
-                تعارضات أو ملاحظات تحتاج انتباهك:
-              </p>
-              <ul className="list-disc ps-5 space-y-1 text-xs text-foreground">
-                {run.conflicts.map((c, i) => (
-                  <li key={i}>{c}</li>
-                ))}
-              </ul>
+      ) : (
+        /* Executive Summary */
+        run.synthesis && (
+          <section aria-label="الملخص التنفيذي الموحّد" className="rounded-xl border border-petrol/40 bg-petrol-tint/20 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-petrol" />
+              <h3 className="text-sm font-bold text-foreground">الملخص التنفيذي وخطة القرار</h3>
             </div>
-          )}
-          {run.nextSteps?.length > 0 && (
-            <div className="rounded-lg border border-border/70 bg-card p-3 space-y-1">
-              <p className="text-xs font-semibold text-foreground">الخطوات التنفيذية المقترحة:</p>
-              <ol className="list-decimal ps-5 space-y-1 text-xs text-foreground">
-                {run.nextSteps.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ol>
+            <div className="text-sm leading-relaxed text-foreground">
+              <AgentChatMessageBody text={run.synthesis} />
             </div>
-          )}
-        </section>
+            {run.conflicts?.length > 0 && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-1">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                  <AlertTriangle className="size-3.5" />
+                  تعارضات أو ملاحظات تحتاج انتباهك:
+                </p>
+                <ul className="list-disc ps-5 space-y-1 text-xs text-foreground">
+                  {run.conflicts.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {run.nextSteps?.length > 0 && (
+              <div className="rounded-lg border border-border/70 bg-card p-3 space-y-1">
+                <p className="text-xs font-semibold text-foreground">الخطوات التنفيذية المقترحة:</p>
+                <ol className="list-decimal ps-5 space-y-1 text-xs text-foreground">
+                  {run.nextSteps.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )
       )}
 
       {/* Approval Bundle */}
@@ -827,10 +844,11 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={isRowBusy}
+                        disabled={isRowBusy || siblingApproved}
+                        title={siblingApproved ? 'تم اعتماد بديل متعارض بالفعل' : undefined}
                         aria-label={`تحديد ${titleText}`}
                         onChange={() => toggleDraft(d)}
-                        className="mt-1 size-4 accent-petrol cursor-pointer"
+                        className="mt-1 size-4 accent-petrol cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       />
                     ) : d.status === 'approved' ? (
                       <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-petrol" />
@@ -918,9 +936,9 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                 <X className="size-4" />
                 رفض المحدد ({activeSelectedIds.length})
               </Button>
-              <Button size="md" disabled={bulkBusy || activeSelectedIds.length === 0} onClick={() => void handleBulk(true)}>
+              <Button size="md" disabled={bulkBusy || approvableSelectedIds.length === 0} onClick={() => void handleBulk(true)}>
                 {bulkBusy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                اعتماد الحزمة المحددة ({activeSelectedIds.length})
+                اعتماد الحزمة المحددة ({approvableSelectedIds.length})
               </Button>
             </div>
           )}

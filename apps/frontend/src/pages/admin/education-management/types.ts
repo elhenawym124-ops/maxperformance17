@@ -175,7 +175,7 @@ export const TABS: { id: TabId; label: string; icon: React.ComponentType<{ class
   { id: "enrollments", label: "الاشتراكات", icon: Layers },
   { id: "sessions", label: "الحصص", icon: Clock },
   { id: "exams", label: "الامتحانات والشهادات", icon: Award },
-  { id: "demo-day", label: "الديمو داي", icon: Presentation },
+  { id: "demo-day", label: "الفعالية", icon: Presentation },
   { id: "settings", label: "الإعدادات", icon: Settings },
   { id: "logs", label: "سجل النشاط", icon: History },
 ];

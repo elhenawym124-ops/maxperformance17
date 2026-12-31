@@ -13,8 +13,8 @@ export const DEMO_DAY_PRESETS = [
     id: "free-trial",
     labelAr: "يوم تجريبي مجاني",
     labelEn: "Free trial",
-    titleAr: "ديمو داي — يوم تجريبي مجاني",
-    titleEn: "Demo Day — Free Trial Session",
+    titleAr: "فعالية — يوم تجريبي مجاني",
+    titleEn: "Event — Free Trial Session",
     descriptionAr: "تجربة عملية داخل القاعة: الطفل يبني أول مشروعه ويشوف النتيجة بنفسه.",
     descriptionEn: "Hands-on session: the child ships a first project and sees the result live.",
     durationMinutes: 45,
@@ -25,8 +25,8 @@ export const DEMO_DAY_PRESETS = [
     id: "first-game",
     labelAr: "ورشة بناء أول لعبة",
     labelEn: "First game",
-    titleAr: "ديمو داي — ورشة بناء أول لعبة",
-    titleEn: "Demo Day — Build Your First Game",
+    titleAr: "فعالية — ورشة بناء أول لعبة",
+    titleEn: "Event — Build Your First Game",
     descriptionAr: "الطفل يبني أول لعبة بسيطة بنفسه ويشرحها في آخر الورشة.",
     descriptionEn: "The child builds a first simple game and presents it at the end of the session.",
     durationMinutes: 45,
@@ -37,8 +37,8 @@ export const DEMO_DAY_PRESETS = [
     id: "online-zoom",
     labelAr: "أونلاين — زووم",
     labelEn: "Online",
-    titleAr: "ديمو داي أونلاين — زووم",
-    titleEn: "Online Demo Day — Zoom",
+    titleAr: "فعالية أونلاين — زووم",
+    titleEn: "Online Event — Zoom",
     descriptionAr: "نفس الورشة التجريبية أونلاين عبر زووم مع مدرب مباشر.",
     descriptionEn: "Same trial workshop online on Zoom with a live instructor.",
     durationMinutes: 45,
@@ -270,7 +270,7 @@ export function useDemoDayForm({ isOpen, event, isEn, onSave, onClose }: UseDemo
       return null;
     } catch (err: unknown) {
       setFormError(
-        err instanceof Error ? err.message : isEn ? "Failed to save Demo Day" : "فشل حفظ فعالية الديمو داي",
+        err instanceof Error ? err.message : isEn ? "Failed to save event" : "فشل حفظ الفعالية",
       );
       return null;
     } finally {

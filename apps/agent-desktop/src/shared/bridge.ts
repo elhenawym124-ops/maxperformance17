@@ -25,6 +25,7 @@ import type {
   BrowserA11ySnapshot,
   BrowserAgentActivityPayload,
   BrowserBookmark,
+  BrowserNodesRoutingSummary,
   BrowserOtpRequest,
   BrowserRecordingState,
   ChannelReplyMap,
@@ -43,6 +44,8 @@ import type {
   CreateScheduleInput,
   CreateTrustPolicyInput,
   DesktopBrowserProfileInfo,
+  DesktopDeviceBridgeInfo,
+  DesktopRoutingSummary,
   EmbeddedBrowserBounds,
   EmbeddedBrowserState,
   InboundEmailRecord,
@@ -57,8 +60,10 @@ import type {
   MemoryFactItem,
   MemoryFactScope,
   MemoryListOverview,
+  MultiDeviceMode,
   OpenNewWindowOptions,
   OpenWindowInfo,
+  PairedBrowserNodeInfo,
   RealtimeEventPayload,
   RecentChat,
   ReportItem,
@@ -195,7 +200,7 @@ export interface ElectronAPI {
   };
   team: {
     streamStart(request: TeamStreamRequest): Promise<Result<{ requestId: string }>>;
-    streamReconnect?(runId: string, lastEventId?: number): Promise<Result<{ requestId: string }>>;
+    streamReconnect?(runId: string, lastEventId?: string | number): Promise<Result<{ requestId: string }>>;
     streamStop(requestId: string, runId?: string | null): Promise<Result<{ stopped: boolean }>>;
     cancelRun(runId: string): Promise<Result<{ cancelled: boolean }>>;
     listRooms(): Promise<Result<{ rooms: TeamRoomSummary[] }>>;
@@ -291,7 +296,8 @@ export interface ElectronAPI {
   localWorkspace: {
     pickFolder(): Promise<Result<{ folderPath: string | null }>>;
     listFiles(): Promise<Result<{ files: LocalWorkspaceFile[] }>>;
-    readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }>>;
+    readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean; sheetNames?: string[]; activeSheet?: string }>>;
+    openFile?(relativePath: string, mode?: 'open' | 'folder'): Promise<Result<{ opened: boolean }>>;
     onFileAdded?(callback: (file: WorkspaceFileDetectedPayload) => void): Unsubscribe;
   };
   localMcp: {
@@ -337,6 +343,33 @@ export interface ElectronAPI {
     recordStart?(): Promise<Result<{ recording: BrowserRecordingState }>>;
     recordStop?(): Promise<Result<{ recording: BrowserRecordingState; batchSteps: Array<Record<string, unknown>> }>>;
     recordClear?(): Promise<Result<{ recording: BrowserRecordingState }>>;
+  };
+  devices?: {
+    status(): Promise<
+      Result<{
+        currentDeviceId: string;
+        currentDeviceName: string;
+        bridges: DesktopDeviceBridgeInfo[];
+        routing: DesktopRoutingSummary | null;
+      }>
+    >;
+    update(
+      deviceId: string,
+      patch: { deviceName?: string; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: MultiDeviceMode },
+    ): Promise<Result<{ device: DesktopDeviceBridgeInfo | null; bridges: DesktopDeviceBridgeInfo[]; routing: DesktopRoutingSummary | null }>>;
+    setPolicy(
+      multiDeviceMode: MultiDeviceMode,
+      activeDeviceId?: string | null,
+    ): Promise<Result<{ multiDeviceMode: MultiDeviceMode; activeDeviceId: string | null; bridges: DesktopDeviceBridgeInfo[]; routing: DesktopRoutingSummary | null }>>;
+    listBrowserNodes(): Promise<Result<{ nodes: PairedBrowserNodeInfo[]; routing: BrowserNodesRoutingSummary | null }>>;
+    updateBrowserNode(
+      nodeId: string,
+      patch: { label?: string; deviceName?: string | null; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: MultiDeviceMode },
+    ): Promise<Result<{ node: PairedBrowserNodeInfo }>>;
+    setBrowserPolicy(
+      multiDeviceMode: MultiDeviceMode,
+      activeNodeId?: string | null,
+    ): Promise<Result<{ multiDeviceMode: MultiDeviceMode; activeNodeId: string | null; nodes: PairedBrowserNodeInfo[] }>>;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

@@ -18,6 +18,7 @@ let socket: Socket | null = null;
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 let pairedNode: PairedNodeState | null = null;
 let killSwitchActive = false;
+let sessionReplaced = false;
 let lastHeartbeatAt: number | null = null;
 let lastError: string | null = null;
 let commandFeed: CommandFeedItem[] = [];
@@ -44,6 +45,7 @@ export function getBridgeState(): BridgeRuntimeState {
   return {
     connected: Boolean(socket?.connected),
     killSwitchActive,
+    sessionReplaced,
     lastHeartbeatAt,
     lastError,
     pairedNode,
@@ -117,6 +119,7 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
 
   const baseUrl = pairedNode.serverUrl.replace(/\/+$/, '');
   lastError = null;
+  sessionReplaced = false;
 
   // MV3 Service Workers have NO XMLHttpRequest -> force WebSocket transport ONLY
   socket = io(`${baseUrl}/browser-bridge`, {
@@ -130,11 +133,13 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
     auth: {
       nodeToken: pairedNode.nodeToken,
       extensionVersion: chrome.runtime.getManifest().version,
+      ...(pairedNode.deviceName ? { deviceName: pairedNode.deviceName } : {}),
     },
   });
 
   socket.on('connect', () => {
     lastError = null;
+    sessionReplaced = false;
     lastHeartbeatAt = Date.now();
     startHeartbeat();
     void sendHeartbeat();
@@ -143,7 +148,25 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
 
   socket.on('disconnect', (reason) => {
     stopHeartbeat();
-    lastError = reason === 'io client disconnect' ? null : `Disconnected: ${reason}`;
+    if (!sessionReplaced) {
+      lastError = reason === 'io client disconnect' ? null : `Disconnected: ${reason}`;
+    }
+    broadcastState();
+  });
+
+  socket.on('browser:session_replaced', () => {
+    sessionReplaced = true;
+    lastError = 'SESSION_REPLACED';
+    stopHeartbeat();
+    if (socket) {
+      try {
+        socket.io.opts.reconnection = false;
+        socket.disconnect();
+      } catch {
+        // ignore
+      }
+      socket = null;
+    }
     broadcastState();
   });
 
@@ -165,17 +188,34 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
     void disconnectBridge(true);
   });
 
-  socket.on('browser:policy_updated', async (policy: { allowedDomains?: string[]; capabilities?: string[]; label?: string }) => {
-    if (!pairedNode) return;
-    pairedNode = {
-      ...pairedNode,
-      ...(Array.isArray(policy.allowedDomains) ? { allowedDomains: policy.allowedDomains } : {}),
-      ...(Array.isArray(policy.capabilities) ? { capabilities: policy.capabilities } : {}),
-      ...(policy.label ? { label: policy.label } : {}),
-    };
-    await chrome.storage.local.set({ [STORAGE_KEY_PAIRED]: pairedNode });
-    broadcastState();
-  });
+  socket.on(
+    'browser:policy_updated',
+    async (policy: {
+      allowedDomains?: string[];
+      capabilities?: string[];
+      label?: string;
+      deviceName?: string | null;
+      isDefault?: boolean;
+      remoteControlEnabled?: boolean;
+      multiDeviceMode?: 'multi' | 'exclusive';
+    }) => {
+      if (!pairedNode) return;
+      pairedNode = {
+        ...pairedNode,
+        ...(Array.isArray(policy.allowedDomains) ? { allowedDomains: policy.allowedDomains } : {}),
+        ...(Array.isArray(policy.capabilities) ? { capabilities: policy.capabilities } : {}),
+        ...(policy.label ? { label: policy.label } : {}),
+        ...(policy.deviceName !== undefined ? { deviceName: policy.deviceName } : {}),
+        ...(typeof policy.isDefault === 'boolean' ? { isDefault: policy.isDefault } : {}),
+        ...(typeof policy.remoteControlEnabled === 'boolean'
+          ? { remoteControlEnabled: policy.remoteControlEnabled }
+          : {}),
+        ...(policy.multiDeviceMode ? { multiDeviceMode: policy.multiDeviceMode } : {}),
+      };
+      await chrome.storage.local.set({ [STORAGE_KEY_PAIRED]: pairedNode });
+      broadcastState();
+    }
+  );
 
   socket.on('browser:cmd', async (cmd: IncomingBrowserCommand, ack?: (res: BrowserCommandAck) => void) => {
     const started = Date.now();
@@ -196,6 +236,12 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
         ok: false,
         errorCode: 'ABORTED_BY_USER',
         error: 'Kill Switch is active in MaxP Browser Extension',
+      };
+    } else if (pairedNode && pairedNode.remoteControlEnabled === false) {
+      result = {
+        ok: false,
+        errorCode: 'REMOTE_CONTROL_DISABLED',
+        error: 'Remote control is paused on this browser',
       };
     } else {
       try {
@@ -247,6 +293,7 @@ export async function disconnectBridge(clearPairedNode = false) {
   }
   if (clearPairedNode) {
     pairedNode = null;
+    sessionReplaced = false;
     await chrome.storage.local.remove([STORAGE_KEY_PAIRED]);
   }
   broadcastState();
@@ -276,6 +323,7 @@ export async function updateLocalAllowlist(allowedDomains: string[]) {
 export async function handleWatchdogAlarm(alarmName: string) {
   if (alarmName !== WATCHDOG_ALARM_NAME) return;
   await loadStateFromStorage();
+  if (sessionReplaced) return;
   if (pairedNode && (!socket || !socket.connected)) {
     await connectBridge();
   } else if (socket?.connected) {

@@ -470,7 +470,7 @@ export function installDevMock(): void {
   const demoEvents = [
     {
       id: 'demo1',
-      title: 'ديمو داي — Python للمبتدئين',
+      title: 'فعالية — Python للمبتدئين',
       scheduledAt: at(2, 16, 0),
       durationMinutes: 60,
       status: 'SCHEDULED',
@@ -486,7 +486,7 @@ export function installDevMock(): void {
     },
     {
       id: 'demo2',
-      title: 'ديمو داي — Scratch',
+      title: 'فعالية — Scratch',
       scheduledAt: at(-4, 17, 0),
       durationMinutes: 60,
       status: 'COMPLETED',

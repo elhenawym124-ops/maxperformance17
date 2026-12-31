@@ -828,9 +828,14 @@ export const api = {
     runId: string,
     onEvent: (event: TeamStreamEvent) => void,
     signal: AbortSignal,
-    lastEventId?: number,
+    lastEventId?: string | number,
   ): Promise<void> {
-    const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : '';
+    const hasCursor =
+      typeof lastEventId === 'string'
+        ? lastEventId.trim().length > 0 && lastEventId.trim() !== '0'
+        : typeof lastEventId === 'number' && Number.isFinite(lastEventId) && lastEventId > 0;
+    const cursorStr = hasCursor ? String(lastEventId).trim() : '';
+    const qs = cursorStr ? `?lastEventId=${encodeURIComponent(cursorStr)}` : '';
     return client.streamJson<TeamStreamEvent>(
       `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`,
       undefined,

@@ -8,7 +8,7 @@ import { companiesCache, crashState, scopeOf, session, settings } from './store'
 import { bus } from './bus';
 import { listActivity } from './activity';
 import { getAppVersion } from './version';
-import { getPlatform } from './device';
+import { describeDevice, getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
 import {
   applyWindowMaterialToAll,
@@ -24,7 +24,7 @@ import { notify } from './notifier';
 import { continueInMainWindow, dismissQuickWindow, setQuickWindowPinned } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
-import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
+import { listWorkspaceFiles, readWorkspaceFileForAgent, resolveAuthorizedWorkspaceFile } from './localWorkspace';
 import { stopWorkspaceWatcher, syncWorkspaceWatcher } from './localWorkspaceWatcher';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
@@ -327,7 +327,7 @@ export function registerIpcHandlers(): void {
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
     }
-    if (patch && 'localMcpServers' in patch) {
+    if (patch && ('localMcpServers' in patch || 'remoteControlEnabled' in patch)) {
       void registerDesktopBridge();
     }
     if (patch && 'windowGlass' in patch) {
@@ -522,6 +522,17 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.AUDIT_FINDINGS_LIST, async () => ({ success: true, findings: await api.listAuditFindings() }));
 
+function normalizeTeamEventCursor(lastEventId?: string | number | null): string | number | undefined {
+  if (typeof lastEventId === 'string') {
+    const trimmed = lastEventId.trim();
+    return trimmed && trimmed !== '0' ? trimmed : undefined;
+  }
+  if (typeof lastEventId === 'number' && Number.isFinite(lastEventId) && lastEventId > 0) {
+    return Math.floor(lastEventId);
+  }
+  return undefined;
+}
+
 function startTeamStream(request: TeamStreamRequest, sender: WebContents): { success: boolean; requestId: string } {
   const send = (channel: string, payload: unknown) => {
     if (!sender.isDestroyed()) sender.send(channel, payload);
@@ -539,9 +550,13 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
         },
         controller.signal,
       );
-      send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+      send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: controller.signal.aborted });
     } catch (err) {
-      send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+      if (controller.signal.aborted) {
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: true });
+      } else {
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message, aborted: false });
+      }
     } finally {
       activeTeamStreams.delete(requestId);
     }
@@ -552,7 +567,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   function startTeamReconnectStream(
     runId: string,
     sender: WebContents,
-    lastEventId?: number,
+    lastEventId?: string | number,
   ): { success: boolean; requestId: string } {
     const requestId = randomUUID();
     const controller = new AbortController();
@@ -560,6 +575,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     const send = (channel: string, payload: unknown) => {
       if (!sender.isDestroyed()) sender.send(channel, payload);
     };
+    const normalizedCursor = normalizeTeamEventCursor(lastEventId);
     void (async () => {
       try {
         await api.streamTeamRunReconnect(
@@ -569,11 +585,15 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
             if (event.type === 'approval_bundle_created') kickApprovalWatcher();
           },
           controller.signal,
-          Number(lastEventId || 0) || undefined,
+          normalizedCursor,
         );
-        send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: controller.signal.aborted });
       } catch (err) {
-        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+        if (controller.signal.aborted) {
+          send(IPC_EVENTS.TEAM_STREAM_END, { requestId, aborted: true });
+        } else {
+          send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message, aborted: false });
+        }
       } finally {
         activeTeamStreams.delete(requestId);
       }
@@ -583,7 +603,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
-  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: number) =>
+  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: string | number) =>
     startTeamReconnectStream(runId, event.sender, lastEventId),
   );
   handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
@@ -594,8 +614,11 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       activeTeamStreams.delete(reqKey);
       activeStreams.delete(reqKey);
     }
-    const serverStopped = runId ? await api.stopTeamRun(String(runId)).catch(() => false) : false;
-    return { success: true, stopped: Boolean(controller || serverStopped) };
+    if (runId) {
+      const serverStopped = await api.stopTeamRun(String(runId));
+      return { success: true, stopped: Boolean(controller || serverStopped) };
+    }
+    return { success: true, stopped: Boolean(controller) };
   });
   handle(IPC.TEAM_RUN_CANCEL, async (runId: string) => ({
     success: true,
@@ -937,6 +960,18 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     if (!root) throw new Error('لم يتم اختيار مجلد عمل محلي في الإعدادات');
     return { success: true, ...(await readWorkspaceFileForAgent(root, String(relativePath))) };
   });
+  handle(IPC.LOCAL_WORKSPACE_OPEN, async (relativePath: string, mode: 'open' | 'folder' = 'open') => {
+    const root = settings.get().localWorkspacePath;
+    if (!root) throw new Error('لم يتم اختيار مجلد عمل محلي في الإعدادات');
+    const full = await resolveAuthorizedWorkspaceFile(root, String(relativePath));
+    if (mode === 'folder') {
+      shell.showItemInFolder(full);
+      return { success: true, opened: true };
+    }
+    const errMsg = await shell.openPath(full);
+    if (errMsg) throw new Error(`تعذر فتح الملف في النظام: ${errMsg}`);
+    return { success: true, opened: true };
+  });
   handle(IPC.LOCAL_MCP_PING, async (server: LocalMcpServerConfig) => ({
     success: true,
     ...(await pingLocalMcpServer(savedLocalMcpServer(server))),
@@ -1104,6 +1139,102 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     success: true,
     paused: setBrowserTakeover(ownScope(), String(profileId), Boolean(paused)),
   }));
+
+  handle(IPC.DEVICES_STATUS, async () => {
+    const dev = describeDevice();
+    const res = await client.request<any>('GET', '/api/v1/agent/desktop/status', { timeout: 10_000 });
+    return {
+      success: true,
+      currentDeviceId: dev.fingerprint,
+      currentDeviceName: dev.deviceName,
+      bridges: Array.isArray(res?.bridges) ? res.bridges : [],
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(
+    IPC.DEVICES_UPDATE,
+    async (
+      deviceId: string,
+      patch: { deviceName?: string; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: 'multi' | 'exclusive' },
+    ) => {
+      const dev = describeDevice();
+      const res = await client.request<any>('PATCH', `/api/v1/agent/desktop/devices/${encodeURIComponent(String(deviceId))}`, {
+        body: patch || {},
+        timeout: 10_000,
+      });
+      if (String(deviceId) === dev.fingerprint && typeof patch?.remoteControlEnabled === 'boolean') {
+        settings.set({ remoteControlEnabled: patch.remoteControlEnabled });
+      }
+      return {
+        success: true,
+        device: res?.device || null,
+        bridges: Array.isArray(res?.bridges) ? res.bridges : [],
+        routing: res?.routing || null,
+      };
+    },
+  );
+
+  handle(IPC.DEVICES_SET_POLICY, async (multiDeviceMode: 'multi' | 'exclusive', activeDeviceId?: string | null) => {
+    const dev = describeDevice();
+    const res = await client.request<any>('PATCH', '/api/v1/agent/desktop/policy', {
+      body: { multiDeviceMode, ...(activeDeviceId ? { activeDeviceId } : {}) },
+      timeout: 10_000,
+    });
+    const bridges = Array.isArray(res?.bridges) ? res.bridges : [];
+    const mine = bridges.find((b: any) => b?.deviceId === dev.fingerprint);
+    if (mine && typeof mine.remoteControlEnabled === 'boolean') {
+      settings.set({ remoteControlEnabled: mine.remoteControlEnabled });
+    }
+    return {
+      success: true,
+      multiDeviceMode: res?.multiDeviceMode || multiDeviceMode,
+      activeDeviceId: res?.activeDeviceId || null,
+      bridges,
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(IPC.BROWSER_NODES_LIST, async () => {
+    const dev = describeDevice();
+    const res = await client.request<any>(
+      'GET',
+      `/api/v1/browser-nodes?scope=mine&deviceName=${encodeURIComponent(dev.deviceName)}`,
+      { timeout: 10_000 },
+    );
+    return {
+      success: true,
+      nodes: Array.isArray(res?.nodes) ? res.nodes : [],
+      routing: res?.routing || null,
+    };
+  });
+
+  handle(
+    IPC.BROWSER_NODES_UPDATE,
+    async (
+      nodeId: string,
+      patch: { label?: string; deviceName?: string | null; isDefault?: boolean; remoteControlEnabled?: boolean; multiDeviceMode?: 'multi' | 'exclusive' },
+    ) => {
+      const res = await client.request<any>('PATCH', `/api/v1/browser-nodes/${encodeURIComponent(String(nodeId))}`, {
+        body: patch || {},
+        timeout: 10_000,
+      });
+      return { success: true, node: res?.node };
+    },
+  );
+
+  handle(IPC.BROWSER_NODES_SET_POLICY, async (multiDeviceMode: 'multi' | 'exclusive', activeNodeId?: string | null) => {
+    const res = await client.request<any>('PATCH', '/api/v1/browser-nodes/policy', {
+      body: { multiDeviceMode, ...(activeNodeId ? { activeNodeId } : {}) },
+      timeout: 10_000,
+    });
+    return {
+      success: true,
+      multiDeviceMode: res?.multiDeviceMode || multiDeviceMode,
+      activeNodeId: res?.activeNodeId || null,
+      nodes: Array.isArray(res?.nodes) ? res.nodes : [],
+    };
+  });
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));

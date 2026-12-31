@@ -2762,13 +2762,16 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
             from src.tools.backend_client import get_backend_client
             _bc = get_backend_client()
             for _att in ctx.attachments:
-                if not isinstance(_att, dict) or _att.get("persisted_url") or _att.get("url"):
+                if not isinstance(_att, dict) or _att.get("persisted_url"):
+                    continue
+                _raw_url = str(_att.get("url") or "").strip()
+                if _raw_url and not _raw_url.startswith("data:image/"):
                     continue
                 _kind = str(_att.get("type") or _att.get("kind") or "").lower()
                 _mime = str(_att.get("mime_type") or _att.get("mimeType") or "").lower()
                 if _kind not in {"image", "photo", "picture"} and not _mime.startswith("image/"):
                     continue
-                _du = str(_att.get("data_url") or _att.get("dataUrl") or "").strip()
+                _du = str(_att.get("data_url") or _att.get("dataUrl") or (_raw_url if _raw_url.startswith("data:image/") else "")).strip()
                 _b64 = str(_att.get("base64_data") or _att.get("base64Data") or "").strip()
                 if _du.startswith("data:image/") or _b64:
                     _up = await _bc.upload_product_image(

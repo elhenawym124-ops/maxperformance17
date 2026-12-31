@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Globe,
+  Laptop,
   Link2,
   OctagonAlert,
+  PauseCircle,
+  PlayCircle,
   Plus,
   RefreshCw,
   ShieldCheck,
+  Star,
   Trash2,
   Unplug,
 } from 'lucide-react';
 import {
   BridgeRuntimeState,
+  MultiDeviceMode,
   RemoteBrowserNode,
   TabContext,
 } from '../types/extension';
@@ -19,6 +25,7 @@ import {
   listRemoteBrowserNodes,
   pairCurrentBrowser,
   revokeRemoteBrowserNode,
+  updateBrowserMultiDevicePolicy,
   updateRemoteBrowserNode,
 } from '../services/api';
 import { bridgeRuntime } from '../services/chrome';
@@ -30,13 +37,43 @@ interface BridgePanelProps {
   onBridgeStateChange: (state: BridgeRuntimeState) => void;
 }
 
+function detectBrowserAndOs(): { browserType: string; suggestedLabel: string } {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  let browserType = 'chrome';
+  let browserLabel = 'Chrome';
+  if (/Edg\//i.test(ua)) {
+    browserType = 'edge';
+    browserLabel = 'Edge';
+  } else if (/OPR\//i.test(ua)) {
+    browserType = 'opera';
+    browserLabel = 'Opera';
+  } else if (/Firefox\//i.test(ua)) {
+    browserType = 'firefox';
+    browserLabel = 'Firefox';
+  } else if ((navigator as any)?.brave) {
+    browserType = 'brave';
+    browserLabel = 'Brave';
+  }
+
+  let osLabel = 'Desktop';
+  if (/Windows/i.test(ua)) osLabel = 'Windows';
+  else if (/Macintosh|Mac OS/i.test(ua)) osLabel = 'Mac';
+  else if (/Linux/i.test(ua)) osLabel = 'Linux';
+
+  return { browserType, suggestedLabel: `${browserLabel} — ${osLabel}` };
+}
+
 export const BridgePanel: React.FC<BridgePanelProps> = ({
   activeTab,
   bridgeState,
   onBridgeStateChange,
 }) => {
-  const [label, setLabel] = useState('Chrome الشغل');
-  const [browserType, setBrowserType] = useState('chrome');
+  const detected = detectBrowserAndOs();
+  const [label, setLabel] = useState(detected.suggestedLabel);
+  const [deviceName, setDeviceName] = useState('');
+  const [browserType, setBrowserType] = useState(detected.browserType);
+  const [pairMode, setPairMode] = useState<MultiDeviceMode>('multi');
+  const [pairRemoteEnabled, setPairRemoteEnabled] = useState(true);
   const [newDomain, setNewDomain] = useState('');
   const [remoteNodes, setRemoteNodes] = useState<RemoteBrowserNode[]>([]);
   const [busy, setBusy] = useState(false);
@@ -53,7 +90,30 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
 
   useEffect(() => {
     void loadRemoteNodes();
-  }, [bridgeState.connected, bridgeState.pairedNode?.nodeId]);
+  }, [
+    bridgeState.connected,
+    bridgeState.pairedNode?.nodeId,
+    bridgeState.pairedNode?.remoteControlEnabled,
+    bridgeState.pairedNode?.multiDeviceMode,
+    bridgeState.pairedNode?.isDefault,
+  ]);
+
+  const currentNodeFromServer = remoteNodes.find((n) => n.id === bridgeState.pairedNode?.nodeId);
+  const activePolicy: MultiDeviceMode =
+    currentNodeFromServer?.multiDeviceMode ||
+    bridgeState.pairedNode?.multiDeviceMode ||
+    remoteNodes[0]?.multiDeviceMode ||
+    pairMode;
+
+  const isCurrentRemoteEnabled =
+    currentNodeFromServer !== undefined
+      ? currentNodeFromServer.remoteControlEnabled !== false
+      : bridgeState.pairedNode?.remoteControlEnabled !== false;
+
+  const isCurrentDefault =
+    currentNodeFromServer !== undefined
+      ? Boolean(currentNodeFromServer.isDefault)
+      : Boolean(bridgeState.pairedNode?.isDefault);
 
   const handlePair = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,16 +121,69 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
     setErrorMsg(null);
     try {
       const initialDomains = ['maxp.online'];
+      const currentDomain = activeTab?.url ? extractDomainForAllowlist(activeTab.url) : null;
+      if (currentDomain && !initialDomains.includes(currentDomain)) {
+        initialDomains.push(currentDomain);
+      }
       const paired = await pairCurrentBrowser({
-        label: label.trim() || 'My Browser',
+        label: label.trim() || detected.suggestedLabel,
+        deviceName: deviceName.trim() || undefined,
         browserType,
         allowedDomains: initialDomains,
+        multiDeviceMode: pairMode,
+        remoteControlEnabled: pairRemoteEnabled,
       });
       const nextState = await bridgeRuntime.connect(paired);
       onBridgeStateChange(nextState);
       await loadRemoteNodes();
     } catch (err: any) {
       setErrorMsg(err?.response?.data?.error || err?.message || 'فشل ربط المتصفح');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSwitchPolicy = async (mode: MultiDeviceMode) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await updateBrowserMultiDevicePolicy(mode, bridgeState.pairedNode?.nodeId || null);
+      setPairMode(res.multiDeviceMode);
+      setRemoteNodes(res.nodes);
+      const nextState = await bridgeRuntime.getState();
+      onBridgeStateChange(nextState);
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.error || err?.message || 'تعذر تحديث سياسة الأجهزة');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleRemoteControl = async (nodeId: string, nextEnabled: boolean) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await updateRemoteBrowserNode(nodeId, { remoteControlEnabled: nextEnabled });
+      await loadRemoteNodes();
+      const nextState = await bridgeRuntime.getState();
+      onBridgeStateChange(nextState);
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.error || err?.message || 'تعذر تحديث حالة التحكم عن بُعد');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSetDefault = async (nodeId: string) => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await updateRemoteBrowserNode(nodeId, { isDefault: true });
+      await loadRemoteNodes();
+      const nextState = await bridgeRuntime.getState();
+      onBridgeStateChange(nextState);
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.error || err?.message || 'تعذر تعيين المتصفح الافتراضي');
     } finally {
       setBusy(false);
     }
@@ -84,10 +197,7 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
     setBusy(true);
     setErrorMsg(null);
     try {
-      if (!(await bridgeRuntime.requestHostPermission(clean))) {
-        setErrorMsg('لم يتم منح صلاحية هذا الموقع من المتصفح');
-        return;
-      }
+      await bridgeRuntime.requestHostPermission(clean);
       const merged = Array.from(new Set([...(paired.allowedDomains || []), clean]));
       const updated = await updateRemoteBrowserNode(paired.nodeId, { allowedDomains: merged });
       const nextState = await bridgeRuntime.updateAllowlist(updated.allowedDomains);
@@ -133,6 +243,18 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
     }
   };
 
+  const handleReconnectHere = async () => {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const nextState = await bridgeRuntime.connect();
+      onBridgeStateChange(nextState);
+      await loadRemoteNodes();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleToggleKillSwitch = async () => {
     const nextState = await bridgeRuntime.setKillSwitch(!bridgeState.killSwitchActive);
     onBridgeStateChange(nextState);
@@ -148,6 +270,38 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
       {errorMsg && (
         <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px]">
           {errorMsg}
+        </div>
+      )}
+
+      {bridgeState.sessionReplaced && (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+          <div className="flex items-start gap-2 text-amber-200">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div className="text-[11px]">
+              <div className="font-bold">تم نقل الاتصال لجهاز آخر بنفس الرمز</div>
+              <div className="text-[10px] text-amber-200/80">
+                لمنع تنفيذ الأوامر مرتين، تم إيقاف هذا الجهاز تلقائياً. استعد الاتصال هنا أو اربطه كجهاز مستقل.
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleReconnectHere}
+              className="flex-1 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold text-[10px]"
+            >
+              استعادة الاتصال هنا
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => bridgeRuntime.disconnect(true).then(onBridgeStateChange)}
+              className="flex-1 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 font-semibold text-[10px]"
+            >
+              ربط كجهاز مستقل
+            </button>
+          </div>
         </div>
       )}
 
@@ -180,6 +334,49 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
         </button>
       </div>
 
+      {/* Multi-Device Policy Choice */}
+      <div className="p-2.5 rounded-xl bg-[#131317] border border-white/10 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="font-bold text-slate-100 flex items-center gap-1.5">
+            <Laptop className="w-3.5 h-3.5 text-indigo-400" />
+            وضع تعدد الأجهزة
+          </span>
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400">
+            {activePolicy === 'exclusive' ? 'EXCLUSIVE' : 'MULTI'}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => (remoteNodes.length > 0 ? void handleSwitchPolicy('multi') : setPairMode('multi'))}
+            className={`px-2 py-1.5 rounded-lg border text-start transition-colors ${
+              activePolicy === 'multi'
+                ? 'bg-indigo-600/20 border-indigo-500/50 text-indigo-200'
+                : 'bg-[#1a1a20] border-white/5 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <div className="font-bold text-[10px]">تعدد الأجهزة</div>
+            <div className="text-[9px] opacity-75">الافتراضي + اختيار يدوي</div>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              remoteNodes.length > 0 ? void handleSwitchPolicy('exclusive') : setPairMode('exclusive')
+            }
+            className={`px-2 py-1.5 rounded-lg border text-start transition-colors ${
+              activePolicy === 'exclusive'
+                ? 'bg-indigo-600/20 border-indigo-500/50 text-indigo-200'
+                : 'bg-[#1a1a20] border-white/5 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <div className="font-bold text-[10px]">جهاز واحد نشط</div>
+            <div className="text-[9px] opacity-75">يوقف الباقي تلقائياً</div>
+          </button>
+        </div>
+      </div>
+
       {/* Pairing or Connected Node Status */}
       {!bridgeState.pairedNode ? (
         <form
@@ -190,15 +387,19 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
             <Link2 className="w-4 h-4" />
             <span>ربط هذا المتصفح بحساب MaxP</span>
           </div>
-          <p className="text-[10px] text-slate-400">
-            يمكنك ربط عدة متصفحات أو بروفايلات تحت نفس الحساب وإدارتها مركزياً.
-          </p>
           <input
             type="text"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="اسم المتصفح (مثلاً: Chrome الإعلانات)"
+            placeholder="اسم المتصفح (مثلاً: جهاز المكتب — Chrome)"
             className="w-full bg-[#1a1a20] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-indigo-500"
+          />
+          <input
+            type="text"
+            value={deviceName}
+            onChange={(e) => setDeviceName(e.target.value)}
+            placeholder="اسم الجهاز اختياري (لمطابقة Agent Studio)"
+            className="w-full bg-[#1a1a20] border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-100 outline-none focus:border-indigo-500"
           />
           <select
             value={browserType}
@@ -211,6 +412,15 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
             <option value="firefox">Firefox</option>
             <option value="opera">Opera</option>
           </select>
+          <label className="flex items-center gap-2 text-[10px] text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={pairRemoteEnabled}
+              onChange={(e) => setPairRemoteEnabled(e.target.checked)}
+              className="accent-indigo-500"
+            />
+            السماح بالتحكم عن بُعد من الأجهزة الأخرى
+          </label>
           <button
             type="submit"
             disabled={busy}
@@ -221,29 +431,83 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
         </form>
       ) : (
         <div className="p-3 rounded-xl bg-[#131317] border border-white/10 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  bridgeState.connected ? 'bg-emerald-400' : 'bg-amber-400'
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  bridgeState.sessionReplaced
+                    ? 'bg-rose-400'
+                    : bridgeState.connected
+                      ? isCurrentRemoteEnabled
+                        ? 'bg-emerald-400'
+                        : 'bg-amber-400'
+                      : 'bg-slate-500'
                 }`}
               />
-              <div>
-                <div className="font-bold text-slate-100">{bridgeState.pairedNode.label}</div>
-                <div className="text-[10px] font-mono text-slate-400">
-                  {bridgeState.connected ? 'ONLINE' : 'RECONNECTING...'} •{' '}
-                  {bridgeState.pairedNode.browserType}
+              <div className="min-w-0">
+                <div className="font-bold text-slate-100 flex items-center gap-1.5 truncate">
+                  <span className="truncate">{bridgeState.pairedNode.label}</span>
+                  {isCurrentDefault && (
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 shrink-0">
+                      افتراضي
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10px] font-mono text-slate-400 truncate">
+                  {bridgeState.connected
+                    ? isCurrentRemoteEnabled
+                      ? 'ONLINE'
+                      : 'STANDBY (محلي فقط)'
+                    : 'OFFLINE'}{' '}
+                  • {bridgeState.pairedNode.browserType}
+                  {bridgeState.pairedNode.deviceName ? ` • ${bridgeState.pairedNode.deviceName}` : ''}
                 </div>
               </div>
             </div>
             <button
               type="button"
               onClick={() => handleRevokeNode(bridgeState.pairedNode!.nodeId)}
-              className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10"
+              className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 shrink-0"
               title="فصل هذا المتصفح"
             >
               <Unplug className="w-4 h-4" />
             </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 pt-1">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleToggleRemoteControl(bridgeState.pairedNode!.nodeId, !isCurrentRemoteEnabled)}
+              className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-1 border transition-colors ${
+                isCurrentRemoteEnabled
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'bg-amber-500/15 border-amber-500/30 text-amber-200 hover:bg-amber-500/25'
+              }`}
+            >
+              {isCurrentRemoteEnabled ? (
+                <>
+                  <PauseCircle className="w-3.5 h-3.5" />
+                  إيقاف التحكم عن بُعد
+                </>
+              ) : (
+                <>
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  تفعيل التحكم عن بُعد
+                </>
+              )}
+            </button>
+            {!isCurrentDefault && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleSetDefault(bridgeState.pairedNode!.nodeId)}
+                className="py-1.5 px-2 rounded-lg text-[10px] font-semibold bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 flex items-center gap-1"
+              >
+                <Star className="w-3 h-3 text-amber-400" />
+                افتراضي
+              </button>
+            )}
           </div>
 
           {/* Domain Allowlist */}
@@ -325,39 +589,78 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
           <div className="text-[10px] text-slate-500">لا توجد متصفحات مربوطة بعد.</div>
         ) : (
           <div className="space-y-1.5">
-            {remoteNodes.map((n) => (
-              <div
-                key={n.id}
-                className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#1a1a20] border border-white/5"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      n.status === 'ONLINE' ? 'bg-emerald-400' : 'bg-slate-500'
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <div className="font-medium text-slate-100 truncate">
-                      {n.label}
-                      {bridgeState.pairedNode?.nodeId === n.id && (
-                        <span className="mr-1 text-[9px] text-indigo-400">(الحالي)</span>
-                      )}
-                    </div>
-                    <div className="text-[9px] text-slate-400 font-mono">
-                      {n.browserType} • {n.status}
+            {remoteNodes.map((n) => {
+              const remoteOn = n.remoteControlEnabled !== false;
+              return (
+                <div
+                  key={n.id}
+                  className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[#1a1a20] border border-white/5"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        n.status === 'ONLINE'
+                          ? remoteOn
+                            ? 'bg-emerald-400'
+                            : 'bg-amber-400'
+                          : 'bg-slate-500'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div className="font-medium text-slate-100 truncate flex items-center gap-1">
+                        <span className="truncate">{n.label}</span>
+                        {bridgeState.pairedNode?.nodeId === n.id && (
+                          <span className="text-[9px] text-indigo-400 shrink-0">(الحالي)</span>
+                        )}
+                        {n.isDefault && <span className="text-[9px] text-amber-300 shrink-0">★</span>}
+                        {n.isBusy && (
+                          <span className="text-[8px] px-1 rounded bg-indigo-500/20 text-indigo-300 shrink-0">
+                            BUSY
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[9px] text-slate-400 font-mono truncate">
+                        {n.browserType} • {n.status} • {remoteOn ? 'Remote ON' : 'Standby'}
+                        {n.deviceName ? ` • ${n.deviceName}` : ''}
+                      </div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {!n.isDefault && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSetDefault(n.id)}
+                        className="p-1 text-slate-400 hover:text-amber-300"
+                        title="تعيين كافتراضي"
+                      >
+                        <Star className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleToggleRemoteControl(n.id, !remoteOn)}
+                      className={`p-1 ${
+                        remoteOn ? 'text-emerald-400 hover:text-amber-300' : 'text-amber-400 hover:text-emerald-300'
+                      }`}
+                      title={remoteOn ? 'إيقاف التحكم عن بُعد' : 'تفعيل التحكم عن بُعد'}
+                    >
+                      {remoteOn ? <PauseCircle className="w-3.5 h-3.5" /> : <PlayCircle className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleRevokeNode(n.id)}
+                      className="p-1 text-slate-400 hover:text-rose-400"
+                      title="فصل نهائي (Revoke)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleRevokeNode(n.id)}
-                  className="p-1 text-slate-400 hover:text-rose-400"
-                  title="فصل نهائي (Revoke)"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

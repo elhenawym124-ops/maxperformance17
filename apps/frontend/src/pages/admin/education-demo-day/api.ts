@@ -81,7 +81,7 @@ export const fetchDemoDays = async (params: { status?: string; search?: string }
 
   const res = await fetch(url.toString(), { headers: headersOf(companyId) });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل جلب فعاليات الديمو داي");
+  if (!data.success) throw new Error(data.error || "فشل جلب الفعاليات");
   return data.data || [];
 };
 
@@ -386,7 +386,7 @@ export const createDemoDayRequest = async (payload: {
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.success) throw new Error(data?.error || "فشل تسجيل طلب الديمو داي");
+  if (!res.ok || !data?.success) throw new Error(data?.error || "فشل تسجيل طلب الفعالية");
   return data;
 };
 
@@ -421,7 +421,7 @@ export const assignDemoDayRequests = async (
     body: JSON.stringify({ demoDayId, requestIds }),
   });
   const data = await res.json();
-  if (!data.success) throw new Error(data.error || "فشل تحويل الطلبات لفعالية الديمو داي");
+  if (!data.success) throw new Error(data.error || "فشل تحويل الطلبات للفعالية");
   return { ...(data.data || {}), message: data.message };
 };
 

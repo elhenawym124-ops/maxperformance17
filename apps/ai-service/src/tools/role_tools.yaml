@@ -473,6 +473,8 @@ roles:
     - facebook_ad_analyze_product
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
+    - facebook_ad_drafts_list
+    - facebook_ad_delete_draft
     - facebook_ad_get_decision
     - facebook_ad_daily_insights
     - facebook_ad_record_learned_rule
@@ -527,6 +529,7 @@ roles:
     - company_snapshot
     - audit_read
     - generate_social_image
+    - edit_social_image
     - session_search
     - delegate_task
     - manage_todo

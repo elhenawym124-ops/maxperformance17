@@ -1,5 +1,5 @@
 const EventEmitter = require('events');
-const { createTeamRoomEventBus } = require('../../services/teamRoomEventBus');
+const { createTeamRoomEventBus, parseEventCursor } = require('../../services/teamRoomEventBus');
 
 /**
  * Minimal in-memory Redis Streams + KV + Pub/Sub broker shared between two simulated PM2 workers
@@ -48,6 +48,23 @@ function createFakeRedisBroker() {
       },
       async expire() {
         return 1;
+      },
+      async eval(script, _numKeys, key, arg1, arg2) {
+        const cur = kv.has(key) ? kv.get(key) : null;
+        if (script.includes("redis.call('del'")) {
+          if (cur === String(arg1)) {
+            kv.delete(key);
+            return 1;
+          }
+          return 0;
+        }
+        if (script.includes("redis.call('pexpire'")) {
+          if (cur === String(arg1)) {
+            return arg2 ? 1 : 1;
+          }
+          return 0;
+        }
+        return 0;
       },
       async xadd(key, ...rest) {
         // Expect: MAXLEN ~ 500 * k1 v1 k2 v2 ...
@@ -274,5 +291,152 @@ describe('teamRoomEventBus — PM2 cross-worker Redis Streams & Pub/Sub', () => 
     expect(gapSub.replayGap).toBe(true);
     expect(gapEvents).toEqual(['agent_step_result']);
     gapSub.unsubscribe();
+  });
+
+  test('R2-H6: epoch-scoped streamKey prevents Epoch 1 contamination, compound epoch:seq cursor resets across epochs, and localRuns.delete checks identity', async () => {
+    const broker = createFakeRedisBroker();
+    const workerA = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+    const workerB = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+
+    // Epoch 1 on Worker A
+    await workerA.registerRun('run_epoch_iso', 'comp_1');
+    const p1 = workerA.publishEvent('run_epoch_iso', 'room_created', { roomId: 'r1' });
+    expect(p1).toEqual({ seq: 1, eventId: '1:1', epoch: 1 });
+    await new Promise((r) => setTimeout(r, 15));
+    expect(broker.streams.has('maxp:team:stream:run_epoch_iso:e1')).toBe(true);
+
+    // Attach a local subscriber on Epoch 1, then finish Epoch 1
+    const epoch1Sub = await workerA.subscribeRun('comp_1', 'run_epoch_iso', {
+      lastEventId: '1:1',
+      onEvent: () => {},
+    });
+    workerA.publishEvent('run_epoch_iso', 'plan_ready', { plan: [] });
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Epoch 2 registers on Worker A (same worker) -> replaces localRuns with Epoch 2 entry
+    await workerA.registerRun('run_epoch_iso', 'comp_1');
+    const epoch2Entry = workerA._localRuns.get('run_epoch_iso');
+    expect(epoch2Entry.epoch).toBe(2);
+
+    // Calling unsubscribe() on the old Epoch 1 handle must NOT delete Epoch 2 from localRuns!
+    epoch1Sub.unsubscribe();
+    expect(workerA._localRuns.get('run_epoch_iso')).toBe(epoch2Entry);
+
+    // Simulate a lagging Epoch 1 xadd landing directly in :e1 AND a corrupted wrong-epoch frame in :e2
+    const p2 = workerA.publishEvent('run_epoch_iso', 'plan_updated', { plan: [{ id: 'w2' }] });
+    expect(p2).toEqual({ seq: 1, eventId: '2:1', epoch: 2 });
+    workerA.publishEvent('run_epoch_iso', 'agent_step_result', { agentId: 'inv', summary: 'w2' }); // 2:2
+    await new Promise((r) => setTimeout(r, 15));
+
+    // Inject a stale epoch=1 frame into :e2 to verify readStreamEvents filters by targetEpoch
+    const e2Stream = broker.streams.get('maxp:team:stream:run_epoch_iso:e2');
+    e2Stream.push(['999-0', ['seq', '99', 'epoch', '1', 'type', 'team_error', 'payload', JSON.stringify({ epoch: 1, type: 'team_error' })]]);
+
+    // Client sends stale Epoch 1 cursor ("1:25") while subscribing to Epoch 2 on Worker B
+    // -> must reset afterSeq = 0, ignore wrong-epoch frame, and replay Epoch 2 from seq=1!
+    expect(parseEventCursor('1:25', 2)).toEqual({ afterSeq: 0, clientEpoch: 1, epochReset: true });
+    expect(parseEventCursor('2:1', 2)).toEqual({ afterSeq: 1, clientEpoch: 2, epochReset: false });
+
+    const replayed = [];
+    const subB = await workerB.subscribeRun('comp_1', 'run_epoch_iso', {
+      lastEventId: '1:25',
+      onEvent: (type, payload) => replayed.push({ type, eventId: payload.eventId, epoch: payload.epoch }),
+    });
+    workerA.publishEvent('run_epoch_iso', 'team_finished', { synthesis: 'done' }); // 2:3
+    await subB.donePromise;
+    subB.unsubscribe();
+
+    expect(replayed).toEqual([
+      { type: 'plan_updated', eventId: '2:1', epoch: 2 },
+      { type: 'agent_step_result', eventId: '2:2', epoch: 2 },
+      { type: 'team_finished', eventId: '2:3', epoch: 2 },
+    ]);
+  });
+
+  test('R2-H6: onStopSignal registers channel listener even when subClient connects after cmdClient', async () => {
+    const broker = createFakeRedisBroker();
+    const cmdA = broker.makeClient();
+    const subA = broker.makeClient();
+    subA.status = 'connecting'; // Not ready yet when onStopSignal is invoked!
+    const workerA = createTeamRoomEventBus({ redis: cmdA, subRedis: subA });
+    const workerB = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+
+    await workerA.registerRun('run_late_sub', 'comp_1');
+    const onStop = jest.fn();
+    const cleanup = await workerA.onStopSignal('run_late_sub', onStop);
+
+    // subClient finishes handshake 5ms later and emits 'ready' -> auto-subscribes stopChannel!
+    subA.status = 'ready';
+    subA.emit('ready');
+    await new Promise((r) => setTimeout(r, 10));
+
+    const res = await workerB.requestStop('comp_1', 'run_late_sub');
+    expect(res.stopped).toBe(true);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
+
+  test('R2-H2: requestStop ignores awaiting_approval runs and updateRunMetaStatus transitions meta to stopped', async () => {
+    const broker = createFakeRedisBroker();
+    const workerA = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+    const workerB = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+
+    await workerA.registerRun('run_cp_meta', 'comp_1');
+    workerA.publishEvent('run_cp_meta', 'checkpoint_paused', { drafts: [] });
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Meta is 'awaiting_approval' in Redis -> requestStop must return stopped: false so stopTeamRun updates Postgres!
+    const stopRes = await workerB.requestStop('comp_1', 'run_cp_meta');
+    expect(stopRes).toEqual({ stopped: false, status: 'awaiting_approval' });
+
+    await workerB.updateRunMetaStatus('run_cp_meta', 'stopped');
+    const meta = await workerB.getRunMeta('run_cp_meta');
+    expect(meta.status).toBe('stopped');
+  });
+
+  test('R2-H6 & R2-C2: renewRunLock, hasRunLock, and acquireConflictGroupLock / releaseConflictGroupLock enforce owner safety in Redis and local mode', async () => {
+    const broker = createFakeRedisBroker();
+    const workerA = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+    const workerB = createTeamRoomEventBus({ redis: broker.makeClient(), subRedis: broker.makeClient() });
+
+    // Run lock renewal + hasRunLock
+    expect(await workerB.hasRunLock('run_renew_1')).toBe(false);
+    expect(await workerA.acquireRunLock('run_renew_1', 60)).toBe(true);
+    expect(await workerB.hasRunLock('run_renew_1')).toBe(true);
+    expect(await workerA.renewRunLock('run_renew_1', 600)).toBe(true);
+    expect(await workerB.renewRunLock('run_renew_1', 600)).toBe(false);
+    await workerA.releaseRunLock('run_renew_1');
+    expect(await workerB.hasRunLock('run_renew_1')).toBe(false);
+
+    // Conflict-group lock across workers (Redis mode)
+    const lockA = await workerA.acquireConflictGroupLock('comp_1', 'run_1', 'cg_1', 60);
+    expect(lockA.acquired).toBe(true);
+    expect(lockA.token).toBeTruthy();
+
+    const lockB = await workerB.acquireConflictGroupLock('comp_1', 'run_1', 'cg_1', 60);
+    expect(lockB).toEqual({ acquired: false, token: null });
+
+    // Wrong token cannot release
+    await workerB.releaseConflictGroupLock('comp_1', 'run_1', 'cg_1', 'wrong-token');
+    expect((await workerB.acquireConflictGroupLock('comp_1', 'run_1', 'cg_1', 60)).acquired).toBe(false);
+
+    // Owner releases -> Worker B can now acquire
+    await workerA.releaseConflictGroupLock('comp_1', 'run_1', 'cg_1', lockA.token);
+    const lockB2 = await workerB.acquireConflictGroupLock('comp_1', 'run_1', 'cg_1', 60);
+    expect(lockB2.acquired).toBe(true);
+    await workerB.releaseConflictGroupLock('comp_1', 'run_1', 'cg_1', lockB2.token);
+
+    // Single-node / local fallback (no Redis)
+    const localBus = createTeamRoomEventBus({ useGlobalRedis: false });
+    const l1 = await localBus.acquireConflictGroupLock('comp_1', 'run_1', 'cg_local', 60);
+    expect(l1.acquired).toBe(true);
+    const l2 = await localBus.acquireConflictGroupLock('comp_1', 'run_1', 'cg_local', 60);
+    expect(l2.acquired).toBe(false);
+    await localBus.releaseConflictGroupLock('comp_1', 'run_1', 'cg_local', 'bad-token');
+    expect((await localBus.acquireConflictGroupLock('comp_1', 'run_1', 'cg_local', 60)).acquired).toBe(false);
+    await localBus.releaseConflictGroupLock('comp_1', 'run_1', 'cg_local', l1.token);
+    const l3 = await localBus.acquireConflictGroupLock('comp_1', 'run_1', 'cg_local', 60);
+    expect(l3.acquired).toBe(true);
+    await localBus.releaseConflictGroupLock('comp_1', 'run_1', 'cg_local', l3.token);
   });
 });

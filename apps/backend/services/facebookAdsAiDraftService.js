@@ -175,11 +175,84 @@ class FacebookAdsAiDraftService {
     return this.prisma.facebookAdsAiDraftRun.findMany({
       where: { companyId },
       include: {
-        drafts: true,
+        drafts: {
+          where: { status: { not: 'ARCHIVED' } },
+          orderBy: { index: 'asc' },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: Math.min(Number(limit) || 10, 50),
     });
+  }
+
+  /**
+   * List individual AI drafts for a company
+   */
+  async listDrafts(companyId, { status = null, limit = 25 } = {}) {
+    const normalizedStatus = status ? String(status).trim().toUpperCase() : null;
+    const where = { companyId };
+    if (normalizedStatus && normalizedStatus !== 'ALL') {
+      where.status = normalizedStatus;
+    } else if (!normalizedStatus) {
+      where.status = { not: 'ARCHIVED' };
+    }
+    return this.prisma.facebookAdsAiDraft.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(Number(limit) || 25, 1), 100),
+    });
+  }
+
+  /**
+   * Delete an unpublished AI draft permanently, or archive a draft so it no longer appears in active lists.
+   */
+  async deleteOrArchiveDraft(companyId, draftId, { mode = 'delete' } = {}) {
+    if (!companyId || !draftId) {
+      throw Object.assign(new Error('companyId and draftId are required'), { statusCode: 400 });
+    }
+    const draft = await this.getDraftById(companyId, draftId);
+    if (!draft) {
+      throw Object.assign(new Error('المسودة الإعلانية غير موجودة.'), { statusCode: 404 });
+    }
+
+    const normalizedMode = String(mode || 'delete').trim().toLowerCase() === 'archive' ? 'archive' : 'delete';
+    const isPublished = draft.status === 'PUBLISHED' || Boolean(draft.facebookCampaignId) || Boolean(draft.facebookAdId);
+
+    if (normalizedMode === 'delete' && isPublished) {
+      throw Object.assign(
+        new Error('لا يمكن حذف مسودة تم نشرها على فيسبوك بالفعل — يمكنك أرشفتها أو إدارة الحملة من مدير الإعلانات.'),
+        { statusCode: 400, code: 'DRAFT_ALREADY_PUBLISHED' },
+      );
+    }
+
+    if (normalizedMode === 'delete') {
+      const tries = await this.getPublishTries(companyId, draftId);
+      if (tries.created || tries.lost) {
+        throw Object.assign(
+          new Error('المسودة مرتبطة بمحاولة نشر سابقة على فيسبوك ولا يمكن حذفها نهائياً — يمكنك أرشفتها فقط.'),
+          { statusCode: 409, code: 'DRAFT_PUBLISH_ATTEMPT_EXISTS' },
+        );
+      }
+
+      await this.prisma.facebookAdsAiDraft.delete({ where: { id: draftId } });
+
+      if (draft.runId && this.prisma.facebookAdsAiDraft.count && this.prisma.facebookAdsAiDraftRun?.delete) {
+        const remaining = await this.prisma.facebookAdsAiDraft.count({
+          where: { runId: draft.runId, companyId },
+        });
+        if (remaining === 0) {
+          await this.prisma.facebookAdsAiDraftRun.delete({ where: { id: draft.runId } }).catch(() => {});
+        }
+      }
+
+      return { action: 'deleted', draftId, runId: draft.runId || null };
+    }
+
+    const updated = await this.prisma.facebookAdsAiDraft.update({
+      where: { id: draftId },
+      data: { status: 'ARCHIVED' },
+    });
+    return { action: 'archived', draftId, status: 'ARCHIVED', draft: updated };
   }
 
   /**

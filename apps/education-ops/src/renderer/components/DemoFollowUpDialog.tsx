@@ -63,7 +63,7 @@ export function DemoFollowUpDialog({
 
   return (
     <>
-    <Drawer title="متابعة الديمو داي" subtitle={`${fmtNum(pendingEvents.length)} فعالية فيها متابعات`} onClose={onClose}>
+    <Drawer title="متابعة الفعالية" subtitle={`${fmtNum(pendingEvents.length)} فعالية فيها متابعات`} onClose={onClose}>
       {pendingEvents.length === 0 ? (
         <Empty icon={Users}>لا توجد متابعات معلقة</Empty>
       ) : (

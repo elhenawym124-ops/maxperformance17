@@ -415,7 +415,11 @@ function detectDraftConflicts(drafts = []) {
 
   const buckets = new Map();
   for (const draft of list) {
-    if (draft.status && draft.status !== 'pending') continue;
+    // R2-H5: Bucket both 'pending' (or missing status) AND 'approved' drafts together
+    // (skip only 'rejected' and 'failed') so approving sibling A never strips
+    // conflictGroupId from pending sibling B on checkpoint resume or single-agent retry.
+    const status = String(draft.status || 'pending').trim().toLowerCase();
+    if (status === 'rejected' || status === 'failed') continue;
     const family = classifyActionFamily(draft.action_type || draft.tool);
     const target = extractTargetEntityKey(draft.action_args);
     const bucketKey = `${family}::${target}`;

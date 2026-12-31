@@ -266,7 +266,14 @@ export default function EducationReportsPage() {
             className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary hover:underline"
           >
             <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>{isEn ? "Demo day" : "الديمو داي"}</span>
+            <span>{isEn ? "Events" : "الفعالية"}</span>
+          </a>
+          <a
+            href="/admin/education/confirmation"
+            className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-primary hover:underline"
+          >
+            <Users className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>{isEn ? "Confirmation & Follow-up" : "التأكيد والمتابعة"}</span>
           </a>
           <a
             href="/admin/education/funnel"

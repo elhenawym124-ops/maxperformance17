@@ -25,6 +25,18 @@ const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 60000;
 
 const VALID_BROWSER_TYPES = new Set(['chrome', 'edge', 'brave', 'opera', 'arc', 'firefox', 'chromium', 'other']);
+const VALID_MULTI_DEVICE_MODES = new Set(['multi', 'exclusive']);
+
+function normalizeMultiDeviceMode(mode) {
+  const clean = String(mode || '').trim().toLowerCase();
+  return VALID_MULTI_DEVICE_MODES.has(clean) ? clean : 'multi';
+}
+
+function normalizeDeviceName(raw) {
+  if (raw === undefined || raw === null) return null;
+  const clean = String(raw).trim().slice(0, 80);
+  return clean || null;
+}
 
 const DEFAULT_CAPABILITIES = Object.freeze([
   'tabs',
@@ -175,7 +187,7 @@ function summarizeAllowedTabs(tabs, allowedDomains) {
     }));
 }
 
-function sanitizeNode(node, { isSocketConnected = null } = {}) {
+function sanitizeNode(node, { isSocketConnected = null, isBusy = false } = {}) {
   if (!node) return null;
   const { tokenHash, ...rest } = node;
   const effectiveStatus =
@@ -189,9 +201,40 @@ function sanitizeNode(node, { isSocketConnected = null } = {}) {
   return {
     ...rest,
     status: effectiveStatus,
+    deviceName: rest.deviceName || null,
+    isDefault: Boolean(rest.isDefault),
+    remoteControlEnabled: rest.remoteControlEnabled !== false,
+    multiDeviceMode: normalizeMultiDeviceMode(rest.multiDeviceMode),
+    isBusy: Boolean(isBusy),
     allowedDomains: Array.isArray(rest.allowedDomains) ? rest.allowedDomains : [],
     capabilities: Array.isArray(rest.capabilities) ? rest.capabilities : [],
     activeTabsSummary: Array.isArray(rest.activeTabsSummary) ? rest.activeTabsSummary : [],
+  };
+}
+
+function computeRoutingSummary(nodes, { preferredDeviceName = null } = {}) {
+  const list = Array.isArray(nodes) ? nodes : [];
+  const online = list.filter((n) => n.status === 'ONLINE');
+  const remoteOnline = online.filter((n) => n.remoteControlEnabled !== false);
+  const defaultNode =
+    remoteOnline.find((n) => n.isDefault) ||
+    list.find((n) => n.status !== 'REVOKED' && n.isDefault) ||
+    null;
+  const targetDevice = normalizeDeviceName(preferredDeviceName)?.toLowerCase() || null;
+  const sameDeviceNode = targetDevice
+    ? remoteOnline.find((n) => String(n.deviceName || '').trim().toLowerCase() === targetDevice) || null
+    : null;
+  const policyNode = list.find((n) => n.status !== 'REVOKED') || null;
+  const multiDeviceMode = normalizeMultiDeviceMode(policyNode?.multiDeviceMode);
+  const needsDisambiguation = remoteOnline.length > 1 && !sameDeviceNode && !defaultNode;
+
+  return {
+    onlineCount: online.length,
+    remoteEnabledOnlineCount: remoteOnline.length,
+    defaultNodeId: defaultNode?.id || null,
+    sameDeviceNodeId: sameDeviceNode?.id || null,
+    multiDeviceMode,
+    needsDisambiguation,
   };
 }
 
@@ -200,6 +243,84 @@ class BrowserBridgeService {
     this._io = null;
     this._namespace = null;
     this._prismaOverride = null;
+    this._activeNodeLocks = new Map();
+  }
+
+  _getActiveLock(nodeId) {
+    const lock = this._activeNodeLocks.get(nodeId);
+    if (!lock) return null;
+    if (Date.now() > lock.expiresAt) {
+      this._activeNodeLocks.delete(nodeId);
+      return null;
+    }
+    return lock;
+  }
+
+  _acquireNodeLock(nodeId, commandId, actionType, ttlMs) {
+    const existing = this._getActiveLock(nodeId);
+    if (existing) return { ok: false, holder: existing };
+    const now = Date.now();
+    this._activeNodeLocks.set(nodeId, {
+      commandId,
+      actionType,
+      startedAt: now,
+      expiresAt: now + Math.max(Number(ttlMs) || DEFAULT_COMMAND_TIMEOUT_MS, MIN_TIMEOUT_MS),
+    });
+    return { ok: true };
+  }
+
+  _releaseNodeLock(nodeId, commandId) {
+    const current = this._activeNodeLocks.get(nodeId);
+    if (current && current.commandId === commandId) {
+      this._activeNodeLocks.delete(nodeId);
+    }
+  }
+
+  _emitPolicyUpdate(node, extra = {}) {
+    const nsp = this.getNamespace();
+    if (!nsp || typeof nsp.to !== 'function' || !node?.id) return;
+    nsp.to(`browser_node:${node.id}`).emit('browser:policy_updated', {
+      allowedDomains: Array.isArray(node.allowedDomains) ? node.allowedDomains : [],
+      capabilities: Array.isArray(node.capabilities) ? node.capabilities : [],
+      label: node.label,
+      deviceName: node.deviceName || null,
+      isDefault: Boolean(node.isDefault),
+      remoteControlEnabled: node.remoteControlEnabled !== false,
+      multiDeviceMode: normalizeMultiDeviceMode(node.multiDeviceMode),
+      ...extra,
+    });
+  }
+
+  async _enforceExclusiveMode({ companyId, userId, activeNodeId }) {
+    if (!companyId || !userId || !activeNodeId) return;
+    const siblings = await this._prisma().browserNode.findMany({
+      where: { companyId, userId, status: { not: 'REVOKED' } },
+    });
+    for (const sibling of siblings) {
+      if (sibling.id === activeNodeId) continue;
+      if (sibling.remoteControlEnabled !== false || normalizeMultiDeviceMode(sibling.multiDeviceMode) !== 'exclusive') {
+        const updated = await this._prisma().browserNode.update({
+          where: { id: sibling.id },
+          data: { remoteControlEnabled: false, multiDeviceMode: 'exclusive' },
+        });
+        this._emitPolicyUpdate(updated, { pausedReason: 'EXCLUSIVE_OTHER_DEVICE_ACTIVE' });
+      }
+    }
+  }
+
+  async _clearOtherDefaults({ companyId, userId, keepNodeId }) {
+    if (!companyId || !userId) return;
+    const siblings = await this._prisma().browserNode.findMany({
+      where: { companyId, userId, status: { not: 'REVOKED' } },
+    });
+    for (const sibling of siblings) {
+      if (sibling.id === keepNodeId || !sibling.isDefault) continue;
+      const updated = await this._prisma().browserNode.update({
+        where: { id: sibling.id },
+        data: { isDefault: false },
+      });
+      this._emitPolicyUpdate(updated);
+    }
   }
 
   setPrisma(prismaClient) {
@@ -319,16 +440,56 @@ class BrowserBridgeService {
       socket.join(nodeRoom);
       socket.join(companyRoom);
 
-      const extensionVersion = socket.handshake.auth?.extensionVersion || null;
+      // Single Active Socket per Node: prevent duplicate execution if a Chrome profile/token is cloned
       try {
-        await this._prisma().browserNode.update({
+        const existingSockets = await nsp.in(nodeRoom).fetchSockets();
+        for (const oldSock of existingSockets) {
+          if (oldSock.id !== socket.id) {
+            oldSock.emit('browser:session_replaced', {
+              nodeId: nodeInfo.id,
+              reason: 'REPLACED_BY_NEW_CONNECTION',
+            });
+            oldSock.disconnect(true);
+          }
+        }
+      } catch (err) {
+        console.warn('⚠️ [BROWSER-BRIDGE] Failed to evict duplicate socket:', err.message);
+      }
+
+      const extensionVersion = socket.handshake.auth?.extensionVersion || null;
+      const incomingDeviceName = normalizeDeviceName(socket.handshake.auth?.deviceName);
+      try {
+        const connectedNode = await this._prisma().browserNode.update({
           where: { id: nodeInfo.id },
           data: {
             status: 'ONLINE',
             lastSeenAt: new Date(),
             ...(extensionVersion ? { extensionVersion: String(extensionVersion).slice(0, 32) } : {}),
+            ...(incomingDeviceName ? { deviceName: incomingDeviceName } : {}),
           },
         });
+        if (
+          connectedNode &&
+          normalizeMultiDeviceMode(connectedNode.multiDeviceMode) === 'exclusive' &&
+          connectedNode.remoteControlEnabled !== false
+        ) {
+          await this._enforceExclusiveMode({
+            companyId: nodeInfo.companyId,
+            userId: nodeInfo.userId,
+            activeNodeId: nodeInfo.id,
+          });
+        }
+        if (connectedNode) {
+          socket.emit('browser:policy_updated', {
+            allowedDomains: Array.isArray(connectedNode.allowedDomains) ? connectedNode.allowedDomains : [],
+            capabilities: Array.isArray(connectedNode.capabilities) ? connectedNode.capabilities : [],
+            label: connectedNode.label,
+            deviceName: connectedNode.deviceName || null,
+            isDefault: Boolean(connectedNode.isDefault),
+            remoteControlEnabled: connectedNode.remoteControlEnabled !== false,
+            multiDeviceMode: normalizeMultiDeviceMode(connectedNode.multiDeviceMode),
+          });
+        }
       } catch (err) {
         console.warn('⚠️ [BROWSER-BRIDGE] Failed to mark ONLINE:', err.message);
       }
@@ -420,18 +581,36 @@ class BrowserBridgeService {
     companyId,
     userId,
     label,
+    deviceName = null,
     browserType = 'chrome',
     extensionVersion = null,
     allowedDomains = [],
     capabilities = DEFAULT_CAPABILITIES,
+    isDefault = undefined,
+    remoteControlEnabled = true,
+    multiDeviceMode = undefined,
   }) {
     if (!companyId || !userId) {
       throw new BrowserBridgeError('companyId and userId are required', 400, 'INVALID_PAIR_REQUEST');
     }
     const cleanLabel = String(label || '').trim().slice(0, 80) || `${browserType} Browser`;
+    const cleanDeviceName = normalizeDeviceName(deviceName);
     const cleanType = VALID_BROWSER_TYPES.has(String(browserType || '').toLowerCase())
       ? String(browserType).toLowerCase()
       : 'other';
+
+    const existingNodes = await this._prisma().browserNode.findMany({
+      where: { companyId, userId, status: { not: 'REVOKED' } },
+    });
+    const inheritedMode = existingNodes.length > 0
+      ? normalizeMultiDeviceMode(existingNodes[0].multiDeviceMode)
+      : 'multi';
+    const effectiveMode = multiDeviceMode !== undefined
+      ? normalizeMultiDeviceMode(multiDeviceMode)
+      : inheritedMode;
+    const effectiveDefault =
+      typeof isDefault === 'boolean' ? isDefault : existingNodes.length === 0;
+    const effectiveRemoteEnabled = remoteControlEnabled !== false;
 
     const { rawToken, tokenHash, tokenPrefix } = generateNodeToken();
     const sanitizedDomains = sanitizeAllowedDomains(allowedDomains);
@@ -444,15 +623,37 @@ class BrowserBridgeService {
         companyId,
         userId,
         label: cleanLabel,
+        deviceName: cleanDeviceName,
         browserType: cleanType,
         extensionVersion: extensionVersion ? String(extensionVersion).slice(0, 32) : null,
         tokenHash,
         tokenPrefix,
         status: 'OFFLINE',
+        isDefault: effectiveDefault,
+        remoteControlEnabled: effectiveRemoteEnabled,
+        multiDeviceMode: effectiveMode,
         allowedDomains: sanitizedDomains,
         capabilities: sanitizedCaps,
       },
     });
+
+    if (effectiveDefault) {
+      await this._clearOtherDefaults({ companyId, userId, keepNodeId: created.id });
+    }
+    if (multiDeviceMode !== undefined) {
+      for (const sibling of existingNodes) {
+        if (normalizeMultiDeviceMode(sibling.multiDeviceMode) !== effectiveMode) {
+          const synced = await this._prisma().browserNode.update({
+            where: { id: sibling.id },
+            data: { multiDeviceMode: effectiveMode },
+          });
+          this._emitPolicyUpdate(synced);
+        }
+      }
+    }
+    if (effectiveMode === 'exclusive' && effectiveRemoteEnabled) {
+      await this._enforceExclusiveMode({ companyId, userId, activeNodeId: created.id });
+    }
 
     return {
       node: sanitizeNode(created),
@@ -477,7 +678,13 @@ class BrowserBridgeService {
     return connected;
   }
 
-  async listBrowserNodes({ companyId, userId = null, role = null, includeRevoked = false }) {
+  async listBrowserNodes({
+    companyId,
+    userId = null,
+    role = null,
+    includeRevoked = false,
+    onlyMine = false,
+  }) {
     if (!companyId) {
       throw new BrowserBridgeError('companyId is required', 400, 'COMPANY_ID_REQUIRED');
     }
@@ -488,7 +695,7 @@ class BrowserBridgeService {
     const where = {
       companyId,
       ...(includeRevoked ? {} : { status: { not: 'REVOKED' } }),
-      ...(isAdmin ? {} : { userId: userId || '__no_user__' }),
+      ...(onlyMine || !isAdmin ? { userId: userId || '__no_user__' } : {}),
     };
 
     const nodes = await this._prisma().browserNode.findMany({
@@ -497,15 +704,38 @@ class BrowserBridgeService {
     });
 
     const liveSet = await this._getLiveConnectedNodeIds(nodes.map((n) => n.id));
-    return nodes.map((n) => {
+    const sanitized = nodes.map((n) => {
       const clean = sanitizeNode(n, {
         isSocketConnected: liveSet ? liveSet.has(n.id) : null,
+        isBusy: Boolean(this._getActiveLock(n.id)),
       });
       return n.userId === userId ? clean : { ...clean, activeTabsSummary: [] };
     });
+
+    const statusRank = { ONLINE: 0, OFFLINE: 1, REVOKED: 2 };
+    sanitized.sort((a, b) => {
+      const sDiff = (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
+      if (sDiff !== 0) return sDiff;
+      if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+      if (a.remoteControlEnabled !== b.remoteControlEnabled) return a.remoteControlEnabled ? -1 : 1;
+      return new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime();
+    });
+
+    return sanitized;
   }
 
-  async updateBrowserNode({ companyId, userId, nodeId, label, allowedDomains, capabilities }) {
+  async updateBrowserNode({
+    companyId,
+    userId,
+    nodeId,
+    label,
+    deviceName,
+    allowedDomains,
+    capabilities,
+    isDefault,
+    remoteControlEnabled,
+    multiDeviceMode,
+  }) {
     const existing = await this._prisma().browserNode.findUnique({ where: { id: nodeId } });
     if (!existing) {
       throw new BrowserBridgeError('Browser node not found', 404, 'NODE_NOT_FOUND');
@@ -525,11 +755,23 @@ class BrowserBridgeService {
       const clean = String(label || '').trim().slice(0, 80);
       if (clean) data.label = clean;
     }
+    if (deviceName !== undefined) {
+      data.deviceName = normalizeDeviceName(deviceName);
+    }
     if (allowedDomains !== undefined) {
       data.allowedDomains = sanitizeAllowedDomains(allowedDomains);
     }
     if (capabilities !== undefined && Array.isArray(capabilities)) {
       data.capabilities = [...new Set(capabilities.map((c) => String(c || '').trim()).filter(Boolean))].slice(0, 20);
+    }
+    if (typeof isDefault === 'boolean') {
+      data.isDefault = isDefault;
+    }
+    if (typeof remoteControlEnabled === 'boolean') {
+      data.remoteControlEnabled = remoteControlEnabled;
+    }
+    if (multiDeviceMode !== undefined) {
+      data.multiDeviceMode = normalizeMultiDeviceMode(multiDeviceMode);
     }
 
     const updated = await this._prisma().browserNode.update({
@@ -537,17 +779,91 @@ class BrowserBridgeService {
       data,
     });
 
-    // Notify live extension of updated policy (e.g., new allowlist)
-    const nsp = this.getNamespace();
-    if (nsp && typeof nsp.to === 'function') {
-      nsp.to(`browser_node:${nodeId}`).emit('browser:policy_updated', {
-        allowedDomains: updated.allowedDomains,
-        capabilities: updated.capabilities,
-        label: updated.label,
-      });
+    if (isDefault === true) {
+      await this._clearOtherDefaults({ companyId: existing.companyId, userId: existing.userId, keepNodeId: nodeId });
     }
 
-    return sanitizeNode(updated);
+    const effectiveMode = normalizeMultiDeviceMode(updated.multiDeviceMode);
+    if (multiDeviceMode !== undefined) {
+      const siblings = await this._prisma().browserNode.findMany({
+        where: { companyId: existing.companyId, userId: existing.userId, status: { not: 'REVOKED' } },
+      });
+      for (const sibling of siblings) {
+        if (sibling.id === nodeId) continue;
+        if (normalizeMultiDeviceMode(sibling.multiDeviceMode) !== effectiveMode) {
+          const synced = await this._prisma().browserNode.update({
+            where: { id: sibling.id },
+            data: { multiDeviceMode: effectiveMode },
+          });
+          this._emitPolicyUpdate(synced);
+        }
+      }
+    }
+
+    if (effectiveMode === 'exclusive' && updated.remoteControlEnabled !== false) {
+      await this._enforceExclusiveMode({ companyId: existing.companyId, userId: existing.userId, activeNodeId: nodeId });
+    }
+
+    this._emitPolicyUpdate(updated);
+    const liveSet = await this._getLiveConnectedNodeIds([nodeId]);
+    return sanitizeNode(updated, {
+      isSocketConnected: liveSet ? liveSet.has(nodeId) : null,
+      isBusy: Boolean(this._getActiveLock(nodeId)),
+    });
+  }
+
+  async setUserMultiDevicePolicy({ companyId, userId, multiDeviceMode, activeNodeId = null }) {
+    if (!companyId || !userId) {
+      throw new BrowserBridgeError('companyId and userId are required', 400, 'INVALID_POLICY_REQUEST');
+    }
+    const cleanMode = normalizeMultiDeviceMode(multiDeviceMode);
+    const nodes = await this._prisma().browserNode.findMany({
+      where: { companyId, userId, status: { not: 'REVOKED' } },
+    });
+    if (nodes.length === 0) {
+      return { multiDeviceMode: cleanMode, activeNodeId: null, nodes: [] };
+    }
+
+    const liveSet = await this._getLiveConnectedNodeIds(nodes.map((n) => n.id));
+    let resolvedActiveId = null;
+    if (cleanMode === 'exclusive') {
+      const preferred = activeNodeId && nodes.find((n) => n.id === activeNodeId);
+      const onlineDefault = nodes.find((n) => (liveSet ? liveSet.has(n.id) : n.status === 'ONLINE') && n.isDefault);
+      const firstOnline = nodes.find((n) => (liveSet ? liveSet.has(n.id) : n.status === 'ONLINE'));
+      const firstDefault = nodes.find((n) => n.isDefault);
+      resolvedActiveId = (preferred || onlineDefault || firstOnline || firstDefault || nodes[0]).id;
+    }
+
+    for (const node of nodes) {
+      const patch = { multiDeviceMode: cleanMode };
+      if (cleanMode === 'exclusive') {
+        patch.remoteControlEnabled = node.id === resolvedActiveId;
+      } else {
+        patch.remoteControlEnabled = true;
+      }
+      const updated = await this._prisma().browserNode.update({
+        where: { id: node.id },
+        data: patch,
+      });
+      this._emitPolicyUpdate(
+        updated,
+        cleanMode === 'exclusive' && node.id !== resolvedActiveId
+          ? { pausedReason: 'EXCLUSIVE_OTHER_DEVICE_ACTIVE' }
+          : {}
+      );
+    }
+
+    const refreshed = await this.listBrowserNodes({
+      companyId,
+      userId,
+      onlyMine: true,
+      includeRevoked: false,
+    });
+    return {
+      multiDeviceMode: cleanMode,
+      activeNodeId: resolvedActiveId,
+      nodes: refreshed,
+    };
   }
 
   async revokeBrowserNode({ companyId, userId, role, nodeId }) {
@@ -681,6 +997,31 @@ class BrowserBridgeService {
       throw new BrowserBridgeError('Browser node has been revoked', 410, 'NODE_REVOKED');
     }
 
+    // Remote Control Gate: user can pause remote commands per browser (or via exclusive standby)
+    if (node.remoteControlEnabled === false) {
+      await this._writeAuditLog({
+        companyId,
+        userId: userId || node.userId,
+        browserNodeId: node.id,
+        commandId,
+        agentSlug,
+        tier,
+        actionType,
+        targetUrl: params?.url ? String(params.url).slice(0, 500) : null,
+        status: 'BLOCKED',
+        errorCode: 'REMOTE_CONTROL_DISABLED',
+        resultSummary: { multiDeviceMode: normalizeMultiDeviceMode(node.multiDeviceMode) },
+        durationMs: Date.now() - startedAt,
+      });
+      return {
+        ok: false,
+        commandId,
+        status: 'BLOCKED',
+        errorCode: 'REMOTE_CONTROL_DISABLED',
+        error: `Remote control is paused on browser node "${node.label}"`,
+      };
+    }
+
     // Re-verify live company membership of the node's bound user (anti-zombie check)
     const membership = await this.verifyActiveMembership(node.userId, node.companyId);
     if (!membership.ok) {
@@ -752,6 +1093,32 @@ class BrowserBridgeService {
         });
         throw new BrowserBridgeError(`Browser node "${node.label}" is offline`, 503, 'NODE_OFFLINE');
       }
+    }
+
+    // Per-Node Concurrency Lock: prevents interleaved commands on the same browser
+    const lockAttempt = this._acquireNodeLock(node.id, commandId, actionType, safeTimeout + 5000);
+    if (!lockAttempt.ok) {
+      await this._writeAuditLog({
+        companyId,
+        userId: userId || node.userId,
+        browserNodeId: node.id,
+        commandId,
+        agentSlug,
+        tier,
+        actionType,
+        targetUrl: explicitUrl ? String(explicitUrl).slice(0, 500) : null,
+        status: 'BLOCKED',
+        errorCode: 'NODE_BUSY',
+        resultSummary: { activeCommandId: lockAttempt.holder.commandId, activeActionType: lockAttempt.holder.actionType },
+        durationMs: Date.now() - startedAt,
+      });
+      return {
+        ok: false,
+        commandId,
+        status: 'BLOCKED',
+        errorCode: 'NODE_BUSY',
+        error: `Browser node "${node.label}" is busy executing "${lockAttempt.holder.actionType}" — retry in a moment`,
+      };
     }
 
     await this._writeAuditLog({
@@ -844,6 +1211,8 @@ class BrowserBridgeService {
         error: err.message,
         durationMs,
       };
+    } finally {
+      this._releaseNodeLock(node.id, commandId);
     }
   }
 }
@@ -857,11 +1226,15 @@ module.exports = {
   NODE_TOKEN_PREFIX,
   NAMESPACE_PATH,
   ACTION_TIERS,
+  VALID_MULTI_DEVICE_MODES,
   generateNodeToken,
   hashNodeToken,
   isBrowserNodeToken,
   isBrowserExtensionOrigin,
   normalizeDomainPattern,
+  normalizeMultiDeviceMode,
+  normalizeDeviceName,
   sanitizeAllowedDomains,
   isUrlAllowedForDomains,
+  computeRoutingSummary,
 };

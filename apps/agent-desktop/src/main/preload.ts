@@ -183,6 +183,7 @@ const electronAPI: ElectronAPI = {
     pickFolder: () => invoke(IPC.LOCAL_WORKSPACE_PICK),
     listFiles: () => invoke(IPC.LOCAL_WORKSPACE_LIST),
     readFile: (relativePath) => invoke(IPC.LOCAL_WORKSPACE_READ, relativePath),
+    openFile: (relativePath, mode) => invoke(IPC.LOCAL_WORKSPACE_OPEN, relativePath, mode ?? 'open'),
     onFileAdded: (callback) => subscribe(IPC_EVENTS.LOCAL_WORKSPACE_FILE_ADDED, callback),
   },
   localMcp: {
@@ -225,6 +226,15 @@ const electronAPI: ElectronAPI = {
     recordStart: () => invoke(IPC.BROWSER_RECORD_START),
     recordStop: () => invoke(IPC.BROWSER_RECORD_STOP),
     recordClear: () => invoke(IPC.BROWSER_RECORD_CLEAR),
+  },
+  devices: {
+    status: () => invoke(IPC.DEVICES_STATUS),
+    update: (deviceId, patch) => invoke(IPC.DEVICES_UPDATE, deviceId, patch),
+    setPolicy: (multiDeviceMode, activeDeviceId) => invoke(IPC.DEVICES_SET_POLICY, multiDeviceMode, activeDeviceId ?? null),
+    listBrowserNodes: () => invoke(IPC.BROWSER_NODES_LIST),
+    updateBrowserNode: (nodeId, patch) => invoke(IPC.BROWSER_NODES_UPDATE, nodeId, patch),
+    setBrowserPolicy: (multiDeviceMode, activeNodeId) =>
+      invoke(IPC.BROWSER_NODES_SET_POLICY, multiDeviceMode, activeNodeId ?? null),
   },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),

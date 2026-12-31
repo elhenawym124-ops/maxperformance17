@@ -751,4 +751,326 @@ describe("TeamRoomPage (Web Platform)", () => {
     expect(screen.getByText("حملة الصيف الشاملة")).toBeTruthy();
     expect(screen.getByText("tr_team_tel9999")).toBeTruthy();
   });
+
+  it("R2-H2 & R2-H3 regressions: handleCancelCheckpoint surfaces errors without flipping to stopped; handleResumeCheckpoint omits peerReview/pauseForApprovals and preserves effort", async () => {
+    const { toast } = await import("sonner");
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([
+      {
+        id: "room_cp",
+        title: "غرفة نقطة التوقف",
+        selectedAgentIds: [],
+        runCount: 1,
+        pendingDraftsCount: 1,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+    mockApi.getTeamRoom.mockResolvedValue({
+      id: "room_cp",
+      title: "غرفة نقطة التوقف",
+      selectedAgentIds: [],
+      runs: [
+        {
+          id: "run_cp",
+          roomId: "room_cp",
+          goal: "هدف بنقطة توقف",
+          mode: "execute",
+          status: "awaiting_approval",
+          telemetry: { effort: "deep" },
+          plan: [
+            { id: "agent_inv", agentId: "inv", agentName: "خبير المخزون", title: "فحص", wave: 1, status: "done" },
+            { id: "agent_ads", agentId: "ads", agentName: "عباس الميديا باير", title: "حملة", wave: 2, status: "pending" },
+          ],
+          contributions: [],
+          synthesis: "",
+          conflicts: [],
+          nextSteps: [],
+          drafts: [
+            {
+              id: "d_cp",
+              tool: "discount_create",
+              action_type: "discount_create",
+              action_args: { product_name: "منتج 1", discount_value: 10 },
+              status: "pending",
+            },
+          ],
+          waveDecisions: [
+            { waveIndex: 1, action: "skip_tasks", reason: "تخطي مهمة مكررة" },
+            { waveIndex: 1, action: "adjust_tasks", reason: "تعديل نطاق المهمة" },
+          ],
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    // First cancel fails on server -> MUST toast error and keep awaiting_approval checkpoint banner visible
+    mockApi.stopTeamRun.mockRejectedValueOnce(new Error("خطأ خادم مؤقت"));
+    // Second cancel returns stopped: false -> MUST also stay awaiting_approval and toast error
+    mockApi.stopTeamRun.mockResolvedValueOnce({ stopped: false });
+
+    const resumePayloads: any[] = [];
+    mockApi.streamTeamOrchestration.mockImplementation(async (payload: any, onEvent: (e: TeamStreamEvent) => void) => {
+      resumePayloads.push(payload);
+      onEvent({
+        type: "team_finished",
+        bundleId: "run_cp",
+        runId: "run_cp",
+        summaries: [],
+        synthesis: "تم الاستكمال بالخيارات المحفوظة",
+        drafts: [],
+        stopped: false,
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("غرفة نقطة التوقف")).toBeTruthy());
+    fireEvent.click(screen.getByText("غرفة نقطة التوقف"));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /إلغاء المتبقي/ })).toBeTruthy());
+    // M7: defense-in-depth localized wave actions
+    expect(screen.getByText("تخطي مهام")).toBeTruthy();
+    expect(screen.getByText("تعديل المهام")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /إلغاء المتبقي/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("خطأ خادم مؤقت"));
+    expect(screen.getByRole("button", { name: /إلغاء المتبقي/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /إلغاء المتبقي/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("تعذر إلغاء الموجات المتبقية على الخادم"));
+    expect(screen.getByRole("button", { name: /إلغاء المتبقي/ })).toBeTruthy();
+
+    // Now click resume checkpoint: composer defaults are false/standard, so payload MUST omit peerReview & pauseForApprovals and keep effort="deep"
+    fireEvent.click(screen.getByRole("button", { name: /استكمال الموجات المتبقية/ }));
+    await waitFor(() => expect(screen.getByText("تم الاستكمال بالخيارات المحفوظة")).toBeTruthy());
+
+    expect(resumePayloads).toHaveLength(1);
+    expect(resumePayloads[0].resumeCheckpointRunId).toBe("run_cp");
+    expect(resumePayloads[0].effort).toBe("deep");
+    expect("peerReview" in resumePayloads[0]).toBe(false);
+    expect("pauseForApprovals" in resumePayloads[0]).toBe(false);
+  });
+
+  it("R2-H11 regression: clears epoch 1 cursor on resume, tracks compound epoch:seq cursors, and auto-reconnects on premature POST drop", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+
+    let streamCall = 0;
+    mockApi.streamTeamOrchestration.mockImplementation(async (_payload: any, onEvent: (e: TeamStreamEvent) => void) => {
+      streamCall += 1;
+      if (streamCall === 1) {
+        onEvent({ type: "room_created", roomId: "room_ep", runId: "run_ep", bundleId: "run_ep", title: "جولة إيبوك", eventId: "1:1" });
+        onEvent({
+          type: "checkpoint_paused",
+          bundleId: "run_ep",
+          runId: "run_ep",
+          roomId: "room_ep",
+          pendingDraftCount: 0,
+          remainingTasksCount: 1,
+          plan: [{ id: "agent_ads", agentId: "ads", agentName: "عباس الميديا باير", title: "إعلان", wave: 2, status: "pending" }],
+          drafts: [],
+          eventId: "1:25",
+        });
+        return;
+      }
+      // Epoch 2 resumes with eventId "2:3" then drops prematurely without terminal event!
+      onEvent({
+        type: "budget_updated",
+        bundleId: "run_ep",
+        runId: "run_ep",
+        telemetry: { effort: "standard", totalTokens: 500, budgetTokens: 50000 },
+        eventId: "2:3",
+      });
+    });
+
+    mockApi.reconnectTeamRunStream.mockImplementation(
+      async (_runId: string, onEvent: (e: TeamStreamEvent) => void) => {
+        onEvent({
+          type: "team_finished",
+          bundleId: "run_ep",
+          runId: "run_ep",
+          summaries: [],
+          synthesis: "اكتملت الجولة بعد الاستعادة التلقائية لـ Epoch 2",
+          drafts: [],
+          stopped: false,
+          eventId: "2:5",
+        });
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "اختبار إيبوك" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+
+    await waitFor(() => {
+      const btn = screen.getByRole("button", { name: /استكمال الموجات المتبقية/ }) as HTMLButtonElement;
+      expect(btn.disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /استكمال الموجات المتبقية/ }));
+
+    await waitFor(() => expect(screen.getByText(/اكتملت الجولة بعد الاستعادة التلقائية/)).toBeTruthy());
+    expect(mockApi.reconnectTeamRunStream).toHaveBeenCalledTimes(1);
+    expect(mockApi.reconnectTeamRunStream.mock.calls[0][0]).toBe("run_ep");
+    // Cursor MUST be Epoch 2's "2:3" (never stale Epoch 1's "1:25")
+    expect(mockApi.reconnectTeamRunStream.mock.calls[0][4]).toBe("2:3");
+  });
+
+  it("M9 & M10 regressions: approving conflict sibling A leaves sibling B unchecked/disabled with accurate bulk count, and liveSynthesis shows during single-agent retry", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+    mockApi.decideTeamDraft.mockResolvedValue({ status: "approved", note: "تم التنفيذ" });
+
+    let streamCall = 0;
+    let emitRetry!: (e: TeamStreamEvent) => void;
+    let resolveRetry!: () => void;
+    mockApi.streamTeamOrchestration.mockImplementation((payload: any, onEvent: (e: TeamStreamEvent) => void) => {
+      streamCall += 1;
+      if (streamCall === 1) {
+        onEvent({ type: "room_created", roomId: "room_m9", runId: "run_m9", bundleId: "run_m9", title: "جولة تعارض وريتراي" });
+        onEvent({
+          type: "team_finished",
+          bundleId: "run_m9",
+          runId: "run_m9",
+          telemetry: { effort: "deep" },
+          summaries: [{ agentId: "inv", agentName: "خبير المخزون", summary: "تقرير أولي", failed: false }],
+          synthesis: "الملخص القديم قبل إعادة الوكيل",
+          drafts: [
+            {
+              id: "d_a",
+              tool: "discount_create",
+              action_type: "discount_create",
+              action_args: { product_name: "منتج ص", discount_value: 15 },
+              status: "pending",
+              conflictGroupId: "cg_1",
+            },
+            {
+              id: "d_b",
+              tool: "discount_create",
+              action_type: "discount_create",
+              action_args: { product_name: "منتج ص", discount_value: 30 },
+              status: "pending",
+              conflictGroupId: "cg_1",
+            },
+            {
+              id: "d_c",
+              tool: "discount_create",
+              action_type: "discount_create",
+              action_args: { product_name: "منتج ع", discount_value: 10 },
+              status: "pending",
+            },
+          ],
+          stopped: false,
+        });
+        return Promise.resolve();
+      }
+      expect(payload.retryRunId).toBe("run_m9");
+      expect(payload.effort).toBe("deep");
+      emitRetry = onEvent;
+      return new Promise<void>((resolve) => {
+        resolveRetry = resolve;
+      });
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "اختبار التعارض" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(screen.getByText("الملخص القديم قبل إعادة الوكيل")).toBeTruthy());
+
+    // Initially: d_a (group cg_1) and d_c (independent) are checked -> bulk count = 2
+    const approvalSection = screen.getByLabelText("حزمة اعتمادات الخطة");
+    expect(screen.getByRole("button", { name: /اعتماد الحزمة المحددة \(2\)/ })).toBeTruthy();
+
+    // Approve d_a individually -> d_b is a pending sibling of approved d_a, MUST NOT be auto-checked and MUST be disabled!
+    const approveButtons = within(approvalSection).getAllByRole("button", { name: "اعتماد" });
+    fireEvent.click(approveButtons[0]);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /اعتماد الحزمة المحددة \(1\)/ })).toBeTruthy());
+    const remainingCheckboxes = within(approvalSection).getAllByRole("checkbox") as HTMLInputElement[];
+    expect(remainingCheckboxes).toHaveLength(2);
+    // d_b checkbox unchecked & disabled; d_c checked & enabled
+    expect(remainingCheckboxes[0].checked).toBe(false);
+    expect(remainingCheckboxes[0].disabled).toBe(true);
+    expect(remainingCheckboxes[1].checked).toBe(true);
+    expect(remainingCheckboxes[1].disabled).toBe(false);
+
+    // M10: Trigger single-agent retry -> liveSynthesis MUST display over stale run.synthesis
+    fireEvent.click(screen.getByRole("button", { name: "تحديث" }));
+    await waitFor(() => expect(emitRetry).toBeTruthy());
+
+    emitRetry({
+      type: "synthesis_delta",
+      bundleId: "run_m9",
+      runId: "run_m9",
+      delta: "تجميع حي جديد أثناء إعادة تشغيل الوكيل...",
+    });
+
+    await waitFor(() => expect(screen.getByText(/تجميع حي جديد أثناء إعادة تشغيل الوكيل/)).toBeTruthy());
+    expect(screen.queryByText("الملخص القديم قبل إعادة الوكيل")).toBeNull();
+
+    emitRetry({
+      type: "team_finished",
+      bundleId: "run_m9",
+      runId: "run_m9",
+      summaries: [{ agentId: "inv", agentName: "خبير المخزون", summary: "تقرير محدث" }],
+      synthesis: "الملخص المحدّث النهائي",
+      drafts: [],
+      stopped: false,
+    });
+    resolveRetry();
+
+    await waitFor(() => expect(screen.getByText("الملخص المحدّث النهائي")).toBeTruthy());
+  });
+
+  it("M8 regression: rejects unsupported SVG image and removes optimistic placeholder run when stream rejects before room_created", async () => {
+    const { toast } = await import("sonner");
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+    const err413 = Object.assign(new Error("حجم الصورة المرفقة يتجاوز الحد المسموح"), { status: 413 });
+    mockApi.streamTeamOrchestration.mockRejectedValueOnce(err413);
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+
+    // Unsupported image/svg+xml must be rejected with Arabic toast and input accept must restrict to PNG/JPEG/WebP/GIF
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput.accept).toContain("image/png,image/jpeg,image/webp,image/gif");
+    expect(fileInput.accept).not.toContain("image/*");
+    const svgFile = new File(["<svg></svg>"], "logo.svg", { type: "image/svg+xml" });
+    fireEvent.change(fileInput, { target: { files: [svgFile] } });
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("PNG / JPEG / WebP / GIF")),
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "هدف بمرفق ضخم" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("حجم الصورة المرفقة يتجاوز الحد المسموح"));
+    // No orphaned failed run card left behind
+    expect(screen.queryByText("تعذر التنفيذ")).toBeNull();
+  });
 });

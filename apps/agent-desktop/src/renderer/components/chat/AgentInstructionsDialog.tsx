@@ -18,10 +18,10 @@ export interface AgentInstructionsDialogProps {
   onSave: () => void;
 }
 
-type GuidedSectionKey = 'SOUL' | 'PERSONA' | 'MERCHANT_RULES';
-type AdvancedFileKey = keyof AgentInstructions;
+export type GuidedSectionKey = 'SOUL' | 'PERSONA' | 'MERCHANT_RULES';
+export type AdvancedFileKey = keyof AgentInstructions;
 
-const GUIDED_SECTIONS: Array<{
+export const GUIDED_INSTRUCTION_SECTIONS: Array<{
   key: GuidedSectionKey;
   label: string;
   badge?: string;
@@ -60,7 +60,7 @@ const GUIDED_SECTIONS: Array<{
   },
 ];
 
-const ADVANCED_TABS: Array<{ key: AdvancedFileKey; label: string }> = [
+export const ADVANCED_INSTRUCTION_TABS: Array<{ key: AdvancedFileKey; label: string }> = [
   { key: 'SOUL', label: 'الهوية (SOUL)' },
   { key: 'PERSONA', label: 'المتجر (PERSONA)' },
   { key: 'MERCHANT_RULES', label: 'قواعد المتجر (MERCHANT_RULES)' },
@@ -96,7 +96,7 @@ export const AgentInstructionsDialog: React.FC<AgentInstructionsDialogProps> = (
     setAdvancedTab('SOUL');
   }, [open]);
 
-  const activeGuided = GUIDED_SECTIONS.find((s) => s.key === guidedTab) ?? GUIDED_SECTIONS[0];
+  const activeGuided = GUIDED_INSTRUCTION_SECTIONS.find((s) => s.key === guidedTab) ?? GUIDED_INSTRUCTION_SECTIONS[0];
 
   const appendChip = (key: GuidedSectionKey, text: string) => {
     const current = (draft[key] ?? '').trim();
@@ -161,7 +161,7 @@ export const AgentInstructionsDialog: React.FC<AgentInstructionsDialogProps> = (
         ) : mode === 'guided' ? (
           <div className="space-y-3">
             <div role="tablist" aria-label="أقسام التعليمات" className="flex flex-wrap gap-1.5">
-              {GUIDED_SECTIONS.map((sec) => (
+              {GUIDED_INSTRUCTION_SECTIONS.map((sec) => (
                 <button
                   key={sec.key}
                   type="button"
@@ -208,7 +208,7 @@ export const AgentInstructionsDialog: React.FC<AgentInstructionsDialogProps> = (
         ) : (
           <div className="space-y-2.5">
             <div role="tablist" aria-label="ملفات التعليمات" className="flex flex-wrap gap-1 border-b border-border/70 pb-2">
-              {ADVANCED_TABS.map((tab) => (
+              {ADVANCED_INSTRUCTION_TABS.map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
@@ -229,7 +229,7 @@ export const AgentInstructionsDialog: React.FC<AgentInstructionsDialogProps> = (
               onChange={(e) => onChange({ ...draft, [advancedTab]: e.target.value })}
               rows={12}
               dir="auto"
-              aria-label={ADVANCED_TABS.find((t) => t.key === advancedTab)?.label}
+              aria-label={ADVANCED_INSTRUCTION_TABS.find((t) => t.key === advancedTab)?.label}
               className="w-full rounded-lg border border-border/70 bg-surface p-3 text-[13px] leading-relaxed text-foreground focus:border-petrol focus:outline-none"
             />
           </div>

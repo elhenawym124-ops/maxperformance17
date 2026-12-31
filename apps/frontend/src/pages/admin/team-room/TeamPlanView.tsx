@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
 import { formatTeamRoleAr } from "./roleLabels";
+import { useTeamRoomI18n } from "./teamRoomI18n";
 import type { TeamAgent, TeamPlanStep } from "./types";
 
 interface TeamPlanViewProps {
@@ -101,6 +102,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   onExecutePlan,
   onCancelPlan,
 }) => {
+  const { t } = useTeamRoomI18n();
   const agentSteps = useMemo(() => plan.filter((s) => Boolean(s.agentId)), [plan]);
   const [draftSteps, setDraftSteps] = useState<TeamPlanStep[]>([]);
   const [addAgentId, setAddAgentId] = useState("");
@@ -336,7 +338,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                             </span>
                             {step.status === "skipped" && (
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-muted-foreground">
-                                متخطى
+                                {t("statusSkipped")}
                               </Badge>
                             )}
                             {step.role && (

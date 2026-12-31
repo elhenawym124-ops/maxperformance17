@@ -16,6 +16,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { AskBox } from './AskBox';
+import { ExecutivePlaybooks } from './ExecutivePlaybooks';
 
 export interface TodayViewProps {
   agents: AgentRecord[];
@@ -132,6 +133,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
     return agent ? agentTitle(agent).name : '';
   };
   const quiet = !waiting.length && !questions.length && !pendingLearned.length && !conflicts.length && !running.length && !finished.length && !done.length && !next.length && !recent.length;
+
+  const superAgent = agents.find((item) => String(item.role || '').toUpperCase() === 'SUPER_ORCHESTRATOR') ?? null;
 
   const moods = (agent: AgentRecord) =>
     moodOf(
@@ -301,6 +304,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </div>
 
           <div>
+            {superAgent && <ExecutivePlaybooks agent={superAgent} onRun={onAsk} compact />}
             {onOpenTeam && agents.length > 1 && (
               <Section title="غرفة الفريق">
                 <Item

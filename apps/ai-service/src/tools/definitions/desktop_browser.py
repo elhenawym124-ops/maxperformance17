@@ -17,6 +17,10 @@ class _DesktopInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     user_id: str | None = Field(default=None, description="Who is asking (auto-injected, never set it)")
     agent_name: str | None = Field(default=None, description="The agent asking (auto-injected, never set it)")
+    device_id: str | None = Field(
+        default=None,
+        description="Optional target desktop deviceId when the user has multiple computers online (from desktop_bridge_status)",
+    )
 
 
 # Not people: a run that nobody is talking to, or a page that does not say who is.
@@ -264,6 +268,7 @@ async def _dispatch_desktop(
     asker = _asker(input_data)
     # Shown to the person on their own computer, next to what the agent did there.
     agent_name = str(input_data.agent_name or "").strip()[:80]
+    target_device_id = str(input_data.device_id or "").strip()
     try:
         res = await get_backend_client()._request(
             "POST",
@@ -272,6 +277,7 @@ async def _dispatch_desktop(
                 "companyId": company_id,
                 **({"userId": asker} if asker else {}),
                 **({"agentName": agent_name} if agent_name else {}),
+                **({"deviceId": target_device_id} if target_device_id else {}),
                 "kind": kind,
                 "action": action,
                 "payload": payload or {},
@@ -296,13 +302,37 @@ async def desktop_bridge_status(input_data: DesktopBridgeStatusInput) -> dict[st
         return {"success": False, "error": "company_id is required"}
     asker = _asker(input_data)
     try:
-        return await get_backend_client()._request(
+        res = await get_backend_client()._request(
             "GET",
             "/api/v1/agent/desktop/status",
             params={"companyId": company_id, **({"userId": asker} if asker else {})},
             headers={"x-company-id": company_id},
             max_attempts=1,
         )
+        if isinstance(res, dict):
+            bridges = res.get("bridges") or []
+            routing = res.get("routing") or {}
+            enabled = [b for b in bridges if b.get("remoteControlEnabled", True) is not False]
+            needs_choice = bool(routing.get("needsDisambiguation")) or (
+                len(enabled) > 1 and not routing.get("defaultDeviceId")
+            )
+            if len(bridges) > 0 and len(enabled) == 0:
+                res["routing_hint"] = (
+                    "Desktop app is online, but remote control is paused on all connected devices. "
+                    "Ask the user to enable Remote Control in MaxP Agent Studio Settings -> الأجهزة والمتصفح."
+                )
+            elif needs_choice:
+                labels = ", ".join(
+                    f"{b.get('deviceName') or b.get('deviceId')} ({b.get('deviceId')})" for b in enabled[:5]
+                )
+                res["needs_user_choice"] = True
+                res["routing_hint"] = (
+                    f"Multiple desktop devices are online ({labels}) with no default device set. "
+                    "Ask the user which computer to use and pass its device_id before running actions."
+                )
+            elif routing.get("defaultDeviceId"):
+                res["routing_hint"] = f"User default desktop device is {routing['defaultDeviceId']}."
+        return res
     except BackendAPIError as exc:
         return {"success": False, "error": exc.message}
     except Exception as exc:

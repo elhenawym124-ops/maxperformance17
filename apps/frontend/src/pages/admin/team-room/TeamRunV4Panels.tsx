@@ -169,6 +169,8 @@ export const TeamWaveDecisionsList: React.FC<{ decisions?: TeamWaveDecision[] }>
     if (action === "continue") return t("waveActionContinue");
     if (action === "halt_early") return t("waveActionHalt");
     if (action === "adjust") return t("waveActionAdjust");
+    if (action === "skip_tasks") return t("waveActionSkipTasks");
+    if (action === "adjust_tasks") return t("waveActionAdjustTasks");
     if (action === "spawn_agent") return t("waveActionSpawn");
     if (action === "peer_verify") return t("waveActionVerify");
     if (action === "checkpoint_pause") return t("waveActionPause");

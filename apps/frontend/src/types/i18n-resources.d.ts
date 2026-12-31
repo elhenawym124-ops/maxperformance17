@@ -19256,6 +19256,7 @@ declare module 'react-i18next' {
         educationTeacherPayments: string;
         educationSessions: string;
         educationCalendar: string;
+        educationConfirmation: string;
         educationBranches: string;
         educationDemoDay: string;
         educationExams: string;

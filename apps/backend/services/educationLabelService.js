@@ -46,6 +46,7 @@ const LEGACY_DEFAULT_TAB_LABELS = {
     en: ['Notifications', 'Notifications & Funnel', 'Admissions & Notifications', 'Applications Funnel', 'Lead Funnel', 'Admissions & Inquiries'],
   },
   reports: { ar: ['التقارير وتحليل الحملات'], en: ['Reports & Analytics'] },
+  'demo-day': { ar: ['الديمو داي'], en: ['Demo Day'] },
   settings: { ar: ['إعدادات وتخصيص السكاشن'], en: ['Sections & System Settings'] },
   logs: { ar: ['سجلات النظام التعليمي'], en: ['Educational System Logs'] },
 };

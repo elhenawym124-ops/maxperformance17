@@ -103,7 +103,7 @@ export function DemoDayEventsList({
           <h4 className="text-sm font-bold text-foreground">
             {hasFilters
               ? isEn ? "No sessions match these filters" : "مفيش جلسات مطابقة للفلتر"
-              : isEn ? "No Demo Day sessions yet" : "لا توجد جلسات"}
+              : isEn ? "No events yet" : "لا توجد فعاليات"}
           </h4>
           <p className="text-xs text-muted-foreground">
             {hasFilters

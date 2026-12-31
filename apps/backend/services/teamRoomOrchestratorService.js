@@ -12,8 +12,10 @@
 
 const crypto = require('crypto');
 const aiServiceAdminClient = require('./aiServiceAdminClient');
+const aiSdkClient = require('./aiSdkClient');
 const teamRoomSessionService = require('./teamRoomSessionService');
 const defaultEventBus = require('./teamRoomEventBus');
+const { parseEventCursor } = require('./teamRoomEventBus');
 const {
   classifyGoalEffort,
   getEffortPreset,
@@ -89,9 +91,23 @@ const ROLE_SUBTASK_TEMPLATES = {
 
 const CUSTOMER_GOAL_HINT = /(خدمة عملاء|شكوى|شكاوى|استفسار|ردود العملاء|دعم فني|رسائل العملاء|support|customer service|ticket)/i;
 const CLIENT_RUN_ID_REGEX = /^run_[a-zA-Z0-9_-]{8,40}$/;
-const IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/;
+const IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,\s*[A-Za-z0-9+/=][A-Za-z0-9+/=\s]*$/;
 const MAX_SINGLE_IMAGE_DATA_URL_CHARS = 2 * 1024 * 1024;
 const MAX_TOTAL_ATTACHMENTS_CHARS = 4 * 1024 * 1024;
+const RETRYABLE_RUN_STATUSES = ['completed', 'failed', 'stopped'];
+
+/** Strip large `runOptions.documentContext` (up to 28KB) from SSE telemetry frames while keeping it in DB persistence (M4). */
+function sanitizeTelemetryForEmit(tel) {
+  if (!tel || typeof tel !== 'object') return tel;
+  if (!tel.runOptions || typeof tel.runOptions !== 'object' || !('documentContext' in tel.runOptions)) {
+    return tel;
+  }
+  const { documentContext: _stripped, ...safeRunOptions } = tel.runOptions;
+  return {
+    ...tel,
+    runOptions: safeRunOptions,
+  };
+}
 
 /** Active runs registry for true mid-flight cancellation (tenant-checked). */
 const activeRuns = new Map();
@@ -201,7 +217,8 @@ function buildDeterministicPlan(goal, candidates, requestedIds = [], maxAgents =
     const aid = String(agent.id);
     const role = normalizeRole(agent.role);
     const subtaskFn = ROLE_SUBTASK_TEMPLATES[role];
-    const subtask = subtaskFn ? subtaskFn(goal) : `قدّم مساهمتك العملية ضمن تخصصك (${agent.name}) لتحقيق الهدف: ${goal}`;
+    const rawSubtask = subtaskFn ? subtaskFn(goal) : `قدّم مساهمتك العملية ضمن تخصصك (${agent.name}) لتحقيق الهدف: ${goal}`;
+    const subtask = String(rawSubtask).slice(0, 4000);
     const dependsOn =
       STAGE_2_ACTION_ROLES.has(role) && stage1Ids.length > 0
         ? stage1Ids.filter((depId) => depId !== aid)
@@ -311,6 +328,18 @@ function extractDraftsFromOutcome({
             : {};
 
     const prev = byId.get(id);
+    const rawStatus = String(raw.status || '').trim().toLowerCase();
+    let normalizedStatus = 'pending';
+    if (['approved', 'executed', 'completed'].includes(rawStatus)) {
+      normalizedStatus = 'approved';
+    } else if (['rejected', 'cancelled', 'expired'].includes(rawStatus)) {
+      normalizedStatus = 'rejected';
+    } else if (['failed', 'error'].includes(rawStatus)) {
+      normalizedStatus = 'failed';
+    } else if (prev?.status && prev.status !== 'pending') {
+      normalizedStatus = prev.status;
+    }
+
     byId.set(id, {
       id,
       draftId: id,
@@ -320,7 +349,7 @@ function extractDraftsFromOutcome({
       agentId: String(raw.agentId || agentId || prev?.agentId || ''),
       agentName: String(raw.agentName || agentName || prev?.agentName || ''),
       threadId: String(raw.threadId || threadId || prev?.threadId || ''),
-      status: raw.status && ['approved', 'rejected', 'failed'].includes(raw.status) ? raw.status : 'pending',
+      status: normalizedStatus,
     });
   };
 
@@ -872,27 +901,25 @@ function subscribeToTeamRun(companyId, runId, listener, { lastEventId = 0 } = {}
     } catch (_) {}
   };
 
-  const afterSeq = Math.max(0, Number(lastEventId) || 0);
-  if (afterSeq > 0 && active.eventBus) {
-    const localRun = active.eventBus._localRuns?.get?.(String(runId));
-    if (localRun && Array.isArray(localRun.events)) {
-      const filtered = localRun.events.filter((evt) => evt.seq > afterSeq);
-      const hasGap = filtered.length > 0 && filtered[0].seq > afterSeq + 1;
-      if (!hasGap) {
-        for (const evt of filtered) {
-          safeSend(evt.type, evt.payload);
-        }
-        active.subscribers.add(listener);
-        return {
-          replayGap: false,
-          donePromise: active.donePromise,
-          unsubscribe: () => {
-            active.subscribers.delete(listener);
-          },
-        };
+  const localRun = active.eventBus?._localRuns?.get?.(String(runId)) || null;
+  const { afterSeq } = parseEventCursor(lastEventId, localRun?.epoch || 0);
+  if (afterSeq > 0 && localRun && Array.isArray(localRun.events)) {
+    const filtered = localRun.events.filter((evt) => evt.seq > afterSeq);
+    const hasGap = filtered.length > 0 && filtered[0].seq > afterSeq + 1;
+    if (!hasGap) {
+      for (const evt of filtered) {
+        safeSend(evt.type, evt.payload);
       }
-      // Eviction gap detected -> fall through to full state snapshot replay below
+      active.subscribers.add(listener);
+      return {
+        replayGap: false,
+        donePromise: active.donePromise,
+        unsubscribe: () => {
+          active.subscribers.delete(listener);
+        },
+      };
     }
+    // Eviction gap detected -> fall through to full state snapshot replay below
   }
 
   if (active.roomId) {
@@ -943,7 +970,7 @@ function subscribeToTeamRun(companyId, runId, listener, { lastEventId = 0 } = {}
       bundleId: active.runId,
       runId: active.runId,
       roomId: active.roomId,
-      telemetry: active.telemetry,
+      telemetry: sanitizeTelemetryForEmit(active.telemetry),
     });
   }
   for (const act of Object.values(active.liveActivities || {})) {
@@ -1040,18 +1067,20 @@ async function stopTeamRun(companyId, runId, { eventBus = defaultEventBus, store
     }
   }
 
-  // Allow stopping paused awaiting_approval runs cleanly in DB
+  // Allow stopping paused awaiting_approval runs cleanly in DB (R2-H2)
   if (store) {
     try {
       if (typeof store.stopAwaitingApprovalRun === 'function') {
         const stoppedRun = await store.stopAwaitingApprovalRun(companyId, id);
         if (stoppedRun) {
+          await eventBus?.updateRunMetaStatus?.(id, 'stopped').catch(() => null);
           return { stopped: true, cancelledThreads: 0, wasAwaitingApproval: true };
         }
       } else if (typeof store.getRun === 'function' && typeof store.updateRun === 'function') {
         const existing = await store.getRun(companyId, id);
         if (existing && existing.status === 'awaiting_approval') {
           await store.updateRun(companyId, id, { status: 'stopped' });
+          await eventBus?.updateRunMetaStatus?.(id, 'stopped').catch(() => null);
           return { stopped: true, cancelledThreads: 0, wasAwaitingApproval: true };
         }
       }
@@ -1087,6 +1116,7 @@ async function runTeamOrchestration({
   deps = {},
 }) {
   const aiClient = deps.aiClient || aiServiceAdminClient;
+  const sdkClient = deps.aiSdkClient || aiSdkClient;
   const store = deps.store || teamRoomSessionService;
   const eventBus = deps.eventBus || defaultEventBus;
   const { imageAttachments, documentContext } = splitTeamAttachments(attachments);
@@ -1095,6 +1125,12 @@ async function runTeamOrchestration({
     try {
       return await fn();
     } catch (err) {
+      const code = String(err?.code || err?.meta?.code || '');
+      if (code === '23505' || code === 'RUN_ID_CONFLICT') {
+        const conflictErr = new Error('معرّف الجولة مستخدم بالفعل — أعد المحاولة.');
+        conflictErr.code = 'RUN_ID_CONFLICT';
+        throw conflictErr;
+      }
       console.warn('[TeamRoom] persistence skipped:', err?.message || err);
       return null;
     }
@@ -1163,6 +1199,19 @@ async function runTeamOrchestration({
     return;
   }
 
+  // R2-H8: Never allow single-agent retry on active, planning, awaiting_plan, or awaiting_approval runs
+  if (
+    existingRetryRun &&
+    !RETRYABLE_RUN_STATUSES.includes(String(existingRetryRun.status || '').trim().toLowerCase())
+  ) {
+    rawEmit('team_error', {
+      bundleId: existingRetryRun.id,
+      runId: existingRetryRun.id,
+      error: 'لا يمكن إعادة تشغيل وكيل لجولة لا تزال قيد التشغيل أو بانتظار اعتماد خطة أو نقطة توقف.',
+    });
+    return;
+  }
+
   const cappedAgentIds = Array.isArray(agentIds) ? agentIds.map(String).filter(Boolean).slice(0, 8) : [];
 
   let validatedClientRunId = null;
@@ -1176,13 +1225,19 @@ async function runTeamOrchestration({
       });
       return;
     }
-    const existingDbRun = await safePersist(() => store.getRun?.(companyId, cleanClientId));
+    const existsGlobally =
+      typeof store.runIdExists === 'function'
+        ? await safePersist(() => store.runIdExists(cleanClientId))
+        : false;
+    const existingDbRun = !existsGlobally
+      ? await safePersist(() => store.getRun?.(companyId, cleanClientId))
+      : null;
     const existingBusMeta = await eventBus?.getRunMeta?.(cleanClientId).catch(() => null);
-    if (activeRuns.has(cleanClientId) || existingDbRun || existingBusMeta) {
+    if (activeRuns.has(cleanClientId) || existsGlobally || existingDbRun || existingBusMeta) {
       rawEmit('team_error', {
         bundleId: cleanClientId,
         runId: cleanClientId,
-        error: 'معرّف الجولة مستخدم بالفعل — أعد المحاولة بمعرّف جديد.',
+        error: 'معرّف الجولة مستخدم بالفعل — أعد المحاولة.',
       });
       return;
     }
@@ -1209,6 +1264,7 @@ async function runTeamOrchestration({
 
   // Acquire distributed lock before execution / claim to prevent cross-worker double execution (C3)
   let lockAcquired = false;
+  let lockRenewTimer = null;
   if (typeof eventBus?.acquireRunLock === 'function') {
     lockAcquired = await eventBus.acquireRunLock(runId, 600).catch(() => false);
     if (!lockAcquired) {
@@ -1220,9 +1276,21 @@ async function runTeamOrchestration({
       });
       return;
     }
+    // R2-H8: Periodically renew distributed lock while the run is actively executing
+    if (typeof eventBus.renewRunLock === 'function') {
+      lockRenewTimer = setInterval(() => {
+        if (!lockAcquired) return;
+        eventBus.renewRunLock(runId, 600).catch(() => {});
+      }, 200_000);
+      lockRenewTimer.unref?.();
+    }
   }
 
   const releaseLockSafe = async () => {
+    if (lockRenewTimer) {
+      clearInterval(lockRenewTimer);
+      lockRenewTimer = null;
+    }
     if (!lockAcquired) return;
     lockAcquired = false;
     if (typeof eventBus?.releaseRunLock === 'function') {
@@ -1230,8 +1298,12 @@ async function runTeamOrchestration({
     }
   };
 
-  // Atomically claim DB state for plan/checkpoint resume so two workers can never double-execute (C3)
+  // Atomically claim DB state for plan/checkpoint/retry resume so two workers can never double-execute (C3 / R2-H8)
+  let claimedFromStatus = null;
+  let runFinalized = false;
+
   if (verifiedResumeRun && typeof store.claimRunForExecution === 'function') {
+    const prevStatus = verifiedResumeRun.status || 'awaiting_plan';
     const claimed = await safePersist(() => store.claimRunForExecution(companyId, runId, ['awaiting_plan']));
     if (!claimed) {
       await releaseLockSafe();
@@ -1243,6 +1315,7 @@ async function runTeamOrchestration({
       });
       return;
     }
+    claimedFromStatus = prevStatus;
   }
   if (verifiedCheckpointRun && typeof store.claimRunForExecution === 'function') {
     const claimed = await safePersist(() => store.claimRunForExecution(companyId, runId, ['awaiting_approval']));
@@ -1256,7 +1329,34 @@ async function runTeamOrchestration({
       });
       return;
     }
+    claimedFromStatus = 'awaiting_approval';
   }
+  if (existingRetryRun && typeof store.claimRunForExecution === 'function') {
+    const prevStatus = existingRetryRun.status || 'completed';
+    const claimed = await safePersist(() =>
+      store.claimRunForExecution(companyId, runId, RETRYABLE_RUN_STATUSES),
+    );
+    if (!claimed) {
+      await releaseLockSafe();
+      rawEmit('team_error', {
+        bundleId,
+        runId,
+        traceId,
+        error: 'تعذر بدء إعادة تشغيل الوكيل — الجولة قيد التشغيل بالفعل أو تغيرت حالتها.',
+      });
+      return;
+    }
+    claimedFromStatus = prevStatus;
+  }
+
+  const revertClaimedStatusIfNeeded = async () => {
+    if (!claimedFromStatus || runFinalized) return;
+    const statusToRestore = claimedFromStatus;
+    claimedFromStatus = null;
+    await flushPersists();
+    await safePersist(() => store.updateRun(companyId, runId, { status: statusToRestore }));
+    await eventBus?.updateRunMetaStatus?.(runId, statusToRestore).catch(() => null);
+  };
 
   const snapshotPlan = () => planSteps.map((s) => ({ ...s }));
   const dedupeDraftList = (list) => {
@@ -1339,6 +1439,10 @@ async function runTeamOrchestration({
 
   const emit = (type, data = {}) => {
     const payload = { ...data, traceId };
+    // M4: Strip bulky runOptions.documentContext from all emitted SSE telemetry payloads
+    if (payload.telemetry && typeof payload.telemetry === 'object') {
+      payload.telemetry = sanitizeTelemetryForEmit(payload.telemetry);
+    }
     if (type === 'room_created') {
       runState.roomId = payload.roomId || runState.roomId;
       runState.title = payload.title || runState.title;
@@ -1394,7 +1498,12 @@ async function runTeamOrchestration({
     }
 
     const published = eventBus?.publishEvent?.(runId, type, { ...payload, companyId: String(companyId) });
-    const stamped = published && published.eventId ? { ...payload, eventId: published.eventId, seq: published.seq } : payload;
+    const stamped =
+      published && published.eventId
+        ? { ...payload, eventId: published.eventId, seq: published.seq, epoch: published.epoch }
+        : published && published.epoch
+          ? { ...payload, epoch: published.epoch }
+          : payload;
 
     try {
       rawEmit(type, stamped);
@@ -1406,6 +1515,67 @@ async function runTeamOrchestration({
         runState.subscribers.delete(sub);
       }
     }
+  };
+
+  /**
+   * Reconcile in-memory pending drafts against persisted DB decisions and (when configured)
+   * authoritative AI Service draft state so mid-run approvals or Trust-Policy auto-approvals
+   * are never overwritten back to 'pending' or cause false checkpoint pauses (R2-H4).
+   */
+  const reconcileDraftStatuses = async (draftList) => {
+    if (!Array.isArray(draftList) || draftList.length === 0) return draftList;
+    const hasPending = draftList.some((d) => !d?.status || d.status === 'pending');
+    if (!hasPending) return draftList;
+
+    const dbRun = typeof store.getRun === 'function' ? await safePersist(() => store.getRun(companyId, runId)) : null;
+    const dbById = new Map(
+      (Array.isArray(dbRun?.drafts) ? dbRun.drafts : [])
+        .map((d) => [String(d?.id || d?.draftId || ''), d])
+        .filter(([k]) => Boolean(k)),
+    );
+
+    const canQueryRemote =
+      typeof sdkClient?.getDraft === 'function' &&
+      (Boolean(deps.aiSdkClient) || Boolean(process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN));
+
+    return Promise.all(
+      draftList.map(async (d) => {
+        const id = String(d?.id || d?.draftId || '');
+        if (!id || (d.status && d.status !== 'pending')) return d;
+
+        const dbMatch = dbById.get(id);
+        if (dbMatch && dbMatch.status && dbMatch.status !== 'pending') {
+          return {
+            ...d,
+            status: dbMatch.status,
+            ...(dbMatch.decidedBy != null ? { decidedBy: dbMatch.decidedBy } : {}),
+            ...(dbMatch.decidedAt != null ? { decidedAt: dbMatch.decidedAt } : {}),
+            ...(dbMatch.decisionNote != null ? { decisionNote: dbMatch.decisionNote } : {}),
+            ...(dbMatch.note != null ? { note: dbMatch.note } : {}),
+          };
+        }
+
+        if (canQueryRemote) {
+          const remote = await sdkClient.getDraft({ companyId, draftId: id }).catch(() => null);
+          const remoteStatus = String(remote?.status || '').trim().toLowerCase();
+          if (['approved', 'executing', 'completed', 'executed'].includes(remoteStatus)) {
+            return {
+              ...d,
+              status: 'approved',
+              ...(remote?.decided_by || remote?.decidedBy ? { decidedBy: remote.decided_by || remote.decidedBy } : {}),
+              ...(remote?.decided_at || remote?.decidedAt ? { decidedAt: remote.decided_at || remote.decidedAt } : {}),
+            };
+          }
+          if (['rejected', 'cancelled', 'expired'].includes(remoteStatus)) {
+            return { ...d, status: 'rejected' };
+          }
+          if (['failed', 'error'].includes(remoteStatus)) {
+            return { ...d, status: 'failed' };
+          }
+        }
+        return d;
+      }),
+    );
   };
 
   try {
@@ -1437,8 +1607,12 @@ async function runTeamOrchestration({
       );
     }
     resolvedRoomId = currentRoom?.id || roomId || `room_${Date.now()}`;
-    const effectiveGoal = String(goal || verifiedCheckpointRun?.goal || existingRetryRun?.goal || '').trim();
+    // R2-H8: Include verifiedResumeRun?.goal in effectiveGoal
+    const effectiveGoal = String(
+      goal || verifiedCheckpointRun?.goal || verifiedResumeRun?.goal || existingRetryRun?.goal || '',
+    ).trim();
     if (!effectiveGoal) {
+      await revertClaimedStatusIfNeeded();
       emit('team_error', { bundleId, runId, roomId: resolvedRoomId, error: 'اكتب الهدف المطلوب من الفريق' });
       return;
     }
@@ -1485,6 +1659,7 @@ async function runTeamOrchestration({
     if (retryRunId && retryAgentId && existingRetryRun) {
       const targetAgent = activeById.get(String(retryAgentId));
       if (!targetAgent) {
+        await revertClaimedStatusIfNeeded();
         emit('team_error', { bundleId, runId, roomId: resolvedRoomId, error: 'الوكيل المطلوب إعادة تشغيله غير نشط أو غير موجود.' });
         return;
       }
@@ -1493,8 +1668,13 @@ async function runTeamOrchestration({
       contributions = Array.isArray(existingRetryRun.contributions)
         ? existingRetryRun.contributions.filter((c) => String(c.agentId) !== String(retryAgentId))
         : [];
+      // R2-H8: Preserve already-decided (approved/rejected/failed) drafts of retryAgentId
       drafts = Array.isArray(existingRetryRun.drafts)
-        ? existingRetryRun.drafts.filter((d) => String(d.agentId) !== String(retryAgentId))
+        ? existingRetryRun.drafts.filter(
+            (d) =>
+              String(d.agentId) !== String(retryAgentId) ||
+              (d.status && String(d.status).trim().toLowerCase() !== 'pending'),
+          )
         : [];
       rationale = existingRetryRun.rationale || '';
       waveDecisions = Array.isArray(existingRetryRun.waveDecisions) ? [...existingRetryRun.waveDecisions] : [];
@@ -1508,10 +1688,19 @@ async function runTeamOrchestration({
                 : [],
             }
           : createEmptyBlackboard();
+
+      // M4: Hydrate runState so local reconnect snapshots during Retry include prior contributions/drafts/decisions
+      runState.plan = snapshotPlan();
+      runState.rationale = rationale;
+      runState.contributions = contributions.map((c) => ({ ...c }));
+      runState.drafts = drafts.map((d) => ({ ...d }));
+      runState.waveDecisions = [...waveDecisions];
+      runState.blackboard = blackboard;
+
       emit('blackboard_updated', { bundleId, runId, roomId: resolvedRoomId, blackboard });
 
       const step = planSteps.find((s) => String(s.agentId) === String(retryAgentId));
-      const subtask = step?.subtask || effectiveGoal;
+      const subtask = String(step?.subtask || effectiveGoal).slice(0, 4000);
       const upstream = contributions.filter(
         (c) => !c.failed && (!step?.dependsOn?.length || step.dependsOn.includes(String(c.agentId))),
       );
@@ -1672,7 +1861,8 @@ async function runTeamOrchestration({
         runState.activeThreads.delete(threadId);
       }
 
-      const conflictResult = detectDraftConflicts(dedupeDraftList(drafts));
+      drafts = await reconcileDraftStatuses(dedupeDraftList(drafts));
+      const conflictResult = detectDraftConflicts(drafts);
       drafts = conflictResult.drafts;
 
       const wasStopped = Boolean(runState.stopped || abortController.signal.aborted);
@@ -1736,6 +1926,7 @@ async function runTeamOrchestration({
       }
 
       telemetry.finishedAt = new Date().toISOString();
+      runFinalized = true;
       await flushPersists();
       await enqueuePersist(() =>
         store.updateRun(companyId, runId, {
@@ -1808,6 +1999,14 @@ async function runTeamOrchestration({
         .filter((d) => d.draftId);
       blackboard = { ...blackboard, approvedDecisions, updatedAt: new Date().toISOString() };
 
+      // M4: Hydrate runState at start of Checkpoint Resume so local reconnect snapshots include Wave 1
+      runState.plan = snapshotPlan();
+      runState.rationale = rationale;
+      runState.contributions = contributions.map((c) => ({ ...c }));
+      runState.drafts = drafts.map((d) => ({ ...d }));
+      runState.waveDecisions = [...waveDecisions];
+      runState.blackboard = blackboard;
+
       for (const c of contributions) {
         completedByAgentId.set(String(c.agentId), c);
       }
@@ -1824,7 +2023,7 @@ async function runTeamOrchestration({
           agentName: step.agentName || String(step.agentId),
           role: step.role || '',
           title: step.title || '',
-          subtask: step.subtask || effectiveGoal,
+          subtask: String(step.subtask || effectiveGoal).slice(0, 4000),
           dependsOn: Array.isArray(step.dependsOn) ? step.dependsOn.map(String) : [],
           wave: wNum,
         });
@@ -1847,7 +2046,8 @@ async function runTeamOrchestration({
         planSteps = [{ id: 'analyze', title: 'تحليل الهدف وتوزيع المهام على الوكلاء الأنسب', status: 'running' }];
         emit('plan_updated', { bundleId, runId, roomId: resolvedRoomId, plan: snapshotPlan(), rationale: '' });
         if (!verifiedResumeRun) {
-          await enqueuePersist(() =>
+          // R2-H9: Do not swallow RUN_ID_CONFLICT / 23505 on createRun before spending LLM budget
+          await safePersist(() =>
             store.createRun({
               id: runId,
               roomId: resolvedRoomId,
@@ -1877,7 +2077,7 @@ async function runTeamOrchestration({
               agentName: 'المنسّق العام',
               role: 'EXECUTIVE_ASSISTANT',
               title: 'تنفيذ مباشر عبر المنسّق العام',
-              subtask: effectiveGoal,
+              subtask: String(effectiveGoal).slice(0, 4000),
               dependsOn: [],
               status: 'pending',
             },
@@ -1887,22 +2087,24 @@ async function runTeamOrchestration({
           let aiPlan = null;
           const planStart = Date.now();
           if (typeof aiClient.planTeamGoal === 'function' && !abortController.signal.aborted) {
-            const plannerGoal = effectiveDocumentContext
-              ? `${effectiveGoal}\n\n[ملفات مرفقة للتحليل]:\n${effectiveDocumentContext.slice(0, 3500)}`
-              : effectiveGoal;
+            const plannerGoal = (
+              effectiveDocumentContext
+                ? `${effectiveGoal}\n\n[ملفات مرفقة للتحليل]:\n${effectiveDocumentContext.slice(0, 3500)}`
+                : effectiveGoal
+            ).slice(0, 15_000);
             aiPlan = await aiClient
               .planTeamGoal({
                 companyId,
                 goal: plannerGoal,
-                agents: candidates.map((a) => ({
+                agents: candidates.slice(0, 40).map((a) => ({
                   id: String(a.id),
-                  name: String(a.name || a.id),
+                  name: String(a.name || a.id).slice(0, 120),
                   role: normalizeRole(a.role),
                   description: String(a.description || '').slice(0, 200),
                   tools: Array.isArray(a.allowed_tools || a.allowedTools) ? (a.allowed_tools || a.allowedTools).slice(0, 15) : [],
                 })),
-                requestedAgentIds: effectiveRequestedIds,
-                previousContext,
+                requestedAgentIds: effectiveRequestedIds.slice(0, 40),
+                previousContext: previousContext ? String(previousContext).slice(0, 8000) : previousContext,
                 maxAgents: effortPreset.maxAgents,
                 includeManifestFallback: true,
                 traceId,
@@ -1971,6 +2173,7 @@ async function runTeamOrchestration({
           });
 
         if (plannedTasks.length === 0) {
+          await revertClaimedStatusIfNeeded();
           emit('team_error', { bundleId, runId, roomId: resolvedRoomId, error: 'اختر وكيلًا نشطًا واحدًا على الأقل في الخطة قبل التنفيذ.' });
           return;
         }
@@ -2027,6 +2230,7 @@ async function runTeamOrchestration({
       // ── PLAN-REVIEW PAUSE MODE ──
       if (mode === 'plan' && !isResumingApproved) {
         if (runState.stopped || abortController.signal.aborted) {
+          runFinalized = true;
           await flushPersists();
           await enqueuePersist(() => store.cancelPlannedRun?.(companyId, runId));
           emit('team_finished', {
@@ -2046,6 +2250,7 @@ async function runTeamOrchestration({
           });
           return;
         }
+        runFinalized = true;
         await flushPersists();
         await enqueuePersist(() =>
           store.updateRun(companyId, runId, {
@@ -2125,7 +2330,7 @@ async function runTeamOrchestration({
             const isFullHalt = dependentSkips.length === remainingFlat.length;
             const decisionEntry = {
               waveIndex: Math.max(0, waveIdx - 1),
-              action: isFullHalt ? 'halt_early' : 'skip_tasks',
+              action: isFullHalt ? 'halt_early' : 'adjust',
               reason: isFullHalt
                 ? 'تم إيقاف الموجات المتبقية تلقائيًا بعد رفض مسودات الاعتماد في الموجة السابقة.'
                 : 'تم تخطي المهام المعتمدة على مسودات مرفوضة في الموجة السابقة.',
@@ -2401,8 +2606,19 @@ async function runTeamOrchestration({
 
       if (abortController.signal.aborted || runState.stopped) break;
 
-      // ── Mid-Run HITL Approval Checkpoint (Flaw #3) ──
-      const pendingWaveDrafts = waveNewDrafts.filter((d) => !d.status || d.status === 'pending');
+      // ── Mid-Run HITL Approval Checkpoint (Flaw #3 / R2-H4) ──
+      // Reconcile wave drafts against DB & authoritative AI Service first so Trust-Policy
+      // auto-approved drafts don't trigger a false HITL checkpoint pause.
+      let pendingWaveDrafts = waveNewDrafts.filter((d) => !d.status || d.status === 'pending');
+      if (effectivePauseForApprovals && pendingWaveDrafts.length > 0 && waveQueue.length > 0) {
+        await flushPersists();
+        drafts = await reconcileDraftStatuses(dedupeDraftList(drafts));
+        const reconciledById = new Map(drafts.map((d) => [String(d.id || d.draftId || ''), d]));
+        pendingWaveDrafts = waveNewDrafts
+          .map((d) => reconciledById.get(String(d.id || d.draftId || '')) || d)
+          .filter((d) => !d.status || d.status === 'pending');
+      }
+
       if (effectivePauseForApprovals && pendingWaveDrafts.length > 0 && waveQueue.length > 0) {
         const deduped = dedupeDraftList(drafts);
         const conflictCheck = detectDraftConflicts(deduped);
@@ -2430,6 +2646,7 @@ async function runTeamOrchestration({
           documentContext: effectiveDocumentContext,
         };
 
+        runFinalized = true;
         await flushPersists();
         await enqueuePersist(() =>
           store.updateRun(companyId, runId, {
@@ -2462,13 +2679,34 @@ async function runTeamOrchestration({
         return;
       }
 
-      // ── Dynamic Inter-Wave Review (Flaw #2 — bounded max_replans = 1) ──
-      if (waveQueue.length > 0 && telemetry.replanCount < 1 && !telemetry.budgetExceeded) {
+      // ── Dynamic Inter-Wave Review (Flaw #2 — LLM replans bounded to 1; deterministic all-deps-failed check runs on every wave) ──
+      if (waveQueue.length > 0 && !telemetry.budgetExceeded) {
         const remainingFlat = waveQueue.flat();
-        const failedIds = new Set(contributions.filter((c) => c.failed).map((c) => String(c.agentId)));
-        const deterministicSkips = remainingFlat
-          .filter((t) => Array.isArray(t.dependsOn) && t.dependsOn.length > 0 && t.dependsOn.every((d) => failedIds.has(String(d))))
-          .map((t) => String(t.agentId));
+        const unavailableIds = new Set([
+          ...contributions.filter((c) => c.failed).map((c) => String(c.agentId)),
+          ...planSteps
+            .filter((s) => s.agentId && (s.status === 'failed' || s.status === 'skipped'))
+            .map((s) => String(s.agentId)),
+        ]);
+        const deterministicSkipSet = new Set();
+        let depChanged = true;
+        while (depChanged) {
+          depChanged = false;
+          for (const t of remainingFlat) {
+            const tid = String(t.agentId);
+            if (deterministicSkipSet.has(tid)) continue;
+            if (
+              Array.isArray(t.dependsOn) &&
+              t.dependsOn.length > 0 &&
+              t.dependsOn.every((d) => unavailableIds.has(String(d)))
+            ) {
+              deterministicSkipSet.add(tid);
+              unavailableIds.add(tid);
+              depChanged = true;
+            }
+          }
+        }
+        const deterministicSkips = [...deterministicSkipSet];
 
         let reviewRes = null;
         if (deterministicSkips.length > 0 && deterministicSkips.length === remainingFlat.length) {
@@ -2480,7 +2718,7 @@ async function runTeamOrchestration({
             spawn_task: null,
             source: 'deterministic',
           };
-        } else if (effortPreset.enableWaveReview && typeof aiClient.reviewTeamWave === 'function') {
+        } else if (telemetry.replanCount < 1 && effortPreset.enableWaveReview && typeof aiClient.reviewTeamWave === 'function') {
           const revStart = Date.now();
           const scheduledOrDone = new Set([
             ...contributions.map((c) => String(c.agentId)),
@@ -2491,7 +2729,7 @@ async function runTeamOrchestration({
             .slice(0, 8)
             .map((a) => ({
               id: String(a.id),
-              name: String(a.name || a.id),
+              name: String(a.name || a.id).slice(0, 120),
               role: normalizeRole(a.role),
               description: String(a.description || '').slice(0, 140),
               tools: Array.isArray(a.allowed_tools || a.allowedTools) ? (a.allowed_tools || a.allowedTools).slice(0, 10) : [],
@@ -2500,24 +2738,24 @@ async function runTeamOrchestration({
           reviewRes = await aiClient
             .reviewTeamWave({
               companyId,
-              goal: effectiveGoal,
+              goal: String(effectiveGoal).slice(0, 15_000),
               waveIndex: waveIdx,
-              completedContributions: contributions.map((c) => ({
-                agent_id: c.agentId,
-                agent_name: c.agentName,
-                role: c.role || '',
-                subtask: c.subtask || '',
-                summary: c.summary || '',
+              completedContributions: contributions.slice(0, 12).map((c) => ({
+                agent_id: String(c.agentId || ''),
+                agent_name: String(c.agentName || c.agentId || ''),
+                role: String(c.role || ''),
+                subtask: String(c.subtask || '').slice(0, 4000),
+                summary: String(c.summary || '').slice(0, 15_000),
                 failed: Boolean(c.failed),
-                tools_used: c.toolsUsed || [],
+                tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed.map(String).slice(0, 50) : [],
               })),
-              remainingTasks: remainingFlat.map((t) => ({
-                agent_id: t.agentId,
-                agent_name: t.agentName,
-                role: t.role || '',
-                title: t.title || '',
-                subtask: t.subtask || '',
-                depends_on: t.dependsOn || [],
+              remainingTasks: remainingFlat.slice(0, 12).map((t) => ({
+                agent_id: String(t.agentId || ''),
+                agent_name: String(t.agentName || t.agentId || ''),
+                role: String(t.role || ''),
+                title: String(t.title || '').slice(0, 200),
+                subtask: String(t.subtask || '').slice(0, 4000),
+                depends_on: Array.isArray(t.dependsOn) ? t.dependsOn.map(String).slice(0, 12) : [],
               })),
               availableAgents: availableForSpawn,
               blackboard,
@@ -2539,16 +2777,21 @@ async function runTeamOrchestration({
           });
         }
 
-        // Synthesize deterministic skip review when partial upstream dependencies failed (even in fast effort or if LLM review fails) (M1)
+        // Synthesize deterministic skip review when partial upstream dependencies failed (runs on Wave 2+ even if replanCount >= 1)
         if (deterministicSkips.length > 0 && (!reviewRes || !reviewRes.action || reviewRes.action === 'continue')) {
           reviewRes = {
-            action: 'skip_tasks',
+            action: 'adjust',
             reason: 'تم تخطي المهام التي فشلت جميع مهام الاعتماد المرتبطة بها في الموجة السابقة.',
             skip_agent_ids: deterministicSkips,
             updated_subtasks: {},
             spawn_task: null,
             source: 'deterministic',
           };
+        }
+
+        // Normalize legacy wave decision actions to 'adjust' (M7)
+        if (reviewRes && (reviewRes.action === 'skip_tasks' || reviewRes.action === 'adjust_tasks')) {
+          reviewRes = { ...reviewRes, action: 'adjust' };
         }
 
         // Validate spawn_task BEFORE incrementing replanCount or emitting wave_decision (M2)
@@ -2566,13 +2809,15 @@ async function runTeamOrchestration({
               (Array.isArray(reviewRes.skip_agent_ids) && reviewRes.skip_agent_ids.length > 0) ||
               (reviewRes.updated_subtasks && Object.keys(reviewRes.updated_subtasks).length > 0);
             reviewRes = hasOtherChanges
-              ? { ...reviewRes, action: 'adjust_tasks', spawn_task: null }
+              ? { ...reviewRes, action: 'adjust', spawn_task: null }
               : null;
           }
         }
 
         if (reviewRes && reviewRes.action && reviewRes.action !== 'continue') {
-          telemetry.replanCount += 1;
+          if (reviewRes.source !== 'deterministic') {
+            telemetry.replanCount += 1;
+          }
           const skipSet = new Set([
             ...deterministicSkips,
             ...(Array.isArray(reviewRes.skip_agent_ids) ? reviewRes.skip_agent_ids.map(String) : []),
@@ -2665,15 +2910,15 @@ async function runTeamOrchestration({
       const peerCheck = await aiClient
         .checkTeamPeerConflicts({
           companyId,
-          goal: effectiveGoal,
-          contributions: succeededContribs.map((c) => ({
-            agent_id: c.agentId,
-            agent_name: c.agentName,
-            role: c.role || '',
-            subtask: c.subtask || '',
-            summary: c.summary || '',
+          goal: String(effectiveGoal).slice(0, 15_000),
+          contributions: succeededContribs.slice(0, 12).map((c) => ({
+            agent_id: String(c.agentId || ''),
+            agent_name: String(c.agentName || c.agentId || ''),
+            role: String(c.role || ''),
+            subtask: String(c.subtask || '').slice(0, 4000),
+            summary: String(c.summary || '').slice(0, 15_000),
             failed: false,
-            tools_used: c.toolsUsed || [],
+            tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed.map(String).slice(0, 50) : [],
           })),
           blackboard,
           traceId,
@@ -2797,8 +3042,9 @@ async function runTeamOrchestration({
       }
     }
 
-    // Detect conflicting sibling drafts before synthesis & approval bundle emission (Flaw #7)
-    const conflictResult = detectDraftConflicts(dedupeDraftList(drafts));
+    // Reconcile mid-run decisions & detect conflicting sibling drafts before synthesis & approval bundle emission (Flaw #7 / R2-H4)
+    drafts = await reconcileDraftStatuses(dedupeDraftList(drafts));
+    const conflictResult = detectDraftConflicts(drafts);
     drafts = conflictResult.drafts;
     if (conflictResult.warnings.length > 0) {
       extraConflicts.push(...conflictResult.warnings);
@@ -2898,6 +3144,7 @@ async function runTeamOrchestration({
     const finalStatus = runState.stopped || abortController.signal.aborted ? 'stopped' : 'completed';
     telemetry.finishedAt = new Date().toISOString();
 
+    runFinalized = true;
     await flushPersists();
     await enqueuePersist(() =>
       store.updateRun(companyId, runId, {
@@ -2933,22 +3180,26 @@ async function runTeamOrchestration({
     });
   } catch (error) {
     const message = error?.message || 'تعذر تشغيل غرفة الفريق';
-    await flushPersists();
-    await enqueuePersist(() =>
-      store.updateRun(companyId, runId, {
-        status: 'failed',
-        traceId,
-        plan: snapshotPlan(),
-        contributions,
-        drafts,
-        blackboard,
-        telemetry,
-        waveDecisions,
-        error: message,
-      }),
-    );
+    runFinalized = true;
+    if (error?.code !== 'RUN_ID_CONFLICT') {
+      await flushPersists();
+      await enqueuePersist(() =>
+        store.updateRun(companyId, runId, {
+          status: 'failed',
+          traceId,
+          plan: snapshotPlan(),
+          contributions,
+          drafts,
+          blackboard,
+          telemetry,
+          waveDecisions,
+          error: message,
+        }),
+      );
+    }
     emit('team_error', { bundleId, runId, error: message });
   } finally {
+    await revertClaimedStatusIfNeeded();
     if (cleanupRemoteStop) {
       try {
         cleanupRemoteStop();
@@ -2979,20 +3230,23 @@ async function synthesizeWithFallback({
   signal,
   onDelta,
 }) {
+  const safeGoal = String(goal || '').slice(0, 15_000);
+  const safePreviousContext = previousContext ? String(previousContext).slice(0, 8000) : previousContext;
+
   if (signal?.aborted) {
-    return buildFallbackSynthesis(goal, contributions, drafts);
+    return buildFallbackSynthesis(safeGoal, contributions, drafts);
   }
 
-  const mappedContributions = (Array.isArray(contributions) ? contributions : []).map((c) => ({
+  const mappedContributions = (Array.isArray(contributions) ? contributions : []).slice(0, 12).map((c) => ({
     agent_id: String(c.agentId || ''),
     agent_name: String(c.agentName || c.agentId || ''),
     role: String(c.role || ''),
-    subtask: String(c.subtask || ''),
-    summary: String(c.summary || ''),
+    subtask: String(c.subtask || '').slice(0, 4000),
+    summary: String(c.summary || '').slice(0, 15_000),
     failed: Boolean(c.failed),
-    tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed.map(String) : [],
+    tools_used: Array.isArray(c.toolsUsed) ? c.toolsUsed.map(String).slice(0, 50) : [],
   }));
-  const mappedDrafts = (Array.isArray(drafts) ? drafts : []).map((d) => ({
+  const mappedDrafts = (Array.isArray(drafts) ? drafts : []).slice(0, 25).map((d) => ({
     id: String(d.id || d.draftId || ''),
     action_type: String(d.action_type || d.tool || ''),
     agent_name: String(d.agentName || ''),
@@ -3003,16 +3257,16 @@ async function synthesizeWithFallback({
     try {
       const response = await aiClient.streamSynthesizeTeamResults({
         companyId,
-        goal,
+        goal: safeGoal,
         contributions: mappedContributions,
         drafts: mappedDrafts,
-        previousContext,
+        previousContext: safePreviousContext,
         peerReview,
         traceId,
         signal,
       });
       if (signal?.aborted) {
-        return buildFallbackSynthesis(goal, contributions, drafts);
+        return buildFallbackSynthesis(safeGoal, contributions, drafts);
       }
       const contentType = response?.headers?.get ? String(response.headers.get('content-type') || '') : '';
       if (response && response.ok && response.body && contentType.includes('text/event-stream')) {
@@ -3072,17 +3326,37 @@ async function synthesizeWithFallback({
         }
 
         if (signal?.aborted) {
-          return buildFallbackSynthesis(goal, contributions, drafts);
+          return buildFallbackSynthesis(safeGoal, contributions, drafts);
         }
 
-        // Never promote partial streamedText when the stream explicitly aborted
-        const isStreamAborted = finalPayload?.error === 'stream_aborted';
-        const summary = isStreamAborted
-          ? String(finalPayload?.summary || '').trim()
-          : String(finalPayload?.summary || streamedText || '').trim();
+        // M3: Require terminal synthesis_result (`finalPayload`) before accepting `streamedText`.
+        // If stream closed without `finalPayload`, clear partial live delta and fall through to non-stream.
+        if (!finalPayload) {
+          onDelta?.('', true);
+        } else {
+          const isStreamAborted = finalPayload.error === 'stream_aborted';
+          const summary = isStreamAborted
+            ? String(finalPayload.summary || '').trim()
+            : String(finalPayload.summary || streamedText || '').trim();
 
-        // If streamSynthesizeTeamResults already returned a terminal fallback result, do NOT double-call non-stream synthesizeTeamResults
-        if (finalPayload?.source === 'fallback') {
+          // If streamSynthesizeTeamResults already returned a terminal fallback result, do NOT double-call non-stream synthesizeTeamResults
+          if (finalPayload.source === 'fallback') {
+            if (summary) {
+              return {
+                summary,
+                conflicts: Array.isArray(finalPayload.conflicts) ? finalPayload.conflicts : [],
+                nextSteps: Array.isArray(finalPayload.next_steps || finalPayload.nextSteps)
+                  ? (finalPayload.next_steps || finalPayload.nextSteps)
+                  : [],
+                usage: finalPayload.usage || null,
+              };
+            }
+            return {
+              ...buildFallbackSynthesis(safeGoal, contributions, drafts),
+              usage: finalPayload.usage || null,
+            };
+          }
+
           if (summary) {
             return {
               summary,
@@ -3093,40 +3367,31 @@ async function synthesizeWithFallback({
               usage: finalPayload.usage || null,
             };
           }
-          return buildFallbackSynthesis(goal, contributions, drafts);
-        }
-
-        if (summary) {
-          return {
-            summary,
-            conflicts: Array.isArray(finalPayload?.conflicts) ? finalPayload.conflicts : [],
-            nextSteps: Array.isArray(finalPayload?.next_steps || finalPayload?.nextSteps)
-              ? (finalPayload.next_steps || finalPayload.nextSteps)
-              : [],
-            usage: finalPayload?.usage || null,
-          };
+          if (isStreamAborted) {
+            onDelta?.('', true);
+          }
         }
       }
     } catch (_) {
       if (signal?.aborted) {
-        return buildFallbackSynthesis(goal, contributions, drafts);
+        return buildFallbackSynthesis(safeGoal, contributions, drafts);
       }
       // fall through to non-stream synthesizeTeamResults
     }
   }
 
   if (signal?.aborted) {
-    return buildFallbackSynthesis(goal, contributions, drafts);
+    return buildFallbackSynthesis(safeGoal, contributions, drafts);
   }
 
   if (typeof aiClient.synthesizeTeamResults === 'function') {
     try {
       const res = await aiClient.synthesizeTeamResults({
         companyId,
-        goal,
+        goal: safeGoal,
         contributions: mappedContributions,
         drafts: mappedDrafts,
-        previousContext,
+        previousContext: safePreviousContext,
         peerReview,
         traceId,
         signal,
@@ -3143,7 +3408,7 @@ async function synthesizeWithFallback({
       // fall through to deterministic fallback
     }
   }
-  return buildFallbackSynthesis(goal, contributions, drafts);
+  return buildFallbackSynthesis(safeGoal, contributions, drafts);
 }
 
 module.exports = {

@@ -31,14 +31,14 @@ export const EducationFunnelTab: React.FC<EducationFunnelTabProps> = ({
       textColor: "text-primary dark:text-primary",
     },
     {
-      label: isEn ? "Demo Day Registrations" : "مسجلو اليوم التجريبي (ديمو داي)",
+      label: isEn ? "Event Registrations" : "مسجلو الفعالية",
       count: demoAttendees,
       rate: Math.min(100, Math.round((demoAttendees / baselineCount) * 100)),
       color: "bg-primary",
       textColor: "text-primary dark:text-primary",
     },
     {
-      label: isEn ? "Attended Demo Day (Show-up)" : "حضور الديمو داي الفعلي",
+      label: isEn ? "Attended Event (Show-up)" : "حضور الفعالية الفعلي",
       count: demoAttended,
       rate: Math.min(
         100,

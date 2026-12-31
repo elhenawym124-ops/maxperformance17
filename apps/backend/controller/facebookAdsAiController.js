@@ -211,6 +211,37 @@ class FacebookAdsAiController {
   }
 
   /**
+   * DELETE /api/v1/facebook-ads/ai/drafts/:draftId
+   * Delete an unpublished AI draft or archive a draft (?mode=archive)
+   */
+  async deleteDraft(req, res) {
+    try {
+      const companyId = req.user?.companyId;
+      const { draftId } = req.params;
+      const mode = req.body?.mode || req.query?.mode || 'delete';
+      if (!companyId) {
+        return res.status(401).json({ success: false, error: 'Company ID is required' });
+      }
+
+      const result = await facebookAdsAiDraftService.deleteOrArchiveDraft(companyId, draftId, { mode });
+      return res.json({
+        success: true,
+        data: result,
+        message: result.action === 'archived'
+          ? 'تمت أرشفة المسودة الإعلانية بنجاح.'
+          : 'تم حذف المسودة الإعلانية نهائياً بنجاح.',
+      });
+    } catch (error) {
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        success: false,
+        error: error.message || 'Failed to delete or archive AI draft',
+        code: error.code || undefined,
+      });
+    }
+  }
+
+  /**
    * POST /api/v1/facebook-ads/ai/drafts/:draftId/publish
    * Publish a specific approved AI draft to Meta Ads
    */

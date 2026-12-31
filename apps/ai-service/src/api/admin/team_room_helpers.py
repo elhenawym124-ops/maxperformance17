@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -31,13 +32,13 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
     "SUPPORT": ("دعم", "شكاوى", "استفسار", "رسائل", "ردود", "تذاكر", "support", "ticket"),
     "OPERATIONS": ("طلبات", "شحن", "تأكيد", "مرتجع", "توصيل", "بوالص", "shipping", "orders", "returns"),
     "STORE_OPS": ("متجر", "تشغيل", "إدارة المتجر", "كتالوج", "منتج", "store", "catalog"),
-    "COMPETITOR": ("منافس", "منافسين", "سوق", "تسعير", "خصم", "أسعار", "competitor", "pricing"),
+    "COMPETITOR": ("منافس", "منافسين", "سوق", "السوق", "تسعير", "خصم", "أسعار", "competitor", "pricing"),
     "PRICING": (
         "تسعير", "سعر", "أسعار", "اسعار", "خصم", "كوبون", "هامش", "ربحية", "تكلفة",
         "pricing", "price", "discount", "coupon", "margin",
     ),
     "AOV": ("متوسط الطلب", "سلة", "باندل", "باقة", "upsell", "bundle", "aov"),
-    "GROWTH": ("نمو", "توسع", "قمع", "funnel", "growth"),
+    "GROWTH": ("نمو", "النمو", "توسع", "قمع", "funnel", "growth"),
     "RETENTION": ("احتفاظ", "ولاء", "نقاط", "استرجاع", "تفعيل", "retention", "loyalty", "winback"),
     "ANALYTICS": ("تحليل", "أداء", "تقرير", "إحصائيات", "إيراد", "أرباح", "analytics", "kpi", "revenue"),
     "EXECUTIVE": ("خطة", "استراتيجية", "قرار", "تقرير تنفيذي", "أولوية", "executive", "strategy"),
@@ -45,7 +46,7 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
     "EDUCATION_CENTER": _EDUCATION_KEYWORDS,
     "DENTAL_LAB": (
         "معمل", "معمل أسنان", "أسنان", "اسنان", "تركيبة", "تركيبات", "زركون", "زيركون", "تيجان",
-        "دكتور", "حالة أسنان", "طابعة", "تصنيع", "كاد كام", "cad/cam", "فني",
+        "دكتور", "حالة أسنان", "طابعة", "تصنيع", "كاد كام", "cad/cam", "فني أسنان", "فني معمل",
         "dental", "lab", "crown", "zircon", "prosthesis", "dental case",
     ),
     "CLINIC": (
@@ -53,7 +54,7 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
         "clinic", "patient", "appointment", "doctor", "medical",
     ),
     "AGENCY": (
-        "وكالة", "أجينسي", "عميل", "عملاء الوكالة", "مشروع", "مشاريع", "تسليم", "باقة", "سوشيال",
+        "وكالة", "أجينسي", "عميل وكالة", "عملاء الوكالة", "مشروع", "مشاريع", "تسليم", "باقة", "سوشيال",
         "agency", "client", "retainer", "deliverable", "account",
     ),
     "HOTEL": (
@@ -63,6 +64,14 @@ _DOMAIN_KEYWORDS: dict[str, tuple[str, ...]] = {
     "HR": (
         "موظف", "موظفين", "موارد بشرية", "رواتب", "مرتبات", "حضور وانصراف", "إجازة", "توظيف", "مقابلة",
         "hr", "payroll", "employee", "attendance", "leave", "recruit",
+    ),
+    "BROWSER_COPILOT": (
+        "متصفح", "المتصفح", "تبويب", "تصفح", "مساعد المتصفح", "استخراج جدول", "ملء نموذج",
+        "browser", "copilot", "extension", "webpage",
+    ),
+    "ONBOARDING": (
+        "إعداد المتجر", "اعداد المتجر", "تهيئة المتجر", "تجهيز المتجر", "تهيئة الحساب", "تفعيل الحساب",
+        "ربط القنوات", "خطوات التفعيل", "onboarding", "setup", "walkthrough",
     ),
     "PRODUCT": ("منتج", "منتجات", "وصف", "تصنيف", "كتالوج", "product", "catalog"),
     "STOREFRONT": ("واجهة", "متجر", "قالب", "تصميم", "storefront", "theme"),
@@ -81,6 +90,7 @@ _STAGE1_DOMAINS: frozenset[str] = frozenset({
     "EDUCATION_CENTER",
     "HOTEL",
     "HR",
+    "BROWSER_COPILOT",
 })
 
 _STAGE2_DOMAINS: frozenset[str] = frozenset({
@@ -99,15 +109,16 @@ _STAGE2_DOMAINS: frozenset[str] = frozenset({
     "SALES",
     "EXECUTIVE",
     "AGENCY",
+    "ONBOARDING",
 })
 
 _READ_ONLY_ROLE_SUFFIXES: tuple[str, ...] = ("_ANALYST", "_AUDITOR", "_MONITOR", "_WATCHER")
 
 # Short ASCII tokens and ambiguous Arabic stems that must match on whole-word boundaries
-# (e.g. avoid "hr" inside "three", "ads" inside "leads", "كاد" inside "أكاديمية", "عرض" inside "معرض").
+# (e.g. avoid "hr" inside "three", "ads" inside "leads", "كاد" inside "أكاديمية", "عرض" inside "معرض", "نمو" inside "نموذج").
 _BOUNDARY_KEYWORDS: frozenset[str] = frozenset({
     "hr", "ads", "sku", "kpi", "aov", "roas", "cpa", "lab", "meta", "case",
-    "كاد", "حالة", "بيع", "عرض",
+    "كاد", "حالة", "بيع", "عرض", "نمو", "النمو", "سوق", "السوق",
 })
 
 _BOUNDARY_PATTERNS: dict[str, re.Pattern[str]] = {}
@@ -156,9 +167,30 @@ def _estimate_cost_usd(model: str | None, prompt_tokens: int, completion_tokens:
     return round((prompt_tokens / 1000.0) * in_rate + (completion_tokens / 1000.0) * out_rate, 6)
 
 
+def _finite_nonneg_float(val: Any) -> float | None:
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        f = float(val)
+        if math.isfinite(f) and f >= 0:
+            return f
+    return None
+
+
 def extract_usage_stats(response: Any, client: Any = None) -> TeamUsageStats | None:
     """Normalize token usage & USD cost from any LLM response object."""
-    raw = getattr(response, "usage", None)
+    raw_obj = getattr(response, "usage", None)
+    if isinstance(raw_obj, dict):
+        raw = raw_obj
+    elif raw_obj is not None and hasattr(raw_obj, "model_dump") and callable(raw_obj.model_dump):
+        dumped = raw_obj.model_dump()
+        raw = dict(dumped) if isinstance(dumped, dict) else None
+        if raw is not None:
+            raw_extra = getattr(raw_obj, "model_extra", None)
+            if isinstance(raw_extra, dict):
+                for extra_k in ("cost", "cost_usd", "model"):
+                    if extra_k in raw_extra and extra_k not in raw:
+                        raw[extra_k] = raw_extra[extra_k]
+    else:
+        return None
     if not isinstance(raw, dict):
         return None
     prompt_tokens = int(raw.get("prompt_tokens") or raw.get("input_tokens") or raw.get("promptTokenCount") or 0)
@@ -174,16 +206,14 @@ def extract_usage_stats(response: Any, client: Any = None) -> TeamUsageStats | N
         or getattr(client, "model", None)
         or ""
     ) or None
-    cost_val = raw.get("cost_usd")
-    if cost_val is None or isinstance(cost_val, bool):
-        cost_val = raw.get("cost")
-    if cost_val is None or isinstance(cost_val, bool):
-        resp_cost = getattr(response, "cost", None)
-        if resp_cost is not None and not isinstance(resp_cost, bool):
-            cost_val = resp_cost
+    cost_f = _finite_nonneg_float(raw.get("cost_usd"))
+    if cost_f is None:
+        cost_f = _finite_nonneg_float(raw.get("cost"))
+    if cost_f is None:
+        cost_f = _finite_nonneg_float(getattr(response, "cost", None))
     cost_usd = (
-        round(float(cost_val), 6)
-        if isinstance(cost_val, (int, float)) and not isinstance(cost_val, bool) and float(cost_val) >= 0
+        round(cost_f, 6)
+        if cost_f is not None
         else _estimate_cost_usd(model, prompt_tokens, completion_tokens)
     )
     return TeamUsageStats(
@@ -413,12 +443,22 @@ def deterministic_wave_review(body: TeamWaveReviewRequest) -> TeamWaveReviewResp
     failed_ids = {c.agent_id for c in body.completed_contributions if c.failed}
     succeeded_ids = {c.agent_id for c in body.completed_contributions if not c.failed}
     known_ids = failed_ids | succeeded_ids | {t.agent_id for t in body.remaining_tasks}
-    skip_ids: list[str] = []
+    dead_ids = set(failed_ids)
+    skip_set: set[str] = set()
 
-    for task in body.remaining_tasks:
-        deps = [d for d in (task.depends_on or []) if d in known_ids]
-        if deps and all(d in failed_ids for d in deps):
-            skip_ids.append(task.agent_id)
+    changed = True
+    while changed:
+        changed = False
+        for task in body.remaining_tasks:
+            if task.agent_id in skip_set:
+                continue
+            deps = [d for d in (task.depends_on or []) if d in known_ids]
+            if deps and all(d in dead_ids for d in deps):
+                skip_set.add(task.agent_id)
+                dead_ids.add(task.agent_id)
+                changed = True
+
+    skip_ids = [t.agent_id for t in body.remaining_tasks if t.agent_id in skip_set]
 
     if skip_ids and len(skip_ids) == len(body.remaining_tasks):
         return TeamWaveReviewResponse(
