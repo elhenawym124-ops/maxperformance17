@@ -658,6 +658,44 @@ class AttendanceService {
     });
 
     const clientIp = context?.ip || context?.clientIp || data?.clientIp || null;
+    const rawFingerprint = context?.deviceFingerprint || data?.fingerprint || context?.fingerprint || null;
+    const deviceFingerprint = rawFingerprint ? String(rawFingerprint).trim() : null;
+    let resolvedDeviceId = context?.deviceId || data?.deviceId || null;
+    let resolvedDeviceName = context?.deviceName || null;
+    let resolvedDeviceType = context?.deviceType || null;
+
+    if (deviceFingerprint && this.prisma?.userDevice) {
+      try {
+        let regDevice = await this.prisma.userDevice.findFirst({
+          where: { companyId, fingerprint: deviceFingerprint },
+          select: { id: true, deviceName: true, deviceType: true },
+        });
+        if (!regDevice && typeof this.prisma.userDevice.create === 'function') {
+          const deviceService = require('../deviceService');
+          const clientType = data.method === 'desktop_workspace' ? 'DESKTOP' : 'WEB';
+          const fallbackName = String(context?.userAgent || '').includes('Mobile')
+            ? 'هاتف الموظف'
+            : (clientType === 'DESKTOP' ? 'تطبيق سطح المكتب' : 'متصفح الموظف');
+          const reg = await deviceService.registerDevice({
+            companyId,
+            userId,
+            fingerprint: deviceFingerprint,
+            deviceName: resolvedDeviceName || fallbackName,
+            clientType,
+            ipAddress: clientIp,
+          });
+          regDevice = reg?.device || null;
+        }
+        if (regDevice) {
+          resolvedDeviceId = resolvedDeviceId || regDevice.id;
+          resolvedDeviceName = resolvedDeviceName || regDevice.deviceName;
+          resolvedDeviceType = regDevice.deviceType || resolvedDeviceType;
+        }
+      } catch (devSyncErr) {
+        // Non-fatal: device registration must never block attendance check-in/out
+      }
+    }
+
     const accuracyRaw = Number(parsedLocation?.accuracy);
     const baseAttempt = {
       companyId,
@@ -669,7 +707,10 @@ class AttendanceService {
       accuracyMeters: Number.isFinite(accuracyRaw) ? Math.round(accuracyRaw) : null,
       clientIp,
       userAgent: context?.userAgent || null,
-      deviceType: context?.deviceType || null,
+      deviceType: resolvedDeviceType,
+      ...(deviceFingerprint ? { deviceFingerprint } : {}),
+      ...(resolvedDeviceId ? { deviceId: resolvedDeviceId } : {}),
+      ...(resolvedDeviceName ? { deviceName: resolvedDeviceName } : {}),
       method: data?.method || null,
       workMode: data?.workMode || null,
     };
@@ -740,14 +781,12 @@ class AttendanceService {
     // 🏢 4.5) جهاز الشركة المكتبي المصرح به (OFFICE device أو جهاز مكتبي معتمد)
     // أجهزة سطح المكتب المعتمدة والموجودة في مقر الشركة لا تمتلك شريحة GPS
     // التحقق من بصمة الجهاز المعتمدة يعفي من GPS ويوثق التواجد داخل مقر العمل
-    const deviceFingerprint = context?.deviceFingerprint || data?.fingerprint || context?.fingerprint || null;
-    const deviceId = context?.deviceId || data?.deviceId || null;
-    if (deviceFingerprint || deviceId) {
+    if ((deviceFingerprint || resolvedDeviceId) && this.prisma?.userDevice?.findFirst) {
       try {
         const registeredDevice = await this.prisma.userDevice.findFirst({
           where: {
             companyId,
-            ...(deviceId ? { id: deviceId } : { fingerprint: String(deviceFingerprint).trim() }),
+            ...(resolvedDeviceId ? { id: resolvedDeviceId } : { fingerprint: deviceFingerprint }),
           },
         });
 

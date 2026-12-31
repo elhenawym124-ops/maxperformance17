@@ -320,7 +320,7 @@ async def init_registry_from_db(session_factory) -> None:
                     _agent_config_json = db_agent.config or {}
                     persona = dict(db_agent.persona or {})
                     # Only backfill template instructions when merchant hasn't customized them
-                    from src.agents.loader import get_template, own_rules
+                    from src.agents.loader import get_template, own_rules, resolve_effective_model_policy
                     template = None
                     if db_agent.template_slug:
                         try:
@@ -353,7 +353,10 @@ async def init_registry_from_db(session_factory) -> None:
                             "tools": persona.get("toolsInstructions", ""),
                         },
                         policies={
-                            "model_policy": db_agent.model_policy or {},
+                            "model_policy": resolve_effective_model_policy(
+                                getattr(db_agent, "model_policy", None),
+                                getattr(template, "model_policy", None),
+                            ),
                             "guardrails": db_agent.guardrails or {},
                         },
                         provider=_agent_config_json.get("provider") or None,

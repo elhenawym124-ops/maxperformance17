@@ -26,7 +26,7 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px] gap-2.5">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        <span className="text-xs text-muted-foreground font-mono">جاري تحميل الإعدادات...</span>
+        <span className="text-xs text-muted-foreground">جاري تحميل الإعدادات...</span>
       </div>
     );
   }

@@ -2300,6 +2300,7 @@ export const getSidebarConfig = (
                 { to: '/settings/security', icon: ShieldCheck, label: t('sidebar.securitySettings') },
                 { to: '/settings/appearance', icon: Paintbrush, label: t('sidebar.appearanceSettings'), hidden: !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN'].includes(user?.role || '') },
                 { to: '/settings/sidebar', icon: ListOrdered, label: t('sidebar.sidebarSettings') },
+                { to: '/settings/devices', icon: Monitor, label: isEn ? 'Authorized Devices' : 'الأجهزة المعتمدة', hidden: !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN', 'ADMIN'].includes(user?.role || '') },
             ]
         },
 

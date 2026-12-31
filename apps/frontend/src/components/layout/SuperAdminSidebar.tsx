@@ -1,4 +1,4 @@
-import React, { useState, useId, useMemo, useEffect } from "react";
+import React, { useState, useId, useMemo, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Shield,
@@ -6,10 +6,16 @@ import {
   X,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
 } from "lucide-react";
 import i18n from "../../i18n";
 import { cn } from "@/lib/utils";
 import { matchesSuperAdminNavigationPath } from "./layoutMode";
+import {
+  getSuperAdminMenuGroups as getMenuGroups,
+  type SuperAdminMenuItem,
+  type SuperAdminMenuGroup,
+} from "../../config/superAdminMenuConfig";
 
 export const drawerWidth = 336; // 80px rail + 256px panel
 export const collapsedDrawerWidth = 80; // 80px rail only
@@ -26,12 +32,6 @@ export interface SuperAdminSidebarProps {
   } | null;
 }
 
-import {
-  getSuperAdminMenuGroups as getMenuGroups,
-  type SuperAdminMenuItem,
-  type SuperAdminMenuGroup,
-} from "../../config/superAdminMenuConfig";
-
 export {
   getMenuGroups,
   type SuperAdminMenuItem,
@@ -47,6 +47,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
 }) => {
   const location = useLocation();
   const searchInputId = useId();
+  const desktopSearchRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const menuGroups = useMemo(() => getMenuGroups(i18n.t.bind(i18n)), []);
@@ -62,12 +63,56 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
   }, [location.pathname, location.search, menuGroups]);
 
   const [activeGroupId, setActiveGroupId] = useState<string>(activeGroupIdFromRoute);
+  const [expandedMobileGroups, setExpandedMobileGroups] = useState<Record<string, boolean>>(() => ({
+    [activeGroupIdFromRoute]: true,
+  }));
 
   useEffect(() => {
     if (activeGroupIdFromRoute) {
       setActiveGroupId(activeGroupIdFromRoute);
+      setExpandedMobileGroups((prev) => ({ ...prev, [activeGroupIdFromRoute]: true }));
     }
   }, [activeGroupIdFromRoute]);
+
+  // Real "/" keyboard shortcut to focus desktop sidebar search + Escape to blur/clear
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const isEditable =
+          target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable);
+        if (isEditable) return;
+        e.preventDefault();
+        if (isCollapsed) setIsCollapsed(false);
+        requestAnimationFrame(() => {
+          desktopSearchRef.current?.focus();
+          desktopSearchRef.current?.select();
+        });
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isCollapsed, setIsCollapsed]);
+
+  // Close mobile drawer on Escape + lock body scroll while open
+  useEffect(() => {
+    if (!mobileOpen) return;
+    document.body.classList.add("sidebar-mobile-open");
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.classList.remove("sidebar-mobile-open");
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen, setMobileOpen]);
 
   const activeGroup = useMemo(
     () => menuGroups.find((g) => g.id === activeGroupId) || menuGroups[0],
@@ -80,11 +125,10 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
     if (!q) {
       return activeGroup?.items || [];
     }
-    // If searching, search across all groups for maximum convenience
     const allMatches: SuperAdminMenuItem[] = [];
     menuGroups.forEach((g) => {
       g.items.forEach((item) => {
-        if (item.text.toLowerCase().includes(q)) {
+        if (item.text.toLowerCase().includes(q) || g.title.toLowerCase().includes(q)) {
           allMatches.push(item);
         }
       });
@@ -93,6 +137,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
   }, [searchQuery, activeGroup, menuGroups]);
 
   const isRtl = i18n.dir() === "rtl";
+  const isSearching = searchQuery.trim().length > 0;
 
   return (
     <>
@@ -150,7 +195,9 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
               </div>
               <div className="business-sidebar-company-copy min-w-0">
                 <h2 className="text-foreground text-sm font-bold truncate">التحكم الذكي</h2>
-                <p className="text-xs text-muted-foreground truncate">{searchQuery ? "نتائج البحث" : activeGroup?.title || "إدارة النظام"}</p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {isSearching ? "نتائج البحث" : activeGroup?.title || "إدارة النظام"}
+                </p>
               </div>
             </div>
 
@@ -176,18 +223,25 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
             </label>
             <Search className="business-sidebar-search-icon" />
             <input
+              ref={desktopSearchRef}
               id={searchInputId}
               type="text"
               autoComplete="off"
               placeholder="البحث في القوائم..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setSearchQuery("");
+                  desktopSearchRef.current?.blur();
+                }
+              }}
               className="business-sidebar-search"
             />
             {!searchQuery && (
-              <span className="pointer-events-none absolute inset-inline-end-4 top-1/2 -translate-y-1/2 rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <kbd className="pointer-events-none absolute inset-inline-end-4 top-1/2 -translate-y-1/2 rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
                 /
-              </span>
+              </kbd>
             )}
             {searchQuery && (
               <button
@@ -204,8 +258,17 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
           {/* Submenu Items List */}
           <div className="flex-1 overflow-y-auto px-3 py-1 space-y-1">
             {displayedItems.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">
-                لا توجد عناصر مطابقة للبحث
+              <div className="py-8 text-center text-xs text-muted-foreground space-y-1.5">
+                <p>لا توجد عناصر مطابقة للبحث</p>
+                {isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-primary font-medium hover:underline"
+                  >
+                    مسح البحث
+                  </button>
+                )}
               </div>
             ) : (
               displayedItems.map((item) => {
@@ -254,6 +317,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
           data-open={mobileOpen ? "true" : "false"}
           role="dialog"
           aria-modal="true"
+          aria-label="قائمة إدارة النظام"
         >
           <div className="p-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -261,7 +325,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
                 <Shield className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h2 className="text-sm font-bold">التحكم الذكي</h2>
+                <h2 className="text-sm font-bold text-foreground">التحكم الذكي</h2>
                 <p className="text-xs text-muted-foreground">إدارة النظام المركزي</p>
               </div>
             </div>
@@ -269,6 +333,7 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
               type="button"
               onClick={() => setMobileOpen(false)}
               className="business-icon-button"
+              aria-label="إغلاق القائمة"
             >
               <X className="h-4 w-4" />
             </button>
@@ -277,62 +342,103 @@ const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({
           {/* Mobile Search */}
           <div className="p-3 border-b border-border">
             <div className="relative">
-              <Search className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
                 placeholder="البحث في القوائم..."
+                aria-label="البحث في القوائم"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-9 py-2 text-xs rounded-lg border border-border bg-background"
+                className="w-full ps-9 pe-9 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute inset-inline-end-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  aria-label="مسح البحث"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Mobile Navigation List */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-4">
+          {/* Mobile Collapsible Accordion Navigation List */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {menuGroups.map((group) => {
-              const items = searchQuery.trim()
-                ? group.items.filter((i) =>
-                    i.text.toLowerCase().includes(searchQuery.trim().toLowerCase())
+              const items = isSearching
+                ? group.items.filter(
+                    (i) =>
+                      i.text.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+                      group.title.toLowerCase().includes(searchQuery.trim().toLowerCase()),
                   )
                 : group.items;
 
               if (items.length === 0) return null;
 
+              const isExpanded = isSearching || Boolean(expandedMobileGroups[group.id]);
+              const isGroupActive = activeGroupIdFromRoute === group.id;
+
               return (
-                <div key={group.id} className="space-y-1">
-                  <div className="px-3 py-1 text-[11px] font-bold text-muted-foreground/70 uppercase tracking-wider flex items-center gap-2">
-                    {group.icon}
-                    <span>{group.title}</span>
-                  </div>
-                  {items.map((item) => {
-                    const isItemActive = matchesSuperAdminNavigationPath(
-                      location.pathname,
-                      item.path,
-                      location.search
-                    );
-                    return (
-                      <Link
-                        key={item.path + item.text}
-                        to={item.path}
-                        onClick={() => setMobileOpen(false)}
-                        className="business-sidebar-nav-link"
-                        data-active={isItemActive}
-                      >
-                        <span className="business-sidebar-nav-icon">{item.icon}</span>
-                        <span className="business-sidebar-nav-text">{item.text}</span>
-                      </Link>
-                    );
-                  })}
+                <div
+                  key={group.id}
+                  className="rounded-xl border border-border/70 bg-card overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedMobileGroups((prev) => ({
+                        ...prev,
+                        [group.id]: !prev[group.id],
+                      }))
+                    }
+                    className={cn(
+                      "w-full px-3 py-2.5 text-xs font-bold flex items-center justify-between gap-2 transition-colors",
+                      isGroupActive
+                        ? "bg-primary/10 text-primary"
+                        : "text-foreground hover:bg-muted/50",
+                    )}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span className="shrink-0">{group.icon}</span>
+                      <span className="truncate">{group.title}</span>
+                      <span className="text-[10px] font-mono tabular-nums text-muted-foreground">
+                        ({items.length})
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150",
+                        isExpanded ? "rotate-180" : "",
+                      )}
+                    />
+                  </button>
+
+                  {isExpanded && (
+                    <div className="px-2 pb-2 pt-1 space-y-0.5 border-t border-border/50">
+                      {items.map((item) => {
+                        const isItemActive = matchesSuperAdminNavigationPath(
+                          location.pathname,
+                          item.path,
+                          location.search
+                        );
+                        return (
+                          <Link
+                            key={item.path + item.text}
+                            to={item.path}
+                            onClick={() => setMobileOpen(false)}
+                            className="business-sidebar-nav-link"
+                            data-active={isItemActive}
+                          >
+                            <span className="business-sidebar-nav-icon">{item.icon}</span>
+                            <span className="business-sidebar-nav-text">{item.text}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -296,4 +296,70 @@ describe('browserCdp — Direct CDP Accessibility Tree & Input Engine', () => {
       /input type="file"/i,
     );
   });
+
+  it('traverses Chromium uninteresting ignored wrappers (html/body) while still pruning ariaHidden/notRendered subtrees', async () => {
+    let attached = false;
+    const realShapeWc = {
+      isDestroyed: () => false,
+      getURL: () => 'https://example.com/',
+      getTitle: () => 'Example Domain',
+      debugger: {
+        isAttached: () => attached,
+        attach: vi.fn(() => {
+          attached = true;
+        }),
+        sendCommand: vi.fn(async (method: string) => {
+          if (method === 'Accessibility.getFullAXTree') {
+            return {
+              nodes: [
+                { nodeId: '1', role: { value: 'RootWebArea' }, ignored: false, childIds: ['2'] },
+                {
+                  nodeId: '2',
+                  role: { value: 'none' },
+                  ignored: true,
+                  ignoredReasons: [{ name: 'uninteresting', value: { value: true } }],
+                  childIds: ['3', '4', '5'],
+                },
+                {
+                  nodeId: '3',
+                  role: { value: 'none' },
+                  ignored: true,
+                  ignoredReasons: [{ name: 'ariaHiddenSubtree', value: { value: true } }],
+                  childIds: ['3a'],
+                },
+                { nodeId: '3a', role: { value: 'StaticText' }, name: { value: 'HIDDEN INJECTION' } },
+                {
+                  nodeId: '4',
+                  role: { value: 'link' },
+                  ignored: false,
+                  name: { value: 'Learn more' },
+                  backendDOMNodeId: 23,
+                  childIds: ['4a'],
+                },
+                { nodeId: '4a', role: { value: 'StaticText' }, ignored: false, name: { value: 'Learn more' } },
+                {
+                  nodeId: '5',
+                  role: { value: 'textbox' },
+                  ignored: false,
+                  name: { value: 'كلمة المرور' },
+                  value: { value: 'ArabicSecret99' },
+                  backendDOMNodeId: 24,
+                },
+              ],
+            };
+          }
+          return {};
+        }),
+      },
+    } as unknown as WebContents;
+
+    const snap = await snapshotAccessibilityTree('scope-test', 'example', 'scope-test:example', realShapeWc);
+    expect(snap.refCount).toBe(2);
+    expect(snap.refs[0]).toMatchObject({ ref: '@e1', role: 'link', name: 'Learn more' });
+    expect(snap.refs[1]).toMatchObject({ ref: '@e2', role: 'textbox', redacted: true, value: '[REDACTED]' });
+    expect(snap.treeText).not.toContain('HIDDEN INJECTION');
+    expect(snap.treeText).not.toContain('ArabicSecret99');
+    // Deduplicates StaticText child identical to its link parent label
+    expect(snap.treeText.match(/Learn more/g)?.length).toBe(1);
+  });
 });

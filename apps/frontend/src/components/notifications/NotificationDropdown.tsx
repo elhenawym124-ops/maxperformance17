@@ -217,6 +217,15 @@ const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     setUnreadCount((prev) => (prev === 0 ? unread : Math.max(prev, unread)));
   }, [notifications]);
 
+  // مزامنة العداد مع شريط التنقل السفلي للموبايل بدون طلبات شبكة إضافية
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("notifications:unread-count", { detail: unreadCount }),
+      );
+    }
+  }, [unreadCount]);
+
   const syncNotificationPreferences = useCallback(async () => {
     if (!user?.id || !isAuthenticated) {
       return;

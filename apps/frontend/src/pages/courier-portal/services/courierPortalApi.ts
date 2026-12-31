@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { config } from '../../../config';
 import type { DeliveryRun } from '../../../services/courierService';
+import { stopPortalPushOnLogout } from '../../../services/portalPushService';
 import {
   portalSessionManager,
   type PortalCompanyOption,
@@ -222,6 +223,7 @@ export const courierPortalApi = {
   },
 
   logout: async (): Promise<{ success: boolean }> => {
+    await stopPortalPushOnLogout('courier');
     try {
       await courierClient.post('/courier-portal/logout');
     } catch {

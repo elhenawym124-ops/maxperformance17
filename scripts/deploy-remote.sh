@@ -914,6 +914,10 @@ if [ "$NEED_DB_PUSH" = "true" ]; then
     echo "🔄 Ensuring EXCHANGE value exists in return_type_code enum before db push..."
     "$PRISMA_BIN" db execute --file prisma/migrations/20261201_add_exchange_return_type/migration.sql --schema=prisma/schema || echo "⚠️ Exchange return_type_code pre-push migration warning (continuing...)"
   fi
+  if [ -f "prisma/migrations/20261231_attendance_attempt_device_identity/migration.sql" ]; then
+    echo "🛡️ Ensuring device identity columns exist on hr_attendance_attempts before db push..."
+    sudo -u postgres psql -d maxp -f prisma/migrations/20261231_attendance_attempt_device_identity/migration.sql || echo "⚠️ Pre-push hr_attendance_attempts migration warning (continuing...)"
+  fi
   echo "🚀 Pushing schema to PostgreSQL..."
   timeout 600 "$PRISMA_BIN" db push --schema=prisma/schema --skip-generate --accept-data-loss || {
       echo "❌ Database synchronization failed"

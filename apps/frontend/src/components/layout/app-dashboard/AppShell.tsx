@@ -34,6 +34,18 @@ const AppShell: React.FC<AppShellProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+
+  useEffect(() => {
+    const handleUnreadCount = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail;
+      if (typeof count === 'number') {
+        setUnreadNotificationsCount(count);
+      }
+    };
+    window.addEventListener('notifications:unread-count', handleUnreadCount);
+    return () => window.removeEventListener('notifications:unread-count', handleUnreadCount);
+  }, []);
   // The mobile header is CSS-hidden on desktop (lg:hidden) but React still mounted its
   // PageExplanations, so every desktop page fired the explanations request twice. Gate it
   // on a real media query instead of relying on the CSS class alone.
@@ -335,7 +347,12 @@ const AppShell: React.FC<AppShellProps> = ({
           </div>
         </div>
 
-        {!superAdminUnified && <AdminBottomNav sections={allSections} />}
+        {!superAdminUnified && (
+          <AdminBottomNav
+            sections={allSections}
+            notificationCount={unreadNotificationsCount}
+          />
+        )}
       </div>
     </div>
   );

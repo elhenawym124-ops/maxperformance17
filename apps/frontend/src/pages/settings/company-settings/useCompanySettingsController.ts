@@ -94,10 +94,28 @@ export function useCompanySettingsController() {
     message: string;
   } | null>(null);
 
-  // Tabs state
-  const [activeTab, setActiveTab] = useState<CompanyTab>(() =>
-    new URLSearchParams(window.location.search).get("tab") === "appearance" ? "appearance" : "general",
-  );
+  // Tabs state — syncs safely with ?tab= URL parameter (router-agnostic)
+  const [activeTab, setActiveTabState] = useState<CompanyTab>(() => {
+    if (typeof window === "undefined") return "general";
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (param === "general" || param === "appearance" || param === "usage" || param === "ownership") {
+      return param;
+    }
+    return "general";
+  });
+
+  const setActiveTab = useCallback((nextTab: CompanyTab) => {
+    setActiveTabState(nextTab);
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", nextTab);
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch {
+        // ignore in synthetic test environments
+      }
+    }
+  }, []);
 
   // Business specialty & Inbox profile states
   const [inboxVerticalProfile, setInboxVerticalProfile] = useState<string>("auto");

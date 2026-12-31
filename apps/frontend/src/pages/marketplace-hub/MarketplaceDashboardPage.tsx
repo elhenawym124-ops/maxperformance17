@@ -39,8 +39,7 @@ export const MarketplaceDashboardPage: React.FC = () => {
       const data = await marketplaceHubService.getDashboardAnalytics({
         country,
         dateRange,
-        region,
-        mode: 'sandbox',
+        ...(useManualCreds ? { region, mode: 'sandbox' } : { mode: 'production' }),
         credentials: useManualCreds && apiKey && apiSecret && refreshToken
           ? { apiKey, apiSecret, refreshToken }
           : undefined,
@@ -93,7 +92,7 @@ export const MarketplaceDashboardPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => void fetchDashboard(Boolean(apiKey && apiSecret && refreshToken))}
+            onClick={() => void fetchDashboard(false)}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted/60"
           >

@@ -195,6 +195,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   hr_advance_request_create: "طلب سلفة",
   hr_attendance_list: "سجل الحضور",
   hr_monthly_attendance_report: "تقرير الحضور الشهري",
+  hr_attendance_attempts_report: "تقرير محاولات البصمة والأجهزة",
   hr_departments_list: "الأقسام",
   hr_departments_stats: "إحصائيات الأقسام",
   hr_employee_get: "بيانات موظف",

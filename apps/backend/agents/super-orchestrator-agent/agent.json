@@ -164,6 +164,7 @@
     "hr_departments_stats",
     "hr_attendance_list",
     "hr_monthly_attendance_report",
+    "hr_attendance_attempts_report",
     "hr_shifts_list",
     "hr_leaves_list",
     "team_monitor_overview",

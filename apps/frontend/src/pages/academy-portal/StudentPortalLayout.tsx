@@ -5,6 +5,7 @@ import { resolveBrandingLogoUrl, useCompanyBranding } from "../../hooks/useCompa
 import { clearPortalSession, extractCompanyIdFromToken, getActivePortalToken } from "../../utils/portalSessionManager";
 import { PortalInstallBanner } from "../../components/common/PortalInstallBanner";
 import { PortalPushToggle } from "../../components/common/PortalPushToggle";
+import { stopPortalPushOnLogout } from "../../services/portalPushService";
 
 interface StudentPortalLayoutProps {
   children: React.ReactNode;
@@ -68,6 +69,7 @@ const StudentPortalLayout: React.FC<StudentPortalLayoutProps> = ({ children }) =
   }, [location.pathname, location.search]);
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout("student");
     clearPortalSession("student");
     setLoggedIn(false);
     setStudentPhone(null);

@@ -195,6 +195,15 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
     (section) => section.id === activeSectionId,
   );
 
+  const isSearching = searchQuery.trim().length > 0;
+
+  const displayedDesktopSections = useMemo(() => {
+    if (isSearching) {
+      return visibleSectionsWithItems;
+    }
+    return activeSection ? [activeSection] : [];
+  }, [isSearching, visibleSectionsWithItems, activeSection]);
+
   const railLabelKeyOverrides: Record<string, string> = {
     main: "sidebar.dashboardRail",
     facebook: "sidebar.facebookSectionRail",
@@ -436,7 +445,9 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
                   {currentCompany?.name || (user?.role === "SUPER_ADMIN" ? "التحكم الذكي" : t("sidebar.company"))}
               </h2>
               <p>
-                {activeSection?.title || (user?.role === "SUPER_ADMIN" ? "نظام الإدارة المركزية" : "")}
+                {isSearching
+                  ? (t("sidebar.searchResults") !== "sidebar.searchResults" ? t("sidebar.searchResults") : "نتائج البحث")
+                  : activeSection?.title || (user?.role === "SUPER_ADMIN" ? "نظام الإدارة المركزية" : "")}
               </p>
             </div>
             </Link>
@@ -456,9 +467,10 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
               type="button"
               onClick={toggleSidebar}
               className="business-icon-button business-icon-button--sm"
-              aria-label={t("sidebar.collapse")}
+              aria-label={isCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+              title={isCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
             >
-              <ChevronRightIcon className="h-4 w-4" />
+              <ChevronRightIcon className="h-4 w-4 rtl:rotate-180" />
             </button>
           )}
         </div>
@@ -630,46 +642,76 @@ const ThreeTierSidebar: React.FC<ThreeTierSidebarProps> = ({
           </div>
         ) : (
           <div className="business-sidebar-links">
-            {(activeSection?.visibleItems ?? []).map((item, idx, list) => (
-              <div key={getSidebarItemKey(item)} className="space-y-1">
-                {(idx === 0 || item.groupLabel !== list[idx - 1]?.groupLabel) && item.groupLabel ? (
-                  <div className="business-sidebar-group-label" role="presentation">{item.groupLabel}</div>
-                ) : null}
-                  <NavLink
-                    to={item.to}
-                    icon={item.icon}
-                    external={!!item.external}
-                    badge={item.badge}
+            {displayedDesktopSections.length === 0 ? (
+              <div className="py-10 px-3 text-center space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {t("sidebar.noSearchResults") !== "sidebar.noSearchResults"
+                    ? t("sidebar.noSearchResults")
+                    : "لا توجد عناصر مطابقة للبحث"}
+                </p>
+                {isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-xs font-medium text-primary hover:underline"
                   >
-                    {item.label}
-                  </NavLink>
-
-                {item.children ? (
-                  <div className="business-sidebar-children">
-                    {item.children
-                      .filter((child) => !child.hidden)
-                      .map((child) => {
-                        const isChildActive = isSidebarPathActive(
-                          currentPath,
-                          child.to,
-                        );
-
-                        return (
-                          <Link
-                            key={getSidebarChildKey(child)}
-                            to={child.to}
-                            className="business-sidebar-child-link"
-                            data-active={isChildActive}
-                            onMouseEnter={() => prefetch(child.to)}
-                          >
-                            {child.label}
-                          </Link>
-                        );
-                      })}
-                  </div>
-                ) : null}
+                    {t("sidebar.clearSearch") !== "sidebar.clearSearch"
+                      ? t("sidebar.clearSearch")
+                      : "مسح البحث"}
+                  </button>
+                )}
               </div>
-            ))}
+            ) : (
+              displayedDesktopSections.map((sec) => (
+                <div key={sec.id} className={isSearching ? "mb-3 space-y-1" : "space-y-1"}>
+                  {isSearching && (
+                    <div className="px-2.5 pt-1 pb-0.5 text-[11px] font-semibold text-muted-foreground truncate">
+                      {sec.title}
+                    </div>
+                  )}
+                  {sec.visibleItems.map((item, idx, list) => (
+                    <div key={getSidebarItemKey(item)} className="space-y-1">
+                      {!isSearching && (idx === 0 || item.groupLabel !== list[idx - 1]?.groupLabel) && item.groupLabel ? (
+                        <div className="business-sidebar-group-label" role="presentation">{item.groupLabel}</div>
+                      ) : null}
+                      <NavLink
+                        to={item.to}
+                        icon={item.icon}
+                        external={!!item.external}
+                        badge={item.badge}
+                      >
+                        {item.label}
+                      </NavLink>
+
+                      {item.children ? (
+                        <div className="business-sidebar-children">
+                          {item.children
+                            .filter((child) => !child.hidden)
+                            .map((child) => {
+                              const isChildActive = isSidebarPathActive(
+                                currentPath,
+                                child.to,
+                              );
+
+                              return (
+                                <Link
+                                  key={getSidebarChildKey(child)}
+                                  to={child.to}
+                                  className="business-sidebar-child-link"
+                                  data-active={isChildActive}
+                                  onMouseEnter={() => prefetch(child.to)}
+                                >
+                                  {child.label}
+                                </Link>
+                              );
+                            })}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ))
+            )}
           </div>
         )}
       </div>

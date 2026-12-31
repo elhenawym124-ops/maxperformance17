@@ -1474,6 +1474,236 @@ hr_advance_request_create_tool = FunctionTool(
 )
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# 11. Attendance Attempts & Device Activity Report (Management / HR View)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class HrAttendanceAttemptsReportInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="User ID of the requester (auto-injected)")
+    month: int | None = Field(default=None, description="رقم الشهر (1-12)، الافتراضي الشهر الحالي")
+    year: int | None = Field(default=None, description="السنة (مثل 2026)، الافتراضي السنة الحالية")
+    start_date: str | None = Field(default=None, description="تاريخ بداية مخصص YYYY-MM-DD (اختياري)")
+    end_date: str | None = Field(default=None, description="تاريخ نهاية مخصص YYYY-MM-DD (اختياري)")
+    employee_name: str | None = Field(default=None, description="فلترة باسم موظف أو رقمه الوظيفي (اختياري)")
+    result: str | None = Field(
+        default="FAILED",
+        description="تصفية النتيجة: FAILED (الافتراضي: المحاولات الفاشلة فقط) أو ALL أو GEOFENCE_FAILED أو WEAK_ACCURACY أو LOCATION_MISSING أو SUCCESS",
+    )
+    limit: int = Field(default=50, description="الحد الأقصى لعدد المحاولات التفصيلية المعروضة (1-200)")
+
+
+async def hr_attendance_attempts_report(input_data: HrAttendanceAttemptsReportInput) -> dict[str, Any]:
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    user_id = (input_data.user_id or "").strip() or (
+        asker[0] if asker and asker[1] == company_id else ""
+    )
+    if not user_id:
+        return {"error": "غير مصرح — معرف المستخدم غير متوفر في الجلسة"}
+
+    resolved_range = _resolve_report_range(
+        input_data.month,
+        input_data.year,
+        input_data.start_date,
+        input_data.end_date,
+    )
+    if isinstance(resolved_range, dict):
+        return resolved_range
+    d_start, d_end, period_label = resolved_range
+
+    sf = _db_mod.async_session
+    async with sf() as sess:
+        repo = HrRepository(sess)
+        is_admin = await repo.is_company_attendance_admin(company_id, user_id)
+        manager_employee_id: str | None = None
+        scope = "company"
+        if not is_admin:
+            emp = await repo.get_employee(company_id, user_id=user_id)
+            if not emp or not await repo.is_people_manager(company_id, emp["id"]):
+                return {"error": "غير مصرح — تقرير محاولات البصمة والأجهزة متاح للمديرين والـHR فقط"}
+            manager_employee_id = emp["id"]
+            scope = "team"
+
+        tz_name = await repo.get_company_timezone(company_id)
+        raw = await repo.get_company_attendance_attempts(
+            company_id=company_id,
+            start_date=d_start,
+            end_date=d_end,
+            manager_employee_id=manager_employee_id,
+            employee_name=input_data.employee_name,
+            result_filter=input_data.result,
+            limit=input_data.limit,
+        )
+
+    all_rows = raw.get("all_attempts_rows") or raw.get("attempts") or []
+    breakdown = raw.get("breakdown") or {}
+    registered_devices = raw.get("registered_devices") or []
+
+    by_employee: dict[str, dict[str, Any]] = {}
+    by_device: dict[str, dict[str, Any]] = {}
+    same_day_success_count = 0
+
+    for row in all_rows:
+        uid = str(row.get("userId") or "")
+        name = f"{row.get('firstName') or ''} {row.get('lastName') or ''}".strip() or row.get("email") or uid
+        res_code = str(row.get("result") or "ERROR")
+        has_same_day = bool(row.get("sameDayCheckIn"))
+        if res_code != "SUCCESS" and has_same_day:
+            same_day_success_count += 1
+
+        emp_stat = by_employee.setdefault(
+            uid,
+            {
+                "user_id": uid,
+                "name": name,
+                "employee_number": row.get("employeeNumber") or "",
+                "total": 0,
+                "with_same_day_success": 0,
+                "reasons": {},
+            },
+        )
+        emp_stat["total"] += 1
+        if res_code != "SUCCESS" and has_same_day:
+            emp_stat["with_same_day_success"] += 1
+        emp_stat["reasons"][res_code] = emp_stat["reasons"].get(res_code, 0) + 1
+
+        dev_fp = row.get("deviceFingerprint") or ""
+        dev_key = dev_fp or f"{row.get('deviceType') or 'UNKNOWN'}:{uid}"
+        dev_stat = by_device.setdefault(
+            dev_key,
+            {
+                "device_id": row.get("deviceId"),
+                "device_name": row.get("deviceName") or (f"جهاز ({row.get('deviceType')})" if row.get("deviceType") else "بدون بصمة مسجلة"),
+                "device_type": row.get("deviceType") or "UNKNOWN",
+                "device_fingerprint": dev_fp or None,
+                "attempts": 0,
+                "failed": 0,
+            },
+        )
+        dev_stat["attempts"] += 1
+        if res_code != "SUCCESS":
+            dev_stat["failed"] += 1
+
+    serialized_attempts = []
+    for row in raw.get("attempts") or []:
+        name = f"{row.get('firstName') or ''} {row.get('lastName') or ''}".strip() or row.get("email") or ""
+        serialized_attempts.append(
+            {
+                "id": row.get("id"),
+                "name": name,
+                "employee_number": row.get("employeeNumber") or "",
+                "date": str(row.get("attendanceDate") or "")[:10],
+                "time": _format_hhmm(row.get("attemptedAt"), tz_name) or None,
+                "action": row.get("action"),
+                "result": row.get("result"),
+                "reason": row.get("reason"),
+                "device_name": row.get("deviceName"),
+                "device_type": row.get("deviceType"),
+                "device_fingerprint": row.get("deviceFingerprint"),
+                "client_ip": row.get("clientIp"),
+                "latitude": row.get("latitude"),
+                "longitude": row.get("longitude"),
+                "accuracy_meters": row.get("accuracyMeters"),
+                "distance_meters": row.get("distanceMeters"),
+                "allowed_radius_meters": row.get("allowedRadiusMeters"),
+                "has_same_day_attendance": bool(row.get("sameDayCheckIn")),
+                "same_day_late_minutes": row.get("sameDayLateMinutes"),
+            }
+        )
+
+    return {
+        "period": period_label,
+        "start_date": d_start.isoformat(),
+        "end_date": d_end.isoformat(),
+        "timezone": tz_name,
+        "scope": scope,
+        "result_filter": (input_data.result or "FAILED").upper(),
+        "total_matched": raw.get("total_matched", len(all_rows)),
+        "failed_with_same_day_attendance": same_day_success_count,
+        "period_breakdown": breakdown,
+        "registered_devices_count": len(registered_devices),
+        "registered_devices": [
+            {
+                "id": d.get("id"),
+                "device_name": d.get("deviceName"),
+                "device_type": d.get("deviceType"),
+                "client_type": d.get("clientType"),
+                "fingerprint": d.get("fingerprint"),
+                "is_approved": d.get("isApproved"),
+                "owner_name": f"{d.get('firstName') or ''} {d.get('lastName') or ''}".strip(),
+            }
+            for d in registered_devices
+        ],
+        "by_employee": sorted(by_employee.values(), key=lambda x: x["total"], reverse=True),
+        "by_device": sorted(by_device.values(), key=lambda x: x["attempts"], reverse=True),
+        "attempts": serialized_attempts,
+    }
+
+
+def _format_hr_attendance_attempts_report(res: dict[str, Any]) -> str:
+    if res.get("error"):
+        return f"تنبيه: {res['error']}"
+
+    period = res.get("period") or ""
+    breakdown = res.get("period_breakdown") or {}
+    breakdown_str = ", ".join(f"{k}: {v}" for k, v in sorted(breakdown.items())) or "لا توجد"
+    lines = [
+        f"تقرير محاولات البصمة والأجهزة للفترة ({period}) — الفلتر: {res.get('result_filter')}",
+        (
+            f"الإجمالي المطابق: {res.get('total_matched', 0)} محاولة | "
+            f"لها حضور ناجح في نفس اليوم: {res.get('failed_with_same_day_attendance', 0)} | "
+            f"الأجهزة المسجلة: {res.get('registered_devices_count', 0)}"
+        ),
+        f"توزيع كل محاولات الفترة: {breakdown_str}",
+    ]
+    if res.get("by_employee"):
+        lines.append("\nملخص حسب الموظف:")
+        for emp in res["by_employee"][:15]:
+            r_str = ", ".join(f"{k}:{v}" for k, v in emp["reasons"].items())
+            num = emp.get("employee_number") or "-"
+            lines.append(
+                f"• {emp['name']} ({num}): {emp['total']} محاولة "
+                f"(منها {emp['with_same_day_success']} مع حضور ناجح بنفس اليوم) — [{r_str}]"
+            )
+    if res.get("attempts"):
+        lines.append("\nأحدث المحاولات (مع الجهاز والموقع):")
+        for a in res["attempts"][:25]:
+            dev = a.get("device_name") or a.get("device_type") or "غير محدد"
+            fp = f" [{str(a['device_fingerprint'])[:8]}]" if a.get("device_fingerprint") else ""
+            loc_parts = []
+            if a.get("distance_meters") is not None:
+                loc_parts.append(f"مسافة {a['distance_meters']}م")
+            if a.get("accuracy_meters") is not None:
+                loc_parts.append(f"دقة {a['accuracy_meters']}م")
+            if a.get("client_ip"):
+                loc_parts.append(f"IP {a['client_ip']}")
+            loc_str = f" | {' / '.join(loc_parts)}" if loc_parts else ""
+            same_day = " | (سجّل حضور ناجح بنفس اليوم)" if a.get("has_same_day_attendance") else ""
+            lines.append(
+                f"- {a.get('date')} {a.get('time') or ''}: {a.get('name')} [{a.get('result')}] "
+                f"({a.get('reason') or '-'}) | جهاز: {dev}{fp}{loc_str}{same_day}"
+            )
+    return "\n".join(lines)
+
+
+hr_attendance_attempts_report_tool = FunctionTool(
+    name="hr_attendance_attempts_report",
+    description=(
+        "استخراج تقرير محاولات البصمة الفاشلة والناجحة وحركة أجهزة الموظفين، شاملاً سبب الفشل "
+        "(خارج النطاق/دقة ضعيفة/بدون موقع)، بيانات الموقع والـIP، هوية الجهاز، وهل سجل الموظف حضوراً ناجحاً في نفس اليوم."
+    ),
+    func=hr_attendance_attempts_report,
+    input_model=HrAttendanceAttemptsReportInput,
+    format_result=_format_hr_attendance_attempts_report,
+)
+
+
 __all_tools__ = [
     hr_my_profile_tool,
     hr_my_attendance_tool,
@@ -1485,6 +1715,7 @@ __all_tools__ = [
     hr_attendance_today_tool,
     hr_team_attendance_tool,
     hr_monthly_attendance_report_tool,
+    hr_attendance_attempts_report_tool,
     hr_my_advances_tool,
     hr_advance_request_create_tool,
 ]

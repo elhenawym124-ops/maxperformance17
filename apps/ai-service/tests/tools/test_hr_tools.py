@@ -15,6 +15,7 @@ from src.tools.definitions.hr import (
     HrAttendanceTodayInput,
     HrTeamAttendanceInput,
     HrMonthlyAttendanceReportInput,
+    HrAttendanceAttemptsReportInput,
     HrMyAdvancesInput,
     HrAdvanceRequestCreateInput,
     hr_my_profile,
@@ -27,6 +28,7 @@ from src.tools.definitions.hr import (
     hr_attendance_today,
     hr_team_attendance,
     hr_monthly_attendance_report,
+    hr_attendance_attempts_report,
     hr_my_advances,
     hr_advance_request_create,
     _format_hr_my_profile,
@@ -39,6 +41,7 @@ from src.tools.definitions.hr import (
     _format_hr_attendance_today,
     _format_hr_team_attendance,
     _format_hr_monthly_attendance_report,
+    _format_hr_attendance_attempts_report,
     _format_hr_my_advances,
     _format_hr_advance_request_create,
 )
@@ -68,6 +71,7 @@ def test_hr_tools_registered_in_registry():
         "hr_attendance_today",
         "hr_team_attendance",
         "hr_monthly_attendance_report",
+        "hr_attendance_attempts_report",
         "hr_my_advances",
         "hr_advance_request_create",
     ]
@@ -82,6 +86,7 @@ def test_hr_tools_classification():
     assert "hr_my_advances" in ADVANCED_TOOL_NAMES
     assert "hr_team_attendance" in ADVANCED_TOOL_NAMES
     assert "hr_monthly_attendance_report" in ADVANCED_TOOL_NAMES
+    assert "hr_attendance_attempts_report" in ADVANCED_TOOL_NAMES
     assert "hr_advance_request_create" in WRITE_TOOL_NAMES
     assert "hr_leave_request_create" in WRITE_TOOL_NAMES
     assert "hr_permission_request_create" in WRITE_TOOL_NAMES
@@ -100,6 +105,7 @@ def test_hr_assistant_role_tool_names():
         "hr_attendance_today",
         "hr_team_attendance",
         "hr_monthly_attendance_report",
+        "hr_attendance_attempts_report",
         "hr_my_advances",
         "hr_advance_request_create",
         "knowledge_search",
@@ -1036,3 +1042,98 @@ async def test_hr_repository_monthly_attendance_includes_users_without_hr_employ
     assert any("hr_leave_requests" in s for s in executed_sql)
     assert any("hr_permission_requests" in s for s in executed_sql)
     assert any("hr_attendance_exception_requests" in s for s in executed_sql)
+
+
+@pytest.mark.asyncio
+async def test_hr_attendance_attempts_report_execution_and_formatting():
+    raw = {
+        "total_matched": 2,
+        "breakdown": {"GEOFENCE_FAILED": 1, "WEAK_ACCURACY": 1, "SUCCESS": 1},
+        "registered_devices": [
+            {
+                "id": "dev_1",
+                "deviceName": "جهاز المكتب",
+                "deviceType": "OFFICE",
+                "clientType": "DESKTOP",
+                "fingerprint": "fp-11112222",
+                "isApproved": True,
+                "firstName": "أسامة",
+                "lastName": "فرحات",
+            }
+        ],
+        "attempts": [
+            {
+                "id": "att_1",
+                "userId": "usr_1",
+                "firstName": "أسامة",
+                "lastName": "فرحات",
+                "employeeNumber": "EMP00002",
+                "attendanceDate": "2026-12-30",
+                "attemptedAt": "2026-12-30T08:15:00Z",
+                "action": "CHECK_IN",
+                "result": "GEOFENCE_FAILED",
+                "reason": "out_of_range",
+                "deviceName": "متصفح الموظف",
+                "deviceType": "PERSONAL",
+                "deviceFingerprint": "fp-99998888",
+                "clientIp": "41.33.10.5",
+                "latitude": 31.21,
+                "longitude": 29.96,
+                "accuracyMeters": 35,
+                "distanceMeters": 950,
+                "allowedRadiusMeters": 250,
+                "sameDayCheckIn": "2026-12-30T08:30:00Z",
+                "sameDayLateMinutes": 15,
+            }
+        ],
+    }
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as mock_repo,
+        patch("src.tools.definitions.hr.resolve_tz", return_value=timezone(timedelta(hours=2))),
+    ):
+        mock_instance = mock_repo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_instance.get_company_attendance_attempts = AsyncMock(return_value=raw)
+
+        res = await hr_attendance_attempts_report(
+            HrAttendanceAttemptsReportInput(
+                company_id="comp_1",
+                user_id="usr_owner",
+                month=12,
+                year=2026,
+            )
+        )
+        assert res["total_matched"] == 2
+        assert res["failed_with_same_day_attendance"] == 1
+        assert res["registered_devices_count"] == 1
+        assert res["attempts"][0]["device_fingerprint"] == "fp-99998888"
+        assert res["attempts"][0]["has_same_day_attendance"] is True
+
+        formatted = _format_hr_attendance_attempts_report(res)
+        assert "GEOFENCE_FAILED" in formatted
+        assert "out_of_range" in formatted
+        assert "مسافة 950م" in formatted
+        assert "سجّل حضور ناجح بنفس اليوم" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_attendance_attempts_report_denied_for_regular_employee():
+    with patch("src.tools.definitions.hr.HrRepository") as mock_repo:
+        mock_instance = mock_repo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=False)
+        mock_instance.get_employee = AsyncMock(return_value={"id": "emp_1", "userId": "usr_reg"})
+        mock_instance.is_people_manager = AsyncMock(return_value=False)
+
+        res = await hr_attendance_attempts_report(
+            HrAttendanceAttemptsReportInput(company_id="comp_1", user_id="usr_reg", month=12, year=2026)
+        )
+        assert "error" in res
+        assert "غير مصرح" in res["error"]
+
+
+def test_hr_attendance_attempts_report_merges_into_persisted_hr_assistant():
+    from src.tools.runtime_inventory import merge_role_shipping_tools
+
+    merged = set(merge_role_shipping_tools(["hr_attendance_today"], "HR_ASSISTANT"))
+    assert "hr_attendance_attempts_report" in merged

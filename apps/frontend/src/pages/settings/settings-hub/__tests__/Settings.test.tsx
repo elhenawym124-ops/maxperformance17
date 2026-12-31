@@ -210,4 +210,17 @@ describe('Settings Component (Batch 442)', () => {
     );
     expect(mockNavigate).toHaveBeenCalledWith('/settings/company?tab=appearance', { replace: true });
   });
+
+  it('renders in-page side-rail navigation tabs when viewing a settings section', () => {
+    mockRole = 'OWNER';
+    mockParams = { tab: 'security' };
+    render(
+      <MemoryRouter initialEntries={['/settings/security']}>
+        <Settings />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText('القائمة الجانبية').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('الأجهزة المعتمدة').length).toBeGreaterThan(0);
+    expect(screen.getByText('إعدادات الشركة')).toBeInTheDocument();
+  });
 });
