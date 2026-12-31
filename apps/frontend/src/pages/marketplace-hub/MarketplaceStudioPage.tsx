@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { Sparkles, Image as ImageIcon, FileText, Layers, Save, Upload, Download, ShieldCheck } from 'lucide-react';
 import { MarketplaceHubLayout } from './components/MarketplaceHubLayout';
 import { ListingHealthPanel } from './components/ListingHealthPanel';
+import { getImageUrl } from '../../utils/imageUrl';
 import {
   MarketplacePlatform,
   StudioDraft,
@@ -10,6 +11,171 @@ import {
 } from '../../services/marketplaceHubService';
 
 type StudioTab = 'studio' | 'alpha' | 'leo' | 'health';
+type StudioWorkflow = 'AI_COMPLETE' | 'OWN_CONTENT' | 'OPTIMIZE';
+
+const WORKFLOW_LABELS: Record<string, string> = {
+  AI_COMPLETE: 'توليد كامل بالـ AI',
+  OWN_CONTENT: 'بالمحتوى والصور الخاصة',
+  OPTIMIZE: 'تحسين منتج قائم',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'مسودة',
+  READY: 'جاهزة',
+  PUBLISHED: 'منشورة',
+  ARCHIVED: 'مؤرشفة',
+};
+
+const safeText = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+};
+
+const safeTextList = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(safeText).filter(Boolean);
+  const single = safeText(value);
+  return single ? [single] : [];
+};
+
+const parseStoredJson = (value: unknown): unknown => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+type PrefillAttributeRow = { key: string; value: string; confidence: string };
+
+const normalizeAttributeRows = (value: unknown): PrefillAttributeRow[] => {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
+        const row = item as Record<string, unknown>;
+        return {
+          key: safeText(row['key'] ?? row['name']),
+          value: safeText(row['value']),
+          confidence: safeText(row['confidence']),
+        };
+      }
+      return { key: '', value: safeText(item), confidence: '' };
+    });
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).map(([key, val]) => ({
+      key,
+      value: safeText(val),
+      confidence: '',
+    }));
+  }
+  return [];
+};
+
+const storedContentLines = (value: unknown): string[] => {
+  if (value === null || value === undefined) return [];
+  if (typeof value === 'string') return value.trim() ? [value] : [];
+  if (Array.isArray(value)) return value.map(safeText).filter(Boolean);
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const lines: string[] = [];
+    if (typeof record['notes'] === 'string' && record['notes'].trim()) lines.push(record['notes']);
+    if (record['title']) lines.push(safeText(record['title']));
+    if (record['description']) lines.push(safeText(record['description']));
+    if (Array.isArray(record['bulletPoints'])) {
+      for (const bullet of record['bulletPoints']) {
+        const text = safeText(bullet);
+        if (text) lines.push(`• ${text}`);
+      }
+    }
+    if (Array.isArray(record['searchKeywords'])) {
+      const keywords = record['searchKeywords'].map(safeText).filter(Boolean);
+      if (keywords.length) lines.push(keywords.join('، '));
+    }
+    if (lines.length) return lines;
+    return Object.entries(record)
+      .map(([key, val]) => `${key}: ${safeText(val)}`)
+      .filter((line) => line.trim());
+  }
+  return [safeText(value)].filter(Boolean);
+};
+
+const PrefillReadable: React.FC<{ payloads: Record<string, unknown> }> = ({ payloads }) => {
+  const entries = Object.entries(payloads || {});
+  if (entries.length === 0) {
+    return <div className="rounded-md border border-border/70 bg-card p-3 text-xs text-muted-foreground">لا توجد بيانات إدراج.</div>;
+  }
+  return (
+    <div className="space-y-3">
+      {entries.map(([platform, raw]) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          return (
+            <div key={platform} className="space-y-1 rounded-md border border-border/70 bg-card p-3 text-xs">
+              <div className="font-semibold uppercase text-foreground">{platform}</div>
+              <div className="break-words text-muted-foreground">{safeText(raw) || '—'}</div>
+            </div>
+          );
+        }
+        const data = raw as Record<string, unknown>;
+        const category = safeText(data['suggestedCategory'] ?? data['category']);
+        const brand = safeText(data['brandPlaceholder'] ?? data['brand']);
+        const bullets = safeTextList(data['bulletPoints'] ?? data['bullets']);
+        const attributes = normalizeAttributeRows(data['attributes']);
+        return (
+          <div key={platform} className="space-y-2 rounded-md border border-border/70 bg-card p-3 text-xs">
+            <div className="font-semibold uppercase text-foreground">{platform}</div>
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              <div>
+                <span className="text-muted-foreground">الفئة: </span>
+                <span className="text-foreground">{category || '—'}</span>
+              </div>
+              <div>
+                <span className="text-muted-foreground">الماركة: </span>
+                <span className="text-foreground">{brand || '—'}</span>
+              </div>
+            </div>
+            <div>
+              <div className="mb-1 text-muted-foreground">النقاط البيعية</div>
+              {bullets.length > 0 ? (
+                <ul className="list-disc space-y-1 ps-5 text-foreground">
+                  {bullets.map((bullet, i) => (
+                    <li key={i}>{bullet}</li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-muted-foreground">—</div>
+              )}
+            </div>
+            <div>
+              <div className="mb-1 text-muted-foreground">الخصائص</div>
+              {attributes.length > 0 ? (
+                <div className="divide-y divide-border/50">
+                  {attributes.map((attr, i) => (
+                    <div key={i} className="flex flex-wrap items-center justify-between gap-2 py-1">
+                      <span className="font-medium text-foreground">{attr.key || '—'}</span>
+                      <span className="flex-1 break-words text-muted-foreground">{attr.value || '—'}</span>
+                      {attr.confidence && (
+                        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{attr.confidence}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-muted-foreground">—</div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 const IMAGE_STYLES = [
   'Main Hero',
@@ -35,24 +201,28 @@ export const MarketplaceStudioPage: React.FC = () => {
   const [drafts, setDrafts] = useState<StudioDraft[]>([]);
 
   // Studio 4-step wizard state
-  const [workflow, setWorkflow] = useState<'AI_COMPLETE' | 'OWN_CONTENT' | 'OPTIMIZE'>('AI_COMPLETE');
+  const [workflow, setWorkflow] = useState<StudioWorkflow>('AI_COMPLETE');
   const [studioTitle, setStudioTitle] = useState('');
   const [studioNotes, setStudioNotes] = useState('');
   const [selectedMarkets, setSelectedMarkets] = useState<MarketplacePlatform[]>(['amazon', 'noon']);
   const [prefillResult, setPrefillResult] = useState<Record<string, unknown> | null>(null);
   const [studioBusy, setStudioBusy] = useState(false);
+  const [openedDraft, setOpenedDraft] = useState<{
+    id: string;
+    title: string;
+    workflow: string;
+    status: string;
+    seoContent: unknown;
+    marketplacePayloads: unknown;
+    generatedImages: string[];
+  } | null>(null);
 
   // Alpha state
   const [alphaAction, setAlphaAction] = useState<'image_to_image' | 'text_to_image' | 'remove_text' | 'remove_bg' | 'enhance' | 'pack5'>('image_to_image');
   const [alphaStyle, setAlphaStyle] = useState<string>('Main Hero');
   const [alphaPrompt, setAlphaPrompt] = useState<string>('');
   const [removalMode, setRemovalMode] = useState<'standard' | 'ai_premium'>('standard');
-  const [alphaResult, setAlphaResult] = useState<{
-    enhancedPrompt: string;
-    lightingSetup: string;
-    angles: string[];
-    complianceChecklist: string[];
-  } | null>(null);
+  const [alphaImages, setAlphaImages] = useState<string[]>([]);
   const [alphaBusy, setAlphaBusy] = useState(false);
   const [uploadedImageDataUrl, setUploadedImageDataUrl] = useState<string>('');
   const [processedImageUrl, setProcessedImageUrl] = useState<string>('');
@@ -88,6 +258,10 @@ export const MarketplaceStudioPage: React.FC = () => {
   const handleRunPrefillAndSave = async () => {
     if (!studioTitle.trim()) {
       toast.error('أدخل اسم المنتج أولاً');
+      return;
+    }
+    if (workflow === 'OWN_CONTENT') {
+      await handleSaveManualDraft();
       return;
     }
     setStudioBusy(true);
@@ -131,6 +305,47 @@ export const MarketplaceStudioPage: React.FC = () => {
     }
   };
 
+  const handleOpenDraft = (d: StudioDraft) => {
+    const raw = d as unknown as Record<string, unknown>;
+    const seoContent = parseStoredJson(raw['seoContentJson']);
+    const marketplacePayloads = parseStoredJson(raw['marketplacePayloadsJson']);
+    const generatedRaw = parseStoredJson(raw['generatedImagesJson']);
+    const generatedImages = Array.isArray(generatedRaw)
+      ? generatedRaw.filter((item): item is string => typeof item === 'string')
+      : [];
+
+    setOpenedDraft({
+      id: d.id,
+      title: d.title,
+      workflow: d.workflow,
+      status: d.status,
+      seoContent,
+      marketplacePayloads,
+      generatedImages,
+    });
+    setStudioTitle(d.title);
+    if (['AI_COMPLETE', 'OWN_CONTENT', 'OPTIMIZE'].includes(d.workflow)) {
+      setWorkflow(d.workflow as StudioWorkflow);
+    }
+    if (marketplacePayloads && typeof marketplacePayloads === 'object' && !Array.isArray(marketplacePayloads)) {
+      setPrefillResult(marketplacePayloads as Record<string, unknown>);
+    } else {
+      setPrefillResult(null);
+    }
+    if (seoContent && typeof seoContent === 'object' && !Array.isArray(seoContent)) {
+      const seo = seoContent as Record<string, unknown>;
+      if (typeof seo['notes'] === 'string') setStudioNotes(seo['notes']);
+      if (typeof seo['title'] === 'string' || typeof seo['description'] === 'string') {
+        setLeoResult({
+          title: safeText(seo['title']),
+          bulletPoints: safeTextList(seo['bulletPoints']),
+          description: safeText(seo['description']),
+          searchKeywords: safeTextList(seo['searchKeywords']),
+        });
+      }
+    }
+  };
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -169,10 +384,18 @@ export const MarketplaceStudioPage: React.FC = () => {
   };
 
   const handleAlphaRun = async () => {
-    setAlphaBusy(true);
-    if (uploadedImageDataUrl) {
-      processLocalCanvas(uploadedImageDataUrl, alphaAction === 'enhance' || alphaStyle === 'Product Photo');
+    const isFreeBg = alphaAction === 'remove_bg' && removalMode === 'standard';
+    if (isFreeBg) {
+      if (!uploadedImageDataUrl) {
+        toast.error('ارفع صورة المنتج أولاً.');
+        return;
+      }
+      setAlphaImages([]);
+      processLocalCanvas(uploadedImageDataUrl, false);
+      toast.success('خلفية بيضاء 800×800 (مجاني)');
+      return;
     }
+    setAlphaBusy(true);
     try {
       const res = await marketplaceHubService.generateImageBrief({
         action: alphaAction,
@@ -181,8 +404,16 @@ export const MarketplaceStudioPage: React.FC = () => {
         removalMode,
         imageDataUrl: uploadedImageDataUrl || undefined,
       });
-      setAlphaResult(res.artDirection);
-      toast.success(`تم التجهيز (الخصم: ${res.creditsUsed} Cr)`);
+      const generated = Array.isArray((res as { images?: string[] }).images)
+        ? ((res as { images?: string[] }).images as string[])
+        : [];
+      setAlphaImages(generated);
+      setProcessedImageUrl('');
+      toast.success(
+        generated.length > 0
+          ? `تم توليد ${generated.length} صورة (الخصم: ${res.creditsUsed} Cr)`
+          : `تم التوليد (الخصم: ${res.creditsUsed} Cr)`
+      );
     } catch (err) {
       toast.error(extractErr(err, 'تعذر تشغيل استوديو الصور'));
     } finally {
@@ -332,7 +563,7 @@ export const MarketplaceStudioPage: React.FC = () => {
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>تعبئة حقول المنصات بالـ AI</span>
+                <span>{workflow === 'OWN_CONTENT' ? 'حفظ المسودة' : 'تعبئة حقول المنصات بالـ AI'}</span>
               </button>
               <button
                 type="button"
@@ -345,9 +576,7 @@ export const MarketplaceStudioPage: React.FC = () => {
             </div>
 
             {prefillResult && (
-              <pre className="max-h-64 overflow-auto rounded-md border border-border/70 bg-card p-3 font-mono text-[11px] text-foreground" dir="ltr">
-                {JSON.stringify(prefillResult, null, 2)}
-              </pre>
+              <PrefillReadable payloads={prefillResult} />
             )}
           </div>
 
@@ -364,16 +593,57 @@ export const MarketplaceStudioPage: React.FC = () => {
             ) : (
               <div className="divide-y divide-border/50">
                 {drafts.map((d) => (
-                  <div key={d.id} className="flex items-center justify-between py-2.5 text-xs">
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => handleOpenDraft(d)}
+                    className={`flex w-full items-center justify-between gap-2 py-2.5 text-start text-xs ${
+                      openedDraft?.id === d.id ? 'text-primary' : 'text-foreground'
+                    }`}
+                  >
                     <div>
-                      <div className="font-medium text-foreground">{d.title}</div>
-                      <div className="font-mono text-[10px] text-muted-foreground">{d.workflow}</div>
+                      <div className="font-medium">{d.title}</div>
+                      <div className="text-[10px] text-muted-foreground">{WORKFLOW_LABELS[d.workflow] || d.workflow}</div>
                     </div>
-                    <span className="rounded border border-border/70 bg-card px-2 py-0.5 font-mono text-[10px]">
-                      {d.status}
+                    <span className="rounded border border-border/70 bg-card px-2 py-0.5 text-[10px]">
+                      {STATUS_LABELS[d.status] || d.status}
                     </span>
-                  </div>
+                  </button>
                 ))}
+              </div>
+            )}
+            {openedDraft && (
+              <div className="mt-4 space-y-2 border-t border-border/70 pt-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-foreground">{openedDraft.title}</span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {WORKFLOW_LABELS[openedDraft.workflow] || openedDraft.workflow} ·{' '}
+                    {STATUS_LABELS[openedDraft.status] || openedDraft.status}
+                  </span>
+                </div>
+                {storedContentLines(openedDraft.seoContent).length > 0 && (
+                  <div className="space-y-1 rounded-md border border-border/70 bg-card p-3">
+                    <div className="font-medium text-foreground">المحتوى المحفوظ</div>
+                    <div className="whitespace-pre-wrap leading-relaxed text-muted-foreground">
+                      {storedContentLines(openedDraft.seoContent).join('\n')}
+                    </div>
+                  </div>
+                )}
+                {openedDraft.generatedImages.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {openedDraft.generatedImages.map((img, i) => {
+                      const src = getImageUrl(img) || img;
+                      return (
+                        <img
+                          key={`${img}-${i}`}
+                          src={src}
+                          alt={`Draft image ${i + 1}`}
+                          className="aspect-square w-full rounded border border-border/50 object-cover"
+                        />
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -409,7 +679,7 @@ export const MarketplaceStudioPage: React.FC = () => {
                     removalMode === 'standard' ? 'border-primary bg-primary/10 text-primary' : 'border-border/70'
                   }`}
                 >
-                  Standard (مجاني 0 Cr)
+                  خلفية بيضاء 800×800 (مجاني)
                 </button>
                 <button
                   type="button"
@@ -418,7 +688,7 @@ export const MarketplaceStudioPage: React.FC = () => {
                     removalMode === 'ai_premium' ? 'border-primary bg-primary/10 text-primary' : 'border-border/70'
                   }`}
                 >
-                  AI Premium (3 Cr)
+                  إزالة الخلفية بالـ AI (3 Cr)
                 </button>
               </div>
             )}
@@ -468,7 +738,7 @@ export const MarketplaceStudioPage: React.FC = () => {
               className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-60"
             >
               <ImageIcon className="h-4 w-4" />
-              <span>توليد التوجيه الفني والصور</span>
+              <span>توليد الصور</span>
             </button>
           </div>
 
@@ -490,33 +760,38 @@ export const MarketplaceStudioPage: React.FC = () => {
               </div>
             )}
 
-            {alphaResult ? (
-              <div className="space-y-3 text-xs">
-                <div>
-                  <div className="font-semibold text-foreground">توجيه التصوير (Prompt)</div>
-                  <p className="mt-1 rounded border border-border/70 bg-card p-3 leading-relaxed text-muted-foreground">
-                    {alphaResult.enhancedPrompt}
-                  </p>
-                </div>
-                <div>
-                  <div className="font-semibold text-foreground">توزيع الإضاءة</div>
-                  <p className="mt-1 text-muted-foreground">{alphaResult.lightingSetup}</p>
-                </div>
-                <div>
-                  <div className="font-semibold text-foreground">الزوايا المقترحة</div>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {alphaResult.angles.map((a) => (
-                      <span key={a} className="rounded border border-border/70 bg-card px-2 py-0.5 text-[11px]">
-                        {a}
-                      </span>
-                    ))}
-                  </div>
+            {alphaImages.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-foreground">الصور المولدة</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {alphaImages.map((img, i) => {
+                    const src = getImageUrl(img) || img;
+                    return (
+                      <div key={`${img}-${i}`} className="space-y-1">
+                        <img
+                          src={src}
+                          alt={`Generated product ${i + 1}`}
+                          className="aspect-square w-full rounded border border-border/50 object-cover"
+                        />
+                        <a
+                          href={src}
+                          download={`product-image-${i + 1}.png`}
+                          className="inline-flex w-full items-center justify-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>تنزيل</span>
+                        </a>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
-              <div className="py-12 text-center text-xs text-muted-foreground">
-                ستظهر خطة التوليد وإرشادات مطابقة شروط أمازون ونون هنا (تقرأ المفاتيح من public.ai_keys).
-              </div>
+              !processedImageUrl && (
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  لا توجد صور مولدة بعد.
+                </div>
+              )
             )}
           </div>
         </div>
@@ -599,7 +874,7 @@ export const MarketplaceStudioPage: React.FC = () => {
                 <div>
                   <div className="font-semibold text-foreground">النقاط البيعية</div>
                   <ul className="mt-1 list-disc space-y-1 ps-5 text-muted-foreground">
-                    {leoResult.bulletPoints.map((b, i) => (
+                    {(leoResult.bulletPoints || []).map((b, i) => (
                       <li key={i}>{b}</li>
                     ))}
                   </ul>
@@ -610,6 +885,18 @@ export const MarketplaceStudioPage: React.FC = () => {
                     {leoResult.description}
                   </p>
                 </div>
+                {(leoResult.searchKeywords || []).length > 0 && (
+                  <div>
+                    <div className="font-semibold text-foreground">الكلمات المفتاحية</div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {(leoResult.searchKeywords || []).map((keyword, i) => (
+                        <span key={i} className="rounded border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground">
+                          {keyword}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="py-12 text-center text-xs text-muted-foreground">

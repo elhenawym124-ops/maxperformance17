@@ -19,12 +19,27 @@ const DATE_RANGES = [
   { id: '60d', label: 'آخر 60 يوماً' },
 ];
 
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  pending: 'قيد الانتظار',
+  unshipped: 'قيد التجهيز',
+  partiallyshipped: 'تم شحن جزء منه',
+  shipped: 'تم الشحن',
+  canceled: 'ملغي',
+  cancelled: 'ملغي',
+  unfulfillable: 'غير قابل للتنفيذ',
+  invoiceunconfirmed: 'بانتظار الفاتورة',
+};
+
+const orderStatusLabel = (status: string): string =>
+  ORDER_STATUS_LABELS[String(status || '').toLowerCase()] || status;
+
 export const MarketplaceDashboardPage: React.FC = () => {
   const [tab, setTab] = useState<AnalyticsTab>('overview');
   const [country, setCountry] = useState<CountryCode>('EGY');
   const [dateRange, setDateRange] = useState<string>('30d');
   const [loading, setLoading] = useState<boolean>(false);
   const [analytics, setAnalytics] = useState<ChannelAnalyticsResponse | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Optional direct Sandbox test inputs
   const [showSandboxForm, setShowSandboxForm] = useState<boolean>(false);
@@ -35,6 +50,7 @@ export const MarketplaceDashboardPage: React.FC = () => {
 
   const fetchDashboard = async (useManualCreds = false) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await marketplaceHubService.getDashboardAnalytics({
         country,
@@ -50,6 +66,8 @@ export const MarketplaceDashboardPage: React.FC = () => {
       }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'تعذر تحميل تحليلات القنوات';
+      setAnalytics(null);
+      setLoadError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -183,10 +201,25 @@ export const MarketplaceDashboardPage: React.FC = () => {
         ))}
       </div>
 
-      {!analytics?.connected ? (
+      {loadError ? (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-8 text-center">
+          <div className="text-sm font-semibold text-destructive">{loadError}</div>
+          <div className="mt-4 flex justify-center">
+            <button
+              type="button"
+              onClick={() => void fetchDashboard(false)}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-background px-4 py-2 text-xs font-semibold"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        </div>
+      ) : !analytics?.connected ? (
         <div className="rounded-md border border-border/70 bg-background p-8 text-center">
           <BarChart3 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
-          <div className="text-sm font-semibold text-foreground">لا توجد قناة مربوطة لهذه الدولة حالياً</div>
+          <div className="text-sm font-semibold text-foreground">لا يوجد حساب Amazon مربوط لهذه الدولة</div>
           <p className="mt-1 text-xs text-muted-foreground">
             اربط حساب Amazon أو استخدم زر المزامنة الفورية مع Sandbox لعرض الطلبات والتسويات هنا.
           </p>
@@ -202,6 +235,12 @@ export const MarketplaceDashboardPage: React.FC = () => {
         </div>
       ) : (
         <>
+          {analytics.truncated && (
+            <div className="mb-3 text-xs text-muted-foreground">
+              تم تحميل أول 10 صفحات من الطلبات فقط؛ النتائج جزئية.
+            </div>
+          )}
+
           {tab === 'overview' && analytics.overview && (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <div className="rounded-md border border-border/70 bg-background p-4">
@@ -249,17 +288,25 @@ export const MarketplaceDashboardPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
-                  {analytics.sales.map((o) => (
-                    <tr key={o.orderId}>
-                      <td className="px-3 py-2.5 font-mono tabular-nums">{o.orderId}</td>
-                      <td className="px-3 py-2.5">{o.salesChannel} ({o.fulfillmentChannel})</td>
-                      <td className="px-3 py-2.5 font-mono">{o.status}</td>
-                      <td className="px-3 py-2.5 text-end font-mono tabular-nums">{o.itemsCount}</td>
-                      <td className="px-3 py-2.5 text-end font-mono font-semibold tabular-nums">
-                        {o.amount.toFixed(2)} {o.currency}
+                  {analytics.sales.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
+                        لا توجد طلبات في هذه الفترة.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    analytics.sales.map((o) => (
+                      <tr key={o.orderId}>
+                        <td className="px-3 py-2.5 font-mono tabular-nums">{o.orderId}</td>
+                        <td className="px-3 py-2.5">{o.salesChannel} ({o.fulfillmentChannel})</td>
+                        <td className="px-3 py-2.5">{orderStatusLabel(o.status)}</td>
+                        <td className="px-3 py-2.5 text-end font-mono tabular-nums">{o.itemsCount}</td>
+                        <td className="px-3 py-2.5 text-end font-mono font-semibold tabular-nums">
+                          {o.amount.toFixed(2)} {o.currency}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -277,16 +324,24 @@ export const MarketplaceDashboardPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
-                  {analytics.productsPerformance.map((row) => (
-                    <tr key={row.channel}>
-                      <td className="px-3 py-2.5 font-medium">{row.channel}</td>
-                      <td className="px-3 py-2.5 text-end font-mono tabular-nums">{row.ordersCount}</td>
-                      <td className="px-3 py-2.5 text-end font-mono tabular-nums">{row.units}</td>
-                      <td className="px-3 py-2.5 text-end font-mono font-semibold tabular-nums">
-                        {row.revenue.toFixed(2)} {currency}
+                  {analytics.productsPerformance.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
+                        لا توجد طلبات في هذه الفترة.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    analytics.productsPerformance.map((row) => (
+                      <tr key={row.channel}>
+                        <td className="px-3 py-2.5 font-medium">{row.channel}</td>
+                        <td className="px-3 py-2.5 text-end font-mono tabular-nums">{row.ordersCount}</td>
+                        <td className="px-3 py-2.5 text-end font-mono tabular-nums">{row.units}</td>
+                        <td className="px-3 py-2.5 text-end font-mono font-semibold tabular-nums">
+                          {row.revenue.toFixed(2)} {currency}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

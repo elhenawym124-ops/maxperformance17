@@ -1,7 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { CheckCheck, CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
-import { InventorySyncPolicy, StockTicket, marketplaceHubService } from '../../../services/marketplaceHubService';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import {
+  InventorySyncPolicy,
+  StockScanChannelResult,
+  StockTicket,
+  marketplaceHubService,
+} from '../../../services/marketplaceHubService';
+
+const STATUS_LABELS: Record<StockTicket['status'], string> = {
+  UNRESOLVED: 'بانتظار التحديث',
+  RESOLVED: 'تم التحديث على القناة',
+};
+
+const getServerMessage = (err: unknown, fallback: string): string => {
+  const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : fallback;
+};
+
+type PendingResolve = { type: 'one'; id: string } | { type: 'all' } | null;
 
 export const StockSyncTicketsPanel: React.FC = () => {
   const [policy, setPolicy] = useState<InventorySyncPolicy>({
@@ -11,7 +29,10 @@ export const StockSyncTicketsPanel: React.FC = () => {
     conflictPolicy: 'MANUAL_REVIEW',
   });
   const [tickets, setTickets] = useState<StockTicket[]>([]);
+  const [channels, setChannels] = useState<StockScanChannelResult[]>([]);
+  const [resolveFailures, setResolveFailures] = useState<Array<{ id: string; message: string }>>([]);
   const [busy, setBusy] = useState(false);
+  const [pendingResolve, setPendingResolve] = useState<PendingResolve>(null);
 
   const loadAll = async () => {
     try {
@@ -21,8 +42,8 @@ export const StockSyncTicketsPanel: React.FC = () => {
       ]);
       setPolicy(pol);
       setTickets(list);
-    } catch {
-      toast.error('تعذر تحميل سياسات المزامنة والتذاكر');
+    } catch (err) {
+      toast.error(getServerMessage(err, 'تعذر تحميل سياسات المزامنة والتذاكر'));
     }
   };
 
@@ -36,53 +57,51 @@ export const StockSyncTicketsPanel: React.FC = () => {
     try {
       const saved = await marketplaceHubService.saveInventorySyncPolicy(policy);
       setPolicy(saved);
-      toast.success('تم حفظ سياسات مزامنة المخزون');
-    } catch {
-      toast.error('تعذر حفظ السياسة');
+      toast.success('تم حفظ هامش التسامح');
+    } catch (err) {
+      toast.error(getServerMessage(err, 'تعذر حفظ السياسة'));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleScanSample = async () => {
+  const handleScan = async () => {
     setBusy(true);
+    setResolveFailures([]);
     try {
-      const catalog = await marketplaceHubService.getCompanyCatalog().catch(() => []);
-      const snapshots = (catalog.length > 0 ? catalog.slice(0, 5) : [{ sku: 'HUB-101', name: 'Sample SKU', stock: 12 }]).map((p, idx) => ({
-        sku: p.sku || `SKU-${idx + 1}`,
-        productName: p.name,
-        channel: idx % 2 === 0 ? 'amazon' : 'noon',
-        maxpQty: p.stock,
-        channelQty: Math.max(0, p.stock - (policy.toleranceQty + 3)),
-      }));
-      const res = await marketplaceHubService.scanStockDiscrepancies(snapshots);
+      const res = await marketplaceHubService.scanStockDiscrepancies();
       setTickets(res.tickets);
-      toast.success(`تم الفحص: ${res.ticketsCreatedOrUpdated} تذكرة تعارض جديدة`);
-    } catch {
-      toast.error('تعذر فحص فروق المخزون');
+      setChannels(res.channels);
+      toast.success(`تم فحص ${res.scannedCount} منتج: ${res.ticketsCreatedOrUpdated} تذكرة تحتاج تحديث`);
+    } catch (err) {
+      toast.error(getServerMessage(err, 'تعذر فحص فروق المخزون'));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleResolveOne = async (id: string) => {
-    try {
-      const updated = await marketplaceHubService.resolveStockTicket(id, 'USE_MAXP');
-      setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-      toast.success('تمت مطابقة الرصيد مع MaxP');
-    } catch {
-      toast.error('تعذر حل التذكرة');
-    }
-  };
-
-  const handleResolveAll = async () => {
+  const handleConfirmResolve = async () => {
+    if (!pendingResolve || busy) return;
+    const target = pendingResolve;
     setBusy(true);
     try {
-      const res = await marketplaceHubService.resolveAllStockTickets('USE_MAXP');
-      setTickets(res.tickets);
-      toast.success(`تمت معالجة ${res.resolvedCount} تذكرة دفعة واحدة`);
-    } catch {
-      toast.error('تعذر حل جميع التذاكر');
+      if (target.type === 'one') {
+        const updated = await marketplaceHubService.resolveStockTicket(target.id);
+        setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+        toast.success('تم تحديث الكمية على القناة');
+      } else {
+        const res = await marketplaceHubService.resolveAllStockTickets();
+        setTickets(res.tickets);
+        setResolveFailures(res.failed);
+        if (res.failed.length > 0) {
+          toast.warning(`تم تحديث ${res.resolvedCount} تذكرة، وتعذر تحديث ${res.failed.length}`);
+        } else {
+          toast.success(`تم تحديث ${res.resolvedCount} تذكرة على القناة`);
+        }
+      }
+      setPendingResolve(null);
+    } catch (err) {
+      toast.error(getServerMessage(err, 'تعذر تحديث الكمية على القناة'));
     } finally {
       setBusy(false);
     }
@@ -96,24 +115,14 @@ export const StockSyncTicketsPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <ShieldAlert className="h-4 w-4 text-primary" />
-            <span>سياسات مزامنة المخزون والتسامح (Sync Behavior)</span>
+            <span>مطابقة المخزون مع القنوات</span>
           </div>
           <span className="font-mono text-muted-foreground tabular-nums">
-            Unresolved: {unresolvedCount} / {tickets.length}
+            قيد الانتظار: {unresolvedCount} / {tickets.length}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-muted-foreground">التكرار (دقيقة)</label>
-            <input
-              type="number"
-              min={5}
-              value={policy.frequencyMin}
-              onChange={(e) => setPolicy((p) => ({ ...p, frequencyMin: Number(e.target.value) }))}
-              className="w-full rounded border border-border/70 bg-card px-2.5 py-1.5 font-mono tabular-nums"
-            />
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:max-w-xs">
           <div>
             <label className="mb-1 block text-muted-foreground">هامش التسامح (Tolerance)</label>
             <input
@@ -123,29 +132,6 @@ export const StockSyncTicketsPanel: React.FC = () => {
               onChange={(e) => setPolicy((p) => ({ ...p, toleranceQty: Number(e.target.value) }))}
               className="w-full rounded border border-border/70 bg-card px-2.5 py-1.5 font-mono tabular-nums"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-muted-foreground">عند وصول الرصيد لصفر</label>
-            <select
-              value={policy.zeroAction}
-              onChange={(e) => setPolicy((p) => ({ ...p, zeroAction: e.target.value as InventorySyncPolicy['zeroAction'] }))}
-              className="w-full rounded border border-border/70 bg-card px-2.5 py-1.5"
-            >
-              <option value="MARK_OUT_OF_STOCK">Mark out of stock</option>
-              <option value="DISABLE">Disable listing</option>
-              <option value="IGNORE">Ignore</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-muted-foreground">سياسة التعارضات</label>
-            <select
-              value={policy.conflictPolicy}
-              onChange={(e) => setPolicy((p) => ({ ...p, conflictPolicy: e.target.value as InventorySyncPolicy['conflictPolicy'] }))}
-              className="w-full rounded border border-border/70 bg-card px-2.5 py-1.5"
-            >
-              <option value="MANUAL_REVIEW">Manual review (Tickets)</option>
-              <option value="AUTO_RESOLVE">Auto resolve</option>
-            </select>
           </div>
         </div>
 
@@ -160,7 +146,7 @@ export const StockSyncTicketsPanel: React.FC = () => {
           <button
             type="button"
             disabled={busy}
-            onClick={() => void handleScanSample()}
+            onClick={() => void handleScan()}
             className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-card px-3.5 py-1.5 font-medium"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
@@ -170,18 +156,40 @@ export const StockSyncTicketsPanel: React.FC = () => {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void handleResolveAll()}
+              onClick={() => setPendingResolve({ type: 'all' })}
               className="inline-flex items-center gap-1.5 rounded border border-primary/50 bg-primary/10 px-3.5 py-1.5 font-semibold text-primary"
             >
               <CheckCheck className="h-3.5 w-3.5" />
-              <span>Resolve all ({unresolvedCount})</span>
+              <span>تحديث الكمية على القناة ({unresolvedCount})</span>
             </button>
           )}
         </div>
       </form>
 
+      {channels.some((c) => c.error) && (
+        <div className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+          {channels
+            .filter((c) => c.error)
+            .map((c) => (
+              <div key={`${c.platform}-${c.country}`}>
+                <span className="font-mono uppercase">{c.platform} ({c.country})</span>: {c.error}
+              </div>
+            ))}
+        </div>
+      )}
+
+      {resolveFailures.length > 0 && (
+        <div className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
+          {resolveFailures.map((f) => (
+            <div key={f.id}>
+              <span className="font-mono">{f.id}</span>: {f.message}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="overflow-x-auto border-t border-border/70 sm:rounded-md sm:border">
-        <table className="w-full text-start text-xs">
+        <table className="w-full whitespace-nowrap text-start text-xs">
           <thead className="border-b border-border/70 bg-muted/30 text-muted-foreground">
             <tr>
               <th className="px-3 py-2 text-start">SKU</th>
@@ -204,23 +212,30 @@ export const StockSyncTicketsPanel: React.FC = () => {
               tickets.map((t) => (
                 <tr key={t.id}>
                   <td className="px-3 py-2 font-mono font-medium text-foreground">{t.sku}</td>
-                  <td className="px-3 py-2 uppercase">{t.channel}</td>
+                  <td className="px-3 py-2 uppercase">
+                    {t.channel}
+                    {t.country ? ` (${t.country})` : ''}
+                  </td>
                   <td className="px-3 py-2 text-end font-mono tabular-nums">{t.maxpQty}</td>
                   <td className="px-3 py-2 text-end font-mono tabular-nums">{t.channelQty}</td>
                   <td className="px-3 py-2 text-end font-mono font-semibold tabular-nums text-destructive">{t.diff}</td>
-                  <td className="px-3 py-2 font-mono text-[11px]">{t.status}</td>
+                  <td className="px-3 py-2 text-[11px]">{STATUS_LABELS[t.status] ?? t.status}</td>
                   <td className="px-3 py-2 text-end">
                     {t.status === 'UNRESOLVED' ? (
                       <button
                         type="button"
-                        onClick={() => void handleResolveOne(t.id)}
-                        className="inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-0.5 text-[11px] hover:border-primary/60"
+                        disabled={busy}
+                        onClick={() => setPendingResolve({ type: 'one', id: t.id })}
+                        className="inline-flex items-center gap-1 rounded border border-border/70 bg-card px-2 py-0.5 text-[11px] hover:border-primary/60 disabled:opacity-60"
                       >
                         <CheckCircle2 className="h-3 w-3 text-primary" />
-                        <span>اعتماد MaxP</span>
+                        <span>تحديث الكمية على القناة</span>
                       </button>
                     ) : (
-                      <span className="text-primary">تم الحل</span>
+                      <span className="text-primary">
+                        {STATUS_LABELS.RESOLVED}
+                        {t.pushedQty !== undefined && t.pushedQty !== null ? ` (${t.pushedQty})` : ''}
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -229,6 +244,19 @@ export const StockSyncTicketsPanel: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={pendingResolve !== null}
+        title="تحديث الكمية على القناة"
+        content="سيتم تعديل الكمية الفعلية على متجرك لتطابق كمية MaxP الحالية. هل تريد المتابعة؟"
+        confirmLabel="تحديث الكمية"
+        confirmColor="warning"
+        confirmDisabled={busy}
+        onConfirm={() => void handleConfirmResolve()}
+        onCancel={() => {
+          if (!busy) setPendingResolve(null);
+        }}
+      />
     </div>
   );
 };

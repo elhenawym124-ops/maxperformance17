@@ -98,6 +98,7 @@ export const ChannelConnectForm: React.FC<ChannelConnectFormProps> = ({
   const [apiKey, setApiKey] = useState('');
   const [apiSecret, setApiSecret] = useState('');
   const [refreshToken, setRefreshToken] = useState('');
+  const [sellingPartnerId, setSellingPartnerId] = useState('');
   const [storeUrl, setStoreUrl] = useState('');
 
   const [noonCredentials, setNoonCredentials] = useState<NoonCredentials | null>(null);
@@ -115,6 +116,7 @@ export const ChannelConnectForm: React.FC<ChannelConnectFormProps> = ({
     setApiKey('');
     setApiSecret('');
     setRefreshToken('');
+    setSellingPartnerId('');
     setStoreUrl('');
     setNoonCredentials(null);
     setNoonFileError('');
@@ -161,8 +163,15 @@ export const ChannelConnectForm: React.FC<ChannelConnectFormProps> = ({
 
   const buildCredentials = (): Record<string, string> | null => {
     switch (platform) {
-      case 'amazon':
-        return { apiKey, apiSecret, refreshToken };
+      case 'amazon': {
+        const trimmedSellerId = sellingPartnerId.trim();
+        return {
+          apiKey,
+          apiSecret,
+          refreshToken,
+          ...(trimmedSellerId ? { sellingPartnerId: trimmedSellerId } : {}),
+        };
+      }
       case 'noon':
         return noonCredentials ? { ...noonCredentials } : null;
       case 'jumia':
@@ -304,6 +313,24 @@ export const ChannelConnectForm: React.FC<ChannelConnectFormProps> = ({
               />
             </div>
           ))}
+        </div>
+      )}
+
+      {platform === 'amazon' && (
+        <div>
+          <label htmlFor="channel-selling-partner-id" className="mb-1 block text-xs font-medium text-muted-foreground">
+            Seller ID (اختياري)
+          </label>
+          <input
+            id="channel-selling-partner-id"
+            type="text"
+            value={sellingPartnerId}
+            onChange={(e) => setSellingPartnerId(e.target.value)}
+            dir="ltr"
+            autoComplete="off"
+            placeholder="A1B2C3D4E5F6G7"
+            className={ltrInputClass}
+          />
         </div>
       )}
 

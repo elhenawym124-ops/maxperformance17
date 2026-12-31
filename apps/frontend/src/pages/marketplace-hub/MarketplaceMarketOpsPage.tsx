@@ -13,15 +13,23 @@ import {
   marketplaceHubService,
 } from '../../services/marketplaceHubService';
 
+const CSV_SAMPLE_PLACEHOLDER = 'sku,title,price,quantity\nMAXP-101,ماكينة قهوة محمولة,850,15\nMAXP-102,خلاط كهربائي 500 واط,1290,8';
+
+const getServerMessage = (err: unknown, fallback: string): string => {
+  const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : fallback;
+};
+
 export const MarketplaceMarketOpsPage: React.FC = () => {
   const [tab, setTab] = useState<'csv' | 'vendors' | 'bekam' | 'stock' | 'zip-fields' | 'tickets'>('csv');
 
   // CSV state
   const [csvPlatform, setCsvPlatform] = useState<MarketplacePlatform>('amazon');
-  const [csvText, setCsvText] = useState<string>('sku,title,price,quantity\nMAXP-101,ماكينة قهوة محمولة,850,15\nMAXP-102,خلاط كهربائي 500 واط,1290,8');
+  const [csvText, setCsvText] = useState<string>('');
   const [csvResult, setCsvResult] = useState<{
     totalRowsParsed: number;
-    previewRows: Array<{ rowNumber: number; sku: string; title: string; price: number; stock: number }>;
+    truncated: boolean;
+    previewRows: Array<{ rowNumber: number; sku: string; title: string; price: number | null; stock: number | null }>;
   } | null>(null);
 
   // Vendors state
@@ -59,7 +67,10 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => setCsvText(String(reader.result || ''));
+    reader.onload = () => {
+      setCsvText(String(reader.result || ''));
+      setCsvResult(null);
+    };
     reader.readAsText(file);
   };
 
@@ -68,8 +79,9 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
       const res = await marketplaceHubService.importCsv(csvPlatform, csvText);
       setCsvResult(res);
       toast.success(`تمت قراءة ${res.totalRowsParsed} صف بنجاح`);
-    } catch {
-      toast.error('تعذر تحليل ملف CSV');
+    } catch (err) {
+      setCsvResult(null);
+      toast.error(getServerMessage(err, 'تعذر تحليل ملف CSV'));
     }
   };
 
@@ -80,10 +92,12 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
       if (res.mode === 'preview_only') {
         toast.info('تم فحص الصفوف (قاعدة البيانات غير مفعلة محلياً)');
       } else {
-        toast.success(`تم الحفظ في كتالوج MaxP (جديد: ${res.created}، محدّث: ${res.updated})`);
+        toast.success(
+          `تم الحفظ في كتالوج MaxP (جديد: ${res.created}، محدّث: ${res.updated}، تم تخطيه: ${res.skipped})`,
+        );
       }
-    } catch {
-      toast.error('تعذر دفع المنتجات للكتالوج');
+    } catch (err) {
+      toast.error(getServerMessage(err, 'تعذر دفع المنتجات للكتالوج'));
     }
   };
 
@@ -208,7 +222,11 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
           <textarea
             rows={5}
             value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
+            onChange={(e) => {
+              setCsvText(e.target.value);
+              setCsvResult(null);
+            }}
+            placeholder={CSV_SAMPLE_PLACEHOLDER}
             dir="ltr"
             className="w-full rounded-md border border-border/70 bg-background p-3 font-mono text-xs text-foreground"
           />
@@ -233,6 +251,12 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
             )}
           </div>
 
+          {csvResult && csvResult.truncated && (
+            <div className="text-xs text-muted-foreground">
+              تم عرض أول 500 صف من أصل {csvResult.totalRowsParsed} صف.
+            </div>
+          )}
+
           {csvResult && (
             <div className="overflow-x-auto border-t border-border/70 sm:rounded-md sm:border">
               <table className="w-full text-start text-xs">
@@ -251,8 +275,8 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
                       <td className="px-3 py-2 font-mono tabular-nums">{row.rowNumber}</td>
                       <td className="px-3 py-2 font-mono">{row.sku}</td>
                       <td className="px-3 py-2">{row.title}</td>
-                      <td className="px-3 py-2 text-end font-mono tabular-nums">{row.price}</td>
-                      <td className="px-3 py-2 text-end font-mono tabular-nums">{row.stock}</td>
+                      <td className="px-3 py-2 text-end font-mono tabular-nums">{row.price ?? '-'}</td>
+                      <td className="px-3 py-2 text-end font-mono tabular-nums">{row.stock ?? '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -371,7 +395,7 @@ export const MarketplaceMarketOpsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2">
                   <span className="font-semibold text-foreground">{item.analysis.productTitle || item.query}</span>
                   <span className="font-mono text-[11px] tabular-nums text-primary">
-                    {item.analysis.estimatedRange?.min} – {item.analysis.estimatedRange?.max} {item.analysis.estimatedRange?.currency}
+                    تقدير AI: {item.analysis.estimatedRange?.min} – {item.analysis.estimatedRange?.max} {item.analysis.estimatedRange?.currency}
                   </span>
                 </div>
                 <p className="mt-2 leading-relaxed text-muted-foreground">{item.analysis.recommendedStrategy}</p>

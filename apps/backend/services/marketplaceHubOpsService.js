@@ -134,11 +134,11 @@ function getVendors({ country = 'EGY', category = '', search = '' }) {
   const c = String(country || 'EGY').toUpperCase();
   const cat = String(category || '').trim();
   const q = String(search || '').trim().toLowerCase();
+  const countryVendors = VENDORS_DIRECTORY.filter((v) => v.country === c);
 
   return {
-    categories: VENDOR_CATEGORIES,
-    vendors: VENDORS_DIRECTORY.filter((v) => {
-      if (v.country !== c) return false;
+    categories: VENDOR_CATEGORIES.filter((name) => countryVendors.some((v) => v.category === name)),
+    vendors: countryVendors.filter((v) => {
       if (cat && v.category !== cat) return false;
       if (q && !v.name.toLowerCase().includes(q) && !v.notes.toLowerCase().includes(q)) return false;
       return true;
@@ -146,44 +146,131 @@ function getVendors({ country = 'EGY', category = '', search = '' }) {
   };
 }
 
+const CSV_FIELD_ALIASES = {
+  sku: ['sku', 'seller-sku', 'partnersku', 'partner_sku', 'sellersku'],
+  title: ['title', 'name', 'product-name', 'item-name'],
+  price: ['price', 'item-price', 'sale_price'],
+  stock: ['quantity', 'stock', 'qty'],
+};
+const CSV_MAX_ROWS = 500;
+
+function detectCsvDelimiter(headerLine) {
+  if (headerLine.includes('\t')) return '\t';
+  if (headerLine.includes(';')) return ';';
+  return ',';
+}
+
+function parseCsvRecords(text, delimiter) {
+  const records = [];
+  let record = [];
+  let field = '';
+  let inQuotes = false;
+  let index = 0;
+  while (index < text.length) {
+    const ch = text[index];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index += 2;
+          continue;
+        }
+        inQuotes = false;
+        index += 1;
+        continue;
+      }
+      field += ch;
+      index += 1;
+      continue;
+    }
+    if (ch === '"' && field.length === 0) {
+      inQuotes = true;
+      index += 1;
+      continue;
+    }
+    if (ch === delimiter) {
+      record.push(field);
+      field = '';
+      index += 1;
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[index + 1] === '\n') index += 1;
+      record.push(field);
+      field = '';
+      records.push(record);
+      record = [];
+      index += 1;
+      continue;
+    }
+    field += ch;
+    index += 1;
+  }
+  if (field.length > 0 || record.length > 0) {
+    record.push(field);
+    records.push(record);
+  }
+  return records;
+}
+
+function parseCsvNumber(value) {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  const num = Number(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text) ? text.replace(/,/g, '') : text);
+  return Number.isFinite(num) ? num : null;
+}
+
 function parseMarketplaceCsv({ platform = 'amazon', csvText = '' }) {
-  const raw = String(csvText || '').trim();
+  const raw = String(csvText || '').replace(/^\uFEFF/, '').trim();
   if (!raw) {
     const err = new Error('محتوى الملف فارغ');
     err.statusCode = 400;
     throw err;
   }
 
-  const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
-  if (lines.length < 2) {
+  const firstLine = raw.split(/\r?\n/, 1)[0] || '';
+  const delimiter = detectCsvDelimiter(firstLine);
+  const records = parseCsvRecords(raw, delimiter).filter((cells) =>
+    cells.some((cell) => String(cell).trim().length > 0),
+  );
+  if (records.length < 2) {
     const err = new Error('الملف يجب أن يحتوي على صف العناوين وصف بيانات واحد على الأقل');
     err.statusCode = 400;
     throw err;
   }
 
-  const splitCsvLine = (line) => line.split(',').map((cell) => cell.trim().replace(/^"|"$/g, ''));
-  const headers = splitCsvLine(lines[0]);
-  const rows = lines.slice(1, 101).map((line, idx) => {
-    const cols = splitCsvLine(line);
+  const headers = records[0].map((h) => String(h).replace(/^\uFEFF/, '').trim());
+  const normalizedHeaders = headers.map((h) => h.toLowerCase());
+  const fieldIndex = {};
+  for (const [field, aliases] of Object.entries(CSV_FIELD_ALIASES)) {
+    fieldIndex[field] = normalizedHeaders.findIndex((h) => aliases.includes(h));
+  }
+
+  const dataRecords = records.slice(1);
+  const totalRowsParsed = dataRecords.length;
+  const previewRows = dataRecords.slice(0, CSV_MAX_ROWS).map((cols, idx) => {
     const record = {};
     headers.forEach((h, i) => {
       record[h] = cols[i] ?? '';
     });
+    const readField = (field) => (fieldIndex[field] >= 0 ? String(cols[fieldIndex[field]] ?? '').trim() : '');
     return {
       rowNumber: idx + 1,
-      sku: record.sku || record.SKU || record['seller-sku'] || record.PartnerSKU || `ROW-${idx + 1}`,
-      title: record.title || record.Title || record['product-name'] || record.Name || 'منتج مستورد',
-      price: Number(record.price || record.Price || record['item-price'] || 0) || 0,
-      stock: Number(record.quantity || record.Quantity || record.stock || record.Stock || 0) || 0,
+      sku: readField('sku'),
+      title: readField('title'),
+      price: fieldIndex.price >= 0 ? parseCsvNumber(cols[fieldIndex.price]) : null,
+      stock: fieldIndex.stock >= 0 ? parseCsvNumber(cols[fieldIndex.stock]) : null,
       raw: record,
     };
   });
 
   return {
     platform,
-    totalRowsParsed: rows.length,
+    totalRowsParsed,
     headers,
-    previewRows: rows,
+    truncated: totalRowsParsed > CSV_MAX_ROWS,
+    previewRows,
   };
 }
 
@@ -370,15 +457,29 @@ async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region 
     client_secret: cleanSecret,
   });
 
-  const lwaRes = await fetch('https://api.amazon.com/auth/o2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: tokenParams.toString(),
-  });
-  const lwaJson = await lwaRes.json();
+  let lwaRes;
+  try {
+    lwaRes = await fetch('https://api.amazon.com/auth/o2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: tokenParams.toString(),
+      signal: AbortSignal.timeout(15000),
+      redirect: 'error',
+    });
+  } catch {
+    const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+    err.statusCode = 424;
+    throw err;
+  }
+  const lwaJson = await lwaRes.json().catch(() => ({}));
   if (!lwaRes.ok || !lwaJson.access_token) {
-    const err = new Error(`فشل مصادقة Amazon LWA: ${lwaJson.error_description || lwaJson.error || lwaRes.status}`);
-    err.statusCode = 400;
+    const temporary = lwaRes.status === 429 || lwaRes.status >= 500;
+    const err = new Error(
+      temporary
+        ? 'تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.'
+        : 'فشل مصادقة Amazon LWA: بيانات الاعتماد غير صحيحة',
+    );
+    err.statusCode = temporary ? 424 : 400;
     throw err;
   }
 
@@ -386,21 +487,65 @@ async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region 
   const createdAfter = mode === 'production'
     ? new Date(Date.now() - Math.max(1, Number(dateRangeDays || 30)) * 86400000).toISOString()
     : 'TEST_CASE_200';
-  const spUrl = `https://${hostPrefix}-${normalizedRegion}.amazon.com/orders/v0/orders?MarketplaceIds=${marketplaceId}&CreatedAfter=${encodeURIComponent(createdAfter)}`;
+  const baseUrl = `https://${hostPrefix}-${normalizedRegion}.amazon.com/orders/v0/orders`;
+  const maxPages = mode === 'production' ? 10 : 1;
+  const orders = [];
+  let nextToken = '';
+  let truncated = false;
 
-  const spRes = await fetch(spUrl, {
-    method: 'GET',
-    headers: {
-      'x-amz-access-token': lwaJson.access_token,
-      Accept: 'application/json',
-    },
-  });
-  const spJson = await spRes.json();
-  if (!spRes.ok) {
-    const errMsg = spJson?.errors?.[0]?.message || `SP-API HTTP ${spRes.status}`;
-    const err = new Error(`فشل استدعاء SP-API: ${errMsg}`);
-    err.statusCode = 400;
-    throw err;
+  for (let page = 1; page <= maxPages; page++) {
+    const query = new URLSearchParams({ MarketplaceIds: marketplaceId });
+    if (page === 1) query.set('CreatedAfter', createdAfter);
+    if (nextToken) query.set('NextToken', nextToken);
+
+    let spRes;
+    try {
+      spRes = await fetch(`${baseUrl}?${query.toString()}`, {
+        method: 'GET',
+        headers: {
+          'x-amz-access-token': lwaJson.access_token,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(15000),
+        redirect: 'error',
+      });
+    } catch {
+      if (page > 1) {
+        truncated = true;
+        break;
+      }
+      const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+      err.statusCode = 424;
+      throw err;
+    }
+
+    const spJson = await spRes.json().catch(() => ({}));
+    if (!spRes.ok) {
+      if (page > 1) {
+        truncated = true;
+        break;
+      }
+      if (spRes.status === 429 || spRes.status >= 500) {
+        const err = new Error('تعذر الاتصال بأمازون مؤقتًا. حاول مرة أخرى.');
+        err.statusCode = 424;
+        throw err;
+      }
+      const errMsg = spJson?.errors?.[0]?.message || `SP-API HTTP ${spRes.status}`;
+      const err = new Error(`فشل استدعاء SP-API: ${errMsg}`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const pageOrders = spJson?.payload?.Orders;
+    if (Array.isArray(pageOrders)) orders.push(...pageOrders);
+    const token = spJson?.payload?.NextToken;
+    if (!token) break;
+    if (mode !== 'production') break;
+    if (page === maxPages) {
+      truncated = true;
+      break;
+    }
+    nextToken = token;
   }
 
   return {
@@ -408,7 +553,8 @@ async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region 
     marketplaceId,
     mode,
     tokenExpiresIn: lwaJson.expires_in,
-    orders: spJson?.payload?.Orders || [],
+    orders,
+    truncated,
   };
 }
 
@@ -424,31 +570,44 @@ async function testAmazonSandbox({ clientId, clientSecret, refreshToken, region 
   };
 }
 
-function aggregateOrdersToAnalytics(orders, { region, marketplaceId, mode, country, dateRange }) {
+function aggregateOrdersToAnalytics(orders, { region, marketplaceId, mode, country, dateRange, truncated = false } = {}) {
   const list = Array.isArray(orders) ? orders : [];
   const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
   let totalRevenue = 0;
   let unshippedCount = 0;
   let shippedCount = 0;
+  let canceledCount = 0;
+  let pendingCount = 0;
+  let activeOrdersCount = 0;
   let itemsOrdered = 0;
   const currency = list[0]?.OrderTotal?.CurrencyCode || (country === 'KSA' ? 'SAR' : country === 'UAE' ? 'AED' : 'EGP');
   const channelMap = new Map();
 
   const sales = list.map((o) => {
+    const status = String(o?.OrderStatus || '');
+    const lower = status.toLowerCase();
+    const isCanceled = lower === 'canceled' || lower === 'cancelled';
     const amount = Number(o?.OrderTotal?.Amount || 0);
     const items = Number(o?.NumberOfItemsShipped || 0) + Number(o?.NumberOfItemsUnshipped || 0);
-    totalRevenue += amount;
-    itemsOrdered += items;
-    if (String(o?.OrderStatus || '').toLowerCase() === 'shipped') shippedCount += 1;
-    else unshippedCount += 1;
 
-    const ch = `${o?.SalesChannel || 'Amazon'} · ${o?.FulfillmentChannel || 'MFN'}`;
-    const prev = channelMap.get(ch) || { channel: ch, ordersCount: 0, units: 0, revenue: 0 };
-    prev.ordersCount += 1;
-    prev.units += items;
-    prev.revenue = round2(prev.revenue + amount);
-    channelMap.set(ch, prev);
+    if (isCanceled) {
+      canceledCount += 1;
+    } else {
+      activeOrdersCount += 1;
+      totalRevenue += amount;
+      itemsOrdered += items;
+      if (lower === 'shipped') shippedCount += 1;
+      else if (lower === 'unshipped' || lower === 'partiallyshipped') unshippedCount += 1;
+      else if (lower === 'pending') pendingCount += 1;
+
+      const ch = `${o?.SalesChannel || 'Amazon'} · ${o?.FulfillmentChannel || 'MFN'}`;
+      const prev = channelMap.get(ch) || { channel: ch, ordersCount: 0, units: 0, revenue: 0 };
+      prev.ordersCount += 1;
+      prev.units += items;
+      prev.revenue = round2(prev.revenue + amount);
+      channelMap.set(ch, prev);
+    }
 
     return {
       orderId: o.AmazonOrderId,
@@ -464,7 +623,7 @@ function aggregateOrdersToAnalytics(orders, { region, marketplaceId, mode, count
 
   const gross = round2(totalRevenue);
   const estimatedCommission = round2(gross * 0.13);
-  const estimatedShipping = round2(list.length * (currency === 'USD' ? 3.5 : 45));
+  const estimatedShipping = round2(activeOrdersCount * (currency === 'USD' ? 3.5 : 45));
   const netPayout = round2(Math.max(0, gross - estimatedCommission - estimatedShipping));
 
   return {
@@ -475,13 +634,16 @@ function aggregateOrdersToAnalytics(orders, { region, marketplaceId, mode, count
     country,
     dateRange,
     currency,
+    truncated: !!truncated,
     overview: {
       totalOrders: list.length,
       totalRevenue: gross,
       itemsOrdered,
       unshippedCount,
       shippedCount,
-      averageOrderValue: list.length > 0 ? round2(gross / list.length) : 0,
+      canceledCount,
+      pendingCount,
+      averageOrderValue: activeOrdersCount > 0 ? round2(gross / activeOrdersCount) : 0,
     },
     sales,
     productsPerformance: Array.from(channelMap.values()),
@@ -549,6 +711,7 @@ async function getChannelAnalytics({ companyId, country = 'EGY', dateRange = '30
     mode: fetched.mode,
     country: normalizedCountry,
     dateRange,
+    truncated: fetched.truncated,
   });
 }
 
@@ -685,7 +848,7 @@ async function listCompanyCatalogProducts(companyId, search = '', prisma = safeG
 
 async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPrisma()) {
   const key = String(companyId || '');
-  const list = Array.isArray(rows) ? rows : [];
+  const list = Array.isArray(rows) ? rows.slice(0, 500) : [];
   if (list.length === 0) {
     const err = new Error('لا توجد صفوف صالحة لإضافتها للكتالوج');
     err.statusCode = 400;
@@ -693,30 +856,64 @@ async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPr
   }
 
   if (!key || !prisma?.product?.findFirst || !prisma?.product?.create) {
-    return { created: 0, updated: 0, skipped: list.length, mode: 'preview_only' };
+    return { created: 0, updated: 0, skipped: list.length, skippedRows: [], mode: 'preview_only' };
   }
+
+  const readOptionalNumber = (value) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === 'string' && value.trim() === '') return null;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  };
 
   let created = 0;
   let updated = 0;
-  for (const item of list.slice(0, 100)) {
+  const skippedRows = [];
+  const skip = (sku, reason) => skippedRows.push({ sku: String(sku || ''), reason });
+
+  for (const item of list) {
+    if (!item || typeof item !== 'object') {
+      skip('', 'صف غير صالح');
+      continue;
+    }
     const sku = String(item.sku || '').trim();
     const title = String(item.title || '').trim();
-    if (!title) continue;
+    const price = readOptionalNumber(item.price);
+    const stock = readOptionalNumber(item.stock);
 
-    const price = Math.max(0, Number(item.price || 0));
-    const stock = Math.max(0, Math.floor(Number(item.stock || 0)));
+    if (price !== null && price < 0) {
+      skip(sku, 'السعر لا يمكن أن يكون سالبًا');
+      continue;
+    }
+    if (stock !== null && stock < 0) {
+      skip(sku, 'الكمية لا يمكن أن تكون سالبة');
+      continue;
+    }
 
     const existing = sku
       ? await prisma.product.findFirst({ where: { companyId: key, sku, deletedAt: null }, select: { id: true } })
       : null;
 
     if (existing) {
-      await prisma.product.update({
-        where: { id: existing.id },
-        data: { name: title, price, stock },
-      });
+      const data = {};
+      if (title) data.name = title;
+      if (price !== null) data.price = price;
+      if (stock !== null) data.stock = Math.floor(stock);
+      if (Object.keys(data).length === 0) {
+        skip(sku, 'لا توجد بيانات قابلة للتحديث');
+        continue;
+      }
+      await prisma.product.update({ where: { id: existing.id }, data });
       updated += 1;
     } else {
+      if (!title) {
+        skip(sku, 'العنوان مطلوب لمنتج جديد');
+        continue;
+      }
+      if (price === null || price <= 0) {
+        skip(sku, 'السعر مطلوب لمنتج جديد ويجب أن يكون أكبر من صفر');
+        continue;
+      }
       await prisma.product.create({
         data: {
           companyId: key,
@@ -724,7 +921,7 @@ async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPr
           sku: sku || null,
           barcode: sku || null,
           price,
-          stock,
+          stock: stock !== null ? Math.floor(stock) : 0,
           source: 'marketplace-hub-csv',
           isActive: true,
         },
@@ -732,7 +929,7 @@ async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPr
       created += 1;
     }
   }
-  return { created, updated, skipped: 0, mode: 'database' };
+  return { created, updated, skipped: skippedRows.length, skippedRows, mode: 'database' };
 }
 
 async function lookupAmazonCatalog({
@@ -902,7 +1099,9 @@ function computeAllocationMatrix(products, channels, ruleConfig = {}) {
 
   const shareSum = Object.values(shares).reduce((acc, v) => acc + v, 0);
   const items = products.map((p) => {
-    const totalAvailable = Math.max(0, Number(p.availableStock ?? p.stock ?? 0));
+    const totalQuantity = Number(p.quantity ?? p.stock ?? p.availableStock ?? 0);
+    const reserved = Number(p.reserved || 0);
+    const totalAvailable = Math.max(0, totalQuantity - reserved);
     const distributable = Math.max(0, totalAvailable - safetyBuffer);
     const channelAllocations = {};
     activeChannels.forEach((ch) => {
@@ -919,8 +1118,8 @@ function computeAllocationMatrix(products, channels, ruleConfig = {}) {
       sku: p.sku,
       name: p.name,
       warehouseName: p.warehouseName || 'المستودع الرئيسي',
-      totalQuantity: Number(p.quantity ?? p.stock ?? 0),
-      reserved: Number(p.reserved || 0),
+      totalQuantity,
+      reserved,
       available: totalAvailable,
       distributable,
       channelAllocations,
@@ -983,15 +1182,19 @@ async function getStockDistributionPlan(companyId, prisma = safeGetPrisma()) {
 
     products = invRows
       .filter((r) => r.product)
-      .map((r) => ({
-        id: r.product.id,
-        name: r.product.name,
-        sku: r.product.sku,
-        warehouseName: r.warehouse?.name || 'المستودع الرئيسي',
-        quantity: Number(r.quantity || 0),
-        reserved: Number(r.reserved || 0),
-        availableStock: Math.max(0, Number(r.available || r.quantity || 0)),
-      }));
+      .map((r) => {
+        const quantity = Number(r.quantity || 0);
+        const reserved = Number(r.reserved || 0);
+        return {
+          id: r.product.id,
+          name: r.product.name,
+          sku: r.product.sku,
+          warehouseName: r.warehouse?.name || 'المستودع الرئيسي',
+          quantity,
+          reserved,
+          availableStock: Math.max(0, quantity - reserved),
+        };
+      });
   }
 
   if (products.length === 0 && prisma?.product?.findMany) {

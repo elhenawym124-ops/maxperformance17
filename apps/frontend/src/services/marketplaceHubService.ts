@@ -86,6 +86,9 @@ export interface ProfitCalculationResult {
     shippingFee: number;
     commissionFee: number;
     vatAmount: number;
+    vatOnFees?: number;
+    storageFee?: number;
+    costGroupPctFee?: number;
     totalFees: number;
   };
   vatBreakdown: {
@@ -178,12 +181,15 @@ export interface ChannelAnalyticsResponse {
   country: CountryCode;
   dateRange: string;
   currency?: string;
+  truncated?: boolean;
   overview: {
     totalOrders: number;
     totalRevenue: number;
     itemsOrdered: number;
     unshippedCount: number;
     shippedCount: number;
+    canceledCount?: number;
+    pendingCount?: number;
     averageOrderValue: number;
   } | null;
   sales: Array<{
@@ -334,12 +340,22 @@ export interface StockTicket {
   sku: string;
   productName: string;
   channel: string;
+  country?: string | null;
   maxpQty: number;
   channelQty: number;
   diff: number;
   status: 'UNRESOLVED' | 'RESOLVED';
   resolution: string | null;
+  pushedQty?: number | null;
+  resolvedAt?: string | null;
   createdAt: string;
+}
+
+export interface StockScanChannelResult {
+  platform: string;
+  country: string;
+  scanned: number;
+  error: string | null;
 }
 
 export interface BulkSkuZipGroup {
@@ -398,7 +414,7 @@ export const marketplaceHubService = {
         wallet: WalletSummary['wallet'];
         modelUsed: string;
       };
-    }>('/marketplace-hub/ai/copy', payload);
+    }>('/marketplace-hub/ai/copy', payload, { timeout: 120000 });
     return res.data.data;
   },
 
@@ -417,25 +433,26 @@ export const marketplaceHubService = {
           angles: string[];
           complianceChecklist: string[];
         };
+        images: string[];
         creditsUsed: number;
         wallet: WalletSummary['wallet'];
         modelUsed: string;
       };
-    }>('/marketplace-hub/ai/image', payload);
+    }>('/marketplace-hub/ai/image', payload, { timeout: 240000 });
     return res.data.data;
   },
 
   async generatePrefill(payload: { title: string; description: string; marketplaces: MarketplacePlatform[] }) {
     const res = await apiClient.post<{
       data: { payloads: Record<string, unknown>; creditsUsed: number; wallet: WalletSummary['wallet'] };
-    }>('/marketplace-hub/ai/prefill', payload);
+    }>('/marketplace-hub/ai/prefill', payload, { timeout: 120000 });
     return res.data.data;
   },
 
   async sellerCopilot(message: string) {
     const res = await apiClient.post<{
       data: { reply: string; wallet: WalletSummary['wallet'] };
-    }>('/marketplace-hub/ai/copilot', { message });
+    }>('/marketplace-hub/ai/copilot', { message }, { timeout: 120000 });
     return res.data.data;
   },
 
@@ -466,8 +483,9 @@ export const marketplaceHubService = {
       data: {
         platform: string;
         totalRowsParsed: number;
+        truncated: boolean;
         headers: string[];
-        previewRows: Array<{ rowNumber: number; sku: string; title: string; price: number; stock: number }>;
+        previewRows: Array<{ rowNumber: number; sku: string; title: string; price: number | null; stock: number | null }>;
       };
     }>('/marketplace-hub/import-csv', { platform, csvText });
     return res.data.data;
@@ -553,7 +571,7 @@ export const marketplaceHubService = {
   async comparePrices(payload: { country: CountryCode; platforms: MarketplacePlatform[]; query: string }) {
     const res = await apiClient.post<{
       data: { entry: PriceCompareEntry; wallet: WalletSummary['wallet']; modelUsed: string };
-    }>('/marketplace-hub/price-compare', payload);
+    }>('/marketplace-hub/price-compare', payload, { timeout: 120000 });
     return res.data.data;
   },
 
@@ -574,11 +592,16 @@ export const marketplaceHubService = {
     return res.data.data;
   },
 
-  async pushCsvToCompanyCatalog(rows: Array<{ sku: string; title: string; price: number; stock: number }>) {
-    const res = await apiClient.post<{ data: { created: number; updated: number; skipped: number; mode: string } }>(
-      '/marketplace-hub/catalog/push-products',
-      { rows },
-    );
+  async pushCsvToCompanyCatalog(rows: Array<{ sku: string; title: string; price: number | null; stock: number | null }>) {
+    const res = await apiClient.post<{
+      data: {
+        created: number;
+        updated: number;
+        skipped: number;
+        skippedRows: Array<{ sku: string; reason: string }>;
+        mode: string;
+      };
+    }>('/marketplace-hub/catalog/push-products', { rows });
     return res.data.data;
   },
 
@@ -600,7 +623,7 @@ export const marketplaceHubService = {
     attributesJson?: string;
     fixWithAi?: boolean;
   }): Promise<ListingHealthResult> {
-    const res = await apiClient.post<{ data: ListingHealthResult }>('/marketplace-hub/ai/health-assess', payload);
+    const res = await apiClient.post<{ data: ListingHealthResult }>('/marketplace-hub/ai/health-assess', payload, { timeout: 120000 });
     return res.data.data;
   },
 
@@ -689,23 +712,36 @@ export const marketplaceHubService = {
     return res.data.data;
   },
 
-  async scanStockDiscrepancies(snapshots: Array<{ sku: string; productName?: string; channel: string; maxpQty?: number; channelQty: number }>) {
+  async scanStockDiscrepancies() {
     const res = await apiClient.post<{
-      data: { policy: InventorySyncPolicy; scannedCount: number; ticketsCreatedOrUpdated: number; tickets: StockTicket[] };
-    }>('/marketplace-hub/inventory/tickets/scan', { snapshots });
+      data: {
+        scannedCount: number;
+        ticketsCreatedOrUpdated: number;
+        channels: StockScanChannelResult[];
+        tickets: StockTicket[];
+      };
+    }>('/marketplace-hub/inventory/tickets/scan');
     return res.data.data;
   },
 
-  async resolveStockTicket(id: string, resolution = 'USE_MAXP'): Promise<StockTicket> {
-    const res = await apiClient.post<{ data: StockTicket }>(`/marketplace-hub/inventory/tickets/${id}/resolve`, { resolution });
+  async resolveStockTicket(id: string): Promise<StockTicket> {
+    const res = await apiClient.post<{ data: StockTicket }>(`/marketplace-hub/inventory/tickets/${id}/resolve`);
     return res.data.data;
   },
 
-  async resolveAllStockTickets(resolution = 'USE_MAXP') {
-    const res = await apiClient.post<{ data: { resolvedCount: number; tickets: StockTicket[] } }>(
-      '/marketplace-hub/inventory/tickets/resolve-all',
-      { resolution },
-    );
+  async resolveAllStockTickets() {
+    const res = await apiClient.post<{
+      data: { resolvedCount: number; failed: Array<{ id: string; message: string }>; tickets: StockTicket[] };
+    }>('/marketplace-hub/inventory/tickets/resolve-all');
+    return res.data.data;
+  },
+
+  async uploadProductImages(productId: string, images: File[]) {
+    const formData = new FormData();
+    images.forEach((image) => formData.append('images', image));
+    const res = await apiClient.post<{
+      data: { uploadedImages: string[]; totalImages: number; mainImage: string | null };
+    }>(`/products/${productId}/images`, formData, { _skipErrorToast: true, timeout: 120000 });
     return res.data.data;
   },
 };

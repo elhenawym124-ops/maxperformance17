@@ -112,6 +112,24 @@ const OPPORTUNITY_CATEGORIES = [
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
+const SUPPORTED_PLATFORMS = ['amazon', 'noon', 'jumia', 'trendyol', 'shopify', 'woocommerce', 'zid', 'shein'];
+
+function toNumber(value, fallback = 0) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+
+function toNonNegative(value, fallback = 0) {
+  return Math.max(0, toNumber(value, fallback));
+}
+
+function createBadRequest(message) {
+  const err = new Error(message);
+  err.statusCode = 400;
+  return err;
+}
+
 function computeAmazonShipping(country, shipmentType, weightGrams, lengthCm, widthCm, heightCm) {
   const volumetricGrams = lengthCm > 0 && widthCm > 0 && heightCm > 0
     ? (lengthCm * widthCm * heightCm) / 5
@@ -146,89 +164,102 @@ function computeAmazonShipping(country, shipmentType, weightGrams, lengthCm, wid
   };
 }
 
-function solveGrossSellingPrice({ targetBasePrice, shippingFee, commissionRate, vatRate }) {
-  // Solve P such that:
-  // Commission = P * commissionRate
-  // VAT on product margin / price + VAT on platform fees = P * (vatRate / (1 + vatRate))
-  // Net payout before product cost & profit = P - Commission - Shipping - OutputVATAdjustment
-  // Using an iterative/closed-form fee model matching regional gross-inclusive marketplace pricing:
-  const feeVatFactor = 1 + vatRate;
-  const netFactor = 1 - commissionRate * feeVatFactor - (vatRate / (1 + vatRate)) * 0.85;
-  const safeDenominator = Math.max(0.25, netFactor);
-  const grossPrice = (targetBasePrice + shippingFee * feeVatFactor) / safeDenominator;
+function solveGrossSellingPrice({ targetBasePrice, shippingFee, commissionRate, costGroupPctRate = 0, vatRate = 0 }) {
+  const safeTargetBase = toNumber(targetBasePrice);
+  const safeShipping = toNonNegative(shippingFee);
+  const safeCommission = toNonNegative(commissionRate);
+  const safeCostGroupPct = toNonNegative(costGroupPctRate);
+  const safeVat = toNonNegative(vatRate);
+  const denominator = 1 - safeCommission * (1 + safeVat) - safeCostGroupPct - safeVat / (1 + safeVat);
+  if (denominator <= 0.05) {
+    throw createBadRequest('مجموع الرسوم أكبر من سعر البيع. راجع نسب التكاليف.');
+  }
+  const grossPrice = (safeTargetBase + safeShipping * (1 + safeVat)) / denominator;
   return round2(grossPrice);
 }
 
 function calculateMarketplaceProfit(input) {
-  const platform = String(input.platform || 'amazon').toLowerCase();
-  const country = String(input.country || 'EGY').toUpperCase();
+  const safeInput = input && typeof input === 'object' ? input : {};
+  const platform = String(safeInput.platform || 'amazon').toLowerCase();
+  if (!SUPPORTED_PLATFORMS.includes(platform)) {
+    throw createBadRequest('منصة غير مدعومة');
+  }
+  const country = String(safeInput.country || 'EGY').toUpperCase();
   const countryMeta = COUNTRY_CONFIG[country] || COUNTRY_CONFIG.EGY;
+  const countryCode = countryMeta.code;
+  if (platform === 'jumia' && countryCode !== 'EGY') {
+    throw createBadRequest('منصة جوميا متاحة في مصر فقط.');
+  }
 
-  const productCost = Math.max(0, Number(input.productCost || 0));
-  const rawOverhead = Math.max(0, Number(input.overheadCost || 0));
-  const costGroupItems = Array.isArray(input.costGroupItems) ? input.costGroupItems : [];
+  const productCost = round2(toNonNegative(safeInput.productCost));
+  const rawOverhead = toNonNegative(safeInput.overheadCost);
+  const costGroupItems = Array.isArray(safeInput.costGroupItems) ? safeInput.costGroupItems : [];
   let costGroupFixed = 0;
   let costGroupPctRate = 0;
   for (const item of costGroupItems) {
-    const val = Math.max(0, Number(item?.value || 0));
+    const val = toNonNegative(item?.value);
     if (String(item?.type || '').toUpperCase() === 'PERCENT') costGroupPctRate += val / 100;
     else costGroupFixed += val;
   }
   const overheadCost = round2(rawOverhead + costGroupFixed);
-  const storageMonths = Math.max(0, Number(input.storageMonths || 0));
-  const profitMarginPct = Math.max(0, Number(input.profitMarginPct || 0));
-  const storageFee = round2(storageMonths * (country === 'EGY' ? 12 : 4));
+  const storageMonths = toNonNegative(safeInput.storageMonths);
+  const profitMarginPct = toNonNegative(safeInput.profitMarginPct);
+  const storageFee = round2(storageMonths * (countryCode === 'EGY' ? 12 : 4));
   const landedCost = round2(productCost + overheadCost + storageFee);
   const targetProfit = round2(landedCost * (profitMarginPct / 100));
   const basePrice = round2(landedCost + targetProfit);
 
+  const rawWeightKg = toNumber(safeInput.weightKg, 0);
+  const rawWeightGrams = toNumber(safeInput.weightGrams, 0);
+  const initialWeightKg = rawWeightKg > 0 ? rawWeightKg : (rawWeightGrams > 0 ? rawWeightGrams / 1000 : 0.5);
   let commissionRate = 0.13;
   let shippingFee = 0;
   let tierType = 'standard';
-  let billableWeightKg = round2(Math.max(0.1, Number(input.weightKg || (Number(input.weightGrams || 500) / 1000))));
+  let billableWeightKg = round2(Math.max(0.1, initialWeightKg));
 
   if (platform === 'amazon') {
-    const cat = AMAZON_CATEGORIES.find((c) => c.id === input.category) || AMAZON_CATEGORIES[0];
+    const cat = AMAZON_CATEGORIES.find((c) => c.id === safeInput.category) || AMAZON_CATEGORIES[0];
     commissionRate = cat.rate;
+    const gramsInput = rawWeightGrams > 0 ? rawWeightGrams : Math.max(1, initialWeightKg * 1000);
     const ship = computeAmazonShipping(
-      country,
-      String(input.shipmentType || 'EASY_SHIP').toUpperCase(),
-      Math.max(1, Number(input.weightGrams || billableWeightKg * 1000 || 500)),
-      Math.max(0, Number(input.lengthCm || 0)),
-      Math.max(0, Number(input.widthCm || 0)),
-      Math.max(0, Number(input.heightCm || 0))
+      countryCode,
+      String(safeInput.shipmentType || 'EASY_SHIP').toUpperCase(),
+      Math.max(1, gramsInput),
+      toNonNegative(safeInput.lengthCm),
+      toNonNegative(safeInput.widthCm),
+      toNonNegative(safeInput.heightCm)
     );
     shippingFee = ship.shippingFee;
     tierType = ship.tierType;
     billableWeightKg = ship.billableWeightKg;
   } else if (platform === 'noon') {
-    const fam = NOON_FAMILIES.find((f) => f.id === input.productFamily) || NOON_FAMILIES[0];
+    const fam = NOON_FAMILIES.find((f) => f.id === safeInput.productFamily) || NOON_FAMILIES[0];
     commissionRate = fam.rate;
-    const weightKg = Math.max(0.1, Number(input.weightKg || 0.5));
-    const isFbn = String(input.fulfillmentType || 'FBN').toUpperCase() === 'FBN';
-    const isOversize = String(input.packageType || 'STANDARD').toUpperCase() === 'OVERSIZE';
+    const weightKg = Math.max(0.1, rawWeightKg > 0 ? rawWeightKg : initialWeightKg);
+    const isFbn = String(safeInput.fulfillmentType || 'FBN').toUpperCase() === 'FBN';
+    const isOversize = String(safeInput.packageType || 'STANDARD').toUpperCase() === 'OVERSIZE';
     tierType = isOversize ? 'oversize' : 'standard';
     billableWeightKg = round2(weightKg);
-    if (country === 'EGY') {
+    if (countryCode === 'EGY') {
       shippingFee = round2((isFbn ? 40 : 48) + Math.max(0, Math.ceil(weightKg - 1)) * (isOversize ? 12 : 8));
     } else {
       shippingFee = round2((isFbn ? 12 : 16) + Math.max(0, Math.ceil(weightKg - 1)) * (isOversize ? 4 : 2.5));
     }
   } else if (platform === 'jumia') {
-    const fam = JUMIA_FAMILIES.find((f) => f.id === input.productFamily) || JUMIA_FAMILIES[0];
+    const fam = JUMIA_FAMILIES.find((f) => f.id === safeInput.productFamily) || JUMIA_FAMILIES[0];
     commissionRate = fam.rate;
-    const size = String(input.productSize || 'SMALL').toUpperCase();
-    const isExpress = String(input.warehouseType || 'YOUR_WAREHOUSE').toUpperCase() === 'JUMIA_EXPRESS';
+    const size = String(safeInput.productSize || 'SMALL').toUpperCase();
+    const isExpress = String(safeInput.warehouseType || 'YOUR_WAREHOUSE').toUpperCase() === 'JUMIA_EXPRESS';
     tierType = size.toLowerCase();
     const sizeFees = { SMALL: 38, MEDIUM: 52, LARGE: 78 };
     shippingFee = round2((sizeFees[size] || 42) + (isExpress ? 12 : 0));
   } else if (platform === 'trendyol') {
-    const cat = TRENDYOL_CATEGORIES.find((c) => c.id === input.mainCategory) || TRENDYOL_CATEGORIES[0];
-    commissionRate = input.isNewSeller ? Math.max(0.05, cat.rate - 0.03) : cat.rate;
-    const weightKg = Math.max(0.1, Number(input.weightKg || 0.5));
-    const l = Math.max(0, Number(input.lengthCm || 0));
-    const w = Math.max(0, Number(input.widthCm || 0));
-    const h = Math.max(0, Number(input.heightCm || 0));
+    const cat = TRENDYOL_CATEGORIES.find((c) => c.id === safeInput.mainCategory) || TRENDYOL_CATEGORIES[0];
+    commissionRate = safeInput.isNewSeller ? Math.max(0.05, cat.rate - 0.03) : cat.rate;
+    const weightKg = Math.max(0.1, rawWeightKg > 0 ? rawWeightKg : initialWeightKg);
+    const l = toNonNegative(safeInput.lengthCm);
+    const w = toNonNegative(safeInput.widthCm);
+    const h = toNonNegative(safeInput.heightCm);
     const volKg = l > 0 && w > 0 && h > 0 ? (l * w * h) / 5000 : 0;
     billableWeightKg = round2(Math.max(weightKg, volKg));
     tierType = billableWeightKg > 5 ? 'heavy' : 'standard';
@@ -236,22 +267,23 @@ function calculateMarketplaceProfit(input) {
   } else if (platform === 'shopify' || platform === 'woocommerce') {
     commissionRate = platform === 'shopify' ? 0.029 : 0.025;
     tierType = billableWeightKg > 5 ? 'heavy' : 'direct_store';
-    const baseShip = country === 'EGY' ? 50 : 18;
-    shippingFee = round2(baseShip + Math.max(0, Math.ceil(billableWeightKg - 1)) * (country === 'EGY' ? 10 : 3));
+    const baseShip = countryCode === 'EGY' ? 50 : 18;
+    shippingFee = round2(baseShip + Math.max(0, Math.ceil(billableWeightKg - 1)) * (countryCode === 'EGY' ? 10 : 3));
   } else if (platform === 'zid') {
     commissionRate = 0.02;
     tierType = 'direct_store';
-    shippingFee = round2((country === 'KSA' ? 18 : 24) + Math.max(0, Math.ceil(billableWeightKg - 1)) * 3);
+    shippingFee = round2((countryCode === 'KSA' ? 18 : 24) + Math.max(0, Math.ceil(billableWeightKg - 1)) * 3);
   } else if (platform === 'shein') {
     commissionRate = 0.16;
     tierType = 'marketplace';
-    shippingFee = round2((country === 'EGY' ? 55 : 19) + Math.max(0, Math.ceil(billableWeightKg - 1)) * 4);
+    shippingFee = round2((countryCode === 'EGY' ? 55 : 19) + Math.max(0, Math.ceil(billableWeightKg - 1)) * 4);
   }
 
   const finalSellingPrice = solveGrossSellingPrice({
     targetBasePrice: basePrice,
     shippingFee,
-    commissionRate: Math.min(0.65, commissionRate + costGroupPctRate),
+    commissionRate,
+    costGroupPctRate,
     vatRate: countryMeta.vatRate,
   });
 
@@ -260,8 +292,10 @@ function calculateMarketplaceProfit(input) {
   const costGroupPctFee = round2(finalSellingPrice * costGroupPctRate);
   const vatOnProduct = round2(finalSellingPrice - finalPriceExVat);
   const vatOnFees = round2((shippingFee + commissionFee) * countryMeta.vatRate);
-  const totalFees = round2(shippingFee + commissionFee + costGroupPctFee + vatOnProduct + storageFee);
-  const roiPct = landedCost > 0 ? round2((targetProfit / landedCost) * 100) : 0;
+  const totalFees = round2(shippingFee + commissionFee + costGroupPctFee + vatOnProduct + vatOnFees + storageFee);
+  const rawNetProfit = round2(finalSellingPrice - landedCost - shippingFee - commissionFee - costGroupPctFee - vatOnProduct - vatOnFees);
+  const netProfit = Math.abs(rawNetProfit - targetProfit) <= 0.05 - 1e-9 ? targetProfit : rawNetProfit;
+  const roiPct = landedCost > 0 ? round2((netProfit / landedCost) * 100) : 0;
 
   return {
     platform,
@@ -278,14 +312,16 @@ function calculateMarketplaceProfit(input) {
     profitMarginPct,
     roiPct,
     basePrice,
-    netProfit: targetProfit,
+    netProfit,
     finalSellingPrice,
     finalPriceExVat,
     commissionRatePct: round2(commissionRate * 100),
     feesBreakdown: {
       shippingFee,
       commissionFee,
+      costGroupPctFee,
       vatAmount: vatOnProduct,
+      vatOnFees,
       storageFee,
       totalFees,
     },
@@ -299,17 +335,20 @@ function calculateMarketplaceProfit(input) {
 
 function compareMarketplaces(input = {}) {
   const defaultPlatforms = ['amazon', 'noon', 'jumia', 'trendyol', 'shopify', 'zid', 'woocommerce', 'shein'];
-  const requested = Array.isArray(input.platforms) && input.platforms.length > 0
+  const country = String(input.country || 'EGY').toUpperCase();
+  const rawRequested = Array.isArray(input.platforms) && input.platforms.length > 0
     ? input.platforms.map((p) => String(p).toLowerCase())
     : defaultPlatforms;
+  const requested = rawRequested.filter((plat) => !(plat === 'jumia' && country !== 'EGY'));
 
   const comparisons = requested.map((plat) => calculateMarketplaceProfit({ ...input, platform: plat }));
   const sortedByLowestPrice = [...comparisons].sort((a, b) => a.finalSellingPrice - b.finalSellingPrice);
   const sortedByLowestFees = [...comparisons].sort((a, b) => a.feesBreakdown.totalFees - b.feesBreakdown.totalFees);
+  const countryMeta = COUNTRY_CONFIG[country] || COUNTRY_CONFIG.EGY;
 
   return {
-    country: sortedByLowestPrice[0]?.country || 'EGY',
-    currency: sortedByLowestPrice[0]?.currency || 'EGP',
+    country: sortedByLowestPrice[0]?.country || countryMeta.code,
+    currency: sortedByLowestPrice[0]?.currency || countryMeta.currency,
     productCost: sortedByLowestPrice[0]?.productCost || 0,
     landedCost: sortedByLowestPrice[0]?.landedCost || 0,
     mostCompetitivePlatform: sortedByLowestPrice[0]?.platform || null,

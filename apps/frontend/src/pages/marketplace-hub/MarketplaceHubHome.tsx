@@ -7,49 +7,42 @@ const ALL_MODULES = [
   {
     to: '/marketplace-hub/dashboard',
     title: 'لوحة تحليلات القنوات الموحدة',
-    badge: 'SP-API Ready',
     icon: BarChart3,
     metrics: 'Overview+ · Sales · Payments',
   },
   {
     to: '/marketplace-hub/calculator',
     title: 'حاسبة أرباح المنصات',
-    badge: 'جاهز',
     icon: Calculator,
     metrics: 'Amazon · Noon · Jumia · Trendyol',
   },
   {
     to: '/marketplace-hub/studio',
     title: 'استوديو الصور والمحتوى AI',
-    badge: 'جاهز (AI Keys)',
     icon: Sparkles,
     metrics: 'Studio · Alpha · Leo',
   },
   {
     to: '/marketplace-hub/qr-barcode',
     title: 'مولد QR والباركود',
-    badge: 'جاهز',
     icon: QrCode,
     metrics: 'Code 128 · EAN-13 · UPC-A · QR',
   },
   {
     to: '/marketplace-hub/opportunities',
     title: 'دليل فرص البيع',
-    badge: 'جاهز',
     icon: TrendingUp,
     metrics: '18 فئة · EGY · KSA · UAE',
   },
   {
     to: '/marketplace-hub/market-ops',
     title: 'استيراد CSV ودليل الموردين',
-    badge: 'جاهز',
     icon: Database,
     metrics: 'CSV Import · Vendor Market',
   },
   {
     to: '/marketplace-hub/channels',
     title: 'ربط المنصات ومحفظة الكريدت',
-    badge: 'جاهز للربط',
     icon: PlugZap,
     metrics: 'SP-API · Noon · Jumia · Wallet',
   },
@@ -86,9 +79,6 @@ export const MarketplaceHubHome: React.FC = () => {
                 <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-2.5">
                   <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                     {tool.metrics}
-                  </span>
-                  <span className="rounded bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                    {tool.badge}
                   </span>
                 </div>
               </Link>

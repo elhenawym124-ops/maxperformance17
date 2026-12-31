@@ -26,6 +26,14 @@ const PLATFORMS: { id: MarketplacePlatform; label: string }[] = [
   { id: 'shein', label: 'Shein' },
 ];
 
+const parseInputNumber = (raw: string): number => {
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : 0;
+};
+
+const extractErrorMessage = (err: unknown, fallback: string): string =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
+
 export const MarketplaceCalculatorPage: React.FC = () => {
   const [metadata, setMetadata] = useState<MarketplaceHubMetadata | null>(null);
   const [platform, setPlatform] = useState<MarketplacePlatform>('amazon');
@@ -117,8 +125,8 @@ export const MarketplaceCalculatorPage: React.FC = () => {
       };
       const data = await marketplaceHubService.calculateProfit(payload);
       setResult(data);
-    } catch {
-      toast.error('تعذر حساب الرسوم');
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'تعذر حساب الرسوم'));
     } finally {
       setLoading(false);
     }
@@ -138,8 +146,8 @@ export const MarketplaceCalculatorPage: React.FC = () => {
         weightKg,
       });
       setCompareResult(data);
-    } catch {
-      toast.error('تعذر مقارنة المنصات');
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'تعذر مقارنة المنصات'));
     } finally {
       setLoading(false);
     }
@@ -167,12 +175,13 @@ export const MarketplaceCalculatorPage: React.FC = () => {
   const activeNoonTypes = metadata?.noonFamilies.find((f) => f.id === noonFamily)?.types || [];
   const activeJumiaTypes = metadata?.jumiaFamilies.find((f) => f.id === jumiaFamily)?.types || [];
   const activeTrendyolSubs = metadata?.trendyolCategories.find((c) => c.id === trendyolCategory)?.subs || [];
+  const visiblePlatforms = PLATFORMS.filter((p) => p.id !== 'jumia' || country === 'EGY');
 
   return (
     <MarketplaceHubLayout title="حاسبة رسوم وصافي ربح المنصات">
       {/* Platform selector */}
       <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {PLATFORMS.map((p) => (
+        {visiblePlatforms.map((p) => (
           <button
             key={p.id}
             type="button"
@@ -449,7 +458,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                 min={0}
                 step="0.01"
                 value={productCost}
-                onChange={(e) => setProductCost(Number(e.target.value))}
+                onChange={(e) => setProductCost(parseInputNumber(e.target.value))}
                 className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
               />
             </div>
@@ -460,7 +469,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                 min={0}
                 step="0.5"
                 value={profitMarginPct}
-                onChange={(e) => setProfitMarginPct(Number(e.target.value))}
+                onChange={(e) => setProfitMarginPct(parseInputNumber(e.target.value))}
                 className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
               />
             </div>
@@ -480,8 +489,8 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                   value={platform === 'amazon' ? weightGrams : weightKg}
                   onChange={(e) =>
                     platform === 'amazon'
-                      ? setWeightGrams(Number(e.target.value))
-                      : setWeightKg(Number(e.target.value))
+                      ? setWeightGrams(parseInputNumber(e.target.value))
+                      : setWeightKg(parseInputNumber(e.target.value))
                   }
                   className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
                 />
@@ -492,7 +501,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                   type="number"
                   min={0}
                   value={lengthCm}
-                  onChange={(e) => setLengthCm(Number(e.target.value))}
+                  onChange={(e) => setLengthCm(parseInputNumber(e.target.value))}
                   className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
                 />
               </div>
@@ -502,7 +511,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                   type="number"
                   min={0}
                   value={widthCm}
-                  onChange={(e) => setWidthCm(Number(e.target.value))}
+                  onChange={(e) => setWidthCm(parseInputNumber(e.target.value))}
                   className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
                 />
               </div>
@@ -512,7 +521,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                   type="number"
                   min={0}
                   value={heightCm}
-                  onChange={(e) => setHeightCm(Number(e.target.value))}
+                  onChange={(e) => setHeightCm(parseInputNumber(e.target.value))}
                   className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
                 />
               </div>
@@ -527,7 +536,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                 min={0.1}
                 step="0.1"
                 value={weightKg}
-                onChange={(e) => setWeightKg(Number(e.target.value))}
+                onChange={(e) => setWeightKg(parseInputNumber(e.target.value))}
                 className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
               />
             </div>
@@ -552,7 +561,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                 type="number"
                 min={0}
                 value={overheadCost}
-                onChange={(e) => setOverheadCost(Number(e.target.value))}
+                onChange={(e) => setOverheadCost(parseInputNumber(e.target.value))}
                 className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
               />
             </div>
@@ -562,7 +571,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                 type="number"
                 min={0}
                 value={storageMonths}
-                onChange={(e) => setStorageMonths(Number(e.target.value))}
+                onChange={(e) => setStorageMonths(parseInputNumber(e.target.value))}
                 className="w-full rounded-md border border-border/70 bg-card px-3 py-2 font-mono text-sm tabular-nums text-foreground"
               />
             </div>
@@ -631,7 +640,7 @@ export const MarketplaceCalculatorPage: React.FC = () => {
               </div>
 
               <div className="space-y-2 border-t border-border/70 pt-3 text-xs">
-                <div className="font-semibold text-foreground">تفصيل الرسوم</div>
+                <div className="font-semibold text-foreground">تفصيل الرسوم (تقديرية)</div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">رسوم الشحن</span>
                   <span className="font-mono tabular-nums">
@@ -654,8 +663,22 @@ export const MarketplaceCalculatorPage: React.FC = () => {
                     {result.feesBreakdown.vatAmount.toFixed(2)} {result.currency}
                   </span>
                 </div>
+                {([
+                  ['ضريبة القيمة المضافة على الرسوم', result.feesBreakdown.vatOnFees],
+                  ['رسوم التخزين', result.feesBreakdown.storageFee],
+                  ['رسوم مجموعة التكاليف', result.feesBreakdown.costGroupPctFee],
+                ] as Array<[string, number | undefined]>).map(([label, fee]) =>
+                  fee ? (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-muted-foreground">{label}</span>
+                      <span className="font-mono tabular-nums">
+                        {fee.toFixed(2)} {result.currency}
+                      </span>
+                    </div>
+                  ) : null
+                )}
                 <div className="flex justify-between border-t border-border/50 pt-2 font-semibold">
-                  <span>إجمالي الرسوم</span>
+                  <span>إجمالي الرسوم (تقديرية)</span>
                   <span className="font-mono tabular-nums">
                     {result.feesBreakdown.totalFees.toFixed(2)} {result.currency}
                   </span>

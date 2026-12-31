@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
+const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const controller = require('../controller/marketplaceHubController');
 
 // Isolated Marketplace Hub routes — authenticated, company-scoped & app-gated
@@ -46,7 +47,12 @@ router.delete('/connections/:platform/:country', canManageConnections, controlle
 router.get('/dashboard/analytics', controller.getDashboardAnalytics);
 router.post('/dashboard/analytics', controller.getDashboardAnalytics);
 router.get('/catalog/products', controller.getCompanyCatalog);
-router.post('/catalog/push-products', controller.pushToCompanyCatalog);
+router.post(
+  '/catalog/push-products',
+  requireDbPermission(['products.create']),
+  requireDbPermission(['products.edit']),
+  controller.pushToCompanyCatalog,
+);
 router.post('/catalog/amazon-lookup', controller.lookupAmazonCatalog);
 router.get('/inventory/distribution', controller.getStockDistribution);
 router.post('/inventory/distribute', controller.saveStockDistribution);
@@ -64,8 +70,8 @@ router.delete('/custom-fields/:id', controller.deleteCustomField);
 router.get('/inventory/sync-policy', controller.getInventorySyncPolicy);
 router.post('/inventory/sync-policy', controller.saveInventorySyncPolicy);
 router.get('/inventory/tickets', controller.listStockTickets);
-router.post('/inventory/tickets/scan', controller.scanStockDiscrepancies);
-router.post('/inventory/tickets/:id/resolve', controller.resolveStockTicket);
-router.post('/inventory/tickets/resolve-all', controller.resolveAllStockTickets);
+router.post('/inventory/tickets/scan', canManageConnections, controller.scanStockDiscrepancies);
+router.post('/inventory/tickets/:id/resolve', canManageConnections, controller.resolveStockTicket);
+router.post('/inventory/tickets/resolve-all', canManageConnections, controller.resolveAllStockTickets);
 
 module.exports = router;

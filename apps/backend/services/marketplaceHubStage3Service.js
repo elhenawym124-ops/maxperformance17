@@ -122,6 +122,9 @@ async function saveCurrencyPolicy(companyId, payload = {}, prisma = safeGetPrism
 }
 
 // ─── 2. ZIP Bulk SKU Images Unpacker + Dynamic Product Custom Fields ─────────
+const MAX_ZIP_PREVIEW_BYTES = 8 * 1024 * 1024;
+const MAX_ZIP_IMAGES = 200;
+
 function readZipEntries(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 22) {
     const err = new Error('ملف ZIP غير صالح');
@@ -158,7 +161,9 @@ function readZipEntries(buffer) {
     const fileName = buffer.subarray(ptr + 46, ptr + 46 + nameLen).toString('utf8');
     ptr += 46 + nameLen + extraLen + commentLen;
 
+    if (/(^|\/)(__MACOSX\/|\._)/.test(fileName)) continue;
     if (fileName.endsWith('/') || !/\.(jpg|jpeg|png|webp)$/i.test(fileName)) continue;
+    if (entries.length >= MAX_ZIP_IMAGES) break;
 
     let previewDataUrl = null;
     if (localHeaderOffset + 30 <= buffer.length && buffer.readUInt32LE(localHeaderOffset) === 0x04034b50) {
@@ -167,8 +172,13 @@ function readZipEntries(buffer) {
       const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
       const compSlice = buffer.subarray(dataStart, dataStart + compSize);
       try {
-        const raw = method === 0 ? compSlice : method === 8 ? zlib.inflateRawSync(compSlice) : null;
-        if (raw && raw.length <= 2 * 1024 * 1024) {
+        const raw =
+          method === 0
+            ? compSlice
+            : method === 8
+              ? zlib.inflateRawSync(compSlice, { maxOutputLength: MAX_ZIP_PREVIEW_BYTES })
+              : null;
+        if (raw && raw.length <= MAX_ZIP_PREVIEW_BYTES) {
           const ext = fileName.toLowerCase().endsWith('.png') ? 'png' : fileName.toLowerCase().endsWith('.webp') ? 'webp' : 'jpeg';
           previewDataUrl = `data:image/${ext};base64,${raw.toString('base64')}`;
         }
@@ -349,6 +359,14 @@ async function resolveAllStockTickets(companyId, resolution = 'USE_MAXP', prisma
   return { resolvedCount, tickets: await listStockTickets(companyId, prisma) };
 }
 
+async function upsertStockTicket(companyId, id, payload, prisma = safeGetPrisma()) {
+  return upsertConfig(companyId, 'STOCK_TICKET', id, payload, prisma);
+}
+
+async function deleteStockTicket(companyId, itemKey, prisma = safeGetPrisma()) {
+  return deleteConfig(companyId, 'STOCK_TICKET', itemKey, prisma);
+}
+
 module.exports = {
   listCostGroups,
   saveCostGroup,
@@ -363,6 +381,8 @@ module.exports = {
   getInventorySyncPolicy,
   saveInventorySyncPolicy,
   listStockTickets,
+  upsertStockTicket,
+  deleteStockTicket,
   scanStockDiscrepancies,
   resolveStockTicket,
   resolveAllStockTickets,

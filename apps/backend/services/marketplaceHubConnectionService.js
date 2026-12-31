@@ -63,6 +63,13 @@ function normalizeCredentials(platform, credentials) {
   if (missing.length) {
     throw httpError(400, `الحقول التالية مطلوبة لمنصة ${plat.toUpperCase()}: ${missing.join(', ')}`);
   }
+  if (plat === 'amazon') {
+    const sellingPartnerId = input.sellingPartnerId;
+    if (sellingPartnerId !== undefined && sellingPartnerId !== null) {
+      const trimmed = String(sellingPartnerId).trim();
+      if (trimmed) out.sellingPartnerId = trimmed;
+    }
+  }
   return out;
 }
 

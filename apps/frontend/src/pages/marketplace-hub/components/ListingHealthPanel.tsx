@@ -3,6 +3,23 @@ import { toast } from 'sonner';
 import { CheckCircle2, AlertTriangle, Sparkles, ShieldCheck } from 'lucide-react';
 import { ListingHealthResult, marketplaceHubService } from '../../../services/marketplaceHubService';
 
+const safeText = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+};
+
+const safeList = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.map(safeText).filter(Boolean);
+  const single = safeText(value);
+  return single ? [single] : [];
+};
+
 export const ListingHealthPanel: React.FC = () => {
   const [titleAr, setTitleAr] = useState('');
   const [titleEn, setTitleEn] = useState('');
@@ -11,9 +28,9 @@ export const ListingHealthPanel: React.FC = () => {
   const [descriptionAr, setDescriptionAr] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [bulletsText, setBulletsText] = useState('');
-  const [imageCount, setImageCount] = useState(3);
-  const [altCoveragePct, setAltCoveragePct] = useState(80);
-  const [attributesJson, setAttributesJson] = useState('{"color":"Black","warranty":"1 Year"}');
+  const [imageCount, setImageCount] = useState(0);
+  const [altCoveragePct, setAltCoveragePct] = useState(0);
+  const [attributesJson, setAttributesJson] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ListingHealthResult | null>(null);
 
@@ -216,14 +233,61 @@ export const ListingHealthPanel: React.FC = () => {
             </div>
 
             {result.fixedListing && (
-              <div className="space-y-2 rounded-md border border-primary/40 bg-card p-3 text-xs">
-                <div className="font-semibold text-primary">المخرجات المُصلحة بالذكاء الاصطناعي</div>
-                <div className="font-medium text-foreground">{result.fixedListing.titleAr}</div>
-                <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">
-                  {result.fixedListing.titleEn}
-                </div>
-                <p className="leading-relaxed text-muted-foreground">{result.fixedListing.descriptionAr}</p>
-              </div>
+              (() => {
+                const fixed = result.fixedListing as unknown as Record<string, unknown>;
+                const titleAr = safeText(fixed['titleAr']);
+                const titleEn = safeText(fixed['titleEn']);
+                const descriptionAr = safeText(fixed['descriptionAr']);
+                const descriptionEn = safeText(fixed['descriptionEn']);
+                const bullets = safeList(fixed['bulletPoints']);
+                const keywords = safeList(fixed['seoKeywords']);
+                const attrsRaw = fixed['attributes'];
+                const attrs = Array.isArray(attrsRaw)
+                  ? attrsRaw.map(safeText).filter(Boolean)
+                  : attrsRaw && typeof attrsRaw === 'object'
+                    ? Object.entries(attrsRaw as Record<string, unknown>).map(([k, v]) => `${k}: ${safeText(v)}`)
+                    : safeList(attrsRaw);
+                return (
+                  <div className="space-y-2 rounded-md border border-primary/40 bg-card p-3 text-xs">
+                    <div className="font-semibold text-primary">المخرجات المُصلحة بالذكاء الاصطناعي</div>
+                    {titleAr && <div className="font-medium text-foreground">{titleAr}</div>}
+                    {titleEn && (
+                      <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">
+                        {titleEn}
+                      </div>
+                    )}
+                    {descriptionAr && <p className="leading-relaxed text-muted-foreground">{descriptionAr}</p>}
+                    {descriptionEn && (
+                      <p className="leading-relaxed text-muted-foreground" dir="ltr">
+                        {descriptionEn}
+                      </p>
+                    )}
+                    {bullets.length > 0 && (
+                      <ul className="list-disc space-y-1 ps-5 text-muted-foreground">
+                        {bullets.map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {keywords.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {keywords.map((k, i) => (
+                          <span key={i} className="rounded border border-border/70 px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            {k}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {attrs.length > 0 && (
+                      <div className="space-y-1 text-muted-foreground">
+                        {attrs.map((a, i) => (
+                          <div key={i}>{a}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </>
         ) : (

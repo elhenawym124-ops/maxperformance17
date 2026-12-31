@@ -310,6 +310,83 @@ async function runTests() {
   const resolvedAll = await stage3Service.resolveAllStockTickets('test-co-1', 'USE_MAXP', null);
   assert.strictEqual(resolvedAll.resolvedCount, 1);
 
+  // Exact fee identity over all supported platforms and countries
+  const allPlatforms = ['amazon', 'noon', 'jumia', 'trendyol', 'shopify', 'zid', 'woocommerce', 'shein'];
+  for (const countryCode of ['EGY', 'KSA', 'UAE']) {
+    for (const plat of allPlatforms) {
+      if (plat === 'jumia' && countryCode !== 'EGY') continue;
+      const res = calculateMarketplaceProfit({
+        platform: plat,
+        country: countryCode,
+        productCost: 100,
+        overheadCost: 10,
+        profitMarginPct: 25,
+        weightKg: 1,
+        weightGrams: 500,
+        category: 'home',
+        productFamily: 'home_kitchen',
+        productSize: 'SMALL',
+        mainCategory: 'clothing',
+        lengthCm: 20,
+        widthCm: 15,
+        heightCm: 10,
+      });
+      assert.ok(Number.isFinite(res.finalSellingPrice), `finite price for ${plat}/${countryCode}`);
+      assert.ok(Number.isFinite(res.netProfit), `finite profit for ${plat}/${countryCode}`);
+      const identity = res.productCost + res.overheadCost + res.feesBreakdown.totalFees + res.netProfit;
+      assert.ok(
+        Math.abs(identity - res.finalSellingPrice) <= 0.05 + 1e-9,
+        `fee identity broken for ${plat}/${countryCode}: ${identity} vs ${res.finalSellingPrice}`
+      );
+      assert.ok(Number.isFinite(res.feesBreakdown.vatOnFees), `vatOnFees exposed for ${plat}/${countryCode}`);
+    }
+  }
+
+  assert.throws(
+    () => calculateMarketplaceProfit({ platform: 'jumia', country: 'KSA', productCost: 100 }),
+    (err) => err.statusCode === 400 && err.message === 'منصة جوميا متاحة في مصر فقط.'
+  );
+  assert.throws(
+    () => calculateMarketplaceProfit({ platform: 'unknown-market', country: 'EGY', productCost: 100 }),
+    (err) => err.statusCode === 400 && err.message === 'منصة غير مدعومة'
+  );
+  const cmpNoJumia = compareMarketplaces({
+    country: 'KSA',
+    productCost: 100,
+    profitMarginPct: 20,
+    weightKg: 1,
+    platforms: ['amazon', 'jumia'],
+  });
+  assert.strictEqual(cmpNoJumia.comparisons.length, 1);
+  assert.strictEqual(cmpNoJumia.comparisons[0].platform, 'amazon');
+
+  const zeroWeight = calculateMarketplaceProfit({
+    platform: 'amazon',
+    country: 'EGY',
+    productCost: 'abc',
+    overheadCost: '',
+    profitMarginPct: '',
+    weightGrams: 0,
+    weightKg: 0,
+    lengthCm: 'bad',
+    widthCm: '',
+    heightCm: 0,
+    storageMonths: 'x',
+  });
+  assert.ok(Number.isFinite(zeroWeight.finalSellingPrice) && !Number.isNaN(zeroWeight.netProfit));
+  assert.strictEqual(zeroWeight.productCost, 0);
+
+  assert.throws(
+    () => calculateMarketplaceProfit({
+      platform: 'amazon',
+      country: 'EGY',
+      productCost: 100,
+      profitMarginPct: 20,
+      costGroupItems: [{ label: 'huge', type: 'PERCENT', value: 95 }],
+    }),
+    (err) => err.statusCode === 400 && err.message === 'مجموع الرسوم أكبر من سعر البيع. راجع نسب التكاليف.'
+  );
+
   try {
     const qrPng = await generateQrCode({ content: 'https://maxp.online', size: 240, format: 'png' });
     assert.strictEqual(qrPng.mimeType, 'image/png');

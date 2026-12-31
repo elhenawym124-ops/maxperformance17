@@ -3,6 +3,7 @@ const marketplaceHubAiService = require('../services/marketplaceHubAiService');
 const marketplaceHubOpsService = require('../services/marketplaceHubOpsService');
 const marketplaceHubConnectionService = require('../services/marketplaceHubConnectionService');
 const marketplaceHubStage3Service = require('../services/marketplaceHubStage3Service');
+const marketplaceHubChannelStockService = require('../services/marketplaceHubChannelStockService');
 
 function getCompanyId(req) {
   return req.user?.companyId || req.user?.company?.id || 'default';
@@ -254,7 +255,7 @@ exports.comparePrices = async (req, res) => {
 
 exports.getPriceHistory = async (req, res) => {
   try {
-    const data = marketplaceHubAiService.getPriceCompareHistory(getCompanyId(req));
+    const data = await marketplaceHubAiService.getPriceCompareHistory(getCompanyId(req));
     return res.json({ success: true, data });
   } catch (error) {
     return handleError(res, error, 'Failed to load price history');
@@ -462,7 +463,10 @@ exports.listStockTickets = async (req, res) => {
 
 exports.scanStockDiscrepancies = async (req, res) => {
   try {
-    return res.json({ success: true, data: await marketplaceHubStage3Service.scanStockDiscrepancies(getCompanyId(req), req.body || {}) });
+    return res.json({
+      success: true,
+      data: await marketplaceHubChannelStockService.scanChannelStock(getCompanyId(req)),
+    });
   } catch (error) {
     return handleError(res, error, 'Failed to scan stock discrepancies');
   }
@@ -470,7 +474,10 @@ exports.scanStockDiscrepancies = async (req, res) => {
 
 exports.resolveStockTicket = async (req, res) => {
   try {
-    return res.json({ success: true, data: await marketplaceHubStage3Service.resolveStockTicket(getCompanyId(req), req.params.id, req.body?.resolution) });
+    return res.json({
+      success: true,
+      data: await marketplaceHubChannelStockService.pushTicketStock(getCompanyId(req), req.params.id),
+    });
   } catch (error) {
     return handleError(res, error, 'Failed to resolve stock ticket');
   }
@@ -478,7 +485,22 @@ exports.resolveStockTicket = async (req, res) => {
 
 exports.resolveAllStockTickets = async (req, res) => {
   try {
-    return res.json({ success: true, data: await marketplaceHubStage3Service.resolveAllStockTickets(getCompanyId(req), req.body?.resolution) });
+    const companyId = getCompanyId(req);
+    const allTickets = await marketplaceHubStage3Service.listStockTickets(companyId);
+    let resolvedCount = 0;
+    const failed = [];
+    // 50 per request keeps the call inside the proxy timeout; the rest stay listed.
+    for (const ticket of allTickets.filter((t) => t.status === 'UNRESOLVED').slice(0, 50)) {
+      const ticketId = ticket.id || ticket.itemKey;
+      try {
+        await marketplaceHubChannelStockService.pushTicketStock(companyId, ticketId);
+        resolvedCount += 1;
+      } catch (error) {
+        failed.push({ id: ticketId, message: error.message || 'تعذر تحديث الكمية على القناة.' });
+      }
+    }
+    const tickets = await marketplaceHubStage3Service.listStockTickets(companyId);
+    return res.json({ success: true, data: { resolvedCount, failed, tickets } });
   } catch (error) {
     return handleError(res, error, 'Failed to resolve stock tickets');
   }

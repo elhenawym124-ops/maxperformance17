@@ -3,11 +3,23 @@ import { toast } from 'sonner';
 import { FolderArchive, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { BulkSkuZipGroup, ProductCustomField, marketplaceHubService } from '../../../services/marketplaceHubService';
 
+const dataUrlToFile = (dataUrl: string, fileName: string): File => {
+  const [meta, base64] = dataUrl.split(',');
+  const mimeMatch = /data:([^;]+)/.exec(meta || '');
+  const mime = mimeMatch?.[1] || 'image/jpeg';
+  const binary = atob(base64 || '');
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], fileName, { type: mime });
+};
+
 export const CatalogToolsPanel: React.FC = () => {
   // ZIP Bulk SKU Images state
   const [zipGroups, setZipGroups] = useState<BulkSkuZipGroup[]>([]);
   const [zipSummary, setZipSummary] = useState<{ totalImages: number; skuCount: number } | null>(null);
   const [zipBusy, setZipBusy] = useState(false);
+  const [zipSaving, setZipSaving] = useState(false);
+  const [zipSaveResult, setZipSaveResult] = useState<{ saved: number; failed: number; skippedImages: number } | null>(null);
 
   // Custom Product Fields state
   const [fields, setFields] = useState<ProductCustomField[]>([]);
@@ -22,11 +34,12 @@ export const CatalogToolsPanel: React.FC = () => {
   const handleZipUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      toast.error('الحد الأقصى لحجم ملف ZIP هو 15MB');
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('الحد الأقصى لحجم ملف ZIP هو 10MB');
       return;
     }
     setZipBusy(true);
+    setZipSaveResult(null);
     try {
       const buffer = await file.arrayBuffer();
       let bin = '';
@@ -40,6 +53,42 @@ export const CatalogToolsPanel: React.FC = () => {
       toast.error('تعذر قراءة ملف ZIP (تأكد من وجود مجلدات باسم كل SKU)');
     } finally {
       setZipBusy(false);
+    }
+  };
+
+  const handleSaveZipImages = async () => {
+    const matchedGroups = zipGroups.filter((g) => g.matchedProduct);
+    if (matchedGroups.length === 0) {
+      toast.error('لا توجد منتجات مطابقة في كتالوج MaxP');
+      return;
+    }
+    setZipSaving(true);
+    let saved = 0;
+    let failed = 0;
+    let skippedImages = 0;
+    try {
+      for (const group of matchedGroups) {
+        const entries = [group.mainImage, ...group.gallery].filter(
+          (entry): entry is { fileName: string; previewDataUrl: string } => !!entry?.previewDataUrl,
+        );
+        skippedImages += [group.mainImage, ...group.gallery].filter((entry) => entry && !entry.previewDataUrl).length;
+        if (entries.length === 0) continue;
+        try {
+          const files = entries.map((entry) => dataUrlToFile(entry.previewDataUrl, entry.fileName));
+          await marketplaceHubService.uploadProductImages(group.matchedProduct!.id, files);
+          saved += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      setZipSaveResult({ saved, failed, skippedImages });
+      if (failed > 0 || skippedImages > 0) {
+        toast.warning(`تم حفظ صور ${saved} منتج، فشل ${failed}، وصور غير صالحة أو أكبر من 8MB: ${skippedImages}`);
+      } else {
+        toast.success(`تم حفظ صور ${saved} منتج`);
+      }
+    } finally {
+      setZipSaving(false);
     }
   };
 
@@ -104,6 +153,21 @@ export const CatalogToolsPanel: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={zipSaving || !zipGroups.some((g) => g.matchedProduct)}
+                onClick={() => void handleSaveZipImages()}
+                className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                <span>{zipSaving ? 'جاري حفظ الصور...' : 'حفظ الصور للمنتجات المطابقة'}</span>
+              </button>
+              {zipSaveResult && (
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  تم الحفظ: {zipSaveResult.saved} · فشل: {zipSaveResult.failed} · صور متجاهلة: {zipSaveResult.skippedImages}
+                </span>
+              )}
             </div>
           </div>
         )}
