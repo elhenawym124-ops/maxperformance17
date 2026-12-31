@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { StorefrontSearchResults as SearchResults } from "../../StorefrontSearchResults";
 import { LanguageSwitcher } from "../../LanguageSwitcher";
@@ -48,6 +48,28 @@ const IconCheck = ({ size = 11 }: { size?: number }) => (
   </svg>
 );
 
+const IconLock = ({ size = 13 }: { size?: number }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="4" y="10" width="16" height="10" rx="1.5" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+const IconTruck = ({ size = 14 }: { size?: number }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 6h11v9H2zM13 9h5l3 3v3h-8z" />
+    <circle cx="7" cy="17.5" r="1.8" />
+    <circle cx="17" cy="17.5" r="1.8" />
+  </svg>
+);
+
+const IconTree = ({ size = 14 }: { size?: number }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3 6.5 11h3L5 17h14l-4.5-6h3L12 3Z" />
+    <path d="M12 17v4" />
+  </svg>
+);
+
 export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ controller }) => {
   const {
     theme,
@@ -77,6 +99,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
   } = controller;
 
   const location = useLocation();
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const themeAnnouncement = theme.header?.announcementText?.trim() || "";
   const announcementLinkText = theme.header?.announcementLinkText?.trim() || "";
   const announcementLinkTo = buildStorefrontPath(
@@ -86,6 +109,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
   );
   const trustItems = utilityHeaderRail.length > 0 ? utilityHeaderRail : (theme.header?.railItems || []);
   const hasDropdowns = Array.isArray(theme.header?.dropdowns) && theme.header!.dropdowns!.length > 0;
+  const isOrganicButchery = theme.id === "tpl-065-qassab-noir";
 
   const navLinkClass = (path: string) =>
     `relative inline-flex items-center gap-1.5 whitespace-nowrap py-3 text-sm font-medium transition-colors ${
@@ -101,30 +125,51 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
         className="sticky top-0 z-50 w-full bg-background text-foreground"
       >
         {/* 1. Offer bar — reference: green #3a462f, white copy, gold accent */}
-        {announcementBarElement ?? (
+        {!announcementDismissed && (announcementBarElement ?? (
           themeAnnouncement ? (
-            <div className="bg-[#3a462f] text-white">
-              <div className="container mx-auto flex h-9 items-center justify-center px-4 text-center md:h-10 md:px-6">
-                <p className="text-xs font-medium leading-none tracking-[0.06em]">
-                  <Link to={announcementLinkTo} className="hover:underline hover:underline-offset-2">
-                    {themeAnnouncement.replace(new RegExp(`\\s*·\\s*${announcementLinkText}$`), "")}
+            isOrganicButchery ? (
+              <div className="relative bg-[#8c1d2f] text-white">
+                <div className="relative mx-auto flex h-9 max-w-[1440px] items-center justify-center px-10 text-center md:h-[42px]">
+                  <span className="me-2 text-[#f3ead8]" aria-hidden="true">
+                    <IconTree />
+                  </span>
+                  <Link to={announcementLinkTo} className="inline-flex min-h-[24px] items-center text-xs font-medium tracking-[0.06em] hover:underline hover:underline-offset-2">
+                    {themeAnnouncement}
                   </Link>
-                  {announcementLinkText ? (
-                    <>
-                      <span className="mx-2 opacity-60" aria-hidden="true">·</span>
-                      <Link
-                        to={announcementLinkTo}
-                        className="font-semibold uppercase tracking-[0.1em] text-[#f3ead8] hover:underline hover:underline-offset-2"
-                      >
-                        {announcementLinkText}
-                      </Link>
-                    </>
-                  ) : null}
-                </p>
+                  <button
+                    type="button"
+                    onClick={() => setAnnouncementDismissed(true)}
+                    className="absolute end-4 inline-flex h-6 w-6 items-center justify-center text-white/80 transition-colors hover:text-white"
+                    aria-label="إغلاق الإعلان"
+                  >
+                    <IconClose size={14} />
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="bg-[#3a462f] text-white">
+                <div className="container mx-auto flex h-9 items-center justify-center px-4 text-center md:h-10 md:px-6">
+                  <p className="text-xs font-medium leading-none tracking-[0.06em]">
+                    <Link to={announcementLinkTo} className="inline-flex min-h-[24px] items-center hover:underline hover:underline-offset-2">
+                      {themeAnnouncement.replace(new RegExp(`\\s*·\\s*${announcementLinkText}$`), "")}
+                    </Link>
+                    {announcementLinkText ? (
+                      <>
+                        <span className="mx-2 opacity-60" aria-hidden="true">·</span>
+                        <Link
+                          to={announcementLinkTo}
+                          className="inline-flex min-h-[24px] items-center font-semibold uppercase tracking-[0.1em] text-[#f3ead8] hover:underline hover:underline-offset-2"
+                        >
+                          {announcementLinkText}
+                        </Link>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+            )
           ) : null
-        )}
+        ))}
 
         {/* 2. Trust bar — reference: bone rail with round gold icons */}
         {trustItems.length > 0 ? (
@@ -137,7 +182,11 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                   ) : null}
                   <span className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-[0.06em]">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border bg-background text-accent">
-                      <IconCheck />
+                      {isOrganicButchery ? (
+                        index === 0 ? <IconLock /> : index === 1 ? <span className="text-[11px] leading-none text-[#b8a356]">★</span> : <IconTruck />
+                      ) : (
+                        <IconCheck />
+                      )}
                     </span>
                     <span className="truncate">{item}</span>
                   </span>
@@ -157,7 +206,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
 
         {/* 3. Main bar — logo + wide search + minimal borderless icons */}
         <div className="border-b border-[#e8e5de] bg-white">
-          <div className="mx-auto flex h-[68px] max-w-[1440px] items-center gap-4 px-4 md:h-[78px] md:gap-10 md:px-10">
+          <div className={`mx-auto flex h-[68px] max-w-[1440px] items-center gap-4 px-4 md:gap-10 md:px-10 ${isOrganicButchery ? "md:h-[85px]" : "md:h-[78px]"}`}>
             <button
               className="-ms-2 inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#1c1c1c] transition-colors hover:text-[#4a5338] md:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -176,7 +225,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 <img
                   src={theme.header.logoUrl}
                   alt={displayStoreName}
-                  className="h-10 w-auto object-contain md:h-[50px]"
+                  className={`h-10 w-auto object-contain ${isOrganicButchery ? "md:h-[52px]" : "md:h-[50px]"}`}
                 />
               ) : (
                 <span className="flex min-w-0 flex-col text-start leading-none">
@@ -236,9 +285,23 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                 </div>
               ) : null}
 
-              <div className="hidden sm:flex items-center">
-                <LanguageSwitcher className="text-[#1c1c1c]" />
-              </div>
+              {isOrganicButchery ? (
+                <Link
+                  to={buildStorefrontPath(location.pathname, "/account", location.search)}
+                  reloadDocument={shouldForceDocumentNavigation}
+                  className="inline-flex h-10 w-10 items-center justify-center text-[#1c1c1c] transition-colors hover:text-[#4a5338]"
+                  aria-label={theme.direction === "rtl" ? "حسابي" : "Account"}
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8.25" r="3.75" />
+                    <path d="M5 20a7 7 0 0 1 14 0" />
+                  </svg>
+                </Link>
+              ) : (
+                <div className="hidden sm:flex items-center">
+                  <LanguageSwitcher className="text-[#1c1c1c]" />
+                </div>
+              )}
 
               {showSearch ? (
                 <button
@@ -272,7 +335,7 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
           </div>
 
           {/* 4. Navigation row — reference: centred, hairline top border */}
-          <nav className="hidden border-t border-border md:block" aria-label={theme.direction === "rtl" ? "تسوق" : "Shop"}>
+          <nav className={`hidden border-t border-border ${isOrganicButchery ? "md:flex md:h-[58px] md:items-center" : "md:block"}`} aria-label={theme.direction === "rtl" ? "تسوق" : "Shop"}>
             <div className="container mx-auto px-4 md:px-6">
               <ul className="flex items-center justify-center gap-8">
                 {hasDropdowns ? (
@@ -289,6 +352,9 @@ export const ButcherAtelierHeader: React.FC<ButcherAtelierHeaderProps> = ({ cont
                           reloadDocument={shouldForceDocumentNavigation}
                           className={navLinkClass(target)}
                         >
+                          {isOrganicButchery && idx === 0 ? (
+                            <span className="text-[10px] leading-none text-[#b8a356]" aria-hidden="true">◆</span>
+                          ) : null}
                           <span>{dropdown.label}</span>
                           {items.length ? (
                             <span className="opacity-60 transition-transform duration-200 group-hover:rotate-180">

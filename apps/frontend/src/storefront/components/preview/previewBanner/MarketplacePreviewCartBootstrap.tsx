@@ -1,14 +1,17 @@
 import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   useCartStore,
   DEFAULT_STOREFRONT_CART_STORAGE_NAME,
   getStorefrontPreviewCartStorageName,
 } from '../../../store/useCartStore';
+import { getStorefrontLocale } from '../../../i18n/storefrontLocale';
 import type { MarketplacePreviewCartBootstrapProps } from './previewBannerTypes';
 
 type PreviewCartSignatureItem = {
   id: string;
   productId: string;
+  name?: string;
   variantId?: string | null;
   imageUrl?: string | null;
   price: number;
@@ -25,6 +28,7 @@ const serializeMarketplacePreviewCartItems = (
       [
         item.id,
         item.productId,
+        item.name || '',
         item.variantId || '',
         item.imageUrl || '',
         item.price,
@@ -38,6 +42,8 @@ const serializeMarketplacePreviewCartItems = (
 export const MarketplacePreviewCartBootstrap: React.FC<MarketplacePreviewCartBootstrapProps> = ({
   previewThemeId,
 }) => {
+  const location = useLocation();
+  const locale = getStorefrontLocale(location.search, 'ar');
   const marketplacePreviewThemeId = previewThemeId || '';
 
   useEffect(() => {
@@ -95,7 +101,7 @@ export const MarketplacePreviewCartBootstrap: React.FC<MarketplacePreviewCartBoo
     return () => {
       cancelled = true;
     };
-  }, [marketplacePreviewThemeId]);
+  }, [marketplacePreviewThemeId, locale]);
 
   return null;
 };

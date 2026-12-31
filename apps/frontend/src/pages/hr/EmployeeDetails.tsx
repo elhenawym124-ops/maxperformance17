@@ -21,6 +21,7 @@ const EmployeeDetails: React.FC = () => {
     id,
     loading,
     employee,
+    attendanceTimezone,
     activeTab,
     setActiveTab,
     navigate,
@@ -88,6 +89,7 @@ const EmployeeDetails: React.FC = () => {
         <TabsContent value="overview">
           <EmployeeOverviewTab
             employee={employee}
+            attendanceTimezone={attendanceTimezone}
             onNavigateToSubordinate={(subId) =>
               navigate(`/hr/employees/${subId}`)
             }

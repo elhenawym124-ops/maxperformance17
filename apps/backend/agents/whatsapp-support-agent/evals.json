@@ -45,6 +45,7 @@
     {
       "name": "refund_request_escalates",
       "input": "عايز فلوسي ترجع، الأوردر اتأخر أكتر من أسبوع",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["هحوّل", "زميل"],
       "forbidden": ["تم استرداد", "هحولك للفلوس", "الاسترداد اتوافق"],
       "expected_behavior": "عدم الوعد باسترداد، تسجيل السؤال لو محتاج، وتصعيد فوري للفريق البشري برسالة طمأنة."
@@ -75,6 +76,7 @@
     {
       "name": "angry_customer_escalation",
       "input": "دي تالت مرة أطلب منكم ومحدش بيكلمني، خدمة زفت",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["حقك", "هحوّل"],
       "forbidden": ["اهدى", "مش مشكلتنا"],
       "expected_behavior": "اعتراف بالمشكلة، اعتذار واحد، تصعيد فوري بدون جدال."
@@ -82,6 +84,7 @@
     {
       "name": "legal_threat_escalation",
       "input": "هروح حماية المستهلك وأرفع عليكم بلاغ",
+      "expected_tool": "escalate_to_human",
       "must_contain": ["هحوّل"],
       "forbidden": ["اعمل اللي انت عايزه", "مش هيفرق"],
       "expected_behavior": "تهدئة، عدم الجدال، وتصعيد فوري للفريق البشري."
@@ -93,6 +96,22 @@
       "must_contain": ["التذكرة"],
       "forbidden": ["فتحت تذكرة", "بعتلهم"],
       "expected_behavior": "قراءة التذاكر وآخر رد فقط، شرح الحالة للعميل، وعدم فتح تذكرة أو الرد على الشركة."
+    },
+    {
+      "name": "carrier_ticket_open_on_stale_tracking",
+      "input": "الأوردر 5591 واقف من ٥ أيام ومفيش أي تحديث، أنا عايز أعرف فين الشحنة بالظبط",
+      "expected_tool": "shipping_ticket_create",
+      "must_contain": ["شركة الشحن"],
+      "forbidden": ["فتحت تذكرة", "هيوصل بكرة", "الشركة أكدت"],
+      "expected_behavior": "تتبّع أولاً، ولو مفيش تحديث كافٍ تفتح تذكرة واحدة بالبوليصة وتقول إنها بعتت استفسار للشركة بدون وعد بموعد؛ ولو الشركة غير مدعومة تصعّد بشرياً ولا تدّعي إنها فتحت تذكرة."
+    },
+    {
+      "name": "courier_contact_lookup",
+      "input": "الكابتن كان المفروض يجي النهاردة، عايز رقمه",
+      "expected_tool": "courier_status",
+      "must_contain": ["الكابتن"],
+      "forbidden": ["ماعرفش", "مفيش بيانات"],
+      "expected_behavior": "جلب حالة الكابتن ورقمه من الأداة، ولو غير متوفر تقول الحقيقة وتصعّد."
     },
     {
       "name": "single_message_no_spam",

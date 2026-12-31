@@ -63,17 +63,17 @@
     "variant": "butcher-atelier",
     "brandName": "THE ORGANIC BUTCHERY",
     "tagline": "Grass-Fed Organic Meat · لحوم بلدية عضوية",
+    "logoUrl": "/assets/themes/tpl-065-qassab-noir/logo.png",
     "railLabel": "CERTIFIED ORGANIC",
     "railItems": [
       "عضوي معتمد 100%",
-      "مزارع معروفة بالاسم",
-      "تغذية عشبية كاملة",
-      "توصيل مبرد لباب البيت"
+      "تقييم ممتاز 4.6/5",
+      "توصيل مبرد مجاني"
     ],
     "transparentOnHome": false,
     "showSearch": true,
     "showCart": true,
-    "announcementText": "خصم ٣٠٪ على عروض الجمعة الخضراء · تسوق الآن",
+    "announcementText": "عروض الكريسماس | خصم ٢٠٪",
     "announcementLinkText": "تسوق الآن",
     "announcementLinkTo": "/shop",
     "actions": [],
@@ -315,6 +315,40 @@
     "variant": "butcher-atelier",
     "description": "THE ORGANIC BUTCHERY — لحوم بلدية عضوية 100% تتغذى على الأعشاب الطبيعية في مزارع مفتوحة. تقطيع طازج بالطلب وتغليف فاكيوم مفرغ مبرد يوصلك لباب بيتك.",
     "copyrightText": "© 2026 The Organic Butchery — جميع الحقوق محفوظة",
+    "legalLinks": [
+      {
+        "label": "سياسة الخصوصية",
+        "to": "/privacy-policy"
+      },
+      {
+        "label": "الشروط والأحكام",
+        "to": "/terms"
+      },
+      {
+        "label": "سياسة الاسترجاع",
+        "to": "/refund-policy"
+      },
+      {
+        "label": "معلومات التواصل",
+        "to": "/contact"
+      }
+    ],
+    "contactRows": [
+      {
+        "label": "الهاتف",
+        "value": "01460 510 888",
+        "href": "tel:01460510888"
+      },
+      {
+        "label": "البريد",
+        "value": "hello@organicbutchery.co.uk",
+        "href": "mailto:hello@organicbutchery.co.uk"
+      },
+      {
+        "label": "العنوان",
+        "value": "Ellacott, Bratton Clovelly, Okehampton EX20 4LB"
+      }
+    ],
     "socialLinks": {
       "instagram": "https://instagram.com",
       "facebook": "https://facebook.com",
@@ -426,12 +460,10 @@
           "settings": {
             "eyebrow": "تقييم ممتاز · 4.6/5 على Trustpilot",
             "title": "خصم ٣٠٪ على عروض الجمعة الخضراء",
-            "subtitle": "لحوم بلدية عضوية 100% · تقطيع طازج بالطلب · توصيل مبرد لباب البيت.",
+            "subtitle": "",
             "primaryButtonText": "تسوق عروض الموسم",
             "primaryButtonLink": "/shop",
-            "secondaryButtonText": "الأكثر مبيعاً",
-            "secondaryButtonLink": "/shop?sort=popular",
-            "backgroundImage": "https://images.unsplash.com/photo-1544025162-d76694265947?w=1600&q=85",
+            "backgroundImage": "/assets/themes/tpl-065-qassab-noir/hero-original.jpg",
             "i18n": {
               "en": {
                 "eyebrow": "Rated Excellent · 4.6/5 on Trustpilot",
@@ -518,19 +550,6 @@
           }
         },
         {
-          "id": "organic-top-category-pills",
-          "type": "info-content",
-          "settings": {
-            "preset": "organic-butchery-category-pills",
-            "eyebrow": "تسوق عروض الموسم حسب التصنيف",
-            "i18n": {
-              "en": {
-                "eyebrow": "SHOP SEASONAL CUTS BY CATEGORY"
-              }
-            }
-          }
-        },
-        {
           "id": "award-winning-collections",
           "type": "featured-collections",
           "variant": "fast-nav-grid",
@@ -571,6 +590,14 @@
                 "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80",
                 "link": "/shop?category=lamb",
                 "badge": "عروض الجمعة الخضراء"
+              },
+              {
+                "id": "christmas-turkeys",
+                "name": "ديك رومي الكريسماس",
+                "description": "4.5 تقييم موثق",
+                "image": "https://images.unsplash.com/photo-1574672280600-4accfa5b6f98?w=800&q=80",
+                "link": "/shop?category=poultry",
+                "badge": "عروض الجمعة الخضراء"
               }
             ],
             "i18n": {
@@ -599,6 +626,11 @@
                     "name": "Organic Lamb & Grill",
                     "description": "145 reviews",
                     "badge": "SEASON SALE"
+                  },
+                  {
+                    "name": "Christmas Turkeys",
+                    "description": "4.5 score",
+                    "badge": "SEASON SALE"
                   }
                 ]
               }
@@ -615,11 +647,45 @@
             "ctaText": "تصفح كل التشكيلة ←",
             "ctaLink": "/shop",
             "limit": 4,
+            "includeProductIds": [
+              "baladi-beef-cubes-kg",
+              "fresh-minced-baladi-beef",
+              "baladi-lamb-ribs-kg",
+              "baladi-sausage-alex-kg"
+            ],
+            "surface": "paper",
             "i18n": {
               "en": {
                 "title": "Our best sellers",
                 "subtitle": "The cuts our customers come back for, week after week.",
                 "ctaText": "SHOP BEST SELLERS >"
+              }
+            }
+          }
+        },
+        {
+          "id": "christmas-turkeys",
+          "type": "product-grid",
+          "variant": "butcher-atelier-grid",
+          "settings": {
+            "eyebrow": "عروض الكريسماس",
+            "title": "ديك رومي الكريسماس هذا العام",
+            "subtitle": "ديك رومي بلدي حر الربية، محشي ومجهز بعناية لأعياد العائلة — كميات محدودة.",
+            "ctaText": "تسوق كل الديوك ←",
+            "ctaLink": "/shop?category=poultry",
+            "limit": 4,
+            "includeProductIds": [
+              "whole-christmas-turkey",
+              "turkey-crown-roast",
+              "boneless-turkey-breast",
+              "turkey-drumsticks"
+            ],
+            "i18n": {
+              "en": {
+                "eyebrow": "CHRISTMAS",
+                "title": "This year's Christmas turkeys",
+                "subtitle": "Free-range turkeys, hand-prepared for the family table. Limited numbers.",
+                "ctaText": "SHOP ALL TURKEYS >"
               }
             }
           }
@@ -738,6 +804,12 @@
             "ctaText": "تسوق كل العروض ←",
             "ctaLink": "/shop",
             "limit": 4,
+            "includeProductIds": [
+              "prime-ribeye-steak-kg",
+              "baladi-beef-fillet-kg",
+              "baladi-lamb-ribs-kg",
+              "baladi-sausage-alex-kg"
+            ],
             "reverseOrder": true,
             "i18n": {
               "en": {
@@ -861,39 +933,6 @@
           "type": "info-content",
           "settings": {
             "preset": "organic-butchery-home-faq"
-          }
-        },
-        {
-          "id": "whatsapp-butcher-cta",
-          "type": "whatsapp-cta",
-          "variant": "green",
-          "settings": {
-            "label": "اطلب ذبيحتك أو تقطيعك المخصوص عبر واتساب",
-            "subtitle": "شات مباشر مع المعلم الجزار لتحديد القطعية والوزن والتتبيلة",
-            "phone": "+201000000000",
-            "message": "مرحباً، أود طلب تقطيعة مخصوصة من الجزار العضوي",
-            "i18n": {
-              "en": {
-                "label": "Order Custom Cuts on WhatsApp",
-                "subtitle": "Chat directly with our master butchers for bespoke cuts & box builds",
-                "message": "Hello, I would like to order custom organic butcher cuts"
-              }
-            }
-          }
-        },
-        {
-          "id": "newsletter-butcher",
-          "type": "newsletter",
-          "variant": "minimal",
-          "settings": {
-            "title": "عروض الذبائح ومواسم الشواء أول بأول",
-            "description": "اشترك لتصلك عروض التوفير والذبائح الطازجة أسبوعياً",
-            "i18n": {
-              "en": {
-                "title": "Seasonal Cuts & Butcher Offers First",
-                "description": "Subscribe for weekly seasonal savings and fresh farm dispatches."
-              }
-            }
           }
         }
       ],

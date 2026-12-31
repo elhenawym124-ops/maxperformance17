@@ -5,35 +5,35 @@
   "direction": "rtl",
   "tokens": {
     "colors": {
-      "primary": "158 44% 26%",
+      "primary": "350 54% 37%",
       "primaryForeground": "0 0% 100%",
-      "secondary": "42 52% 92%",
-      "secondaryForeground": "158 40% 16%",
-      "accent": "42 70% 50%",
-      "accentForeground": "36 60% 12%",
-      "background": "44 42% 98%",
-      "foreground": "158 20% 11%",
-      "muted": "44 30% 94%",
-      "mutedForeground": "158 10% 38%",
-      "border": "42 22% 86%",
+      "secondary": "0 75% 95%",
+      "secondaryForeground": "350 54% 22%",
+      "accent": "47 100% 62%",
+      "accentForeground": "350 40% 15%",
+      "background": "0 0% 100%",
+      "foreground": "209 93% 6%",
+      "muted": "0 20% 97%",
+      "mutedForeground": "0 0% 42%",
+      "border": "0 0% 93%",
       "card": "0 0% 100%",
-      "cardForeground": "158 20% 11%",
-      "ring": "42 70% 50%"
+      "cardForeground": "209 93% 6%",
+      "ring": "350 54% 37%"
     },
     "typography": {
-      "headingFont": "\"Tajawal\", \"IBM Plex Sans Arabic\", sans-serif",
-      "bodyFont": "\"IBM Plex Sans Arabic\", \"Tajawal\", sans-serif",
+      "headingFont": "\"Cairo\", \"IBM Plex Sans Arabic\", sans-serif",
+      "bodyFont": "\"Cairo\", \"IBM Plex Sans Arabic\", sans-serif",
       "baseSize": "16px",
       "direction": "rtl"
     },
     "shape": {
-      "borderRadius": "1.25rem",
-      "buttonRadius": "999px"
+      "borderRadius": "0.75rem",
+      "buttonRadius": "0.5rem"
     },
     "productCard": {
-      "borderRadius": "1.25rem",
-      "boxShadow": "0 6px 22px hsl(210 18% 13% / .07)",
-      "hoverShadow": "0 22px 40px -24px hsl(210 18% 13% / .26)"
+      "borderRadius": "0.5rem",
+      "boxShadow": "0 8px 24px -18px hsl(350 54% 37% / .18)",
+      "hoverShadow": "0 22px 40px -24px hsl(350 54% 37% / .28)"
     },
     "layout": {
       "contentAlign": "center"
@@ -45,9 +45,9 @@
   },
   "preview": {
     "colors": [
-      "158 44% 26%",
-      "42 70% 50%",
-      "44 42% 98%"
+      "350 54% 37%",
+      "47 100% 62%",
+      "0 0% 100%"
     ],
     "imageUrl": "/assets/themes/tpl-071-salama-pharmacy/preview.png"
   },
@@ -221,21 +221,8 @@
       "pageGoal": "discovery",
       "sections": [
         {
-          "type": "promo-strip",
-          "variant": "benefit-ribbon",
-          "settings": {
-            "badge": "توصيل ٢٤ ساعة",
-            "message": "الطلب قبل ٦ المغرب يوصل بكرة — والدفع عند الاستلام",
-            "saleLabel": "عروض الأسبوع",
-            "shippingLabel": "توصيل سريع",
-            "returnLabel": "استبدال فوري",
-            "ctaText": "اعرف أكتر",
-            "ctaLink": "/collections"
-          }
-        },
-        {
           "type": "hero-banner",
-          "variant": "elessi-organic-harvest",
+          "variant": "shofy-banner",
           "settings": {
             "eyebrow": "من الصيدلية",
             "title": "روشتتك على واتساب وتوصلك لباب البيت",
@@ -245,74 +232,118 @@
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
             "backgroundImage": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
-            "panelImage": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
-            "highlights": [
+            "slides": [
               {
-                "label": "دفع",
-                "value": "عند الاستلام"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
+                "eyebrow": "عروض الأسبوع",
+                "title": "خصومات على الفيتامينات والعناية",
+                "subtitle": "وفّر على احتياجات البيت — أسعار واضحة ودفع عند الاستلام.",
+                "ctaText": "تسوق العروض",
+                "ctaLink": "/sale",
+                "secondaryCtaText": "كل الأقسام",
+                "secondaryCtaLink": "/shop"
               },
               {
-                "label": "توصيل",
-                "value": "٢٤ ساعة"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
+                "eyebrow": "استشارة قبل الطلب",
+                "title": "روشتتك على واتساب وتوصلك لباب البيت",
+                "subtitle": "ابعت صورة الروشتة، الصيدلي يراجعها ويأكد السعر، وإنت تدفع عند الاستلام.",
+                "ctaText": "ابعت الروشتة",
+                "ctaLink": "/contact",
+                "secondaryCtaText": "كل الأقسام",
+                "secondaryCtaLink": "/shop"
               },
               {
-                "label": "روشتة",
-                "value": "واتساب"
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "eyebrow": "أجهزة طبية",
+                "title": "قياس السكر والضغط في البيت",
+                "subtitle": "أجهزة أصلية بضمان، مع شرح من الصيدلي قبل الاستخدام.",
+                "ctaText": "تسوق الأجهزة",
+                "ctaLink": "/shop?category=devices",
+                "secondaryCtaText": "اعرف أكتر",
+                "secondaryCtaLink": "/contact"
               }
-            ],
-            "panelEyebrow": "من الصيدلية",
-            "panelTitle": "روشتتك على واتساب وتوصلك لباب البيت",
-            "panelSubtitle": "ابعت صورة الروشتة، الصيدلي يراجعها ويأكد السعر، وإنت تدفع عند الاستلام.",
-            "panelMetricValue": ""
+            ]
           }
         },
         {
-          "type": "featured-collections",
-          "variant": "easyorders-circles",
+          "type": "shofy-quick-links",
+          "variant": "standard",
           "settings": {
-            "title": "أقسام الصيدلية",
-            "subtitle": "أدوية · فيتامينات · عناية · أم وطفل",
-            "ctaText": "شوف الكل",
-            "ctaLink": "/collections",
-            "collections": [
+            "items": [
               {
                 "title": "أدوية بدون روشتة",
-                "description": "مسكنات الصداع والحرارة وعلاجات البرد والمعدة.",
-                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=medicine"
               },
               {
                 "title": "فيتامينات ومكملات",
-                "description": "أوميجا 3، كالسيوم، حديد وفيتامينات لدعم المناعة والنشاط.",
-                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=vitamins"
               },
               {
-                "title": "عناية طبية بالبشرة",
-                "description": "غسول مرطب، واقي شمس علاجي وترميم حاجز البشرة.",
-                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80",
+                "title": "عناية بالبشرة",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=skincare"
               },
               {
                 "title": "صحة الأم والطفل",
-                "description": "حفاضات، كريمات ترطيب، ومستلزمات رعاية الرضع.",
-                "image": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=baby"
               },
               {
                 "title": "أجهزة وإسعافات",
-                "description": "أجهزة قياس السكر والضغط والحرارة ومستلزمات الجروح.",
-                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=first-aid"
               },
               {
                 "title": "عناية الفم والأسنان",
-                "description": "معاجين الأسنان الحساسة وفرش طبية ومطهرات الفم.",
-                "image": "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=600&q=80",
+                "image": "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&w=240&q=80",
                 "link": "/shop?category=oral-care"
+              },
+              {
+                "title": "أدوية الحساسية",
+                "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=medicine"
+              },
+              {
+                "title": "العناية بالشعر",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=care"
+              },
+              {
+                "title": "واقي الشمس",
+                "image": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=skincare"
+              },
+              {
+                "title": "الإسعافات الأولية",
+                "image": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=first-aid"
+              },
+              {
+                "title": "صحة العظام",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=vitamins"
+              },
+              {
+                "title": "الأعشاب والمكملات",
+                "image": "https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&w=240&q=80",
+                "link": "/shop?category=vitamins"
               }
-            ],
-            "preferRuntimeCategories": false
+            ]
+          }
+        },
+        {
+          "type": "shofy-offers-banner",
+          "variant": "standard",
+          "settings": {
+            "badge": "عروض الأسبوع",
+            "title": "خصومات تصل إلى 70%",
+            "subtitle": "منتجات مميزة، أسعار أقل، ووقت محدود للاستفادة من العرض.",
+            "ctaText": "عرض الكل",
+            "ctaLink": "/sale",
+            "endAt": "2026-12-10T23:59:00"
           }
         },
         {
@@ -323,11 +354,83 @@
             "ctaText": "شوف كل الأصناف",
             "ctaLink": "/shop"
           },
-          "variant": "pharmacy-clinical-grid"
+          "variant": "pharmacy-carousel",
+          "id": "home-featured-products"
+        },
+        {
+          "type": "shofy-banners",
+          "variant": "standard",
+          "settings": {
+            "items": [
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "eyebrow": "عناية يومية",
+                "title": "روتين العناية بالبشرة",
+                "subtitle": "غسول لطيف + مرطب طبي + واقي شمس.",
+                "ctaText": "تسوق العناية",
+                "link": "/shop?category=skincare"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+                "eyebrow": "أجهزة طبية",
+                "title": "أجهزة القياس في البيت",
+                "subtitle": "سكر وضغط وحرارة بضمان وشرح من الصيدلي.",
+                "ctaText": "تسوق الأجهزة",
+                "link": "/shop?category=devices"
+              }
+            ]
+          }
+        },
+        {
+          "type": "shofy-poster-grid",
+          "variant": "standard",
+          "settings": {
+            "title": "من الصيدلية",
+            "subtitle": "صور سريعة من اختياراتنا اليومية.",
+            "items": [
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
+                "title": "استشارة صيدلي",
+                "subtitle": "قبل ما تشتري.",
+                "link": "/contact"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/pharmacist.jpg",
+                "title": "روشتتك على واتساب",
+                "subtitle": "مراجعة وتأكيد السعر.",
+                "link": "/contact"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "title": "فيتامينات أصلية",
+                "subtitle": "من موردين معتمدين.",
+                "link": "/shop?category=vitamins"
+              },
+              {
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+                "title": "عناية طبية",
+                "subtitle": "للبشرة الحساسة.",
+                "link": "/shop?category=skincare"
+              }
+            ]
+          }
+        },
+        {
+          "type": "product-grid",
+          "variant": "pharmacy-carousel",
+          "settings": {
+            "eyebrow": "وفّر أكتر",
+            "title": "منتجات مخفضة",
+            "ctaText": "شوف كل العروض",
+            "ctaLink": "/sale",
+            "saleOnly": true,
+            "limit": 8
+          },
+          "id": "home-discount-products"
         },
         {
           "type": "features-bar",
-          "variant": "delivery-clarity",
+          "variant": "store-advantages-pastel",
           "settings": {
             "title": "ليه تشتري مننا",
             "subtitle": "كل شرط مكتوب قبل الدفع",
@@ -367,13 +470,35 @@
           }
         },
         {
-          "type": "whatsapp-cta",
-          "variant": "green",
+          "type": "journal-strip",
+          "variant": "editorial-cards",
           "settings": {
-            "phone": "+201****0000",
-            "message": "مرحبًا، عايز أرفع روشتة وأطلب من الصيدلية",
-            "label": "ابعت الروشتة على واتساب",
-            "subtitle": "الصيدلي بيرد خلال دقائق"
+            "badge": "نصائح الصيدلي",
+            "title": "معلومات صحية قبل ما تشتري",
+            "subtitle": "نصيحة قصيرة من الصيدلي تربطك بالصنف المناسب.",
+            "items": [
+              {
+                "tag": "فيتامينات",
+                "title": "إزاي تختار فيتامين د المناسب؟",
+                "excerpt": "الجرعة بتختلف حسب التحليل والعمر — اسأل الصيدلي قبل ما تبدأ.",
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-1.jpg",
+                "link": "/shop?category=vitamin-d"
+              },
+              {
+                "tag": "عناية",
+                "title": "روتين بشرة حساسة في ٣ خطوات",
+                "excerpt": "غسول لطيف، مرطب طبي، وواقي شمس — من غير خلط منتجات كتير.",
+                "image": "/assets/themes/tpl-071-salama-pharmacy/aisle-2.jpg",
+                "link": "/shop?category=skincare"
+              },
+              {
+                "tag": "إسعافات",
+                "title": "إيه اللي لازم يكون في شنطة الإسعاف؟",
+                "excerpt": "شاش، مطهر، لاصق، وترمومتر — قائمة قصيرة لكل بيت.",
+                "image": "/assets/themes/tpl-071-salama-pharmacy/hero.jpg",
+                "link": "/shop?category=first-aid"
+              }
+            ]
           }
         },
         {
@@ -399,6 +524,64 @@
                 "rating": 5
               }
             ]
+          }
+        },
+        {
+          "type": "affiliate-faq",
+          "settings": {
+            "badge": "الأسئلة الشائعة",
+            "title": "أسئلة بتتكرر قبل الطلب",
+            "subtitle": "إجابات سريعة عن الدفع والتوصيل والروشتة والاستبدال.",
+            "faqs": [
+              {
+                "q": "هل الدفع عند الاستلام متاح؟",
+                "a": "أيوه، في كل المحافظات. تفتح الطلب وتتأكد من الصنف والصلاحية قبل الدفع."
+              },
+              {
+                "q": "إزاي أبعت الروشتة؟",
+                "a": "صوّر الروشتة وابعتها على واتساب. الصيدلي يراجعها ويأكد التوفر والسعر قبل التجهيز."
+              },
+              {
+                "q": "التوصيل بياخد قد إيه؟",
+                "a": "القاهرة والجيزة خلال ٢٤ ساعة للطلبات قبل ٦ المغرب، وباقي المحافظات خلال ٤٨ ساعة."
+              },
+              {
+                "q": "المنتجات أصلية؟",
+                "a": "كل الأصناف من موردين معتمدين وبتاريخ صلاحية واضح، ومعاك حق المراجعة عند الاستلام."
+              },
+              {
+                "q": "ينفع أستبدل صنف؟",
+                "a": "الاستبدال متاح للعبوات المقفولة خلال ١٤ يوم، وكلمنا على واتساب ونجهزلك البديل."
+              }
+            ]
+          }
+        },
+        {
+          "type": "pharmacy-branches",
+          "settings": {
+            "badge": "فروعنا",
+            "title": "أقرب فرع ليك",
+            "subtitle": "تقدر تستلم من الفرع أو تكلم الصيدلي قبل الزيارة.",
+            "branches": [
+              {
+                "name": "فرع مدينة نصر",
+                "area": "القاهرة",
+                "address": "شارع عباس العقاد، مدينة نصر",
+                "hours": "السبت – الخميس | ٩ ص – ١١ م",
+                "phone": "01003465663",
+                "mapUrl": "https://maps.google.com/?q=مدينة+نصر+القاهرة"
+              },
+              {
+                "name": "فرع المهندسين",
+                "area": "الجيزة",
+                "address": "شارع جامعة الدول العربية، المهندسين",
+                "hours": "السبت – الخميس | ٩ ص – ١١ م",
+                "phone": "01003465663",
+                "mapUrl": "https://maps.google.com/?q=المهندسين+الجيزة"
+              }
+            ],
+            "ctaText": "اتصل بالصيدلي",
+            "ctaLink": "/contact"
           }
         },
         {
@@ -452,7 +635,7 @@
         },
         {
           "type": "product-info",
-          "variant": "elessi-care-buybox",
+          "variant": "shofy-buybox",
           "settings": {
             "addToCartText": "أضف لطلبية الصيدلية",
             "buyNowText": "اطلب الدواء الآن فوراً",
@@ -465,25 +648,26 @@
           }
         },
         {
-          "type": "pdp-checkout"
-        },
-        {
-          "type": "delivery-proof"
-        },
-        {
-          "type": "trusted-badges"
-        },
-        {
           "type": "reviews",
           "variant": "standard"
         },
         {
           "type": "bought-together",
-          "variant": "editorial"
+          "variant": "compact",
+          "settings": {
+            "title": "غالباً ما يتم شراؤها معاً",
+            "subtitle": "اختيارات مكمّلة من نفس القسم.",
+            "limit": 2
+          }
         },
         {
           "type": "related-products",
-          "variant": "graceful-related"
+          "variant": "compact",
+          "settings": {
+            "title": "منتجات قد تعجبك",
+            "subtitle": "اختيارات إضافية قريبة من نفس الذوق.",
+            "limit": 6
+          }
         }
       ]
     },
@@ -550,6 +734,6 @@
       ]
     }
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "visualGateAuditedAt": "2026-11-28"
 }

@@ -69,8 +69,22 @@ def test_forbidden_tools_cover_dangerous_writes():
     catalog/skill capability that has no FunctionTool yet. Assert coverage only."""
     manifest = _manifest()
     forbidden = {canonical_tool_name(n) for n in manifest["forbiddenTools"]}
-    for must_block in ("order_cancel", "order_refund", "shipping_update", "shipping_ticket_create"):
+    for must_block in ("order_cancel", "order_refund", "shipping_update", "shipping_ticket_reply"):
         assert must_block in forbidden, must_block
+
+
+def test_carrier_follow_up_loop_is_granted():
+    """Track -> ask the carrier -> read the reply -> answer the customer."""
+    granted = {canonical_tool_name(n) for n in _manifest()["allowedTools"]}
+    for tool in (
+        "shipping_customer_answer",
+        "shipment_track",
+        "courier_status",
+        "shipping_ticket_create",
+        "shipping_ticket_get",
+        "shipping_ticket_list",
+    ):
+        assert tool in granted, tool
 
 
 def test_whatsapp_send_is_immediate_not_gated():
@@ -79,6 +93,23 @@ def test_whatsapp_send_is_immediate_not_gated():
     assert "whatsapp_send" in granted
     assert "whatsapp_send" in DIRECT_WRITE_TOOL_NAMES
     assert "whatsapp_send" not in WRITE_TOOL_NAMES
+
+
+def test_human_escalation_is_wired():
+    """agent_handoff_to only moves between AI agents — a customer-facing template
+    that never grants escalate_to_human has no way to reach a person."""
+    manifest = _manifest()
+    granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
+    assert "escalate_to_human" in granted
+    assert "agent_handoff_to" in granted
+
+
+def test_escalation_scenarios_use_the_human_tool():
+    with open(AGENT_DIR / "evals.json", encoding="utf-8") as f:
+        scenarios = json.load(f)["scenarios"]
+    escalation = {s["name"]: s.get("expected_tool") for s in scenarios}
+    for name in ("refund_request_escalates", "angry_customer_escalation", "legal_threat_escalation"):
+        assert canonical_tool_name(escalation[name]) == "escalate_to_human", name
 
 
 def test_marketplace_entry_matches_catalog_schema():

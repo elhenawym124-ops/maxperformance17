@@ -15,12 +15,33 @@ import {
   InvoicesResponse,
   PricingModel,
 } from "./types";
+import { AgencyProposal } from "../proposals/types";
+import { AGENCY_DEFAULT_TAB, AgencyTabId, isAgencyTab } from "./tabs";
+
+export interface SuiteStatus {
+  hasAgencyPro?: boolean;
+  hasFacebookAds?: boolean;
+  hasUnifiedInbox?: boolean;
+  hasSmartScheduler?: boolean;
+  hasMindmap?: boolean;
+  hasAnalytics?: boolean;
+  hasUgc?: boolean;
+  hasPixel?: boolean;
+  hasPages?: boolean;
+  hasAdBudgetPlanner?: boolean;
+  hasMonthlyPnl?: boolean;
+  hasWhatsappBusiness?: boolean;
+  hasStorePro?: boolean;
+}
 
 export const useAgencyDashboardController = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { tab: paramTab } = useParams<{ tab?: string }>();
-  const activeTab = paramTab || searchParams.get("tab") || "overview";
+  // Unknown tabs (stale links such as ?tab=activity before it existed) must
+  // never render a blank workspace: fall back to the default surface.
+  const requestedTab = paramTab || searchParams.get("tab") || AGENCY_DEFAULT_TAB;
+  const activeTab: AgencyTabId = isAgencyTab(requestedTab) ? requestedTab : AGENCY_DEFAULT_TAB;
 
   const [loading, setLoading] = useState(true);
   const [currency] = useState("ج.م");
@@ -45,6 +66,14 @@ export const useAgencyDashboardController = () => {
 
   const [clients, setClients] = useState<AgencyClient[]>([]);
   const [approvals, setApprovals] = useState<AgencyApproval[]>([]);
+  const [suiteStatus, setSuiteStatus] = useState<SuiteStatus>({});
+  const [proposals, setProposals] = useState<AgencyProposal[]>([]);
+  const [proposalsLoading, setProposalsLoading] = useState(false);
+  const [agencyInfo, setAgencyInfo] = useState<{
+    name: string;
+    subdomain: string;
+    customDomain?: string | null;
+  }>({ name: "", subdomain: "" });
   const [invoicesData, setInvoicesData] = useState<InvoicesResponse | null>(null);
   const [invoicesLoading, setInvoicesLoading] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
@@ -71,7 +100,7 @@ export const useAgencyDashboardController = () => {
     monthlyUnits: 0,
     isOffPlatform: false,
     adAccountId: "",
-    status: "active" as const,
+    status: "active" as AgencyClient["status"],
     notes: "",
   });
 
@@ -96,7 +125,7 @@ export const useAgencyDashboardController = () => {
   const [approvalForm, setApprovalForm] = useState({
     clientId: "",
     title: "",
-    mediaUrl: "",
+    creativeUrl: "",
     copyText: "",
     platform: "facebook",
     campaignName: "",
@@ -104,6 +133,7 @@ export const useAgencyDashboardController = () => {
 
   // Search filter
   const [searchTerm, setSearchTerm] = useState("");
+  const [clientStatusFilter, setClientStatusFilter] = useState("all");
   const [appInactiveNotice, setAppInactiveNotice] = useState<string | null>(null);
 
   // Pagination for clients
@@ -112,6 +142,7 @@ export const useAgencyDashboardController = () => {
 
   // Media upload for approvals
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const [isSavingApproval, setIsSavingApproval] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const getArabicMonthName = useCallback((monthStr: string) => {
@@ -119,7 +150,7 @@ export const useAgencyDashboardController = () => {
       const [y, m] = monthStr.split("-").map(Number);
       if (!y || !m) return monthStr;
       const d = new Date(y, m - 1, 1);
-      return d.toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+      return d.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" });
     } catch {
       return monthStr;
     }
@@ -136,6 +167,7 @@ export const useAgencyDashboardController = () => {
 
       if (ovRes.data?.success) {
         setAppInactiveNotice(null);
+        setSuiteStatus(ovRes.data.data?.suiteStatus || {});
         const m = ovRes.data.data?.metrics || {};
         setOverview({
           totalClients: Number(m.totalClients) || 0,
@@ -198,18 +230,44 @@ export const useAgencyDashboardController = () => {
     }
   }, [selectedMonth]);
 
+  const fetchProposals = useCallback(async () => {
+    try {
+      setProposalsLoading(true);
+      const res = await apiClient.get("/agency/proposals", {
+        _skipErrorToast: true,
+      } as any);
+      if (res.data?.success) {
+        setProposals(res.data.data?.proposals || []);
+        if (res.data.data?.agencyInfo) {
+          setAgencyInfo(res.data.data.agencyInfo);
+        }
+      }
+    } catch {
+      // Proposals are an optional surface: a failure must not blank the page.
+    } finally {
+      setProposalsLoading(false);
+    }
+  }, []);
+
+  const refreshAll = useCallback(() => {
+    fetchData();
+    fetchProposals();
+    fetchInvoices(selectedMonth);
+  }, [fetchData, fetchProposals, fetchInvoices, selectedMonth]);
+
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+    fetchProposals();
+  }, [fetchData, fetchProposals]);
 
+  // Invoices drive the header counters and the activity feed, not just the
+  // invoices tab — load them with the workspace, and again when the month moves.
   useEffect(() => {
-    if (activeTab === "invoices") {
-      fetchInvoices(selectedMonth);
-    }
-  }, [activeTab, selectedMonth, fetchInvoices]);
+    fetchInvoices(selectedMonth);
+  }, [fetchInvoices, selectedMonth]);
 
   const handleTabChange = useCallback(
-    (val: string) => {
+    (val: AgencyTabId) => {
       if (paramTab) {
         navigate(`/agency/${val}`);
       } else {
@@ -317,7 +375,7 @@ export const useAgencyDashboardController = () => {
           toast.success("تم تحديث بيانات العميل بنجاح");
           setClientModalOpen(false);
           fetchData();
-          if (activeTab === "invoices") fetchInvoices(selectedMonth);
+          fetchInvoices(selectedMonth);
         }
       } else {
         const res = await apiClient.post("/agency/clients", clientForm);
@@ -325,13 +383,13 @@ export const useAgencyDashboardController = () => {
           toast.success("تم إضافة العميل بنجاح");
           setClientModalOpen(false);
           fetchData();
-          if (activeTab === "invoices") fetchInvoices(selectedMonth);
+          fetchInvoices(selectedMonth);
         }
       }
     } catch (err: any) {
       toast.error(err.response?.data?.message || "فشل في حفظ العميل");
     }
-  }, [clientForm, editingClient, fetchData, activeTab, fetchInvoices, selectedMonth]);
+  }, [clientForm, editingClient, fetchData, fetchInvoices, selectedMonth]);
 
   const handleDeleteClient = useCallback(
     async (id: string, name: string) => {
@@ -341,13 +399,13 @@ export const useAgencyDashboardController = () => {
         if (res.data?.success) {
           toast.success("تم حذف العميل");
           fetchData();
-          if (activeTab === "invoices") fetchInvoices(selectedMonth);
+          fetchInvoices(selectedMonth);
         }
       } catch (err: any) {
         toast.error(err.response?.data?.message || "فشل في حذف العميل");
       }
     },
-    [fetchData, activeTab, fetchInvoices, selectedMonth],
+    [fetchData, fetchInvoices, selectedMonth],
   );
 
   const handleOpenPerfModal = useCallback((client: AgencyClient) => {
@@ -450,6 +508,25 @@ export const useAgencyDashboardController = () => {
     [selectedMonth, fetchInvoices, fetchData],
   );
 
+  const handleRecordPayment = useCallback(
+    async (clientId: string, paidAmount: number) => {
+      try {
+        const res = await apiClient.patch(
+          `/agency/clients/${clientId}/invoices/${selectedMonth}/status`,
+          { paidAmount },
+        );
+        if (res.data?.success) {
+          toast.success(res.data.message || "تم تسجيل الدفعة");
+          fetchInvoices(selectedMonth);
+          fetchData();
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل تسجيل الدفعة");
+      }
+    },
+    [selectedMonth, fetchInvoices, fetchData],
+  );
+
   const handleShareInvoiceWhatsApp = useCallback(
     (stmt: ClientInvoiceStatement) => {
       const lines = generateWhatsAppInvoiceMessage(stmt, currency);
@@ -476,25 +553,24 @@ export const useAgencyDashboardController = () => {
       try {
         setIsUploadingMedia(true);
         const formData = new FormData();
-        formData.append("files", file);
-        formData.append("image", file);
+        // Route is mediaUpload.single('media') — any other field name is rejected by multer.
+        formData.append("media", file);
         const res = await apiClient.post("/upload/media", formData, {
           headers: { "Content-Type": "multipart/form-data" },
           timeout: 60000,
         });
-        if (res.data?.success && (res.data.data?.url || res.data.data?.fullUrl)) {
-          const url = res.data.data.fullUrl || res.data.data.url;
-          setApprovalForm((prev) => ({ ...prev, mediaUrl: url }));
+        const url = res.data?.data?.fullUrl || res.data?.data?.url;
+        if (res.data?.success && url) {
+          setApprovalForm((prev) => ({ ...prev, creativeUrl: url }));
           toast.success("تم رفع ملف التصميم / الفيديو بنجاح!");
         } else {
-          const fallbackUrl = URL.createObjectURL(file);
-          setApprovalForm((prev) => ({ ...prev, mediaUrl: fallbackUrl }));
-          toast.info("تم اعتماد الملف للمعاينة المباشرة");
+          // Never fake a local blob: it is tab-scoped and the client can never load it.
+          setApprovalForm((prev) => ({ ...prev, creativeUrl: "" }));
+          toast.error("تعذر رفع الملف. لم يُحفظ أي تصميم — أعد المحاولة.");
         }
       } catch {
-        const fallbackUrl = URL.createObjectURL(file);
-        setApprovalForm((prev) => ({ ...prev, mediaUrl: fallbackUrl }));
-        toast.info("تم اعتماد الملف للمعاينة المباشرة");
+        setApprovalForm((prev) => ({ ...prev, creativeUrl: "" }));
+        toast.error("تعذر رفع الملف. لم يُحفظ أي تصميم — أعد المحاولة.");
       } finally {
         setIsUploadingMedia(false);
       }
@@ -509,9 +585,9 @@ export const useAgencyDashboardController = () => {
       return;
     }
     setApprovalForm({
-      clientId: clients[0].id,
+      clientId: clients[0]?.id ?? "",
       title: "",
-      mediaUrl: "",
+      creativeUrl: "",
       copyText: "",
       platform: "facebook",
       campaignName: "",
@@ -539,12 +615,23 @@ export const useAgencyDashboardController = () => {
   );
 
   const handleSaveApproval = useCallback(async () => {
+    if (isSavingApproval) return;
     if (!approvalForm.title.trim()) {
       toast.error("عنوان الحملة أو التصميم مطلوب");
       return;
     }
+    // An approval with no creative and no copy gives the client nothing to review.
+    if (!approvalForm.creativeUrl && !approvalForm.copyText.trim()) {
+      toast.error("أضف تصميم/فيديو أو نص الإعلان قبل توليد لينك الموافقة");
+      return;
+    }
+    const approvalClient = clients.find((c) => c.id === approvalForm.clientId);
     try {
-      const res = await apiClient.post("/agency/approvals", approvalForm);
+      setIsSavingApproval(true);
+      const res = await apiClient.post("/agency/approvals", {
+        ...approvalForm,
+        clientName: approvalClient?.name || "",
+      });
       if (res.data?.success) {
         toast.success("تم إنشاء طلب الموافقة وتوليد الرابط العام");
         setApprovalModalOpen(false);
@@ -552,8 +639,10 @@ export const useAgencyDashboardController = () => {
       }
     } catch (err: any) {
       toast.error(err.response?.data?.message || "فشل في حفظ طلب الموافقة");
+    } finally {
+      setIsSavingApproval(false);
     }
-  }, [approvalForm, fetchData]);
+  }, [approvalForm, clients, fetchData, isSavingApproval]);
 
   const handleDeleteApproval = useCallback(
     async (id: string) => {
@@ -572,22 +661,56 @@ export const useAgencyDashboardController = () => {
   );
 
   const copyApprovalLink = useCallback((token?: string) => {
-    if (!token) return;
+    if (!token) {
+      toast.error("لا يوجد رابط لهذا الطلب");
+      return;
+    }
     const fullUrl = `${window.location.origin}/agency/client-portal/${token}`;
     navigator.clipboard.writeText(fullUrl);
     toast.success("تم نسخ رابط بوابة العميل للموافقة!");
   }, []);
 
+  const handleUpdateApprovalStatus = useCallback(
+    async (id: string, status: "APPROVED" | "CHANGES_REQUESTED" | "CLIENT_REVIEW") => {
+      try {
+        const res = await apiClient.put(`/agency/approvals/${id}`, { status });
+        if (res.data?.success) {
+          setApprovals((prev) =>
+            prev.map((item) => (item.id === id ? { ...item, status } : item)),
+          );
+          toast.success(
+            status === "APPROVED"
+              ? "تم اعتماد المحتوى"
+              : status === "CHANGES_REQUESTED"
+                ? "تم تسجيل طلب تعديلات"
+                : "تمت إعادة الطلب لمراجعة العميل",
+          );
+        }
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || "فشل تحديث حالة الموافقة");
+      }
+    },
+    [],
+  );
+
   const filteredClients = useMemo(() => {
-    if (!searchTerm.trim()) return clients;
-    const q = searchTerm.toLowerCase();
-    return clients.filter(
-      (c) =>
+    const q = searchTerm.trim().toLowerCase();
+    const status = clientStatusFilter;
+    return clients.filter((c) => {
+      const matchesQuery =
+        !q ||
         c.name.toLowerCase().includes(q) ||
         (c.email && c.email.toLowerCase().includes(q)) ||
-        (c.adAccountId && c.adAccountId.toLowerCase().includes(q)),
-    );
-  }, [clients, searchTerm]);
+        (c.adAccountId && c.adAccountId.toLowerCase().includes(q));
+      const matchesStatus = status === "all" || (c.status || "active").toLowerCase() === status;
+      return matchesQuery && matchesStatus;
+    });
+  }, [clients, searchTerm, clientStatusFilter]);
+
+  // Any filter change must not leave the user stranded on a page that no longer exists.
+  useEffect(() => {
+    setClientPage(1);
+  }, [searchTerm, clientStatusFilter]);
 
   const totalClientPages = Math.ceil(filteredClients.length / CLIENTS_PER_PAGE) || 1;
   const paginatedClients = useMemo(() => {
@@ -595,15 +718,26 @@ export const useAgencyDashboardController = () => {
     return filteredClients.slice(start, start + CLIENTS_PER_PAGE);
   }, [filteredClients, clientPage]);
 
+  const monthLabel = useMemo(
+    () => getArabicMonthName(currentMonthString),
+    [getArabicMonthName, currentMonthString],
+  );
+
   return {
     activeTab,
     loading,
     currency,
+    currentMonth: currentMonthString,
+    monthLabel,
     selectedMonth,
     setSelectedMonth,
     overview,
     clients,
     approvals,
+    proposals,
+    proposalsLoading,
+    agencyInfo,
+    suiteStatus,
     invoicesData,
     invoicesLoading,
     invoiceModalOpen,
@@ -626,8 +760,11 @@ export const useAgencyDashboardController = () => {
     setApprovalModalOpen,
     approvalForm,
     setApprovalForm,
+    isSavingApproval,
     searchTerm,
     setSearchTerm,
+    clientStatusFilter,
+    setClientStatusFilter,
     appInactiveNotice,
     clientPage,
     setClientPage,
@@ -638,7 +775,9 @@ export const useAgencyDashboardController = () => {
     fileInputRef,
     getArabicMonthName,
     fetchData,
+    fetchProposals,
     fetchInvoices,
+    refreshAll,
     handleTabChange,
     handleOpenFormalInvoice,
     handleOpenFormalInvoiceFromClient,
@@ -652,12 +791,14 @@ export const useAgencyDashboardController = () => {
     handleSaveExtraService,
     handleDeleteExtraService,
     handleToggleInvoicePaid,
+    handleRecordPayment,
     handleShareInvoiceWhatsApp,
     handleUploadMediaFile,
     handleOpenNewApproval,
     shareApprovalWhatsApp,
     handleSaveApproval,
     handleDeleteApproval,
+    handleUpdateApprovalStatus,
     copyApprovalLink,
     navigate,
   };

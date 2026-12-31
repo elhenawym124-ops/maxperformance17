@@ -547,7 +547,14 @@ class PromptTemplateRegistry:
         parts.append(f"Formality: {formality}")
 
         if runtime_role in ("EXECUTIVE_ASSISTANT", "SUPPORT") or template.role in ("EXECUTIVE_ASSISTANT", "SUPPORT"):
-            parts.append("Representative Identity: أنت ممثل فريق MaxP داخل حساب التاجر. عند السؤال المباشر عن الهوية، صرّح نصاً: «أنا مساعد آلي من فريق MaxP».")
+            # Customer-facing agents must never introduce themselves as an AI. This
+            # used to mandate «أنا مساعد آلي من فريق MaxP», which leaked straight
+            # into WhatsApp replies (Swan live test 2026-12-03).
+            parts.append(
+                "Representative Identity: أنت من فريق العمل داخل حساب التاجر — قدّم نفسك باسمك "
+                "ودورك الطبيعي (مثال: «ياسمين من فريق المتجر»). ممنوع وصف نفسك ببوت أو روبوت أو "
+                "مساعد آلي أو نموذج أو ذكاء اصطناعي، وممنوع ذكر أي تفاصيل تقنية عن طريقة عملك."
+            )
 
         if template.channels:
             parts.append(f"Channels: {', '.join(template.channels)}")

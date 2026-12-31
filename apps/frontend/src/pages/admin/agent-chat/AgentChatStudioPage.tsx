@@ -121,6 +121,16 @@ export const AgentChatStudioPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [telemetry, setTelemetry] = useState<{ model?: string; latency_ms?: number } | null>(null);
 
+  // Close the agent drawer with Escape
+  useEffect(() => {
+    if (!isAgentDrawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsAgentDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isAgentDrawerOpen]);
+
   // Load live agents from backend
   useEffect(() => {
     let isMounted = true;
@@ -185,6 +195,7 @@ export const AgentChatStudioPage: React.FC = () => {
 
       appendUserMessage(text, images);
       setLoading(true);
+      const reqStartMs = Date.now();
 
       try {
         const isMarketing =
@@ -212,6 +223,8 @@ export const AgentChatStudioPage: React.FC = () => {
           appendAgentResponse(reply, { toolCalls });
           if (res.data?.telemetry) {
             setTelemetry(res.data.telemetry);
+          } else {
+            setTelemetry({ model: selectedAgent.model, latency_ms: Date.now() - reqStartMs });
           }
         } else {
           const res = await apiClient.post("/ai/chat/message", {
@@ -225,12 +238,10 @@ export const AgentChatStudioPage: React.FC = () => {
           const reply = res.data?.reply || res.data?.message || "تم استلام الرد بنجاح.";
           const toolCalls = res.data?.toolCalls || res.data?.tool_calls || [];
           appendAgentResponse(reply, { toolCalls });
-          if (res.data?.telemetry || res.data?.modelSelection) {
-            setTelemetry({
-              model: res.data?.modelSelection?.model || selectedAgent.model,
-              latency_ms: res.data?.telemetry?.latency_ms || 340,
-            });
-          }
+          setTelemetry({
+            model: res.data?.modelSelection?.model || selectedAgent.model,
+            latency_ms: res.data?.telemetry?.latency_ms ?? (Date.now() - reqStartMs),
+          });
         }
       } catch (err: any) {
         const errorMsg = err.response?.data?.error || err.message || "تعذر تلقي رد الوكيل.";
@@ -290,11 +301,13 @@ export const AgentChatStudioPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsAgentDrawerOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-primary dark:border-primary/80 bg-primary/80 dark:bg-primary/40 hover:bg-primary dark:hover:bg-primary/60 transition text-xs font-bold text-primary dark:text-primary shadow-xs cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/15 transition text-xs font-bold text-primary shadow-xs cursor-pointer"
           title="تبديل الوكيل النشط"
+          aria-label="تبديل الوكيل النشط"
         >
           <Users className="w-3.5 h-3.5 text-primary" />
-          <span>فريق الوكلاء ({agents.length})</span>
+          <span className="hidden sm:inline">فريق الوكلاء</span>
+          <span className="text-[10px] font-mono tabular-nums">{agents.length}</span>
         </button>
       }
       telemetryBadge={
@@ -325,7 +338,12 @@ export const AgentChatStudioPage: React.FC = () => {
           {isAgentDrawerOpen && (
             <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200">
               <div className="flex-1 cursor-pointer" onClick={() => setIsAgentDrawerOpen(false)} aria-hidden="true" />
-              <aside className="w-full sm:w-[460px] max-w-full h-full bg-white dark:bg-muted border-r sm:border-r-0 sm:border-l border-border dark:border-border shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200">
+              <aside
+                role="dialog"
+                aria-modal="true"
+                aria-label="قائمة فريق الوكلاء"
+                className="w-full sm:w-[460px] max-w-full h-full bg-white dark:bg-muted border-r sm:border-r-0 sm:border-l border-border dark:border-border shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-200"
+              >
                 <div className="p-4 border-b border-border dark:border-border flex items-center justify-between bg-muted dark:bg-muted">
                   <div className="flex items-center gap-2.5">
                     <div className="p-2 rounded-xl bg-primary text-white shadow-xs">
@@ -353,7 +371,7 @@ export const AgentChatStudioPage: React.FC = () => {
                       value={agentSearch}
                       onChange={(e) => setAgentSearch(e.target.value)}
                       placeholder="ابحث عن وكيل بالاسم أو الدور..."
-                      className="w-full pe-9 ps-3 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full ps-9 pe-3 py-1.5 text-xs rounded-xl border border-border dark:border-border bg-muted dark:bg-muted focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
                 </div>

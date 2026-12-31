@@ -403,9 +403,10 @@ export const StorefrontSectionFrame: React.FC<RenderSectionFrameArgs> = ({
     hasParallax ? "sf-anim-parallax" : "",
   ].filter(Boolean).join(" ");
 
+  const isFlushStack = theme?.id === "tpl-065-qassab-noir";
   const combinedClassName = [
     reveal ? `sf-reveal` : "",
-    index > 0 ? "mt-6 sm:mt-12" : "",
+    index > 0 && !isFlushStack ? "mt-6 sm:mt-12" : "",
     animClasses,
   ].filter(Boolean).join(" ");
 

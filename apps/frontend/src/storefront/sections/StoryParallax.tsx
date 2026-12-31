@@ -28,7 +28,9 @@ interface StoryParallaxProps {
     overlayOpacity?: number;
     ctaText?: string;
     ctaLink?: string;
+    titleSize?: string;
     bgColor?: string;
+    imagePosition?: 'left' | 'right';
     stats?: OrganicStatItem[];
     /** Ticket FIT-1: object-fit for the background image (mapped to background-size). */
     objectFit?: string;
@@ -42,20 +44,30 @@ const STORY_VARIANTS = new Set([
   'split-editorial',
   'farmison-editorial',
   'woodmart-organic-stats-banner',
+  'oceanwp-banner',
+  'oceanwp-split',
 ]);
 
 const isExternalHref = (href: string) => /^(https?:\/\/|mailto:|tel:)/i.test(href);
 
 const normalizeStoryVariant = (
   value: unknown,
-): 'standard' | 'split-editorial' | 'farmison-editorial' | 'woodmart-organic-stats-banner' => {
+):
+  | 'standard'
+  | 'split-editorial'
+  | 'farmison-editorial'
+  | 'woodmart-organic-stats-banner'
+  | 'oceanwp-banner'
+  | 'oceanwp-split' => {
   const normalizedValue = String(value || '').trim().toLowerCase();
   return STORY_VARIANTS.has(normalizedValue)
     ? (normalizedValue as
         | 'standard'
         | 'split-editorial'
         | 'farmison-editorial'
-        | 'woodmart-organic-stats-banner')
+        | 'woodmart-organic-stats-banner'
+        | 'oceanwp-banner'
+        | 'oceanwp-split')
     : 'standard';
 };
 
@@ -272,6 +284,124 @@ const StoryParallax: React.FC<StoryParallaxProps> = ({ section, settings }) => {
                 className="h-[22rem] w-full object-cover md:h-[31rem]"
                 style={imageMediaStyle}
               />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'oceanwp-banner') {
+    const isOceanwpScale = settings?.titleSize === 'oceanwp';
+    return (
+      <section
+        dir={theme.direction}
+        className={`relative flex w-full items-center justify-center overflow-hidden ${
+          isOceanwpScale
+            ? 'my-0 min-h-[300px] py-16 md:min-h-[317px] md:py-20'
+            : 'my-8 min-h-[380px] py-20 md:my-12 md:min-h-[430px]'
+        }`}
+      >
+        <div
+          className={`absolute inset-0 bg-cover bg-center bg-no-repeat ${
+            isOceanwpScale ? '' : 'md:bg-fixed'
+          }`}
+          style={{ backgroundImage: `url(${optimizedBgUrl})`, ...backgroundMediaStyle }}
+          data-storefront-story-background
+          data-object-fit={settings?.objectFit || undefined}
+          data-object-position={settings?.objectPosition || undefined}
+        />
+        <div className="absolute inset-0 bg-black" style={{ opacity: overlayOpacity }} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-white/15"
+          style={{ clipPath: 'polygon(0 0, 100% 0, 100% 25%, 0 100%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-white/15"
+          style={{ clipPath: 'polygon(0 75%, 100% 0, 100% 100%, 0 100%)' }}
+        />
+
+        <div className="relative z-10 mx-auto max-w-4xl px-6 text-center text-white">
+          <h2
+            className={`font-heading font-normal leading-tight text-white ${
+              isOceanwpScale ? 'text-[46px] md:text-[70px]' : 'text-3xl font-bold md:text-5xl'
+            }`}
+          >
+            {title}
+          </h2>
+          <div className="mx-auto my-5 h-px w-14 bg-white/40" />
+          <p
+            className={`mx-auto max-w-3xl italic leading-relaxed text-white/90 ${
+              isOceanwpScale ? 'font-body text-base md:text-[17px]' : 'text-base md:text-lg'
+            }`}
+          >
+            {content}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  if (variant === 'oceanwp-split') {
+    const imageFirst = settings?.imagePosition !== 'right';
+    const isOceanwpScale = settings?.titleSize === 'oceanwp';
+    return (
+      <section dir={theme.direction} className={`bg-white ${isOceanwpScale ? 'py-16 md:py-20' : 'py-12 md:py-16'}`}>
+        <div className="mx-auto max-w-6xl px-4 md:px-8">
+          <div className={`grid grid-cols-1 items-center gap-10 lg:grid-cols-2 ${isOceanwpScale ? 'lg:gap-16' : 'lg:gap-14'}`}>
+            <div className={imageFirst ? 'lg:order-1' : 'lg:order-2'}>
+              <div
+                className={
+                  isOceanwpScale
+                    ? 'overflow-hidden'
+                    : 'overflow-hidden rounded-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.28)]'
+                }
+              >
+                <img
+                  src={responsiveImage.src}
+                  srcSet={responsiveImage.srcSet}
+                  sizes={responsiveImage.sizes}
+                  alt={imageAlt}
+                  loading={isOceanwpScale ? 'eager' : 'lazy'}
+                  className="aspect-[4/3] w-full object-cover"
+                  style={imageMediaStyle}
+                />
+              </div>
+            </div>
+
+            <div
+              className={`flex flex-col space-y-5 ${
+                isOceanwpScale
+                  ? 'items-center text-center lg:items-start lg:text-start'
+                  : 'items-center text-center'
+              } ${imageFirst ? 'lg:order-2' : 'lg:order-1'}`}
+            >
+              <h2
+                className={`font-heading font-normal leading-tight text-primary ${
+                  isOceanwpScale ? 'text-[40px] md:text-[45px]' : 'text-3xl md:text-4xl'
+                }`}
+              >
+                {title}
+              </h2>
+              {isOceanwpScale ? null : (
+                <span aria-hidden="true" className="text-sm text-accent">
+                  ◆
+                </span>
+              )}
+              <p
+                className={`max-w-md text-muted-foreground ${
+                  isOceanwpScale ? 'text-base leading-8 md:text-[17px]' : 'text-sm leading-7 md:text-base'
+                }`}
+              >
+                {content}
+              </p>
+              {renderCta(
+                isOceanwpScale
+                  ? 'inline-flex min-h-[42px] items-center justify-center border border-primary px-8 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary hover:text-primary-foreground'
+                  : 'inline-flex min-h-6 items-center border-b border-foreground pb-1 text-xs font-bold uppercase tracking-[0.2em] text-foreground transition-colors hover:border-accent hover:text-accent',
+              )}
             </div>
           </div>
         </div>

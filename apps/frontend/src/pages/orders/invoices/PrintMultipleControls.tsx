@@ -43,7 +43,7 @@ export const PrintMultipleControls: React.FC<PrintMultipleControlsProps> = ({
           <option value="single">فاتورة كاملة (A5 / حراري)</option>
         </select>
         <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
-          {totalSlotsCount} فاتورة · {totalSheetsCount} ورقة
+          {totalInvoicesCount} فاتورة · {totalSlotsCount} ملصق · {totalSheetsCount} ورقة
         </span>
       </div>
 

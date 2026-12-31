@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { WoodMartOrganicSectionHeader } from '../product-grid/WoodMartOrganicGrid';
 
 export interface RelatedProductsHeaderProps {
   isFastlyOfferWallRelated: boolean;
@@ -16,6 +17,7 @@ export interface RelatedProductsHeaderProps {
   isElessiCompleteSet: boolean;
   isOrganicButcherTheme?: boolean;
   isFarmisonRecommended?: boolean;
+  isWoodMartOrganicRelated?: boolean;
   isElessiMerchRail: boolean;
   isElessiDiscoveryStrip: boolean;
   isScentCircle: boolean;
@@ -42,6 +44,7 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
   isElessiCompleteSet,
   isOrganicButcherTheme = false,
   isFarmisonRecommended = false,
+  isWoodMartOrganicRelated = false,
   isElessiMerchRail,
   isElessiDiscoveryStrip,
   isScentCircle,
@@ -52,6 +55,15 @@ export const RelatedProductsHeader: React.FC<RelatedProductsHeaderProps> = ({
   commandHeaderSubtitle,
   currentProductFacts,
 }) => {
+  if (isWoodMartOrganicRelated) {
+    return (
+      <WoodMartOrganicSectionHeader
+        title={title || (prefersArabicCopy ? 'منتجات ذات صلة' : 'RELATED PRODUCTS')}
+        subtitle={subtitle || ''}
+      />
+    );
+  }
+
   if (isFarmisonRecommended) {
     return (
       <div className="mb-7 text-start">

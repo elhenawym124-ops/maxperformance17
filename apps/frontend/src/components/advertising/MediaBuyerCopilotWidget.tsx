@@ -29,24 +29,24 @@ import { CopilotSessionsList } from "./copilot/CopilotSessionsList";
 
 const QUICK_PROMPTS: QuickPrompt[] = [
   {
-    label: "👟 إعلان لمنتج Dash",
+    label: "إعداد مسودة إعلان لمنتج من المتجر",
     prompt:
-      "عايزك تعمل إعلان ممول لمنتج الداش https://swan.maxp.online/product/dash بميزانية 400 جنيه يومياً وافحص اقتصادياته واكتب المسودات.",
+      "اعرض لي أفضل منتج متوفر حالياً في المتجر واقترح خطة ومسودات حملة إعلانية له بعد فحص اقتصادياته.",
   },
   {
-    label: "📊 فحص الحملات وقرارات SCALE / KILL",
+    label: "فحص الحملات وقرارات SCALE / KILL",
     prompt:
       "افحص كل الحملات الإعلانية الحالية وقارن الـ CPA بنقطة التعادل وقولي مين نعمله SCALE ومين KILL ومين محتاج تعديل.",
   },
   {
-    label: "📦 فحص الأوردرات ونسبة التسليم COD",
+    label: "فحص الأوردرات ونسبة التسليم COD",
     prompt:
       "راجع تقرير إسناد الحملات للأوردرات الحقيقية بمعدلات التسليم والإلغاء الفعلية للـ 30 يوماً الأخيرة.",
   },
   {
-    label: "🎯 تحليل إعلانات المنافسين بالسوق",
+    label: "تحليل إعلانات المنافسين بالسوق",
     prompt:
-      "هات لي أفضل زوايا وهوكات إعلانات المنافسين الشغالة في سوق الأحذية الكاجوال والطبية في مصر.",
+      "راجع إعلانات المنافسين المسجلين للمتجر واستخرج أفضل الزوايا الإعلانية المقترحة لمنتجاتنا.",
   },
 ];
 
@@ -386,7 +386,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                                 <Layers className="h-3.5 w-3.5 text-primary" />
                                 المسودات المنشأة ({drafts.length} زوايا تسويقية):
                               </span>
-                              <span className="rounded bg-warning px-1.5 py-0.5 text-[9px] font-bold text-warning dark:bg-warning dark:text-warning">
+                              <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold text-warning">
                                 مسودة (DRAFT)
                               </span>
                             </div>
@@ -400,7 +400,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
                                   <span className="text-[11px] font-black text-foreground dark:text-white">
                                     {draft.headline}
                                   </span>
-                                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold text-primary dark:bg-primary dark:text-primary">
+                                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-bold text-primary">
                                     {draft.angle === "pain_point"
                                       ? "زاوية الألم والراحة"
                                       : draft.angle === "direct_offer"
@@ -459,7 +459,7 @@ export const MediaBuyerCopilotWidget: React.FC = () => {
 
                 {loading && (
                   <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary text-primary dark:bg-primary dark:text-primary">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary/15 text-primary">
                       <Loader2 className="h-4 w-4 animate-spin" />
                     </div>
                     <span>الإيجنت يحلل المنتج وينفذ طلبك...</span>

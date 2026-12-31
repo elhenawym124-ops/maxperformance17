@@ -93,12 +93,13 @@ class WorkingMemoryService:
             logger.warning("redis delete failed", key=key, error=str(e))
 
     async def _get_or_load(self, key: str) -> MemorySession | None:
-        session = self._sessions.get(key)
-        if not session:
-            session = await self._redis_load(key)
-            if session:
-                self._sessions[key] = session
-        return session
+        # Redis-first when available so multiple uvicorn workers never serve stale L1 dicts
+        if redis_client.available:
+            redis_session = await self._redis_load(key)
+            if redis_session is not None:
+                self._sessions[key] = redis_session
+                return redis_session
+        return self._sessions.get(key)
 
     async def init_session(self, company_id: str, conversation_id: str) -> MemorySession:
         key = self._key(company_id, conversation_id)
@@ -121,12 +122,13 @@ class WorkingMemoryService:
                 "content": message.get("content", ""),
             }
 
-        if "modelSelection" in message:
-            msg_obj["modelSelection"] = message["modelSelection"]
-        if "intentTrace" in message:
-            msg_obj["intentTrace"] = message["intentTrace"]
-        if isinstance(message, dict) and message.get("attachments"):
-            msg_obj["attachments"] = message["attachments"]
+        if isinstance(message, dict):
+            if "modelSelection" in message:
+                msg_obj["modelSelection"] = message["modelSelection"]
+            if "intentTrace" in message:
+                msg_obj["intentTrace"] = message["intentTrace"]
+            if message.get("attachments"):
+                msg_obj["attachments"] = message["attachments"]
 
         msg_obj["timestamp"] = datetime.datetime.utcnow().isoformat()
         session.messages.append(msg_obj)
@@ -148,7 +150,9 @@ class WorkingMemoryService:
             for m in old_messages
         ]
         header = f"[Earlier conversation - {len(old_messages)} message(s)]"
-        session.summary = f"{old_summary_text}{header}\n" + "\n".join(compressed_lines)
+        combined = f"{old_summary_text}{header}\n" + "\n".join(compressed_lines)
+        # Cap rolling summary to 4000 chars so long sessions never blow up context
+        session.summary = combined[-4000:]
 
     async def get_context(self, company_id: str, conversation_id: str) -> dict[str, Any] | None:
         key = self._key(company_id, conversation_id)

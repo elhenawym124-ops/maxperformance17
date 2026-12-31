@@ -103,22 +103,27 @@ class PolicyEngine:
                 row = result.fetchone()
 
                 if row:
-                    if not row.human_approval_required_for_write:
+                    mapping = row._mapping if hasattr(row, "_mapping") else {}
+                    human_req = mapping.get("humanApprovalRequiredForWrite")
+                    if human_req is False:
                         overrides["requireApprovalAbove"] = float("inf")
-                    if row.max_replies_per_customer:
-                        overrides["maxDailyTransactions"] = row.max_replies_per_customer * 10
-                    if row.write_tool_scopes:
+                    max_replies = mapping.get("maxRepliesPerCustomer")
+                    if max_replies:
+                        overrides["maxDailyTransactions"] = int(max_replies) * 10
+                    raw_scopes = mapping.get("writeToolScopes")
+                    if raw_scopes:
                         try:
                             import json
-                            scopes = json.loads(row.write_tool_scopes)
-                            if "blockedActions" in scopes:
-                                overrides["blockedActions"] = scopes["blockedActions"]
-                            if "maxDiscountPercent" in scopes:
-                                overrides["maxDiscountPercent"] = scopes["maxDiscountPercent"]
-                            if "maxRefundAmount" in scopes:
-                                overrides["maxRefundAmount"] = scopes["maxRefundAmount"]
-                            if "maxPriceChangePercent" in scopes:
-                                overrides["maxPriceChangePercent"] = scopes["maxPriceChangePercent"]
+                            scopes = json.loads(raw_scopes) if isinstance(raw_scopes, str) else raw_scopes
+                            if isinstance(scopes, dict):
+                                if "blockedActions" in scopes:
+                                    overrides["blockedActions"] = scopes["blockedActions"]
+                                if "maxDiscountPercent" in scopes:
+                                    overrides["maxDiscountPercent"] = scopes["maxDiscountPercent"]
+                                if "maxRefundAmount" in scopes:
+                                    overrides["maxRefundAmount"] = scopes["maxRefundAmount"]
+                                if "maxPriceChangePercent" in scopes:
+                                    overrides["maxPriceChangePercent"] = scopes["maxPriceChangePercent"]
                         except (json.JSONDecodeError, TypeError):
                             pass
 

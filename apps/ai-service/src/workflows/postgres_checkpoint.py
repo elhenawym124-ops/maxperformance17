@@ -32,8 +32,13 @@ def _safe_thread_uuid(thread_id: str | uuid.UUID | None) -> uuid.UUID:
 class PostgresCheckpointStorage(CheckpointStorage):
     """Checkpoint storage backed by PostgreSQL ai.checkpoints table."""
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        default_thread_id: str | uuid.UUID | None = None,
+    ) -> None:
         self._session = session
+        self.default_thread_id = default_thread_id
 
     async def save(self, checkpoint: WorkflowCheckpoint) -> str:
         stmt = select(CheckpointModel).where(
@@ -44,21 +49,37 @@ class PostgresCheckpointStorage(CheckpointStorage):
 
         state_dict = checkpoint.to_dict()
         workflow_state = state_dict.get("state") or {}
-        thread_id = workflow_state.get("thread_id") or "unknown"
+        metadata = state_dict.get("metadata") or {}
+        thread_id = (
+            workflow_state.get("thread_id")
+            or metadata.get("thread_id")
+            or self.default_thread_id
+            or "unknown"
+        )
         thread_uuid = _safe_thread_uuid(thread_id)
         encoded_state = encode_checkpoint_value(state_dict)
 
-        if existing:
-            existing.state = encoded_state
-        else:
-            self._session.add(
-                CheckpointModel(
-                    checkpoint_id=checkpoint.checkpoint_id,
-                    thread_id=thread_uuid,
-                    state=encoded_state,
+        try:
+            if existing:
+                existing.state = encoded_state
+            else:
+                self._session.add(
+                    CheckpointModel(
+                        checkpoint_id=checkpoint.checkpoint_id,
+                        thread_id=thread_uuid,
+                        state=encoded_state,
+                    )
                 )
+            await self._session.commit()
+        except Exception as exc:
+            await self._session.rollback()
+            logger.warning(
+                "checkpoint_save_failed_rolled_back",
+                checkpoint_id=checkpoint.checkpoint_id,
+                thread_id=str(thread_uuid),
+                error=str(exc),
             )
-        await self._session.commit()
+            raise
         logger.debug("checkpoint saved", checkpoint_id=checkpoint.checkpoint_id)
         return checkpoint.checkpoint_id
 
@@ -85,23 +106,40 @@ class PostgresCheckpointStorage(CheckpointStorage):
             stmt = stmt.where(CheckpointModel.thread_id == _safe_thread_uuid(thread_id))
         result = await self._session.execute(stmt)
         for cp in result.scalars().all():
-            checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                # Ignore non-SDK checkpoint rows (e.g. RunStateManager / PipelineCheckpointer)
+                continue
             if checkpoint.workflow_name == workflow_name:
                 return checkpoint
         return None
 
     async def list_checkpoint_ids(self, *, workflow_name: str) -> list[str]:
-        stmt = select(CheckpointModel.checkpoint_id)
+        stmt = select(CheckpointModel)
         result = await self._session.execute(stmt)
-        return [row[0] for row in result.all()]
+        matched: list[str] = []
+        for cp in result.scalars().all():
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                continue
+            if checkpoint.workflow_name == workflow_name:
+                matched.append(cp.checkpoint_id)
+        return matched
 
     async def list_checkpoints(self, *, workflow_name: str) -> list[WorkflowCheckpoint]:
         stmt = select(CheckpointModel).order_by(CheckpointModel.created_at)
         result = await self._session.execute(stmt)
-        return [
-            WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
-            for cp in result.scalars().all()
-        ]
+        matched: list[WorkflowCheckpoint] = []
+        for cp in result.scalars().all():
+            try:
+                checkpoint = WorkflowCheckpoint.from_dict(decode_checkpoint_value(cp.state))
+            except Exception:
+                continue
+            if checkpoint.workflow_name == workflow_name:
+                matched.append(checkpoint)
+        return matched
 
     async def delete(self, checkpoint_id: str) -> bool:
         stmt = select(CheckpointModel).where(

@@ -97,12 +97,13 @@ async function convertSingleIncompleteCart({
       items = [];
     }
 
-    const guestName = checkoutData.guestName || checkoutData.fullName || checkoutData.customerName || checkoutData.name || 'عميل';
-    const guestPhone = checkoutData.guestPhone || checkoutData.customerPhone || checkoutData.phoneNumber || checkoutData.mobileNumber || checkoutData.phone || checkoutData.mobile || '';
-    const guestEmail = checkoutData.guestEmail || checkoutData.customerEmail || checkoutData.emailAddress || checkoutData.email || '';
-    const governorate = checkoutData.governorate || checkoutData.city || checkoutData.gov || '';
-    const address = checkoutData.address || checkoutData.street || checkoutData.addressLine1 || '';
-    const notes = checkoutData.notes || '';
+    // بيانات العميل: تعديلات الموظف (overrideBody) تسبق بيانات الشيك آوت المحفوظة
+    const guestName = overrideBody?.customerName || checkoutData.guestName || checkoutData.fullName || checkoutData.customerName || checkoutData.name || 'عميل';
+    const guestPhone = overrideBody?.customerPhone || checkoutData.guestPhone || checkoutData.customerPhone || checkoutData.phoneNumber || checkoutData.mobileNumber || checkoutData.phone || checkoutData.mobile || '';
+    const guestEmail = overrideBody?.customerEmail || checkoutData.guestEmail || checkoutData.customerEmail || checkoutData.emailAddress || checkoutData.email || '';
+    const governorate = overrideBody?.governorate || checkoutData.governorate || checkoutData.city || checkoutData.gov || '';
+    const address = overrideBody?.address || checkoutData.address || checkoutData.street || checkoutData.addressLine1 || '';
+    const notes = overrideBody?.notes || checkoutData.notes || '';
 
     if (!guestPhone || (!forceConvert && !isValidCustomerPhone(guestPhone))) {
       return {
@@ -186,7 +187,7 @@ async function convertSingleIncompleteCart({
       notes,
       shippingAddress: {
         governorate,
-        city: checkoutData.city || governorate,
+        city: overrideBody?.city || checkoutData.city || governorate,
         street: address,
         address,
         addressLine1: address,

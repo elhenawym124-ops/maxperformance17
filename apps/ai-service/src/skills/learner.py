@@ -457,6 +457,14 @@ class AutonomousSkillLearner:
                 f"## القواعد والدروس التشغيلية المعتمدة:\n"
             )
 
+            evidence = rule_metadata.get("evidence") or {}
+            requested_status = str(
+                rule_metadata.get("status")
+                or (evidence.get("status") if isinstance(evidence, dict) else "")
+                or "ACTIVE"
+            ).upper()
+            is_pending = requested_status == "PENDING_APPROVAL"
+
             if not skill:
                 initial_instructions = f"{base_header}\n{new_rule_line}\n"
                 skill = Skill(
@@ -470,18 +478,28 @@ class AutonomousSkillLearner:
                     content=initial_instructions,
                     allowed_tools=["facebook_ad_analyze_product", "facebook_ad_get_decision", "product_search"],
                     channels=["facebook", "whatsapp", "dashboard"],
-                    priority=10,  # High priority to take precedence over generic instructions
-                    enabled=True,
+                    priority=10,
+                    enabled=not is_pending,
                     requires_human_approval=True,
                     max_tool_count=5,
                     skill_metadata={
                         "source": "AUTONOMOUS_LEARNED",
                         "skill_type": skill_type,
-                        "rules_count": 1,
+                        "status": requested_status,
+                        "rules_count": 0 if is_pending else 1,
+                        "pending_proposals": [{"rule": new_rule_line, **rule_metadata}] if is_pending else [],
                         "history": [rule_metadata],
                     },
                 )
                 session.add(skill)
+            elif is_pending:
+                # Never overwrite live active playbook instructions with unapproved background rules.
+                meta = dict(skill.skill_metadata or {})
+                pending = list(meta.get("pending_proposals") or [])
+                pending.append({"rule": new_rule_line, **rule_metadata})
+                meta["pending_proposals"] = pending[-25:]
+                meta["last_proposal_at"] = self._now_iso()
+                skill.skill_metadata = meta
             else:
                 existing_instructions = skill.instructions or skill.content or base_header
                 new_title = str(rule_metadata.get("title") or "")
@@ -500,6 +518,7 @@ class AutonomousSkillLearner:
                 meta["rules_count"] = len([l for l in updated_instructions.splitlines() if l.startswith("- [")])
                 meta["source"] = "AUTONOMOUS_LEARNED"
                 meta["skill_type"] = skill_type
+                meta["status"] = "ACTIVE"
                 meta["last_updated_at"] = self._now_iso()
 
                 skill.instructions = updated_instructions

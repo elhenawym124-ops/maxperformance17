@@ -1,8 +1,15 @@
 import React, { useState, useMemo } from "react";
-import { toast } from "sonner";
 import {
   Users,
   MessageSquare,
+  MessageCircle,
+  Send,
+  Facebook,
+  Instagram,
+  Share2,
+  Link2,
+  Upload,
+  Plug,
   UserCheck,
   Trash2,
   CheckCircle2,
@@ -14,8 +21,8 @@ import {
   Filter,
   ExternalLink,
   X,
-  Share2,
   Sparkles,
+  Pencil,
 } from "lucide-react";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { DemoDayAttendee } from "./types";
@@ -24,6 +31,7 @@ interface DemoDayAttendeesTableProps {
   attendees: DemoDayAttendee[];
   branches?: Array<{ id: string; name: string }>;
   onUpdateStatus: (attendeeId: string, update: { attendanceStatus?: string; conversionStatus?: string; notes?: string; branchId?: string }) => Promise<void>;
+  onEditAttendee?: (attendee: DemoDayAttendee) => void;
   onConvertLead: (attendee: DemoDayAttendee) => void;
   onDeleteAttendee: (attendeeId: string) => Promise<void>;
   isEn?: boolean;
@@ -102,6 +110,7 @@ export function DemoDayAttendeesTable({
   attendees,
   branches = [],
   onUpdateStatus,
+  onEditAttendee,
   onConvertLead,
   onDeleteAttendee,
   isEn = false,
@@ -176,60 +185,61 @@ export function DemoDayAttendeesTable({
     }`;
 
   const renderChannelBadge = (channel: string) => {
+    const base = "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold";
     switch (channel) {
       case "WHATSAPP":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
-            <span>💬</span> {isEn ? "WhatsApp" : "واتساب"}
+          <span className={`${base} bg-success/15 text-success dark:text-success`}>
+            <MessageCircle className="w-3 h-3" /> {isEn ? "WhatsApp" : "واتساب"}
           </span>
         );
       case "FACEBOOK":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>⚡</span> {isEn ? "Facebook" : "فيسبوك"}
+          <span className={`${base} bg-primary/15 text-primary dark:text-primary`}>
+            <Facebook className="w-3 h-3" /> {isEn ? "Facebook" : "فيسبوك"}
           </span>
         );
       case "INSTAGRAM":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>📸</span> {isEn ? "Instagram" : "إنستجرام"}
+          <span className={`${base} bg-primary/15 text-primary dark:text-primary`}>
+            <Instagram className="w-3 h-3" /> {isEn ? "Instagram" : "إنستجرام"}
           </span>
         );
       case "MESSENGER":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary">
-            <span>💬</span> {isEn ? "Messenger" : "ماسنجر"}
+          <span className={`${base} bg-primary/15 text-primary dark:text-primary`}>
+            <Send className="w-3 h-3" /> {isEn ? "Messenger" : "ماسنجر"}
           </span>
         );
       case "WEBSITE":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-info/15 text-info dark:text-info">
-            <span>🌐</span> {isEn ? "Website" : "الموقع"}
+          <span className={`${base} bg-info/15 text-info dark:text-info`}>
+            <Globe className="w-3 h-3" /> {isEn ? "Website" : "الموقع"}
           </span>
         );
       case "PHONE":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-warning/15 text-warning dark:text-warning">
-            <span>📞</span> {isEn ? "Phone" : "هاتف"}
+          <span className={`${base} bg-warning/15 text-warning dark:text-warning`}>
+            <Phone className="w-3 h-3" /> {isEn ? "Phone" : "هاتف"}
           </span>
         );
       case "WALK_IN":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary dark:text-primary">
-            <span>🏢</span> {isEn ? "Walk-In" : "حضور مباشر"}
+          <span className={`${base} bg-primary/15 text-primary dark:text-primary`}>
+            <Building2 className="w-3 h-3" /> {isEn ? "Walk-In" : "حضور مباشر"}
           </span>
         );
       case "REFERRAL":
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-success/15 text-success dark:text-success">
-            <span>🤝</span> {isEn ? "Referral" : "ترشيح"}
+          <span className={`${base} bg-success/15 text-success dark:text-success`}>
+            <Share2 className="w-3 h-3" /> {isEn ? "Referral" : "ترشيح"}
           </span>
         );
       case "OTHER":
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
-            <span>🔗</span> {isEn ? "Other" : "أخرى"}
+          <span className={`${base} bg-muted text-muted-foreground`}>
+            <Link2 className="w-3 h-3" /> {isEn ? "Other" : "أخرى"}
           </span>
         );
     }
@@ -254,13 +264,13 @@ export function DemoDayAttendeesTable({
       case "IMPORT":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning dark:text-warning border border-warning/20">
-            <span>📥</span> {isEn ? "Import" : "استيراد"}
+            <Upload className="w-3 h-3" /> {isEn ? "Import" : "استيراد"}
           </span>
         );
       case "API":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary dark:text-primary border border-primary/20">
-            <span>🔌</span> {isEn ? "API" : "تكامل API"}
+            <Plug className="w-3 h-3" /> {isEn ? "API" : "تكامل API"}
           </span>
         );
       default:
@@ -315,6 +325,19 @@ export function DemoDayAttendeesTable({
     </button>
   );
 
+  const editBtn = (att: DemoDayAttendee) =>
+    onEditAttendee ? (
+      <button
+        type="button"
+        onClick={() => onEditAttendee(att)}
+        title={isEn ? "Edit attendee details" : "تعديل بيانات الحاضر"}
+        aria-label={isEn ? `Edit details of ${att.studentName}` : `تعديل بيانات ${att.studentName}`}
+        className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <Pencil className="w-3.5 h-3.5" />
+      </button>
+    ) : null;
+
   return (
     <>
       {/* Filtering Bar for Source Channel and Registrar */}
@@ -333,15 +356,15 @@ export function DemoDayAttendeesTable({
             className="text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
           >
             <option value="ALL">{isEn ? "All Channels" : "كل القنوات"}</option>
-            <option value="WHATSAPP">💬 {isEn ? "WhatsApp" : "واتساب"}</option>
-            <option value="FACEBOOK">⚡ {isEn ? "Facebook" : "فيسبوك"}</option>
-            <option value="INSTAGRAM">📸 {isEn ? "Instagram" : "إنستجرام"}</option>
-            <option value="MESSENGER">💬 {isEn ? "Messenger" : "ماسنجر"}</option>
-            <option value="WEBSITE">🌐 {isEn ? "Website" : "الموقع العام"}</option>
-            <option value="PHONE">📞 {isEn ? "Phone" : "هاتف"}</option>
-            <option value="WALK_IN">🏢 {isEn ? "Walk-In" : "حضور مباشر"}</option>
-            <option value="REFERRAL">🤝 {isEn ? "Referral" : "ترشيح وتوصية"}</option>
-            <option value="OTHER">🔗 {isEn ? "Other" : "أخرى / مباشر"}</option>
+            <option value="WHATSAPP">{isEn ? "WhatsApp" : "واتساب"}</option>
+            <option value="FACEBOOK">{isEn ? "Facebook" : "فيسبوك"}</option>
+            <option value="INSTAGRAM">{isEn ? "Instagram" : "إنستجرام"}</option>
+            <option value="MESSENGER">{isEn ? "Messenger" : "ماسنجر"}</option>
+            <option value="WEBSITE">{isEn ? "Website" : "الموقع العام"}</option>
+            <option value="PHONE">{isEn ? "Phone" : "هاتف"}</option>
+            <option value="WALK_IN">{isEn ? "Walk-In" : "حضور مباشر"}</option>
+            <option value="REFERRAL">{isEn ? "Referral" : "ترشيح وتوصية"}</option>
+            <option value="OTHER">{isEn ? "Other" : "أخرى / مباشر"}</option>
           </select>
 
           {/* Registrar Filter */}
@@ -352,10 +375,10 @@ export function DemoDayAttendeesTable({
             className="text-xs font-medium px-2.5 py-1 rounded-lg border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
           >
             <option value="ALL">{isEn ? "All Registrars" : "الكل (ذاتي وموظفين)"}</option>
-            <option value="SELF">👤 {isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
-            <option value="EMPLOYEE">👔 {isEn ? "Employee" : "موظف (من المنصة)"}</option>
-            <option value="IMPORT">📥 {isEn ? "Import" : "استيراد ملف"}</option>
-            <option value="API">🔌 {isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
+            <option value="SELF">{isEn ? "Self (Client)" : "العميل نفسه (تسجيل ذاتي)"}</option>
+            <option value="EMPLOYEE">{isEn ? "Employee" : "موظف (من المنصة)"}</option>
+            <option value="IMPORT">{isEn ? "Import" : "استيراد ملف"}</option>
+            <option value="API">{isEn ? "API Integration" : "تكامل خارجي (API)"}</option>
           </select>
 
           {(channelFilter !== "ALL" || regTypeFilter !== "ALL") && (
@@ -388,20 +411,17 @@ export function DemoDayAttendeesTable({
         </div>
       ) : (
         <>
-          {/* Desktop table (md+) */}
+          {/* Desktop table (md+) — 6 columns so the actions never sit behind a horizontal scroll */}
           <div className="hidden md:block w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-right divide-y divide-border/60">
+              <table className="w-full text-xs text-start divide-y divide-border/60">
                 <thead className="bg-muted/40 text-muted-foreground text-[11px] font-semibold">
                   <tr>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Phone & WhatsApp" : "الهاتف والواتساب"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Age / Grade" : "السن والمرحلة"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Branch" : "فرع الحضور"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Registered By" : "سجّله"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Attendance" : "حالة الحضور"}</th>
-                    <th className="py-3 px-3.5 whitespace-nowrap">{isEn ? "Lead Status" : "حالة العميل المحتمل"}</th>
+                    <th className="py-3 px-3.5 text-start whitespace-nowrap">{isEn ? "Student / Guardian" : "الطالب / ولي الأمر"}</th>
+                    <th className="py-3 px-3.5 text-start whitespace-nowrap">{isEn ? "Phone" : "الهاتف"}</th>
+                    <th className="py-3 px-3.5 text-start whitespace-nowrap">{isEn ? "Branch" : "الفرع"}</th>
+                    <th className="py-3 px-3.5 text-start whitespace-nowrap">{isEn ? "Booking Source" : "مصدر الحجز"}</th>
+                    <th className="py-3 px-3.5 text-start whitespace-nowrap">{isEn ? "Status" : "الحالة"}</th>
                     <th className="py-3 px-3.5 text-center whitespace-nowrap">{isEn ? "Actions" : "الإجراءات"}</th>
                   </tr>
                 </thead>
@@ -409,17 +429,17 @@ export function DemoDayAttendeesTable({
                   {filteredAttendees.map((att) => {
                     const isConverted = att.conversionStatus === "CONVERTED";
                     const attr = resolveAttendeeAttribution(att);
-                    const reg = resolveRegisteredBy(att);
 
                     return (
                       <tr key={att.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-3 px-3.5">
-                          <div className="space-y-0.5">
-                            <div className="font-bold text-foreground flex items-center gap-1.5">
+                        {/* 1 · Identity + guardian + age/grade (absorbs the old Age/Grade column) */}
+                        <td className="py-3 px-3.5 align-top">
+                          <div className="space-y-0.5 min-w-[170px]">
+                            <div className="font-bold text-foreground flex items-center gap-1.5 flex-wrap">
                               <button
                                 type="button"
                                 onClick={() => setSelectedDetailAttendee(att)}
-                                className="hover:text-primary hover:underline transition-colors text-right font-bold flex items-center gap-1"
+                                className="hover:text-primary hover:underline transition-colors text-start font-bold flex items-center gap-1"
                                 title={isEn ? "View reservation details" : "عرض تفاصيل الحجز والإسناد"}
                               >
                                 <span>{att.studentName}</span>
@@ -432,41 +452,46 @@ export function DemoDayAttendeesTable({
                               )}
                             </div>
                             {att.guardianName && (
-                              <div className="text-[11px] text-muted-foreground">
+                              <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                                 {isEn ? "Guardian:" : "ولي الأمر:"} {att.guardianName}
                               </div>
                             )}
+                            <div className="text-[11px] text-muted-foreground tabular-nums flex items-center gap-1.5 flex-wrap">
+                              <span>{att.grade || "-"}</span>
+                              {att.age ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <span className="text-muted-foreground/50">·</span>
+                                  <span>{att.age} {isEn ? "yrs" : "سنة"}</span>
+                                  <span className="text-[10px] text-primary">
+                                    {att.age < 7 ? (isEn ? "Toddlers" : "براعم") : att.age < 10 ? (isEn ? "Juniors" : "أشبال") : att.age < 14 ? (isEn ? "Teens" : "يافعين") : (isEn ? "Youth" : "شباب")}
+                                  </span>
+                                </span>
+                              ) : null}
+                            </div>
                             {cleanNotes(att.notes) && (
-                              <div className="text-[10px] text-muted-foreground/80 italic line-clamp-1">{cleanNotes(att.notes)}</div>
+                              <div className="text-[10px] text-muted-foreground/80 italic line-clamp-1 max-w-[220px]">{cleanNotes(att.notes)}</div>
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-3.5 tabular-nums">
-                          <div className="flex items-center gap-2">
+
+                        {/* 2 · Phone + WhatsApp */}
+                        <td className="py-3 px-3.5 align-top tabular-nums">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
                             <span className="text-foreground font-medium">{att.phone}</span>
                             {whatsappBtn(att, "")}
                           </div>
                           {att.email && (
-                            <div className="text-[10px] text-muted-foreground font-sans truncate max-w-[140px]">{att.email}</div>
+                            <div className="text-[10px] text-muted-foreground truncate max-w-[150px]">{att.email}</div>
                           )}
                         </td>
-                        <td className="py-3 px-3.5 text-muted-foreground">
-                          <div>{att.grade || "-"}</div>
-                          {att.age ? (
-                            <div className="text-[10px] tabular-nums font-medium text-foreground">
-                              {att.age} {isEn ? "yrs" : "سنة"}{" "}
-                              <span className="text-[9px] text-primary">
-                                {att.age < 7 ? "(براعم)" : att.age < 10 ? "(أشبال)" : att.age < 14 ? "(يافعين)" : "(شباب)"}
-                              </span>
-                            </div>
-                          ) : null}
-                        </td>
-                        <td className="py-3 px-3.5">
+
+                        {/* 3 · Branch */}
+                        <td className="py-3 px-3.5 align-top">
                           <select
                             value={att.branchId || ""}
                             onChange={(e) => onUpdateStatus(att.id, { branchId: e.target.value })}
                             aria-label={isEn ? `Branch for ${att.studentName}` : `فرع حضور ${att.studentName}`}
-                            className="text-[11px] font-medium px-2 py-1 rounded-lg border border-border/80 bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                            className="text-[11px] font-medium px-2 py-1 rounded-lg border border-border/80 bg-background text-foreground max-w-[130px] focus:ring-1 focus:ring-primary focus:outline-none"
                           >
                             <option value="">{isEn ? "-- No branch --" : "-- فرع الحضور --"}</option>
                             {branches.map((b) => (
@@ -477,13 +502,13 @@ export function DemoDayAttendeesTable({
                           </select>
                         </td>
 
-                        {/* Column 5: Booking Source (Channel + Campaign + Ad ID) */}
-                        <td className="py-3 px-3.5">
+                        {/* 4 · Booking source (channel + campaign + ad ref) */}
+                        <td className="py-3 px-3.5 align-top">
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {renderChannelBadge(attr.channel)}
                               {attr.sourceRaw && attr.sourceRaw !== attr.channel && (
-                                <span className="font-mono text-[9px] text-muted-foreground bg-muted px-1 py-0.5 rounded truncate max-w-[90px]" title={attr.sourceRaw}>
+                                <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1 py-0.5 rounded truncate max-w-[90px]" title={attr.sourceRaw}>
                                   {attr.sourceRaw}
                                 </span>
                               )}
@@ -492,7 +517,7 @@ export function DemoDayAttendeesTable({
                               {attr.campaign}
                             </div>
                             {attr.adId && (
-                              <div className="font-mono text-[9px] text-muted-foreground flex items-center gap-1">
+                              <div className="font-mono text-[10px] text-muted-foreground flex items-center gap-1">
                                 <span>{isEn ? "Ad ID:" : "إعلان:"}</span>
                                 <span className="font-semibold text-primary">{attr.adId}</span>
                               </div>
@@ -500,47 +525,39 @@ export function DemoDayAttendeesTable({
                           </div>
                         </td>
 
-                        {/* Column 6: Registered By (Self vs Employee) */}
-                        <td className="py-3 px-3.5">
-                          <div className="space-y-0.5">
-                            {renderRegisteredByBadge(reg)}
-                            {reg.type === "EMPLOYEE" && reg.name && (
-                              <div className="text-[10px] text-muted-foreground truncate max-w-[120px]">
-                                {reg.name}
-                              </div>
-                            )}
+                        {/* 5 · Status (attendance + lead stage stacked in one column) */}
+                        <td className="py-3 px-3.5 align-top">
+                          <div className="space-y-1.5 w-[152px]">
+                            <select
+                              value={att.attendanceStatus}
+                              onChange={(e) => onUpdateStatus(att.id, { attendanceStatus: e.target.value })}
+                              aria-label={isEn ? `Attendance status of ${att.studentName}` : `حالة حضور ${att.studentName}`}
+                              className={attendanceSelectCls(att)}
+                            >
+                              <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
+                              <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
+                              <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
+                              <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
+                            </select>
+                            <select
+                              value={att.conversionStatus}
+                              onChange={(e) => onUpdateStatus(att.id, { conversionStatus: e.target.value })}
+                              aria-label={isEn ? `Lead status of ${att.studentName}` : `حالة العميل المحتمل ${att.studentName}`}
+                              className={leadSelectCls(att)}
+                            >
+                              <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل"}</option>
+                              <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "إعادة تواصل"}</option>
+                              <option value="CONVERTED">{isEn ? "Enrolled" : "مشترك"}</option>
+                              <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
+                            </select>
                           </div>
                         </td>
 
-                        <td className="py-3 px-3.5">
-                          <select
-                            value={att.attendanceStatus}
-                            onChange={(e) => onUpdateStatus(att.id, { attendanceStatus: e.target.value })}
-                            aria-label={isEn ? `Attendance status of ${att.studentName}` : `حالة حضور ${att.studentName}`}
-                            className={attendanceSelectCls(att)}
-                          >
-                            <option value="REGISTERED">{isEn ? "Registered" : "مسجل"}</option>
-                            <option value="ATTENDED">{isEn ? "Attended" : "حضر الديمو"}</option>
-                            <option value="ABSENT">{isEn ? "Absent" : "غائب"}</option>
-                            <option value="CANCELLED">{isEn ? "Cancelled" : "ملغي"}</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-3.5">
-                          <select
-                            value={att.conversionStatus}
-                            onChange={(e) => onUpdateStatus(att.id, { conversionStatus: e.target.value })}
-                            aria-label={isEn ? `Lead status of ${att.studentName}` : `حالة العميل المحتمل ${att.studentName}`}
-                            className={leadSelectCls(att)}
-                          >
-                            <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
-                            <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
-                            <option value="CONVERTED">{isEn ? "Converted (Student)" : "مشترك (تم التحويل)"}</option>
-                            <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-3.5 text-center">
-                          <div className="flex items-center justify-center gap-1.5">
+                        {/* 6 · Actions */}
+                        <td className="py-3 px-3.5 align-top text-center">
+                          <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
                             {convertBtn(att, isConverted)}
+                            {editBtn(att)}
                             {deleteBtn(att, "")}
                           </div>
                         </td>
@@ -586,19 +603,20 @@ export function DemoDayAttendeesTable({
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {whatsappBtn(att, "")}
+                      {editBtn(att)}
                       {deleteBtn(att, "")}
                     </div>
                   </div>
 
-                  {/* Booking Source & Registrar line */}
-                  <div className="flex items-center justify-between gap-2 flex-wrap p-2 rounded-lg bg-muted/30 border border-border/60">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                  {/* Booking source & registrar — hairline divider, no nested card (MOB-015) */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap border-t border-border/40 pt-2">
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                       {renderChannelBadge(attr.channel)}
                       <span className="text-[11px] font-medium text-foreground truncate max-w-[130px]" title={attr.campaign}>
                         {attr.campaign}
                       </span>
                       {attr.adId && (
-                        <span className="font-mono text-[9px] text-primary bg-primary/10 px-1 py-0.2 rounded font-bold">
+                        <span className="font-mono text-[10px] text-primary bg-primary/10 px-1 py-0.5 rounded font-bold">
                           #{attr.adId}
                         </span>
                       )}
@@ -636,10 +654,10 @@ export function DemoDayAttendeesTable({
                       aria-label={isEn ? `Lead status of ${att.studentName}` : `حالة العميل المحتمل ${att.studentName}`}
                       className={leadSelectCls(att)}
                     >
-                      <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل (متابعة)"}</option>
-                      <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "مهتم - إعادة تواصل"}</option>
-                      <option value="CONVERTED">{isEn ? "Converted (Student)" : "مشترك (تم التحويل)"}</option>
-                      <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم حالياً"}</option>
+                      <option value="PENDING">{isEn ? "Lead (Pending)" : "عميل محتمل"}</option>
+                      <option value="FOLLOW_UP">{isEn ? "Follow-Up" : "إعادة تواصل"}</option>
+                      <option value="CONVERTED">{isEn ? "Enrolled" : "مشترك"}</option>
+                      <option value="NOT_INTERESTED">{isEn ? "Not Interested" : "غير مهتم"}</option>
                     </select>
                   </div>
 
@@ -842,6 +860,20 @@ export function DemoDayAttendeesTable({
 
             {/* Footer */}
             <div className="flex items-center justify-end p-3.5 border-t border-border/80 bg-muted/20">
+              {onEditAttendee && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const att = selectedDetailAttendee;
+                    setSelectedDetailAttendee(null);
+                    onEditAttendee(att);
+                  }}
+                  className="me-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.97] transition-all"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  {isEn ? "Edit Details" : "تعديل البيانات"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedDetailAttendee(null)}
@@ -866,10 +898,9 @@ export function DemoDayAttendeesTable({
         cancelLabel={isEn ? "Cancel" : "إلغاء"}
         confirmColor="error"
         onConfirm={() => {
-          if (pendingDelete) {
-            void onDeleteAttendee(pendingDelete.id);
-            toast.success(isEn ? "Attendee removed" : "تم حذف الحاضر");
-          }
+          // The parent handler owns the success/failure toast — firing one here
+          // showed a second, premature "deleted" toast before the request resolved.
+          if (pendingDelete) void onDeleteAttendee(pendingDelete.id);
           setPendingDelete(null);
         }}
         onCancel={() => setPendingDelete(null)}

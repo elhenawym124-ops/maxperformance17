@@ -12,6 +12,7 @@ import { isKhemetLuxeTheme } from "../../utils/navigationGuards";
 import { storefrontApi } from "../../../utils/storefrontApi";
 import { trackStorefrontAppUsage } from "../../utils/appUsageTracking";
 import { useCheckoutShippingQuote } from "../../hooks/useCheckoutShippingQuote";
+import { useStorefrontLocale } from "../../i18n/useStorefrontLocale";
 import {
   getStorefrontMarketplaceAppSettings,
   isStorefrontMarketplaceAppEnabled,
@@ -98,7 +99,7 @@ export function useOrderSummaryController({
     storefrontSettings?.company?.currency ||
     "EGP";
   const minimumOrder = useMinimumOrderSettings(subtotal, currency);
-  const prefersArabicCopy = theme.direction === "rtl";
+  const { isRtl: prefersArabicCopy } = useStorefrontLocale();
   const variant = normalizeVariant(section?.variant);
   const isMarketSummary = variant === "market-summary";
   const isNatureSummary = variant === "nature-summary";
@@ -246,8 +247,12 @@ export function useOrderSummaryController({
     typeof sectionSettings?.title === "string"
       ? sectionSettings.title
       : isBiteRush
-        ? "مراجعة الطلب"
-        : "ملخص السلة";
+        ? prefersArabicCopy
+          ? "مراجعة الطلب"
+          : "Order Review"
+        : prefersArabicCopy
+          ? "ملخص السلة"
+          : "Order Summary";
   const subtitle =
     typeof sectionSettings?.subtitle === "string"
       ? sectionSettings.subtitle

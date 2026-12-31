@@ -21,7 +21,7 @@ export const ReviewsSection: React.FC<ReviewsSectionProps> = (props) => {
       ref={ctrl.sectionRef as React.RefObject<HTMLElement>}
       className={`w-full border-t ${
         ctrl.isElessiStoryGrid && !ctrl.shouldUseCompactEmptyReviews ? 'min-h-[38rem]' : ''
-      } ${ctrl.shouldUseCompactEmptyReviews ? 'py-6 md:py-12' : 'py-12 md:py-16'} ${
+      } ${ctrl.shouldUseCompactEmptyReviews ? 'py-6 md:py-12' : ctrl.isOrganicButchery ? 'py-9' : 'py-12 md:py-16'} ${
         ctrl.isElessiPlantReviews
           ? 'border-[#d8e6d8] bg-[linear-gradient(180deg,#fbfaf5_0%,#eef5ea_42%,#ffffff_100%)]'
         : ctrl.isElessiStoryGrid

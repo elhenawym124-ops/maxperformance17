@@ -22,6 +22,11 @@ import {
   getExpiryStatus,
 } from "../incompleteUtils";
 import { CHECKOUT_HIDDEN_KEYS } from "./IncompleteReasonCard";
+import {
+  EMPTY_CUSTOMER_OVERRIDES,
+  type CustomerOverrides,
+  type EditOverridesMode,
+} from "./IncompleteCustomerEditModal";
 
 export function useIncompleteOrderDetailsData(decodedCartId: string) {
   const { t, i18n } = useTranslation();
@@ -42,6 +47,11 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
   const [contactResult, setContactResult] = useState("");
   const [contactNote, setContactNote] = useState("");
   const [savingContact, setSavingContact] = useState(false);
+  const [editOverridesMode, setEditOverridesMode] =
+    useState<EditOverridesMode | null>(null);
+  const [customerOverrides, setCustomerOverrides] = useState<CustomerOverrides>(
+    EMPTY_CUSTOMER_OVERRIDES
+  );
   const [retryKey, setRetryKey] = useState(0);
 
   const lang = i18n.language;
@@ -97,20 +107,42 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     const contact = getCustomerContact(order?.checkoutData);
     return {
       name:
+        customerOverrides.customerName.trim() ||
         getCustomerName(order?.checkoutData) ||
         t("orders.notSpecified") ||
         "غير محدد",
-      phone: contact.phone,
-      email: contact.email,
+      phone: customerOverrides.customerPhone.trim() || contact.phone,
+      email: customerOverrides.customerEmail.trim() || contact.email,
     };
-  }, [order?.checkoutData, t]);
+  }, [order?.checkoutData, t, customerOverrides]);
+
+  const shippingInfo = useMemo(
+    () => ({
+      governorate:
+        customerOverrides.governorate.trim() ||
+        String(order?.checkoutData?.governorate || ""),
+      city: customerOverrides.city.trim() || String(order?.checkoutData?.city || ""),
+      address:
+        customerOverrides.address.trim() || String(order?.checkoutData?.address || ""),
+    }),
+    [order?.checkoutData, customerOverrides]
+  );
 
   const checkoutMetadata = useMemo(() => {
     if (!order?.checkoutData) return [] as Array<[string, unknown]>;
-    return Object.entries(order.checkoutData).filter(
-      ([key]) => !CHECKOUT_HIDDEN_KEYS.has(key)
-    );
-  }, [order?.checkoutData]);
+    const overrideByField: Record<string, string> = {
+      governorate: customerOverrides.governorate.trim(),
+      city: customerOverrides.city.trim(),
+      address: customerOverrides.address.trim(),
+      notes: customerOverrides.notes.trim(),
+    };
+    return Object.entries(order.checkoutData)
+      .filter(([key]) => !CHECKOUT_HIDDEN_KEYS.has(key))
+      .map(([key, value]) => {
+        const override = overrideByField[key];
+        return [key, override ? override : value] as [string, unknown];
+      });
+  }, [order?.checkoutData, customerOverrides]);
 
   const lastActivity =
     order?.checkoutUpdatedAt ||
@@ -156,13 +188,42 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     }
   };
 
+  const buildOverridePayload = () => {
+    const payload: Record<string, string> = {};
+    (Object.keys(customerOverrides) as Array<keyof CustomerOverrides>).forEach(
+      (key) => {
+        const value = customerOverrides[key].trim();
+        if (value) payload[key] = value;
+      }
+    );
+    return payload;
+  };
+
+  const openEdit = (mode: EditOverridesMode) => {
+    setCustomerOverrides({
+      customerName: String(
+        getCustomerName(order?.checkoutData) || customerOverrides.customerName || ""
+      ),
+      customerPhone: customerInfo.phone || "",
+      customerEmail: customerInfo.email || "",
+      governorate: String(order?.checkoutData?.governorate || ""),
+      city: String(order?.checkoutData?.city || ""),
+      address: String(order?.checkoutData?.address || ""),
+      notes: String(order?.checkoutData?.notes || ""),
+    });
+    setEditOverridesMode(mode);
+  };
+
   const handleConvertToOrder = async () => {
     if (!decodedCartId) return;
     const cartId = encodeURIComponent(decodedCartId);
+    const overrides = buildOverridePayload();
+    const overrideBody = Object.keys(overrides).length > 0 ? overrides : undefined;
     setConverting(true);
     try {
       const response = await apiClient.post<IncompleteConvertResponse>(
-        `/orders-new/incomplete/${cartId}/convert`
+        `/orders-new/incomplete/${cartId}/convert`,
+        overrideBody
       );
       const data = response.data;
       if (data?.success) {
@@ -200,7 +261,7 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
           try {
             const forced = await apiClient.post<IncompleteConvertResponse>(
               `/orders-new/incomplete/${cartId}/convert`,
-              { force: true }
+              { ...(overrideBody || {}), force: true }
             );
             if (forced.data?.success) {
               toast.success(
@@ -301,8 +362,15 @@ export function useIncompleteOrderDetailsData(decodedCartId: string) {
     setContactNote,
     savingContact,
     handleLogContact,
+    editOverridesMode,
+    setEditOverridesMode,
+    customerOverrides,
+    setCustomerOverrides,
+    openEdit,
+    hasEffectivePhone: Boolean(customerInfo.phone),
     canShowAttribution,
     customerInfo,
+    shippingInfo,
     checkoutMetadata,
     lastActivity,
     expiry,

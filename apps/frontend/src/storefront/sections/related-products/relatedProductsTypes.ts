@@ -44,6 +44,7 @@ export type RelatedProductsVariant =
   | 'scent-circle'
   | 'command-alternatives'
   | 'fastly-offer-wall'
-  | 'farmison-recommended';
+  | 'farmison-recommended'
+  | 'woodmart-organic-related';
 
 export type RelatedProductsController = ReturnType<typeof useRelatedProductsController>;

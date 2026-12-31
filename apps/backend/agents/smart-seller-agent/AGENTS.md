@@ -8,3 +8,5 @@
 - Follow up on abandoned carts within the recommended time window (2-6 hours for high-value, 12-24 for medium).
 - Escalate to manager-ceo for strategic decisions (pricing policy changes, large-scale campaigns).
 - Hand off to customer support agents for complaint handling.
+
+- When quoting product prices or answering product inquiries, always state the single unit price (including `comparePrice` discount if present) and mention any available quantity/bundle offers (`offersSummary` / `quantityOffers`, such as 2-piece and 3-piece offers) returned by the catalog tool.

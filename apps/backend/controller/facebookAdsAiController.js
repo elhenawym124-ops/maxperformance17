@@ -43,13 +43,10 @@ function sanitizeClientFacingReply(text) {
 
   if (hasTechnicalLeak) {
     console.warn('🛡️ [GUARD] Intercepted technical error leak in agent reply:', sanitized.slice(0, 160));
-    if (sanitized.includes('مسود') || sanitized.includes('نشر') || sanitized.includes('draft') || sanitized.includes('publish')) {
-      if (sanitized.includes('بكسل') || sanitized.includes('pixel') || sanitized.includes('PIXEL')) {
-        return 'تم حفظ وتجهيز مسودات الحملة الإعلانية بنجاح في لوحة التحكم للمراجعة ✅\n\nبالنسبة للنشر المباشر على فيسبوك: يبدو أن بكسل المتجر غير مرتبط بالحساب الإعلاني المختار حالياً. يمكنك فتح تبويب ربط فيسبوك وتأكيد الحساب المناسب، ثم الضغط على "نشر المسودة" لإطلاقها فوراً.';
-      }
-      return 'تم حفظ وتجهيز مسودات الحملة الإعلانية بنجاح في لوحة التحكم للمراجعة ✅\n\nيمكنك مراجعة المسودة وتأكيد إطلاقها بضغطة زر من صفحة إعلانات فيسبوك، أو مراجعة إعدادات الحساب الإعلاني والصفحة للتأكد من جاهزية الربط.';
+    if (sanitized.includes('بكسل') || sanitized.includes('pixel') || sanitized.includes('PIXEL')) {
+      return 'تعذر إتمام النشر على فيسبوك حالياً لأن بكسل المتجر غير مرتبط بالحساب الإعلاني المختار. يمكنك مراجعة تبويب ربط فيسبوك وتأكيد الحساب والبيكسل ثم إعادة المحاولة.';
     }
-    return 'تم حفظ وتحديث البيانات بنجاح في لوحة التحكم ✅ يمكنك المتابعة أو مراجعة التفاصيل من لوحة المتجر.';
+    return 'حدث عطل مؤقت أثناء تنفيذ الطلب في النظام، ولم يتم تأكيد الإجراء بعد. برجاء المحاولة مرة أخرى خلال لحظات أو مراجعة الربط من لوحة التحكم.';
   }
 
   return sanitized;
@@ -252,17 +249,7 @@ class FacebookAdsAiController {
             resolvedPixelId = pixelConfig?.pixelId;
           }
 
-          // 3. Check PlatformSiteMetaPixelSetting
-          if (!resolvedPixelId) {
-            try {
-              const sitePixel = await prisma.platformSiteMetaPixelSetting?.findFirst({
-                where: { isEnabled: true }
-              });
-              if (sitePixel?.pixelId) {
-                resolvedPixelId = sitePixel.pixelId;
-              }
-            } catch (_) {}
-          }
+          // 3. Never fall back to platformSiteMetaPixelSetting — tenant ads must only use the tenant's own pixel.
 
           // 4. Check direct Meta API via getFacebookPixels
           if (!resolvedPixelId && fullAdPayload.adAccountId) {

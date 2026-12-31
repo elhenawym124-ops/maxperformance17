@@ -109,22 +109,27 @@ def _substitute_path(
     args: dict[str, Any],
     company_id: str | None = None,
 ) -> tuple[str, dict[str, Any]]:
-    """Fill ``:param`` placeholders from args; return (path, leftover args)."""
+    """Fill ``:param`` placeholders from args safely (rejects path traversal)."""
+    from urllib.parse import quote
+
     remaining = dict(args)
     path = endpoint
     for param in path_params:
         token = f":{param}"
         if token in path:
-            value = (
-                remaining.pop(param, None)
-                or remaining.pop(param.replace("-", "_"), None)
-                or remaining.pop(param.lower(), None)
-            )
+            value = None
+            for candidate_key in (param, param.replace("-", "_"), param.lower()):
+                if candidate_key in remaining and remaining[candidate_key] is not None:
+                    value = remaining.pop(candidate_key)
+                    break
             if value is None and param in ("companyId", "company_id", "companyID"):
                 value = company_id
             if value is None:
                 raise ValueError(f"Missing required path parameter '{param}'")
-            path = path.replace(token, str(value))
+            str_val = str(value)
+            if ".." in str_val or "/" in str_val or "\\" in str_val or "\x00" in str_val:
+                raise ValueError(f"Invalid characters in path parameter '{param}'")
+            path = path.replace(token, quote(str_val, safe=""))
     if ":" in path.replace("https://", "").replace("http://", "") and re.search(r"/:[A-Za-z_]", path):
         raise ValueError(f"Unresolved path parameters in endpoint: {path}")
     return path, remaining

@@ -41,6 +41,8 @@ roles:
     - web_fetch
     - help_guide
     - manage_todo
+    - agent_directory
+    - agent_spawn
     - delegate_task
     - agent_handoff_to
     - record_learned_rule
@@ -70,6 +72,7 @@ roles:
     - bot_automation_manage
     - returns_settings_manage
     - unified_inbox_manage
+    - unanswered_conversations_check
     - facebook_pages_connected_list
     - whatsapp_send
     - orders_campaign_attribution_report
@@ -78,6 +81,10 @@ roles:
     - facebook_ad_create_full_draft
     - facebook_ad_publish_draft
     - facebook_ad_get_decision
+    - agency_portfolio_ads_digest
+    - agency_get_pending_actions
+    - agency_execute_client_ad_action
+    - agency_execute_pending_actions
     - order_confirm
     - order_cancel
     - order_update_details
@@ -91,8 +98,54 @@ roles:
     # Capability index (progressive disclosure) — sees only this role's
     # capabilities on the company's ACTIVE apps (src/tools/capability_policy.py)
     - store_capability
+    # New-merchant setup progress (read-only)
+    - onboarding_status
+    # Multi-Browser Extension Bridge
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_focus_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_screenshot
+    - browser_fill_and_click
+    - browser_submit_form
+    # Google Workspace (Gmail + Drive + 2-Way Sheets)
+    - gmail_search
+    - gmail_read
+    - gmail_create_draft
+    - gmail_send
+    - drive_search
+    - drive_read
+    - drive_upload_file
+    - drive_share_file
+    - sheets_read_range
+    - sheets_append_rows
+    # Per-Tenant External MCP Connectors (Progressive Discovery)
+    - connector_discover
+    - connector_call
 
   BROWSER_COPILOT:
+    - connector_discover
+    - connector_call
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_focus_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_screenshot
+    - browser_fill_and_click
+    - browser_submit_form
+    - gmail_search
+    - gmail_read
+    - gmail_create_draft
+    - gmail_send
+    - drive_search
+    - drive_read
+    - drive_upload_file
+    - sheets_read_range
+    - sheets_append_rows
     - product_search
     - product_read_conversion
     - product_low_stock
@@ -112,6 +165,7 @@ roles:
     - competitor_get_ads
     - competitor_price_compare
     - session_search
+    - agent_directory
     - agent_handoff_to
     - affiliate_get_link
     - affiliates_list
@@ -127,6 +181,8 @@ roles:
     - shipping_rates
     - shipping_update
     - whatsapp_send
+    - escalate_to_human
+    - agent_directory
     - agent_handoff_to
     - knowledge_search
     - knowledge_ask_merchant
@@ -147,6 +203,7 @@ roles:
     - order_refund
     - shipping_rates
     - facebook_reply
+    - agent_directory
     - agent_handoff_to
 
   ORDER_CONFIRMATION:
@@ -164,6 +221,14 @@ roles:
     - shipping_ticket_get
     - customer_info
     - whatsapp_send
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_read_page
+    - browser_extract_table
+    - browser_fill_and_click
+    - connector_discover
+    - connector_call
+    - agent_directory
     - agent_handoff_to
 
   SHIPPING:
@@ -187,6 +252,7 @@ roles:
     - order_confirm
     - customer_info
     - whatsapp_send
+    - agent_directory
     - agent_handoff_to
     - delayed_orders_check
     - shipping_thread_list
@@ -207,6 +273,7 @@ roles:
     - shipping_company_areas
     - search_area_by_text
     - customer_info
+    - agent_directory
     - agent_handoff_to
 
   SALES:
@@ -246,6 +313,7 @@ roles:
     - conversion_tools_read
     - conversion_tool_toggle
     - conversion_tool_set_threshold
+    - agent_directory
     - agent_handoff_to
 
 
@@ -265,6 +333,7 @@ roles:
     - audit_read
     - generate_social_image
     - session_search
+    - agent_directory
     - delegate_task
     - manage_todo
     - conversion_tools_read
@@ -291,6 +360,7 @@ roles:
     - audit_read
     - generate_social_image
     - session_search
+    - agent_directory
     - delegate_task
     - manage_todo
     - agent_handoff_to
@@ -298,6 +368,22 @@ roles:
     - facebook_ad_update_budget
     - facebook_ad_search_targeting
     - facebook_ad_inspect_targeting
+    - agency_portfolio_ads_digest
+    - agency_get_pending_actions
+    - agency_execute_client_ad_action
+    - agency_execute_pending_actions
+    - unanswered_conversations_check
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_screenshot
+    - drive_upload_file
+    - sheets_read_range
+    - sheets_append_rows
+    - connector_discover
+    - connector_call
 
 
 
@@ -307,10 +393,14 @@ roles:
     - inventory_check
     - customer_info
     - order_lookup
+    - order_lookup_by_phone
+    - shipment_track
     - order_create_draft
     - order_create_confirmed
     - shipping_rates
     - facebook_reply
+    - escalate_to_human
+    - agent_directory
     - agent_handoff_to
     - knowledge_search
     - offers_list_active
@@ -355,6 +445,7 @@ roles:
     - shipping_rates
     - whatsapp_send
     - knowledge_search
+    - agent_directory
     - agent_handoff_to
     - lead_score
     - abandoned_carts
@@ -446,6 +537,8 @@ roles:
 
 
   CEO:
+    - agent_directory
+    - agent_spawn
     - delegate_task
     - company_snapshot
     - audit_read
@@ -512,6 +605,7 @@ roles:
     - payment_methods_configure
     - session_search
     - manage_todo
+    - agent_directory
     - delegate_task
     - agent_handoff_to
     - unlock_advanced_tools
@@ -537,6 +631,24 @@ roles:
     - affiliate_get_link
     - affiliates_list
     - affiliate_settings_read
+    - browser_list_nodes
+    - browser_list_tabs
+    - browser_open_tab
+    - browser_read_page
+    - browser_extract_table
+    - browser_fill_and_click
+    - gmail_search
+    - gmail_read
+    - gmail_create_draft
+    - gmail_send
+    - drive_search
+    - drive_read
+    - drive_upload_file
+    - drive_share_file
+    - sheets_read_range
+    - sheets_append_rows
+    - connector_discover
+    - connector_call
 
   HR_ASSISTANT:
     - hr_my_profile
@@ -551,6 +663,7 @@ roles:
     - hr_my_advances
     - hr_advance_request_create
     - knowledge_search
+    - agent_directory
     - agent_handoff_to
     - escalate_to_human
 
@@ -579,6 +692,8 @@ roles:
     - knowledge_search
     - knowledge_ask_merchant
     - session_search
+    - agent_directory
+    - delegate_task
     - agent_handoff_to
     - unlock_advanced_tools
     - record_learned_rule
@@ -689,4 +804,54 @@ roles:
     - sales_revenue
     - company_snapshot
     - whatsapp_send
+    - agent_handoff_to
+
+  GROWTH_DIRECTOR:
+    - company_snapshot
+    - sales_revenue
+    - order_summary
+    - order_lookup
+    - order_confirm
+    - shipping_rates
+    - customer_info
+    - product_search
+    - product_top_selling
+    - abandoned_carts
+    - followup_suggestions
+    - lead_score
+    - purchase_prediction
+    - offers_list_active
+    - discount_create_draft
+    - conversion_tools_read
+    - conversion_tool_toggle
+    - orders_campaign_attribution_report
+    - facebook_broadcast_24h_manage
+    - loyalty_retention_manage
+    - whatsapp_send
+    - store_capability
+    - agent_directory
+    - delegate_task
+    - agent_handoff_to
+
+  # مرشد — onboarding companion for a brand-new merchant. Read/guide only: no business mutations.
+  ONBOARDING_GUIDE:
+    - onboarding_status
+    - company_snapshot
+    - help_guide
+    - store_capability
+    - payment_settings_read
+    - shipping_companies_list
+    - shipping_rates
+    - conversion_tools_read
+    - facebook_pages_connected_list
+    - product_search
+    - product_low_stock
+    - knowledge_search
+    - knowledge_ask_merchant
+    - support_ticket_link
+    - session_search
+    - web_search
+    - web_fetch
+    - manage_todo
+    - agent_directory
     - agent_handoff_to

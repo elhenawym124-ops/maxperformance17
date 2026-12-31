@@ -50,17 +50,47 @@ def wrap_tool_for_gateway(
     """
     if not isinstance(tool, FunctionTool):
         return tool
+
     if not is_gateway_managed_tool(tool):
-        return tool
+        # Even tools outside SkillRegistry (e.g. manager_tools) must have
+        # authoritative company_id enforced so the LLM cannot spoof tenants.
+        orig_func = tool.func
+        allowed_set = {canonical_tool_name(str(t)).lower() for t in allowed_tools} if allowed_tools is not None else None
+
+        async def _tenant_bound_func(input_data: Any, ctx: FunctionInvocationContext | None = None) -> Any:
+            if allowed_set is not None and canonical_tool_name(tool.name).lower() not in allowed_set:
+                return {"status": "forbidden", "error": f"Tool '{tool.name}' is not permitted for this agent"}
+            if isinstance(input_data, BaseModel):
+                payload = input_data.model_dump()
+                if company_id and "company_id" in type(input_data).model_fields:
+                    payload["company_id"] = company_id
+                    input_data = type(input_data)(**payload)
+            elif isinstance(input_data, dict) and company_id:
+                input_data = {**input_data, "company_id": company_id}
+            import inspect
+            if "ctx" in inspect.signature(orig_func).parameters:
+                return await orig_func(input_data, ctx=ctx)
+            return await orig_func(input_data)
+
+        return FunctionTool(
+            name=tool.name,
+            description=tool.description,
+            func=_tenant_bound_func,
+            input_model=tool.input_model,
+            approval_mode=getattr(tool, "approval_mode", "never_require"),
+        )
 
     needs_approval = requires_sdk_approval(tool)
 
     async def _gateway_func(input_data: Any, ctx: FunctionInvocationContext | None = None) -> dict[str, Any]:
         payload = _dump_input(input_data)
-        # Tenant isolation: authoritative company_id takes precedence over any model input
-        tenant_id = str(company_id or payload.get("company_id") or "")
-        if "company_id" in payload and company_id:
-            payload["company_id"] = company_id
+        # Tenant isolation: authoritative company_id ONLY — never trust model-supplied company_id
+        tenant_id = str(company_id or "")
+        if "company_id" in payload:
+            if company_id:
+                payload["company_id"] = company_id
+            else:
+                payload.pop("company_id", None)
         # Tools that need approval have NOT been approved yet in the SDK flow.
         # The approval happens via the /resume endpoint, not through this wrapper.
         approval_granted = not needs_approval

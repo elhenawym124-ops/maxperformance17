@@ -13,6 +13,8 @@ export interface PageSlot {
   invoiceData: InvoiceData;
   page: ReturnType<typeof getInvoicePages>[0];
   key: string;
+  /** Stable invoice identity (continues across continuation slots) */
+  invoiceKey: string;
 }
 
 /** Smart auto-detect based on total slot count */

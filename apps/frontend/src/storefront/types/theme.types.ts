@@ -132,7 +132,8 @@ export interface StorefrontHeaderConfig {
     | 'butcher-atelier'
     | 'legacy-default-old'
     | 'marketplace-bazaar'
-    | 'vela-fashion';
+    | 'vela-fashion'
+    | 'oceanwp';
   transparentOnHome?: boolean;
   logoUrl?: string;
   brandName?: string;
@@ -192,7 +193,8 @@ export interface StorefrontFooterConfig {
     | 'butcher-atelier'
     | 'legacy-default-old'
     | 'vela-fashion'
-    | 'automotive-chassis';
+    | 'automotive-chassis'
+    | 'oceanwp';
   description?: string;
   copyrightText?: string;
   addressText?: string;
@@ -212,6 +214,7 @@ export interface StorefrontFooterConfig {
     youtube?: string;
     snapchat?: string;
     whatsapp?: string;
+    pinterest?: string;
   };
   navigation: Array<{
     title: string;

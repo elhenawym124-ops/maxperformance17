@@ -214,7 +214,10 @@ async def test_order_cancel_executes_backend_after_sdk_approval(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_competitor_generate_report_executes_backend_after_sdk_approval(monkeypatch):
-    async def mock_generate_report(self, competitor_id, report_type):
+    captured = {}
+
+    async def mock_generate_report(self, competitor_id, report_type, company_id=None):
+        captured["company_id"] = company_id
         return {"reportId": "rep_1", "competitorId": competitor_id, "type": report_type}
 
     class _MockSession:
@@ -229,6 +232,7 @@ async def test_competitor_generate_report_executes_backend_after_sdk_approval(mo
         competitor_id="cmp_1", report_type="weekly", company_id="comp1",
     ))
     assert result["status"] == "EXECUTED"
+    assert captured["company_id"] == "comp1"
 
 
 def test_auto_discovery_finds_all_domain_tools():

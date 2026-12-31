@@ -76,6 +76,7 @@ CORE_TOOL_NAMES: set[str] = {
     "customer_info",
     "shipping_rates",
     "knowledge_search",
+    "agent_directory",
     "agent_handoff_to",
     "unlock_advanced_tools",
     "knowledge_ask_merchant",
@@ -118,6 +119,23 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "purchase_prediction",
     # Storefront management
     "conversion_tools_read",
+    # Multi-Browser Extension Bridge (Tier 0/1)
+    "browser_list_nodes",
+    "browser_list_tabs",
+    "browser_open_tab",
+    "browser_focus_tab",
+    "browser_read_page",
+    "browser_extract_table",
+    "browser_screenshot",
+    # Google Workspace (Tier 0 reads)
+    "gmail_search",
+    "gmail_read",
+    "drive_search",
+    "drive_read",
+    "sheets_read_range",
+    # Per-Tenant External MCP Connectors (Progressive Discovery)
+    "connector_discover",
+    "connector_call",
     "payment_settings_read",
     "shipping_companies_list",
     "affiliates_list",
@@ -129,7 +147,11 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "inventory_burn_rate_forecast",
     # Store Suite (Complete Store Bundle)
     "unified_inbox_manage",
+    "unanswered_conversations_check",
     "facebook_pages_connected_list",
+    # Agency Cross-Client Ads Copilot (Read/Digest)
+    "agency_portfolio_ads_digest",
+    "agency_get_pending_actions",
     # Carrier ticket threads & customer answering (shipping-agent T26)
     "shipping_thread_list",
     "shipping_thread_get",
@@ -159,6 +181,8 @@ READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
     "courier_status",
     "web_search",
     "web_fetch",
+    "search_tools",
+    "onboarding_status",
 }) - GATED_CORE_TOOL_NAMES
 
 
@@ -204,6 +228,8 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_update_status",
     "facebook_ad_update_budget",
     "facebook_ad_record_learned_rule",
+    "agency_execute_client_ad_action",
+    "agency_execute_pending_actions",
     # Education vertical writes
     "education_enroll",
     "education_schedule_session",
@@ -228,6 +254,14 @@ WRITE_TOOL_NAMES: set[str] = {
     "order_set_preparation_hold",
     "bot_automation_manage",
     "returns_settings_manage",
+    # Growth, 24h Broadcast & Loyalty Retention (conditional reads via approval_policy.py)
+    "facebook_broadcast_24h_manage",
+    "loyalty_retention_manage",
+    # Multi-Browser Bridge & Google Workspace Tier-2 External Side-Effects (Mandatory HITL Approval)
+    "browser_fill_and_click",
+    "browser_submit_form",
+    "gmail_send",
+    "drive_share_file",
 }
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
@@ -250,6 +284,10 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",
+    # Google Workspace Tier-1 reversible drafts/uploads/sheet appends
+    "gmail_create_draft",
+    "drive_upload_file",
+    "sheets_append_rows",
 }
 
 
@@ -384,6 +422,7 @@ facebook_ad_record_learned_rule_tool = _registry.resolve("facebook_ad_record_lea
 facebook_ad_account_info_tool = _registry.resolve("facebook_ad_account_info")
 orders_campaign_attribution_report_tool = _registry.resolve("orders_campaign_attribution_report")
 message_broadcast_tool = _registry.resolve("message_broadcast")
+agent_directory_tool = _registry.resolve("agent_directory")
 agent_spawn_tool = _registry.resolve("agent_spawn")
 agent_handoff_to_tool = _registry.resolve("agent_handoff_to")
 audit_read_tool = _registry.resolve("audit_read")
@@ -497,6 +536,7 @@ from src.tools.definitions.facebook import (  # noqa: E402 F401
     FacebookReplyInput,
 )
 from src.tools.definitions.agents import (  # noqa: E402 F401
+    AgentDirectoryInput,
     AgentSpawnInput,
     AgentHandoffToInput,
 )
@@ -611,18 +651,25 @@ async def _mcp_gateway_placeholder(input_data: dict[str, Any]) -> dict[str, Any]
 
 
 def get_mcp_tools() -> list[FunctionTool]:
+    from src.tools.gateway import _mcp_tool_requires_approval
+
     tools: list[FunctionTool] = []
     for tool in get_mcp_registry().get_all_tools():
         name = str(tool.get("name") or "")
         if not name.startswith("mcp_"):
             continue
+        approval_mode = (
+            "always_require"
+            if _mcp_tool_requires_approval(tool, canonical_tool_name(name))
+            else "never_require"
+        )
         tools.append(
             FunctionTool(
                 name=name,
                 description=str(tool.get("description") or ""),
                 func=_mcp_gateway_placeholder,
                 input_model=tool.get("input_schema") or {"type": "object"},
-                approval_mode="never_require",
+                approval_mode=approval_mode,
             )
         )
     return tools

@@ -14,6 +14,36 @@ export const formatSafeShipmentDate = (dateVal: string | Date | null | undefined
   }
 };
 
+const displayDate = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+const displayTime = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: true,
+});
+
+/**
+ * Human date for the statement grid: DD/MM/YYYY · h:mm م — matches the
+ * DD/MM/YYYY filter inputs and keeps Latin digits throughout the page.
+ *
+ * Intl wraps each numeric segment with RLM marks for ar-EG; inside an RTL
+ * paragraph that splits the date into separate runs and flips the visual order
+ * to 2026/12/11. Strip the bidi controls so the date stays one LTR run.
+ */
+export const formatShipmentDisplayDate = (
+  dateVal: string | Date | null | undefined
+): string => {
+  if (!dateVal) return "-";
+  const d = new Date(dateVal);
+  if (isNaN(d.getTime())) return "-";
+  const clean = (s: string) => s.replace(/[\u200e\u200f\u061c]/g, "");
+  return `${clean(displayDate.format(d))} · ${clean(displayTime.format(d))}`;
+};
+
 /**
  * Exports current shipments array to a downloadable CSV manifest with UTF-8 BOM
  */

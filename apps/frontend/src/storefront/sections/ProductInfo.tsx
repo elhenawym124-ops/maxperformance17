@@ -11,6 +11,7 @@ import { BoutiqueLedgerBuybox } from './product-info/buyboxes/BoutiqueLedgerBuyb
 import { GearLoadoutBuybox } from './product-info/buyboxes/GearLoadoutBuybox';
 import { ButcherAtelierBuybox } from './product-info/buyboxes/ButcherAtelierBuybox';
 import { FarmisonBuybox } from './product-info/buyboxes/FarmisonBuybox';
+import { WoodMartOrganicBuybox } from './product-info/buyboxes/WoodMartOrganicBuybox';
 import { ZenOrganicBuybox } from './product-info/buyboxes/ZenOrganicBuybox';
 import { PlayfulStoryBuybox } from './product-info/buyboxes/PlayfulStoryBuybox';
 import { IntruderNftBuybox } from './product-info/buyboxes/IntruderNftBuybox';
@@ -23,6 +24,7 @@ import { ElessiDigitalBuybox } from './product-info/buyboxes/ElessiDigitalBuybox
 import { ElessiMainBuybox } from './product-info/buyboxes/ElessiMainBuybox';
 import { MarketplaceBuybox } from './product-info/buyboxes/MarketplaceBuybox';
 import { StandardBuybox } from './product-info/buyboxes/StandardBuybox';
+import { ShofyBuybox } from './product-info/buyboxes/ShofyBuybox';
 import { useRecordRecentlyViewed } from '../hooks/useRecentlyViewedProducts';
 
 // Re-export conversion and navigation helpers for backwards compatibility and unit test suites
@@ -57,6 +59,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
     return <SoftGracefulBuybox ctrl={ctrl} />;
   }
 
+  if (ctrl.variant === 'shofy-buybox') {
+    return <ShofyBuybox ctrl={ctrl} />;
+  }
+
   if (ctrl.variant === 'atelier-buybox') {
     return <AtelierBuybox ctrl={ctrl} />;
   }
@@ -67,6 +73,10 @@ export const ProductInfo: React.FC<ProductInfoProps> = (props) => {
 
   if (ctrl.variant === 'gear-loadout') {
     return <GearLoadoutBuybox ctrl={ctrl} />;
+  }
+
+  if (ctrl.variant === 'woodmart-organic-buybox') {
+    return <WoodMartOrganicBuybox ctrl={ctrl} />;
   }
 
   if (ctrl.isFarmisonBuybox) {

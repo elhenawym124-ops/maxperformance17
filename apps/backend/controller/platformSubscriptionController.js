@@ -7,6 +7,7 @@ const KashierService = require("../services/kashierService");
 const { marketplaceCatalogService } = require("../services/catalog/marketplaceCatalogService");
 const aiServiceAdminClient = require("../services/aiServiceAdminClient");
 const { getDefaultAgentTemplateSlug, buildDefaultAgentConfig } = require("../utils/getDefaultAgentTemplate");
+const { spawnOnboardingGuideAgent } = require("../utils/onboardingGuideSpawn");
 const { v4: uuidv4 } = require("uuid");
 
 const getNextBillingDate = () => {
@@ -139,6 +140,8 @@ function runBillingPostActivation({ billingId, companyId, planName, monthlyFee, 
       } catch (e) {
         console.warn('[BILLING-WALLET] Auto-create agent skipped (non-blocking):', e.message);
       }
+      // New-merchant companion ("مرشد"): read/guide only, idempotent, non-blocking
+      await spawnOnboardingGuideAgent(companyId, 'billing-wallet');
     })();
   }
 
@@ -609,6 +612,8 @@ exports.lpActivate = async (req, res) => {
     } catch (e) {
       console.warn('[LP-ACTIVATE] Auto-create agent skipped (non-blocking):', e.message);
     }
+    // New-merchant companion ("مرشد"): fire-and-forget — never delays the activation response
+    spawnOnboardingGuideAgent(companyId, 'lp-activate');
 
     res.json({ success: true, message: 'تم تفعيل الباقة مجاناً', data: { trialDays, trialEndDate: trialEndDate.toISOString() } });
   } catch (error) {
@@ -854,6 +859,8 @@ exports.handleWebhook = async (req, res) => {
           } catch (e) {
             console.warn('[BILLING-WEBHOOK] Auto-create agent skipped (non-blocking):', e.message);
           }
+          // New-merchant companion ("مرشد"): read/guide only, idempotent, non-blocking
+          await spawnOnboardingGuideAgent(billingRecord.companyId, 'billing-webhook');
         })();
       }
 

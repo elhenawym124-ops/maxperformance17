@@ -63,6 +63,7 @@ export const RelatedProducts: React.FC<RelatedProductsProps> = ({ section, setti
           isElessiCompleteSet={ctrl.isElessiCompleteSet && !ctrl.isOrganicButcherTheme}
           isOrganicButcherTheme={ctrl.isOrganicButcherTheme}
           isFarmisonRecommended={ctrl.isFarmisonRecommended}
+          isWoodMartOrganicRelated={ctrl.isWoodMartOrganicRelated}
           isElessiMerchRail={ctrl.isElessiMerchRail}
           isElessiDiscoveryStrip={ctrl.isElessiDiscoveryStrip}
           isScentCircle={ctrl.isScentCircle}

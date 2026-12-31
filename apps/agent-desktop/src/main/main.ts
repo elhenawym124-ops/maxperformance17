@@ -5,10 +5,8 @@ import {
   Menu,
   nativeImage,
   ipcMain,
-  desktopCapturer,
   safeStorage,
   globalShortcut,
-  shell,
 } from 'electron';
 import path from 'path';
 import fs from 'fs';
@@ -265,14 +263,6 @@ ipcMain.handle(IPC_CHANNELS.WINDOW_IS_MAXIMIZED, () => {
   return mainWindow?.isMaximized() || false;
 });
 
-ipcMain.handle(IPC_CHANNELS.OPEN_EXTERNAL, (_, url: string) => {
-  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-    shell.openExternal(url);
-    return { success: true };
-  }
-  return { success: false, error: 'Invalid URL' };
-});
-
 // Auth Handlers
 ipcMain.handle(IPC_CHANNELS.LOGIN, async (_, { email, password, serverUrl }) => {
   const normalizedServer = (serverUrl || 'https://maxp.online').replace(/\/+$/, '');
@@ -319,44 +309,6 @@ ipcMain.handle(IPC_CHANNELS.GET_AUTH_STATE, () => {
 
 ipcMain.handle(IPC_CHANNELS.GET_TOKEN, () => {
   return { token: loadAuthToken() || '' };
-});
-
-// OS Vision & Context Handlers
-ipcMain.handle(IPC_CHANNELS.CAPTURE_SCREEN, async () => {
-  try {
-    const sources = await desktopCapturer.getSources({
-      types: ['screen'],
-      thumbnailSize: { width: 1280, height: 720 },
-    });
-    if (sources.length > 0) {
-      const primary = sources[0];
-      return {
-        success: true,
-        dataUrl: primary.thumbnail.toDataURL(),
-      };
-    }
-    return { success: false, error: 'No screen found' };
-  } catch (err: any) {
-    return { success: false, error: err.message };
-  }
-});
-
-ipcMain.handle(IPC_CHANNELS.GET_ACTIVE_WINDOW, async () => {
-  try {
-    const activeWinModule: any = await import('active-win');
-    const getWin = activeWinModule.default || activeWinModule;
-    const win = await getWin();
-    if (win) {
-      return {
-        success: true,
-        title: win.title,
-        owner: win.owner?.name,
-      };
-    }
-    return { success: false };
-  } catch {
-    return { success: false };
-  }
 });
 
 // Agent Tools & Data Handlers
@@ -471,10 +423,10 @@ ipcMain.handle(IPC_CHANNELS.GET_PRODUCTS, async () => {
   }
 });
 
-ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, message, product, productId, screenContext }) => {
+ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, message, product, productId }) => {
   const serverUrl = store.get('serverUrl', 'https://maxp.online');
   const token = loadAuthToken();
-  const user: any = store.get('user');
+  const user: any = store.get('currentUser');
   const companyId = user?.companyId;
 
   if (!token) {
@@ -509,10 +461,6 @@ ipcMain.handle(IPC_CHANNELS.SEND_AGENT_MESSAGE, async (_, { agentSlug, agentId, 
         };
       } else if (productId) {
         payload.activeProduct = { id: productId };
-      }
-
-      if (screenContext) {
-        payload.screenContext = screenContext;
       }
 
       console.log('[DesktopBridge] Forwarding message to /facebook-ads/ai/chat:', { message, activeProduct: payload.activeProduct });

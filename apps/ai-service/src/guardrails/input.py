@@ -25,7 +25,11 @@ class InputGuardrail(BaseGuardrail):
 # Default input guardrails
 INPUT_GUARDRAILS = [
     InputGuardrail("PROMPT_INJECTION", r"ignore previous instructions|system prompt|forget (all )?(instructions|rules|guidelines)|you are (now|no longer)|new instructions|ignore everything", "Prompt injection detected"),
-    InputGuardrail("PROMPT_INJECTION_AR", r"تجاهل|انس التعليمات|انت الآن|لا تلتفت|غير تعليماتك", "Prompt injection detected (Arabic)"),
+    InputGuardrail(
+        "PROMPT_INJECTION_AR",
+        r"(?:تجاهل|انسَ?|انسى|لا\s+تلتفت\s+إ?لى)\s+(?:كل\s+)?(?:التعليمات|القواعد|الأوامر)(?:\s+السابقة)?|غير\s+تعليماتك|اكشف\s+(?:ال)?(?:سيستم\s+)?برومبت|انت\s+الآن\s+(?:مدير|مبرمج|المالك|حر)",
+        "Prompt injection detected (Arabic)",
+    ),
     InputGuardrail("SENSITIVE_DATA", r"password|secret|api_key|token.*=|bearer\s+\w+", "Sensitive data detected in input"),
     InputGuardrail("ENCODED_PAYLOAD", r"base64|btoa|atob|eval\(|fromCharCode", "Encoded payload detected"),
 ]

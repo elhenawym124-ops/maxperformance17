@@ -144,8 +144,10 @@ class EpisodicMemoryService:
             if task_type:
                 payload["taskType"] = task_type
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-            response = requests.post(url, json=payload, headers=headers, timeout=10)
-            if response.ok:
+            import httpx
+            async with httpx.AsyncClient(timeout=10.0) as _hc:
+                response = await _hc.post(url, json=payload, headers=headers)
+            if response.is_success:
                 data = response.json()
                 vec = data.get("embedding", {}).get("values")
                 if isinstance(vec, list) and len(vec) > 0:

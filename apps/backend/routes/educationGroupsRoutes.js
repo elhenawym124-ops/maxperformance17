@@ -4,6 +4,7 @@ const controller = require('../controller/educationGroupsController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
+const opsIssuesController = require('../controller/educationOpsIssuesController');
 
 router.use(verifyToken.authenticateToken, requireEducationAppInstalled);
 
@@ -12,6 +13,14 @@ router.get('/rooms/live', requireDbPermission(['education.view', 'education.grou
 router.get('/rooms/availability', requireDbPermission(['education.view', 'education.groups.view']), controller.getRoomsAvailability);
 router.get('/availability', requireDbPermission(['education.view', 'education.groups.view']), controller.getAvailability);
 router.get('/collection-board', requireDbPermission(['education.view', 'education.financials.view']), controller.getCollectionBoard);
+// Operational issues log (complaints / notes). Hosted here because this router is already mounted at /api/v1/education/groups.
+router.get('/ops-issues', requireDbPermission(['education.view', 'education.groups.view']), opsIssuesController.listIssues);
+router.post('/ops-issues', requireDbPermission(['education.groups.manage', 'education.sessions.manage']), opsIssuesController.createIssue);
+router.patch('/ops-issues/:id', requireDbPermission(['education.groups.manage', 'education.sessions.manage']), opsIssuesController.updateIssue);
+// Daily operations: session attendance + child check-in/out (pickup person)
+router.get('/sessions/:sessionId/attendance', requireDbPermission(['education.view', 'education.sessions.manage', 'education.groups.view']), controller.getSessionAttendance);
+router.post('/sessions/:sessionId/attendance/check-in', requireDbPermission('education.sessions.manage'), controller.checkInGroupAttendance);
+router.post('/sessions/:sessionId/attendance/check-out', requireDbPermission('education.sessions.manage'), controller.checkOutGroupAttendance);
 router.get('/:id', requireDbPermission(['education.view', 'education.groups.view']), controller.getById);
 router.post('/', requireDbPermission('education.groups.manage'), controller.create);
 router.put('/:id', requireDbPermission('education.groups.manage'), controller.update);

@@ -67,6 +67,7 @@ export interface AgencyApproval {
   clientName?: string;
   title: string;
   description?: string;
+  creativeUrl?: string;
   mediaUrl?: string;
   copyText?: string;
   channel: string;
@@ -109,6 +110,10 @@ export interface ClientInvoiceStatement {
   totalAmount: number;
   isPaid: boolean;
   paidAt?: string | null;
+  /** Cash actually collected for this month; 0..totalAmount. */
+  paidAmount?: number;
+  /** totalAmount - paidAmount, never negative. */
+  balance?: number;
 }
 
 export interface InvoicesResponse {

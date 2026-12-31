@@ -129,6 +129,7 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
     });
 
   const isZenOrganic = theme.id === 'zen-organic';
+  const isOrganicButchery = theme.id === 'tpl-065-qassab-noir';
   const isKhemetLuxeTheme = isKhemetLuxeThemeId(theme.id);
   const isCompactVariant = sectionVariant === 'compact';
   const isVoiceNotesVariant = sectionVariant === 'voice-notes';
@@ -307,6 +308,7 @@ export const useReviewsSectionController = (props: ReviewsSectionProps) => {
     sectionVariant,
     isElessiStoryGrid,
     isZenOrganic,
+    isOrganicButchery,
     isKhemetLuxeTheme,
     isCompactVariant,
     isStoryNotesVariant,

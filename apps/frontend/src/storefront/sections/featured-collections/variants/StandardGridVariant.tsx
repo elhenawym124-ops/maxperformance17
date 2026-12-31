@@ -27,12 +27,12 @@ export const StandardGridVariant: React.FC<{
 
   if (isOrganicButchery) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
         {collectionCards.map((collection, index) => (
           <Link
             key={collection.id}
             to={collection.href}
-            className="group relative aspect-[4/4.4] overflow-hidden rounded-[2px] bg-[#2a2219] shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl"
+            className="group relative aspect-square w-[305px] max-w-[82vw] shrink-0 overflow-hidden rounded-[2px] bg-[#2a2219] shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:shadow-xl"
           >
             <img
               src={collection.image}
@@ -44,12 +44,12 @@ export const StandardGridVariant: React.FC<{
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
 
-            <span className="absolute start-3 top-3 rounded-[2px] bg-[#3a462f]/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+            <span className="absolute start-3 top-3 rounded-[2px] bg-[#8c1d2f]/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
               {theme?.direction === 'rtl' ? 'عروض الجمعة الخضراء' : 'GREEN FRIDAY SALE'}
             </span>
 
             <div className="absolute inset-x-0 bottom-0 p-5 text-start text-white">
-              <h3 className="font-heading text-2xl font-bold leading-snug text-white drop-shadow-sm sm:text-[26px]">
+              <h3 className="font-heading text-2xl font-semibold leading-snug text-white drop-shadow-sm sm:text-[26px]">
                 {collection.name}
               </h3>
               <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/95">

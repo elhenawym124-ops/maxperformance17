@@ -88,12 +88,13 @@ class MerchantRuleGuardrail(BaseGuardrail):
         if not rules_data:
             return []
 
-        # 3. Compute semantic similarity if embedding is possible
+        # 3. Compute semantic similarity if a genuine (non-pseudo) embedding is available
         try:
-            msg_embedding = await episodic_memory_service.generate_embedding_async(
+            emb_res = await episodic_memory_service.generate_embedding_with_provider(
                 text=message,
                 dimension=768,
             )
+            msg_embedding = None if emb_res.get("is_pseudo") else emb_res.get("vector")
         except Exception as exc:
             logger.warning("guardrails.embedding_generation_failed", error=str(exc))
             msg_embedding = None

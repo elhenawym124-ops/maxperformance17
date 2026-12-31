@@ -662,6 +662,7 @@ module.exports = {
   bucketDaily,
   analytics,
   stats,
+  rollup,
   dispatchDue,
   reconcile,
   MAX_ATTEMPTS,

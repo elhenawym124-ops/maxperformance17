@@ -18,6 +18,7 @@ interface ReviewsProps {
     subtitle?: string;
     intro?: string;
     ctaText?: string;
+    backgroundImage?: string;
     reviews?: ReviewItem[] | string;
   };
 }
@@ -28,6 +29,7 @@ const REVIEW_VARIANTS = new Set([
   'cards',
   'farmison-reviews',
   'woodmart-organic-testimonials',
+  'oceanwp-testimonials',
 ]);
 
 const normalizeVariant = (value: unknown): string => {
@@ -123,6 +125,61 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   const activeReview =
     resolvedReviews[Math.min(active, resolvedReviews.length - 1)] ??
     resolvedReviews[0] ?? { name: '', role: '', quote: '' };
+
+  if (variant === 'oceanwp-testimonials') {
+    const testimonials = resolvedReviews.slice(0, 3);
+    return (
+      <section
+        id="testimonials"
+        dir={theme?.direction}
+        className="relative w-full overflow-hidden py-20 text-white md:py-24"
+        aria-label={title}
+      >
+        {settings?.backgroundImage ? (
+          <img
+            src={settings.backgroundImage}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="eager"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-black/60" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 text-center md:px-6">
+          <h2 className="font-heading text-[46px] font-normal tracking-tight text-white md:text-[70px]">
+            {title}
+          </h2>
+          <div className="mx-auto mt-4 h-px w-20 bg-white/35" />
+          <div className="mt-14 grid grid-cols-1 gap-12 md:grid-cols-3">
+            {testimonials.map((review, index) => (
+              <div key={`${review.name}-${index}`} className="flex flex-col items-center">
+                <div className="h-24 w-24 overflow-hidden rounded-full border-2 border-white/20 bg-white/10">
+                  {review.avatar ? (
+                    <img
+                      src={review.avatar}
+                      alt={review.name || 'Guest'}
+                      loading="eager"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center font-heading text-3xl text-white/70">
+                      {(review.name || 'G').charAt(0)}
+                    </div>
+                  )}
+                </div>
+                <p className="mt-6 max-w-sm font-body text-sm italic leading-7 text-white/85 md:text-base">
+                  “{review.quote}”
+                </p>
+                <p className="mt-5 font-body text-[13px] font-bold uppercase tracking-[0.14em] text-white">
+                  {review.name}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (variant === 'woodmart-organic-testimonials') {
     const isRtl = theme?.direction === 'rtl';
@@ -442,16 +499,17 @@ const Reviews: React.FC<ReviewsProps> = ({ section, settings }) => {
   }
 
   const isCards = variant === 'cards';
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
 
   if (isCards) {
     return (
-      <section className={`w-full py-14 md:py-16 ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
+      <section className={`w-full ${isOrganicButchery ? 'py-8' : 'py-14 md:py-16'} ${isDark ? 'bg-[#0b0908] border-t border-[#37312c] text-[#f4ead8]' : 'bg-white border-t border-[#e5e1d8] text-[#1c1c1c]'}`}>
         <div className="mx-auto max-w-[1440px] px-6 md:px-10">
-          <div className="mb-10 text-center">
+          <div className={`text-center ${isOrganicButchery ? 'mb-8' : 'mb-10'}`}>
             <span className={`inline-block border-b pb-2 text-[11px] font-bold uppercase tracking-[0.26em] ${isDark ? 'border-[#8b6b3e] text-[#d7b674]' : 'border-[#4a5338] text-[#8d683b]'}`}>
               {theme?.direction === 'rtl' ? 'آراء العملاء · Trustpilot 4.6/5' : 'TRUSTED REVIEWS'}
             </span>
-            <h2 className={`mt-3 font-heading text-3xl font-bold md:text-4xl ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`}>{title}</h2>
+            <h2 className={`mt-3 font-heading text-3xl ${isOrganicButchery ? 'font-semibold leading-[1.08] md:text-[38px]' : 'font-bold md:text-4xl'} ${isDark ? 'text-[#fff7e8]' : 'text-[#1c1c1c]'}`} style={isOrganicButchery ? { fontWeight: 600 } : undefined}>{title}</h2>
             {intro && <p className={`mx-auto mt-3 max-w-2xl text-sm leading-7 md:text-base ${isDark ? 'text-[#b7ab9c]' : 'text-[#524e48]'}`}>{intro}</p>}
           </div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

@@ -125,6 +125,19 @@ export const updateAttendeeStatus = async (
   if (!data.success) throw new Error(data.error || "فشل تحديث حالة الحاضر");
 };
 
+export const updateAttendeeDetails = async (
+  attendeeId: string,
+  update: Partial<Pick<DemoDayAttendee, "studentName" | "guardianName" | "phone" | "phone2" | "email" | "age" | "grade" | "branchId" | "notes">>
+): Promise<void> => {
+  const res = await fetch(demoDayApi(`attendees/${attendeeId}`), {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(update),
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "فشل تحديث بيانات الحاضر");
+};
+
 export const convertAttendeeToStudent = async (
   attendeeId: string,
   convertData: { packageId?: string; teacherId?: string; amountPaid?: number }
@@ -175,6 +188,24 @@ export const exportDemoDayAttendeesCsv = async (demoDayId: string): Promise<Blob
   if (!res.ok) {
     const errorText = await res.text().catch(() => "");
     throw new Error(errorText || "Failed to export attendees");
+  }
+  return await res.blob();
+};
+
+export const exportDemoDayExcel = async (
+  options: { demoDayId?: string; status?: string; search?: string } = {}
+): Promise<Blob> => {
+  const endpoint = options.demoDayId ? `${options.demoDayId}/export` : "export/attendees";
+  const url = new URL(demoDayApi(endpoint));
+  url.searchParams.set("format", "xlsx");
+  if (!options.demoDayId) {
+    if (options.status && options.status !== "ALL") url.searchParams.set("status", options.status);
+    if (options.search) url.searchParams.set("search", options.search);
+  }
+  const res = await fetch(url.toString(), { headers: getAuthHeaders() });
+  if (!res.ok) {
+    const errorText = await res.text().catch(() => "");
+    throw new Error(errorText || "فشل تصدير ملف الإكسل");
   }
   return await res.blob();
 };

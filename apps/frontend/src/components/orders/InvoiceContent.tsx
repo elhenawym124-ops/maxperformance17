@@ -127,10 +127,25 @@ const formatAddress = (address: unknown): string => {
 
 export const ITEMS_PER_PAGE = 7;
 
-export function getInvoicePages(invoice: InvoiceData): InvoicePageInfo[] {
-  // Since this is a shipping label format, we generally fit everything on one label.
+/**
+ * Splits invoice items over as many label slots as needed.
+ * The print cell has a fixed height with `overflow: hidden`, so anything above
+ * `itemsPerPage` rows would be silently clipped instead of printed.
+ */
+export function getInvoicePages(invoice: InvoiceData, itemsPerPage: number = ITEMS_PER_PAGE): InvoicePageInfo[] {
   const all = invoice.order?.orderItems || [];
-  return [{ pageIndex: 0, totalPages: 1, isFirst: true, isLast: true, chunkItems: all }];
+  const perSlot = Number.isFinite(itemsPerPage) && itemsPerPage > 0 ? Math.floor(itemsPerPage) : all.length;
+  if (perSlot <= 0 || all.length <= perSlot) {
+    return [{ pageIndex: 0, totalPages: 1, isFirst: true, isLast: true, chunkItems: all }];
+  }
+  const totalPages = Math.ceil(all.length / perSlot);
+  return Array.from({ length: totalPages }, (_, i) => ({
+    pageIndex: i,
+    totalPages,
+    isFirst: i === 0,
+    isLast: i === totalPages - 1,
+    chunkItems: all.slice(i * perSlot, (i + 1) * perSlot),
+  }));
 }
 
 const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, compact = false, page }) => {
@@ -264,6 +279,11 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                   <InvoiceBarcode value={invoice.order!.orderNumber!} label={i18n.t("invoiceContent.orderCode")} height={compact ? 35 : 45} width={compact ? 1.2 : 1.5} compact={compact} />
                 </div>
              )}
+             {page && page.totalPages > 1 && (
+               <div style={{ fontSize: compact ? "10px" : "12px", fontWeight: 800, color: "#000", whiteSpace: "nowrap" }}>
+                 صفحة {page.pageIndex + 1}/{page.totalPages}
+               </div>
+             )}
            </div>
         </div>
 
@@ -357,19 +377,35 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
                {items.map((item, idx) => (
                  <tr key={item.id || idx} style={{ borderBottom: idx < items.length - 1 ? "1.5px solid #000" : "none" }}>
                    <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "right" }}>
-                     <div style={{ fontSize: compact ? "12px" : "14px", fontWeight: 700, lineHeight: "1.2" }}>
-                       {item.productName}
+                     <div style={{ display: "flex", alignItems: "flex-start", gap: "4px" }}>
+                       <div style={{
+                         flex: 1,
+                         fontSize: compact ? "12px" : "14px",
+                         fontWeight: 700,
+                         lineHeight: "1.2",
+                         ...(compact
+                           ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as const, overflow: "hidden" }
+                           : {}),
+                       }}>
+                         {item.productName}
+                         {compact && (item.productColor || item.productSize) && (
+                           <span style={{ fontSize: "10px", fontWeight: 700 }}>
+                             {" · "}
+                             {[item.productColor, item.productSize].filter(Boolean).join(" · ")}
+                           </span>
+                         )}
+                       </div>
                        {isPostPurchaseOfferItem(item) && (
-                         <span style={{ fontSize: "10px", fontWeight: 800, padding: "1px 5px", borderRadius: "4px", backgroundColor: "#fef3c7", color: "#92400e", marginRight: "4px", display: "inline-block" }}>
+                         <span style={{ fontSize: "10px", fontWeight: 800, padding: "1px 5px", borderRadius: "4px", backgroundColor: "#fef3c7", color: "#92400e", display: "inline-block", whiteSpace: "nowrap" }}>
                            [🎁 عرض بعد الشراء]
                          </span>
                        )}
                      </div>
-                      {(item.productColor || item.productSize) && (
-                        <div style={{ fontSize: compact ? "11px" : "13px", fontWeight: 700, color: "#000", marginTop: "2px" }}>
-                          {[item.productColor, item.productSize].filter(Boolean).join(" | ")}
-                        </div>
-                      )}
+                     {!compact && (item.productColor || item.productSize) && (
+                       <div style={{ fontSize: "13px", fontWeight: 700, color: "#000", marginTop: "2px" }}>
+                         {[item.productColor, item.productSize].filter(Boolean).join(" | ")}
+                       </div>
+                     )}
                    </td>
                     <td style={{ padding: "4px 6px", borderLeft: innerBorderStyle, textAlign: "center", fontFamily: "monospace", fontSize: compact ? "11px" : "13px", fontWeight: 900 }}>
                       {resolveItemCode(item) || "—"}
@@ -389,11 +425,13 @@ const InvoiceContent: React.FC<InvoiceContentProps> = ({ invoice, settings: ps, 
            </table>
         </div>
 
-        {/* Row 6: Notes */}
+        {/* Row 6: Notes (skipped when empty — the box would only steal product space) */}
+        {String(displayNotes ?? "").trim() !== "" && (
         <div style={{ borderBottom: borderStyle, padding: compact ? "4px 8px" : "8px 12px", minHeight: compact ? "35px" : "45px", display: "flex", flexDirection: "column" }}>
            <div style={titleStyle}>{i18n.t("invoiceContent.notes")}</div>
            <div style={{ ...valueStyle, flex: 1, fontSize: compact ? "11px" : "13px", fontWeight: 600 }}>{displayNotes}</div>
         </div>
+        )}
 
         {/* Row 7: Shipping Barcode & Total (Footer) */}
         <div

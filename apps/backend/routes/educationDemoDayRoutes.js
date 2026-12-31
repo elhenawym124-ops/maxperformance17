@@ -31,6 +31,7 @@ router.post('/:id/broadcast-reminder', requireDbPermission('education.demoday.ma
 
 // Attendees & Lead Conversion
 router.post('/:id/attendees', requireDbPermission('education.demoday.manage'), controller.registerAttendee);
+router.put('/attendees/:attendeeId', requireDbPermission('education.demoday.manage'), controller.updateAttendee);
 router.put('/attendees/:attendeeId/status', requireDbPermission('education.demoday.manage'), controller.updateAttendeeStatus);
 router.post('/attendees/:attendeeId/convert', requireDbPermission('education.demoday.manage'), controller.convertAttendeeToStudent);
 router.delete('/attendees/:attendeeId', requireDbPermission('education.demoday.manage'), controller.deleteAttendee);

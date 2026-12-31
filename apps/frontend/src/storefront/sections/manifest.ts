@@ -85,6 +85,8 @@ export const STOREFRONT_PRODUCT_GRID_VARIANTS = [
   { value: "marketplace-rail", label: "رف ماركت بليس المضغوط (٦ أعمدة)" },
   { value: "warehouse-wholesale", label: "شبكة جملة وتوزيع Warehouse" },
   { value: "pharmacy-clinical-grid", label: "شبكة صيدلية إكلينيكية (كروت طبية متباينة)" },
+  { value: "pharmacy-carousel", label: "كاروسيل صيدلية أفقي (Shofy)" },
+  { value: "pharmacy-carousel", label: "كاروسيل صيدلية أفقي (Shofy)" },
   { value: "grocery-stepper-grid", label: "شبكة بقالة وسوبر ماركت سريعة (عداد كميات مباشر)" },
   { value: "grid", label: "شبكة افتراضية" },
   { value: "playful-toybox", label: "صندوق ألعاب مرح (أطفال)" },
@@ -883,6 +885,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "skill-lab-motion", label: "أكاديمية Skill Lab بحركات 3D وساندبوكس" },
       { value: "academy-3d-wave", label: "مسرح الأكاديمية ثلاثي الأبعاد 3D Wave" },
       { value: "marketplace-slider", label: "سلايدر ماركت بليس + عرض جانبي + أقسام ساخنة" },
+      { value: "shofy-banner", label: "بانر بصري بأسلوب شوفاي (سلايدر + CTA أصفر)" },
     ],
     fields: [
       {
@@ -1054,6 +1057,101 @@ export const STOREFRONT_SECTION_MANIFEST = {
     variants: [{ value: "standard", label: "قياسي" }],
     fields: [],
   },
+  "shofy-banners": {
+    label: "بانرات مزدوجة (Shofy)",
+    component: "shofy-banners",
+    note: "بانرين جنب بعض بصور كبيرة ونص فوق الصورة، بستايل أقسام البانرات في شوفاي.",
+    category: "promotions",
+    pages: ["home"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      {
+        key: "items",
+        label: "البانرات",
+        type: "textarea",
+        placeholder: "https://image.jpg|عروض|عنوان البانر|وصف|تسوق الآن|/shop",
+        helperText: "كل سطر: الصورة|الشارة|العنوان|الوصف|نص الزر|الرابط",
+      },
+    ],
+  },
+  "shofy-poster-grid": {
+    label: "شبكة بوسترات (Shofy)",
+    component: "shofy-poster-grid",
+    note: "شبكة 4 صور طولية بعناوين سفلية، بستايل أقسام البوسترات في شوفاي.",
+    category: "content",
+    pages: ["home"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "title", label: "العنوان", type: "text" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      {
+        key: "items",
+        label: "البوسترات",
+        type: "textarea",
+        placeholder: "https://image.jpg|العنوان|الوصف|/shop",
+        helperText: "كل سطر: الصورة|العنوان|الوصف|الرابط",
+      },
+    ],
+  },
+  "shofy-quick-links": {
+    label: "روابط أقسام سريعة (Shofy)",
+    component: "shofy-quick-links",
+    note: "صف كروت أقسام بصور مقصوصة واسم القسم، بستايل الصفحة الرئيسية لشوفاي.",
+    category: "navigation",
+    pages: ["home"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "title", label: "العنوان", type: "text", placeholder: "تسوق حسب القسم" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      { key: "ctaText", label: "نص رابط الكل", type: "text", placeholder: "كل الأقسام" },
+      { key: "ctaLink", label: "رابط الكل", type: "url", placeholder: "/collections" },
+      {
+        key: "items",
+        label: "الأقسام",
+        type: "textarea",
+        placeholder: "أدوية|https://image.jpg|/shop?category=medicine",
+        helperText: "كل سطر: الاسم|رابط الصورة|الرابط",
+      },
+    ],
+  },
+  "shofy-offers-banner": {
+    label: "بانر عروض كبير (Shofy)",
+    component: "shofy-offers-banner",
+    note: "بانر عروض عنابي بعدّاد تنازلي وزر أصفر، بستايل قسم الخصومات في شوفاي.",
+    category: "promotions",
+    pages: ["home", "sale"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "badge", label: "الشارة", type: "text", placeholder: "عروض الأسبوع" },
+      { key: "title", label: "العنوان", type: "text", placeholder: "خصومات تصل إلى 70%" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      { key: "ctaText", label: "نص الزر", type: "text", placeholder: "عرض الكل" },
+      { key: "ctaLink", label: "رابط الزر", type: "url", placeholder: "/sale" },
+      { key: "endAt", label: "وقت الانتهاء", type: "text", placeholder: "2026-12-10T23:59:00" },
+    ],
+  },
+  "pharmacy-branches": {
+    label: "فروع الصيدلية",
+    component: "pharmacy-branches",
+    note: "بطاقات فروع الصيدلية بالعنوان والمواعيد والهاتف ورابط الاتجاهات على الخريطة.",
+    category: "content",
+    pages: ["home", "contact", "about"],
+    variants: [{ value: "standard", label: "قياسي" }],
+    fields: [
+      { key: "badge", label: "الشارة", type: "text", placeholder: "فروعنا" },
+      { key: "title", label: "العنوان", type: "text", placeholder: "أقرب فرع ليك" },
+      { key: "subtitle", label: "الوصف", type: "textarea" },
+      {
+        key: "branches",
+        label: "الفروع",
+        type: "textarea",
+        placeholder: "فرع مدينة نصر|القاهرة|شارع عباس العقاد|السبت – الخميس ١٠ ص – ١٠ م|01000000000|https://maps.google.com/...",
+        helperText: "كل سطر: الاسم|المنطقة|العنوان|المواعيد|الهاتف|رابط الخريطة",
+      },
+      { key: "ctaText", label: "نص الزر", type: "text", placeholder: "احجز استشارة" },
+      { key: "ctaLink", label: "رابط الزر", type: "url", placeholder: "/contact" },
+    ],
+  },
   "warehouse-searched-collections": {
     label: "الأقسام الأكثر بحثاً (Most Searched Collections)",
     component: "warehouse-searched-collections",
@@ -1088,6 +1186,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "retail-category-tiles", label: "بلاطات أقسام مباشرة" },
       { value: "pastel-category-lane", label: "مسار أقسام باستيل" },
       { value: "easyorders-circles", label: "دوائر الفئات (EasyOrders)" },
+      { value: "oceanwp-about-circles", label: "دوائر عن المطعم (OceanWP)" },
+      { value: "oceanwp-specialties", label: "OceanWP House Specialties" },
       { value: "fragrance-ledger", label: "دفتر العائلات العطرية" },
       { value: "butcher-cut-map", label: "خريطة تقطيعات جزارة Premium" },
       { value: "elessi-merch-panels", label: "ألواح Elessi البيعية" },
@@ -1334,6 +1434,8 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "split-editorial", label: "تقسيم تحريري" },
       { value: "farmison-editorial", label: "تقسيم Farmison كحلي داكن" },
       { value: "woodmart-organic-stats-banner", label: "بانر WoodMart Organic الوردي بالإحصائيات" },
+      { value: "oceanwp-banner", label: "بانر بارالاكس داكن (OceanWP)" },
+      { value: "oceanwp-split", label: "تقسيم صورة ونص (OceanWP)" },
     ],
     fields: [
       {
@@ -1649,6 +1751,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-bike-gallery", label: "معرض الدراجات Elessi" },
       { value: "elessi-plant-gallery", label: "معرض النباتات Elessi" },
       { value: "farmison-carousel", label: "معرض Farmison نظيف" },
+      { value: "woodmart-organic-gallery", label: "معرض WoodMart Organic المربع" },
     ],
   },
   "product-info": {
@@ -1679,11 +1782,13 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-pet-buybox", label: "شراء الحيوانات Elessi" },
       { value: "elessi-watch-buybox", label: "شراء الساعات Elessi" },
       { value: "elessi-care-buybox", label: "شراء العناية Elessi" },
+      { value: "shofy-buybox", label: "صفحة منتج بأسلوب شوفاي" },
       { value: "elessi-organic-buybox", label: "شراء العضوي Elessi" },
       { value: "elessi-plant-buybox", label: "شراء النباتات Elessi" },
       { value: "marketplace-bazaar", label: "Marketplace Bazaar" },
       { value: "butcher-atelier", label: "كاونتر الجزارة والأتيليه" },
       { value: "farmison-buybox", label: "صندوق شراء Farmison الفاتح" },
+      { value: "woodmart-organic-buybox", label: "صندوق شراء WoodMart Organic" },
     ],
     fields: [
       {
@@ -2785,6 +2890,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "elessi-bike-related", label: "منتجات دراجات مكملة Elessi" },
       { value: "elessi-plant-related", label: "منتجات نباتات مكملة Elessi" },
       { value: "farmison-recommended", label: "مقترحات Farmison (٥ أعمدة)" },
+      { value: "woodmart-organic-related", label: "منتجات ذات صلة WoodMart Organic" },
     ],
     fields: [
       {
@@ -3719,7 +3825,9 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "marketplace-simple", label: "نص بعمود واحد + اقرأ المزيد" },
       { value: "split-form-cards", label: "اتصل بنا — نموذج مقسّم وبطاقات معلومات" },
       { value: "glazier-branches", label: "شبكة الفروع والتواصل (Glazier)" },
+      { value: "oceanwp-find-us", label: "OceanWP Find Us" },
       { value: "farmison-specs", label: "مواصفات Farmison المفتوحة (عمودان)" },
+      { value: "woodmart-organic-pdp-tabs", label: "تبويبات صفحة المنتج WoodMart Organic" },
     ],
     fields: [
       {
@@ -4137,6 +4245,7 @@ export const STOREFRONT_SECTION_MANIFEST = {
       { value: "standard", label: "قياسي" },
       { value: "farmison-reviews", label: "شريط مراجعات Farmison الكريمي" },
       { value: "woodmart-organic-testimonials", label: "كاروسيل آراء العملاء WoodMart Organic" },
+      { value: "oceanwp-testimonials", label: "OceanWP Testimonials" },
     ],
     fields: [
       { key: "title", label: "العنوان", type: "text", placeholder: "The Best Reviews From Clients" },

@@ -1,0 +1,137 @@
+name: Build and Release MaxP Education Ops Desktop
+
+on:
+  push:
+    tags:
+      - 'education-ops-v*'
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create GitHub Release'
+        required: false
+        default: true
+        type: boolean
+      deploy_to_server:
+        description: 'Deploy to production download directory'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-education-ops-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-education-ops-installer:
+    name: Build and Release MaxP Education Ops Windows Setup
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/education-ops/package-lock.json
+
+      - name: Install Education Ops Dependencies
+        working-directory: apps/education-ops
+        run: npm ci
+
+      - name: Build TypeScript Main and Vite Renderer
+        working-directory: apps/education-ops
+        run: npm run build
+
+      - name: Run Security Allowlist Tests
+        working-directory: apps/education-ops
+        run: npm test
+
+      - name: Package Windows NSIS Installer
+        working-directory: apps/education-ops
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Verify Generated Artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path apps/education-ops/release -File | Select-Object Name, Length | Format-Table
+          $setupExe = Get-ChildItem -Path apps/education-ops/release -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $setupExe) {
+            Write-Error "No setup .exe generated in apps/education-ops/release!"
+            exit 1
+          }
+          if (-not (Test-Path apps/education-ops/release/latest.yml)) {
+            Write-Error "latest.yml missing — auto-update feeds need it."
+            exit 1
+          }
+          Write-Host "Education Ops installer generated: $($setupExe.FullName)"
+
+      - name: Upload Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaxP-Education-Ops-Windows-Installer-${{ github.run_number }}
+          path: |
+            apps/education-ops/release/*.exe
+            apps/education-ops/release/*.blockmap
+            apps/education-ops/release/latest.yml
+          retention-days: 30
+
+      - name: Create GitHub Release
+        if: ${{ github.event_name == 'push' || github.event.inputs.create_release != 'false' }}
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "MaxP Education Ops Release ${{ github.ref_name }}"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            apps/education-ops/release/*.exe
+            apps/education-ops/release/*.blockmap
+            apps/education-ops/release/latest.yml
+
+      - name: Setup SSH Key for Server Direct Download Deployment
+        if: ${{ github.event_name == 'push' || github.event.inputs.deploy_to_server != 'false' }}
+        uses: ./.github/actions/setup-ssh
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          port: ${{ secrets.SERVER_PORT || '22' }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+
+      - name: Deploy Installer and Update Feed to Production
+        if: ${{ github.event_name == 'push' || github.event.inputs.deploy_to_server != 'false' }}
+        shell: bash
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+        run: |
+          echo "Publishing MaxP Education Ops installer to server..."
+          TARGET="/var/www/frontend2/dist/download/education-ops"
+          SETUP_FILE=$(find apps/education-ops/release/ -maxdepth 1 -name "*.exe" | head -n 1)
+          ssh -4 -i "$HOME/.ssh/maxp_deploy_key" -p "$SERVER_PORT" \
+            -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+            "$SERVER_USER@$SERVER_HOST" "mkdir -p $TARGET"
+
+          for f in "$SETUP_FILE" "$SETUP_FILE.blockmap" "apps/education-ops/release/latest.yml"; do
+            if [ -f "$f" ]; then
+              base=$(basename "$f")
+              scp -4 -i "$HOME/.ssh/maxp_deploy_key" -P "$SERVER_PORT" \
+                -o StrictHostKeyChecking=accept-new \
+                "$f" "$SERVER_USER@$SERVER_HOST:$TARGET/$base.tmp"
+              ssh -4 -i "$HOME/.ssh/maxp_deploy_key" -p "$SERVER_PORT" \
+                -o StrictHostKeyChecking=accept-new \
+                "$SERVER_USER@$SERVER_HOST" "mv -f $TARGET/$base.tmp $TARGET/$base"
+            fi
+          done
+
+          echo "MaxP Education Ops published to https://maxp.online/download/education-ops/"

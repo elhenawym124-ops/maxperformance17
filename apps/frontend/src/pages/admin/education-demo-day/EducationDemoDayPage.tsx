@@ -9,14 +9,12 @@ import {
   Plus,
   Search,
   RefreshCw,
-  Filter,
   CheckCircle2,
   Clock,
-  Layers,
-  ExternalLink,
   Copy,
   Bell,
   Download,
+  FileSpreadsheet,
 } from "lucide-react";
 import { DemoDayEvent, DemoDayAttendee, DemoDayStats } from "./types";
 import {
@@ -26,16 +24,19 @@ import {
   deleteDemoDay,
   registerAttendee,
   updateAttendeeStatus,
+  updateAttendeeDetails,
   convertAttendeeToStudent,
   deleteAttendee,
   fetchEducationLookup,
   broadcastDemoDayReminder,
   exportDemoDayAttendeesCsv,
+  exportDemoDayExcel,
 } from "./api";
 import { DemoDayEventsList } from "./DemoDayEventsList";
 import { DemoDayAttendeesTable } from "./DemoDayAttendeesTable";
 import { DemoDayModal } from "./DemoDayModal";
 import { AddAttendeeModal } from "./AddAttendeeModal";
+import { EditAttendeeModal } from "./EditAttendeeModal";
 import { ConvertLeadModal } from "./ConvertLeadModal";
 
 export default function EducationDemoDayPage() {
@@ -46,7 +47,7 @@ export default function EducationDemoDayPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<(DemoDayEvent & { attendees: DemoDayAttendee[] }) | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
+  const [detailErrorId, setDetailErrorId] = useState<string | null>(null);
 
   // Filters & Tabs
   const [viewTab, setViewTab] = useState<"EVENTS" | "ATTENDEES">("EVENTS");
@@ -66,10 +67,24 @@ export default function EducationDemoDayPage() {
   const [editingEvent, setEditingEvent] = useState<DemoDayEvent | null>(null);
   const [addAttendeeModalOpen, setAddAttendeeModalOpen] = useState<boolean>(false);
   const [targetEventForAttendee, setTargetEventForAttendee] = useState<DemoDayEvent | null>(null);
+  const [editAttendeeModalOpen, setEditAttendeeModalOpen] = useState<boolean>(false);
+  const [editingAttendee, setEditingAttendee] = useState<DemoDayAttendee | null>(null);
   const [convertModalOpen, setConvertModalOpen] = useState<boolean>(false);
   const [targetAttendeeForConvert, setTargetAttendeeForConvert] = useState<DemoDayAttendee | null>(null);
   const [broadcasting, setBroadcasting] = useState<boolean>(false);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+
+  const triggerBlobDownload = (blob: Blob, filename: string) => {
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+  };
 
   const handleExportAttendees = async () => {
     if (!selectedEventDetail) return;
@@ -80,20 +95,44 @@ export default function EducationDemoDayPage() {
     setExporting(true);
     try {
       const blob = await exportDemoDayAttendeesCsv(selectedEventDetail.id);
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = downloadUrl;
       const cleanTitle = selectedEventDetail.title.replace(/[\\/:*?"<>|]/g, "_");
-      a.download = `demo_day_${cleanTitle}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(downloadUrl);
+      triggerBlobDownload(blob, `demo_day_${cleanTitle}_${new Date().toISOString().slice(0, 10)}.csv`);
       toast.success(isEn ? "Attendees list exported successfully!" : "تم تصدير قائمة المسجلين ومصادر الإسناد بنجاح!");
     } catch (err: any) {
       toast.error(err.message || (isEn ? "Export failed" : "فشل تصدير البيانات"));
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportExcel = async (scope: "ALL" | "EVENT") => {
+    if (scope === "EVENT") {
+      if (!selectedEventDetail) return;
+      if (!selectedEventDetail.attendees?.length) {
+        toast.error(isEn ? "No attendees to export" : "لا يوجد مسجلين لتصديرهم في هذه الفعالية");
+        return;
+      }
+    } else if (!events.length) {
+      toast.error(isEn ? "No Demo Day events to export" : "لا توجد فعاليات ديمو داي لتصديرها");
+      return;
+    }
+
+    setExportingExcel(true);
+    try {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      if (scope === "EVENT" && selectedEventDetail) {
+        const blob = await exportDemoDayExcel({ demoDayId: selectedEventDetail.id });
+        const cleanTitle = selectedEventDetail.title.replace(/[\\/:*?"<>|]/g, "_");
+        triggerBlobDownload(blob, `demo_day_${cleanTitle}_${dateStr}.xlsx`);
+      } else {
+        const blob = await exportDemoDayExcel({ status: statusFilter, search: debouncedSearch });
+        triggerBlobDownload(blob, `demo_day_report_${dateStr}.xlsx`);
+      }
+      toast.success(isEn ? "Excel file exported successfully!" : "تم تصدير شيت الإكسل بنجاح!");
+    } catch (err: any) {
+      toast.error(err.message || (isEn ? "Excel export failed" : "فشل تصدير شيت الإكسل"));
+    } finally {
+      setExportingExcel(false);
     }
   };
 
@@ -154,14 +193,13 @@ export default function EducationDemoDayPage() {
 
   // Load selected event details
   const loadEventDetail = useCallback(async (id: string) => {
-    setLoadingDetail(true);
     try {
       const detail = await fetchDemoDayDetail(id);
       setSelectedEventDetail(detail);
+      setDetailErrorId(null);
     } catch (err: any) {
+      setDetailErrorId(id);
       toast.error(err.message || (isEn ? "Failed to load attendees" : "تعذر جلب تفاصيل الحضور"));
-    } finally {
-      setLoadingDetail(false);
     }
   }, [isEn]);
 
@@ -236,6 +274,14 @@ export default function EducationDemoDayPage() {
     }
   };
 
+  const handleSaveAttendeeDetails = async (attendeeData: Partial<DemoDayAttendee>) => {
+    if (!editingAttendee) return;
+    await updateAttendeeDetails(editingAttendee.id, attendeeData);
+    toast.success(isEn ? "Attendee details updated" : "تم تحديث بيانات الحاضر");
+    if (selectedEventId) await loadEventDetail(selectedEventId);
+    await loadData();
+  };
+
   const handleConvertLead = async (convertData: any) => {
     if (!targetAttendeeForConvert) return;
     try {
@@ -265,6 +311,13 @@ export default function EducationDemoDayPage() {
     toast.success(isEn ? "Public registration link copied!" : "تم نسخ رابط التسجيل الخارجي للمشاركة بالإعلانات!");
   };
 
+  // A detail payload is only valid for the event it was fetched for. Without this
+  // guard the previous event's title/attendees stay on screen while the next one loads.
+  const detailIsCurrent = !!selectedEventDetail && selectedEventDetail.id === selectedEventId;
+  const detailFailed = !!selectedEventId && detailErrorId === selectedEventId;
+  const showEventsSkeleton = loading && events.length === 0;
+  const showDetailSkeleton = !!selectedEventId && !detailIsCurrent && !detailFailed;
+
   return (
     <div
       className={`w-full h-full min-h-0 flex-1 overflow-y-auto max-w-[1600px] mx-auto p-3.5 sm:p-5 lg:p-6 pb-24 sm:pb-12 space-y-4 sm:space-y-5 font-sans ${isEn ? "ltr" : "rtl"}`}
@@ -282,7 +335,7 @@ export default function EducationDemoDayPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        <div className="flex items-center gap-2 flex-wrap self-start sm:self-center">
           <button
             type="button"
             onClick={loadData}
@@ -291,6 +344,16 @@ export default function EducationDemoDayPage() {
             className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </button>
+          <button
+            type="button"
+            disabled={exportingExcel || loading || events.length === 0}
+            onClick={() => handleExportExcel("ALL")}
+            aria-label={isEn ? "Export to Excel" : "تصدير إلى شيت إكسل"}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+          >
+            <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
+            <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
           </button>
           <button
             type="button"
@@ -390,7 +453,7 @@ export default function EducationDemoDayPage() {
           >
             <Users className="w-3.5 h-3.5" />
             {isEn ? "Attendees & Leads" : "المسجلين والعملاء المحتملين"}
-            {selectedEventDetail && (
+            {detailIsCurrent && selectedEventDetail && (
               <span className="text-[10px] opacity-80 font-mono tabular-nums">
                 ({selectedEventDetail.attendees.length})
               </span>
@@ -401,13 +464,13 @@ export default function EducationDemoDayPage() {
         {/* Search & Filter */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-60">
-            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 right-3 text-muted-foreground" />
+            <Search className="w-3.5 h-3.5 absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isEn ? "Search events…" : "بحث في الفعاليات…"}
-              className="w-full bg-background border border-input rounded-xl pe-8 ps-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full bg-background border border-input rounded-xl ps-8 pe-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               aria-label={isEn ? "Search events" : "بحث في الفعاليات"}
             />
           </div>
@@ -429,30 +492,44 @@ export default function EducationDemoDayPage() {
 
       {/* Tab Content */}
       {viewTab === "EVENTS" ? (
-        <div className="space-y-4">
-          <DemoDayEventsList
-            events={events}
-            selectedEventId={selectedEventId}
-            onSelectEvent={(id) => {
-              setSelectedEventId(id);
-              setViewTab("ATTENDEES");
-            }}
-            onEditEvent={(evt) => {
-              setEditingEvent(evt);
-              setEventModalOpen(true);
-            }}
-            onDeleteEvent={handleDeleteEvent}
-            onAddAttendee={(evt) => {
-              setTargetEventForAttendee(evt);
-              setAddAttendeeModalOpen(true);
-            }}
-            isEn={isEn}
-          />
-        </div>
+        showEventsSkeleton ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="p-4 rounded-xl bg-card border border-border/80 space-y-3">
+                <div className="h-4 w-16 rounded-full bg-muted animate-pulse" />
+                <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
+                <div className="h-3 w-full rounded bg-muted animate-pulse" />
+                <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
+                <div className="h-1.5 w-full rounded-full bg-muted animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <DemoDayEventsList
+              events={events}
+              selectedEventId={selectedEventId}
+              onSelectEvent={(id) => {
+                setSelectedEventId(id);
+                setViewTab("ATTENDEES");
+              }}
+              onEditEvent={(evt) => {
+                setEditingEvent(evt);
+                setEventModalOpen(true);
+              }}
+              onDeleteEvent={handleDeleteEvent}
+              onAddAttendee={(evt) => {
+                setTargetEventForAttendee(evt);
+                setAddAttendeeModalOpen(true);
+              }}
+              isEn={isEn}
+            />
+          </div>
+        )
       ) : (
         <div className="space-y-4">
           {/* Active Event Banner */}
-          {selectedEventDetail ? (
+          {detailIsCurrent && selectedEventDetail ? (
             <div className="p-4 rounded-xl bg-card border border-border/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -490,9 +567,19 @@ export default function EducationDemoDayPage() {
                 </button>
                 <button
                   type="button"
+                  disabled={exportingExcel}
+                  onClick={() => handleExportExcel("EVENT")}
+                  aria-label={isEn ? "Export attendees Excel" : "تصدير الحضور إلى شيت إكسل"}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-success/30 bg-success/10 hover:bg-success/20 text-success active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
+                >
+                  <FileSpreadsheet className={`w-3.5 h-3.5 ${exportingExcel ? "animate-pulse" : ""}`} />
+                  <span>{exportingExcel ? (isEn ? "Exporting…" : "جاري التصدير…") : (isEn ? "Export Excel" : "تصدير إكسل")}</span>
+                </button>
+                <button
+                  type="button"
                   disabled={exporting}
                   onClick={handleExportAttendees}
-                  aria-label={isEn ? "Export attendees CSV" : "تصدير المسجلين كملف Excel/CSV"}
+                  aria-label={isEn ? "Export attendees CSV" : "تصدير المسجلين كملف CSV"}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
                 >
                   <Download className={`w-3.5 h-3.5 ${exporting ? "animate-spin" : ""}`} />
@@ -511,24 +598,48 @@ export default function EducationDemoDayPage() {
                 </button>
               </div>
             </div>
+          ) : showDetailSkeleton ? (
+            <div className="p-4 rounded-xl bg-card border border-border/80 space-y-2" aria-hidden="true">
+              <div className="h-4 w-48 rounded bg-muted animate-pulse" />
+              <div className="h-3 w-72 max-w-full rounded bg-muted animate-pulse" />
+            </div>
           ) : (
             <div className="p-4 rounded-xl bg-muted/40 text-xs text-muted-foreground text-center">
-              {isEn ? "Select an event to view attendees" : "يرجى اختيار فعالية لعرض قائمة المسجلين والحضور"}
+              {detailFailed
+                ? (isEn ? "Couldn't load this event — try refreshing" : "تعذر تحميل بيانات هذه الفعالية — جرّب التحديث")
+                : (isEn ? "Select an event to view attendees" : "يرجى اختيار فعالية لعرض قائمة المسجلين والحضور")}
             </div>
           )}
 
           {/* Attendees Table */}
-          <DemoDayAttendeesTable
-            attendees={selectedEventDetail?.attendees || []}
-            branches={branches}
-            onUpdateStatus={handleUpdateAttendeeStatus}
-            onConvertLead={(att) => {
-              setTargetAttendeeForConvert(att);
-              setConvertModalOpen(true);
-            }}
-            onDeleteAttendee={handleDeleteAttendee}
-            isEn={isEn}
-          />
+          {showDetailSkeleton ? (
+            <div className="rounded-xl border border-border/80 bg-card divide-y divide-border/40" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="p-3.5 flex items-center gap-3">
+                  <div className="h-4 w-32 rounded bg-muted animate-pulse" />
+                  <div className="h-4 w-20 rounded bg-muted animate-pulse" />
+                  <div className="h-4 flex-1 rounded bg-muted animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-muted animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : detailIsCurrent ? (
+            <DemoDayAttendeesTable
+              attendees={selectedEventDetail?.attendees || []}
+              branches={branches}
+              onUpdateStatus={handleUpdateAttendeeStatus}
+              onEditAttendee={(att) => {
+                setEditingAttendee(att);
+                setEditAttendeeModalOpen(true);
+              }}
+              onConvertLead={(att) => {
+                setTargetAttendeeForConvert(att);
+                setConvertModalOpen(true);
+              }}
+              onDeleteAttendee={handleDeleteAttendee}
+              isEn={isEn}
+            />
+          ) : null}
         </div>
       )}
 
@@ -549,6 +660,15 @@ export default function EducationDemoDayPage() {
         onRegister={handleRegisterAttendee}
         demoDayTitle={targetEventForAttendee?.title || selectedEventDetail?.title || ""}
         branches={branches}
+        isEn={isEn}
+      />
+
+      <EditAttendeeModal
+        isOpen={editAttendeeModalOpen}
+        attendee={editingAttendee}
+        branches={branches}
+        onClose={() => setEditAttendeeModalOpen(false)}
+        onSave={handleSaveAttendeeDetails}
         isEn={isEn}
       />
 

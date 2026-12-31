@@ -22,6 +22,7 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
   const bgToken = theme?.tokens?.colors?.background || '';
   const isLight = bgToken.includes('100%') || bgToken.includes('98%') || bgToken.includes('95%');
+  const isOrganicButchery = theme?.id === 'tpl-065-qassab-noir';
 
   const rawWeightOptions = Array.from(
     new Set(
@@ -73,7 +74,7 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
     return (
       <CardShell
-        className="group flex h-full flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white text-[#1c1c1c] shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-shadow duration-300 hover:shadow-md"
+        className={`group flex h-full flex-col overflow-hidden rounded-none border border-[#e6e1d6] bg-white text-[#1c1c1c] shadow-[0_2px_10px_rgba(0,0,0,0.04)] transition-shadow duration-300 hover:shadow-md ${isOrganicButchery ? 'min-h-[622px]' : ''}`}
         style={{ borderRadius: '0px' }}
       >
         {/* Square Sharp Photo with Cream Exclusive Ribbon + Burgundy Sale Tag matching The Organic Butchery */}
@@ -170,7 +171,7 @@ export const ButcherProductCard: React.FC<{ ctrl: ProductCardController }> = ({ 
 
             <button
               onClick={handleAddToCart}
-              className="flex h-10 w-full items-center justify-center rounded-none bg-[#4a5338] px-4 text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344]"
+              className={`flex w-full items-center justify-center rounded-none bg-[#4a5338] px-4 font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#586344] ${isOrganicButchery ? 'h-12 text-[13px]' : 'h-10 text-xs'}`}
             >
               {prefersArabicCopy ? 'اختر الوزن' : 'CHOOSE'}
             </button>

@@ -175,10 +175,13 @@ async def set_review_model(
     agent_id: str,
     body: ReviewModelUpdate,
     session: SessionDep,
+    company_id: str | None = None,
 ) -> dict[str, bool]:
     from sqlalchemy import select, update
 
     stmt = select(Agent).where(Agent.id == agent_id)
+    if company_id:
+        stmt = stmt.where(Agent.company_id == company_id)
     result = await session.execute(stmt)
     agent = result.scalar_one_or_none()
     if not agent:
@@ -241,14 +244,16 @@ async def set_review_settings(
     if not config:
         return {"success": False}
     settings = dict(config.settings or {})
-    if body.global_review_model:
-        settings["reviewModel"] = body.global_review_model
-    else:
-        settings.pop("reviewModel", None)
-    if body.self_review_enabled is not None:
-        settings["selfReviewEnabled"] = body.self_review_enabled
-    else:
-        settings.pop("selfReviewEnabled", None)
+    if "global_review_model" in body.model_fields_set:
+        if body.global_review_model:
+            settings["reviewModel"] = body.global_review_model
+        else:
+            settings.pop("reviewModel", None)
+    if "self_review_enabled" in body.model_fields_set:
+        if body.self_review_enabled is not None:
+            settings["selfReviewEnabled"] = body.self_review_enabled
+        else:
+            settings.pop("selfReviewEnabled", None)
     await session.execute(
         update(GlobalAiConfig).where(GlobalAiConfig.id == config.id).values(settings=settings)
     )

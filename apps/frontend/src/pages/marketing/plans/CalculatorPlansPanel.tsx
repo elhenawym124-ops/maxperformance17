@@ -28,7 +28,9 @@ interface CalculatorPlansPanelProps {
   draft: DraftPayload;
 }
 
-const toISODate = (date: Date) => date.toISOString().slice(0, 10);
+// تواريخ محلية صريحة — toISOString بيحوّل لـUTC وبيزيح اليوم في توقيت مصر
+const toISODate = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 function monthBounds(): { start: string; end: string } {
   const now = new Date();

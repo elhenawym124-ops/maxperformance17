@@ -51,6 +51,7 @@ const SuperAdminLayout = React.lazy(() => import("./components/layout/SuperAdmin
 // Import pages directly
 const MainDashboardPage = React.lazy(() => import("./pages/dashboard/MainDashboardPage"));
 const ModernLogin = React.lazy(() => import("./pages/auth/ModernLogin"));
+const GoogleSignup = React.lazy(() => import("./pages/auth/GoogleSignup"));
 
 const Register = React.lazy(() => import("./pages/auth/Register"));
 const CustomerRegister = React.lazy(
@@ -1322,6 +1323,9 @@ const AgentProfilesPage = React.lazy(
 const AgentChatStudioPage = React.lazy(
   () => import("./pages/admin/agent-chat/AgentChatStudioPage"),
 );
+const AgentApprovalsInboxPage = React.lazy(
+  () => import("./pages/admin/agent-approvals/AgentApprovalsInboxPage"),
+);
 const BookingManagementPage = React.lazy(
   () => import("./pages/admin/BookingManagementPage"),
 );
@@ -2484,6 +2488,14 @@ const AppContent = () => {
               element={
                 <AuthLayout>
                   <ModernLogin />
+                </AuthLayout>
+              }
+            />
+            <Route
+              path="/auth/google-signup"
+              element={
+                <AuthLayout>
+                  <GoogleSignup />
                 </AuthLayout>
               }
             />
@@ -9641,6 +9653,14 @@ const AppContent = () => {
                   element={
                     <Layout fullWidth>
                       <AgentChatStudioPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/agent-approvals"
+                  element={
+                    <Layout fullWidth>
+                      <AgentApprovalsInboxPage />
                     </Layout>
                   }
                 />

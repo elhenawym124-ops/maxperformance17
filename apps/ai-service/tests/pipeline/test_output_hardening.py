@@ -41,7 +41,7 @@ def test_traceback_and_internal_exceptions_replaced():
     assert "Traceback" not in scrubbed
     assert "boom" not in scrubbed
     assert "OperationalError" not in scrubbed
-    assert "عطل داخلي" in scrubbed
+    assert "temporary internal error" in scrubbed
     assert "traceback" in risks  # greedy block swallows the trailing exception line too
 
 
@@ -74,7 +74,7 @@ def test_compaction_keeps_summary_and_last_turn():
     assert contents[0].startswith("أنت مساعد المتجر"), "system prompt must survive"
     # dropped turns live inside the summary, not vanished
     summary = next(c for c in contents if "<conversation_summary>" in c)
-    assert "العميل" in summary and "المساعد" in summary
+    assert "User:" in summary and "Assistant:" in summary
 
 
 def test_compaction_noop_under_budget():

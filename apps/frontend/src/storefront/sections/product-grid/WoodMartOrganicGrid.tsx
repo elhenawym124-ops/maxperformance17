@@ -320,11 +320,11 @@ export const WoodMartOrganicTabsCarousel: React.FC<{
       <div className="relative z-10 mx-auto max-w-[1360px] px-4 md:px-8">
         <WoodMartOrganicSectionHeader title={heading} subtitle={subtitle} />
 
-        {/* 5 Icon+Label Category Tabs with #83AC2B Active Underline */}
+        {/* 5 Icon+Label Category Tabs with #83AC2B Active Underline (no full-width line) */}
         <div
           role="tablist"
           aria-label={heading}
-          className="mb-10 flex flex-wrap items-center justify-center gap-4 border-b border-[#EFEFEF] pb-2 sm:gap-8 md:gap-11"
+          className="mb-10 flex flex-wrap items-center justify-center gap-5 sm:gap-9 md:gap-12"
         >
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab.key;
@@ -338,17 +338,17 @@ export const WoodMartOrganicTabsCarousel: React.FC<{
                   setActiveTabKey(tab.key);
                   trackRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
                 }}
-                className={`group flex flex-col items-center gap-2 border-b-2 px-2 pb-3 text-[13px] font-bold transition-all duration-200 ${
+                className={`group flex flex-col items-center gap-2 border-b-2 px-1 pb-2 text-[13px] font-bold transition-all duration-200 ${
                   isActive
                     ? 'border-[#83AC2B] text-[#242424]'
-                    : 'border-transparent text-[#767676] hover:text-[#242424]'
+                    : 'border-transparent text-[#555555] hover:text-[#242424]'
                 }`}
               >
                 <span
                   className={`transition-colors ${
                     isActive
                       ? 'text-[#83AC2B]'
-                      : 'text-[#999999] group-hover:text-[#83AC2B]'
+                      : 'text-[#888888] group-hover:text-[#83AC2B]'
                   }`}
                 >
                   {renderTabIcon(tab.icon)}
@@ -359,15 +359,15 @@ export const WoodMartOrganicTabsCarousel: React.FC<{
           })}
         </div>
 
-        {/* 5-Column Horizontal Product Carousel with Prev/Next Arrows */}
-        <div className="relative">
+        {/* 5-Column Horizontal Product Carousel with Minimal Edge Chevrons */}
+        <div className="relative px-0 md:px-7">
           <button
             type="button"
             onClick={() => scrollTrack(isRtl ? 1 : -1)}
             aria-label={isRtl ? 'المنتجات السابقة' : 'Previous products'}
-            className="absolute -start-2 top-[34%] z-20 hidden h-10 w-10 items-center justify-center rounded-full border border-[#E6E6E6] bg-white text-[#333333] shadow-sm transition-colors hover:border-[#83AC2B] hover:bg-[#83AC2B] hover:text-white md:inline-flex"
+            className="absolute start-0 top-[36%] z-20 hidden h-9 w-9 items-center justify-center text-[#888888] transition-colors hover:text-[#242424] md:inline-flex"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d={isRtl ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6'} />
             </svg>
           </button>
@@ -395,9 +395,9 @@ export const WoodMartOrganicTabsCarousel: React.FC<{
             type="button"
             onClick={() => scrollTrack(isRtl ? -1 : 1)}
             aria-label={isRtl ? 'المنتجات التالية' : 'Next products'}
-            className="absolute -end-2 top-[34%] z-20 hidden h-10 w-10 items-center justify-center rounded-full border border-[#E6E6E6] bg-white text-[#333333] shadow-sm transition-colors hover:border-[#83AC2B] hover:bg-[#83AC2B] hover:text-white md:inline-flex"
+            className="absolute end-0 top-[36%] z-20 hidden h-9 w-9 items-center justify-center text-[#888888] transition-colors hover:text-[#242424] md:inline-flex"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d={isRtl ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
             </svg>
           </button>

@@ -84,6 +84,7 @@ export interface LastPayroll {
 export interface DashboardCachePayload {
   employee: EmployeeInfo | null;
   todayAttendance: TodayAttendance | null;
+  attendanceTimezone?: string;
   recentLeaves: RecentLeave[];
   permissions: PermissionRequest[];
   advances: AdvanceRequest[];
