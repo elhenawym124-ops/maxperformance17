@@ -2,6 +2,7 @@ const { getSharedPrismaClient } = require("./sharedDatabase");
 const { findExistingSuccessor } = require("./recurrenceGuard");
 const taskNotificationService = require("./taskNotificationService");
 const { v4: uuidv4 } = require("uuid");
+const { isUserActiveInCompany } = require("../utils/activeStaffFilter");
 
 /**
  * Service for handling recurring task logic (حساب المواعيد وتوليد المهام المتكررة)
@@ -160,6 +161,18 @@ const recurringTaskService = {
       }
 
       const prisma = getSharedPrismaClient();
+
+      if (completedTask.assignedTo) {
+        const assigneeActive = await isUserActiveInCompany(
+          prisma,
+          completedTask.companyId,
+          completedTask.assignedTo
+        );
+        if (!assigneeActive) {
+          console.log(`[recurringTaskService] Assignee ${completedTask.assignedTo} is inactive/terminated; skipping next recurrence spawn.`);
+          return null;
+        }
+      }
 
       // Guard: Prevent duplicate spawn — أي خلف موجود (بأي حالة) ببداية أحدث يمنع التوليد
       const rootId = completedTask.parentTaskId || completedTask.id;

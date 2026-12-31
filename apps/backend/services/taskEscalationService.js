@@ -1,5 +1,6 @@
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const taskNotificationService = require('./taskNotificationService');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_SNOOZE_DAYS = 30;
@@ -330,11 +331,21 @@ async function resolveRecipients(task, settings, prisma = getSharedPrismaClient(
 
   const owner = task?.companyId ? await findCompanyOwner(task.companyId, prisma, ownerCache) : null;
 
+  const rawL1 = task?.assignedTo || null;
+  const rawL2 = settings?.notifyManager === false ? null : (managerId || task?.createdBy || null);
+  const rawL3 = settings?.notifyOwner === false ? null : (owner?.id || null);
+
+  const [l1Active, l2Active, l3Active] = await Promise.all([
+    rawL1 ? isUserActiveInCompany(prisma, task?.companyId, rawL1) : false,
+    rawL2 ? isUserActiveInCompany(prisma, task?.companyId, rawL2) : false,
+    rawL3 ? isUserActiveInCompany(prisma, task?.companyId, rawL3) : false,
+  ]);
+
   return {
-    l1UserId: task?.assignedTo || null,
-    l2UserId: settings?.notifyManager === false ? null : (managerId || task?.createdBy || null),
-    l3UserId: settings?.notifyOwner === false ? null : (owner?.id || null),
-    ownerUser: owner,
+    l1UserId: l1Active ? rawL1 : null,
+    l2UserId: l2Active ? rawL2 : null,
+    l3UserId: l3Active ? rawL3 : null,
+    ownerUser: l3Active ? owner : null,
   };
 }
 

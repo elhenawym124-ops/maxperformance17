@@ -1,6 +1,7 @@
 const { getSharedPrismaClient } = require('../sharedDatabase');
 const socketService = require('../socketService');
 const hrOwnerNotificationAgent = require('./hrOwnerNotificationAgent');
+const { filterActiveUsersInCompany } = require('../../utils/activeStaffFilter');
 
 const HR_NOTIFICATION_ROLES = ['SUPER_ADMIN', 'COMPANY_ADMIN', 'OWNER', 'MANAGER'];
 const DEFAULT_CONTRACT_RENEWAL_NOTICE_DAYS = 30;
@@ -255,14 +256,21 @@ class HRNotificationService {
 
     const existingUsers = await prisma.user.findMany({
       where: {
-        id: { in: [...recipientIds] }
+        id: { in: [...recipientIds] },
+        isActive: true
       },
       select: {
         id: true
       }
     });
 
-    return existingUsers.map(user => user.id);
+    const activeIds = await filterActiveUsersInCompany(
+      prisma,
+      companyId,
+      existingUsers.map(user => user.id)
+    );
+
+    return existingUsers.map(user => user.id).filter(id => activeIds.has(String(id)));
   }
 
   async notifyHrEvent({

@@ -390,6 +390,132 @@ class HrRepository(BaseRepository):
             "on_leave": int(row["leave_count"] or 0),
         }
 
+    async def is_company_hr_employees_admin(self, company_id: str, user_id: str) -> bool:
+        """True when user holds an owner/admin/HR role or explicit hr.employees permission."""
+        if not company_id or not user_id:
+            return False
+
+        res = await self._session.execute(
+            text("""
+                SELECT (
+                    EXISTS (
+                        SELECT 1
+                        FROM public.user_companies uc
+                        LEFT JOIN public.roles r ON r.id = uc."roleId"
+                        WHERE uc."userId" = :uid
+                          AND uc."companyId" = :cid
+                          AND uc."isActive" = TRUE
+                          AND (
+                              UPPER(COALESCE(r.key, uc.role::text)) = ANY(CAST(:admin_roles AS text[]))
+                              OR EXISTS (
+                                  SELECT 1
+                                  FROM public.role_permissions rp
+                                  JOIN public.permissions p ON p.id = rp."permissionId"
+                                  WHERE rp."roleId" = uc."roleId"
+                                    AND p."isActive" = TRUE
+                                    AND p.key = ANY(CAST(:emp_perms AS text[]))
+                              )
+                          )
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM public.users u
+                        WHERE u.id = :uid
+                          AND u."isActive" = TRUE
+                          AND (
+                              UPPER(u.role::text) = 'SUPER_ADMIN'
+                              OR (
+                                  u."companyId" = :cid
+                                  AND UPPER(u.role::text) = ANY(CAST(:admin_roles AS text[]))
+                              )
+                          )
+                    )
+                ) AS is_authorized
+            """),
+            {
+                "cid": company_id,
+                "uid": user_id,
+                "admin_roles": list(COMPANY_ATTENDANCE_ADMIN_ROLES),
+                "emp_perms": ["hr.employees", "hr.*", "*"],
+            },
+        )
+        return bool(res.scalar())
+
+    async def find_employee_candidates(self, company_id: str, identifier: str) -> list[dict[str, Any]]:
+        """Resolve an employee or company user by ID, userId, employeeNumber, email, or name."""
+        needle = str(identifier or "").strip()
+        if not company_id or not needle:
+            return []
+
+        exact_res = await self._session.execute(
+            text("""
+                SELECT e.id, e."userId", e."employeeNumber", e."firstName", e."lastName",
+                       e.email, e.status::text AS status,
+                       COALESCE(u."isActive", TRUE) AS "userIsActive"
+                FROM hr_employees e
+                LEFT JOIN public.users u ON u.id = e."userId"
+                WHERE e."companyId" = :cid
+                  AND (
+                      e.id = :exact
+                      OR e."userId" = :exact
+                      OR LOWER(COALESCE(e."employeeNumber", '')) = LOWER(:exact)
+                      OR LOWER(COALESCE(e.email, '')) = LOWER(:exact)
+                  )
+                LIMIT 5
+            """),
+            {"cid": company_id, "exact": needle},
+        )
+        exact_rows = [dict(r) for r in exact_res.mappings().all()]
+        if exact_rows:
+            return exact_rows
+
+        like_pattern = f"%{needle.lower()}%"
+        fuzzy_res = await self._session.execute(
+            text("""
+                SELECT e.id, e."userId", e."employeeNumber", e."firstName", e."lastName",
+                       e.email, e.status::text AS status,
+                       COALESCE(u."isActive", TRUE) AS "userIsActive"
+                FROM hr_employees e
+                LEFT JOIN public.users u ON u.id = e."userId"
+                WHERE e."companyId" = :cid
+                  AND (
+                      LOWER(TRIM(CONCAT(COALESCE(e."firstName", ''), ' ', COALESCE(e."lastName", '')))) LIKE :pat
+                      OR LOWER(COALESCE(e."firstName", '')) LIKE :pat
+                      OR LOWER(COALESCE(e."lastName", '')) LIKE :pat
+                      OR LOWER(COALESCE(e."employeeNumber", '')) LIKE :pat
+                  )
+                ORDER BY e."firstName", e."lastName"
+                LIMIT 10
+            """),
+            {"cid": company_id, "pat": like_pattern},
+        )
+        fuzzy_rows = [dict(r) for r in fuzzy_res.mappings().all()]
+        if fuzzy_rows:
+            return fuzzy_rows
+
+        user_res = await self._session.execute(
+            text("""
+                SELECT u.id AS id, u.id AS "userId", u."employeeNumber", u."firstName", u."lastName",
+                       u.email,
+                       CASE WHEN u."isActive" THEN 'ACTIVE' ELSE 'SUSPENDED' END AS status,
+                       u."isActive" AS "userIsActive"
+                FROM public.users u
+                LEFT JOIN public.user_companies uc
+                       ON uc."userId" = u.id AND uc."companyId" = :cid
+                WHERE (u."companyId" = :cid OR uc."companyId" = :cid)
+                  AND (
+                      u.id = :exact
+                      OR LOWER(COALESCE(u."employeeNumber", '')) = LOWER(:exact)
+                      OR LOWER(COALESCE(u.email, '')) = LOWER(:exact)
+                      OR LOWER(TRIM(CONCAT(COALESCE(u."firstName", ''), ' ', COALESCE(u."lastName", '')))) LIKE :pat
+                  )
+                ORDER BY u."firstName", u."lastName"
+                LIMIT 10
+            """),
+            {"cid": company_id, "exact": needle, "pat": like_pattern},
+        )
+        return [dict(r) for r in user_res.mappings().all()]
+
     async def is_company_attendance_admin(self, company_id: str, user_id: str) -> bool:
         """Check whether user holds a company admin/manager/HR role, HR permission, or department-head role."""
         if not company_id or not user_id:
@@ -536,7 +662,14 @@ class HrRepository(BaseRepository):
         emp_clauses = [
             'e."companyId" = :cid',
             """(
-                e.status = 'ACTIVE'
+                (
+                    e.status = 'ACTIVE'
+                    AND COALESCE(u."isActive", TRUE) = TRUE
+                    AND NOT EXISTS (
+                        SELECT 1 FROM public.user_companies uc
+                        WHERE uc."companyId" = :cid AND uc."userId" = e."userId" AND uc."isActive" = FALSE
+                    )
+                )
                 OR (e."terminationDate" IS NOT NULL AND e."terminationDate"::date >= :start_d)
                 OR (
                     e."userId" IS NOT NULL AND EXISTS (

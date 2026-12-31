@@ -11,6 +11,7 @@
  */
 
 const { getSharedPrismaClient } = require('../sharedDatabase');
+const { cleanupDeactivatedStaffSideEffects } = require('../../utils/activeStaffFilter');
 
 class StaffSyncService {
   constructor() {
@@ -238,13 +239,17 @@ class StaffSyncService {
     if (userDeactivated) {
       await this.prisma.user.update({
         where: { id: userId },
-        data: { isActive: false }
+        data: { isActive: false, sessionsValidAfter: new Date() }
       });
     } else if (isNowActive) {
       await this.prisma.user.update({
         where: { id: userId },
         data: { isActive: true }
       });
+    }
+
+    if (!isNowActive) {
+      await cleanupDeactivatedStaffSideEffects(this.prisma, companyId, userId);
     }
 
     return {

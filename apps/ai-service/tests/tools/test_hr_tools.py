@@ -18,6 +18,7 @@ from src.tools.definitions.hr import (
     HrAttendanceAttemptsReportInput,
     HrMyAdvancesInput,
     HrAdvanceRequestCreateInput,
+    HrEmployeeStatusUpdateInput,
     hr_my_profile,
     hr_my_attendance,
     hr_leave_balance,
@@ -31,6 +32,8 @@ from src.tools.definitions.hr import (
     hr_attendance_attempts_report,
     hr_my_advances,
     hr_advance_request_create,
+    hr_employee_status_update,
+    prepare_hr_employee_status_update,
     _format_hr_my_profile,
     _format_hr_my_attendance,
     _format_hr_leave_balance,
@@ -44,6 +47,7 @@ from src.tools.definitions.hr import (
     _format_hr_attendance_attempts_report,
     _format_hr_my_advances,
     _format_hr_advance_request_create,
+    _format_hr_employee_status_update,
 )
 from src.tools.registry import (
     get_tool,
@@ -74,6 +78,7 @@ def test_hr_tools_registered_in_registry():
         "hr_attendance_attempts_report",
         "hr_my_advances",
         "hr_advance_request_create",
+        "hr_employee_status_update",
     ]
     for tool_name in expected_tools:
         tool = get_tool(tool_name)
@@ -90,6 +95,7 @@ def test_hr_tools_classification():
     assert "hr_advance_request_create" in WRITE_TOOL_NAMES
     assert "hr_leave_request_create" in WRITE_TOOL_NAMES
     assert "hr_permission_request_create" in WRITE_TOOL_NAMES
+    assert "hr_employee_status_update" in WRITE_TOOL_NAMES
 
 
 def test_hr_assistant_role_tool_names():
@@ -108,6 +114,7 @@ def test_hr_assistant_role_tool_names():
         "hr_attendance_attempts_report",
         "hr_my_advances",
         "hr_advance_request_create",
+        "hr_employee_status_update",
         "knowledge_search",
     }
     for t in expected:
@@ -420,6 +427,7 @@ async def test_hr_permission_request_create_calls_backend_client():
 def test_hr_approval_classification():
     assert "hr_leave_request_create" in WRITE_TOOL_NAMES
     assert "hr_permission_request_create" in WRITE_TOOL_NAMES
+    assert "hr_employee_status_update" in WRITE_TOOL_NAMES
     assert "hr_advance_request_create" in WRITE_TOOL_NAMES
 
 
@@ -1137,3 +1145,158 @@ def test_hr_attendance_attempts_report_merges_into_persisted_hr_assistant():
 
     merged = set(merge_role_shipping_tools(["hr_attendance_today"], "HR_ASSISTANT"))
     assert "hr_attendance_attempts_report" in merged
+    assert "hr_employee_status_update" in merged
+
+
+@pytest.mark.asyncio
+async def test_prepare_hr_employee_status_update_authorizes_and_resolves_candidate():
+    with patch("src.tools.definitions.hr.HrRepository") as mock_repo:
+        mock_inst = mock_repo.return_value
+        mock_inst.is_company_hr_employees_admin = AsyncMock(return_value=False)
+
+        denied = await prepare_hr_employee_status_update(
+            {"company_id": "comp_1", "employee_identifier": "EMP00008", "status": "TERMINATED"},
+            asker_user_id="usr_regular",
+        )
+        assert denied["success"] is False
+        assert "غير مصرح" in denied["error"]
+
+        mock_inst.is_company_hr_employees_admin = AsyncMock(return_value=True)
+        mock_inst.find_employee_candidates = AsyncMock(
+            return_value=[
+                {
+                    "id": "emp_8",
+                    "userId": "usr_8",
+                    "employeeNumber": "EMP00008",
+                    "firstName": "mokh",
+                    "lastName": "mokh",
+                    "status": "ACTIVE",
+                }
+            ]
+        )
+
+        self_blocked = await prepare_hr_employee_status_update(
+            {"company_id": "comp_1", "employee_identifier": "EMP00008", "status": "TERMINATED"},
+            asker_user_id="usr_8",
+        )
+        assert self_blocked["success"] is False
+        assert "حسابك الشخصي" in self_blocked["error"]
+
+        ok = await prepare_hr_employee_status_update(
+            {
+                "company_id": "comp_1",
+                "employee_identifier": "EMP00008",
+                "status": "TERMINATED",
+                "reason": "ترك العمل",
+                "last_working_day": "2026-12-30",
+            },
+            asker_user_id="usr_owner",
+        )
+        assert ok["success"] is True
+        assert "EMP00008" in ok["summary"]
+        assert ok["action_args"]["employee_id"] == "emp_8"
+        assert ok["action_args"]["user_id"] == "usr_owner"
+
+
+@pytest.mark.asyncio
+async def test_hr_employee_status_update_executes_backend_capability_and_formats():
+    fake_api_res = {
+        "success": True,
+        "employee": {
+            "id": "emp_8",
+            "firstName": "mokh",
+            "lastName": "mokh",
+            "employeeNumber": "EMP00008",
+            "status": "TERMINATED",
+        },
+    }
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as mock_repo,
+        patch("src.tools.definitions.hr.get_backend_client") as mock_client_fn,
+    ):
+        mock_inst = mock_repo.return_value
+        mock_inst.is_company_hr_employees_admin = AsyncMock(return_value=True)
+        mock_inst.find_employee_candidates = AsyncMock(
+            return_value=[
+                {
+                    "id": "emp_8",
+                    "userId": "usr_8",
+                    "employeeNumber": "EMP00008",
+                    "firstName": "mokh",
+                    "lastName": "mokh",
+                }
+            ]
+        )
+        mock_client = mock_client_fn.return_value
+        mock_client.request_capability = AsyncMock(return_value=fake_api_res)
+
+        res = await hr_employee_status_update(
+            HrEmployeeStatusUpdateInput(
+                company_id="comp_1",
+                user_id="usr_owner",
+                employee_identifier="EMP00008",
+                status="TERMINATED",
+                reason="ترك العمل",
+            )
+        )
+        assert res["success"] is True
+        assert res["status"] == "TERMINATED"
+        mock_client.request_capability.assert_awaited_once_with(
+            "POST",
+            "/api/v1/hr/employees/emp_8/status",
+            json_body={"companyId": "comp_1", "status": "TERMINATED", "reason": "ترك العمل"},
+            as_user="usr_owner",
+        )
+        formatted = _format_hr_employee_status_update(res)
+        assert "mokh mokh" in formatted
+        assert "EMP00008" in formatted
+        assert "الرسائل والمهام اليومية" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_excludes_suspended_employee_from_absence():
+    from datetime import datetime as _dt
+
+    raw = {
+        "employees": [
+            {
+                "id": "emp_susp",
+                "userId": "usr_susp",
+                "firstName": "Suspended",
+                "lastName": "Staff",
+                "employeeNumber": "EMP00012",
+                "status": "SUSPENDED",
+                "hireDate": "2026-01-01",
+                "terminationDate": None,
+                "userIsActive": False,
+                "membershipIsActive": False,
+            },
+        ],
+        "records": [],
+        "leaves": [],
+        "permissions": [],
+        "exceptions": [],
+        "settings": {"workDays": "[0,1,2,3,4,6]", "publicHolidays": "[]"},
+    }
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as mock_repo,
+        patch("src.tools.definitions.hr.now_in", return_value=_dt(2026, 12, 31, 12, 0)),
+    ):
+        mock_inst = mock_repo.return_value
+        mock_inst.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_inst.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_inst.get_company_monthly_attendance = AsyncMock(return_value=raw)
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(
+                company_id="comp_1", user_id="usr_owner", month=12, year=2026
+            )
+        )
+        assert res["total_absent_days"] == 0
+        assert res["employees"][0]["absent_days"] == 0
+
+
+def test_hr_employee_status_update_is_open_mode_blocked():
+    from src.pipeline.stages.skills_pipeline import OPEN_MODE_BLOCKED_TOOLS
+
+    assert "hr_employee_status_update" in OPEN_MODE_BLOCKED_TOOLS
