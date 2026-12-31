@@ -69,7 +69,7 @@ export default function DentalInvoicesTab() {
   const selected = rows.filter((inv) => selectedIds.has(inv.id) && canPay(inv));
 
   return (
-    <div className={`space-y-4 ${selected.length ? "pb-24" : ""}`}>
+    <div className={`space-y-4 ${selected.length ? "pb-32 lg:pb-24" : ""}`}>
       {/* Filter and Command Controls */}
       <DentalInvoicesFilterBar
         selectedDoctorId={selectedDoctorId}
