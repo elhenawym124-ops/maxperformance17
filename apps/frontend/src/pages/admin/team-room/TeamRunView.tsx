@@ -26,6 +26,7 @@ import { approvalDetails, approvalToolLabel } from "@/components/unified-agent-c
 import { exportAgentReply } from "@/components/unified-agent-chat/exportAgentReply";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
+import { formatTeamRoleAr } from "./roleLabels";
 import { TeamPlanView } from "./TeamPlanView";
 import type {
   TeamAgent,
@@ -79,7 +80,7 @@ function buildFullExportMarkdown(run: TeamRun): string {
   if (run.contributions?.length) {
     parts.push("## مساهمات الوكلاء");
     for (const c of run.contributions) {
-      parts.push(`### ${c.agentName}${c.role ? ` (${c.role})` : ""}`, c.summary, "");
+      parts.push(`### ${c.agentName}${c.role ? ` (${formatTeamRoleAr(c.role)})` : ""}`, c.summary, "");
     }
   }
   return parts.join("\n").trim();
@@ -562,7 +563,7 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                       </span>
                       {item.role && (
                         <Badge variant="outline" className="text-[10px]">
-                          {item.role}
+                          {formatTeamRoleAr(item.role)}
                         </Badge>
                       )}
                       {item.failed && (

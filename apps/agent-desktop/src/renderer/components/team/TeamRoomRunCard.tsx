@@ -35,6 +35,7 @@ import { approvalDetails, approvalToolLabel, describeApproval } from '@/componen
 import { exportAgentReply } from '@/components/chat/exportAgentReply';
 import { Button } from '@/components/ui/button';
 import { getAgentToolLabel } from '@/lib/agentLabels';
+import { formatRoleLabel } from '@/lib/agentPresentation';
 import { cn } from '@/lib/cn';
 
 export interface DesktopLiveActivity {
@@ -128,7 +129,7 @@ function buildMarkdownReport(run: TeamRunRecord): string {
   if (run.contributions?.length) {
     parts.push('## مساهمات الوكلاء');
     for (const c of run.contributions) {
-      parts.push(`### ${c.agentName}${c.role ? ` (${c.role})` : ''}`, c.summary, '');
+      parts.push(`### ${c.agentName}${c.role ? ` (${formatRoleLabel(c.role)})` : ''}`, c.summary, '');
     }
   }
   return parts.join('\n').trim();
@@ -570,7 +571,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                 <option value="">+ إضافة وكيل آخر للخطة…</option>
                 {addableAgents.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} ({a.role})
+                    {a.name} ({formatRoleLabel(a.role)})
                   </option>
                 ))}
               </select>

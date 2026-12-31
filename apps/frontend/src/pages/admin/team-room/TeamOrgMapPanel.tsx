@@ -5,66 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { fetchTeamOrgMap } from "./teamRoomApi";
+import { formatTeamRoleAr, formatTeamStatusAr } from "./roleLabels";
 import type { TeamOrgNode } from "./types";
-
-const ROLE_LABELS_AR: Record<string, string> = {
-  CEO: "المدير التنفيذي",
-  MANAGER: "مدير",
-  SUPER_ORCHESTRATOR: "المنسّق العام",
-  STORE_MANAGER: "مدير المتجر",
-  STORE_DESIGNER: "مصمم المتجر",
-  EXECUTIVE_ASSISTANT: "مساعد تنفيذي",
-  GROWTH_DIRECTOR: "مدير النمو والولاء",
-  MEDIA_BUYER: "خبير إعلانات",
-  MARKETING: "التسويق",
-  SALES: "المبيعات",
-  SALES_REP: "مندوب مبيعات",
-  SUPPORT: "خدمة العملاء",
-  CUSTOMER_SUPPORT: "خدمة العملاء",
-  WHATSAPP_SUPPORT: "دعم واتساب",
-  FACEBOOK_SUPPORT: "دعم فيسبوك",
-  VOICE_ORDER_CONFIRMATION: "تأكيد الطلبات الهاتفي",
-  ORDER_CONFIRMATION: "تأكيد الطلبات",
-  INVENTORY: "المخزون",
-  PRICING: "التسعير والعروض",
-  SHIPPING: "الشحن واللوجستيات",
-  FINANCE: "المالية والحسابات",
-  ACCOUNTING: "المحاسبة",
-  PROCUREMENT: "المشتريات",
-  HR: "الموارد البشرية",
-  HR_ASSISTANT: "مساعد موارد بشرية",
-  OPERATIONS: "التشغيل",
-  PRODUCT_CREATOR: "إدارة المنتجات",
-  CONTENT_ANALYST: "محلل المحتوى",
-  COMPETITOR: "محلل المنافسين",
-  COURSE_COACH: "كوتش الأكاديمية",
-  AESTHETIC: "استشاري تجميل",
-  RETENTION: "الاحتفاظ والولاء",
-  ANALYTICS: "التحليلات",
-  DENTAL_LAB: "معمل الأسنان",
-  CLINIC: "العيادة",
-  HOTEL: "الفندق",
-  REALESTATE: "العقارات",
-  CUSTOM: "وكيل مخصص",
-  GENERAL: "وكيل عام",
-};
-
-const STATUS_LABELS_AR: Record<string, { label: string; tone: string }> = {
-  ACTIVE: { label: "نشط", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  PAUSED: { label: "متوقف مؤقتًا", tone: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  INACTIVE: { label: "غير نشط", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
-  ARCHIVED: { label: "مؤرشف", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
-};
-
-const formatRoleAr = (role: string) => {
-  const key = String(role || "").trim().toUpperCase();
-  return ROLE_LABELS_AR[key] || role || "وكيل";
-};
-
-const formatStatusAr = (status: string) => {
-  const key = String(status || "ACTIVE").trim().toUpperCase();
-  return STATUS_LABELS_AR[key] || { label: status || "نشط", tone: "" };
-};
 
 const roleToneClass = (role: string) => {
   const r = String(role || "").toUpperCase();
@@ -77,7 +19,7 @@ const roleToneClass = (role: string) => {
 };
 
 function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: boolean }) {
-  const statusInfo = formatStatusAr(node.status);
+  const statusInfo = formatTeamStatusAr(node.status);
   return (
     <div
       className={`flex min-h-[124px] flex-col justify-between rounded-xl border p-4 text-center transition-colors hover:border-primary/60 ${
@@ -93,7 +35,7 @@ function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: bool
         </div>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <Badge variant={node.role === "CEO" ? "default" : "outline"} className="max-w-full truncate text-[11px]">
-            {formatRoleAr(node.role)}
+            {formatTeamRoleAr(node.role)}
           </Badge>
           <Badge variant="outline" className={`shrink-0 text-[11px] ${statusInfo.tone}`}>
             {statusInfo.label}
