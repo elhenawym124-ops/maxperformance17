@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { ExternalLink, RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,50 +7,105 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { fetchTeamOrgMap } from "./teamRoomApi";
 import type { TeamOrgNode } from "./types";
 
+const ROLE_LABELS_AR: Record<string, string> = {
+  CEO: "المدير التنفيذي",
+  MANAGER: "مدير",
+  STORE_MANAGER: "مدير المتجر",
+  EXECUTIVE_ASSISTANT: "مساعد تنفيذي",
+  MEDIA_BUYER: "خبير إعلانات",
+  MARKETING: "التسويق",
+  SALES: "المبيعات",
+  SALES_REP: "مندوب مبيعات",
+  SUPPORT: "خدمة العملاء",
+  CUSTOMER_SUPPORT: "خدمة العملاء",
+  INVENTORY: "المخزون",
+  PRICING: "التسعير والعروض",
+  SHIPPING: "الشحن واللوجستيات",
+  FINANCE: "المالية والحسابات",
+  HR: "الموارد البشرية",
+  OPERATIONS: "التشغيل",
+  PRODUCT_CREATOR: "إدارة المنتجات",
+  CONTENT_ANALYST: "محلل المحتوى",
+  COURSE_COACH: "كوتش الأكاديمية",
+  ANALYTICS: "التحليلات",
+  CUSTOM: "وكيل مخصص",
+  GENERAL: "وكيل عام",
+};
+
+const STATUS_LABELS_AR: Record<string, { label: string; tone: string }> = {
+  ACTIVE: { label: "نشط", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  PAUSED: { label: "متوقف مؤقتًا", tone: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  INACTIVE: { label: "غير نشط", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
+  ARCHIVED: { label: "مؤرشف", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
+};
+
+const formatRoleAr = (role: string) => {
+  const key = String(role || "").trim().toUpperCase();
+  return ROLE_LABELS_AR[key] || role || "وكيل";
+};
+
+const formatStatusAr = (status: string) => {
+  const key = String(status || "ACTIVE").trim().toUpperCase();
+  return STATUS_LABELS_AR[key] || { label: status || "نشط", tone: "" };
+};
+
 const roleToneClass = (role: string) => {
   const r = String(role || "").toUpperCase();
-  if (r === "CEO" || r === "MANAGER") return "border-primary/60 bg-primary/5";
+  if (r === "CEO" || r === "MANAGER" || r === "STORE_MANAGER") return "border-primary/50 bg-primary/5";
   if (r === "MARKETING" || r === "MEDIA_BUYER") return "border-pink-500/40 bg-pink-500/5";
-  if (r === "SALES") return "border-emerald-500/40 bg-emerald-500/5";
-  if (r === "SUPPORT") return "border-amber-500/40 bg-amber-500/5";
-  if (r === "INVENTORY" || r === "PRICING") return "border-cyan-500/40 bg-cyan-500/5";
+  if (r === "SALES" || r === "SALES_REP") return "border-emerald-500/40 bg-emerald-500/5";
+  if (r === "SUPPORT" || r === "CUSTOMER_SUPPORT") return "border-amber-500/40 bg-amber-500/5";
+  if (r === "INVENTORY" || r === "PRICING" || r === "PRODUCT_CREATOR") return "border-cyan-500/40 bg-cyan-500/5";
   return "border-border bg-card";
 };
+
+function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: boolean }) {
+  const statusInfo = formatStatusAr(node.status);
+  return (
+    <div
+      className={`flex min-h-[124px] flex-col justify-between rounded-xl border p-4 text-center transition-colors hover:border-primary/60 ${
+        fluid ? "w-full" : "w-[230px]"
+      } ${roleToneClass(node.role)}`}
+    >
+      <div className="space-y-2">
+        <div className="flex items-center justify-center gap-2">
+          <Users className="size-4 shrink-0 text-primary" />
+          <span className="truncate text-sm font-bold text-foreground" title={node.name}>
+            {node.name}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <Badge variant={node.role === "CEO" ? "default" : "outline"} className="text-[11px]">
+            {formatRoleAr(node.role)}
+          </Badge>
+          <Badge variant="outline" className={`text-[11px] ${statusInfo.tone}`}>
+            {statusInfo.label}
+          </Badge>
+        </div>
+        {node.departmentName && (
+          <p className="truncate text-xs text-muted-foreground">
+            {node.departmentIcon || ""} {node.departmentName}
+          </p>
+        )}
+      </div>
+      <div className="pt-2">
+        <RouterLink
+          to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
+          className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          <ExternalLink className="me-1 size-3" />
+          فتح ملف الوكيل
+        </RouterLink>
+      </div>
+    </div>
+  );
+}
 
 function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
   const children = node.children || [];
   return (
     <div className="relative px-3 text-center">
-      <div
-        className={`min-h-[120px] w-[230px] rounded-xl border p-4 transition-transform hover:scale-[1.01] ${roleToneClass(node.role)}`}
-      >
-        <div className="space-y-2">
-          <div className="flex items-center justify-center gap-2">
-            <Users className="size-4 text-primary shrink-0" />
-            <span className="truncate text-sm font-bold text-foreground">{node.name}</span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-1">
-            <Badge variant={node.role === "CEO" ? "default" : "outline"} className="text-[11px]">
-              {node.role}
-            </Badge>
-            <Badge variant="outline" className="text-[11px]">
-              {node.status}
-            </Badge>
-          </div>
-          {node.departmentName && (
-            <p className="truncate text-xs text-muted-foreground">
-              {node.departmentIcon || ""} {node.departmentName}
-            </p>
-          )}
-          <RouterLink
-            to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
-            className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
-          >
-            <ExternalLink className="me-1 size-3" />
-            فتح ملف الوكيل
-          </RouterLink>
-        </div>
-      </div>
+      <AgentOrgCard node={node} />
 
       {children.length > 0 && (
         <>
@@ -100,6 +155,11 @@ export const TeamOrgMapPanel: React.FC = () => {
     void load();
   }, [load]);
 
+  const hasHierarchy = useMemo(
+    () => tree.some((node) => Array.isArray(node.children) && node.children.length > 0),
+    [tree],
+  );
+
   return (
     <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -121,19 +181,25 @@ export const TeamOrgMapPanel: React.FC = () => {
         </div>
       )}
 
-      <div className="min-h-[460px] overflow-auto rounded-xl border border-border bg-card/50 p-6">
+      <div className="rounded-xl border border-border bg-card/50 p-4 md:p-6">
         {loading ? (
-          <div className="grid min-h-[360px] place-items-center">
+          <div className="grid min-h-[320px] place-items-center">
             <LoadingSpinner size="lg" />
           </div>
         ) : tree.length === 0 ? (
-          <div className="grid min-h-[360px] place-items-center text-center text-sm text-muted-foreground">
+          <div className="grid min-h-[320px] place-items-center text-center text-sm text-muted-foreground">
             لا يوجد وكلاء مسجلون في الهيكل التنظيمي بعد.
           </div>
-        ) : (
-          <div className="flex min-w-[720px] items-start justify-center gap-4">
+        ) : hasHierarchy ? (
+          <div className="flex flex-wrap items-start justify-center gap-6 overflow-x-auto pb-2">
             {tree.map((node) => (
               <TreeBranch key={node.id} node={node} depth={0} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {tree.map((node) => (
+              <AgentOrgCard key={node.id} node={node} fluid />
             ))}
           </div>
         )}
