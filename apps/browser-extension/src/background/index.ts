@@ -38,7 +38,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         await initBridgeOnWake();
         return getBridgeState();
       case 'BRIDGE_CONNECT':
-        return connectBridge(message.pairedNode || null);
+        return connectBridge(message.pairedNode || null, { forceReconnect: Boolean(message.forceReconnect) });
       case 'BRIDGE_DISCONNECT':
         return disconnectBridge(Boolean(message.clearPairedNode));
       case 'BRIDGE_SET_KILL_SWITCH':

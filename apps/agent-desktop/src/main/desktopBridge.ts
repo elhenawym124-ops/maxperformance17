@@ -23,6 +23,10 @@ import type { LocalMcpServerConfig } from '../shared/contract';
 
 const HEARTBEAT_MS = 45_000;
 let heartbeatTimer: NodeJS.Timeout | null = null;
+let hasRegisteredOnce = false;
+const serverPausedCompanies = new Set<string>();
+
+export type BridgeConnectReason = 'startup' | 'heartbeat' | 'explicit_toggle';
 
 export interface DesktopCommandFrame {
   commandId?: string;
@@ -39,38 +43,52 @@ function getManagedCompanyIds(): string[] {
   return [...new Set([session.user?.companyId, ...companiesCache.get().map((c) => c.id)].filter(Boolean) as string[])];
 }
 
-export async function registerDesktopBridge(): Promise<void> {
+export async function registerDesktopBridge(reason: BridgeConnectReason = 'heartbeat'): Promise<void> {
   if (!session.isAuthenticated) return;
   const companyIds = getManagedCompanyIds();
   if (!companyIds.length) return;
 
   const deviceId = getDeviceFingerprint();
   const deviceName = describeDevice().deviceName;
-  const remoteControlEnabled = settings?.get?.()?.remoteControlEnabled !== false;
+  const localRemoteEnabled = settings?.get?.()?.remoteControlEnabled !== false;
+  const includeRemoteFlag =
+    reason === 'explicit_toggle' || (reason === 'startup' && !localRemoteEnabled);
 
   await Promise.allSettled(
-    companyIds.map((companyId) => {
+    companyIds.map(async (companyId) => {
       const scope = scopeOf(companyId);
-      return client.request('POST', '/api/v1/agent/desktop/register', {
+      const body: Record<string, unknown> = {
+        deviceId,
+        deviceName,
+        connectReason: reason,
+        appVersion: getAppVersion(),
+        platform: getPlatform(),
+        capabilities: ['browser', 'local_mcp', 'workspace'],
+        localMcpServers: localServersOf(scope).map((s) => ({ id: s.id, name: s.name, enabled: s.enabled !== false })),
+        browserProfiles: scope ? listBrowserProfiles(scope) : [],
+      };
+      if (includeRemoteFlag) {
+        body.remoteControlEnabled = localRemoteEnabled;
+      }
+
+      const res = (await client.request('POST', '/api/v1/agent/desktop/register', {
         companyId,
         timeout: 10_000,
-        body: {
-          deviceId,
-          deviceName,
-          remoteControlEnabled,
-          appVersion: getAppVersion(),
-          platform: getPlatform(),
-          capabilities: ['browser', 'local_mcp', 'workspace'],
-          localMcpServers: localServersOf(scope).map((s) => ({ id: s.id, name: s.name, enabled: s.enabled !== false })),
-          browserProfiles: scope ? listBrowserProfiles(scope) : [],
-        },
-      });
+        body,
+      })) as { bridge?: { remoteControlEnabled?: boolean } } | null | undefined;
+
+      if (typeof res?.bridge?.remoteControlEnabled === 'boolean') {
+        if (res.bridge.remoteControlEnabled) serverPausedCompanies.delete(companyId);
+        else serverPausedCompanies.add(companyId);
+      }
     }),
   );
 }
 
 /** Signing out: the server stops sending commands here at once. Sent with the token as it is now, so nobody waits for it. */
 export function unregisterDesktopBridge(): void {
+  hasRegisteredOnce = false;
+  serverPausedCompanies.clear();
   const token = session.token;
   if (!token) return;
   for (const companyId of getManagedCompanyIds()) {
@@ -82,9 +100,11 @@ export function unregisterDesktopBridge(): void {
 
 export function startDesktopBridgeHeartbeat(): void {
   stopDesktopBridgeHeartbeat();
-  void registerDesktopBridge();
+  const initialReason: BridgeConnectReason = hasRegisteredOnce ? 'heartbeat' : 'startup';
+  hasRegisteredOnce = true;
+  void registerDesktopBridge(initialReason);
   heartbeatTimer = setInterval(() => {
-    void registerDesktopBridge();
+    void registerDesktopBridge('heartbeat');
   }, HEARTBEAT_MS);
   if (typeof heartbeatTimer.unref === 'function') heartbeatTimer.unref();
 }
@@ -203,8 +223,8 @@ export async function handleDesktopCommand(
     }
   };
 
-  // Defense in depth: honor local Remote Control pause toggle immediately on this device.
-  if (settings?.get?.()?.remoteControlEnabled === false) {
+  // Defense in depth: honor local Remote Control pause toggle or server-synced company pause immediately.
+  if (settings?.get?.()?.remoteControlEnabled === false || serverPausedCompanies.has(companyId)) {
     await postResult(companyId, commandId, {
       deviceId: myDeviceId,
       ok: false,

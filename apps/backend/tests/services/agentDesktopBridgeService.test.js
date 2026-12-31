@@ -500,5 +500,140 @@ describe('whose computer runs a command', () => {
       expect(multi.multiDeviceMode).toBe('multi');
       expect(multi.routing.remoteEnabledOnlineCount).toBe(2);
     });
+
+    test('45s heartbeat NEVER re-enables a remotely paused PC and NEVER hijacks exclusive mode across PM2 workers', async () => {
+      // Shared cluster Redis mock supporting hget/hset/hgetall/set(NX)/get/del
+      const hashes = new Map();
+      const strings = new Map();
+      const makeRedis = () => ({
+        status: 'ready',
+        hset: async (k, f, v) => {
+          if (!hashes.has(k)) hashes.set(k, new Map());
+          hashes.get(k).set(f, v);
+        },
+        hget: async (k, f) => hashes.get(k)?.get(f) ?? null,
+        hgetall: async (k) => Object.fromEntries(hashes.get(k) || []),
+        hdel: async (k, ...fields) => fields.forEach((f) => hashes.get(k)?.delete(f)),
+        expire: async () => 1,
+        set: async (k, v, ...args) => {
+          const isNx = args.includes('NX');
+          if (isNx && strings.has(k)) return null;
+          strings.set(k, v);
+          return 'OK';
+        },
+        get: async (k) => strings.get(k) ?? null,
+        del: async (k) => {
+          strings.delete(k);
+          return 1;
+        },
+      });
+
+      const makeWorker = (redis) => {
+        let mod;
+        jest.isolateModules(() => {
+          mod = require('../../services/agentDesktopBridgeService');
+        });
+        mod._setRedisClientsForTests(redis, null);
+        return mod;
+      };
+
+      const sharedRedis = makeRedis();
+      const workerA = makeWorker(sharedRedis);
+      const workerB = makeWorker(sharedRedis);
+
+      await workerA.registerBridgeAsync({ companyId: 'comp_c', deviceId: 'pc_1', deviceName: 'OFFICE', userId: 'u1', connectReason: 'startup' });
+      await workerA.registerBridgeAsync({ companyId: 'comp_c', deviceId: 'pc_2', deviceName: 'HOME', userId: 'u1', connectReason: 'startup' });
+
+      // 1. User pauses pc_2 from pc_1 in multi mode -> pc_2 sends 45s heartbeat (even if stale client sent remoteControlEnabled: true)
+      await workerA.updateDesktopDeviceOptionsAsync({
+        companyId: 'comp_c',
+        userId: 'u1',
+        deviceId: 'pc_2',
+        remoteControlEnabled: false,
+      });
+      await workerB.registerBridgeAsync({
+        companyId: 'comp_c',
+        deviceId: 'pc_2',
+        deviceName: 'HOME',
+        userId: 'u1',
+        connectReason: 'heartbeat',
+        remoteControlEnabled: true,
+      });
+      await expect(
+        workerA.dispatchCommand({ companyId: 'comp_c', kind: 'browser', action: 'open', userId: 'u1', targetDeviceId: 'pc_2', publishFn: () => {} }),
+      ).rejects.toMatchObject({ code: 'DESKTOP_REMOTE_DISABLED', statusCode: 403 });
+
+      // 2. Exclusive mode active on pc_1 -> pc_2 heartbeat hitting Worker B (cold RAM) MUST NOT hijack exclusive ownership
+      await workerA.setUserDesktopPolicyAsync({
+        companyId: 'comp_c',
+        userId: 'u1',
+        multiDeviceMode: 'exclusive',
+        activeDeviceId: 'pc_1',
+      });
+      await workerB.registerBridgeAsync({
+        companyId: 'comp_c',
+        deviceId: 'pc_2',
+        deviceName: 'HOME',
+        userId: 'u1',
+        connectReason: 'heartbeat',
+      });
+      // Even a reconnect claiming 'startup' while cluster Redis still shows pc_2 alive must not hijack
+      await workerB.registerBridgeAsync({
+        companyId: 'comp_c',
+        deviceId: 'pc_2',
+        deviceName: 'HOME',
+        userId: 'u1',
+        connectReason: 'startup',
+      });
+      const pol = await workerB.getUserDesktopPolicyAsync('comp_c', 'u1');
+      expect(pol.activeDeviceId).toBe('pc_1');
+
+      // 3. Cross-worker Redis lock: Worker A starts mutating click on pc_1 -> Worker B gets DESKTOP_DEVICE_BUSY
+      let cmdId = '';
+      const pA = workerA.dispatchCommand({
+        companyId: 'comp_c',
+        kind: 'browser',
+        action: 'click',
+        userId: 'u1',
+        targetDeviceId: 'pc_1',
+        timeoutMs: 3_000,
+        publishFn: (_cid, _type, data) => {
+          cmdId = data.commandId;
+        },
+      });
+      await new Promise((r) => setTimeout(r, 15));
+      expect(cmdId).toMatch(/^dcmd_/);
+
+      await expect(
+        workerB.dispatchCommand({
+          companyId: 'comp_c',
+          kind: 'browser',
+          action: 'type',
+          userId: 'u1',
+          targetDeviceId: 'pc_1',
+          publishFn: () => {},
+        }),
+      ).rejects.toMatchObject({ code: 'DESKTOP_DEVICE_BUSY', statusCode: 409 });
+
+      // Resolving via Worker A releases cluster lock immediately so Worker B can run next
+      workerA.resolveCommand({ companyId: 'comp_c', commandId: cmdId, deviceId: 'pc_1', ok: true });
+      await expect(pA).resolves.toMatchObject({ ok: true });
+
+      let cmdB = '';
+      const pB = workerB.dispatchCommand({
+        companyId: 'comp_c',
+        kind: 'browser',
+        action: 'type',
+        userId: 'u1',
+        targetDeviceId: 'pc_1',
+        timeoutMs: 3_000,
+        publishFn: (_cid, _type, data) => {
+          cmdB = data.commandId;
+        },
+      });
+      await new Promise((r) => setTimeout(r, 15));
+      workerB.resolveCommand({ companyId: 'comp_c', commandId: cmdB, deviceId: 'pc_1', ok: true });
+      await expect(pB).resolves.toMatchObject({ ok: true });
+    });
   });
 });

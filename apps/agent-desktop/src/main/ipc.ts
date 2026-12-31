@@ -327,8 +327,10 @@ export function registerIpcHandlers(): void {
     if (patch && 'launchAtLogin' in patch) {
       app.setLoginItemSettings({ openAtLogin: Boolean(patch.launchAtLogin) });
     }
-    if (patch && ('localMcpServers' in patch || 'remoteControlEnabled' in patch)) {
-      void registerDesktopBridge();
+    if (patch && 'remoteControlEnabled' in patch) {
+      void registerDesktopBridge('explicit_toggle');
+    } else if (patch && 'localMcpServers' in patch) {
+      void registerDesktopBridge('heartbeat');
     }
     if (patch && 'windowGlass' in patch) {
       applyWindowMaterialToAll(Boolean(patch.windowGlass));

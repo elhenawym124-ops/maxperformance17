@@ -529,5 +529,52 @@ describe('Phase 1: BrowserBridgeService (Multi-Browser Socket.IO + Security)', (
     const routing = computeRoutingSummary(multiRes.nodes, { preferredDeviceName: 'HOME-LAPTOP' });
     expect(routing.sameDeviceNodeId).toBe(pair2.node.id);
     expect(routing.defaultNodeId).toBe(pair1.node.id);
+
+    // 4. Cluster Redis lock across two BrowserBridgeService instances (Worker A + Worker B)
+    const lockStore = new Map();
+    const sharedRedis = {
+      status: 'ready',
+      set: async (k, v, ...args) => {
+        if (args.includes('NX') && lockStore.has(k)) return null;
+        lockStore.set(k, v);
+        return 'OK';
+      },
+      get: async (k) => lockStore.get(k) ?? null,
+      del: async (k) => {
+        lockStore.delete(k);
+        return 1;
+      },
+    };
+    const serviceWorkerB = new BrowserBridgeService();
+    serviceWorkerB.setPrisma(prisma);
+    serviceWorkerB.attachSocketNamespace(ioServer);
+    service.setRedisClient(sharedRedis);
+    serviceWorkerB.setRedisClient(sharedRedis);
+
+    const slowA = service.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'read_page',
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    const blockedOnWorkerB = await serviceWorkerB.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'list_tabs',
+    });
+    expect(blockedOnWorkerB.ok).toBe(false);
+    expect(blockedOnWorkerB.errorCode).toBe('NODE_BUSY');
+    expect((await slowA).ok).toBe(true);
+
+    // Lock released in Redis -> Worker B succeeds immediately
+    const okOnWorkerB = await serviceWorkerB.executeBrowserCommand({
+      companyId: 'comp-a',
+      userId: 'user-a',
+      nodeId: pair1.node.id,
+      actionType: 'list_tabs',
+    });
+    expect(okOnWorkerB.ok).toBe(true);
   });
 });

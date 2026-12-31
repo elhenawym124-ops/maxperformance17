@@ -95,6 +95,7 @@ export const getActiveTabContext = async (): Promise<TabContext | null> => {
 const EMPTY_BRIDGE_STATE: BridgeRuntimeState = {
   connected: false,
   killSwitchActive: false,
+  sessionReplaced: false,
   lastHeartbeatAt: null,
   lastError: null,
   pairedNode: null,
@@ -118,8 +119,8 @@ const sendBridgeMessage = <T = BridgeRuntimeState>(message: Record<string, any>)
 
 export const bridgeRuntime = {
   getState: () => sendBridgeMessage({ type: 'BRIDGE_GET_STATE' }),
-  connect: (pairedNode?: PairedNodeState | null) =>
-    sendBridgeMessage({ type: 'BRIDGE_CONNECT', pairedNode: pairedNode || null }),
+  connect: (pairedNode?: PairedNodeState | null, forceReconnect = false) =>
+    sendBridgeMessage({ type: 'BRIDGE_CONNECT', pairedNode: pairedNode || null, forceReconnect }),
   disconnect: (clearPairedNode = false) =>
     sendBridgeMessage({ type: 'BRIDGE_DISCONNECT', clearPairedNode }),
   setKillSwitch: (enabled: boolean) =>
