@@ -1,8 +1,8 @@
-# MaxP Education Ops — v1.9.0
+# MaxP Education Ops — v1.9.1
 
 تطبيق ديسكتوب مستقل (Electron 33 + React 18 + Vite) لتشغيل اليوم داخل المركز التعليمي، فوق بيانات تطبيق `education-app` في منصة MaxP.
 
-## الشاشات الحالية (v1.9.0)
+## الشاشات الحالية (v1.9.1)
 - **تسجيل الدخول + بوابة التفعيل:** حساب MaxP، والوصول مقصور على الشركات المفعّل لها `education-app`.
 - **لوحة اليوم:** حصص اليوم، القاعات الآن، تحصيل اليوم، الأقساط المتأخرة، و**مهام اليوم** (حضور مجموعات غير مسجل، أقساط متأخرة، تجديدات مجموعات، اشتراكات تنتهي خلال 7 أيام) مع إجراء مباشر لكل مهمة.
 - **الحصص:** تصفية بالتاريخ/النوع/الحالة، تأكيد وإلغاء الحصص الفردية، وتسجيل حضور المجموعات مع خيار إشعار الغياب واتساب.
@@ -87,6 +87,9 @@ node scripts/electron-smoke.cjs  # تطبيق Electron المبني عبر CDP +
 ## v1.9.0 (بدون تعديلات backend جديدة)
 - تحويل مهتم الديمو: `GET /api/v1/education/packages` (قراءة فقط) و`POST /api/v1/education/demo-day/attendees/:id/convert` — البروكسي يسمح بـGET لكل مسارات demo-day، وPOST لمسار convert فقط.
 - تصدير تقرير اليوم CSV: حفظ محلي عبر IPC في Electron (`file:save-csv`) بعد اختيار مكان الحفظ من النظام.
+
+## v1.9.1 (تصحيح نشر)
+- تصحيح مسار نشر المثبت وملف التحديث على السيرفر إلى `/var/www/maxp-downloads/education-ops` (المسار اللي يخدمه nginx فعلًا على `https://maxp.online/download/`).
 
 ## v1.8.0 بدون تعديلات backend جديدة
 - وردية الكاشير: `GET /api/v1/education/finance/shifts/current`، `POST /finance/shifts/open`، `POST /finance/shifts/:id/close`.
