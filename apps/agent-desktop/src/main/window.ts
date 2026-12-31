@@ -2,7 +2,6 @@ import { app, BrowserWindow, globalShortcut, Menu, nativeTheme, screen, shell } 
 import type { BrowserWindowConstructorOptions } from 'electron';
 import path from 'path';
 import fs from 'fs';
-import { guardBrowserSession } from './browserGuard';
 import { bus } from './bus';
 import { logWindowErrors } from './log';
 import { session, settings, windowPlace } from './store';
@@ -49,6 +48,7 @@ export function windowLook(): BrowserWindowConstructorOptions {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      webviewTag: false,
       spellcheck: false,
     },
   };
@@ -101,27 +101,6 @@ export function lockDown(windowRef: BrowserWindow): void {
     event.preventDefault();
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
   });
-  // Strict lockdown for embedded in-app browser <webview> guests (Hermes-grade guest isolation).
-  webContents.on('will-attach-webview', (event, webPreferences, params) => {
-    const partition = String(params.partition || '');
-    if (!partition.startsWith('persist:maxp-')) {
-      event.preventDefault();
-      return;
-    }
-    delete webPreferences.preload;
-    webPreferences.nodeIntegration = false;
-    webPreferences.contextIsolation = true;
-    webPreferences.sandbox = true;
-    webPreferences.webSecurity = true;
-    webPreferences.allowRunningInsecureContent = false;
-  });
-  webContents.on('did-attach-webview', (_event, guestContents) => {
-    guardBrowserSession(guestContents.session);
-    guestContents.setWindowOpenHandler(({ url }) => {
-      if (isAllowedExternalUrl(url)) void guestContents.loadURL(url).catch(() => {});
-      return { action: 'deny' };
-    });
-  });
   webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     const kinds = (permission === 'media' && 'mediaTypes' in details && details.mediaTypes) || [];
     callback(kinds.length === 1 && kinds[0] === 'audio');
@@ -132,10 +111,6 @@ export function createMainWindow(): BrowserWindow {
   const look = windowLook();
   mainWindow = new BrowserWindow({
     ...look,
-    webPreferences: {
-      ...look.webPreferences,
-      webviewTag: true,
-    },
     width: 1280,
     height: 840,
     ...savedPlace(),

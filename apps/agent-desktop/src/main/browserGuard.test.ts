@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from 'electron';
-import { guardBrowserSession, isPublicRequest, validateBrowserUrl } from './browserGuard';
+import {
+  applySessionProxy,
+  buildCleanChromeUserAgent,
+  guardBrowserSession,
+  isPublicRequest,
+  validateBrowserUrl,
+  validateProxyRules,
+} from './browserGuard';
 
 const resolvesTo = (...ips: string[]) =>
   vi.fn(async () => ({ endpoints: ips.map((address) => ({ address, family: address.includes(':') ? 'ipv6' : 'ipv4' })) })) as unknown as Session['resolveHost'];
@@ -63,5 +70,51 @@ describe('guardBrowserSession', () => {
     };
     for (const permission of ['media', 'geolocation', 'openExternal', 'clipboard-read']) expect(asked(permission)).toEqual([false, false]);
     expect(asked('fullscreen')).toEqual([true, true]);
+  });
+
+  it('strips Electron and app tokens from the session User-Agent while keeping real Chrome version', () => {
+    let ua =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) maxp-agent-studio/4.1.0 Chrome/156.0.8078.159 Electron/45.8.2 Safari/537.36';
+    const ses = {
+      resolveHost: resolvesTo('93.184.216.34'),
+      webRequest: { onBeforeRequest: vi.fn() },
+      setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler: vi.fn(),
+      getUserAgent: () => ua,
+      setUserAgent: (next: string) => {
+        ua = next;
+      },
+    };
+    guardBrowserSession(ses as unknown as Session);
+    // Calling twice must be idempotent (WeakSet guard)
+    guardBrowserSession(ses as unknown as Session);
+    expect(ses.webRequest.onBeforeRequest).toHaveBeenCalledTimes(1);
+    expect(ua).not.toContain('Electron/');
+    expect(ua).not.toContain('maxp-agent-studio/');
+    expect(ua).toContain('Chrome/156.0.8078.159');
+  });
+});
+
+describe('buildCleanChromeUserAgent & validateProxyRules', () => {
+  it('normalizes Chrome User-Agent cleanly', () => {
+    const clean = buildCleanChromeUserAgent(
+      'Mozilla/5.0 MaxP Agent Studio/4.1.0 Chrome/156.0.0.0 Electron/45.8.2 Safari/537.36',
+    );
+    expect(clean).toBe('Mozilla/5.0 Chrome/156.0.0.0 Safari/537.36');
+  });
+
+  it('validates standard proxy protocols and applies proxy rules to isolated sessions', async () => {
+    expect(validateProxyRules('')).toBeNull();
+    expect(validateProxyRules(null)).toBeNull();
+    expect(validateProxyRules('http://127.0.0.1:8080/')).toBe('http://127.0.0.1:8080');
+    expect(validateProxyRules('socks5://proxy.company.com:1080')).toBe('socks5://proxy.company.com:1080');
+    expect(() => validateProxyRules('ftp://proxy.company.com:21')).toThrow();
+    expect(() => validateProxyRules('not-a-proxy')).toThrow();
+
+    const setProxy = vi.fn().mockResolvedValue(undefined);
+    await applySessionProxy({ setProxy } as unknown as Session, 'socks5://proxy.company.com:1080');
+    expect(setProxy).toHaveBeenCalledWith({ proxyRules: 'socks5://proxy.company.com:1080' });
+    await applySessionProxy({ setProxy } as unknown as Session, null);
+    expect(setProxy).toHaveBeenLastCalledWith({ mode: 'system' });
   });
 });

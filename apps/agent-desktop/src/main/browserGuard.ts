@@ -1,6 +1,7 @@
 /**
  * Keeps the agent browser on the public web: no local or internal network address, however a page gets there
  * (typed, redirected, a DNS name pointing inside, a frame, a script), and no device access for the sites it opens.
+ * Also applies clean standard Chrome User-Agent strings and optional validated per-profile proxy rules.
  */
 import { BlockList, isIP } from 'net';
 import type { Session } from 'electron';
@@ -27,6 +28,46 @@ const bareHost = (hostname: string) => hostname.toLowerCase().replace(/^\[|\]$|\
 const isInternalAddress = (ip: string) => INTERNAL.check(ip, isIP(ip) === 6 ? 'ipv6' : 'ipv4');
 const isInternalHost = (host: string) =>
   !host || (isIP(host) ? isInternalAddress(host) : /(^|\.)(localhost|local|internal)$/.test(host));
+
+/** Strips Electron/app tokens so sites (Google, Meta Ads, WhatsApp Web, Amazon) see standard Chromium. */
+export function buildCleanChromeUserAgent(rawUa: string): string {
+  return String(rawUa || '')
+    .replace(/\s*Electron\/[^\s]+/gi, '')
+    .replace(/\s*maxp-agent-studio\/[^\s]+/gi, '')
+    .replace(/\s*MaxP\s*Agent\s*Studio\/[^\s]+/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+const ALLOWED_PROXY_PROTOCOLS = new Set(['http:', 'https:', 'socks4:', 'socks5:']);
+
+/** Validates an optional standard proxy URL (http/https/socks4/socks5) for a browser profile. */
+export function validateProxyRules(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim();
+  if (!text) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw new Error('صيغة الـ Proxy غير صالحة — استخدم http://host:port أو socks5://host:port');
+  }
+  if (!ALLOWED_PROXY_PROTOCOLS.has(parsed.protocol.toLowerCase()) || !parsed.hostname) {
+    throw new Error('يدعم الـ Proxy بروتوكولات http و https و socks4 و socks5 فقط');
+  }
+  return parsed.toString().replace(/\/+$/, '');
+}
+
+/** Applies or clears standard proxy rules on an isolated profile session. */
+export async function applySessionProxy(session: Session, proxyRules?: string | null): Promise<void> {
+  if (typeof session.setProxy !== 'function') return;
+  const valid = validateProxyRules(proxyRules);
+  if (valid) {
+    await session.setProxy({ proxyRules: valid });
+  } else {
+    await session.setProxy({ mode: 'system' });
+  }
+}
 
 /** Validates that a target URL is a public HTTP(S) URL, as far as its text can tell. */
 export function validateBrowserUrl(rawUrl: unknown): string {
@@ -62,8 +103,18 @@ export async function isPublicRequest(url: string, resolveHost: Session['resolve
 /** What ordinary sites need to sign in and work. Camera, location, opening other programs and the rest are refused. */
 const SITE_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen', 'storage-access', 'top-level-storage-access']);
 
-/** Applies to every page, frame and redirect of the session. */
+const guardedSessions = new WeakSet<Session>();
+
+/** Applies SSRF/permission lockdown and clean Chrome User-Agent once per isolated session. */
 export function guardBrowserSession(session: Session): void {
+  if (guardedSessions.has(session)) return;
+  guardedSessions.add(session);
+
+  if (typeof session.getUserAgent === 'function' && typeof session.setUserAgent === 'function') {
+    const cleanUa = buildCleanChromeUserAgent(session.getUserAgent());
+    if (cleanUa) session.setUserAgent(cleanUa);
+  }
+
   session.webRequest.onBeforeRequest(({ url }, callback) => {
     isPublicRequest(url, (host) => session.resolveHost(host)).then(
       (allowed) => callback({ cancel: !allowed }),

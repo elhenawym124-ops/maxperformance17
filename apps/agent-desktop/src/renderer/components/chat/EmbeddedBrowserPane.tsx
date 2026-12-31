@@ -4,19 +4,23 @@ import {
   ArrowRight,
   ArrowUp,
   Camera,
+  Eraser,
   ExternalLink,
   Globe,
   Hand,
   Loader2,
   MapPin,
+  Network,
+  OctagonAlert,
   Play,
   Plus,
   RotateCw,
+  ScanSearch,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { BrowserAgentActivityPayload } from '@shared/contract';
+import type { BrowserAgentActivityPayload, EmbeddedBrowserState } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
@@ -29,23 +33,9 @@ export interface BrowserAttachmentPayload {
 }
 
 export interface EmbeddedBrowserPaneProps {
+  visible?: boolean;
   serverUrl?: string;
   onAttachToChat: (payload: BrowserAttachmentPayload) => void;
-}
-
-interface WebviewHandle extends HTMLElement {
-  src: string;
-  partition: string;
-  canGoBack?: () => boolean;
-  canGoForward?: () => boolean;
-  goBack?: () => void;
-  goForward?: () => void;
-  reload?: () => void;
-  stop?: () => void;
-  loadURL?: (url: string) => Promise<void>;
-  getURL?: () => string;
-  getTitle?: () => string;
-  getWebContentsId?: () => number;
 }
 
 interface PinDraft {
@@ -91,11 +81,13 @@ function loadSavedProfiles(): string[] {
 }
 
 /**
- * In-app live Chromium `<webview>` pane with per-client cookie isolation (`persist:maxp-<scope>-<profile>`),
- * direct user Take Over, and Hermes-inspired **Annotate & Pin** (click any element on the live page,
- * write a note, capture a cropped screenshot, and send straight to the active agent chat).
+ * In-app live Chromium `WebContentsView` pane (v4.3.0 — zero `<webview>` tag):
+ * - Per-client isolated sessions (`persist:maxp-<scope>-<profile>`) with optional per-profile Proxy & clean Chrome UA.
+ * - Direct CDP Accessibility Tree `@ref` snapshots (2-5KB semantic tree), Live Takeover/Handback, and instant Kill Switch.
+ * - Hermes-inspired **Annotate & Pin** (freezes live frame cleanly over the native view so you can drop a pin & crop).
  */
 export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
+  visible = true,
   serverUrl = 'https://maxp.online',
   onAttachToChat,
 }) => {
@@ -103,103 +95,87 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [profileId, setProfileId] = useState<string>('default');
   const [addingProfile, setAddingProfile] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
-  const [partition, setPartition] = useState<string | null>(null);
-  const [partitionError, setPartitionError] = useState<string | null>(null);
 
-  const [url, setUrl] = useState<string>(serverUrl);
+  const [proxyOpen, setProxyOpen] = useState(false);
+  const [proxyDraft, setProxyDraft] = useState('');
+  const [activeProxy, setActiveProxy] = useState<string | null>(null);
+
+  const [ready, setReady] = useState(false);
+  const [embedError, setEmbedError] = useState<string | null>(null);
   const [address, setAddress] = useState<string>(serverUrl);
   const [pageTitle, setPageTitle] = useState<string>('المتصفح الحي');
   const [loading, setLoading] = useState(false);
   const [canBack, setCanBack] = useState(false);
   const [canForward, setCanForward] = useState(false);
+  const [killSwitchActive, setKillSwitchActive] = useState(false);
+  const [agentBusy, setAgentBusy] = useState(false);
 
-  const [annotateMode, setAnnotateMode] = useState(false);
-  const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
-  const [capturing, setCapturing] = useState(false);
   const [agentActivity, setAgentActivity] = useState<BrowserAgentActivityPayload | null>(null);
   const [userTookOver, setUserTookOver] = useState(false);
 
-  const webviewRef = useRef<WebviewHandle | null>(null);
+  const [annotateMode, setAnnotateMode] = useState(false);
+  const [frozenFrameUrl, setFrozenFrameUrl] = useState<string | null>(null);
+  const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [modalOverlayOpen, setModalOverlayOpen] = useState(false);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
+  const editingAddressRef = useRef(false);
 
+  const applyEmbedState = useCallback((st: EmbeddedBrowserState) => {
+    setPageTitle(st.title || 'المتصفح الحي');
+    if (!editingAddressRef.current && st.url) setAddress(st.url);
+    setLoading(Boolean(st.loading));
+    setCanBack(Boolean(st.canBack));
+    setCanForward(Boolean(st.canForward));
+    setActiveProxy(st.proxyRules ?? null);
+    setKillSwitchActive(Boolean(st.killSwitchActive));
+    setAgentBusy(Boolean(st.agentBusy));
+  }, []);
+
+  // Attach native WebContentsView for the selected isolated profile
   useEffect(() => {
     let alive = true;
-    setPartitionError(null);
-    const getPart = window.electronAPI?.browser?.getEmbedPartition;
-    if (!getPart) {
-      setPartition(null);
-      setPartitionError('المتصفح المدمج يعمل داخل تطبيق سطح المكتب فقط');
+    setEmbedError(null);
+    const api = window.electronAPI?.browser;
+    if (!api?.embedAttach) {
+      setReady(false);
+      setEmbedError('المتصفح المدمج يعمل داخل تطبيق سطح المكتب فقط');
       return;
     }
-    void getPart(profileId)
+
+    const unsub = api.onEmbedState?.((st) => {
+      if (alive && st.profileId === profileId) applyEmbedState(st);
+    });
+
+    void api
+      .embedAttach(profileId, serverUrl)
       .then((res) => {
         if (!alive) return;
-        if (res.success) setPartition(res.partition);
-        else setPartitionError(res.error || 'تعذر تهيئة جلسة المتصفح المعزولة');
+        if (res.success && res.state) {
+          setReady(true);
+          applyEmbedState(res.state);
+          setProxyDraft(res.state.proxyRules || '');
+        } else {
+          setReady(false);
+          setEmbedError(!res.success ? res.error : 'تعذر تهيئة جلسة المتصفح المعزولة');
+        }
       })
       .catch(() => {
-        if (alive) setPartitionError('تعذر تهيئة جلسة المتصفح المعزولة');
+        if (alive) {
+          setReady(false);
+          setEmbedError('تعذر تهيئة جلسة المتصفح المعزولة');
+        }
       });
+
     return () => {
       alive = false;
+      unsub?.();
     };
-  }, [profileId]);
+  }, [profileId, serverUrl, applyEmbedState]);
 
-  useEffect(() => {
-    const el = webviewRef.current;
-    if (!el || !partition) return;
-
-    const syncNav = () => {
-      try {
-        setCanBack(Boolean(el.canGoBack?.()));
-        setCanForward(Boolean(el.canGoForward?.()));
-        const cur = el.getURL?.();
-        if (cur) setAddress(cur);
-        const title = el.getTitle?.();
-        if (title) setPageTitle(title);
-      } catch {
-        // guest not ready yet
-      }
-    };
-    const onStart = () => setLoading(true);
-    const onStop = () => {
-      setLoading(false);
-      syncNav();
-    };
-    const onTitle = (e: Event) => {
-      const detail = e as CustomEvent & { title?: string };
-      if (detail.title) setPageTitle(detail.title);
-    };
-
-    const onDomReady = () => {
-      try {
-        const id = el.getWebContentsId?.();
-        if (typeof id === 'number') void window.electronAPI?.browser?.registerEmbedGuest?.(profileId, id);
-      } catch {
-        // ignore
-      }
-      syncNav();
-    };
-
-    el.addEventListener('dom-ready', onDomReady);
-    el.addEventListener('did-start-loading', onStart);
-    el.addEventListener('did-stop-loading', onStop);
-    el.addEventListener('did-navigate', syncNav);
-    el.addEventListener('did-navigate-in-page', syncNav);
-    el.addEventListener('page-title-updated', onTitle);
-
-    return () => {
-      void window.electronAPI?.browser?.registerEmbedGuest?.(profileId, null);
-      el.removeEventListener('dom-ready', onDomReady);
-      el.removeEventListener('did-start-loading', onStart);
-      el.removeEventListener('did-stop-loading', onStop);
-      el.removeEventListener('did-navigate', syncNav);
-      el.removeEventListener('did-navigate-in-page', syncNav);
-      el.removeEventListener('page-title-updated', onTitle);
-    };
-  }, [partition, profileId]);
-
+  // Listen for Live Agent Drive & Takeover events for the active profile
   useEffect(() => {
     const off = window.electronAPI?.browser?.onAgentActivity?.((payload) => {
       if (payload.profileId !== profileId) return;
@@ -209,6 +185,68 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     return () => off?.();
   }, [profileId]);
 
+  // Detach WebContentsView cleanly when pane unmounts
+  useEffect(() => {
+    return () => {
+      void window.electronAPI?.browser?.embedDetach?.();
+    };
+  }, []);
+
+  // Sync pixel-exact native WebContentsView bounds with stage container
+  useEffect(() => {
+    const setBounds = window.electronAPI?.browser?.embedSetBounds;
+    if (!setBounds || !ready) return;
+
+    const pushBounds = () => {
+      const el = stageRef.current;
+      if (!el || !visible) {
+        void setBounds({ x: 0, y: 0, width: 0, height: 0, visible: false });
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      void setBounds({
+        x: Math.round(rect.left),
+        y: Math.round(rect.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        visible: rect.width > 32 && rect.height > 32,
+      });
+    };
+
+    pushBounds();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(pushBounds) : null;
+    if (ro && stageRef.current) ro.observe(stageRef.current);
+    window.addEventListener('resize', pushBounds);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', pushBounds);
+    };
+  }, [ready, visible, proxyOpen, agentActivity, userTookOver]);
+
+  // Detect any open app dialog/modal so native WebContentsView never covers popups
+  useEffect(() => {
+    if (!ready) return;
+    const checkModals = () => {
+      const hasDialog = Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'));
+      setModalOverlayOpen((prev) => (prev === hasDialog ? prev : hasDialog));
+    };
+    checkModals();
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(checkModals) : null;
+    mo?.observe(document.body, { childList: true, subtree: true });
+    return () => mo?.disconnect();
+  }, [ready]);
+
+  // Pause native WebContentsView cleanly during Annotate mode or open app dialogs
+  useEffect(() => {
+    if (!ready) return;
+    const hideNative = annotateMode || modalOverlayOpen || !visible;
+    void window.electronAPI?.browser?.embedSetOverlayHidden?.(hideNative);
+  }, [ready, annotateMode, modalOverlayOpen, visible]);
+
+  useEffect(() => {
+    if (pinDraft) requestAnimationFrame(() => pinInputRef.current?.focus());
+  }, [pinDraft]);
+
   const toggleTakeover = async () => {
     const next = !userTookOver;
     setUserTookOver(next);
@@ -216,50 +254,80 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     toast.info(next ? 'تم تسليم التحكم لك — أوقفنا خطوات الوكيل مؤقتًا' : 'أُعيد التحكم للوكيل لاستكمال خطواته');
   };
 
-  useEffect(() => {
-    if (pinDraft) requestAnimationFrame(() => pinInputRef.current?.focus());
-  }, [pinDraft]);
-
   const navigate = useCallback((raw: string) => {
     const target = normalizeUrl(raw);
     if (!target) {
       toast.error('أدخل رابطًا صحيحًا يبدأ بـ https://');
       return;
     }
-    setUrl(target);
     setAddress(target);
-    try {
-      void webviewRef.current?.loadURL?.(target);
-    } catch {
-      // handled by src update
-    }
+    void window.electronAPI?.browser?.embedNavigate?.(target).then((res) => {
+      if (res && !res.success && res.error) toast.error(res.error);
+    });
   }, []);
 
   const capturePage = useCallback(
-    async (rect?: { x: number; y: number; width: number; height: number }): Promise<string | undefined> => {
-      const captureGuest = window.electronAPI?.browser?.captureGuest;
-      const guestId = webviewRef.current?.getWebContentsId?.();
-      if (!captureGuest || !guestId) return undefined;
-      const res = await captureGuest(guestId, rect).catch(() => null);
-      return res?.success ? res.dataUrl : undefined;
+    async (rect?: { x: number; y: number; width: number; height: number }): Promise<{ dataUrl?: string; url?: string; title?: string }> => {
+      const capture = window.electronAPI?.browser?.embedCapture;
+      if (!capture) return {};
+      const res = await capture(rect).catch(() => null);
+      return res?.success ? { dataUrl: res.dataUrl, url: res.url, title: res.title } : {};
     },
     [],
   );
+
+  const sendSemanticSnapshot = async () => {
+    const snapFn = window.electronAPI?.browser?.embedSnapshot;
+    if (!snapFn || capturing) return;
+    setCapturing(true);
+    try {
+      const res = await snapFn({ maxChars: 6500 });
+      if (!res.success || !res.snapshot) {
+        toast.error(!res.success ? res.error : 'تعذر التقاط الشجرة الدلالية');
+        return;
+      }
+      const s = res.snapshot;
+      onAttachToChat({
+        note: `شجرة وصول دلالية (${s.refCount} عنصر @ref • ${(s.treeText.length / 1024).toFixed(1)}KB):\n\`\`\`\n${s.treeText}\n\`\`\``,
+        url: s.url || address,
+        title: s.title || pageTitle,
+      });
+      toast.success(`تم إرسال ${s.refCount} عنصر (@ref) للمحادثة`);
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   const sendFullSnapshot = async () => {
     if (capturing) return;
     setCapturing(true);
     try {
-      const dataUrl = await capturePage();
-      const currentUrl = webviewRef.current?.getURL?.() || address;
-      const currentTitle = webviewRef.current?.getTitle?.() || pageTitle;
+      const cap = await capturePage();
       onAttachToChat({
-        note: `لقطة من الصفحة المفتوحة (${currentTitle})`,
-        url: currentUrl,
-        title: currentTitle,
-        screenshotDataUrl: dataUrl,
+        note: `لقطة من الصفحة المفتوحة (${cap.title || pageTitle})`,
+        url: cap.url || address,
+        title: cap.title || pageTitle,
+        screenshotDataUrl: cap.dataUrl,
       });
       toast.success('تم إرسال لقطة الصفحة للمحادثة');
+    } finally {
+      setCapturing(false);
+    }
+  };
+
+  const toggleAnnotateMode = async () => {
+    if (annotateMode) {
+      setAnnotateMode(false);
+      setPinDraft(null);
+      setFrozenFrameUrl(null);
+      return;
+    }
+    setCapturing(true);
+    try {
+      const cap = await capturePage();
+      setFrozenFrameUrl(cap.dataUrl ?? null);
+      setAnnotateMode(true);
+      setPinDraft(null);
     } finally {
       setCapturing(false);
     }
@@ -284,17 +352,16 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       const cropH = Math.min(320, Math.round(bounds?.height ?? 320));
       const cropX = Math.max(0, Math.round(pinDraft.x - cropW / 2));
       const cropY = Math.max(0, Math.round(pinDraft.y - cropH / 2));
-      const screenshotDataUrl = await capturePage({ x: cropX, y: cropY, width: cropW, height: cropH });
-      const currentUrl = webviewRef.current?.getURL?.() || address;
-      const currentTitle = webviewRef.current?.getTitle?.() || pageTitle;
+      const cap = await capturePage({ x: cropX, y: cropY, width: cropW, height: cropH });
       onAttachToChat({
         note: noteText,
-        url: currentUrl,
-        title: currentTitle,
-        screenshotDataUrl,
+        url: cap.url || address,
+        title: cap.title || pageTitle,
+        screenshotDataUrl: cap.dataUrl ?? frozenFrameUrl ?? undefined,
       });
       setPinDraft(null);
       setAnnotateMode(false);
+      setFrozenFrameUrl(null);
       toast.success('تم إرفاق الملاحظة ولقطة الجزء المحدد في المحادثة');
     } finally {
       setCapturing(false);
@@ -321,19 +388,53 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     setAddingProfile(false);
   };
 
+  const saveProfileProxy = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const setProxy = window.electronAPI?.browser?.setProfileProxy;
+    if (!setProxy) return;
+    const res = await setProxy(profileId, proxyDraft.trim() || null);
+    if (res.success) {
+      setActiveProxy(res.proxyRules);
+      setProxyOpen(false);
+      toast.success(res.proxyRules ? 'تم تفعيل Proxy الجلسة' : 'تم إلغاء Proxy الجلسة');
+    } else {
+      toast.error(res.error || 'تعذر حفظ إعدادات الـ Proxy');
+    }
+  };
+
+  const clearCurrentProfile = async () => {
+    const clearFn = window.electronAPI?.browser?.clearProfileData;
+    if (!clearFn) return;
+    const res = await clearFn(profileId);
+    if (res.success) toast.success(`تم مسح كوكيز وبيانات جلسة «${profileId}»`);
+    else toast.error(res.error || 'تعذر مسح بيانات الجلسة');
+  };
+
+  const toggleKillSwitch = async () => {
+    const ks = window.electronAPI?.browser?.setKillSwitch;
+    if (!ks) return;
+    const res = await ks(!killSwitchActive);
+    if (res.success) {
+      setKillSwitchActive(res.killSwitchActive);
+      toast[res.killSwitchActive ? 'warning' : 'success'](
+        res.killSwitchActive ? 'تم إيقاف أوامر الإيجنت على المتصفح فوراً' : 'تمت إعادة تفعيل أوامر المتصفح',
+      );
+    }
+  };
+
   const popOutWindow = () => {
-    const target = webviewRef.current?.getURL?.() || address;
-    void bridge().browser?.openProfile(profileId, target);
+    void bridge().browser?.openProfile(profileId, address);
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-frame-stage">
-      {/* Client-profile isolation bar & Annotate / Capture / Pop-out controls */}
+      {/* Client-profile isolation bar, CDP @ref Snapshot, Annotate, Proxy, Kill Switch & Pop-out */}
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/60 bg-frame-sidebar/70 px-2.5 py-1.5 text-[12px]">
         <span className="inline-flex items-center gap-1 rounded-md bg-petrol-tint px-2 py-0.5 font-medium text-petrol">
           <ShieldCheck className="size-3.5" />
-          حساب معزول:
+          جلسة معزولة:
         </span>
+
         {addingProfile ? (
           <form
             onSubmit={(e) => {
@@ -382,7 +483,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
                 </option>
               ))}
             </select>
-            <Tip label="إضافة بروفايل عميل معزول" side="bottom">
+            <Tip label="إضافة جلسة عميل معزولة" side="bottom">
               <button
                 type="button"
                 onClick={() => setAddingProfile(true)}
@@ -392,20 +493,61 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
                 <Plus className="size-3" />
               </button>
             </Tip>
+            <Tip label={activeProxy ? `Proxy نشط: ${activeProxy}` : 'إعداد Proxy قياسي لهذه الجلسة'} side="bottom">
+              <button
+                type="button"
+                onClick={() => {
+                  setProxyDraft(activeProxy || '');
+                  setProxyOpen((v) => !v);
+                }}
+                aria-label="إعدادات Proxy الجلسة"
+                className={cn(
+                  'instant-hover inline-flex size-6 items-center justify-center rounded-md border cursor-pointer',
+                  activeProxy
+                    ? 'border-petrol/60 bg-petrol-tint text-petrol'
+                    : 'border-border/70 text-muted-foreground hover:bg-surface-hover hover:text-foreground',
+                )}
+              >
+                <Network className="size-3" />
+              </button>
+            </Tip>
+            <Tip label="مسح كوكيز وبيانات هذه الجلسة فقط" side="bottom">
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => void clearCurrentProfile()}
+                aria-label="مسح بيانات الجلسة"
+                className="instant-hover inline-flex size-6 items-center justify-center rounded-md border border-border/70 text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer disabled:opacity-40"
+              >
+                <Eraser className="size-3" />
+              </button>
+            </Tip>
           </div>
         )}
 
         <div className="ms-auto flex items-center gap-1">
+          <Tip label="التقاط شجرة وصول دلالية (@ref) خفيفة للوكيل عبر CDP" side="bottom">
+            <button
+              type="button"
+              disabled={capturing || !ready}
+              onClick={() => void sendSemanticSnapshot()}
+              aria-label="لقطة دلالية @ref للوكيل"
+              className="instant-hover inline-flex h-7 items-center gap-1 rounded-lg border border-border/70 bg-frame-stage px-2 text-[11px] font-medium text-foreground hover:border-petrol/40 hover:text-petrol cursor-pointer disabled:opacity-40"
+            >
+              <ScanSearch className="size-3.5 text-petrol" />
+              <span dir="ltr" className="font-mono">
+                @ref
+              </span>
+            </button>
+          </Tip>
           <Tip label="انقر على أي جزء بالصفحة لإرسال ملاحظة ولقطة للوكيل" side="bottom">
             <button
               type="button"
-              onClick={() => {
-                setAnnotateMode((v) => !v);
-                setPinDraft(null);
-              }}
+              disabled={!ready}
+              onClick={() => void toggleAnnotateMode()}
               aria-pressed={annotateMode}
               className={cn(
-                'instant-hover inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11.5px] font-medium cursor-pointer',
+                'instant-hover inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11.5px] font-medium cursor-pointer disabled:opacity-40',
                 annotateMode
                   ? 'border-persimmon bg-persimmon-tint text-persimmon-ink'
                   : 'border-border/70 bg-frame-stage text-foreground hover:border-petrol/40 hover:text-petrol',
@@ -418,12 +560,29 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
           <Tip label="إرسال لقطة كاملة للشات" side="bottom">
             <button
               type="button"
-              disabled={capturing || !partition}
+              disabled={capturing || !ready}
               onClick={() => void sendFullSnapshot()}
               aria-label="لقطة للشات"
               className="instant-hover inline-flex size-7 items-center justify-center rounded-lg border border-border/70 bg-frame-stage text-muted-foreground hover:text-petrol cursor-pointer disabled:opacity-40"
             >
               {capturing ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
+            </button>
+          </Tip>
+          <Tip label={killSwitchActive ? 'إعادة تفعيل أوامر المتصفح' : 'إيقاف فوري لأوامر الإيجنت (Kill Switch)'} side="bottom">
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => void toggleKillSwitch()}
+              aria-label="إيقاف فوري لأوامر المتصفح"
+              aria-pressed={killSwitchActive}
+              className={cn(
+                'instant-hover inline-flex size-7 items-center justify-center rounded-lg border cursor-pointer disabled:opacity-40',
+                killSwitchActive
+                  ? 'border-destructive bg-destructive text-destructive-foreground'
+                  : 'border-border/70 bg-frame-stage text-destructive hover:bg-destructive/10',
+              )}
+            >
+              <OctagonAlert className="size-3.5" />
             </button>
           </Tip>
           <Tip label="فصل في نافذة مستقلة" side="bottom">
@@ -455,7 +614,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
             <span className="truncate">
               {userTookOver
                 ? 'أنت تتحكم الآن — خطوات الوكيل متوقفة مؤقتًا'
-                : `الوكيل يقود الصفحة الآن (${agentActivity?.action ?? 'تصفح'})`}
+                : `الوكيل يقود الصفحة الآن عبر CDP (${agentActivity?.action ?? 'تصفح'})`}
             </span>
           </span>
           <button
@@ -483,12 +642,45 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         </div>
       )}
 
+      {/* Optional Per-Profile Proxy Bar */}
+      {proxyOpen && (
+        <form
+          onSubmit={(e) => void saveProfileProxy(e)}
+          className="flex shrink-0 items-center gap-1.5 border-b border-border/60 bg-frame-sidebar px-2.5 py-1.5 text-[11.5px]"
+        >
+          <span className="shrink-0 font-medium text-muted-foreground">Proxy الجلسة:</span>
+          <input
+            type="text"
+            dir="ltr"
+            value={proxyDraft}
+            onChange={(e) => setProxyDraft(e.target.value)}
+            placeholder="http://host:port  or  socks5://host:1080"
+            aria-label="عنوان Proxy الجلسة"
+            className="min-w-0 flex-1 rounded-md border border-border/70 bg-frame-stage px-2 py-1 font-mono text-[11px] text-foreground outline-none focus:border-petrol"
+          />
+          <button
+            type="submit"
+            className="rounded-md bg-petrol px-2.5 py-1 text-[11px] font-medium text-on-petrol cursor-pointer"
+          >
+            حفظ
+          </button>
+          <button
+            type="button"
+            onClick={() => setProxyOpen(false)}
+            aria-label="إغلاق إعدادات Proxy"
+            className="rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <X className="size-3.5" />
+          </button>
+        </form>
+      )}
+
       {/* Navigation & URL bar */}
       <div className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1.5">
         <button
           type="button"
           disabled={!canBack}
-          onClick={() => webviewRef.current?.goBack?.()}
+          onClick={() => void window.electronAPI?.browser?.embedBack?.()}
           aria-label="رجوع"
           className="instant-hover inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35 cursor-pointer"
         >
@@ -497,7 +689,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         <button
           type="button"
           disabled={!canForward}
-          onClick={() => webviewRef.current?.goForward?.()}
+          onClick={() => void window.electronAPI?.browser?.embedForward?.()}
           aria-label="تقدّم"
           className="instant-hover inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:opacity-35 cursor-pointer"
         >
@@ -505,7 +697,9 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => (loading ? webviewRef.current?.stop?.() : webviewRef.current?.reload?.())}
+          onClick={() =>
+            void (loading ? window.electronAPI?.browser?.embedStop?.() : window.electronAPI?.browser?.embedReload?.())
+          }
           aria-label={loading ? 'إيقاف التحميل' : 'إعادة تحميل'}
           className="instant-hover inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
         >
@@ -515,6 +709,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border/70 bg-frame-sidebar/70 px-2 py-1 focus-within:border-petrol/50"
           onSubmit={(e) => {
             e.preventDefault();
+            editingAddressRef.current = false;
             navigate(address);
           }}
         >
@@ -523,6 +718,12 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
             type="text"
             dir="ltr"
             value={address}
+            onFocus={() => {
+              editingAddressRef.current = true;
+            }}
+            onBlur={() => {
+              editingAddressRef.current = false;
+            }}
             onChange={(e) => setAddress(e.target.value)}
             aria-label="عنوان الصفحة"
             className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-foreground outline-none"
@@ -530,49 +731,59 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         </form>
       </div>
 
-      {/* Quick merchant bookmarks */}
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/50 px-2.5 py-1 text-[11px]">
-        {BOOKMARKS.map((bm) => (
-          <button
-            key={bm.url}
-            type="button"
-            onClick={() => navigate(bm.url)}
-            className="instant-hover shrink-0 rounded-md px-2 py-0.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-          >
-            {bm.label}
-          </button>
-        ))}
+      {/* Quick merchant bookmarks + Live Agent / Kill Switch status */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 px-2.5 py-1 text-[11px]">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {BOOKMARKS.map((bm) => (
+            <button
+              key={bm.url}
+              type="button"
+              onClick={() => navigate(bm.url)}
+              className="instant-hover shrink-0 rounded-md px-2 py-0.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+            >
+              {bm.label}
+            </button>
+          ))}
+        </div>
+        {killSwitchActive ? (
+          <span className="shrink-0 font-semibold text-destructive">Kill Switch مفعل</span>
+        ) : agentBusy ? (
+          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-petrol">
+            <Loader2 className="size-3 animate-spin" />
+            الوكيل يعمل عبر CDP
+          </span>
+        ) : null}
       </div>
 
-      {/* Live WebView Stage + Annotate & Pin Overlay */}
+      {/* Native WebContentsView Viewport Anchor + Frozen Annotate & Pin Overlay */}
       <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden bg-frame-sidebar/40">
-        {partitionError ? (
+        {embedError ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
             <Globe className="size-8 opacity-40" />
-            <p>{partitionError}</p>
+            <p>{embedError}</p>
           </div>
-        ) : !partition ? (
+        ) : !ready ? (
           <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin text-petrol" />
             <span>جارٍ تجهيز جلسة المتصفح المعزولة…</span>
           </div>
         ) : (
           <>
-            {React.createElement('webview', {
-              key: partition,
-              ref: webviewRef,
-              src: url,
-              partition,
-              allowpopups: 'false',
-              className: 'h-full w-full border-0',
-            })}
             {annotateMode && (
               <div
                 role="region"
                 aria-label="طبقة التأشير على الصفحة"
                 onClick={handleOverlayClick}
-                className="absolute inset-0 z-20 cursor-crosshair bg-petrol/5"
+                className="absolute inset-0 z-20 cursor-crosshair bg-frame-stage"
               >
+                {frozenFrameUrl && (
+                  <img
+                    src={frozenFrameUrl}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none h-full w-full select-none object-cover object-top"
+                  />
+                )}
                 <div className="pointer-events-none absolute inset-x-3 top-2.5 flex justify-center">
                   <span className="surface-elevated rounded-full px-3 py-1 text-[12px] font-medium text-foreground">
                     انقر على أي مكان في الصفحة لوضع دبوس وإرسال ملاحظة للوكيل

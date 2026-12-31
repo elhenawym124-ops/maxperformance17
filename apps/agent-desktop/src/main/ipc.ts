@@ -28,15 +28,28 @@ import { stopWorkspaceWatcher, syncWorkspaceWatcher } from './localWorkspaceWatc
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
 import {
+  clearBrowserProfileData,
   closeAllBrowserProfiles,
   closeBrowserProfile,
   getEmbedPartition,
   listBrowserProfiles,
   openBrowserUrl,
   registerEmbeddedGuest,
+  setBrowserKillSwitch,
+  setBrowserProfileProxy,
   setBrowserTakeover,
   submitBrowserOtp,
 } from './browserEngine';
+import {
+  attachEmbeddedBrowser,
+  captureEmbeddedBrowser,
+  controlEmbeddedBrowser,
+  detachEmbeddedBrowser,
+  navigateEmbeddedBrowser,
+  setEmbeddedBrowserBounds,
+  setEmbeddedOverlayHidden,
+  snapshotEmbeddedBrowser,
+} from './browserEmbed';
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
@@ -331,6 +344,8 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.COMPANIES_SWITCH, async (companyId: string) => {
     const user = await api.switchCompany(String(companyId));
+    // Detach any open embedded view from the previous company so its surface never leaks across tenants.
+    detachEmbeddedBrowser();
     // Agents at work carry on: their replies are kept in that company's conversations.
     dismissQuickWindow(false);
     stopApprovalWatcher();
@@ -680,6 +695,62 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_GET_EMBED_PARTITION, (profileId: string) => ({
     success: true,
     ...getEmbedPartition(ownScope(), profileId),
+  }));
+  handle(IPC.BROWSER_EMBED_ATTACH, (profileId: string, initialUrl?: string) => ({
+    success: true,
+    state: attachEmbeddedBrowser(ownScope(), profileId, initialUrl),
+  }));
+  handle(IPC.BROWSER_EMBED_BOUNDS, (bounds: { x: number; y: number; width: number; height: number; visible: boolean }) => {
+    setEmbeddedBrowserBounds(bounds);
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_OVERLAY, (hidden: boolean) => {
+    setEmbeddedOverlayHidden(Boolean(hidden));
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_NAVIGATE, async (url: string) => ({
+    success: true,
+    url: await navigateEmbeddedBrowser(ownScope(), String(url)),
+  }));
+  handle(IPC.BROWSER_EMBED_BACK, () => {
+    controlEmbeddedBrowser(ownScope(), 'back');
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_FORWARD, () => {
+    controlEmbeddedBrowser(ownScope(), 'forward');
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_RELOAD, () => {
+    controlEmbeddedBrowser(ownScope(), 'reload');
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_STOP, () => {
+    controlEmbeddedBrowser(ownScope(), 'stop');
+    return { success: true };
+  });
+  handle(IPC.BROWSER_EMBED_CAPTURE, async (rect?: { x: number; y: number; width: number; height: number }) => ({
+    success: true,
+    ...(await captureEmbeddedBrowser(ownScope(), rect)),
+  }));
+  handle(IPC.BROWSER_EMBED_SNAPSHOT, async (opts?: { maxChars?: number; interactiveOnly?: boolean }) => ({
+    success: true,
+    snapshot: await snapshotEmbeddedBrowser(ownScope(), opts ?? {}),
+  }));
+  handle(IPC.BROWSER_EMBED_DETACH, () => {
+    detachEmbeddedBrowser();
+    return { success: true };
+  });
+  handle(IPC.BROWSER_PROFILE_SET_PROXY, async (profileId: string, proxyRules: string | null) => ({
+    success: true,
+    ...(await setBrowserProfileProxy(ownScope(), String(profileId), proxyRules === null ? null : String(proxyRules))),
+  }));
+  handle(IPC.BROWSER_PROFILE_CLEAR_DATA, async (profileId: string) => ({
+    success: true,
+    ...(await clearBrowserProfileData(ownScope(), String(profileId))),
+  }));
+  handle(IPC.BROWSER_SET_KILL_SWITCH, (enabled: boolean) => ({
+    success: true,
+    killSwitchActive: setBrowserKillSwitch(ownScope(), Boolean(enabled)),
   }));
   handle(IPC.BROWSER_CAPTURE_GUEST, async (guestWebContentsId: number, rect?: { x: number; y: number; width: number; height: number }) => {
     const scope = ownScope();

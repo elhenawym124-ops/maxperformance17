@@ -512,6 +512,56 @@ export interface DesktopBrowserProfileInfo {
   partition: string;
   url: string;
   title: string;
+  proxyRules?: string | null;
+  embedded?: boolean;
+}
+
+export interface BrowserA11yRef {
+  ref: string;
+  role: string;
+  name: string;
+  value?: string;
+  description?: string;
+  disabled?: boolean;
+  checked?: boolean | 'mixed';
+  expanded?: boolean;
+  selected?: boolean;
+  redacted?: boolean;
+}
+
+export interface BrowserA11ySnapshot {
+  snapshotId: string;
+  profileId: string;
+  url: string;
+  title: string;
+  treeText: string;
+  refs: BrowserA11yRef[];
+  refCount: number;
+  redactedFieldCount: number;
+  strippedHiddenCount: number;
+  untrustedEnvelope: true;
+  engine: 'cdp-a11y' | 'dom-fallback';
+}
+
+export interface EmbeddedBrowserBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  visible: boolean;
+}
+
+export interface EmbeddedBrowserState {
+  profileId: string;
+  partition: string;
+  url: string;
+  title: string;
+  loading: boolean;
+  canBack: boolean;
+  canForward: boolean;
+  proxyRules: string | null;
+  killSwitchActive: boolean;
+  agentBusy: boolean;
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -601,14 +651,21 @@ export interface BrowserAgentActivityPayload {
 }
 
 export interface BrowserBatchStep {
-  action: 'open' | 'click' | 'type' | 'scroll' | 'wait' | 'snapshot' | 'screenshot';
+  action: 'open' | 'click' | 'type' | 'select' | 'press' | 'scroll' | 'wait' | 'snapshot' | 'a11y_snapshot' | 'screenshot' | 'act_coords';
   url?: string;
+  ref?: string;
   selector?: string;
   text?: string;
+  value?: string;
+  key?: string;
   index?: number;
   clear?: boolean;
   pressEnter?: boolean;
   deltaY?: number;
+  deltaX?: number;
+  x?: number;
+  y?: number;
+  coordAction?: 'click' | 'double_click' | 'type' | 'scroll';
   ms?: number;
   maxTextChars?: number;
   maxElements?: number;
@@ -829,6 +886,20 @@ export const IPC = {
   BROWSER_CAPTURE_GUEST: 'browser:capture-guest',
   BROWSER_REGISTER_EMBED_GUEST: 'browser:register-embed-guest',
   BROWSER_SET_TAKEOVER: 'browser:set-takeover',
+  BROWSER_EMBED_ATTACH: 'browser:embed:attach',
+  BROWSER_EMBED_BOUNDS: 'browser:embed:bounds',
+  BROWSER_EMBED_OVERLAY: 'browser:embed:overlay',
+  BROWSER_EMBED_NAVIGATE: 'browser:embed:navigate',
+  BROWSER_EMBED_BACK: 'browser:embed:back',
+  BROWSER_EMBED_FORWARD: 'browser:embed:forward',
+  BROWSER_EMBED_RELOAD: 'browser:embed:reload',
+  BROWSER_EMBED_STOP: 'browser:embed:stop',
+  BROWSER_EMBED_CAPTURE: 'browser:embed:capture',
+  BROWSER_EMBED_SNAPSHOT: 'browser:embed:snapshot',
+  BROWSER_EMBED_DETACH: 'browser:embed:detach',
+  BROWSER_PROFILE_SET_PROXY: 'browser:profile:set-proxy',
+  BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',
+  BROWSER_SET_KILL_SWITCH: 'browser:set-kill-switch',
 
   ACTIVITY_LIST: 'activity:list',
 
@@ -859,6 +930,7 @@ export const IPC_EVENTS = {
   BROWSER_OTP_REQUESTED: 'browser:otp-requested',
   BROWSER_AGENT_ACTIVITY: 'browser:agent-activity',
   LOCAL_WORKSPACE_FILE_ADDED: 'local-workspace:file-added',
+  BROWSER_EMBED_STATE: 'browser:embed-state',
   CRASH_DETECTED: 'app:crash-detected',
 } as const;
 

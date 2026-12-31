@@ -16,6 +16,7 @@ import type {
   AuditFindingItem,
   AuthState,
   AuthUser,
+  BrowserA11ySnapshot,
   BrowserAgentActivityPayload,
   BrowserOtpRequest,
   ChannelReplyMap,
@@ -34,6 +35,8 @@ import type {
   CreateScheduleInput,
   CreateTrustPolicyInput,
   DesktopBrowserProfileInfo,
+  EmbeddedBrowserBounds,
+  EmbeddedBrowserState,
   InboundEmailRecord,
   KnowledgeOverview,
   LearnedRuleItem,
@@ -260,6 +263,21 @@ export interface ElectronAPI {
     registerEmbedGuest?(profileId: string, guestWebContentsId: number | null): Promise<Result<{ registered: boolean }>>;
     setTakeover?(profileId: string, paused: boolean): Promise<Result<{ paused: boolean }>>;
     onAgentActivity?(callback: (payload: BrowserAgentActivityPayload) => void): Unsubscribe;
+    embedAttach?(profileId: string, initialUrl?: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
+    embedSetBounds?(bounds: EmbeddedBrowserBounds): Promise<Result<Record<string, never>>>;
+    embedSetOverlayHidden?(hidden: boolean): Promise<Result<Record<string, never>>>;
+    embedNavigate?(url: string): Promise<Result<{ url: string }>>;
+    embedBack?(): Promise<Result<Record<string, never>>>;
+    embedForward?(): Promise<Result<Record<string, never>>>;
+    embedReload?(): Promise<Result<Record<string, never>>>;
+    embedStop?(): Promise<Result<Record<string, never>>>;
+    embedCapture?(rect?: { x: number; y: number; width: number; height: number }): Promise<Result<{ dataUrl: string; url: string; title: string }>>;
+    embedSnapshot?(opts?: { maxChars?: number; interactiveOnly?: boolean }): Promise<Result<{ snapshot: BrowserA11ySnapshot }>>;
+    embedDetach?(): Promise<Result<Record<string, never>>>;
+    onEmbedState?(callback: (state: EmbeddedBrowserState) => void): Unsubscribe;
+    setProfileProxy?(profileId: string, proxyRules: string | null): Promise<Result<{ profileId: string; proxyRules: string | null }>>;
+    clearProfileData?(profileId: string): Promise<Result<{ cleared: boolean }>>;
+    setKillSwitch?(enabled: boolean): Promise<Result<{ killSwitchActive: boolean }>>;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

@@ -264,6 +264,22 @@ export const crashState = {
   },
 };
 
+/** Per-profile optional standard proxy rules, scoped by `<scope>:<profileId>`. */
+export const browserProfileProxies = {
+  get(scope: string, profileId: string): string | null {
+    const map = store.get<Record<string, string>>('browserProfileProxies', {});
+    const val = map[`${scope}:${profileId}`];
+    return typeof val === 'string' && val.trim() ? val.trim() : null;
+  },
+  set(scope: string, profileId: string, proxyRules: string | null): void {
+    const map = { ...store.get<Record<string, string>>('browserProfileProxies', {}) };
+    const key = `${scope}:${profileId}`;
+    if (proxyRules && proxyRules.trim()) map[key] = proxyRules.trim();
+    else delete map[key];
+    store.set('browserProfileProxies', map);
+  },
+};
+
 export function initStore(): void {
   store.init();
   crashState.markRunning();

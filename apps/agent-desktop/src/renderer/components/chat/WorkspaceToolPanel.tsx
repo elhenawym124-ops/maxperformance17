@@ -152,9 +152,9 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
         </button>
       </div>
 
-      {/* Tab bodies — Browser stays mounted inside hidden container so live tabs/cookies persist smoothly! */}
+      {/* Tab bodies — Browser stays mounted inside hidden container so live sessions/cookies persist smoothly! */}
       <div className={cn('min-h-0 flex-1 flex-col', tab === 'browser' ? 'flex' : 'hidden')}>
-        <EmbeddedBrowserPane serverUrl={serverUrl} onAttachToChat={onAttachBrowser} />
+        <EmbeddedBrowserPane visible={tab === 'browser'} serverUrl={serverUrl} onAttachToChat={onAttachBrowser} />
       </div>
 
       {tab === 'artifacts' && (

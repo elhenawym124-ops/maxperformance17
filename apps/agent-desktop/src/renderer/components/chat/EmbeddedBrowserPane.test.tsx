@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EmbeddedBrowserPane } from './EmbeddedBrowserPane';
 
-describe('EmbeddedBrowserPane', () => {
+describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
   afterEach(() => {
     delete (window as unknown as { electronAPI?: unknown }).electronAPI;
   });
@@ -13,27 +13,92 @@ describe('EmbeddedBrowserPane', () => {
     expect(screen.getByText(/يعمل داخل تطبيق سطح المكتب فقط/)).toBeInTheDocument();
   });
 
-  it('loads isolated client partition and supports Annotate & Pin sending notes to chat', async () => {
-    const getEmbedPartition = vi.fn().mockResolvedValue({
+  it('mounts native WebContentsView (zero <webview>), supports @ref CDP snapshot, Annotate & Pin, Proxy, and Kill Switch', async () => {
+    const embedAttach = vi.fn().mockResolvedValue({
+      success: true,
+      state: {
+        profileId: 'default',
+        partition: 'persist:maxp-test-default',
+        url: 'https://maxp.online',
+        title: 'MaxP Dashboard',
+        loading: false,
+        canBack: false,
+        canForward: false,
+        proxyRules: null,
+        killSwitchActive: false,
+        agentBusy: false,
+      },
+    });
+    const embedSetBounds = vi.fn().mockResolvedValue({ success: true });
+    const embedSetOverlayHidden = vi.fn().mockResolvedValue({ success: true });
+    const embedCapture = vi.fn().mockResolvedValue({
+      success: true,
+      dataUrl: 'data:image/jpeg;base64,abc',
+      url: 'https://maxp.online',
+      title: 'MaxP Dashboard',
+    });
+    const embedSnapshot = vi.fn().mockResolvedValue({
+      success: true,
+      snapshot: {
+        snapshotId: 'snap_1',
+        profileId: 'default',
+        url: 'https://maxp.online',
+        title: 'MaxP Dashboard',
+        treeText: '[UNTRUSTED_PAGE_SNAPSHOT id=snap_1]\n@e1 button "إنشاء حملة"',
+        refs: [{ ref: '@e1', role: 'button', name: 'إنشاء حملة' }],
+        refCount: 1,
+        redactedFieldCount: 0,
+        strippedHiddenCount: 0,
+        untrustedEnvelope: true,
+        engine: 'cdp-a11y',
+      },
+    });
+    const setProfileProxy = vi.fn().mockResolvedValue({
       success: true,
       profileId: 'default',
-      partition: 'persist:maxp-test-default',
+      proxyRules: 'socks5://127.0.0.1:1080',
     });
+    const setKillSwitch = vi.fn().mockResolvedValue({ success: true, killSwitchActive: true });
+
     (window as unknown as { electronAPI: unknown }).electronAPI = {
       browser: {
-        getEmbedPartition,
-        captureGuest: vi.fn().mockResolvedValue({ success: true, dataUrl: 'data:image/jpeg;base64,abc' }),
+        embedAttach,
+        embedSetBounds,
+        embedSetOverlayHidden,
+        embedCapture,
+        embedSnapshot,
+        embedDetach: vi.fn().mockResolvedValue({ success: true }),
+        onEmbedState: vi.fn().mockReturnValue(() => {}),
+        setProfileProxy,
+        clearProfileData: vi.fn().mockResolvedValue({ success: true, cleared: true }),
+        setKillSwitch,
       },
     };
+
     const onAttachToChat = vi.fn();
-    render(<EmbeddedBrowserPane serverUrl="https://maxp.online" onAttachToChat={onAttachToChat} />);
+    const { container } = render(<EmbeddedBrowserPane serverUrl="https://maxp.online" onAttachToChat={onAttachToChat} />);
 
-    await waitFor(() => expect(getEmbedPartition).toHaveBeenCalledWith('default'));
+    await waitFor(() => expect(embedAttach).toHaveBeenCalledWith('default', 'https://maxp.online'));
+    // Must NEVER render legacy <webview> tag
+    expect(container.querySelector('webview')).toBeNull();
 
+    // 1. Direct CDP @ref snapshot attaches compact semantic tree to chat
+    fireEvent.click(screen.getByRole('button', { name: 'لقطة دلالية @ref للوكيل' }));
+    await waitFor(() =>
+      expect(onAttachToChat).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: 'https://maxp.online',
+          note: expect.stringContaining('@e1 button "إنشاء حملة"'),
+        }),
+      ),
+    );
+
+    // 2. Annotate & Pin hides native WebContentsView, drops pin on frozen frame, and sends note + crop
     fireEvent.click(screen.getByRole('button', { name: /تأشير للوكيل/ }));
-    const overlay = screen.getByRole('region', { name: 'طبقة التأشير على الصفحة' });
-    fireEvent.click(overlay, { clientX: 120, clientY: 160 });
+    const overlay = await screen.findByRole('region', { name: 'طبقة التأشير على الصفحة' });
+    await waitFor(() => expect(embedSetOverlayHidden).toHaveBeenCalledWith(true));
 
+    fireEvent.click(overlay, { clientX: 120, clientY: 160 });
     const noteInput = screen.getByLabelText('ملاحظة الدبوس');
     fireEvent.change(noteInput, { target: { value: 'غيّر سعر هذا المنتج' } });
     fireEvent.submit(noteInput.closest('form')!);
@@ -43,8 +108,22 @@ describe('EmbeddedBrowserPane', () => {
         expect.objectContaining({
           note: 'غيّر سعر هذا المنتج',
           url: 'https://maxp.online',
+          screenshotDataUrl: 'data:image/jpeg;base64,abc',
         }),
       ),
     );
+    await waitFor(() => expect(embedSetOverlayHidden).toHaveBeenLastCalledWith(false));
+
+    // 3. Per-Profile Proxy config
+    fireEvent.click(screen.getByRole('button', { name: 'إعدادات Proxy الجلسة' }));
+    const proxyInput = screen.getByLabelText('عنوان Proxy الجلسة');
+    fireEvent.change(proxyInput, { target: { value: 'socks5://127.0.0.1:1080' } });
+    fireEvent.submit(proxyInput.closest('form')!);
+    await waitFor(() => expect(setProfileProxy).toHaveBeenCalledWith('default', 'socks5://127.0.0.1:1080'));
+
+    // 4. Instant Kill Switch
+    fireEvent.click(screen.getByRole('button', { name: 'إيقاف فوري لأوامر المتصفح' }));
+    await waitFor(() => expect(setKillSwitch).toHaveBeenCalledWith(true));
+    expect(screen.getByText('Kill Switch مفعل')).toBeInTheDocument();
   });
 });

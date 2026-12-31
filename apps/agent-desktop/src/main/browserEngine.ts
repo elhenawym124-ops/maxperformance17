@@ -1,17 +1,19 @@
 /**
- * Client-Isolated Browser Engine for MaxP Agent Studio (v3.5.0).
+ * Client-Isolated Browser Engine for MaxP Agent Studio (v4.3.0).
  *
- * Uses Electron's native Chromium `BrowserWindow` with persistent per-client
+ * Uses Electron's native Chromium (`WebContentsView` for in-app embedded sessions +
+ * `BrowserWindow` for popped-out/background sessions) with persistent per-client
  * storage partitions (`persist:maxp-<scope>-<safeId>`) so each agency client
- * gets isolated cookies, sessions, and localStorage with zero cross-contamination
- * (critical for Meta Ads Manager, TikTok Ads, Google Ads, and Amazon Seller Central).
- * The scope is one person in one company: a profile of one is out of reach of the other
- * companies that person works in, and of whoever signs in to the app next.
+ * gets isolated cookies, sessions, localStorage, and optional standard Proxy rules
+ * with zero cross-contamination (Meta Ads Manager, TikTok Ads, Google Ads, Amazon Seller Central).
  *
- * Security invariants:
- * - Every request of a profile passes `browserGuard.ts`: public addresses only, and no device access for sites.
- * - Sandboxed renderer (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`).
- * - Bounded text extraction, element list size, and wait timeouts.
+ * Capabilities:
+ * - Direct CDP (`webContents.debugger`) Accessibility Tree (`@e1, @e2...`) snapshots (2-5KB)
+ *   with hidden-DOM Prompt-Injection stripping and automatic sensitive field redaction.
+ * - Real CDP `Input.dispatchMouseEvent` / `Input.insertText` for React/SPA reliability.
+ * - Vision coordinate fallback (`act_coords` + `screenshot`) when semantic markup is absent.
+ * - Shared Human+Agent surface: drives the live embedded `WebContentsView` with Live Takeover & Handback.
+ * - Instant Kill Switch (`setBrowserKillSwitch`) aborts and detaches CDP immediately.
  */
 import { app, BrowserWindow, session as electronSession, webContents } from 'electron';
 import type { WebContents } from 'electron';
@@ -19,8 +21,39 @@ import { randomUUID } from 'crypto';
 import { readdir, rm } from 'fs/promises';
 import path from 'path';
 import { bus } from './bus';
-import { guardBrowserSession, validateBrowserUrl } from './browserGuard';
-import type { BrowserAgentActivityPayload, BrowserBatchStep, BrowserOtpRequest, DesktopBrowserProfileInfo } from '../shared/contract';
+import { applySessionProxy, guardBrowserSession, validateBrowserUrl, validateProxyRules } from './browserGuard';
+import {
+  actByCoordinatesCdp,
+  assertScopeNotAborted,
+  clearCdpCache,
+  clickCdp,
+  detachCdpDebugger,
+  hasCdpDebugger,
+  isScopeKillSwitchActive,
+  pressKeyCdp,
+  scrollCdp,
+  selectCdp,
+  setScopeKillSwitch,
+  snapshotAccessibilityTree,
+  typeCdp,
+} from './browserCdp';
+import {
+  destroyAllEmbeddedViews,
+  detachScopeDebuggers,
+  getEmbeddedWebContents,
+  listEmbeddedProfiles,
+  notifyEmbeddedScopeState,
+  reloadEmbeddedProfile,
+  setEmbeddedAgentBusy,
+} from './browserEmbed';
+import { browserProfileProxies } from './store';
+import type {
+  BrowserA11yRef,
+  BrowserAgentActivityPayload,
+  BrowserBatchStep,
+  BrowserOtpRequest,
+  DesktopBrowserProfileInfo,
+} from '../shared/contract';
 
 const MAX_PROFILES = 12;
 const NAV_TIMEOUT_MS = 25_000;
@@ -71,7 +104,7 @@ function emitAgentActivity(payload: BrowserAgentActivityPayload): void {
   bus.emit('browser:agent-activity', payload);
 }
 
-/** Registers (or unregisters when null) a live embedded `<webview>` guest so agent actions drive it directly beside the chat. */
+/** Legacy compatibility hook for registering an external guest id (native WebContentsView is registered automatically via browserEmbed). */
 export function registerEmbeddedGuest(scope: string, rawProfileId: string, guestId: number | null): boolean {
   const profileId = sanitizeProfileId(rawProfileId);
   const k = keyOf(scope, profileId);
@@ -81,7 +114,7 @@ export function registerEmbeddedGuest(scope: string, rawProfileId: string, guest
     return false;
   }
   const guest = webContents.fromId(guestId);
-  if (!guest || guest.isDestroyed() || guest.getType() !== 'webview') return false;
+  if (!guest || guest.isDestroyed()) return false;
   embeddedGuests.set(k, guestId);
   guest.once('destroyed', () => {
     if (embeddedGuests.get(k) === guestId) embeddedGuests.delete(k);
@@ -123,29 +156,6 @@ async function waitIfUserTookOver(scope: string, profileId: string): Promise<voi
   });
 }
 
-function getLiveEmbeddedWebContents(scope: string, profileId: string): WebContents | null {
-  const k = keyOf(scope, profileId);
-  const guestId = embeddedGuests.get(k);
-  if (!guestId) return null;
-  const guest = webContents.fromId(guestId);
-  if (!guest || guest.isDestroyed()) {
-    embeddedGuests.delete(k);
-    return null;
-  }
-  return guest;
-}
-
-function requireActiveWebContents(scope: string, profileId: string, tabId?: string): WebContents {
-  const embedded = getLiveEmbeddedWebContents(scope, profileId);
-  if (embedded) return embedded;
-  const profile = profiles.get(keyOf(scope, profileId, tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
-  }
-  profile.lastUsedAt = Date.now();
-  return profile.window.webContents;
-}
-
 /** Sanitizes a client/profile identifier into a safe Electron partition suffix. */
 export function sanitizeProfileId(raw: unknown): string {
   const cleaned = String(raw || '')
@@ -158,14 +168,63 @@ export function sanitizeProfileId(raw: unknown): string {
 }
 
 /**
- * Returns the guarded persistent Electron partition for an embedded `<webview>` client profile.
- * Shares exact cookie isolation & SSRF/device lockdown with `openBrowserUrl`.
+ * Returns the guarded persistent Electron partition for a client profile.
+ * Applies SSRF/permission lockdown, clean Chrome UA, and saved optional per-profile proxy.
  */
 export function getEmbedPartition(scope: string, rawProfileId?: string): { profileId: string; partition: string } {
   const profileId = sanitizeProfileId(rawProfileId);
   const partition = `persist:maxp-${scope}-${profileId}`;
-  guardBrowserSession(electronSession.fromPartition(partition));
+  const ses = electronSession.fromPartition(partition);
+  guardBrowserSession(ses);
+  const savedProxy = browserProfileProxies.get(scope, profileId);
+  void applySessionProxy(ses, savedProxy).catch(() => {});
   return { profileId, partition };
+}
+
+/** Updates or clears optional standard proxy rules on a client profile's isolated session. */
+export async function setBrowserProfileProxy(
+  scope: string,
+  rawProfileId: string,
+  rawProxyRules: string | null,
+): Promise<{ profileId: string; proxyRules: string | null }> {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const validated = validateProxyRules(rawProxyRules);
+  browserProfileProxies.set(scope, profileId, validated);
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  const ses = electronSession.fromPartition(partition);
+  guardBrowserSession(ses);
+  await applySessionProxy(ses, validated);
+  notifyEmbeddedScopeState(scope);
+  return { profileId, proxyRules: validated };
+}
+
+/** Wipes cookies, cache, and storage for one isolated profile only. */
+export async function clearBrowserProfileData(scope: string, rawProfileId: string): Promise<{ profileId: string; cleared: boolean }> {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  const ses = electronSession.fromPartition(partition);
+  await ses.clearStorageData();
+  await ses.clearCache();
+  await ses.clearAuthCache();
+  reloadEmbeddedProfile(scope, profileId);
+  return { profileId, cleared: true };
+}
+
+/** Arms or disarms the instant Kill Switch for all browser automation under a company scope. */
+export function setBrowserKillSwitch(scope: string, enabled: boolean): boolean {
+  const next = Boolean(enabled);
+  setScopeKillSwitch(scope, next);
+  if (next) {
+    detachScopeDebuggers(scope);
+    for (const entry of profiles.values()) {
+      if (entry.scope === scope && !entry.window.isDestroyed()) {
+        detachCdpDebugger(entry.window.webContents);
+      }
+    }
+  } else {
+    notifyEmbeddedScopeState(scope);
+  }
+  return isScopeKillSwitchActive(scope);
 }
 
 function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, rawTabId?: string): ManagedBrowserProfile {
@@ -180,7 +239,6 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
   }
 
   if (profiles.size >= MAX_PROFILES) {
-    // Evict least-recently-used profile window
     let oldestKey: string | null = null;
     let oldestTime = Infinity;
     for (const [k, p] of profiles.entries()) {
@@ -192,7 +250,6 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
     if (oldestKey) closeProfileWindow(oldestKey);
   }
 
-  // Same persistent cookies for this client profile, isolated window per open chat tab.
   const partition = `persist:maxp-${scope}-${profileId}`;
   const win = new BrowserWindow({
     width: 1280,
@@ -206,13 +263,15 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
+      webviewTag: false,
       spellcheck: false,
     },
   });
 
   guardBrowserSession(win.webContents.session);
+  const savedProxy = browserProfileProxies.get(scope, profileId);
+  void applySessionProxy(win.webContents.session, savedProxy).catch(() => {});
 
-  // Prevent popups from leaking outside safe HTTP(S) origins
   win.webContents.setWindowOpenHandler(({ url }) => {
     try {
       const safe = validateBrowserUrl(url);
@@ -233,6 +292,7 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
   };
 
   win.on('closed', () => {
+    clearCdpCache(key);
     if (profiles.get(key) === entry) profiles.delete(key);
   });
 
@@ -240,17 +300,71 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
   return entry;
 }
 
-async function loadUrlWithTimeout(contents: WebContents, url: string): Promise<void> {
+interface ResolvedTarget {
+  profileId: string;
+  cacheKey: string;
+  wc: WebContents;
+  embedded: boolean;
+}
+
+/** Prefers the live in-app embedded `WebContentsView` for `(scope, profileId)` when open, else standalone window. */
+function resolveTarget(scope: string, rawProfileId?: string, rawTabId?: string): ResolvedTarget {
+  const profileId = sanitizeProfileId(rawProfileId);
+  if (!rawTabId) {
+    const embedded = getEmbeddedWebContents(scope, profileId);
+    if (embedded) {
+      return { profileId: embedded.profileId, cacheKey: embedded.key, wc: embedded.wc, embedded: true };
+    }
+    const guestId = embeddedGuests.get(keyOf(scope, profileId));
+    if (guestId) {
+      const guest = webContents.fromId(guestId);
+      if (guest && !guest.isDestroyed()) {
+        return { profileId, cacheKey: keyOf(scope, profileId), wc: guest, embedded: true };
+      }
+      embeddedGuests.delete(keyOf(scope, profileId));
+    }
+  }
+  const key = keyOf(scope, profileId, rawTabId);
+  const profile = profiles.get(key);
+  if (!profile || profile.window.isDestroyed()) {
+    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
+  }
+  profile.lastUsedAt = Date.now();
+  return { profileId: profile.profileId, cacheKey: key, wc: profile.window.webContents, embedded: false };
+}
+
+async function withAgentDrive<T>(scope: string, target: ResolvedTarget, actionLabel: string, fn: () => Promise<T>): Promise<T> {
+  assertScopeNotAborted(scope);
+  await waitIfUserTookOver(scope, target.profileId);
+  assertScopeNotAborted(scope);
+  if (target.embedded) setEmbeddedAgentBusy(scope, target.profileId, true);
+  emitAgentActivity({ profileId: target.profileId, action: actionLabel, state: 'driving' });
+  try {
+    return await fn();
+  } finally {
+    if (target.embedded) setEmbeddedAgentBusy(scope, target.profileId, false);
+    const paused = takeoverMap.get(keyOf(scope, target.profileId))?.paused;
+    emitAgentActivity({
+      profileId: target.profileId,
+      action: actionLabel,
+      state: paused ? 'paused_for_user' : 'idle',
+    });
+  }
+}
+
+async function loadUrlWithTimeout(wc: WebContents, url: string): Promise<void> {
   await Promise.race([
-    contents.loadURL(url).catch((err: { code?: string }) => {
-      throw err.code === 'ERR_BLOCKED_BY_CLIENT' ? new Error('الرابط غير موجود أو يؤدي إلى عنوان داخلي، ولا يُفتح في متصفح الوكيل') : err;
+    wc.loadURL(url).catch((err: { code?: string }) => {
+      if (err.code === 'ERR_ABORTED') return;
+      throw err.code === 'ERR_BLOCKED_BY_CLIENT'
+        ? new Error('الرابط غير موجود أو يؤدي إلى عنوان داخلي، ولا يُفتح في متصفح الوكيل')
+        : err;
     }),
     new Promise<void>((_res, rej) =>
       setTimeout(() => rej(new Error('انتهت مهلة تحميل الصفحة في المتصفح')), NAV_TIMEOUT_MS),
     ),
   ]);
-  // Give SPAs (Ads Manager / TikTok / Shopify) a brief settle window
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => setTimeout(r, 500));
 }
 
 export async function openBrowserUrl(opts: {
@@ -259,23 +373,32 @@ export async function openBrowserUrl(opts: {
   tabId?: string;
   url: string;
   show?: boolean;
-}): Promise<{ profileId: string; url: string; title: string }> {
+}): Promise<{ profileId: string; url: string; title: string; embedded?: boolean }> {
+  assertScopeNotAborted(opts.scope);
   const safeUrl = validateBrowserUrl(opts.url);
   const profileId = sanitizeProfileId(opts.profileId);
   await waitIfUserTookOver(opts.scope, profileId);
-  emitAgentActivity({ profileId, action: 'فتح صفحة', url: safeUrl, state: 'driving' });
-  const embedded = getLiveEmbeddedWebContents(opts.scope, profileId);
-  const contents = embedded ?? getOrCreateProfile(opts.scope, profileId, opts.show !== false, opts.tabId).window.webContents;
-  try {
-    await loadUrlWithTimeout(contents, safeUrl);
-    return {
-      profileId,
-      url: contents.getURL(),
-      title: contents.getTitle(),
-    };
-  } finally {
-    emitAgentActivity({ profileId, action: 'فتح صفحة', url: contents.isDestroyed() ? safeUrl : contents.getURL(), state: 'idle' });
+
+  if (!opts.tabId && opts.show === false) {
+    const embedded = getEmbeddedWebContents(opts.scope, profileId);
+    if (embedded) {
+      await loadUrlWithTimeout(embedded.wc, safeUrl);
+      return {
+        profileId: embedded.profileId,
+        url: embedded.wc.getURL(),
+        title: embedded.wc.getTitle(),
+        embedded: true,
+      };
+    }
   }
+
+  const profile = getOrCreateProfile(opts.scope, profileId, opts.show !== false, opts.tabId);
+  await loadUrlWithTimeout(profile.window.webContents, safeUrl);
+  return {
+    profileId: profile.profileId,
+    url: profile.window.webContents.getURL(),
+    title: profile.window.webContents.getTitle(),
+  };
 }
 
 export async function snapshotBrowserPage(opts: {
@@ -284,13 +407,21 @@ export async function snapshotBrowserPage(opts: {
   tabId?: string;
   maxTextChars?: number;
   maxElements?: number;
+  interactiveOnly?: boolean;
 }): Promise<{
   profileId: string;
   url: string;
   title: string;
   text: string;
+  treeText?: string;
+  snapshotId?: string;
+  refs?: BrowserA11yRef[];
+  redactedFieldCount?: number;
+  strippedHiddenCount?: number;
+  engine?: 'cdp-a11y' | 'dom-fallback';
   elements: Array<{
     index: number;
+    ref?: string;
     tag: string;
     role: string;
     text: string;
@@ -300,196 +431,223 @@ export async function snapshotBrowserPage(opts: {
     selector: string;
   }>;
 }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  await waitIfUserTookOver(opts.scope, profileId);
-  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
-  emitAgentActivity({ profileId, action: 'قراءة الصفحة', url: contents.getURL(), state: 'driving' });
-  const maxText = Math.max(500, Math.min(Number(opts.maxTextChars) || 4000, 12_000));
-  const maxEls = Math.max(10, Math.min(Number(opts.maxElements) || 60, 120));
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'snapshot', async () => {
+    const maxText = Math.max(500, Math.min(Number(opts.maxTextChars) || 6000, 16_000));
+    const maxEls = Math.max(10, Math.min(Number(opts.maxElements) || 80, 160));
 
-  try {
-    const data = await contents.executeJavaScript(
-    `(() => {
-      const clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);
-      const isVisible = (el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return false;
-        const st = window.getComputedStyle(el);
-        return st.visibility !== 'hidden' && st.display !== 'none';
-      };
-      const makeSelector = (el) => {
-        if (el.id) return '#' + CSS.escape(el.id);
-        const testId = el.getAttribute('data-testid');
-        if (testId) return '[data-testid="' + testId.replace(/"/g, '\\\\"') + '"]';
-        const aria = el.getAttribute('aria-label');
-        if (aria) return el.tagName.toLowerCase() + '[aria-label="' + aria.slice(0, 60).replace(/"/g, '\\\\"') + '"]';
-        const name = el.getAttribute('name');
-        if (name) return el.tagName.toLowerCase() + '[name="' + name.replace(/"/g, '\\\\"') + '"]';
-        return el.tagName.toLowerCase();
-      };
-      const nodes = Array.from(document.querySelectorAll('a,button,input,textarea,select,[role="button"],[role="textbox"],[contenteditable="true"]'));
-      const elements = [];
-      let idx = 0;
-      for (const el of nodes) {
-        if (elements.length >= ${maxEls}) break;
-        if (!isVisible(el)) continue;
-        idx += 1;
-        elements.push({
-          index: idx,
-          tag: el.tagName.toLowerCase(),
-          role: clean(el.getAttribute('role') || '', 30),
-          text: clean(el.innerText || el.value || el.getAttribute('aria-label') || '', 100),
-          name: clean(el.getAttribute('name') || '', 50),
-          placeholder: clean(el.getAttribute('placeholder') || '', 60),
-          href: clean(el.getAttribute('href') || '', 200),
-          selector: makeSelector(el),
-        });
-      }
+    if (hasCdpDebugger(target.wc)) {
+      const snap = await snapshotAccessibilityTree(opts.scope, target.profileId, target.cacheKey, target.wc, {
+        maxChars: maxText,
+        maxRefs: maxEls,
+        interactiveOnly: opts.interactiveOnly,
+      });
       return {
-        url: window.location.href,
-        title: document.title || '',
-        text: clean(document.body ? document.body.innerText : '', ${maxText}),
-        elements,
+        profileId: snap.profileId,
+        url: snap.url,
+        title: snap.title,
+        text: snap.treeText,
+        treeText: snap.treeText,
+        snapshotId: snap.snapshotId,
+        refs: snap.refs,
+        redactedFieldCount: snap.redactedFieldCount,
+        strippedHiddenCount: snap.strippedHiddenCount,
+        engine: 'cdp-a11y',
+        elements: snap.refs.map((r, i) => ({
+          index: i + 1,
+          ref: r.ref,
+          tag: r.role,
+          role: r.role,
+          text: r.name,
+          name: r.name,
+          placeholder: r.description || '',
+          href: '',
+          selector: r.ref,
+        })),
       };
-    })()`,
-    true,
-  );
+    }
 
-    return { profileId, ...data };
-  } finally {
-    emitAgentActivity({ profileId, action: 'قراءة الصفحة', state: 'idle' });
-  }
+    const data = await target.wc.executeJavaScript(
+      `(() => {
+        const clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);
+        const isVisible = (el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return false;
+          const st = window.getComputedStyle(el);
+          return st.visibility !== 'hidden' && st.display !== 'none';
+        };
+        const nodes = Array.from(document.querySelectorAll('a,button,input,textarea,select,[role="button"],[role="textbox"],[contenteditable="true"]'));
+        const elements = [];
+        let idx = 0;
+        for (const el of nodes) {
+          if (elements.length >= ${maxEls}) break;
+          if (!isVisible(el)) continue;
+          idx += 1;
+          const sensitive = (el.type || '').toLowerCase() === 'password';
+          elements.push({
+            index: idx,
+            ref: '@e' + idx,
+            tag: el.tagName.toLowerCase(),
+            role: clean(el.getAttribute('role') || '', 30),
+            text: sensitive ? '[REDACTED]' : clean(el.innerText || el.value || el.getAttribute('aria-label') || '', 100),
+            name: clean(el.getAttribute('name') || '', 50),
+            placeholder: clean(el.getAttribute('placeholder') || '', 60),
+            href: clean(el.getAttribute('href') || '', 200),
+            selector: el.id ? '#' + CSS.escape(el.id) : el.tagName.toLowerCase(),
+          });
+        }
+        return {
+          url: window.location.href,
+          title: document.title || '',
+          text: clean(document.body ? document.body.innerText : '', ${maxText}),
+          elements,
+        };
+      })()`,
+      true,
+    );
+    return { profileId: target.profileId, engine: 'dom-fallback', ...data };
+  });
 }
 
 export async function clickBrowserElement(opts: {
   scope: string;
   profileId?: string;
   tabId?: string;
+  ref?: string;
   selector?: string;
   text?: string;
   index?: number;
 }): Promise<{ profileId: string; clicked: boolean; target: string; url: string }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  await waitIfUserTookOver(opts.scope, profileId);
-  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
-  emitAgentActivity({ profileId, action: 'نقر عنصر', url: contents.getURL(), state: 'driving' });
-  const selectorJson = JSON.stringify(opts.selector || '');
-  const textJson = JSON.stringify(opts.text || '');
-  const indexNum = Number.isInteger(opts.index) ? Number(opts.index) : 0;
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'click', async () => {
+    const refCandidate =
+      opts.ref || (typeof opts.selector === 'string' && /^@e\d+$/i.test(opts.selector.trim()) ? opts.selector.trim() : undefined);
 
-  try {
-    const res = await contents.executeJavaScript(
-    `(() => {
-      const sel = ${selectorJson};
-      const txt = ${textJson}.trim().toLowerCase();
-      const idx = ${indexNum};
-      let el = null;
-      if (sel) {
-        el = document.querySelector(sel);
+    if (hasCdpDebugger(target.wc)) {
+      const cdpRes = await clickCdp(opts.scope, target.cacheKey, target.wc, {
+        ref: refCandidate,
+        selector: refCandidate ? undefined : opts.selector,
+        text: opts.text,
+        index: opts.index,
+      });
+      if (cdpRes.clicked) {
+        await new Promise((r) => setTimeout(r, 350));
+        return {
+          profileId: target.profileId,
+          clicked: true,
+          target: cdpRes.target,
+          url: target.wc.getURL(),
+        };
       }
-      if (!el && idx > 0) {
-        const nodes = Array.from(document.querySelectorAll('a,button,input,textarea,select,[role="button"],[role="textbox"],[contenteditable="true"]'))
-          .filter((n) => {
-            const r = n.getBoundingClientRect();
-            const s = window.getComputedStyle(n);
-            return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
-          });
-        el = nodes[idx - 1] || null;
+      if (refCandidate) {
+        return { profileId: target.profileId, clicked: false, target: '', url: target.wc.getURL() };
       }
-      if (!el && txt) {
-        const nodes = Array.from(document.querySelectorAll('a,button,[role="button"],label,span,div'));
-        el = nodes.find((n) => {
-          const r = n.getBoundingClientRect();
-          if (r.width <= 0 || r.height <= 0) return false;
-          const label = (n.innerText || n.getAttribute('aria-label') || '').trim().toLowerCase();
-          return label === txt || label.includes(txt);
-        }) || null;
-      }
-      if (!el) return { clicked: false, target: '' };
-      el.scrollIntoView({ behavior: 'instant', block: 'center' });
-      el.focus?.();
-      el.click();
-      return {
-        clicked: true,
-        target: (el.innerText || el.getAttribute('aria-label') || el.tagName).slice(0, 80),
-      };
-    })()`,
-    true,
-  );
+    }
 
-    await new Promise((r) => setTimeout(r, 400));
+    const selectorJson = JSON.stringify(opts.selector || '');
+    const textJson = JSON.stringify(opts.text || '');
+    const indexNum = Number.isInteger(opts.index) ? Number(opts.index) : 0;
+    const res = await target.wc.executeJavaScript(
+      `(() => {
+        const sel = ${selectorJson};
+        const txt = ${textJson}.trim().toLowerCase();
+        const idx = ${indexNum};
+        let el = sel ? document.querySelector(sel) : null;
+        if (!el && idx > 0) {
+          const nodes = Array.from(document.querySelectorAll('a,button,input,textarea,select,[role="button"],[role="textbox"],[contenteditable="true"]'))
+            .filter((n) => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; });
+          el = nodes[idx - 1] || null;
+        }
+        if (!el && txt) {
+          const nodes = Array.from(document.querySelectorAll('a,button,[role="button"],label,span,div'));
+          el = nodes.find((n) => { const r = n.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; const l = (n.innerText || n.getAttribute('aria-label') || '').trim().toLowerCase(); return l === txt || l.includes(txt); }) || null;
+        }
+        if (!el) return { clicked: false, target: '' };
+        el.scrollIntoView({ behavior: 'instant', block: 'center' });
+        el.focus?.();
+        el.click();
+        return { clicked: true, target: (el.innerText || el.getAttribute('aria-label') || el.tagName).slice(0, 80) };
+      })()`,
+      true,
+    );
+    await new Promise((r) => setTimeout(r, 350));
     return {
-      profileId,
+      profileId: target.profileId,
       clicked: Boolean(res?.clicked),
       target: String(res?.target || ''),
-      url: contents.getURL(),
+      url: target.wc.getURL(),
     };
-  } finally {
-    emitAgentActivity({ profileId, action: 'نقر عنصر', state: 'idle' });
-  }
+  });
 }
 
 export async function typeBrowserText(opts: {
   scope: string;
   profileId?: string;
   tabId?: string;
-  selector: string;
+  ref?: string;
+  selector?: string;
   text: string;
   clear?: boolean;
   pressEnter?: boolean;
+  allowSensitiveOtp?: boolean;
 }): Promise<{ profileId: string; typed: boolean; length: number; url: string }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  await waitIfUserTookOver(opts.scope, profileId);
-  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
-  if (!String(opts.selector || '').trim()) {
-    throw new Error('المحدد (selector) مطلوب للكتابة');
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  const refCandidate =
+    opts.ref || (typeof opts.selector === 'string' && /^@e\d+$/i.test(opts.selector.trim()) ? opts.selector.trim() : undefined);
+  if (!refCandidate && !String(opts.selector || '').trim()) {
+    throw new Error('المحدد (ref أو selector) مطلوب للكتابة');
   }
-  emitAgentActivity({ profileId, action: 'كتابة نص', url: contents.getURL(), state: 'driving' });
 
-  const selJson = JSON.stringify(opts.selector);
-  const valJson = JSON.stringify(String(opts.text ?? ''));
-  const shouldClear = opts.clear !== false;
-  const pressEnter = Boolean(opts.pressEnter);
+  return withAgentDrive(opts.scope, target, 'type', async () => {
+    if (hasCdpDebugger(target.wc)) {
+      const cdpRes = await typeCdp(opts.scope, target.cacheKey, target.wc, {
+        ref: refCandidate,
+        selector: refCandidate ? undefined : opts.selector,
+        text: String(opts.text ?? ''),
+        clear: opts.clear !== false,
+        pressEnter: Boolean(opts.pressEnter),
+        allowSensitiveOtp: Boolean(opts.allowSensitiveOtp),
+      });
+      return {
+        profileId: target.profileId,
+        typed: cdpRes.typed,
+        length: cdpRes.length,
+        url: target.wc.getURL(),
+      };
+    }
 
-  try {
-    const res = await contents.executeJavaScript(
-    `(() => {
-      const el = document.querySelector(${selJson});
-      if (!el) return { typed: false, length: 0 };
-      const value = ${valJson};
-      el.scrollIntoView({ behavior: 'instant', block: 'center' });
-      el.focus();
-      if (el.isContentEditable) {
-        if (${shouldClear}) document.execCommand('selectAll');
-        document.execCommand('insertText', false, value);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-      } else {
+    const selJson = JSON.stringify(opts.selector || '');
+    const valJson = JSON.stringify(String(opts.text ?? ''));
+    const shouldClear = opts.clear !== false;
+    const pressEnter = Boolean(opts.pressEnter);
+    const res = await target.wc.executeJavaScript(
+      `(() => {
+        const el = document.querySelector(${selJson});
+        if (!el) return { typed: false, length: 0 };
+        const value = ${valJson};
+        el.scrollIntoView({ behavior: 'instant', block: 'center' });
+        el.focus();
         const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
         const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
         const nextVal = ${shouldClear} ? value : (String(el.value || '') + value);
-        if (setter) setter.call(el, nextVal);
-        else el.value = nextVal;
+        if (setter) setter.call(el, nextVal); else el.value = nextVal;
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      if (${pressEnter}) {
-        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
-        el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
-      }
-      return { typed: true, length: value.length };
-    })()`,
-    true,
-  );
-
+        if (${pressEnter}) {
+          el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+          el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
+        }
+        return { typed: true, length: value.length };
+      })()`,
+      true,
+    );
     return {
-      profileId,
+      profileId: target.profileId,
       typed: Boolean(res?.typed),
       length: Number(res?.length || 0),
-      url: contents.getURL(),
+      url: target.wc.getURL(),
     };
-  } finally {
-    emitAgentActivity({ profileId, action: 'كتابة نص', state: 'idle' });
-  }
+  });
 }
 
 export async function scrollBrowserPage(opts: {
@@ -497,16 +655,22 @@ export async function scrollBrowserPage(opts: {
   profileId?: string;
   tabId?: string;
   deltaY?: number;
+  deltaX?: number;
 }): Promise<{ profileId: string; scrollY: number; scrollHeight: number }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  await waitIfUserTookOver(opts.scope, profileId);
-  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
-  const delta = Math.max(-5000, Math.min(Number(opts.deltaY) || 700, 5000));
-  const res = await contents.executeJavaScript(
-    `(() => { window.scrollBy(0, ${delta}); return { scrollY: Math.round(window.scrollY), scrollHeight: document.body.scrollHeight }; })()`,
-    true,
-  );
-  return { profileId, scrollY: Number(res?.scrollY || 0), scrollHeight: Number(res?.scrollHeight || 0) };
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'scroll', async () => {
+    const delta = Math.max(-5000, Math.min(Number(opts.deltaY) || 700, 5000));
+    const deltaX = Math.max(-5000, Math.min(Number(opts.deltaX) || 0, 5000));
+    if (hasCdpDebugger(target.wc)) {
+      await scrollCdp(opts.scope, target.wc, delta, deltaX);
+      return { profileId: target.profileId, scrollY: delta, scrollHeight: 0 };
+    }
+    const res = await target.wc.executeJavaScript(
+      `(() => { window.scrollBy(${deltaX}, ${delta}); return { scrollY: Math.round(window.scrollY), scrollHeight: document.body.scrollHeight }; })()`,
+      true,
+    );
+    return { profileId: target.profileId, scrollY: Number(res?.scrollY || 0), scrollHeight: Number(res?.scrollHeight || 0) };
+  });
 }
 
 export async function waitBrowser(opts: { profileId?: string; ms?: number }): Promise<{ profileId: string; waitedMs: number }> {
@@ -521,43 +685,52 @@ export async function captureBrowserScreenshot(opts: {
   profileId?: string;
   tabId?: string;
 }): Promise<{ profileId: string; url: string; title: string; dataUrl: string }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  await waitIfUserTookOver(opts.scope, profileId);
-  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
-  const image = await contents.capturePage();
-  const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
-  const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
-  return {
-    profileId,
-    url: contents.getURL(),
-    title: contents.getTitle(),
-    dataUrl,
-  };
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'screenshot', async () => {
+    const image = await target.wc.capturePage();
+    const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
+    const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
+    return {
+      profileId: target.profileId,
+      url: target.wc.getURL(),
+      title: target.wc.getTitle(),
+      dataUrl,
+    };
+  });
 }
 
 export function listBrowserProfiles(scope: string): DesktopBrowserProfileInfo[] {
-  const items: DesktopBrowserProfileInfo[] = [];
+  const byId = new Map<string, DesktopBrowserProfileInfo>();
+  for (const emb of listEmbeddedProfiles(scope)) {
+    byId.set(emb.profileId, emb);
+  }
   for (const [key, entry] of profiles.entries()) {
     if (entry.window.isDestroyed()) {
       profiles.delete(key);
       continue;
     }
     if (entry.scope !== scope) continue;
-    items.push({
+    byId.set(entry.profileId, {
       profileId: entry.profileId,
       partition: entry.partition,
       url: entry.window.webContents.getURL(),
       title: entry.window.webContents.getTitle(),
+      proxyRules: browserProfileProxies.get(scope, entry.profileId),
+      embedded: false,
     });
   }
-  return items;
+  return Array.from(byId.values());
 }
 
 function closeProfileWindow(key: string): boolean {
   const entry = profiles.get(key);
   if (!entry) return false;
   profiles.delete(key);
-  if (!entry.window.isDestroyed()) entry.window.destroy();
+  clearCdpCache(key);
+  if (!entry.window.isDestroyed()) {
+    detachCdpDebugger(entry.window.webContents);
+    entry.window.destroy();
+  }
   return true;
 }
 
@@ -575,8 +748,17 @@ export async function deleteOldProfiles(): Promise<void> {
 
 export function closeAllBrowserProfiles(): void {
   cancelAllPendingOtps();
+  destroyAllEmbeddedViews();
+  for (const entry of takeoverMap.values()) {
+    for (const resume of entry.waiters) resume();
+  }
+  takeoverMap.clear();
+  embeddedGuests.clear();
   for (const entry of profiles.values()) {
-    if (!entry.window.isDestroyed()) entry.window.destroy();
+    if (!entry.window.isDestroyed()) {
+      detachCdpDebugger(entry.window.webContents);
+      entry.window.destroy();
+    }
   }
   profiles.clear();
 }
@@ -593,17 +775,13 @@ export async function requestBrowserOtp(opts: {
   label?: string;
   pressEnter?: boolean;
 }): Promise<{ profileId: string; filled: boolean; masked: true; cancelled?: boolean; url: string }> {
-  const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
-  }
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
   const requestId = randomUUID();
   const payload: BrowserOtpRequest = {
     requestId,
-    profileId,
-    url: profile.window.webContents.getURL(),
-    title: profile.window.webContents.getTitle(),
+    profileId: target.profileId,
+    url: target.wc.getURL(),
+    title: target.wc.getTitle(),
     label: opts.label,
   };
   const code = await new Promise<string | null>((resolve) => {
@@ -615,19 +793,22 @@ export async function requestBrowserOtp(opts: {
     bus.emit('browser:otp-requested', payload);
   });
   if (!code) {
-    return { profileId, filled: false, masked: true, cancelled: true, url: profile.window.webContents.getURL() };
+    return { profileId: target.profileId, filled: false, masked: true, cancelled: true, url: target.wc.getURL() };
   }
-  const selector = opts.selector?.trim() || 'input:focus, input[autocomplete="one-time-code"], input[type="tel"], input[type="number"], input[type="text"]';
+  const selector =
+    opts.selector?.trim() ||
+    'input:focus, input[autocomplete="one-time-code"], input[type="tel"], input[type="number"], input[type="text"]';
   const typed = await typeBrowserText({
     scope: opts.scope,
-    profileId,
+    profileId: target.profileId,
     tabId: opts.tabId,
     selector,
     text: code,
     clear: true,
     pressEnter: opts.pressEnter !== false,
+    allowSensitiveOtp: true,
   });
-  return { profileId, filled: typed.typed, masked: true, url: typed.url };
+  return { profileId: target.profileId, filled: typed.typed, masked: true, url: typed.url };
 }
 
 /**
@@ -649,6 +830,7 @@ export async function executeBrowserBatch(opts: {
   results: Array<{ step: number; action: string; ok: boolean; data?: unknown; error?: string }>;
   snapshot?: unknown;
 }> {
+  assertScopeNotAborted(opts.scope);
   const steps = Array.isArray(opts.steps) ? opts.steps.slice(0, MAX_BATCH_STEPS) : [];
   if (!steps.length) throw new Error('قائمة خطوات المتصفح فارغة');
   const profileId = sanitizeProfileId(opts.profileId);
@@ -695,29 +877,35 @@ export async function executeBrowserCommand(
   payload: Record<string, unknown> = {},
   scope: string,
 ): Promise<unknown> {
+  assertScopeNotAborted(scope);
   const tabId = payload.tabId ? String(payload.tabId) : payload.sessionId ? String(payload.sessionId) : undefined;
+  const profileId = payload.profileId ? String(payload.profileId) : undefined;
+
   switch (String(action || '').trim().toLowerCase()) {
     case 'open':
       return openBrowserUrl({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
         url: String(payload.url || ''),
         show: payload.show !== false,
       });
     case 'snapshot':
+    case 'a11y_snapshot':
       return snapshotBrowserPage({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
         maxTextChars: payload.maxTextChars ? Number(payload.maxTextChars) : undefined,
         maxElements: payload.maxElements ? Number(payload.maxElements) : undefined,
+        interactiveOnly: Boolean(payload.interactiveOnly),
       });
     case 'click':
       return clickBrowserElement({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
+        ref: payload.ref ? String(payload.ref) : undefined,
         selector: payload.selector ? String(payload.selector) : undefined,
         text: payload.text ? String(payload.text) : undefined,
         index: typeof payload.index === 'number' ? payload.index : undefined,
@@ -725,35 +913,59 @@ export async function executeBrowserCommand(
     case 'type':
       return typeBrowserText({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
-        selector: String(payload.selector || ''),
+        ref: payload.ref ? String(payload.ref) : undefined,
+        selector: payload.selector ? String(payload.selector) : undefined,
         text: String(payload.text ?? ''),
         clear: payload.clear !== false,
         pressEnter: Boolean(payload.pressEnter),
       });
+    case 'select': {
+      const target = resolveTarget(scope, profileId, tabId);
+      return withAgentDrive(scope, target, 'select', () =>
+        selectCdp(scope, target.cacheKey, target.wc, {
+          ref: payload.ref ? String(payload.ref) : undefined,
+          selector: payload.selector ? String(payload.selector) : undefined,
+          value: String(payload.value ?? ''),
+        }),
+      );
+    }
+    case 'press': {
+      const target = resolveTarget(scope, profileId, tabId);
+      return withAgentDrive(scope, target, 'press', () => pressKeyCdp(scope, target.wc, String(payload.key || 'Enter')));
+    }
+    case 'act_coords': {
+      const target = resolveTarget(scope, profileId, tabId);
+      return withAgentDrive(scope, target, 'act_coords', () =>
+        actByCoordinatesCdp(scope, target.wc, {
+          action: (payload.coordAction || payload.mode || 'click') as 'click' | 'double_click' | 'type' | 'scroll',
+          x: Number(payload.x),
+          y: Number(payload.y),
+          text: payload.text ? String(payload.text) : undefined,
+          deltaY: payload.deltaY ? Number(payload.deltaY) : undefined,
+        }),
+      );
+    }
     case 'scroll':
       return scrollBrowserPage({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
         deltaY: payload.deltaY ? Number(payload.deltaY) : undefined,
+        deltaX: payload.deltaX ? Number(payload.deltaX) : undefined,
       });
     case 'wait':
       return waitBrowser({
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         ms: payload.ms ? Number(payload.ms) : undefined,
       });
     case 'screenshot':
-      return captureBrowserScreenshot({
-        scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
-        tabId,
-      });
+      return captureBrowserScreenshot({ scope, profileId, tabId });
     case 'batch':
       return executeBrowserBatch({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
         steps: Array.isArray(payload.steps) ? (payload.steps as BrowserBatchStep[]) : [],
         finalSnapshot: Boolean(payload.finalSnapshot),
@@ -761,16 +973,24 @@ export async function executeBrowserCommand(
     case 'otp_prompt':
       return requestBrowserOtp({
         scope,
-        profileId: payload.profileId ? String(payload.profileId) : undefined,
+        profileId,
         tabId,
         selector: payload.selector ? String(payload.selector) : undefined,
         label: payload.label ? String(payload.label) : undefined,
         pressEnter: payload.pressEnter !== false,
       });
+    case 'set_proxy':
+      return setBrowserProfileProxy(
+        scope,
+        profileId || 'default',
+        payload.proxyRules === null || payload.proxyRules === undefined ? null : String(payload.proxyRules),
+      );
+    case 'clear_profile_data':
+      return clearBrowserProfileData(scope, profileId || 'default');
     case 'list_profiles':
       return { profiles: listBrowserProfiles(scope) };
     case 'close_profile':
-      return { closed: closeBrowserProfile(scope, String(payload.profileId || 'default')) };
+      return { closed: closeBrowserProfile(scope, profileId || 'default') };
     default:
       throw new Error(`إجراء المتصفح غير مدعوم: ${action}`);
   }
