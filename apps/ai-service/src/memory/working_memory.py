@@ -7,6 +7,7 @@ from typing import Any
 
 import structlog
 
+from src.memory.memory_hygiene import extract_checkpoint_facts
 from src.services.redis_client import redis_client
 
 logger = structlog.get_logger(__name__)
@@ -24,6 +25,8 @@ class MemorySession:
     queried_products: list[Any] = field(default_factory=list)
     last_shown_product_ids: list[str] = field(default_factory=list)
     active_search_filters: dict[str, Any] = field(default_factory=dict)
+    frozen_memory_snapshot: str | None = None
+    turn_count: int = 0
     created_at: str = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
     last_access: str = field(default_factory=lambda: datetime.datetime.utcnow().isoformat())
 
@@ -45,6 +48,8 @@ class WorkingMemoryService:
             "queried_products": session.queried_products,
             "last_shown_product_ids": session.last_shown_product_ids,
             "active_search_filters": session.active_search_filters,
+            "frozen_memory_snapshot": session.frozen_memory_snapshot,
+            "turn_count": session.turn_count,
             "created_at": session.created_at,
             "last_access": session.last_access,
         }
@@ -59,6 +64,8 @@ class WorkingMemoryService:
             queried_products=data.get("queried_products", []),
             last_shown_product_ids=data.get("last_shown_product_ids", []),
             active_search_filters=data.get("active_search_filters", {}),
+            frozen_memory_snapshot=data.get("frozen_memory_snapshot"),
+            turn_count=int(data.get("turn_count", 0) or 0),
             created_at=data.get("created_at", datetime.datetime.utcnow().isoformat()),
             last_access=data.get("last_access", datetime.datetime.utcnow().isoformat()),
         )
@@ -132,6 +139,8 @@ class WorkingMemoryService:
 
         msg_obj["timestamp"] = datetime.datetime.utcnow().isoformat()
         session.messages.append(msg_obj)
+        if msg_obj.get("role") == "user":
+            session.turn_count += 1
         session.last_access = datetime.datetime.utcnow().isoformat()
 
         if len(session.messages) > MAX_WINDOW_SIZE:
@@ -144,15 +153,42 @@ class WorkingMemoryService:
         overflow = len(session.messages) - MAX_WINDOW_SIZE
         old_messages = session.messages[:overflow]
         session.messages = session.messages[overflow:]
+        checkpoint_facts = extract_checkpoint_facts(old_messages)
         old_summary_text = f"{session.summary} | " if session.summary else ""
+        checkpoint_block = (
+            "[Pre-Compress Checkpoint]\n" + "\n".join(f"- {fact}" for fact in checkpoint_facts) + "\n"
+            if checkpoint_facts
+            else ""
+        )
         compressed_lines = [
             f"[{m.get('role', 'user')}]: {str(m.get('content', ''))[:500]}"
             for m in old_messages
         ]
         header = f"[Earlier conversation - {len(old_messages)} message(s)]"
-        combined = f"{old_summary_text}{header}\n" + "\n".join(compressed_lines)
-        # Cap rolling summary to 4000 chars so long sessions never blow up context
-        session.summary = combined[-4000:]
+        combined = f"{checkpoint_block}{old_summary_text}{header}\n" + "\n".join(compressed_lines)
+        # Keep checkpoint facts pinned at the top while capping rolling tail to 4000 chars.
+        if checkpoint_block and len(combined) > 4000:
+            tail_budget = max(500, 4000 - len(checkpoint_block))
+            tail_only = f"{old_summary_text}{header}\n" + "\n".join(compressed_lines)
+            session.summary = checkpoint_block + tail_only[-tail_budget:]
+        else:
+            session.summary = combined[-4000:]
+
+    async def get_or_freeze_memory_snapshot(
+        self,
+        company_id: str,
+        conversation_id: str,
+        snapshot_text: str | None = None,
+    ) -> str | None:
+        """Return the session's frozen curated-memory block, latching it on first turn so prompt cache stays intact."""
+        key = self._key(company_id, conversation_id)
+        session = await self._get_or_load(key)
+        if not session:
+            session = await self.init_session(company_id, conversation_id)
+        if session.frozen_memory_snapshot is None and snapshot_text:
+            session.frozen_memory_snapshot = snapshot_text
+            await self._redis_save(key, session)
+        return session.frozen_memory_snapshot
 
     async def get_context(self, company_id: str, conversation_id: str) -> dict[str, Any] | None:
         key = self._key(company_id, conversation_id)

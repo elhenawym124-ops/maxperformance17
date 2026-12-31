@@ -13,8 +13,14 @@ const MIC_PROBLEMS: Record<string, string> = {
   NotReadableError: "الميكروفون مشغول في برنامج آخر",
 };
 
+export interface UseDictationOptions {
+  maxSeconds?: number;
+  vocabularyPrompt?: string;
+}
+
 /** Records the user's voice with a live microphone waveform and hands back text to review or auto-send. */
-export function useDictation(onText: (text: string) => void) {
+export function useDictation(onText: (text: string) => void, options?: UseDictationOptions) {
+  const maxSeconds = Math.max(30, Math.min(300, options?.maxSeconds ?? MAX_SECONDS));
   const [state, setState] = useState<"idle" | "recording" | "writing">("idle");
   const [seconds, setSeconds] = useState(0);
   const [levels, setLevels] = useState<number[]>(IDLE_LEVELS);
@@ -24,7 +30,11 @@ export function useDictation(onText: (text: string) => void) {
   const openRef = useRef(false);
   const startingRef = useRef(false);
   const onTextRef = useRef(onText);
+  const vocabRef = useRef(options?.vocabularyPrompt ?? "");
+  const maxSecondsRef = useRef(maxSeconds);
   onTextRef.current = onText;
+  vocabRef.current = options?.vocabularyPrompt ?? "";
+  maxSecondsRef.current = maxSeconds;
 
   const stopMeter = useCallback(() => {
     meterStopRef.current?.();
@@ -74,6 +84,22 @@ export function useDictation(onText: (text: string) => void) {
   const start = useCallback(async () => {
     if (startingRef.current) return;
     startingRef.current = true;
+    // Sync latest saved STT vocabulary & max recording limit without prop drilling.
+    if (!options?.vocabularyPrompt || !options?.maxSeconds) {
+      try {
+        const saved = await bridge().settings?.get?.();
+        if (saved) {
+          if (!options?.vocabularyPrompt && typeof saved.voiceCustomVocabulary === "string") {
+            vocabRef.current = saved.voiceCustomVocabulary;
+          }
+          if (!options?.maxSeconds && typeof saved.voiceMaxRecordingSeconds === "number") {
+            maxSecondsRef.current = Math.max(30, Math.min(300, saved.voiceMaxRecordingSeconds));
+          }
+        }
+      } catch {
+        /* ignore settings lookup errors */
+      }
+    }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -101,7 +127,11 @@ export function useDictation(onText: (text: string) => void) {
       }
       setState("writing");
       try {
-        const result = await bridge().voice.transcribe(await readDataUrl(new Blob(chunks, { type: recorder.mimeType })));
+        const vocab = vocabRef.current.trim();
+        const result = await bridge().voice.transcribe(
+          await readDataUrl(new Blob(chunks, { type: recorder.mimeType })),
+          vocab || undefined,
+        );
         if (!result.success) toast.error(result.error);
         else if (result.text) onTextRef.current(result.text);
         else toast.error("لم يُسمع كلام واضح في التسجيل");
@@ -123,7 +153,7 @@ export function useDictation(onText: (text: string) => void) {
     return () => window.clearInterval(timer);
   }, [state]);
   useEffect(() => {
-    if (seconds >= MAX_SECONDS) finish(true);
+    if (seconds >= maxSecondsRef.current) finish(true);
   }, [finish, seconds]);
 
   // Leaving the conversation lets go of the microphone.

@@ -1416,6 +1416,68 @@ router.patch('/learned-rules/:id', agentManagersOnly, async (req, res) => {
   }
 });
 
+// ── v4.5.0: Curated Memory & Context CRUD (ai-service owns ai.agentic_memory_fact) ──
+router.get('/memory', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const data = await aiServiceAdminClient.listMemoryFacts(companyId, {
+      q: typeof req.query?.q === 'string' ? req.query.q.slice(0, 120) : '',
+      scope: typeof req.query?.scope === 'string' ? req.query.scope : '',
+      limit: Number(req.query?.limit) || 80,
+    });
+    return res.json({ success: true, facts: data?.facts || [], capacity: data?.capacity || null });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.post('/memory', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const content = String(req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ success: false, error: 'المحتوى مطلوب' });
+    const data = await aiServiceAdminClient.createMemoryFact(companyId, {
+      content,
+      scope: req.body?.scope || 'AGENT_NOTE',
+      agentId: req.body?.agentId || null,
+      customerId: req.body?.customerId || null,
+      importance: Number(req.body?.importance) || 3,
+    });
+    return res.json({ success: true, fact: data?.fact || null });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.patch('/memory/:id', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const content = String(req.body?.content || '').trim();
+    if (!content) return res.status(400).json({ success: false, error: 'المحتوى مطلوب' });
+    const data = await aiServiceAdminClient.updateMemoryFact(companyId, req.params.id, {
+      content,
+      oldText: typeof req.body?.oldText === 'string' ? req.body.oldText : null,
+    });
+    return res.json({ success: true, fact: data?.fact || null });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
+router.delete('/memory/:id', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    await aiServiceAdminClient.deleteMemoryFact(companyId, req.params.id);
+    return res.json({ success: true, id: req.params.id });
+  } catch (error) {
+    return res.status(error.statusCode || 502).json({ success: false, error: error.message });
+  }
+});
+
 // ── v2.9.0: Skills Hub SKILL.md Importer & Security Gate (OWNER/COMPANY_ADMIN)
 const skillHubImportService = require('../services/skillHubImportService');
 

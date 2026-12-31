@@ -708,6 +708,36 @@ async function setLearnedRuleEnabled(companyId, ruleId, enabled) {
   return request('PATCH', `/admin/learned-rules/${encodeURIComponent(ruleId)}`, { company_id: companyId, enabled });
 }
 
+async function listMemoryFacts(companyId, { q = '', scope = '', limit = 80 } = {}) {
+  const qs = new URLSearchParams({ company_id: companyId, limit: String(limit) });
+  if (q) qs.set('q', q);
+  if (scope) qs.set('scope', scope);
+  return request('GET', `/admin/memory/facts?${qs.toString()}`);
+}
+
+async function createMemoryFact(companyId, { content, scope = 'AGENT_NOTE', agentId = null, customerId = null, importance = 3 } = {}) {
+  return request('POST', '/admin/memory/facts', {
+    company_id: companyId,
+    content,
+    scope,
+    agent_id: agentId || null,
+    customer_id: customerId || null,
+    importance,
+  });
+}
+
+async function updateMemoryFact(companyId, factId, { content, oldText = null } = {}) {
+  return request('PATCH', `/admin/memory/facts/${encodeURIComponent(factId)}`, {
+    company_id: companyId,
+    content,
+    old_text: oldText || null,
+  });
+}
+
+async function deleteMemoryFact(companyId, factId) {
+  return request('DELETE', `/admin/memory/facts/${encodeURIComponent(factId)}?company_id=${encodeURIComponent(companyId)}`);
+}
+
 async function notifyOrderCreated(data) {
   return request('POST', '/admin/orders/created', data);
 }
@@ -836,6 +866,10 @@ module.exports = {
   learnFromConversation,
   listLearnedRules,
   setLearnedRuleEnabled,
+  listMemoryFacts,
+  createMemoryFact,
+  updateMemoryFact,
+  deleteMemoryFact,
   sendConversationCommand,
   runAgentConversationAudit,
   listAgentAuditFindings,

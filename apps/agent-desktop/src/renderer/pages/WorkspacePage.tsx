@@ -587,6 +587,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         run: () => openNewWindow({ agentId: activeAgent?.id }),
       },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
+      { id: 'command:memory', group: 'أوامر', label: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory context profile forget ذاكرة سياق نسيان', run: () => openSettings('memory') },
+      { id: 'command:voice', group: 'أوامر', label: 'إعدادات الصوت وقاموس الإملاء', keywords: 'voice stt tts dictation vocabulary صوت إملاء قاموس', run: () => openSettings('voice') },
+      { id: 'command:doctor', group: 'أوامر', label: 'تشخيص النظام وفحص الصحة', keywords: 'doctor health diagnostics cdp ping تشخيص صحة فحص', run: () => openSettings('doctor') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: () => openSettings() },
       ...agents.map((agent) => {
@@ -783,6 +786,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           }}
           onOpenSession={(id, sessionId) => openChat({ agentId: id, id: sessionId })}
           onOpenSplit={() => setSplitTarget({ kind: 'screen', screen: 'approvals' })}
+          onOpenApprovals={() => openApprovals(undefined, 'learning')}
+          onOpenSchedules={() => setView('schedules')}
         />
       )}
       {(teamMounted || view === 'team') && (

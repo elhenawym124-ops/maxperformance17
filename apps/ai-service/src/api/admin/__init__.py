@@ -10,6 +10,7 @@ from src.api.admin.guardrails import router as guardrails_router
 from src.api.admin.keys import router as keys_router
 from src.api.admin.knowledge_embeddings import router as knowledge_embeddings_router
 from src.api.admin.learned_rules import router as learned_rules_router
+from src.api.admin.memory import router as memory_router
 from src.api.admin.orders import router as orders_router
 from src.api.admin.platform_escalations import router as platform_escalations_router
 from src.api.admin.playground import router as playground_router
@@ -33,6 +34,7 @@ router.include_router(guardrails_router)
 router.include_router(keys_router)
 router.include_router(knowledge_embeddings_router)
 router.include_router(learned_rules_router)
+router.include_router(memory_router)
 router.include_router(product_embeddings_router)
 router.include_router(service_providers_router)
 router.include_router(settings_router)

@@ -492,13 +492,23 @@ function formatAxiosError(err) {
   return status ? `HTTP ${status}: ${apiMessage}` : apiMessage;
 }
 
-async function transcribeWithWhisperEndpoint({ endpointUrl, apiKey, model, providerLabel, audioData, timeoutMs = 25000 }) {
+function composeSttPrompt(basePrompt, vocabularyPrompt) {
+  const clean = String(vocabularyPrompt || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 400);
+  if (!clean) return basePrompt;
+  return `${basePrompt} مصطلحات وأسماء المتجر: ${clean}`;
+}
+
+async function transcribeWithWhisperEndpoint({ endpointUrl, apiKey, model, providerLabel, audioData, vocabularyPrompt, timeoutMs = 25000 }) {
   const { filename, contentType } = getWhisperUploadMeta(audioData);
   const form = new FormData();
   form.append('file', audioData.buffer, { filename, contentType });
   form.append('model', model);
   form.append('language', 'ar');
-  form.append('prompt', EGYPTIAN_STT_PROMPT);
+  form.append('prompt', composeSttPrompt(EGYPTIAN_STT_PROMPT, vocabularyPrompt));
   form.append('response_format', 'json');
   form.append('temperature', '0.0');
 
@@ -522,13 +532,14 @@ async function transcribeWithWhisperEndpoint({ endpointUrl, apiKey, model, provi
 /**
  * Transcribe audio using Groq Whisper (whisper-large-v3 / whisper-large-v3-turbo).
  */
-async function transcribeWithGroq(audioData, apiKey, model = 'whisper-large-v3') {
+async function transcribeWithGroq(audioData, apiKey, model = 'whisper-large-v3', vocabularyPrompt = '') {
   return transcribeWithWhisperEndpoint({
     endpointUrl: 'https://api.groq.com/openai/v1/audio/transcriptions',
     apiKey,
     model,
     providerLabel: 'GROQ_WHISPER',
     audioData,
+    vocabularyPrompt,
     timeoutMs: 25000,
   });
 }
@@ -536,13 +547,14 @@ async function transcribeWithGroq(audioData, apiKey, model = 'whisper-large-v3')
 /**
  * Transcribe audio using OpenAI Whisper (whisper-1).
  */
-async function transcribeWithOpenAI(audioData, apiKey) {
+async function transcribeWithOpenAI(audioData, apiKey, vocabularyPrompt = '') {
   return transcribeWithWhisperEndpoint({
     endpointUrl: 'https://api.openai.com/v1/audio/transcriptions',
     apiKey,
     model: 'whisper-1',
     providerLabel: 'OPENAI_WHISPER',
     audioData,
+    vocabularyPrompt,
     timeoutMs: 30000,
   });
 }
@@ -580,7 +592,7 @@ function extractGeminiCandidateText(responseData) {
 /**
  * Transcribe audio using Google Gemini multimodal audio.
  */
-async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS[0]) {
+async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS[0], vocabularyPrompt = '') {
   const base64Audio = audioData.buffer.toString('base64');
   const cleanMime = getGeminiCompatibleMime(audioData.mimeType);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -589,7 +601,7 @@ async function transcribeWithGemini(audioData, apiKey, model = GEMINI_STT_MODELS
     contents: [
       {
         parts: [
-          { text: TRANSCRIPTION_PROMPT },
+          { text: composeSttPrompt(TRANSCRIPTION_PROMPT, vocabularyPrompt) },
           {
             inlineData: {
               mimeType: cleanMime,
@@ -681,7 +693,7 @@ async function transcribeWithOpenRouter(audioData, apiKey, baseUrl) {
  * @returns {Promise<{ text: string, provider: string, language: string, model?: string, raw?: any }>}
  */
 async function transcribeAudio(params = {}) {
-  const { audioSource, companyId, sessionId, mimeType, messageId } = params;
+  const { audioSource, companyId, sessionId, mimeType, messageId, vocabularyPrompt = '' } = params;
 
   if (!audioSource) {
     throw new Error('audioSource is required for STT transcription');
@@ -701,7 +713,7 @@ async function transcribeAudio(params = {}) {
     for (const model of GROQ_STT_MODELS) {
       try {
         console.log(`🎙️ [STT] Transcribing with Groq Whisper (${model}, ${groqKey.source})...`);
-        const result = await transcribeWithGroq(audioData, groqKey.apiKey, model);
+        const result = await transcribeWithGroq(audioData, groqKey.apiKey, model, vocabularyPrompt);
         if (result.text) {
           console.log(`✅ [STT] Groq transcription: "${result.text}"`);
           return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
@@ -723,7 +735,7 @@ async function transcribeAudio(params = {}) {
   for (const openaiKey of openaiKeys) {
     try {
       console.log(`🎙️ [STT] Transcribing with OpenAI Whisper (${openaiKey.source})...`);
-      const result = await transcribeWithOpenAI(audioData, openaiKey.apiKey);
+      const result = await transcribeWithOpenAI(audioData, openaiKey.apiKey, vocabularyPrompt);
       if (result.text) {
         console.log(`✅ [STT] OpenAI transcription: "${result.text}"`);
         return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
@@ -742,7 +754,7 @@ async function transcribeAudio(params = {}) {
     for (const model of GEMINI_STT_MODELS) {
       try {
         console.log(`🎙️ [STT] Transcribing with Google Gemini (${model}, ${googleKey.source})...`);
-        const result = await transcribeWithGemini(audioData, googleKey.apiKey, model);
+        const result = await transcribeWithGemini(audioData, googleKey.apiKey, model, vocabularyPrompt);
         if (result.text) {
           console.log(`✅ [STT] Gemini transcription: "${result.text}"`);
           return { text: result.text, provider: result.provider, model: result.model, language: 'ar', raw: result.raw };
@@ -891,4 +903,5 @@ module.exports = {
   getExtensionFromMime,
   getMimeFromExtension,
   EGYPTIAN_STT_PROMPT,
+  composeSttPrompt,
 };

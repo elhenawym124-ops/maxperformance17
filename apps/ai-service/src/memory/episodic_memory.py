@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config import get_settings
 from src.db.models.memory import AgenticMemoryFact
 from src.memory import embedding_cache
+from src.memory.memory_hygiene import mask_memory_secrets, scan_memory_injection
 
 logger = structlog.get_logger(__name__)
 
@@ -237,8 +238,18 @@ class EpisodicMemoryService:
         customer_id: str,
         content: str,
         metadata: dict | None = None,
+        fact_type: str = "EPISODIC",
     ) -> dict:
-        result = await self.generate_embedding_with_provider(text=content)
+        threat = scan_memory_injection(content)
+        if threat:
+            logger.warning("memory_store_injection_blocked", company_id=company_id, reason=threat)
+            return {"id": "", "content": "", "blocked": True, "reason": threat}
+
+        safe_content = mask_memory_secrets(content).strip()
+        if not safe_content:
+            return {"id": "", "content": "", "blocked": True, "reason": "EMPTY_CONTENT"}
+
+        result = await self.generate_embedding_with_provider(text=safe_content)
         metadata = metadata or {}
         stored_metadata = {
             **metadata,
@@ -251,8 +262,8 @@ class EpisodicMemoryService:
             id=str(uuid.uuid4()),
             company_id=company_id,
             customer_id=customer_id,
-            type="EPISODIC",
-            content=content,
+            type=fact_type,
+            content=safe_content,
             embedding=result["vector"],
             embedding_provider=result["provider"],
             metadata_json=stored_metadata,
@@ -262,7 +273,8 @@ class EpisodicMemoryService:
 
         return {
             "id": fact.id,
-            "content": content,
+            "content": safe_content,
+            "type": fact_type,
             "embedding": result["vector"],
             "embedding_provider": result["provider"],
             "metadata": metadata,
@@ -403,6 +415,105 @@ class EpisodicMemoryService:
         )
         result = await session.execute(stmt)
         return len(result.all())
+
+    async def list_company_facts(
+        self,
+        session: AsyncSession,
+        company_id: str,
+        *,
+        fact_type: str | None = None,
+        query: str | None = None,
+        limit: int = 80,
+    ) -> list[dict]:
+        stmt = (
+            select(AgenticMemoryFact)
+            .where(AgenticMemoryFact.company_id == company_id)
+            .order_by(AgenticMemoryFact.updated_at.desc())
+            .limit(min(max(limit, 1), 200))
+        )
+        if fact_type:
+            stmt = stmt.where(AgenticMemoryFact.type == fact_type)
+        result = await session.execute(stmt)
+        rows = result.scalars().all()
+        needle = (query or "").strip().lower()
+        items: list[dict] = []
+        for row in rows:
+            content = str(row.content or "")
+            if needle and needle not in content.lower():
+                continue
+            meta = row.metadata_json or {}
+            items.append({
+                "id": row.id,
+                "companyId": row.company_id,
+                "customerId": row.customer_id,
+                "type": row.type,
+                "content": content,
+                "confidence": float(row.confidence or 1.0),
+                "importance": int(row.importance or 3),
+                "metadata": {k: v for k, v in meta.items() if not k.startswith("_embedding_")},
+                "createdAt": row.created_at.isoformat() if row.created_at else None,
+                "updatedAt": row.updated_at.isoformat() if row.updated_at else None,
+            })
+        return items
+
+    async def update_fact(
+        self,
+        session: AsyncSession,
+        company_id: str,
+        fact_id: str,
+        new_content: str,
+        *,
+        old_text: str | None = None,
+    ) -> dict | None:
+        stmt = select(AgenticMemoryFact).where(
+            AgenticMemoryFact.id == fact_id,
+            AgenticMemoryFact.company_id == company_id,
+        )
+        fact = (await session.execute(stmt)).scalar_one_or_none()
+        if fact is None:
+            return None
+        before = str(fact.content or "")
+        if old_text:
+            if old_text not in before:
+                return {"error": "OLD_TEXT_NOT_FOUND", "before": before}
+            candidate = before.replace(old_text, new_content, 1)
+        else:
+            candidate = new_content
+        threat = scan_memory_injection(candidate)
+        if threat:
+            return {"error": threat, "blocked": True}
+        safe = mask_memory_secrets(candidate).strip()
+        if not safe:
+            return {"error": "EMPTY_CONTENT", "blocked": True}
+        emb = await self.generate_embedding_with_provider(text=safe)
+        fact.content = safe
+        fact.embedding = emb["vector"]
+        fact.embedding_provider = emb["provider"]
+        await session.commit()
+        return {
+            "id": fact.id,
+            "type": fact.type,
+            "before": before,
+            "content": safe,
+            "updatedAt": fact.updated_at.isoformat() if fact.updated_at else None,
+        }
+
+    async def delete_fact(
+        self,
+        session: AsyncSession,
+        company_id: str,
+        fact_id: str,
+    ) -> bool:
+        stmt = select(AgenticMemoryFact).where(
+            AgenticMemoryFact.id == fact_id,
+            AgenticMemoryFact.company_id == company_id,
+        )
+        fact = (await session.execute(stmt)).scalar_one_or_none()
+        if fact is None:
+            return False
+        await session.delete(fact)
+        await session.commit()
+        return True
 
 
 episodic_memory_service = EpisodicMemoryService()

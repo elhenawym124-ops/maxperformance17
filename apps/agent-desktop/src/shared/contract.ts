@@ -151,6 +151,8 @@ export interface AgentTurnTelemetry {
   historyDroppedCount?: number;
   toolCount?: number;
   offeredToolCount?: number;
+  memoryRecalledCount?: number;
+  memoryRecallSkipped?: boolean;
 }
 
 /** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent or /chat/search). */
@@ -192,9 +194,57 @@ export interface LearnedRuleItem {
   category?: string;
   ruleTitle: string;
   ruleInstructions: string;
+  previousInstructions?: string | null;
+  origin?: string | null;
   enabled: boolean;
   status?: string;
   createdAt?: string | null;
+}
+
+export type MemoryFactScope = 'AGENT_NOTE' | 'USER_PROFILE' | 'EPISODIC';
+
+export interface MemoryFactItem {
+  id: string;
+  companyId?: string;
+  customerId?: string;
+  type: MemoryFactScope | string;
+  content: string;
+  confidence?: number;
+  importance?: number;
+  metadata?: Record<string, unknown>;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface MemoryCapacitySummary {
+  agentNotesChars: number;
+  userProfileChars: number;
+  memoryCharLimit: number;
+  userCharLimit: number;
+  totalFacts: number;
+}
+
+export interface MemoryListOverview {
+  facts: MemoryFactItem[];
+  capacity: MemoryCapacitySummary | null;
+}
+
+export type DiagnosticStatus = 'ok' | 'warn' | 'error';
+
+export interface SystemDiagnosticCheck {
+  id: string;
+  label: string;
+  status: DiagnosticStatus;
+  detail: string;
+  latencyMs?: number;
+}
+
+export interface SystemDiagnosticReport {
+  checkedAt: string;
+  appVersion: string;
+  platform: string;
+  serverUrl: string;
+  checks: SystemDiagnosticCheck[];
 }
 
 export interface AgentConflictItem {
@@ -995,6 +1045,11 @@ export const IPC = {
   CONFLICTS_LIST: 'conflicts:list',
   CONFLICTS_RESOLVE: 'conflicts:resolve',
   AUDIT_FINDINGS_LIST: 'audit-findings:list',
+  MEMORY_LIST: 'memory:list',
+  MEMORY_CREATE: 'memory:create',
+  MEMORY_UPDATE: 'memory:update',
+  MEMORY_DELETE: 'memory:delete',
+  DIAGNOSTICS_RUN: 'diagnostics:run',
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
@@ -1186,6 +1241,26 @@ export interface AppSettings {
   onboardingCompleted?: boolean;
   /** Watch the approved local workspace folder for newly dropped merchant files. */
   folderWatchEnabled?: boolean;
+  /** Enable persistent agent memory notes layer. */
+  memoryEnabled?: boolean;
+  /** Enable persistent merchant user-profile memory layer. */
+  userProfileEnabled?: boolean;
+  /** Gate automatic memory updates behind merchant approval before committing. */
+  memoryApprovalRequired?: boolean;
+  /** Skip episodic vector retrieval on trivial acknowledgements ("تمام", "شكرا"). */
+  memorySkipTrivial?: boolean;
+  /** Periodic user-turn interval for gentle memory-save nudges (0 = disabled). */
+  memoryNudgeInterval?: number;
+  /** Automatically read agent replies aloud in voice mode. */
+  voiceAutoRead?: boolean;
+  /** Spoken TTS playback speed multiplier (0.8–1.4). */
+  voiceSpeechRate?: number;
+  /** Prefer concise spoken answers during voice interactions. */
+  voiceConciseReplies?: boolean;
+  /** Max dictation recording duration in seconds (60, 120, or 180). */
+  voiceMaxRecordingSeconds?: number;
+  /** Comma-separated custom Arabic/English terms (brands, carriers, products) for STT accuracy. */
+  voiceCustomVocabulary?: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1212,4 +1287,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hiddenAgentIds: [],
   onboardingCompleted: false,
   folderWatchEnabled: true,
+  memoryEnabled: true,
+  userProfileEnabled: true,
+  memoryApprovalRequired: true,
+  memorySkipTrivial: true,
+  memoryNudgeInterval: 10,
+  voiceAutoRead: false,
+  voiceSpeechRate: 1,
+  voiceConciseReplies: false,
+  voiceMaxRecordingSeconds: 180,
+  voiceCustomVocabulary: '',
 };

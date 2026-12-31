@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, shell, webContents } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
+import { existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import { api, ApiError, client, toApiError } from './api';
 import { companiesCache, crashState, scopeOf, session, settings } from './store';
@@ -73,6 +74,8 @@ import type {
   ScheduleChanges,
   ScheduleSource,
   ScreenRegion,
+  SystemDiagnosticCheck,
+  SystemDiagnosticReport,
   TeamStreamEvent,
   TeamStreamRequest,
 } from '../shared/contract';
@@ -636,7 +639,130 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   handle(IPC.SEARCH_LOOKUP, async (query: string) => ({ success: true, items: await api.lookup(String(query ?? '').trim()) }));
   handle(IPC.SEARCH_CHATS, async (query: string) => ({ success: true, chats: await api.searchChats(String(query ?? '').trim()) }));
-  handle(IPC.VOICE_TRANSCRIBE, async (audio: string) => ({ success: true, text: await api.transcribe(String(audio)) }));
+  handle(IPC.VOICE_TRANSCRIBE, async (audio: string, vocabularyPrompt?: string) => ({
+    success: true,
+    text: await api.transcribe(String(audio), typeof vocabularyPrompt === 'string' ? vocabularyPrompt : undefined),
+  }));
+
+  handle(IPC.MEMORY_LIST, async (opts?: { q?: string; scope?: string; limit?: number }) => ({
+    success: true,
+    ...(await api.listMemoryFacts(opts)),
+  }));
+  handle(
+    IPC.MEMORY_CREATE,
+    async (input: { content: string; scope?: 'AGENT_NOTE' | 'USER_PROFILE' | 'EPISODIC'; agentId?: string | null; importance?: number }) => ({
+      success: true,
+      fact: await api.createMemoryFact(input),
+    }),
+  );
+  handle(IPC.MEMORY_UPDATE, async (id: string, input: { content: string; oldText?: string | null }) => ({
+    success: true,
+    fact: await api.updateMemoryFact(String(id), input),
+  }));
+  handle(IPC.MEMORY_DELETE, async (id: string) => {
+    await api.deleteMemoryFact(String(id));
+    return { success: true, id: String(id) };
+  });
+
+  handle(IPC.DIAGNOSTICS_RUN, async () => {
+    const checks: SystemDiagnosticCheck[] = [];
+    const curSettings = shownSettings();
+
+    const health = await api.pingHealth();
+    checks.push({
+      id: 'server',
+      label: 'اتصال الخادم (API)',
+      status: health.ok ? (health.latencyMs > 2500 ? 'warn' : 'ok') : 'error',
+      detail: health.ok
+        ? `متصل${health.gitSha ? ` · build ${health.gitSha}` : ''}`
+        : 'تعذر الوصول للخادم — تحقق من الإنترنت أو عنوان الخادم',
+      latencyMs: health.latencyMs,
+    });
+
+    checks.push({
+      id: 'auth',
+      label: 'جلسة الدخول والتشفير المحلي',
+      status: session.isAuthenticated ? 'ok' : 'warn',
+      detail: session.isAuthenticated ? `مسجل الدخول (${session.user?.companyName || 'الشركة النشطة'})` : 'غير مسجل الدخول',
+    });
+
+    try {
+      const memStart = Date.now();
+      const mem = await api.listMemoryFacts({ limit: 5 });
+      checks.push({
+        id: 'memory',
+        label: 'خدمة الذاكرة طويلة المدى',
+        status: 'ok',
+        detail: `جاهزة · ${mem.capacity?.totalFacts ?? mem.facts.length} سجل محفوظ`,
+        latencyMs: Date.now() - memStart,
+      });
+    } catch {
+      checks.push({
+        id: 'memory',
+        label: 'خدمة الذاكرة طويلة المدى',
+        status: 'warn',
+        detail: 'تعذر قراءة الذاكرة من الخادم حاليًا',
+      });
+    }
+
+    try {
+      const activeScope = scopeOf(session.user?.companyId);
+      const profiles = activeScope ? listBrowserProfiles(activeScope) : [];
+      checks.push({
+        id: 'browser',
+        label: 'محرك المتصفح المدمج (WebContentsView + CDP)',
+        status: 'ok',
+        detail: profiles.length ? `جاهز · ${profiles.length} بروفايل متصفح` : 'جاهز للفتح عند الحاجة',
+      });
+    } catch {
+      checks.push({
+        id: 'browser',
+        label: 'محرك المتصفح المدمج (WebContentsView + CDP)',
+        status: 'error',
+        detail: 'تعذر فحص محرك المتصفح المدمج',
+      });
+    }
+
+    const folderPath = curSettings.localWorkspacePath;
+    if (!folderPath) {
+      checks.push({
+        id: 'workspace',
+        label: 'مجلد العمل المحلي والمراقب',
+        status: 'warn',
+        detail: 'لم يتم اختيار مجلد عمل محلي بعد (اختياري)',
+      });
+    } else {
+      const exists = existsSync(folderPath);
+      checks.push({
+        id: 'workspace',
+        label: 'مجلد العمل المحلي والمراقب',
+        status: exists ? 'ok' : 'error',
+        detail: exists
+          ? `متاح · المراقب التلقائي ${curSettings.folderWatchEnabled !== false ? 'مفعّل' : 'متوقف'}`
+          : 'المجلد المحدد غير موجود على القرص — أعد اختياره من الإعدادات',
+      });
+    }
+
+    const mcpServers = curSettings.localMcpServers ?? [];
+    const enabledMcp = mcpServers.filter((s) => s.enabled);
+    checks.push({
+      id: 'mcp',
+      label: 'خوادم MCP المحلية',
+      status: 'ok',
+      detail: enabledMcp.length
+        ? `${enabledMcp.length} خادم مفعّل من أصل ${mcpServers.length}`
+        : 'لا توجد خوادم محلية مفعّلة',
+    });
+
+    const report: SystemDiagnosticReport = {
+      checkedAt: new Date().toISOString(),
+      appVersion: getAppVersion(),
+      platform: getPlatform(),
+      serverUrl: session.serverUrl,
+      checks,
+    };
+    return { success: true, report };
+  });
 
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
   handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));

@@ -51,6 +51,9 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  MemoryFactItem,
+  MemoryFactScope,
+  MemoryListOverview,
   OpenNewWindowOptions,
   OpenWindowInfo,
   RealtimeEventPayload,
@@ -63,6 +66,7 @@ import type {
   ScreenRegion,
   SkillCatalogItem,
   SkillImportReport,
+  SystemDiagnosticReport,
   TeamRoomDetail,
   TeamRoomSummary,
   TeamStreamEndEnvelope,
@@ -224,8 +228,17 @@ export interface ElectronAPI {
     chats(query: string): Promise<Result<{ chats: RecentChat[] }>>;
   };
   voice: {
-    /** A recording as an audio data URL, back as text. */
-    transcribe(audio: string): Promise<Result<{ text: string }>>;
+    /** A recording as an audio data URL, back as text (with optional custom vocabulary hint). */
+    transcribe(audio: string, vocabularyPrompt?: string): Promise<Result<{ text: string }>>;
+  };
+  memory?: {
+    list(opts?: { q?: string; scope?: string; limit?: number }): Promise<Result<MemoryListOverview>>;
+    create(input: { content: string; scope?: MemoryFactScope; agentId?: string | null; importance?: number }): Promise<Result<{ fact: MemoryFactItem | null }>>;
+    update(id: string, input: { content: string; oldText?: string | null }): Promise<Result<{ fact: { id: string; before?: string; content: string } | null }>>;
+    remove(id: string): Promise<Result<{ id: string }>>;
+  };
+  diagnostics?: {
+    run(): Promise<Result<{ report: SystemDiagnosticReport }>>;
   };
   /** The small window opened by the global shortcut. */
   quick: {

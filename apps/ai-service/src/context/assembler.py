@@ -718,6 +718,11 @@ You are continuing an existing conversation on Facebook Messenger that was previ
         except Exception as exc:
             logger.debug("platform_support_context_skipped", error=str(exc))
 
+        # 2b. Session-frozen curated memory snapshot (prefix-cache safe across turns)
+        frozen_mem = getattr(ctx, "memory_frozen_snapshot", None)
+        if frozen_mem:
+            static_sections.append(("curated_memory", f"\n{frozen_mem}"))
+
         # ─── Per-Customer / Dynamic Sections (Tail) ───
         # Placed AFTER tenant-invariant static_sections so ALL customers of the same
         # company share 100% of the company-level KV cache prefix (DeepSeek & Gemini),

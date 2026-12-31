@@ -43,6 +43,9 @@ import type {
   LookupItem,
   LoginPayload,
   LoginResult,
+  MemoryFactItem,
+  MemoryFactScope,
+  MemoryListOverview,
   RecentChat,
   ReportItem,
   ScheduleChanges,
@@ -1018,9 +1021,63 @@ export const api = {
     return String(data?.data?.html ?? '');
   },
 
-  async transcribe(audio: string): Promise<string> {
-    const data = await client.request<Json>('POST', '/api/v1/ai-sandbox/transcribe', { body: { audio }, timeout: 60_000 });
+  async transcribe(audio: string, vocabularyPrompt?: string): Promise<string> {
+    const cleanVocab = typeof vocabularyPrompt === 'string' ? vocabularyPrompt.trim().slice(0, 400) : '';
+    const data = await client.request<Json>('POST', '/api/v1/ai-sandbox/transcribe', {
+      body: { audio, ...(cleanVocab ? { vocabularyPrompt: cleanVocab } : {}) },
+      timeout: 60_000,
+    });
     return String(data?.text ?? '');
+  },
+
+  async listMemoryFacts(opts?: { q?: string; scope?: string; limit?: number }): Promise<MemoryListOverview> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/memory', {
+      query: {
+        q: opts?.q || undefined,
+        scope: opts?.scope || undefined,
+        limit: opts?.limit ?? 80,
+      },
+    });
+    return {
+      facts: Array.isArray(data?.facts) ? (data.facts as MemoryFactItem[]) : [],
+      capacity: data?.capacity && typeof data.capacity === 'object' ? data.capacity : null,
+    };
+  },
+
+  async createMemoryFact(input: {
+    content: string;
+    scope?: MemoryFactScope;
+    agentId?: string | null;
+    importance?: number;
+  }): Promise<MemoryFactItem | null> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/memory', { body: input });
+    return (data?.fact as MemoryFactItem) ?? null;
+  },
+
+  async updateMemoryFact(
+    id: string,
+    input: { content: string; oldText?: string | null },
+  ): Promise<{ id: string; before?: string; content: string } | null> {
+    const data = await client.request<Json>('PATCH', `/api/v1/agent/memory/${encodeURIComponent(id)}`, { body: input });
+    return (data?.fact as { id: string; before?: string; content: string }) ?? null;
+  },
+
+  async deleteMemoryFact(id: string): Promise<void> {
+    await client.request<Json>('DELETE', `/api/v1/agent/memory/${encodeURIComponent(id)}`);
+  },
+
+  async pingHealth(): Promise<{ ok: boolean; latencyMs: number; gitSha?: string }> {
+    const start = Date.now();
+    try {
+      const data = await client.request<Json>('GET', '/api/health', { timeout: 8_000, token: null });
+      return {
+        ok: true,
+        latencyMs: Date.now() - start,
+        gitSha: typeof data?.build?.gitSha === 'string' ? data.build.gitSha.slice(0, 10) : undefined,
+      };
+    } catch {
+      return { ok: false, latencyMs: Date.now() - start };
+    }
   },
 
   async listApprovals(status = 'pending', companyId?: string): Promise<ApprovalRecord[]> {

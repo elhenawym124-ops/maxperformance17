@@ -7,6 +7,8 @@ import structlog
 from sqlalchemy import text
 
 from src.memory.episodic_memory import episodic_memory_service
+from src.memory.memory_hygiene import build_frozen_memory_snapshot, is_trivial_prompt
+from src.memory.working_memory import working_memory_service
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
 
 logger = structlog.get_logger(__name__)
@@ -134,7 +136,52 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     if customer_facts:
         ctx.episodic_memories = customer_facts
 
+    # Session-frozen curated memory snapshot (AGENT_NOTE + USER_PROFILE): built once per session
+    # and latched in working memory so mid-session DB writes never bust the LLM prompt prefix cache.
+    if not ctx.is_customer_channel and ctx.company_id:
+        try:
+            conv_key = ctx.conversation_id or ctx.thread_id
+            existing_frozen = (
+                await working_memory_service.get_or_freeze_memory_snapshot(ctx.company_id, conv_key)
+                if conv_key
+                else None
+            )
+            if existing_frozen:
+                ctx.memory_frozen_snapshot = existing_frozen
+            else:
+                curated = await episodic_memory_service.list_company_facts(
+                    session=ctx.session,
+                    company_id=ctx.company_id,
+                    limit=60,
+                )
+                agent_notes = [f["content"] for f in curated if f.get("type") == "AGENT_NOTE"]
+                user_profile = [f["content"] for f in curated if f.get("type") == "USER_PROFILE"]
+                snap = build_frozen_memory_snapshot(agent_notes, user_profile)
+                if snap.prompt_block:
+                    ctx.memory_frozen_snapshot = (
+                        await working_memory_service.get_or_freeze_memory_snapshot(
+                            ctx.company_id, conv_key, snap.prompt_block
+                        )
+                        if conv_key
+                        else snap.prompt_block
+                    )
+        except Exception as snap_exc:
+            logger.debug("curated_memory_snapshot_skipped", error=str(snap_exc))
+
+    # Smart Prefetch Gate: skip vector lookup on trivial acknowledgements/greetings
+    # ("تمام", "شكرا", "ok", "thanks") to save latency and avoid stale context derailing quick replies.
+    if is_trivial_prompt(ctx.message):
+        ctx.memory_recall_skipped = True
+        ctx.memory_recalled_count = len(customer_facts)
+        logger.debug(
+            "episodic_memory_retrieval_skipped_trivial",
+            company_id=ctx.company_id,
+            customer_id=entity_id,
+        )
+        return ctx
+
     if (ctx.external_memory_context or {}).get(DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL):
+        ctx.memory_recalled_count = len(customer_facts)
         logger.debug(
             "episodic_memory_retrieval_skipped",
             company_id=ctx.company_id,
@@ -177,6 +224,7 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
 
         if relevant:
             ctx.episodic_memories = customer_facts + relevant
+            ctx.memory_recalled_count = len(ctx.episodic_memories)
             logger.info(
                 "episodic_memories_retrieved",
                 company_id=ctx.company_id,

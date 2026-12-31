@@ -134,7 +134,16 @@ const electronAPI: ElectronAPI = {
     chats: (query) => invoke(IPC.SEARCH_CHATS, query),
   },
   voice: {
-    transcribe: (audio) => invoke(IPC.VOICE_TRANSCRIBE, audio),
+    transcribe: (audio, vocabularyPrompt) => invoke(IPC.VOICE_TRANSCRIBE, audio, vocabularyPrompt),
+  },
+  memory: {
+    list: (opts) => invoke(IPC.MEMORY_LIST, opts),
+    create: (input) => invoke(IPC.MEMORY_CREATE, input),
+    update: (id, input) => invoke(IPC.MEMORY_UPDATE, id, input),
+    remove: (id) => invoke(IPC.MEMORY_DELETE, id),
+  },
+  diagnostics: {
+    run: () => invoke(IPC.DIAGNOSTICS_RUN),
   },
   quick: {
     dismiss: (working) => invoke(IPC.QUICK_DISMISS, working),
