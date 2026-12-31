@@ -41,7 +41,7 @@ export function FinancialPendingPostingsTable({
   const [toVoid, setToVoid] = useState<FinancialPostingItem | null>(null);
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
+    <div className="@container rounded-xl border border-border/60 bg-card p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className="size-4 text-warning" />
@@ -58,8 +58,8 @@ export function FinancialPendingPostingsTable({
         </p>
       ) : (
         <div className="border border-border/40 rounded-lg overflow-x-auto">
-          <table className="block sm:table w-full text-xs text-start">
-            <thead className="hidden sm:table-header-group bg-muted/30 text-muted-foreground border-b border-border/30">
+          <table className="block @2xl:table w-full text-xs text-start">
+            <thead className="hidden @2xl:table-header-group bg-muted/30 text-muted-foreground border-b border-border/30">
               <tr>
                 <th className="p-2.5 text-start">التاريخ</th>
                 <th className="p-2.5 text-start">نوع الحركة</th>
@@ -70,19 +70,19 @@ export function FinancialPendingPostingsTable({
                 <th className="p-2.5 text-center">الإجراء</th>
               </tr>
             </thead>
-            <tbody className="block sm:table-row-group divide-y divide-border/20">
+            <tbody className="block @2xl:table-row-group divide-y divide-border/20">
               {pendingPostings.map((p) => (
-                <tr key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:table-row sm:p-0 hover:bg-muted/10">
-                  <td className="sm:p-2.5 tabular-nums whitespace-nowrap">
+                <tr key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 @2xl:table-row @2xl:p-0 hover:bg-muted/10">
+                  <td className="@2xl:p-2.5 tabular-nums whitespace-nowrap">
                     {new Date(p.createdAt).toLocaleDateString('ar-EG')}
                   </td>
-                  <td className="sm:p-2.5">
+                  <td className="@2xl:p-2.5">
                     <Badge variant="outline" className="text-[10px] whitespace-nowrap">
                       {SOURCE_LABELS[p.sourceType] || p.sourceType}
                     </Badge>
                   </td>
-                  <td className="sm:p-2.5 font-medium">{p.partyName || '…'}</td>
-                  <td className="sm:p-2.5">
+                  <td className="@2xl:p-2.5 font-medium">{p.partyName || '…'}</td>
+                  <td className="@2xl:p-2.5">
                     {p.direction === 'IN' ? (
                       <span className="text-success inline-flex items-center gap-1 font-bold">
                         <ArrowDownLeft className="size-3" /> وارد
@@ -93,10 +93,10 @@ export function FinancialPendingPostingsTable({
                       </span>
                     )}
                   </td>
-                  <td className="sm:p-2.5 font-bold tabular-nums whitespace-nowrap">
+                  <td className="@2xl:p-2.5 font-bold tabular-nums whitespace-nowrap">
                     {fmtMoney(Number(p.amount))} ج.م
                   </td>
-                  <td className="w-full sm:w-auto sm:p-2.5 text-muted-foreground" title={p.notes || undefined}>
+                  <td className="w-full @2xl:w-auto @2xl:p-2.5 text-muted-foreground" title={p.notes || undefined}>
                     {p.reference || p.notes || '…'}
                     {p.treasuryAccount && (
                       <span className="mt-0.5 flex items-center gap-1 text-foreground">
@@ -104,8 +104,8 @@ export function FinancialPendingPostingsTable({
                       </span>
                     )}
                   </td>
-                  <td className="w-full sm:w-auto sm:p-2.5">
-                    <div className="flex items-center sm:justify-center gap-1.5">
+                  <td className="w-full @2xl:w-auto @2xl:p-2.5">
+                    <div className="flex items-center @2xl:justify-center gap-1.5">
                       <Button
                         size="sm"
                         variant="default"
