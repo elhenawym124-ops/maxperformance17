@@ -5,6 +5,7 @@ const webPush = require("web-push");
 const { getSharedPrismaClient } = require("./sharedDatabase");
 const tenantContext = require("./tenantContext");
 const { inCompany } = require("../utils/companyLink");
+const { isUserActiveInCompany } = require("../utils/activeStaffFilter");
 const {
   buildDefaultSettings,
   isQuietHoursActive,
@@ -694,6 +695,17 @@ const sendBrowserPushToUser = async ({
   }
 
   const prisma = getSharedPrismaClient();
+  const userActive = await isUserActiveInCompany(prisma, companyId, userId);
+  if (!userActive) {
+    return {
+      attempted: 0,
+      sent: 0,
+      skipped: 0,
+      failed: 0,
+      reason: "inactive_user",
+    };
+  }
+
   const [user, preferenceRecord, staff] = await Promise.all([
     prisma.user.findUnique({
       where: { id: String(userId) },

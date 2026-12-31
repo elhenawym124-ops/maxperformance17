@@ -1,4 +1,5 @@
 const sharedDb = require('./sharedDatabase');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 function getDb() {
   return sharedDb.getSharedPrismaClient();
@@ -246,7 +247,13 @@ async function createNotification({
 
   // Resolve target userId if null to ensure no orphan notification
   let resolvedUserId = userId;
-  if (!resolvedUserId) {
+  if (resolvedUserId) {
+    const active = await isUserActiveInCompany(db, companyId, resolvedUserId);
+    if (!active) {
+      console.log(`ℹ️ [notificationService] Suppressing notification "${title}" for inactive user ${resolvedUserId}`);
+      return null;
+    }
+  } else {
     const targetUsers = await resolveCompanyRecipientUserIds(companyId);
     if (targetUsers.length > 0) {
       resolvedUserId = targetUsers[0];
