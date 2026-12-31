@@ -79,6 +79,33 @@ export interface AgentTemplate {
   description?: string | null;
 }
 
+/** Rich marketplace agent card (GET /api/v1/agent-manager/catalog). */
+export interface AgentCatalogEntry {
+  slug: string;
+  name: string;
+  role: string;
+  category: string;
+  position?: string | null;
+  summary?: string | null;
+  description?: string | null;
+  capabilities: string[];
+  tier: 'free' | 'pro';
+  priceMonthly: number;
+  isHired: boolean;
+  featured?: boolean;
+}
+
+export interface AgentCatalogCategory {
+  id: string;
+  label: string;
+}
+
+export interface AgentCatalogOverview {
+  agents: AgentCatalogEntry[];
+  categories: AgentCatalogCategory[];
+  walletBalance: number | null;
+}
+
 /** POST /api/v1/agent/agents: the same body the website's «إضافة وكيل» sends. */
 export interface CreateAgentInput {
   name: string;
@@ -151,6 +178,8 @@ export interface AgentTurnTelemetry {
   historyDroppedCount?: number;
   toolCount?: number;
   offeredToolCount?: number;
+  memoryRecalledCount?: number;
+  memoryRecallSkipped?: boolean;
 }
 
 /** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent or /chat/search). */
@@ -192,9 +221,57 @@ export interface LearnedRuleItem {
   category?: string;
   ruleTitle: string;
   ruleInstructions: string;
+  previousInstructions?: string | null;
+  origin?: string | null;
   enabled: boolean;
   status?: string;
   createdAt?: string | null;
+}
+
+export type MemoryFactScope = 'AGENT_NOTE' | 'USER_PROFILE' | 'EPISODIC';
+
+export interface MemoryFactItem {
+  id: string;
+  companyId?: string;
+  customerId?: string;
+  type: MemoryFactScope | string;
+  content: string;
+  confidence?: number;
+  importance?: number;
+  metadata?: Record<string, unknown>;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface MemoryCapacitySummary {
+  agentNotesChars: number;
+  userProfileChars: number;
+  memoryCharLimit: number;
+  userCharLimit: number;
+  totalFacts: number;
+}
+
+export interface MemoryListOverview {
+  facts: MemoryFactItem[];
+  capacity: MemoryCapacitySummary | null;
+}
+
+export type DiagnosticStatus = 'ok' | 'warn' | 'error';
+
+export interface SystemDiagnosticCheck {
+  id: string;
+  label: string;
+  status: DiagnosticStatus;
+  detail: string;
+  latencyMs?: number;
+}
+
+export interface SystemDiagnosticReport {
+  checkedAt: string;
+  appVersion: string;
+  platform: string;
+  serverUrl: string;
+  checks: SystemDiagnosticCheck[];
 }
 
 export interface AgentConflictItem {
@@ -358,10 +435,12 @@ export interface LookupItem {
 }
 
 // ── Team Room Multi-Agent Orchestrator (POST /agent/agents/orchestrate/stream)
+export type TeamEffortLevel = 'fast' | 'standard' | 'deep';
+
 export interface TeamPlanStep {
   id: string;
   title: string;
-  status: 'pending' | 'running' | 'done' | 'failed' | 'stopped';
+  status: 'pending' | 'running' | 'done' | 'failed' | 'stopped' | 'skipped';
   agentId?: string;
   agentName?: string;
   role?: string;
@@ -386,6 +465,7 @@ export interface TeamAgentContribution {
   toolsUsed?: string[];
   durationMs?: number;
   threadId?: string;
+  isVerification?: boolean;
 }
 
 export interface TeamApprovalDraft {
@@ -401,6 +481,56 @@ export interface TeamApprovalDraft {
   status?: 'pending' | 'approved' | 'rejected' | 'failed';
   decisionNote?: string | null;
   decidedAt?: string | null;
+  conflictGroupId?: string | null;
+  conflictWarning?: string | null;
+}
+
+export interface TeamTelemetry {
+  traceId?: string;
+  effort?: TeamEffortLevel | string;
+  budgetTokens?: number;
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  estimatedCostUsd?: number;
+  budgetExceeded?: boolean;
+  replanCount?: number;
+  verificationRounds?: number;
+  spans?: Array<{ name: string; status: string; durationMs: number; tokens?: number; agentId?: string; detail?: string }>;
+}
+
+export interface TeamBlackboard {
+  version?: number;
+  updatedAt?: string | null;
+  signals?: {
+    zeroStockDetected?: boolean;
+    blockers?: string[];
+  };
+  entities?: string[];
+  entries?: Array<{
+    agentId: string;
+    agentName: string;
+    role?: string;
+    wave?: number;
+    failed?: boolean;
+    zeroStock?: boolean;
+    entities?: string[];
+    metrics?: Record<string, string>;
+    keyFacts?: string[];
+  }>;
+  approvedDecisions?: Array<{ draftId: string; actionType?: string; status: string; note?: string }>;
+}
+
+export interface TeamWaveDecision {
+  waveIndex?: number;
+  action: 'continue' | 'adjust' | 'spawn_agent' | 'halt_early' | 'peer_verify' | 'checkpoint_pause';
+  reason?: string;
+  skipAgentIds?: string[];
+  updatedAgentIds?: string[];
+  spawnedAgentId?: string | null;
+  verifierAgentId?: string | null;
+  source?: string;
+  ts?: string;
 }
 
 export interface TeamRunRecord {
@@ -408,7 +538,8 @@ export interface TeamRunRecord {
   roomId: string;
   goal: string;
   mode: 'execute' | 'plan';
-  status: 'planning' | 'awaiting_plan' | 'running' | 'completed' | 'stopped' | 'failed';
+  status: 'planning' | 'awaiting_plan' | 'awaiting_approval' | 'running' | 'completed' | 'stopped' | 'failed';
+  traceId?: string | null;
   rationale?: string;
   plan: TeamPlanStep[];
   contributions: TeamAgentContribution[];
@@ -416,6 +547,9 @@ export interface TeamRunRecord {
   conflicts: string[];
   nextSteps: string[];
   drafts: TeamApprovalDraft[];
+  blackboard?: TeamBlackboard;
+  telemetry?: TeamTelemetry;
+  waveDecisions?: TeamWaveDecision[];
   error?: string | null;
   createdAt: string;
   updatedAt?: string;
@@ -458,31 +592,40 @@ export type TeamAttachment =
     };
 
 export interface TeamStreamRequest {
+  clientRunId?: string;
   goal?: string;
   agentIds?: string[];
   roomId?: string | null;
   mode?: 'execute' | 'plan';
   peerReview?: boolean;
+  effort?: TeamEffortLevel;
+  budgetTokens?: number;
+  pauseForApprovals?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
+  resumeCheckpointRunId?: string | null;
   retryRunId?: string | null;
   retryAgentId?: string | null;
   attachments?: TeamAttachment[];
 }
 
 export type TeamStreamEvent =
-  | { type: 'room_created'; roomId: string; runId: string; bundleId: string; title: string }
-  | { type: 'plan_updated'; bundleId: string; runId?: string; roomId?: string; plan: TeamPlanStep[]; rationale?: string }
-  | { type: 'plan_ready'; bundleId: string; runId: string; roomId: string; rationale?: string; plan: TeamPlanStep[]; tasks: TeamPlanStep[] }
-  | { type: 'agent_delegated'; bundleId: string; runId?: string; roomId?: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string; wave?: number }
-  | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string }
-  | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; drafts?: TeamApprovalDraft[] }
-  | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string }
-  | { type: 'synthesis_delta'; bundleId: string; runId?: string; roomId?: string; delta: string; replace?: boolean }
-  | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[] }
-  | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[] }
-  | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; stopped?: boolean }
-  | { type: 'team_error'; bundleId?: string; runId?: string; roomId?: string; error: string };
+  | { type: 'room_created'; roomId: string; runId: string; bundleId: string; title: string; traceId?: string; eventId?: number; seq?: number }
+  | { type: 'plan_updated'; bundleId: string; runId?: string; roomId?: string; plan: TeamPlanStep[]; rationale?: string; eventId?: number; seq?: number }
+  | { type: 'plan_ready'; bundleId: string; runId: string; roomId: string; rationale?: string; plan: TeamPlanStep[]; tasks: TeamPlanStep[]; telemetry?: TeamTelemetry; eventId?: number; seq?: number }
+  | { type: 'agent_delegated'; bundleId: string; runId?: string; roomId?: string; fromAgent: string; toAgentId: string; toAgentName: string; subtask: string; wave?: number; eventId?: number; seq?: number }
+  | { type: 'agent_activity'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; kind: 'tool_start' | 'tool_end' | 'text_delta' | 'approval_required'; tool?: string; status?: string; delta?: string; replace?: boolean; draftId?: string; eventId?: number; seq?: number }
+  | { type: 'agent_step_result'; bundleId: string; runId?: string; roomId?: string; agentId: string; agentName: string; role?: string; subtask?: string; summary: string; failed?: boolean; stopped?: boolean; error?: string | null; toolsUsed?: string[]; durationMs?: number; threadId?: string; isVerification?: boolean; drafts?: TeamApprovalDraft[]; eventId?: number; seq?: number }
+  | { type: 'wave_decision'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; action: TeamWaveDecision['action']; reason?: string; skipAgentIds?: string[]; updatedAgentIds?: string[]; spawnedAgentId?: string | null; verifierAgentId?: string | null; source?: string; ts?: string; eventId?: number; seq?: number }
+  | { type: 'blackboard_updated'; bundleId: string; runId?: string; roomId?: string; blackboard: TeamBlackboard; eventId?: number; seq?: number }
+  | { type: 'budget_updated'; bundleId: string; runId?: string; roomId?: string; telemetry: TeamTelemetry; eventId?: number; seq?: number }
+  | { type: 'checkpoint_paused'; bundleId: string; runId?: string; roomId?: string; waveIndex?: number; pendingDraftCount?: number; remainingTasksCount?: number; plan?: TeamPlanStep[]; drafts?: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; traceId?: string; eventId?: number; seq?: number }
+  | { type: 'synthesis_started'; bundleId: string; runId?: string; roomId?: string; eventId?: number; seq?: number }
+  | { type: 'synthesis_delta'; bundleId: string; runId?: string; roomId?: string; delta: string; replace?: boolean; eventId?: number; seq?: number }
+  | { type: 'synthesis_result'; bundleId: string; runId?: string; roomId?: string; summary: string; conflicts?: string[]; nextSteps?: string[]; eventId?: number; seq?: number }
+  | { type: 'approval_bundle_created'; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[]; eventId?: number; seq?: number }
+  | { type: 'team_finished'; bundleId: string; runId?: string; roomId?: string; traceId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; stopped?: boolean; eventId?: number; seq?: number }
+  | { type: 'team_error'; bundleId?: string; runId?: string; roomId?: string; error: string; eventId?: number; seq?: number };
 
 export interface TeamStreamEventEnvelope {
   requestId: string;
@@ -676,6 +819,7 @@ export interface DesktopBrowserProfileInfo {
   title: string;
   proxyRules?: string | null;
   embedded?: boolean;
+  open?: boolean;
 }
 
 export interface BrowserA11yRef {
@@ -713,6 +857,23 @@ export interface EmbeddedBrowserBounds {
   visible: boolean;
 }
 
+export interface EmbeddedBrowserTabSummary {
+  id: string;
+  title: string;
+  url: string;
+  loading: boolean;
+  active: boolean;
+}
+
+export interface BrowserActionVerify {
+  urlChanged: boolean;
+  urlBefore: string;
+  urlAfter: string;
+  titleAfter: string;
+  recentConsoleErrors: string[];
+  recentNetworkErrors: string[];
+}
+
 export interface EmbeddedBrowserState {
   profileId: string;
   partition: string;
@@ -724,6 +885,8 @@ export interface EmbeddedBrowserState {
   proxyRules: string | null;
   killSwitchActive: boolean;
   agentBusy: boolean;
+  activeTabId?: string;
+  tabs?: EmbeddedBrowserTabSummary[];
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -812,14 +975,49 @@ export interface BrowserAgentActivityPayload {
   state: 'driving' | 'paused_for_user' | 'idle';
 }
 
+export interface BrowserDownloadRecord {
+  id: string;
+  filename: string;
+  relativePath: string | null;
+  url: string;
+  totalBytes: number;
+  receivedBytes: number;
+  state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  savedToWorkspace: boolean;
+  updatedAt: string;
+}
+
 export interface BrowserBatchStep {
-  action: 'open' | 'click' | 'type' | 'select' | 'press' | 'scroll' | 'wait' | 'snapshot' | 'a11y_snapshot' | 'screenshot' | 'act_coords';
+  action:
+    | 'open'
+    | 'goto'
+    | 'navigate'
+    | 'back'
+    | 'forward'
+    | 'reload'
+    | 'click'
+    | 'type'
+    | 'select'
+    | 'press'
+    | 'hover'
+    | 'scroll'
+    | 'wait'
+    | 'wait_network_idle'
+    | 'upload_file'
+    | 'otp_prompt'
+    | 'snapshot'
+    | 'a11y_snapshot'
+    | 'extract_table'
+    | 'screenshot'
+    | 'act_coords';
   url?: string;
   ref?: string;
   selector?: string;
   text?: string;
   value?: string;
   key?: string;
+  modifiers?: string[];
+  filePath?: string;
   index?: number;
   clear?: boolean;
   pressEnter?: boolean;
@@ -829,8 +1027,14 @@ export interface BrowserBatchStep {
   y?: number;
   coordAction?: 'click' | 'double_click' | 'type' | 'scroll';
   ms?: number;
+  idleMs?: number;
+  timeoutMs?: number;
+  relativePath?: string;
+  relativePaths?: string[];
+  label?: string;
   maxTextChars?: number;
   maxElements?: number;
+  maxRows?: number;
 }
 
 export interface RealtimeEventPayload {
@@ -962,6 +1166,7 @@ export const IPC = {
   AGENTS_COPY_PREVIEW: 'agents:copy:preview',
   AGENTS_COPY: 'agents:copy',
   AGENTS_TEMPLATES: 'agents:templates',
+  AGENTS_CATALOG: 'agents:catalog',
   AGENTS_CREATE: 'agents:create',
   AGENTS_SESSIONS: 'agents:sessions',
   AGENTS_RECENT_CHATS: 'agents:recent-chats',
@@ -995,6 +1200,11 @@ export const IPC = {
   CONFLICTS_LIST: 'conflicts:list',
   CONFLICTS_RESOLVE: 'conflicts:resolve',
   AUDIT_FINDINGS_LIST: 'audit-findings:list',
+  MEMORY_LIST: 'memory:list',
+  MEMORY_CREATE: 'memory:create',
+  MEMORY_UPDATE: 'memory:update',
+  MEMORY_DELETE: 'memory:delete',
+  DIAGNOSTICS_RUN: 'diagnostics:run',
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
@@ -1070,6 +1280,9 @@ export const IPC = {
   BROWSER_EMBED_STOP: 'browser:embed:stop',
   BROWSER_EMBED_CAPTURE: 'browser:embed:capture',
   BROWSER_EMBED_SNAPSHOT: 'browser:embed:snapshot',
+  BROWSER_EMBED_NEW_TAB: 'browser:embed:new-tab',
+  BROWSER_EMBED_ACTIVATE_TAB: 'browser:embed:activate-tab',
+  BROWSER_EMBED_CLOSE_TAB: 'browser:embed:close-tab',
   BROWSER_EMBED_DETACH: 'browser:embed:detach',
   BROWSER_PROFILE_SET_PROXY: 'browser:profile:set-proxy',
   BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',
@@ -1186,6 +1399,26 @@ export interface AppSettings {
   onboardingCompleted?: boolean;
   /** Watch the approved local workspace folder for newly dropped merchant files. */
   folderWatchEnabled?: boolean;
+  /** Enable persistent agent memory notes layer. */
+  memoryEnabled?: boolean;
+  /** Enable persistent merchant user-profile memory layer. */
+  userProfileEnabled?: boolean;
+  /** Gate automatic memory updates behind merchant approval before committing. */
+  memoryApprovalRequired?: boolean;
+  /** Skip episodic vector retrieval on trivial acknowledgements ("تمام", "شكرا"). */
+  memorySkipTrivial?: boolean;
+  /** Periodic user-turn interval for gentle memory-save nudges (0 = disabled). */
+  memoryNudgeInterval?: number;
+  /** Automatically read agent replies aloud in voice mode. */
+  voiceAutoRead?: boolean;
+  /** Spoken TTS playback speed multiplier (0.8–1.4). */
+  voiceSpeechRate?: number;
+  /** Prefer concise spoken answers during voice interactions. */
+  voiceConciseReplies?: boolean;
+  /** Max dictation recording duration in seconds (60, 120, or 180). */
+  voiceMaxRecordingSeconds?: number;
+  /** Comma-separated custom Arabic/English terms (brands, carriers, products) for STT accuracy. */
+  voiceCustomVocabulary?: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1212,4 +1445,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hiddenAgentIds: [],
   onboardingCompleted: false,
   folderWatchEnabled: true,
+  memoryEnabled: true,
+  userProfileEnabled: true,
+  memoryApprovalRequired: true,
+  memorySkipTrivial: true,
+  memoryNudgeInterval: 10,
+  voiceAutoRead: false,
+  voiceSpeechRate: 1,
+  voiceConciseReplies: false,
+  voiceMaxRecordingSeconds: 180,
+  voiceCustomVocabulary: '',
 };

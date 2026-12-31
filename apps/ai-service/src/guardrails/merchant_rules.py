@@ -8,9 +8,10 @@ from typing import Any
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import get_settings
 from src.db.repo.guardrail_repo import GuardrailRepository
 from src.guardrails.base import BaseGuardrail, GuardrailResult
-from src.memory.episodic_memory import episodic_memory_service
+from src.memory.episodic_memory import episodic_memory_service, lexical_arabic_score
 from src.services.redis_client import redis_client
 
 logger = structlog.get_logger(__name__)
@@ -88,7 +89,43 @@ class MerchantRuleGuardrail(BaseGuardrail):
         if not rules_data:
             return []
 
-        # 3. Compute semantic similarity if a genuine (non-pseudo) embedding is available
+        # 3a. Small guardrail sets (<= top_k) inject directly via CAG: 100% recall,
+        # zero risk of dropping a mandatory business constraint, zero external API calls.
+        if len(rules_data) <= top_k:
+            logger.debug(
+                "guardrails.direct_cag_injection",
+                agent_id=agent_id,
+                count=len(rules_data),
+            )
+            return rules_data
+
+        # 3b. Embedding-free Arabic lexical + trigram ranking (2026 default).
+        if not get_settings().enable_chat_vector_embeddings:
+            ranked = sorted(
+                (
+                    (
+                        lexical_arabic_score(
+                            message,
+                            f"{r.get('excuse', '')} {r.get('rebuttal', '')} {r.get('action', '')}",
+                            title=str(r.get("excuse") or ""),
+                        ),
+                        r,
+                    )
+                    for r in rules_data
+                ),
+                key=lambda item: item[0],
+                reverse=True,
+            )
+            matched_lexical = [rule for score, rule in ranked if score >= 0.15][:top_k]
+            logger.debug(
+                "guardrails.lexical_match_completed",
+                agent_id=agent_id,
+                total_active=len(rules_data),
+                matched=len(matched_lexical),
+            )
+            return matched_lexical
+
+        # 3c. Legacy vector mode (only when enable_chat_vector_embeddings=True)
         try:
             emb_res = await episodic_memory_service.generate_embedding_with_provider(
                 text=message,

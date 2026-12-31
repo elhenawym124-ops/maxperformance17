@@ -13,17 +13,32 @@ jest.mock('../../services/aiServiceAdminClient', () => ({
   chatWithAgent: jest.fn(async () => ({ reply: 'ok' })),
   stopAgentChat: jest.fn(async () => ({ stopped: true })),
 }));
+jest.mock('../../services/aiSdkClient', () => ({
+  getDraft: jest.fn(async () => null),
+  listApprovals: jest.fn(async () => ({ approvals: [], count: 0 })),
+  resumeWorkflow: jest.fn(async () => ({ status: 'ok' })),
+}));
 jest.mock('../../services/sharedDatabase', () => ({
-  getSharedPrismaClient: () => ({}),
+  getSharedPrismaClient: () => ({
+    activityLog: { create: jest.fn(async () => ({})) },
+  }),
 }));
 jest.mock('../../services/teamRoomSessionService', () => ({
   listRooms: jest.fn(async () => [{ id: 'room_1', title: 'غرفة تجريبية', runCount: 1, pendingDraftsCount: 0 }]),
   getRoom: jest.fn(async (_cid, id) => (id === 'room_1' ? { id: 'room_1', title: 'غرفة تجريبية', runs: [] } : null)),
-  getRun: jest.fn(async (_cid, id) =>
-    id === 'run_1'
-      ? { id: 'run_1', roomId: 'room_1', goal: 'عرض الصيف', status: 'completed', plan: [], contributions: [], synthesis: 'ملخص محفوظ', conflicts: [], nextSteps: [], drafts: [] }
-      : null,
-  ),
+  getRun: jest.fn(async (_cid, id) => {
+    if (id === 'run_1') {
+      return { id: 'run_1', roomId: 'room_1', goal: 'عرض الصيف', status: 'completed', plan: [], contributions: [], synthesis: 'ملخص محفوظ', conflicts: [], nextSteps: [], drafts: [] };
+    }
+    if (id === 'run_orphan') {
+      return { id: 'run_orphan', roomId: 'room_1', goal: 'جولة معلّقة', status: 'running', plan: [], contributions: [], synthesis: '', conflicts: [], nextSteps: [], drafts: [] };
+    }
+    return null;
+  }),
+  updateRun: jest.fn(async (_cid, id, patch) => ({ id, ...patch })),
+  countActiveRuns: jest.fn(async () => 0),
+  findDraftConflictContext: jest.fn(async () => new Map()),
+  syncDraftDecisionByDraftId: jest.fn(async () => 1),
   renameRoom: jest.fn(async (_cid, id, title) => (id === 'room_1' ? { id: 'room_1', title } : null)),
   deleteRoom: jest.fn(async (_cid, id) => ({ deleted: id === 'room_1' })),
   cancelPlannedRun: jest.fn(async (_cid, id) => ({ cancelled: id === 'run_1' })),
@@ -37,10 +52,15 @@ jest.mock('../../services/teamRoomOrchestratorService', () => ({
     emit('team_finished', { roomId: 'room_1', runId: 'run_1', bundleId: 'run_1', summaries: [], drafts: [], synthesis: 'ملخص', stopped: false });
   }),
   stopTeamRun: jest.fn(async () => ({ stopped: true, cancelledThreads: 1 })),
+  countActiveRunsForCompany: jest.fn(() => 0),
 }));
 
+const aiSdkClient = require('../../services/aiSdkClient');
+const teamRoomSessionService = require('../../services/teamRoomSessionService');
+const teamRoomOrchestratorService = require('../../services/teamRoomOrchestratorService');
 const router = require('../../routes/agentControlRoutes');
-const app = express().use(express.json()).use('/agent', router);
+const approvalRouter = require('../../routes/agentApprovalRoutes');
+const app = express().use(express.json()).use('/agent', router).use('/approvals', approvalRouter);
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -113,11 +133,23 @@ describe('Team Room routes — RBAC & API contract', () => {
     });
     expect(tooManyAtts.status).toBe(400);
 
-    const res = await request(app).post('/agent/agents/orchestrate/stream').send({ goal: 'جهّز عرض الصيف' });
+    const res = await request(app).post('/agent/agents/orchestrate/stream').send({
+      goal: 'جهّز عرض الصيف',
+      effort: 'deep',
+      budgetTokens: 90000,
+      pauseForApprovals: true,
+    });
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/event-stream');
     expect(res.text).toContain('event: room_created');
     expect(res.text).toContain('event: team_finished');
+
+    // Resuming from a mid-run checkpoint does NOT require a non-empty goal
+    const resumeRes = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ resumeCheckpointRunId: 'run_1' });
+    expect(resumeRes.status).toBe(200);
+    expect(resumeRes.text).toContain('event: team_finished');
 
     const replayMissing = await request(app).get('/agent/team-rooms/runs/run_missing/stream');
     expect(replayMissing.status).toBe(404);
@@ -127,5 +159,132 @@ describe('Team Room routes — RBAC & API contract', () => {
     expect(replayOk.headers['content-type']).toContain('text/event-stream');
     expect(replayOk.text).toContain('ملخص محفوظ');
     expect(replayOk.text).toContain('event: team_finished');
+  });
+
+  test('H7, H11, H12, H1, M5: rejects malformed retryRunId, oversized approvedPlan, bad attachment MIME, concurrent run limit 429, forged draft approval 409, and emits team_error for orphaned running run', async () => {
+    mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+
+    // H7: retryRunId without retryAgentId -> 400
+    const badRetry = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'إعادة', retryRunId: 'run_1' });
+    expect(badRetry.status).toBe(400);
+
+    // H11: approvedPlan > 20 items -> 400
+    const hugePlan = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'خطة', approvedPlan: Array.from({ length: 21 }, (_, i) => ({ agentId: `a${i}` })) });
+    expect(hugePlan.status).toBe(400);
+
+    // H11: invalid image MIME prefix -> 400
+    const badMime = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'صورة', attachments: [{ type: 'image', data_url: 'data:text/html;base64,PHNjcmlwdD4=' }] });
+    expect(badMime.status).toBe(400);
+
+    // H12: invalid clientRunId -> 400, already-used clientRunId -> 409
+    const badClientId = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'اختبار', clientRunId: '../evil' });
+    expect(badClientId.status).toBe(400);
+
+    const dupClientId = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'اختبار', clientRunId: 'run_1' });
+    expect(dupClientId.status).toBe(400); // too short (<8 chars after run_)
+
+    teamRoomSessionService.getRun.mockResolvedValueOnce({ id: 'run_existing_1234', status: 'completed' });
+    const collisionClientId = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'اختبار', clientRunId: 'run_existing_1234' });
+    expect(collisionClientId.status).toBe(409);
+
+    // H11: max 3 concurrent runs per company -> 429
+    teamRoomOrchestratorService.countActiveRunsForCompany.mockReturnValueOnce(3);
+    const rateLimited = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ goal: 'جولة رابعة' });
+    expect(rateLimited.status).toBe(429);
+    expect(rateLimited.body.error).toBe('CONCURRENT_RUN_LIMIT');
+
+    // H1: forged PATCH /drafts/:draftId status='approved' rejected with 409 when AI service says 'pending'
+    aiSdkClient.getDraft.mockResolvedValueOnce({ id: 'd1', status: 'pending' });
+    const forgedApprove = await request(app)
+      .patch('/agent/team-rooms/runs/run_1/drafts/d1')
+      .send({ status: 'approved' });
+    expect(forgedApprove.status).toBe(409);
+    expect(forgedApprove.body.error).toBe('DRAFT_NOT_APPROVED');
+
+    // H12 / M5: GET /team-rooms/runs/run_orphan/stream emits team_error (not fake team_finished) and marks DB failed
+    const orphanRes = await request(app).get('/agent/team-rooms/runs/run_orphan/stream');
+    expect(orphanRes.status).toBe(200);
+    expect(orphanRes.text).toContain('event: team_error');
+    expect(orphanRes.text).not.toContain('event: team_finished');
+    expect(teamRoomSessionService.updateRun).toHaveBeenCalledWith(
+      'c1',
+      'run_orphan',
+      expect.objectContaining({ status: 'failed' }),
+    );
+  });
+
+  test('H11 & L2: agentApprovalRoutes enforces conflictGroupId mutual exclusion on approve & batch-approve and supports SUPER_ADMIN ?companyId= override', async () => {
+    mockUser = { id: 'u1', username: 'owner', companyId: 'c1', role: 'OWNER' };
+
+    // Single approve blocked with 409 when sibling in same conflictGroupId is already approved
+    teamRoomSessionService.findDraftConflictContext.mockResolvedValueOnce(
+      new Map([
+        [
+          'd_30',
+          {
+            runId: 'run_1',
+            conflictGroupId: 'cg_1',
+            draft: { id: 'd_30', status: 'pending', conflictGroupId: 'cg_1' },
+            siblings: [
+              { id: 'd_15', status: 'approved', conflictGroupId: 'cg_1' },
+              { id: 'd_30', status: 'pending', conflictGroupId: 'cg_1' },
+            ],
+          },
+        ],
+      ]),
+    );
+    const conflictSingle = await request(app).post('/approvals/d_30/approve').send({});
+    expect(conflictSingle.status).toBe(409);
+    expect(conflictSingle.body.error).toBe('DRAFT_CONFLICT_GROUP_ALREADY_APPROVED');
+    expect(conflictSingle.body.conflictingDraftId).toBe('d_15');
+    expect(aiSdkClient.resumeWorkflow).not.toHaveBeenCalled();
+
+    // Batch approve blocked with 409 when 2 drafts in the same batch share a conflictGroupId
+    aiSdkClient.listApprovals.mockResolvedValueOnce({
+      approvals: [
+        { draft_id: 'd_15', action_type: 'discount_create' },
+        { draft_id: 'd_30', action_type: 'discount_create' },
+      ],
+      count: 2,
+    });
+    teamRoomSessionService.findDraftConflictContext.mockResolvedValueOnce(
+      new Map([
+        [
+          'd_15',
+          { runId: 'run_1', conflictGroupId: 'cg_1', siblings: [{ id: 'd_15', status: 'pending' }, { id: 'd_30', status: 'pending' }] },
+        ],
+        [
+          'd_30',
+          { runId: 'run_1', conflictGroupId: 'cg_1', siblings: [{ id: 'd_15', status: 'pending' }, { id: 'd_30', status: 'pending' }] },
+        ],
+      ]),
+    );
+    const conflictBatch = await request(app)
+      .post('/approvals/batch-approve')
+      .send({ items: [{ id: 'd_15' }, { id: 'd_30' }] });
+    expect(conflictBatch.status).toBe(409);
+    expect(conflictBatch.body.error).toBe('DRAFT_CONFLICT_GROUP_BATCH_DUPLICATE');
+    expect(aiSdkClient.resumeWorkflow).not.toHaveBeenCalled();
+
+    // L2: SUPER_ADMIN with own companyId can override target company via ?companyId=
+    mockUser = { id: 'sa1', username: 'super', companyId: 'c_admin', role: 'SUPER_ADMIN' };
+    aiSdkClient.listApprovals.mockResolvedValueOnce({ approvals: [], count: 0 });
+    const saList = await request(app).get('/approvals?companyId=c_target&status=pending');
+    expect(saList.status).toBe(200);
+    expect(aiSdkClient.listApprovals).toHaveBeenCalledWith({ companyId: 'c_target', status: 'pending' });
   });
 });

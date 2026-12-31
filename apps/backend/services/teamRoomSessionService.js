@@ -70,61 +70,89 @@ class TeamRoomSessionService {
     if (_tablesEnsured) return;
     if (_ensuringPromise) return _ensuringPromise;
 
+    const isIgnorableDdlError = (err) => {
+      const code = String(err?.code || err?.meta?.code || '');
+      const msg = String(err?.message || '');
+      return (
+        code === '23505' ||
+        code === '42P07' ||
+        msg.includes('23505') ||
+        msg.includes('42P07') ||
+        msg.includes('already exists')
+      );
+    };
+
+    const ddlStatements = [
+      `
+        CREATE TABLE IF NOT EXISTS public.agent_team_rooms (
+            id TEXT NOT NULL PRIMARY KEY,
+            "companyId" TEXT NOT NULL,
+            "userId" TEXT,
+            title TEXT NOT NULL DEFAULT 'غرفة فريق جديدة',
+            "selectedAgentIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      `
+        CREATE INDEX IF NOT EXISTS agent_team_rooms_company_updated_idx
+            ON public.agent_team_rooms ("companyId", "updatedAt" DESC);
+      `,
+      `
+        CREATE TABLE IF NOT EXISTS public.agent_team_room_runs (
+            id TEXT NOT NULL PRIMARY KEY,
+            "roomId" TEXT NOT NULL,
+            "companyId" TEXT NOT NULL,
+            "userId" TEXT,
+            goal TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'execute',
+            status TEXT NOT NULL DEFAULT 'running',
+            "traceId" TEXT,
+            rationale TEXT,
+            plan JSONB NOT NULL DEFAULT '[]'::jsonb,
+            contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
+            synthesis TEXT,
+            conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
+            "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
+            blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+            telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+            "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb,
+            error TEXT,
+            "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `,
+      // Idempotent v4 schema migration for existing deployments
+      `
+        ALTER TABLE public.agent_team_room_runs
+          ADD COLUMN IF NOT EXISTS "traceId" TEXT,
+          ADD COLUMN IF NOT EXISTS blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ADD COLUMN IF NOT EXISTS telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+          ADD COLUMN IF NOT EXISTS "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb;
+      `,
+      `
+        CREATE INDEX IF NOT EXISTS agent_team_room_runs_room_created_idx
+            ON public.agent_team_room_runs ("companyId", "roomId", "createdAt" ASC);
+      `,
+    ];
+
     _ensuringPromise = (async () => {
       try {
-        await this.prisma.$executeRawUnsafe(`
-          CREATE TABLE IF NOT EXISTS public.agent_team_rooms (
-              id TEXT NOT NULL PRIMARY KEY,
-              "companyId" TEXT NOT NULL,
-              "userId" TEXT,
-              title TEXT NOT NULL DEFAULT 'غرفة فريق جديدة',
-              "selectedAgentIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
-              status TEXT NOT NULL DEFAULT 'ACTIVE',
-              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE INDEX IF NOT EXISTS agent_team_rooms_company_updated_idx
-              ON public.agent_team_rooms ("companyId", "updatedAt" DESC);
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE TABLE IF NOT EXISTS public.agent_team_room_runs (
-              id TEXT NOT NULL PRIMARY KEY,
-              "roomId" TEXT NOT NULL,
-              "companyId" TEXT NOT NULL,
-              "userId" TEXT,
-              goal TEXT NOT NULL,
-              mode TEXT NOT NULL DEFAULT 'execute',
-              status TEXT NOT NULL DEFAULT 'running',
-              rationale TEXT,
-              plan JSONB NOT NULL DEFAULT '[]'::jsonb,
-              contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
-              synthesis TEXT,
-              conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
-              "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
-              drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
-              error TEXT,
-              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
-          );
-        `);
-
-        await this.prisma.$executeRawUnsafe(`
-          CREATE INDEX IF NOT EXISTS agent_team_room_runs_room_created_idx
-              ON public.agent_team_room_runs ("companyId", "roomId", "createdAt" ASC);
-        `);
-
+        for (const sql of ddlStatements) {
+          try {
+            await this.prisma.$executeRawUnsafe(sql);
+          } catch (stmtErr) {
+            if (!isIgnorableDdlError(stmtErr)) {
+              throw stmtErr;
+            }
+          }
+        }
         _tablesEnsured = true;
       } catch (err) {
-        if (err?.message && (err.message.includes('already exists') || err.message.includes('23505'))) {
-          _tablesEnsured = true;
-        } else {
-          _tablesEnsured = false;
-          throw err;
-        }
+        _tablesEnsured = false;
+        throw err;
       } finally {
         _ensuringPromise = null;
       }
@@ -157,6 +185,7 @@ class TeamRoomSessionService {
       goal: row.goal || '',
       mode: row.mode || 'execute',
       status: row.status || 'running',
+      traceId: row.traceId || null,
       rationale: row.rationale || '',
       plan: parseJsonValue(row.plan, []),
       contributions: parseJsonValue(row.contributions, []),
@@ -164,6 +193,9 @@ class TeamRoomSessionService {
       conflicts: parseJsonValue(row.conflicts, []),
       nextSteps: parseJsonValue(row.nextSteps, []),
       drafts: parseJsonValue(row.drafts, []),
+      blackboard: parseJsonValue(row.blackboard, {}),
+      telemetry: parseJsonValue(row.telemetry, {}),
+      waveDecisions: parseJsonValue(row.waveDecisions, []),
       error: row.error || null,
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
       updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
@@ -252,8 +284,8 @@ class TeamRoomSessionService {
 
       const runs = await this.prisma.$queryRawUnsafe(
         `
-        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
         FROM public.agent_team_room_runs
         WHERE "companyId" = $1 AND "roomId" = $2
         ORDER BY "createdAt" ASC
@@ -348,8 +380,12 @@ class TeamRoomSessionService {
     goal,
     mode = 'execute',
     status = 'planning',
+    traceId = null,
     rationale = '',
     plan = [],
+    blackboard = {},
+    telemetry = {},
+    waveDecisions = [],
     selectedAgentIds = null,
   }) {
     const runId = id || `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -357,9 +393,9 @@ class TeamRoomSessionService {
       await this.prisma.$executeRawUnsafe(
         `
         INSERT INTO public.agent_team_room_runs
-          (id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt")
+          (id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt")
         VALUES
-          ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, $11::jsonb, $12::jsonb, $13::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `,
         runId,
         roomId,
@@ -368,8 +404,12 @@ class TeamRoomSessionService {
         String(goal || ''),
         String(mode || 'execute'),
         String(status || 'planning'),
+        traceId ? String(traceId) : null,
         String(rationale || ''),
         JSON.stringify(Array.isArray(plan) ? plan : []),
+        JSON.stringify(blackboard && typeof blackboard === 'object' ? blackboard : {}),
+        JSON.stringify(telemetry && typeof telemetry === 'object' ? telemetry : {}),
+        JSON.stringify(Array.isArray(waveDecisions) ? waveDecisions : []),
       );
 
       if (Array.isArray(selectedAgentIds)) {
@@ -399,6 +439,7 @@ class TeamRoomSessionService {
         goal: String(goal || ''),
         mode,
         status,
+        traceId: traceId ? String(traceId) : null,
         rationale,
         plan: Array.isArray(plan) ? plan : [],
         contributions: [],
@@ -406,6 +447,9 @@ class TeamRoomSessionService {
         conflicts: [],
         nextSteps: [],
         drafts: [],
+        blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+        telemetry: telemetry && typeof telemetry === 'object' ? telemetry : {},
+        waveDecisions: Array.isArray(waveDecisions) ? waveDecisions : [],
         error: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -418,8 +462,8 @@ class TeamRoomSessionService {
     return this._executeWithRetry(async () => {
       const rows = await this.prisma.$queryRawUnsafe(
         `
-        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
         FROM public.agent_team_room_runs
         WHERE id = $1 AND "companyId" = $2
         LIMIT 1
@@ -428,6 +472,110 @@ class TeamRoomSessionService {
         companyId,
       );
       return rows && rows[0] ? this._mapRun(rows[0]) : null;
+    });
+  }
+
+  /**
+   * Atomically claim a run for execution by transitioning from one of `allowedStatuses` to `'running'`.
+   * Returns the normalized run if claimed, or `null` if 0 rows matched (already claimed/running elsewhere).
+   */
+  async claimRunForExecution(companyId, runId, allowedStatuses = []) {
+    if (!companyId || !runId || !Array.isArray(allowedStatuses) || allowedStatuses.length === 0) {
+      return null;
+    }
+    const statuses = allowedStatuses.map((s) => String(s || '').trim()).filter(Boolean);
+    if (statuses.length === 0) return null;
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET status = 'running', "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status = ANY($3::text[])
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
+      `,
+        runId,
+        companyId,
+        statuses,
+      );
+      const claimed = rows && rows[0] ? this._mapRun(rows[0]) : null;
+      if (claimed?.roomId) {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE public.agent_team_rooms SET "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+          claimed.roomId,
+          companyId,
+        ).catch(() => null);
+      }
+      return claimed;
+    });
+  }
+
+  /** Count active Team Room runs for a company (bounded by recent activity so orphaned runs don't permanently block). */
+  async countActiveRuns(companyId) {
+    if (!companyId) return 0;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT COUNT(*)::int AS cnt
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1
+          AND status IN ('running', 'planning')
+          AND "updatedAt" > CURRENT_TIMESTAMP - INTERVAL '15 minutes'
+      `,
+        companyId,
+      );
+      return Number(rows?.[0]?.cnt || 0);
+    });
+  }
+
+  /**
+   * Look up Team Room draft conflictGroupId context for one or more draftIds within a company.
+   * Returns Map<draftId, { runId, conflictGroupId, draft, siblings }>.
+   */
+  async findDraftConflictContext(companyId, draftIds = []) {
+    const ids = [...new Set((Array.isArray(draftIds) ? draftIds : []).map((id) => String(id || '').trim()).filter(Boolean))];
+    const result = new Map();
+    if (!companyId || ids.length === 0) return result;
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, drafts
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1
+          AND drafts != '[]'::jsonb
+          AND EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(drafts) AS elem
+            WHERE COALESCE(elem->>'id', elem->>'draftId') = ANY($2::text[])
+          )
+        ORDER BY "updatedAt" DESC
+      `,
+        companyId,
+        ids,
+      );
+
+      for (const row of rows || []) {
+        const drafts = parseJsonValue(row.drafts, []);
+        if (!Array.isArray(drafts) || drafts.length === 0) continue;
+        for (const targetId of ids) {
+          if (result.has(targetId)) continue;
+          const match = drafts.find((d) => String(d?.id || d?.draftId || '') === targetId);
+          if (!match) continue;
+          const groupId = match.conflictGroupId ? String(match.conflictGroupId) : null;
+          const siblings = groupId
+            ? drafts.filter((d) => String(d?.conflictGroupId || '') === groupId)
+            : [];
+          result.set(targetId, {
+            runId: row.id,
+            conflictGroupId: groupId,
+            draft: match,
+            siblings,
+          });
+        }
+      }
+      return result;
     });
   }
 
@@ -450,6 +598,7 @@ class TeamRoomSessionService {
 
     if (patch.status !== undefined) addScalar('status', String(patch.status));
     if (patch.mode !== undefined) addScalar('mode', String(patch.mode));
+    if (patch.traceId !== undefined) addScalar('"traceId"', patch.traceId ? String(patch.traceId) : null);
     if (patch.rationale !== undefined) addScalar('rationale', String(patch.rationale || ''));
     if (patch.plan !== undefined) addJson('plan', Array.isArray(patch.plan) ? patch.plan : []);
     if (patch.contributions !== undefined) addJson('contributions', Array.isArray(patch.contributions) ? patch.contributions : []);
@@ -457,6 +606,9 @@ class TeamRoomSessionService {
     if (patch.conflicts !== undefined) addJson('conflicts', Array.isArray(patch.conflicts) ? patch.conflicts : []);
     if (patch.nextSteps !== undefined) addJson('"nextSteps"', Array.isArray(patch.nextSteps) ? patch.nextSteps : []);
     if (patch.drafts !== undefined) addJson('drafts', Array.isArray(patch.drafts) ? patch.drafts : []);
+    if (patch.blackboard !== undefined) addJson('blackboard', patch.blackboard && typeof patch.blackboard === 'object' ? patch.blackboard : {});
+    if (patch.telemetry !== undefined) addJson('telemetry', patch.telemetry && typeof patch.telemetry === 'object' ? patch.telemetry : {});
+    if (patch.waveDecisions !== undefined) addJson('"waveDecisions"', Array.isArray(patch.waveDecisions) ? patch.waveDecisions : []);
     if (patch.error !== undefined) addScalar('error', patch.error === null ? null : String(patch.error));
 
     if (sets.length === 0) return this.getRun(companyId, runId);
@@ -468,8 +620,8 @@ class TeamRoomSessionService {
         UPDATE public.agent_team_room_runs
         SET ${sets.join(', ')}
         WHERE id = $1 AND "companyId" = $2
-        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
       `,
         ...params,
       );
@@ -512,8 +664,8 @@ class TeamRoomSessionService {
             ), drafts),
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE id = $1 AND "companyId" = $2
-        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
       `,
         runId,
         companyId,
@@ -560,6 +712,7 @@ class TeamRoomSessionService {
             ), drafts),
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE "companyId" = $1
+          AND drafts != '[]'::jsonb
           AND EXISTS (
             SELECT 1
             FROM jsonb_array_elements(drafts) AS elem
@@ -574,14 +727,14 @@ class TeamRoomSessionService {
     });
   }
 
-  /** Cancel a draft `awaiting_plan` run (deletes draft run so it never reappears on reload). */
+  /** Cancel a draft `awaiting_plan` / `planning` / `awaiting_approval` run cleanly. */
   async cancelPlannedRun(companyId, runId) {
     if (!companyId || !runId) return { cancelled: false };
     return this._executeWithRetry(async () => {
       const deleted = await this.prisma.$executeRawUnsafe(
         `
         DELETE FROM public.agent_team_room_runs
-        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning')
+        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning', 'awaiting_approval')
       `,
         runId,
         companyId,
@@ -590,17 +743,39 @@ class TeamRoomSessionService {
     });
   }
 
-  /** Build concise context from prior completed runs in a room for multi-turn follow-ups. */
+  /** Mark a paused `awaiting_approval` run as `stopped` when the merchant clicks Stop. */
+  async stopAwaitingApprovalRun(companyId, runId) {
+    if (!companyId || !runId) return null;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET status = 'stopped', "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status = 'awaiting_approval'
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
+      `,
+        runId,
+        companyId,
+      );
+      return rows && rows[0] ? this._mapRun(rows[0]) : null;
+    });
+  }
+
+  /** Build concise context from prior completed runs in a room (including structured Blackboard facts) for multi-turn follow-ups. */
   buildPreviousContext(room, { maxRuns = 2 } = {}) {
     if (!room || !Array.isArray(room.runs) || room.runs.length === 0) return '';
     const relevant = room.runs
-      .filter((r) => r.status === 'completed' || r.status === 'stopped')
+      .filter((r) => r.status === 'completed' || r.status === 'stopped' || r.status === 'awaiting_approval')
       .slice(-maxRuns);
     if (relevant.length === 0) return '';
 
     return relevant
       .map((run, idx) => {
         const lines = [`### جولة سابقة #${idx + 1} — الهدف: ${run.goal}`];
+        if (run.blackboard && Array.isArray(run.blackboard.entities) && run.blackboard.entities.length > 0) {
+          lines.push(`معرّفات وكيانات مرصودة: ${run.blackboard.entities.slice(0, 12).join('، ')}`);
+        }
         if (run.synthesis) {
           lines.push(`الملخص التنفيذي:\n${String(run.synthesis).slice(0, 1200)}`);
         } else if (Array.isArray(run.contributions) && run.contributions.length > 0) {
@@ -611,7 +786,7 @@ class TeamRoomSessionService {
         return lines.join('\n');
       })
       .join('\n\n')
-      .slice(0, 3000);
+      .slice(0, 3200);
   }
 }
 

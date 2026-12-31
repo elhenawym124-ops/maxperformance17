@@ -4,6 +4,8 @@ from typing import Any
 
 import structlog
 
+from src.memory.memory_hygiene import extract_checkpoint_facts
+
 logger = structlog.get_logger(__name__)
 
 
@@ -53,6 +55,14 @@ async def compress_history(
     old_messages = messages[:split_idx]
     recent_messages = messages[split_idx:]
 
+    # Pre-Compress Memory Checkpoint: capture durable decisions/constraints before compacting.
+    checkpoint_facts = extract_checkpoint_facts(old_messages, max_facts=6)
+    checkpoint_prefix = (
+        "[نقاط محفوظة قبل ضغط المحادثة]:\n" + "\n".join(f"- {f}" for f in checkpoint_facts) + "\n\n"
+        if checkpoint_facts
+        else ""
+    )
+
     summary_text = None
 
     # Attempt LLM summarization if client is provided
@@ -93,4 +103,4 @@ async def compress_history(
         summary_text = "نقاش سابق:\n" + "\n".join(summary_lines)
         logger.info("history compressed via rule-based list", original_messages=len(old_messages))
 
-    return recent_messages, summary_text
+    return recent_messages, f"{checkpoint_prefix}{summary_text}".strip()

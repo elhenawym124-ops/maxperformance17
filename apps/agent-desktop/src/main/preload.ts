@@ -50,6 +50,7 @@ const electronAPI: ElectronAPI = {
     previewCopy: (agentId, targetCompanyId) => invoke(IPC.AGENTS_COPY_PREVIEW, agentId, targetCompanyId),
     copyToCompany: (agentId, targetCompanyId, name) => invoke(IPC.AGENTS_COPY, agentId, targetCompanyId, name),
     templates: () => invoke(IPC.AGENTS_TEMPLATES),
+    catalog: () => invoke(IPC.AGENTS_CATALOG),
     create: (input) => invoke(IPC.AGENTS_CREATE, input),
     sessions: (agentId, pinnedSessionId) => invoke(IPC.AGENTS_SESSIONS, agentId, pinnedSessionId ?? null),
     recentChats: () => invoke(IPC.AGENTS_RECENT_CHATS),
@@ -97,7 +98,7 @@ const electronAPI: ElectronAPI = {
   },
   team: {
     streamStart: (request) => invoke(IPC.TEAM_STREAM_START, request),
-    streamReconnect: (runId) => invoke(IPC.TEAM_STREAM_RECONNECT, runId),
+    streamReconnect: (runId, lastEventId) => invoke(IPC.TEAM_STREAM_RECONNECT, runId, lastEventId ?? 0),
     streamStop: (requestId, runId) => invoke(IPC.TEAM_STREAM_STOP, requestId, runId ?? null),
     cancelRun: (runId) => invoke(IPC.TEAM_RUN_CANCEL, runId),
     listRooms: () => invoke(IPC.TEAM_ROOMS_LIST),
@@ -134,7 +135,16 @@ const electronAPI: ElectronAPI = {
     chats: (query) => invoke(IPC.SEARCH_CHATS, query),
   },
   voice: {
-    transcribe: (audio) => invoke(IPC.VOICE_TRANSCRIBE, audio),
+    transcribe: (audio, vocabularyPrompt) => invoke(IPC.VOICE_TRANSCRIBE, audio, vocabularyPrompt),
+  },
+  memory: {
+    list: (opts) => invoke(IPC.MEMORY_LIST, opts),
+    create: (input) => invoke(IPC.MEMORY_CREATE, input),
+    update: (id, input) => invoke(IPC.MEMORY_UPDATE, id, input),
+    remove: (id) => invoke(IPC.MEMORY_DELETE, id),
+  },
+  diagnostics: {
+    run: () => invoke(IPC.DIAGNOSTICS_RUN),
   },
   quick: {
     dismiss: (working) => invoke(IPC.QUICK_DISMISS, working),
@@ -189,6 +199,9 @@ const electronAPI: ElectronAPI = {
     embedStop: () => invoke(IPC.BROWSER_EMBED_STOP),
     embedCapture: (rect) => invoke(IPC.BROWSER_EMBED_CAPTURE, rect),
     embedSnapshot: (opts) => invoke(IPC.BROWSER_EMBED_SNAPSHOT, opts),
+    embedNewTab: (url) => invoke(IPC.BROWSER_EMBED_NEW_TAB, url),
+    embedActivateTab: (tabId) => invoke(IPC.BROWSER_EMBED_ACTIVATE_TAB, tabId),
+    embedCloseTab: (tabId) => invoke(IPC.BROWSER_EMBED_CLOSE_TAB, tabId),
     embedDetach: () => invoke(IPC.BROWSER_EMBED_DETACH),
     onEmbedState: (callback) => subscribe(IPC_EVENTS.BROWSER_EMBED_STATE, callback),
     setProfileProxy: (profileId, proxyRules) => invoke(IPC.BROWSER_PROFILE_SET_PROXY, profileId, proxyRules),

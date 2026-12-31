@@ -6,7 +6,10 @@ from contextlib import suppress
 import structlog
 from sqlalchemy import text
 
-from src.memory.episodic_memory import episodic_memory_service
+from src.config import get_settings
+from src.memory.episodic_memory import EpisodicMemoryService, episodic_memory_service
+from src.memory.memory_hygiene import build_frozen_memory_snapshot, is_trivial_prompt
+from src.memory.working_memory import working_memory_service
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
 
 logger = structlog.get_logger(__name__)
@@ -134,7 +137,30 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
     if customer_facts:
         ctx.episodic_memories = customer_facts
 
+    # Reuse already-frozen session snapshot immediately (0 DB calls on turn 2+).
+    conv_key = ctx.conversation_id or ctx.thread_id
+    if not ctx.is_customer_channel and ctx.company_id and conv_key:
+        try:
+            existing_frozen = await working_memory_service.get_or_freeze_memory_snapshot(ctx.company_id, conv_key)
+            if existing_frozen:
+                ctx.memory_frozen_snapshot = existing_frozen
+        except Exception as snap_exc:
+            logger.debug("curated_memory_snapshot_read_skipped", error=str(snap_exc))
+
+    # Smart Prefetch Gate: skip lookup on trivial acknowledgements/greetings
+    # ("تمام", "شكرا", "ok", "thanks") to save latency and avoid stale context derailing quick replies.
+    if is_trivial_prompt(ctx.message):
+        ctx.memory_recall_skipped = True
+        ctx.memory_recalled_count = len(customer_facts)
+        logger.debug(
+            "episodic_memory_retrieval_skipped_trivial",
+            company_id=ctx.company_id,
+            customer_id=entity_id,
+        )
+        return ctx
+
     if (ctx.external_memory_context or {}).get(DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL):
+        ctx.memory_recalled_count = len(customer_facts)
         logger.debug(
             "episodic_memory_retrieval_skipped",
             company_id=ctx.company_id,
@@ -143,40 +169,70 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
         )
         return ctx
 
+    use_real_service = isinstance(episodic_memory_service, EpisodicMemoryService)
+    if use_real_service:
+        # Fast existence check: on companies with 0 legacy episodic rows, skip
+        # both customer and __system__ lookups immediately (0ms, 0 external API calls).
+        if not await episodic_memory_service.has_company_episodes(ctx.session, ctx.company_id):
+            ctx.memory_recalled_count = len(customer_facts)
+            return ctx
+
+    use_lexical = use_real_service and not get_settings().enable_chat_vector_embeddings
+
     try:
-        memories = await episodic_memory_service.search_similar(
-            session=ctx.session,
-            company_id=ctx.company_id,
-            customer_id=entity_id,
-            query_text=ctx.message,
-            top_k=TOP_K,
-        )
+        if use_lexical:
+            memories = await episodic_memory_service.search_lexical(
+                session=ctx.session,
+                company_id=ctx.company_id,
+                customer_id=entity_id,
+                query_text=ctx.message,
+                top_k=TOP_K,
+            )
+        else:
+            memories = await episodic_memory_service.search_similar(
+                session=ctx.session,
+                company_id=ctx.company_id,
+                customer_id=entity_id,
+                query_text=ctx.message,
+                top_k=TOP_K,
+            )
 
         # Filter by similarity threshold
+        min_sim = 0.25 if use_lexical else SIMILARITY_THRESHOLD
         relevant = [
             m for m in memories
-            if m.get("similarity", 0) >= SIMILARITY_THRESHOLD
+            if m.get("similarity", 0) >= min_sim
         ]
 
         # For merchant/copilot, also include system-level learned episodes if capacity remains
         if entity_id != "__system__" and (ctx.channel in ("merchant", "dashboard", "copilot", "admin") or not ctx.is_customer_channel):
             try:
-                system_memories = await episodic_memory_service.search_similar(
-                    session=ctx.session,
-                    company_id=ctx.company_id,
-                    customer_id="__system__",
-                    query_text=ctx.message,
-                    top_k=max(0, TOP_K - len(relevant)),
-                )
+                if use_lexical:
+                    system_memories = await episodic_memory_service.search_lexical(
+                        session=ctx.session,
+                        company_id=ctx.company_id,
+                        customer_id="__system__",
+                        query_text=ctx.message,
+                        top_k=max(0, TOP_K - len(relevant)),
+                    )
+                else:
+                    system_memories = await episodic_memory_service.search_similar(
+                        session=ctx.session,
+                        company_id=ctx.company_id,
+                        customer_id="__system__",
+                        query_text=ctx.message,
+                        top_k=max(0, TOP_K - len(relevant)),
+                    )
                 existing_ids = {r.get("id") for r in relevant}
                 for sm in system_memories:
-                    if sm.get("similarity", 0) >= SIMILARITY_THRESHOLD and sm.get("id") not in existing_ids:
+                    if sm.get("similarity", 0) >= min_sim and sm.get("id") not in existing_ids:
                         relevant.append(sm)
             except Exception as sys_exc:
                 logger.debug("system_episodic_search_skipped", error=str(sys_exc))
 
         if relevant:
             ctx.episodic_memories = customer_facts + relevant
+            ctx.memory_recalled_count = len(ctx.episodic_memories)
             logger.info(
                 "episodic_memories_retrieved",
                 company_id=ctx.company_id,
@@ -191,5 +247,28 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
             company_id=ctx.company_id,
             customer_id=entity_id,
         )
+
+    # First-turn curated snapshot latch (AGENT_NOTE + USER_PROFILE): frozen per session
+    # after episodic retrieval so prefix caching stays intact across subsequent turns.
+    if not ctx.is_customer_channel and ctx.company_id and not ctx.memory_frozen_snapshot:
+        try:
+            curated = await episodic_memory_service.list_company_facts(
+                session=ctx.session,
+                company_id=ctx.company_id,
+                limit=60,
+            )
+            agent_notes = [f["content"] for f in curated if f.get("type") == "AGENT_NOTE"]
+            user_profile = [f["content"] for f in curated if f.get("type") == "USER_PROFILE"]
+            snap = build_frozen_memory_snapshot(agent_notes, user_profile)
+            if snap.prompt_block:
+                ctx.memory_frozen_snapshot = (
+                    await working_memory_service.get_or_freeze_memory_snapshot(
+                        ctx.company_id, conv_key, snap.prompt_block
+                    )
+                    if conv_key
+                    else snap.prompt_block
+                )
+        except Exception as snap_exc:
+            logger.debug("curated_memory_snapshot_skipped", error=str(snap_exc))
 
     return ctx

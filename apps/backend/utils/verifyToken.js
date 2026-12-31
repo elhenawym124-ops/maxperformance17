@@ -643,8 +643,9 @@ const identifyToken = async (req, res, next) => {
       });
     }
 
-    // Restrict high-risk operational permissions on personal devices
-    if (deviceType === 'PERSONAL' && user.role !== 'SUPER_ADMIN') {
+    // Restrict high-risk operational permissions on personal devices (skip for internal AI_BRIDGE service identity)
+    const isAiBridgeIdentity = decoded?.scope === 'ai-bridge' || effectiveRole === 'AI_BRIDGE';
+    if (deviceType === 'PERSONAL' && user.role !== 'SUPER_ADMIN' && !isAiBridgeIdentity) {
       const RESTRICTED_PERSONAL_PERMS = [
         'bulkOrders.export',
         'bulkOrders.delete',

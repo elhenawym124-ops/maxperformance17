@@ -14,8 +14,14 @@ function getToken() {
   return process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN || '';
 }
 
-async function request(method, path, body, extraHeaders = {}) {
+async function request(method, path, body, extraHeaders = {}, { signal = null } = {}) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      const abortErr = new Error('Request aborted');
+      abortErr.name = 'AbortError';
+      return reject(abortErr);
+    }
+
     const base = getBaseUrl();
     const url = new URL(`${base}${path}`);
     const isHttps = url.protocol === 'https:';
@@ -35,6 +41,26 @@ async function request(method, path, body, extraHeaders = {}) {
       },
     };
 
+    let settled = false;
+    let onAbort = null;
+    const cleanup = () => {
+      if (signal && onAbort) {
+        try { signal.removeEventListener('abort', onAbort); } catch (_) {}
+      }
+    };
+    const doneResolve = (val) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const doneReject = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
     const req = lib.request(options, (res) => {
       let data = '';
       res.on('data', (chunk) => { data += chunk; });
@@ -52,20 +78,30 @@ async function request(method, path, body, extraHeaders = {}) {
             }
             const err = new Error(detail || parsed.message || parsed.error || `AI service error (${res.statusCode})`);
             err.statusCode = res.statusCode;
-            return reject(err);
+            return doneReject(err);
           }
-          resolve(parsed);
+          doneResolve(parsed);
         } catch (e) {
-          reject(new Error(res.statusCode >= 400 ? `AI service error (${res.statusCode})` : 'Invalid JSON from AI service'));
+          doneReject(new Error(res.statusCode >= 400 ? `AI service error (${res.statusCode})` : 'Invalid JSON from AI service'));
         }
       });
     });
 
-    req.on('error', reject);
+    onAbort = () => {
+      try { req.destroy(); } catch (_) {}
+      const abortErr = new Error('Request aborted');
+      abortErr.name = 'AbortError';
+      doneReject(abortErr);
+    };
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    req.on('error', doneReject);
     const responseTimeoutMs = parseInt(process.env.AI_RESPONSE_TIMEOUT || '600000', 10) || 600000;
     req.setTimeout(responseTimeoutMs, () => {
       req.destroy();
-      reject(new Error('Request timeout'));
+      doneReject(new Error('Request timeout'));
     });
     if (payload) req.write(payload);
     req.end();
@@ -154,7 +190,7 @@ function buildAgentChatRequestBody({ companyId, agentId, message, threadId, conv
   return body;
 }
 
-async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId }) {
+async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId, traceId, signal = null }) {
   const incomingMemoryContext = memoryContext || memory_context || null;
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId || conversationId, incomingMemoryContext);
@@ -162,7 +198,11 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
     companyId, agentId, message, threadId, conversationId, customerId,
     channel, agentConfig, memoryContext: enrichedContext, attachments, requestId,
   });
-  return request('POST', '/admin/agents/chat', body, requestId ? { 'X-Request-Id': requestId } : undefined);
+  const headers = {
+    ...(requestId ? { 'X-Request-Id': requestId } : {}),
+    ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
+  };
+  return request('POST', '/admin/agents/chat', body, Object.keys(headers).length ? headers : undefined, { signal });
 }
 
 /**
@@ -181,6 +221,7 @@ async function streamChatWithAgent({
   memory_context,
   attachments,
   requestId,
+  traceId,
   signal,
   resumeRunId,
   lastEventId,
@@ -210,6 +251,7 @@ async function streamChatWithAgent({
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
       ...(requestId ? { 'X-Request-Id': requestId } : {}),
+      ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
     },
     body: JSON.stringify(body),
     signal: combinedSignal,
@@ -335,29 +377,85 @@ async function evaluateSandboxResponse({ companyId, message, response, toolCalls
   });
 }
 
-async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5 }) {
-  return request('POST', '/admin/team/plan', {
-    company_id: companyId,
-    goal,
-    agents: Array.isArray(agents) ? agents : [],
-    requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
-    previous_context: previousContext || null,
-    max_agents: maxAgents,
-  });
+async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5, includeManifestFallback = true, traceId = null, signal = null }) {
+  return request(
+    'POST',
+    '/admin/team/plan',
+    {
+      company_id: companyId,
+      goal,
+      agents: Array.isArray(agents) ? agents : [],
+      requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
+      previous_context: previousContext || null,
+      max_agents: maxAgents,
+      include_manifest_fallback: Boolean(includeManifestFallback),
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
+  );
 }
 
-async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false }) {
-  return request('POST', '/admin/team/synthesize', {
-    company_id: companyId,
-    goal,
-    contributions: Array.isArray(contributions) ? contributions : [],
-    drafts: Array.isArray(drafts) ? drafts : [],
-    previous_context: previousContext || null,
-    peer_review: Boolean(peerReview),
-  });
+async function reviewTeamWave({
+  companyId,
+  goal,
+  waveIndex = 0,
+  completedContributions = [],
+  remainingTasks = [],
+  availableAgents = [],
+  blackboard = {},
+  traceId = null,
+  signal = null,
+}) {
+  return request(
+    'POST',
+    '/admin/team/wave-review',
+    {
+      company_id: companyId,
+      goal,
+      wave_index: Number(waveIndex) || 0,
+      completed_contributions: Array.isArray(completedContributions) ? completedContributions : [],
+      remaining_tasks: Array.isArray(remainingTasks) ? remainingTasks : [],
+      available_agents: Array.isArray(availableAgents) ? availableAgents : [],
+      blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
+  );
 }
 
-async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, signal }) {
+async function checkTeamPeerConflicts({ companyId, goal, contributions = [], blackboard = {}, traceId = null, signal = null }) {
+  return request(
+    'POST',
+    '/admin/team/peer-check',
+    {
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
+  );
+}
+
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null, signal = null }) {
+  return request(
+    'POST',
+    '/admin/team/synthesize',
+    {
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      drafts: Array.isArray(drafts) ? drafts : [],
+      previous_context: previousContext || null,
+      peer_review: Boolean(peerReview),
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+    { signal },
+  );
+}
+
+async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null, signal }) {
   const url = `${getBaseUrl()}/admin/team/synthesize/stream`;
   const timeoutSignal = AbortSignal.timeout(180_000);
   const combinedSignal =
@@ -371,6 +469,7 @@ async function streamSynthesizeTeamResults({ companyId, goal, contributions, dra
       'Authorization': `Bearer ${getToken()}`,
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
+      ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
     },
     body: JSON.stringify({
       company_id: companyId,
@@ -708,6 +807,36 @@ async function setLearnedRuleEnabled(companyId, ruleId, enabled) {
   return request('PATCH', `/admin/learned-rules/${encodeURIComponent(ruleId)}`, { company_id: companyId, enabled });
 }
 
+async function listMemoryFacts(companyId, { q = '', scope = '', limit = 80 } = {}) {
+  const qs = new URLSearchParams({ company_id: companyId, limit: String(limit) });
+  if (q) qs.set('q', q);
+  if (scope) qs.set('scope', scope);
+  return request('GET', `/admin/memory/facts?${qs.toString()}`);
+}
+
+async function createMemoryFact(companyId, { content, scope = 'AGENT_NOTE', agentId = null, customerId = null, importance = 3 } = {}) {
+  return request('POST', '/admin/memory/facts', {
+    company_id: companyId,
+    content,
+    scope,
+    agent_id: agentId || null,
+    customer_id: customerId || null,
+    importance,
+  });
+}
+
+async function updateMemoryFact(companyId, factId, { content, oldText = null } = {}) {
+  return request('PATCH', `/admin/memory/facts/${encodeURIComponent(factId)}`, {
+    company_id: companyId,
+    content,
+    old_text: oldText || null,
+  });
+}
+
+async function deleteMemoryFact(companyId, factId) {
+  return request('DELETE', `/admin/memory/facts/${encodeURIComponent(factId)}?company_id=${encodeURIComponent(companyId)}`);
+}
+
 async function notifyOrderCreated(data) {
   return request('POST', '/admin/orders/created', data);
 }
@@ -779,6 +908,8 @@ module.exports = {
   stopAgentChat,
   evaluateSandboxResponse,
   planTeamGoal,
+  reviewTeamWave,
+  checkTeamPeerConflicts,
   synthesizeTeamResults,
   streamSynthesizeTeamResults,
   updateGlobalConfig,
@@ -836,6 +967,10 @@ module.exports = {
   learnFromConversation,
   listLearnedRules,
   setLearnedRuleEnabled,
+  listMemoryFacts,
+  createMemoryFact,
+  updateMemoryFact,
+  deleteMemoryFact,
   sendConversationCommand,
   runAgentConversationAudit,
   listAgentAuditFindings,

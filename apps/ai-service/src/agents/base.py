@@ -1685,6 +1685,8 @@ def _build_turn_telemetry(
         "historyDroppedCount": int(_trace_attr(ctx, "history_dropped_count", 0) or 0),
         "toolCount": len(executed) if isinstance(executed, list) else 0,
         "offeredToolCount": int(_trace_attr(ctx, "offered_tool_count", 0) or 0),
+        "memoryRecalledCount": int(_trace_attr(ctx, "memory_recalled_count", 0) or 0),
+        "memoryRecallSkipped": bool(_trace_attr(ctx, "memory_recall_skipped", False)),
     }
 
 

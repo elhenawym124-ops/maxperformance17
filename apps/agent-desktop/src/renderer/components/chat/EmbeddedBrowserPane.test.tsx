@@ -27,6 +27,10 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
         proxyRules: null,
         killSwitchActive: false,
         agentBusy: false,
+        activeTabId: 'tab_1',
+        tabs: [
+          { id: 'tab_1', title: 'MaxP Dashboard', url: 'https://maxp.online', loading: false, active: true },
+        ],
       },
     });
     const embedSetBounds = vi.fn().mockResolvedValue({ success: true });
@@ -59,6 +63,28 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
       proxyRules: 'socks5://127.0.0.1:1080',
     });
     const setKillSwitch = vi.fn().mockResolvedValue({ success: true, killSwitchActive: true });
+    const embedNewTab = vi.fn().mockResolvedValue({
+      success: true,
+      state: {
+        profileId: 'default',
+        partition: 'persist:maxp-test-default',
+        url: 'https://adsmanager.facebook.com',
+        title: 'Meta Ads Manager',
+        loading: false,
+        canBack: false,
+        canForward: false,
+        proxyRules: null,
+        killSwitchActive: false,
+        agentBusy: false,
+        activeTabId: 'tab_2',
+        tabs: [
+          { id: 'tab_1', title: 'MaxP Dashboard', url: 'https://maxp.online', loading: false, active: false },
+          { id: 'tab_2', title: 'Meta Ads Manager', url: 'https://adsmanager.facebook.com', loading: false, active: true },
+        ],
+      },
+    });
+    const embedActivateTab = vi.fn().mockResolvedValue({ success: true });
+    const embedCloseTab = vi.fn().mockResolvedValue({ success: true });
 
     (window as unknown as { electronAPI: unknown }).electronAPI = {
       browser: {
@@ -67,6 +93,9 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
         embedSetOverlayHidden,
         embedCapture,
         embedSnapshot,
+        embedNewTab,
+        embedActivateTab,
+        embedCloseTab,
         embedDetach: vi.fn().mockResolvedValue({ success: true }),
         onEmbedState: vi.fn().mockReturnValue(() => {}),
         setProfileProxy,
@@ -125,5 +154,12 @@ describe('EmbeddedBrowserPane (v4.1.0 WebContentsView + Direct CDP)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف فوري لأوامر المتصفح' }));
     await waitFor(() => expect(setKillSwitch).toHaveBeenCalledWith(true));
     expect(screen.getByText('Kill Switch مفعل')).toBeInTheDocument();
+
+    // 5. Multi-Tab per Profile: open a second tab and switch back to the first
+    fireEvent.click(screen.getByRole('button', { name: 'تبويب جديد في الجلسة' }));
+    await waitFor(() => expect(embedNewTab).toHaveBeenCalled());
+    expect(screen.getByText('Meta Ads Manager')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('MaxP Dashboard'));
+    await waitFor(() => expect(embedActivateTab).toHaveBeenCalledWith('tab_1'));
   });
 });

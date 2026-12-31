@@ -863,4 +863,70 @@ describe("storefrontThemeCatalogService", () => {
     expect(discarded.cleared).toBe(true);
     expect(await storefrontThemeCatalogService.getThemeDraftForCompany("cmp_1")).toBeNull();
   });
+
+  test("serializeCatalogItem lets a versioned preset preview win over the stale stored default path", () => {
+    const manifest = {
+      id: "bold-fashion",
+      name: "Bold Fashion",
+      description: "Theme",
+      preview: {
+        imageUrl: "/assets/themes/bold-fashion/preview.png?v=20261231",
+        colors: [],
+      },
+      pageStats: {},
+    };
+    const storedRow = {
+      id: "app_theme_1",
+      slug: "bold-fashion",
+      name: "Bold Fashion",
+      description: "Theme",
+      pricingModel: "FREE",
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      isActive: true,
+      isPublic: true,
+      isFeatured: false,
+      trialDays: 0,
+      features: {
+        preview: { imageUrl: "/assets/themes/bold-fashion/preview.png" },
+      },
+    };
+
+    const item = storefrontThemeCatalogService.serializeCatalogItem(storedRow, manifest);
+
+    expect(item.preview.imageUrl).toBe("/assets/themes/bold-fashion/preview.png?v=20261231");
+  });
+
+  test("serializeCatalogItem keeps a dashboard-saved preview URL over the preset default", () => {
+    const manifest = {
+      id: "bold-fashion",
+      name: "Bold Fashion",
+      description: "Theme",
+      preview: {
+        imageUrl: "/assets/themes/bold-fashion/preview.png?v=20261231",
+        colors: [],
+      },
+      pageStats: {},
+    };
+    const storedRow = {
+      id: "app_theme_1",
+      slug: "bold-fashion",
+      name: "Bold Fashion",
+      description: "Theme",
+      pricingModel: "FREE",
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      isActive: true,
+      isPublic: true,
+      isFeatured: false,
+      trialDays: 0,
+      features: {
+        preview: { imageUrl: "https://cdn.example.com/custom-bold-fashion.png" },
+      },
+    };
+
+    const item = storefrontThemeCatalogService.serializeCatalogItem(storedRow, manifest);
+
+    expect(item.preview.imageUrl).toBe("https://cdn.example.com/custom-bold-fashion.png");
+  });
 });

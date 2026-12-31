@@ -68,6 +68,12 @@ class PipelineWorkflowSnapshot:
     prompt_hash: str | None = None
     reasoning_content: str | None = None
     reasoning_effort: str | None = None
+    actual_model: str | None = None
+    actual_provider: str | None = None
+    llm_usage: dict[str, Any] | None = None
+    history_compacted: bool = False
+    history_dropped_count: int = 0
+    offered_tool_count: int = 0
     model_selection: Any = None
     active_skill_context: Any = None
     pending_platform_update_ids: list[str] = field(default_factory=list)
@@ -118,6 +124,12 @@ class PipelineWorkflowSnapshot:
             prompt_hash=getattr(ctx, "prompt_hash", None),
             reasoning_content=getattr(ctx, "reasoning_content", None),
             reasoning_effort=getattr(ctx, "reasoning_effort", None),
+            actual_model=getattr(ctx, "actual_model", None),
+            actual_provider=getattr(ctx, "actual_provider", None),
+            llm_usage=dict(ctx.llm_usage) if isinstance(getattr(ctx, "llm_usage", None), dict) else None,
+            history_compacted=bool(getattr(ctx, "history_compacted", False)),
+            history_dropped_count=int(getattr(ctx, "history_dropped_count", 0) or 0),
+            offered_tool_count=int(getattr(ctx, "offered_tool_count", 0) or 0),
             model_selection=getattr(ctx, "model_selection", None),
             active_skill_context=getattr(ctx, "active_skill_context", None),
             pending_platform_update_ids=list(getattr(ctx, "pending_platform_update_ids", None) or []),
@@ -180,6 +192,12 @@ class PipelineWorkflowSnapshot:
         ctx.pending_platform_update_ids = list(self.pending_platform_update_ids or [])
         ctx.pending_platform_updates = list(self.pending_platform_updates or [])
         ctx.reasoning_effort = self.reasoning_effort
+        ctx.actual_model = self.actual_model
+        ctx.actual_provider = self.actual_provider
+        ctx.llm_usage = dict(self.llm_usage) if isinstance(self.llm_usage, dict) else None
+        ctx.history_compacted = self.history_compacted
+        ctx.history_dropped_count = self.history_dropped_count
+        ctx.offered_tool_count = self.offered_tool_count
         ctx.model_selection = self.model_selection
         ctx.active_skill_context = self.active_skill_context
         return ctx

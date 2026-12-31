@@ -11,7 +11,9 @@ export const ROLE_LABELS: Record<string, string> = {
   CUSTOMER_SUPPORT: 'خدمة العملاء',
   EXECUTIVE_ASSISTANT: 'المساعد التنفيذي',
   STORE_MANAGER: 'مدير المتجر',
+  GROWTH: 'النمو والولاء',
   GROWTH_DIRECTOR: 'مدير النمو',
+  AGENCY: 'إدارة الوكالة',
   AGENCY_MANAGER: 'مدير الوكالة',
   BROWSER_COPILOT: 'مساعد المتصفح',
   SALES: 'المبيعات',
@@ -29,6 +31,7 @@ export const ROLE_LABELS: Record<string, string> = {
   STORE_DESIGNER: 'تصميم المتاجر',
   AOV_SPECIALIST: 'رفع متوسط الطلب',
   HR_ASSISTANT: 'شؤون الموظفين',
+  EDUCATION: 'التعليم والأكاديمية',
   EDUCATION_CENTER: 'المركز التعليمي',
   ACADEMY_GRADER: 'تصحيح التمارين',
   COURSE_COACH: 'كوتش الدورات',
@@ -40,7 +43,29 @@ export const ROLE_LABELS: Record<string, string> = {
   MEDICAL_LAB: 'التحاليل الطبية',
   MENTAL_HEALTH: 'الدعم النفسي',
   HOTEL: 'الفندق',
+  MANAGER: 'مدير',
+  PRICING: 'التسعير والعروض',
+  FINANCE: 'المالية والحسابات',
+  ACCOUNTING: 'المحاسبة',
+  PROCUREMENT: 'المشتريات',
+  HR: 'الموارد البشرية',
+  OPERATIONS: 'التشغيل',
+  WHATSAPP_SUPPORT: 'دعم واتساب',
+  FACEBOOK_SUPPORT: 'دعم فيسبوك',
+  RETENTION: 'الاحتفاظ والولاء',
+  ANALYTICS: 'التحليلات',
+  DENTAL_LAB: 'معمل الأسنان',
+  CLINIC: 'العيادة',
+  REALESTATE: 'العقارات',
+  CUSTOM: 'وكيل مخصص',
+  GENERAL: 'وكيل عام',
 };
+
+export function formatRoleLabel(role?: string | null): string {
+  const raw = String(role || '').trim();
+  if (!raw) return 'وكيل';
+  return ROLE_LABELS[raw.toUpperCase()] || raw;
+}
 
 /**
  * "كريم — مدير النمو" is a person and a job. An agent named without one takes its department or role.

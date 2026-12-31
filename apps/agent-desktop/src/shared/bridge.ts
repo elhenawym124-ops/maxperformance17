@@ -1,5 +1,6 @@
 import type {
   ActivityEntry,
+  AgentCatalogOverview,
   AgentChatSession,
   AgentConflictItem,
   AgentGuardrailRule,
@@ -51,6 +52,9 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  MemoryFactItem,
+  MemoryFactScope,
+  MemoryListOverview,
   OpenNewWindowOptions,
   OpenWindowInfo,
   RealtimeEventPayload,
@@ -63,6 +67,7 @@ import type {
   ScreenRegion,
   SkillCatalogItem,
   SkillImportReport,
+  SystemDiagnosticReport,
   TeamRoomDetail,
   TeamRoomSummary,
   TeamStreamEndEnvelope,
@@ -135,6 +140,7 @@ export interface ElectronAPI {
     previewCopy(agentId: string, targetCompanyId: string): Promise<Result<{ preview: CopyAgentPreview }>>;
     copyToCompany(agentId: string, targetCompanyId: string, name?: string): Promise<Result<{ agentId?: string }>>;
     templates(): Promise<Result<{ templates: AgentTemplate[] }>>;
+    catalog?(): Promise<Result<AgentCatalogOverview>>;
     create(input: CreateAgentInput): Promise<Result<{ agent: AgentRecord }>>;
     sessions(agentId: string, pinnedSessionId?: string | null): Promise<Result<{ sessions: AgentChatSession[] }>>;
     recentChats(): Promise<Result<{ chats: RecentChat[] }>>;
@@ -182,7 +188,7 @@ export interface ElectronAPI {
   };
   team: {
     streamStart(request: TeamStreamRequest): Promise<Result<{ requestId: string }>>;
-    streamReconnect?(runId: string): Promise<Result<{ requestId: string }>>;
+    streamReconnect?(runId: string, lastEventId?: number): Promise<Result<{ requestId: string }>>;
     streamStop(requestId: string, runId?: string | null): Promise<Result<{ stopped: boolean }>>;
     cancelRun(runId: string): Promise<Result<{ cancelled: boolean }>>;
     listRooms(): Promise<Result<{ rooms: TeamRoomSummary[] }>>;
@@ -224,8 +230,17 @@ export interface ElectronAPI {
     chats(query: string): Promise<Result<{ chats: RecentChat[] }>>;
   };
   voice: {
-    /** A recording as an audio data URL, back as text. */
-    transcribe(audio: string): Promise<Result<{ text: string }>>;
+    /** A recording as an audio data URL, back as text (with optional custom vocabulary hint). */
+    transcribe(audio: string, vocabularyPrompt?: string): Promise<Result<{ text: string }>>;
+  };
+  memory?: {
+    list(opts?: { q?: string; scope?: string; limit?: number }): Promise<Result<MemoryListOverview>>;
+    create(input: { content: string; scope?: MemoryFactScope; agentId?: string | null; importance?: number }): Promise<Result<{ fact: MemoryFactItem | null }>>;
+    update(id: string, input: { content: string; oldText?: string | null }): Promise<Result<{ fact: { id: string; before?: string; content: string } | null }>>;
+    remove(id: string): Promise<Result<{ id: string }>>;
+  };
+  diagnostics?: {
+    run(): Promise<Result<{ report: SystemDiagnosticReport }>>;
   };
   /** The small window opened by the global shortcut. */
   quick: {
@@ -289,6 +304,9 @@ export interface ElectronAPI {
     embedStop?(): Promise<Result<Record<string, never>>>;
     embedCapture?(rect?: { x: number; y: number; width: number; height: number }): Promise<Result<{ dataUrl: string; url: string; title: string }>>;
     embedSnapshot?(opts?: { maxChars?: number; interactiveOnly?: boolean }): Promise<Result<{ snapshot: BrowserA11ySnapshot }>>;
+    embedNewTab?(url?: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
+    embedActivateTab?(tabId: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
+    embedCloseTab?(tabId: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
     embedDetach?(): Promise<Result<Record<string, never>>>;
     onEmbedState?(callback: (state: EmbeddedBrowserState) => void): Unsubscribe;
     setProfileProxy?(profileId: string, proxyRules: string | null): Promise<Result<{ profileId: string; proxyRules: string | null }>>;

@@ -161,6 +161,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تقرير الحضور الشهري",
     description: "تستعرض تقرير الحضور والانصراف والتأخير الشهري لكل الموظفين.",
   },
+  hr_attendance_attempts_report: {
+    label: "تقرير محاولات البصمة والأجهزة",
+    description: "تستعرض محاولات البصمة الفاشلة والناجحة وأسبابها ومواقعها وأجهزة الموظفين.",
+  },
   hr_leave_balance: {
     label: "رصيد الإجازات",
     description: "تفحص أرصدة الإجازات والطلبات.",

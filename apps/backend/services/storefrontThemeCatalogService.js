@@ -130,6 +130,34 @@ const normalizeText = (value, fallback = '') => {
   return trimmed || fallback;
 };
 
+const stripUrlQueryAndHash = (value) =>
+  String(value || '').split('?')[0].split('#')[0];
+
+/**
+ * The storefront preset JSON is the source of truth for the built-in preview image.
+ * Catalog rows that were synced before a preset preview was replaced keep the bare
+ * `/assets/themes/<id>/preview.png` URL, and Cloudflare pins that exact URL for a year —
+ * so a preset that ships a versioned URL (`preview.png?v=20261231`) has to win over the
+ * stored default path. A custom preview URL saved from the dashboard is kept as-is.
+ */
+const resolveCatalogPreviewImageUrl = (manifest, safeFeatures) => {
+  const preview = isRecord(safeFeatures.preview) ? safeFeatures.preview : {};
+  const storedUrl = normalizeText(preview.imageUrl || safeFeatures.previewImage, '');
+  const manifestUrl = normalizeText(manifest?.preview?.imageUrl, '');
+
+  if (!manifestUrl) {
+    return storedUrl;
+  }
+  if (!storedUrl) {
+    return manifestUrl;
+  }
+
+  const defaultPreviewPath = `/assets/themes/${manifest.id}/preview.png`;
+  return stripUrlQueryAndHash(storedUrl) === defaultPreviewPath
+    ? manifestUrl
+    : storedUrl;
+};
+
 const getThemePresetDirectoryCandidates = () => {
   const envOverride = normalizeText(process.env[THEME_PRESETS_DIR_ENV_KEY], '');
 
@@ -761,10 +789,7 @@ class StorefrontThemeCatalogService {
         colors: Array.isArray(preview.colors)
           ? preview.colors.filter(Boolean)
           : manifest.preview.colors,
-        imageUrl: normalizeText(
-          preview.imageUrl || safeFeatures.previewImage || manifest.preview.imageUrl,
-          "",
-        ),
+        imageUrl: resolveCatalogPreviewImageUrl(manifest, safeFeatures),
         galleryImages: Array.isArray(manifest.preview?.galleryImages)
           ? manifest.preview.galleryImages
           : Array.isArray(preview.galleryImages)

@@ -23,6 +23,8 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
   const [newOpen, setNewOpen] = useState(false);
   const canCollect = hasPerm(user, 'education.financials.collect');
   const canManage = hasPerm(user, 'education.students.manage');
+  const canManageIssues =
+    hasPerm(user, 'education.groups.manage') || hasPerm(user, 'education.sessions.manage');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -188,6 +190,7 @@ export function ReceptionPage({ user }: { user: SessionUser }) {
         <StudentDrawer
           student={selected}
           canCollect={canCollect}
+          canManageIssues={canManageIssues}
           onClose={() => setSelected(null)}
           onCollect={(enrollment, remaining) => setPayTarget({ student: selected, enrollment, remaining })}
         />

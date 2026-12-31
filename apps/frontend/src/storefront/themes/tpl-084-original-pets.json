@@ -49,7 +49,7 @@
       "24 68% 52%",
       "44 30% 98%"
     ],
-    "imageUrl": "/assets/themes/tpl-084-original-pets/preview.png"
+    "imageUrl": "/assets/themes/tpl-084-original-pets/preview.png?v=20261231"
   },
   "header": {
     "variant": "default",
@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-084-original-pets/hero.jpg",
-            "panelImage": "/assets/themes/tpl-084-original-pets/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-084-original-pets/hero-pets.jpg",
+            "panelImage": "/assets/themes/tpl-084-original-pets/hero-pets.jpg",
             "panelEyebrow": "روتين بسيط",
             "panelTitle": "رعاية يومية… مش منتجات بس",
             "panelSubtitle": "أكل بجرعة مكتوبة، ألعاب بتحرك الحيوان، وعناية بتوفر على صاحبه زيارة العيادة.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "روتين الكلب",
-                "image": "/assets/themes/tpl-084-original-pets/hero.jpg",
+                "image": "/assets/themes/tpl-084-original-pets/hero-pets.jpg",
                 "occasions": [
                   "أكل"
                 ],

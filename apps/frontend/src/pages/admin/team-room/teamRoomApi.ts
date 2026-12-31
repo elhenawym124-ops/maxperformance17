@@ -1,6 +1,7 @@
 import tokenManager from "@/utils/tokenManager";
 import { buildApiUrl } from "@/utils/urlHelper";
 import { extractCompanyIdFromToken } from "@/utils/portalSessionManager";
+import { formatTeamRoleAr } from "./roleLabels";
 import type {
   TeamAgent,
   TeamApprovalDraft,
@@ -21,8 +22,17 @@ function getTeamAuthHeaders(extra?: Record<string, string>, companyIdOverride?: 
   });
 }
 
+function buildTeamApiUrl(path: string, companyIdOverride?: string | null): string {
+  const url = buildApiUrl(path);
+  const override = String(companyIdOverride || "").trim();
+  if (!override) return url;
+  if (/(?:[?&])companyId=/.test(url)) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}companyId=${encodeURIComponent(override)}`;
+}
+
 async function jsonRequest<T>(path: string, init?: RequestInit, companyIdOverride?: string | null): Promise<T> {
-  const response = await fetch(buildApiUrl(path), {
+  const response = await fetch(buildTeamApiUrl(path, companyIdOverride), {
     ...init,
     headers: {
       ...getTeamAuthHeaders(init?.body ? { "Content-Type": "application/json" } : undefined, companyIdOverride),
@@ -90,7 +100,7 @@ export async function decideTeamDraft(
 ): Promise<{ status: "approved" | "rejected" | "failed"; note?: string }> {
   const id = String(draft.id || draft.draftId || "");
   const action = approved ? "approve" : "reject";
-  const res = await fetch(buildApiUrl(`agent-approvals/${encodeURIComponent(id)}/${action}`), {
+  const res = await fetch(buildTeamApiUrl(`agent-approvals/${encodeURIComponent(id)}/${action}`, companyIdOverride), {
     method: "POST",
     headers: getTeamAuthHeaders({ "Content-Type": "application/json" }, companyIdOverride),
     body: JSON.stringify({
@@ -115,7 +125,10 @@ export async function decideTeamDraft(
 
   if (runId) {
     await fetch(
-      buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/drafts/${encodeURIComponent(id)}`),
+      buildTeamApiUrl(
+        `agent/team-rooms/runs/${encodeURIComponent(runId)}/drafts/${encodeURIComponent(id)}`,
+        companyIdOverride,
+      ),
       {
         method: "PATCH",
         headers: getTeamAuthHeaders({ "Content-Type": "application/json" }, companyIdOverride),
@@ -133,13 +146,18 @@ export async function fetchTeamOrgMap(companyIdOverride?: string | null): Promis
 }
 
 export interface StreamTeamPayload {
+  clientRunId?: string;
   goal?: string;
   agentIds?: string[];
   roomId?: string | null;
   mode?: "execute" | "plan";
   peerReview?: boolean;
+  effort?: "fast" | "standard" | "deep";
+  budgetTokens?: number;
+  pauseForApprovals?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
+  resumeCheckpointRunId?: string | null;
   retryRunId?: string | null;
   retryAgentId?: string | null;
   attachments?: TeamAttachment[];
@@ -209,7 +227,7 @@ export async function streamTeamOrchestration(
   signal: AbortSignal,
   companyIdOverride?: string | null,
 ): Promise<void> {
-  const response = await fetch(buildApiUrl("agent/agents/orchestrate/stream"), {
+  const response = await fetch(buildTeamApiUrl("agent/agents/orchestrate/stream", companyIdOverride), {
     method: "POST",
     headers: getTeamAuthHeaders(
       {
@@ -229,38 +247,57 @@ export async function reconnectTeamRunStream(
   onEvent: (event: TeamStreamEvent) => void,
   signal: AbortSignal,
   companyIdOverride?: string | null,
+  lastEventId?: number,
 ): Promise<void> {
-  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`), {
-    method: "GET",
-    headers: getTeamAuthHeaders({ Accept: "text/event-stream" }, companyIdOverride),
-    signal,
-  });
+  const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : "";
+  const response = await fetch(
+    buildTeamApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`, companyIdOverride),
+    {
+      method: "GET",
+      headers: getTeamAuthHeaders(
+        {
+          Accept: "text/event-stream",
+          ...(lastEventId && lastEventId > 0 ? { "Last-Event-ID": String(lastEventId) } : {}),
+        },
+        companyIdOverride,
+      ),
+      signal,
+    },
+  );
   await consumeTeamSseResponse(response, onEvent);
 }
 
 const LOOKUP_LIMIT = 4;
 
-export async function lookupTeamMentions(query: string, agents: TeamAgent[]): Promise<TeamLookupItem[]> {
+export async function lookupTeamMentions(
+  query: string,
+  agents: TeamAgent[],
+  companyIdOverride?: string | null,
+): Promise<TeamLookupItem[]> {
   const q = query.trim();
   const lower = q.toLowerCase();
 
   const agentMatches: TeamLookupItem[] = agents
-    .filter((a) => !lower || `${a.name} ${a.role}`.toLowerCase().includes(lower))
+    .filter((a) => {
+      if (!lower) return true;
+      const roleAr = formatTeamRoleAr(a.role);
+      return `${a.name} ${a.role} ${roleAr}`.toLowerCase().includes(lower);
+    })
     .slice(0, LOOKUP_LIMIT)
     .map((a) => ({
       kind: "agent",
       id: a.id,
       title: a.name,
-      detail: a.role,
+      detail: formatTeamRoleAr(a.role),
       text: `الوكيل «${a.name}»`,
     }));
 
   if (q.length < 2) return agentMatches;
 
-  const headers = getTeamAuthHeaders();
+  const headers = getTeamAuthHeaders(undefined, companyIdOverride);
   const safeGet = async (path: string): Promise<any> => {
     try {
-      const res = await fetch(buildApiUrl(path), { headers });
+      const res = await fetch(buildTeamApiUrl(path, companyIdOverride), { headers });
       if (!res.ok) return null;
       return await res.json();
     } catch {

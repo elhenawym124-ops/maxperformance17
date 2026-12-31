@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
+import { formatTeamRoleAr } from "./roleLabels";
 import type { TeamAgent, TeamPlanStep } from "./types";
 
 interface TeamPlanViewProps {
+  runId?: string;
   plan: TeamPlanStep[];
   rationale?: string;
   goal?: string;
@@ -35,12 +37,18 @@ function formatDuration(ms?: number): string | null {
   return sec < 60 ? `${sec.toFixed(1)} ث` : `${Math.floor(sec / 60)} د ${Math.round(sec % 60)} ث`;
 }
 
-/** Check if adding `agentId -> depId` would create a cycle in `steps`. */
+/** Check if adding `agentId -> depId` would create a cycle among enabled steps. */
 function wouldCreateCycle(steps: TeamPlanStep[], agentId: string, candidateDepId: string): boolean {
   if (agentId === candidateDepId) return true;
+  const enabledIds = new Set(steps.filter((s) => s.agentId && s.enabled !== false).map((s) => s.agentId!));
   const depMap = new Map<string, string[]>();
   for (const s of steps) {
-    if (s.agentId) depMap.set(s.agentId, [...(s.dependsOn || [])]);
+    if (s.agentId && s.enabled !== false) {
+      depMap.set(
+        s.agentId,
+        (s.dependsOn || []).filter((d) => enabledIds.has(d)),
+      );
+    }
   }
   const visited = new Set<string>();
   const stack = [candidateDepId];
@@ -83,6 +91,7 @@ function computeDynamicWaves(steps: TeamPlanStep[]): TeamPlanStep[] {
 }
 
 export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
+  runId,
   plan,
   rationale,
   goal,
@@ -95,12 +104,31 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   const agentSteps = useMemo(() => plan.filter((s) => Boolean(s.agentId)), [plan]);
   const [draftSteps, setDraftSteps] = useState<TeamPlanStep[]>([]);
   const [addAgentId, setAddAgentId] = useState("");
+  const initKeyRef = useRef("");
+
+  const planInitKey = useMemo(
+    () =>
+      editable
+        ? `${runId || ""}:${agentSteps.map((s) => `${s.id}:${s.agentId || ""}:${s.subtask || ""}`).join("|")}`
+        : "",
+    [editable, runId, agentSteps],
+  );
 
   useEffect(() => {
-    if (editable) {
-      setDraftSteps(computeDynamicWaves(agentSteps.map((s) => ({ ...s, enabled: s.enabled !== false }))));
+    if (!editable) {
+      initKeyRef.current = "";
+      return;
     }
-  }, [editable, agentSteps]);
+    if (initKeyRef.current === planInitKey) return;
+    initKeyRef.current = planInitKey;
+    setDraftSteps(
+      agentSteps.map((s) => ({
+        ...s,
+        enabled: s.enabled !== false,
+        dependsOn: [...(s.dependsOn || [])],
+      })),
+    );
+  }, [editable, planInitKey, agentSteps]);
 
   const computedDraftSteps = useMemo(
     () => (editable ? computeDynamicWaves(draftSteps) : agentSteps),
@@ -134,9 +162,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
   const enabledCount = editable ? computedDraftSteps.filter((s) => s.enabled !== false).length : agentSteps.length;
 
   const updateStep = (agentId: string, patch: Partial<TeamPlanStep>) => {
-    setDraftSteps((prev) =>
-      computeDynamicWaves(prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s))),
-    );
+    setDraftSteps((prev) => prev.map((s) => (s.agentId === agentId ? { ...s, ...patch } : s)));
   };
 
   const toggleDependency = (agentId: string, depId: string) => {
@@ -145,37 +171,31 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
       if (!target) return prev;
       const current = target.dependsOn || [];
       if (current.includes(depId)) {
-        return computeDynamicWaves(
-          prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s)),
-        );
+        return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s));
       }
       if (wouldCreateCycle(prev, agentId, depId)) return prev;
-      return computeDynamicWaves(
-        prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s)),
-      );
+      return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s));
     });
   };
 
   const handleAddAgentStep = () => {
     const picked = addableAgents.find((a) => a.id === addAgentId);
     if (!picked) return;
-    setDraftSteps((prev) =>
-      computeDynamicWaves([
-        ...prev,
-        {
-          id: `agent_${picked.id}`,
-          agentId: picked.id,
-          agentName: picked.name,
-          role: picked.role,
-          title: `مهمة ${picked.name}`,
-          subtask: goal ? `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${goal}` : `مهمة ${picked.name}`,
-          dependsOn: [],
-          wave: 1,
-          status: "pending",
-          enabled: true,
-        },
-      ]),
-    );
+    setDraftSteps((prev) => [
+      ...prev,
+      {
+        id: `agent_${picked.id}`,
+        agentId: picked.id,
+        agentName: picked.name,
+        role: picked.role,
+        title: `مهمة ${picked.name}`,
+        subtask: goal ? `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${goal}` : `مهمة ${picked.name}`,
+        dependsOn: [],
+        wave: 1,
+        status: "pending",
+        enabled: true,
+      },
+    ]);
     setAddAgentId("");
   };
 
@@ -296,18 +316,32 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                         ) : step.status === "stopped" ? (
                           <Square className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                        ) : step.status === "skipped" ? (
+                          <X className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                         ) : (
                           <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" />
                         )}
 
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-semibold text-foreground">
+                            <span
+                              className={cn(
+                                "text-xs font-semibold",
+                                step.status === "skipped"
+                                  ? "line-through text-muted-foreground"
+                                  : "text-foreground",
+                              )}
+                            >
                               {step.agentName || step.title}
                             </span>
+                            {step.status === "skipped" && (
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-muted-foreground">
+                                متخطى
+                              </Badge>
+                            )}
                             {step.role && (
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                                {step.role}
+                                {formatTeamRoleAr(step.role)}
                               </Badge>
                             )}
                             {duration && (
@@ -399,7 +433,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
             <option value="">+ إضافة وكيل آخر للخطة…</option>
             {addableAgents.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} ({a.role})
+                {a.name} ({formatTeamRoleAr(a.role)})
               </option>
             ))}
           </select>

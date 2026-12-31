@@ -22,8 +22,78 @@ from src.tools.names import canonical_tool_name
 _SKILLS_ROOT = Path(__file__).resolve().parent.parent.parent / "skills"
 _SKILL_CACHE_TTL: int = int(os.environ.get("MAXP_SKILL_CACHE_TTL", "300"))
 MAX_INLINE_ALLOWED_SKILLS: int = int(os.environ.get("MAXP_MAX_INLINE_ALLOWED_SKILLS", "4"))
+MAX_INLINE_ALLOWED_SKILLS_CHARS: int = int(os.environ.get("MAXP_MAX_INLINE_ALLOWED_SKILLS_CHARS", "4000"))
 
 logger = structlog.get_logger(__name__)
+
+
+def dedupe_playbook_instructions(raw: str) -> str:
+    """Collapse verbatim/same-title duplicate `- [title] ...` rule blocks in a playbook.
+
+    Keeps the header intact and retains the *latest* (most recent) entry when a
+    rule title or normalized rule body was appended multiple times, preventing
+    unbounded static prompt bloat without losing any unique merchant rule.
+    """
+    if not raw or "- [" not in raw:
+        return raw
+
+    marker = "## القواعد والدروس التشغيلية المعتمدة:"
+    if marker in raw:
+        head, body = raw.split(marker, 1)
+        header_part = head.rstrip() + "\n\n" + marker
+    else:
+        header_part = ""
+        body = raw
+
+    preamble_lines: list[str] = []
+    blocks: list[tuple[str, str]] = []
+    cur_title = ""
+    cur_lines: list[str] = []
+
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- ["):
+            if cur_lines:
+                blocks.append((cur_title, "\n".join(cur_lines).strip()))
+            end_idx = stripped.find("]")
+            cur_title = stripped[3:end_idx].strip() if end_idx != -1 else ""
+            cur_lines = [line.rstrip()]
+        elif cur_lines:
+            cur_lines.append(line.rstrip())
+        elif stripped:
+            preamble_lines.append(line.rstrip())
+
+    if cur_lines:
+        blocks.append((cur_title, "\n".join(cur_lines).strip()))
+
+    if len(blocks) <= 1:
+        return raw
+
+    def _norm_key(title: str, text_block: str) -> str:
+        key_src = title or text_block[:180]
+        return " ".join(key_src.lower().split())
+
+    # Keep the LATEST occurrence per normalized rule title / body while preserving
+    # chronological order of the winning entries.
+    last_idx_by_key: dict[str, int] = {}
+    for idx, (title, text_block) in enumerate(blocks):
+        last_idx_by_key[_norm_key(title, text_block)] = idx
+
+    deduped = [
+        text_block
+        for idx, (title, text_block) in enumerate(blocks)
+        if last_idx_by_key[_norm_key(title, text_block)] == idx
+    ]
+    if len(deduped) == len(blocks):
+        return raw
+
+    parts: list[str] = []
+    if header_part:
+        parts.append(header_part)
+    if preamble_lines:
+        parts.append("\n".join(preamble_lines))
+    parts.append("\n\n".join(deduped))
+    return "\n\n".join(parts) + "\n"
 
 # ── In-memory DB cache (preloaded at startup) ────────────────────────────────
 # Populated by preload_skills_from_db() after seed_skills().
@@ -417,7 +487,8 @@ def get_skills_block_parts(
             for meta in _iter_allowed_skills_meta(allowed_skills)
             if _visible_for_active_apps(meta.get("app_slug"), active_app_slugs)
         ]
-        if len(visible_metas) <= inline_limit:
+        total_inline_chars = sum(len(str(meta.get("instructions") or "")) for meta in visible_metas)
+        if len(visible_metas) <= inline_limit and total_inline_chars <= MAX_INLINE_ALLOWED_SKILLS_CHARS:
             for meta in visible_metas:
                 lines.append(f'<skill id="{meta["id"]}">')
                 lines.append(f'<name>{meta["name"]}</name>')
@@ -511,7 +582,7 @@ def get_skills_block_parts(
             safe_name = str(skill_name).replace('"', "'").replace("<", "").replace(">", "")
 
             if is_playbook:
-                instr = t_skill.get("instructions") or t_skill.get("content") or ""
+                instr = dedupe_playbook_instructions(t_skill.get("instructions") or t_skill.get("content") or "")
                 if instr:
                     safe_instr = (
                         instr.strip()

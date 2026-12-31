@@ -1,11 +1,18 @@
 // @vitest-environment node
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from 'electron';
 import {
   applySessionProxy,
   buildCleanChromeUserAgent,
+  clearSessionDownloads,
   guardBrowserSession,
   isPublicRequest,
+  listSessionDownloads,
+  markPartitionAgentActive,
+  trackSessionDownloads,
   validateBrowserUrl,
   validateProxyRules,
 } from './browserGuard';
@@ -116,5 +123,68 @@ describe('buildCleanChromeUserAgent & validateProxyRules', () => {
     expect(setProxy).toHaveBeenCalledWith({ proxyRules: 'socks5://proxy.company.com:1080' });
     await applySessionProxy({ setProxy } as unknown as Session, null);
     expect(setProxy).toHaveBeenLastCalledWith({ mode: 'system' });
+  });
+
+  it('auto-saves agent-triggered allowed merchant downloads into localWorkspace and skips unsafe extensions', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maxp-dl-'));
+    const partition = 'persist:maxp-test-dl';
+    clearSessionDownloads(partition);
+    let willDownloadHandler: ((ev: unknown, item: any) => void) | undefined;
+    const ses = {
+      on: (event: string, fn: (ev: unknown, item: any) => void) => {
+        if (event === 'will-download') willDownloadHandler = fn;
+      },
+    } as unknown as Session;
+
+    trackSessionDownloads(ses, partition, () => tmpDir);
+    markPartitionAgentActive(partition);
+
+    // 1. Safe CSV report triggered by agent -> auto-saved to localWorkspace
+    let doneCsv: ((ev: unknown, state: string) => void) | undefined;
+    const csvSavePath = vi.fn();
+    willDownloadHandler?.({}, {
+      getFilename: () => 'campaigns report.csv',
+      getURL: () => 'https://adsmanager.facebook.com/export.csv',
+      getTotalBytes: () => 2048,
+      getReceivedBytes: () => 2048,
+      setSavePath: csvSavePath,
+      on: vi.fn(),
+      once: (ev: string, fn: (e: unknown, s: string) => void) => {
+        if (ev === 'done') doneCsv = fn;
+      },
+    });
+    doneCsv?.({}, 'completed');
+
+    expect(csvSavePath).toHaveBeenCalledWith(path.join(tmpDir, 'campaigns_report.csv'));
+
+    // 2. Disallowed executable extension -> NEVER auto-saved to localWorkspace
+    const exeSavePath = vi.fn();
+    willDownloadHandler?.({}, {
+      getFilename: () => 'installer.exe',
+      getURL: () => 'https://example.com/installer.exe',
+      getTotalBytes: () => 100,
+      getReceivedBytes: () => 100,
+      setSavePath: exeSavePath,
+      on: vi.fn(),
+      once: vi.fn(),
+    });
+    expect(exeSavePath).not.toHaveBeenCalled();
+
+    const list = listSessionDownloads(partition);
+    expect(list).toHaveLength(2);
+    expect(list[1]).toMatchObject({
+      filename: 'campaigns_report.csv',
+      relativePath: 'campaigns_report.csv',
+      savedToWorkspace: true,
+      state: 'completed',
+    });
+    expect(list[0]).toMatchObject({
+      filename: 'installer.exe',
+      relativePath: null,
+      savedToWorkspace: false,
+    });
+
+    clearSessionDownloads(partition);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 });

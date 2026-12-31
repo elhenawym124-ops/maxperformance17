@@ -11,13 +11,24 @@ logger = structlog.get_logger(__name__)
 
 class SessionSearchInput(BaseModel):
     query: str = Field(
-        description="Keyword or topic to search for across previous chat sessions and conversations (e.g. 'حملة العيد', 'سياسة الاسترجاع', 'خصم الشحن')"
+        default="",
+        description="Keyword or topic to search for across previous chat sessions and conversations (e.g. 'حملة العيد', 'سياسة الاسترجاع', 'خصم الشحن')",
     )
     limit: int = Field(
         default=5,
         ge=1,
         le=20,
         description="Maximum number of historical messages to return (1-20)",
+    )
+    around_message_id: str | None = Field(
+        default=None,
+        description="Optional message ID from a previous search hit to scroll ±window surrounding messages in the same session",
+    )
+    window: int = Field(
+        default=4,
+        ge=1,
+        le=10,
+        description="Number of messages before and after around_message_id when scrolling a session (1-10)",
     )
     company_id: str | None = Field(
         default=None,
@@ -27,6 +38,37 @@ class SessionSearchInput(BaseModel):
         default=None,
         description="Current session ID to exclude from past results (automatically injected)",
     )
+
+
+_AUTOMATED_TITLE_MARKERS = (
+    "[cron]",
+    "[scheduled]",
+    "[auto]",
+    "تقرير يومي تلقائي",
+    "مهمة مجدولة",
+    "روتين تلقائي",
+    "ملخص يومي آلي",
+)
+
+
+def _is_automated_session(title: str | None) -> bool:
+    """Demote automated/scheduled sessions below interactive chats (prevents cron recall blindness)."""
+    low = (title or "").strip().lower()
+    return any(marker in low for marker in _AUTOMATED_TITLE_MARKERS)
+
+
+def _score_search_hit(item: dict[str, Any], query_term: str, keywords: list[str]) -> tuple[int, int, str]:
+    """Rank interactive hits ahead of automated/cron runs, then by keyword coverage, then recency."""
+    is_interactive = 0 if _is_automated_session(item.get("context_title")) else 1
+    hay = f"{item.get('context_title', '')} {item.get('content', '')}".lower()
+    q_low = query_term.lower()
+    relevance = 0
+    if q_low and q_low in hay:
+        relevance += 4
+    for kw in keywords:
+        if kw.lower() in hay:
+            relevance += 1
+    return (is_interactive, relevance, str(item.get("created_at", "")))
 
 
 async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
@@ -54,6 +96,83 @@ async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
             await _db_mod.init_db()
         sf = _db_mod.async_session
         async with sf() as db_session:
+            # 0. Scroll mode: ±window messages around an anchor message ID inside the same company
+            anchor_id = (input_data.around_message_id or "").strip()
+            if anchor_id:
+                win = min(max(int(input_data.window or 4), 1), 10)
+                try:
+                    anchor_sql = text(
+                        """
+                        SELECT m."sessionId", m."createdAt", s.title
+                        FROM public.agent_studio_messages m
+                        JOIN public.agent_studio_sessions s ON s.id = m."sessionId"
+                        WHERE m.id = :anchor_id AND s."companyId" = :company_id AND s.status != 'DELETED'
+                        LIMIT 1
+                        """
+                    )
+                    anchor_row = (
+                        await db_session.execute(anchor_sql, {"anchor_id": anchor_id, "company_id": company_id})
+                    ).first()
+                    if anchor_row:
+                        scroll_sql = text(
+                            """
+                            (
+                                SELECT m.id, m."sessionId" AS session_id, m.role, m.content, m."createdAt" AS created_at
+                                FROM public.agent_studio_messages m
+                                WHERE m."sessionId" = :sid AND (m."isDeleted" IS FALSE OR m."isDeleted" IS NULL)
+                                  AND m.role IN ('user', 'assistant', 'agent')
+                                  AND m."createdAt" <= :anchor_ts
+                                ORDER BY m."createdAt" DESC
+                                LIMIT :before_lim
+                            )
+                            UNION ALL
+                            (
+                                SELECT m.id, m."sessionId" AS session_id, m.role, m.content, m."createdAt" AS created_at
+                                FROM public.agent_studio_messages m
+                                WHERE m."sessionId" = :sid AND (m."isDeleted" IS FALSE OR m."isDeleted" IS NULL)
+                                  AND m.role IN ('user', 'assistant', 'agent')
+                                  AND m."createdAt" > :anchor_ts
+                                ORDER BY m."createdAt" ASC
+                                LIMIT :after_lim
+                            )
+                            ORDER BY created_at ASC
+                            """
+                        )
+                        s_rows = (
+                            await db_session.execute(
+                                scroll_sql,
+                                {
+                                    "sid": anchor_row[0],
+                                    "anchor_ts": anchor_row[1],
+                                    "before_lim": win + 1,
+                                    "after_lim": win,
+                                },
+                            )
+                        ).fetchall()
+                        scrolled = [
+                            {
+                                "id": str(r[0]),
+                                "session_id": str(r[1]),
+                                "role": "user" if str(r[2] or "").lower() == "user" else "assistant",
+                                "content": str(r[3] or "").strip()[:1500],
+                                "created_at": r[4].isoformat() if hasattr(r[4], "isoformat") else str(r[4]),
+                                "context_title": str(anchor_row[2] or "Copilot Session"),
+                                "source": "agent_studio",
+                                "is_anchor": str(r[0]) == anchor_id,
+                            }
+                            for r in s_rows
+                        ]
+                        return {
+                            "success": True,
+                            "mode": "scroll",
+                            "around_message_id": anchor_id,
+                            "query": query_term,
+                            "count": len(scrolled),
+                            "results": scrolled,
+                        }
+                except Exception as scroll_exc:
+                    logger.debug("session_search scroll skipped", error=str(scroll_exc))
+
             # 1. Search Agent Studio / Copilot messages (General sessions: Merchant Copilot, Specialists, etc.)
             try:
                 where_clauses = ['s."companyId" = :company_id', "s.status != 'DELETED'", '(m."isDeleted" IS FALSE OR m."isDeleted" IS NULL)', "m.role IN ('user', 'assistant', 'agent')"]
@@ -197,11 +316,10 @@ async def session_search(input_data: SessionSearchInput) -> dict[str, Any]:
             except Exception as e:
                 logger.debug("conversation search skipped or table missing", error=str(e))
 
-        # Sort combined results chronologically descending and take top N
-        # Filter out current active session if available in session_id so historical conversations stand out
+        # Rank interactive chats above automated/cron runs, then by keyword coverage, then recency
         current_sess = (input_data.session_id or "").strip()
         filtered = [r for r in results if not current_sess or r.get("session_id") != current_sess] if current_sess else results
-        filtered.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+        filtered.sort(key=lambda x: _score_search_hit(x, query_term, search_keywords), reverse=True)
         final_results = filtered[:limit]
 
         return {

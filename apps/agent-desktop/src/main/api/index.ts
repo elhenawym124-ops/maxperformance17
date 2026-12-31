@@ -3,6 +3,8 @@ import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
 import { loadOfflineSnapshot, saveOfflineSnapshot } from '../offlineCache';
 import type {
+  AgentCatalogEntry,
+  AgentCatalogOverview,
   AgentChatSession,
   AgentConflictItem,
   AgentGuardrailRule,
@@ -43,6 +45,9 @@ import type {
   LookupItem,
   LoginPayload,
   LoginResult,
+  MemoryFactItem,
+  MemoryFactScope,
+  MemoryListOverview,
   RecentChat,
   ReportItem,
   ScheduleChanges,
@@ -373,6 +378,39 @@ export const api = {
       if (!slug || !name) return [];
       return [{ slug, name, role: String(row.role ?? ''), description: row.description ? String(row.description) : null }];
     });
+  },
+
+  async getAgentCatalog(): Promise<AgentCatalogOverview> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-manager/catalog', { timeout: 20_000 });
+    const rows = Array.isArray(data?.agents) ? (data.agents as Json[]) : [];
+    const agents: AgentCatalogEntry[] = rows.flatMap((row): AgentCatalogEntry[] => {
+      const slug = String(row?.slug ?? '').trim();
+      const name = String(row?.name ?? '').trim();
+      if (!slug || !name) return [];
+      return [
+        {
+          slug,
+          name,
+          role: String(row.role ?? 'CUSTOM'),
+          category: String(row.category ?? 'executive'),
+          position: row.position ? String(row.position) : null,
+          summary: row.summary ? String(row.summary) : null,
+          description: row.description ? String(row.description) : null,
+          capabilities: Array.isArray(row.capabilities) ? row.capabilities.map(String).filter(Boolean) : [],
+          tier: row.tier === 'pro' ? 'pro' : 'free',
+          priceMonthly: Number(row.priceMonthly || 0) || 0,
+          isHired: Boolean(row.isHired),
+          featured: Boolean(row.featured),
+        },
+      ];
+    });
+    const categories = Array.isArray(data?.categories)
+      ? (data.categories as Json[])
+          .filter((c) => c?.id && c?.label)
+          .map((c) => ({ id: String(c.id), label: String(c.label) }))
+      : [];
+    const walletBalance = typeof data?.walletBalance === 'number' && Number.isFinite(data.walletBalance) ? data.walletBalance : null;
+    return { agents, categories, walletBalance };
   },
 
   async createAgent(input: CreateAgentInput): Promise<AgentRecord> {
@@ -777,14 +815,16 @@ export const api = {
     return client.streamJson<TeamStreamEvent>('/api/v1/agent/agents/orchestrate/stream', request, onEvent, signal);
   },
 
-  /** Reconnects to an active or persisted Team Room run SSE stream. */
+  /** Reconnects to an active or persisted Team Room run SSE stream (with optional Last-Event-ID replay). */
   streamTeamRunReconnect(
     runId: string,
     onEvent: (event: TeamStreamEvent) => void,
     signal: AbortSignal,
+    lastEventId?: number,
   ): Promise<void> {
+    const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : '';
     return client.streamJson<TeamStreamEvent>(
-      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`,
+      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`,
       undefined,
       onEvent,
       signal,
@@ -1018,9 +1058,63 @@ export const api = {
     return String(data?.data?.html ?? '');
   },
 
-  async transcribe(audio: string): Promise<string> {
-    const data = await client.request<Json>('POST', '/api/v1/ai-sandbox/transcribe', { body: { audio }, timeout: 60_000 });
+  async transcribe(audio: string, vocabularyPrompt?: string): Promise<string> {
+    const cleanVocab = typeof vocabularyPrompt === 'string' ? vocabularyPrompt.trim().slice(0, 400) : '';
+    const data = await client.request<Json>('POST', '/api/v1/ai-sandbox/transcribe', {
+      body: { audio, ...(cleanVocab ? { vocabularyPrompt: cleanVocab } : {}) },
+      timeout: 60_000,
+    });
     return String(data?.text ?? '');
+  },
+
+  async listMemoryFacts(opts?: { q?: string; scope?: string; limit?: number }): Promise<MemoryListOverview> {
+    const data = await client.request<Json>('GET', '/api/v1/agent/memory', {
+      query: {
+        q: opts?.q || undefined,
+        scope: opts?.scope || undefined,
+        limit: opts?.limit ?? 80,
+      },
+    });
+    return {
+      facts: Array.isArray(data?.facts) ? (data.facts as MemoryFactItem[]) : [],
+      capacity: data?.capacity && typeof data.capacity === 'object' ? data.capacity : null,
+    };
+  },
+
+  async createMemoryFact(input: {
+    content: string;
+    scope?: MemoryFactScope;
+    agentId?: string | null;
+    importance?: number;
+  }): Promise<MemoryFactItem | null> {
+    const data = await client.request<Json>('POST', '/api/v1/agent/memory', { body: input });
+    return (data?.fact as MemoryFactItem) ?? null;
+  },
+
+  async updateMemoryFact(
+    id: string,
+    input: { content: string; oldText?: string | null },
+  ): Promise<{ id: string; before?: string; content: string } | null> {
+    const data = await client.request<Json>('PATCH', `/api/v1/agent/memory/${encodeURIComponent(id)}`, { body: input });
+    return (data?.fact as { id: string; before?: string; content: string }) ?? null;
+  },
+
+  async deleteMemoryFact(id: string): Promise<void> {
+    await client.request<Json>('DELETE', `/api/v1/agent/memory/${encodeURIComponent(id)}`);
+  },
+
+  async pingHealth(): Promise<{ ok: boolean; latencyMs: number; gitSha?: string }> {
+    const start = Date.now();
+    try {
+      const data = await client.request<Json>('GET', '/api/health', { timeout: 8_000, token: null });
+      return {
+        ok: true,
+        latencyMs: Date.now() - start,
+        gitSha: typeof data?.build?.gitSha === 'string' ? data.build.gitSha.slice(0, 10) : undefined,
+      };
+    } catch {
+      return { ok: false, latencyMs: Date.now() - start };
+    }
   },
 
   async listApprovals(status = 'pending', companyId?: string): Promise<ApprovalRecord[]> {

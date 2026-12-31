@@ -86,4 +86,5 @@ export const IPC_CHANNELS = {
   CHECK_FOR_UPDATES: 'update:check',
   QUIT_AND_INSTALL: 'update:quit-and-install',
   SAVE_CSV: 'file:save-csv',
+  SAVE_PDF: 'file:save-pdf',
 } as const;
