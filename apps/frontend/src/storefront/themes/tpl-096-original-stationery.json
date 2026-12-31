@@ -154,8 +154,8 @@
             "ctaLink": "/shop",
             "secondaryCtaText": "كل الأقسام",
             "secondaryCtaLink": "/shop",
-            "backgroundImage": "/assets/themes/tpl-096-original-stationery/hero.jpg",
-            "panelImage": "/assets/themes/tpl-096-original-stationery/hero.jpg",
+            "backgroundImage": "/assets/themes/tpl-096-original-stationery/hero-books.jpg",
+            "panelImage": "/assets/themes/tpl-096-original-stationery/hero-books.jpg",
             "panelEyebrow": "رف مختار",
             "panelTitle": "كل كتاب على الرف… اتقرأ الأول",
             "panelSubtitle": "اختيارات قصيرة وقوية، ودفاتر وأقلام بتفرق في الاستخدام اليومي.",
@@ -212,7 +212,7 @@
             "looks": [
               {
                 "title": "قراءة البيت",
-                "image": "/assets/themes/tpl-096-original-stationery/hero.jpg",
+                "image": "/assets/themes/tpl-096-original-stationery/hero-books.jpg",
                 "occasions": [
                   "قراءة"
                 ],
