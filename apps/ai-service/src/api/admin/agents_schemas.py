@@ -221,6 +221,14 @@ class SandboxEvaluateResponse(BaseModel):
     comment: str = ""
 
 
+class TeamUsageStats(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    cost_usd: float = 0.0
+    model: str | None = None
+
+
 class TeamAgentCandidate(BaseModel):
     id: str = Field(..., min_length=1)
     name: str = Field(..., min_length=1)
@@ -236,6 +244,7 @@ class TeamPlanRequest(BaseModel):
     requested_agent_ids: list[str] = Field(default_factory=list)
     previous_context: str | None = None
     max_agents: int = Field(default=5, ge=1, le=8)
+    include_manifest_fallback: bool = False
 
 
 class TeamPlannedTask(BaseModel):
@@ -250,6 +259,7 @@ class TeamPlanResponse(BaseModel):
     rationale: str = ""
     tasks: list[TeamPlannedTask] = Field(default_factory=list)
     source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
 
 
 class TeamContributionInput(BaseModel):
@@ -284,6 +294,54 @@ class TeamSynthesizeResponse(BaseModel):
     conflicts: list[str] = Field(default_factory=list)
     next_steps: list[str] = Field(default_factory=list)
     source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
+
+
+class TeamWaveReviewTaskInput(BaseModel):
+    agent_id: str
+    agent_name: str = ""
+    role: str = ""
+    title: str = ""
+    subtask: str = ""
+    depends_on: list[str] = Field(default_factory=list)
+
+
+class TeamWaveReviewRequest(BaseModel):
+    company_id: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+    wave_index: int = Field(default=0, ge=0)
+    completed_contributions: list[TeamContributionInput] = Field(default_factory=list)
+    remaining_tasks: list[TeamWaveReviewTaskInput] = Field(default_factory=list)
+    available_agents: list[TeamAgentCandidate] = Field(default_factory=list)
+    blackboard: dict[str, Any] = Field(default_factory=dict)
+
+
+class TeamWaveReviewResponse(BaseModel):
+    success: bool = True
+    action: Literal["continue", "adjust", "spawn_agent", "halt_early"] = "continue"
+    reason: str = ""
+    skip_agent_ids: list[str] = Field(default_factory=list)
+    updated_subtasks: dict[str, str] = Field(default_factory=dict)
+    spawn_task: TeamPlannedTask | None = None
+    source: Literal["llm", "deterministic", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
+
+
+class TeamPeerCheckRequest(BaseModel):
+    company_id: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+    contributions: list[TeamContributionInput] = Field(default_factory=list)
+    blackboard: dict[str, Any] = Field(default_factory=dict)
+
+
+class TeamPeerCheckResponse(BaseModel):
+    success: bool = True
+    has_conflict: bool = False
+    verifier_agent_id: str | None = None
+    verification_prompt: str = ""
+    conflict_summary: str = ""
+    source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
 
 
 class DepartmentRead(BaseModel):

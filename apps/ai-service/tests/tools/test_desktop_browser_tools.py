@@ -184,3 +184,69 @@ async def test_desktop_commands_say_which_agent_is_asking():
     assert calls[1].kwargs["json_body"]["agentName"] == "ن" * 80
     for call in calls[2:]:
         assert "agentName" not in call.kwargs["json_body"]
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_act_supports_navigation_tabs_keyboard_hover_table_upload_and_profiles():
+    from src.pipeline.approval_policy import is_read_action
+
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(return_value={"success": True, "ok": True, "data": {"ok": True}})
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="goto", url="https://adsmanager.facebook.com")
+        )
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="back"))
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="extract_table", max_rows=50))
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="hover", ref="@e3"))
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="press", key="a", modifiers=["ctrl"])
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                profile_id="cli_1",
+                action="upload_file",
+                selector="input[type=file]",
+                file_path="creative.png",
+            )
+        )
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="list_tabs"))
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="focus_tab", tab_id="tab-2")
+        )
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="list_profiles"))
+        await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="clear_profile_data"))
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="cli_1", action="otp_prompt", label="2FA Code")
+        )
+
+    calls = mock_client._request.await_args_list
+    actions_sent = [(c.kwargs["json_body"]["action"], c.kwargs["json_body"]["payload"]) for c in calls]
+    assert actions_sent[0][0] == "goto" and actions_sent[0][1]["url"] == "https://adsmanager.facebook.com"
+    assert actions_sent[1][0] == "back"
+    assert actions_sent[2][0] == "extract_table" and actions_sent[2][1]["maxRows"] == 50
+    assert actions_sent[3][0] == "hover" and actions_sent[3][1]["ref"] == "@e3"
+    assert actions_sent[4][0] == "press" and actions_sent[4][1]["key"] == "a" and actions_sent[4][1]["modifiers"] == ["ctrl"]
+    assert actions_sent[5][0] == "upload_file" and actions_sent[5][1]["filePath"] == "creative.png"
+    assert actions_sent[6][0] == "list_tabs"
+    assert actions_sent[7][0] == "focus_tab" and actions_sent[7][1]["tabId"] == "tab-2"
+    assert actions_sent[8][0] == "list_profiles"
+    assert actions_sent[9][0] == "clear_profile_data"
+    assert actions_sent[10][0] == "otp_prompt" and actions_sent[10][1]["label"] == "2FA Code"
+
+    for read_act in ("scroll", "wait", "goto", "back", "forward", "reload", "extract_table", "list_tabs", "focus_tab", "list_profiles"):
+        assert is_read_action("desktop_browser_act", {"action": read_act}) is True
+    for mutating_act in ("click", "type", "select", "press", "hover", "upload_file", "batch", "clear_profile_data", "close_tab", "close_profile", "otp_prompt"):
+        assert is_read_action("desktop_browser_act", {"action": mutating_act}) is False
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_act_validates_required_fields():
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="goto"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="press"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="select"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="upload_file"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="focus_tab"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="close_tab"))).get("success") is False

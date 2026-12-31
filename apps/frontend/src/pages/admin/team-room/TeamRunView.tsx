@@ -26,7 +26,15 @@ import { approvalDetails, approvalToolLabel } from "@/components/unified-agent-c
 import { exportAgentReply } from "@/components/unified-agent-chat/exportAgentReply";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
+import { formatTeamRoleAr } from "./roleLabels";
 import { TeamPlanView } from "./TeamPlanView";
+import {
+  TeamBlackboardPanel,
+  TeamCheckpointBanner,
+  TeamTelemetryStrip,
+  TeamWaveDecisionsList,
+} from "./TeamRunV4Panels";
+import { useTeamRoomI18n } from "./teamRoomI18n";
 import type {
   TeamAgent,
   TeamApprovalDraft,
@@ -44,6 +52,7 @@ interface TeamRunViewProps {
   busy?: boolean;
   onExecuteApprovedPlan?: (runId: string, editedSteps: TeamPlanStep[]) => void;
   onCancelPlan?: (runId: string) => void;
+  onResumeCheckpoint?: (runId: string) => void;
   onRetryAgent?: (runId: string, agentId: string) => void;
   onDecideDraft: (
     runId: string,
@@ -55,6 +64,7 @@ interface TeamRunViewProps {
 const STATUS_BADGE: Record<TeamRun["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   planning: { label: "جاري التخطيط", variant: "secondary" },
   awaiting_plan: { label: "بانتظار اعتماد الخطة", variant: "outline" },
+  awaiting_approval: { label: "بانتظار اعتماد منتصف الجولة", variant: "outline" },
   running: { label: "الفريق يعمل الآن", variant: "default" },
   completed: { label: "مكتمل", variant: "secondary" },
   stopped: { label: "تم الإيقاف", variant: "outline" },
@@ -79,7 +89,7 @@ function buildFullExportMarkdown(run: TeamRun): string {
   if (run.contributions?.length) {
     parts.push("## مساهمات الوكلاء");
     for (const c of run.contributions) {
-      parts.push(`### ${c.agentName}${c.role ? ` (${c.role})` : ""}`, c.summary, "");
+      parts.push(`### ${c.agentName}${c.role ? ` (${formatTeamRoleAr(c.role)})` : ""}`, c.summary, "");
     }
   }
   return parts.join("\n").trim();
@@ -94,10 +104,12 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
   busy = false,
   onExecuteApprovedPlan,
   onCancelPlan,
+  onResumeCheckpoint,
   onRetryAgent,
   onDecideDraft,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTeamRoomI18n();
   const [expandedAgents, setExpandedAgents] = useState<Record<string, boolean>>({});
   const [selectedDraftIds, setSelectedDraftIds] = useState<string[] | null>(null);
   const [decidingIds, setDecidingIds] = useState<Record<string, boolean>>({});
@@ -109,16 +121,38 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
     [run.drafts],
   );
 
+  // Enforce mutual exclusion per conflictGroupId by default and on every toggle
   const activeSelectedIds = useMemo(() => {
     const pendingSet = new Set(pendingDrafts.map((d) => d.id));
-    if (selectedDraftIds === null) return pendingDrafts.map((d) => d.id);
+    if (selectedDraftIds === null) {
+      const seenGroups = new Set<string>();
+      const out: string[] = [];
+      for (const d of pendingDrafts) {
+        if (d.conflictGroupId) {
+          if (seenGroups.has(d.conflictGroupId)) continue;
+          seenGroups.add(d.conflictGroupId);
+        }
+        out.push(d.id);
+      }
+      return out;
+    }
     return selectedDraftIds.filter((id) => pendingSet.has(id));
   }, [pendingDrafts, selectedDraftIds]);
 
-  const toggleDraftSelect = (id: string) => {
+  const toggleDraftSelect = (draft: TeamApprovalDraft) => {
     const current = new Set(activeSelectedIds);
-    if (current.has(id)) current.delete(id);
-    else current.add(id);
+    if (current.has(draft.id)) {
+      current.delete(draft.id);
+    } else {
+      if (draft.conflictGroupId) {
+        for (const sibling of pendingDrafts) {
+          if (sibling.conflictGroupId === draft.conflictGroupId) {
+            current.delete(sibling.id);
+          }
+        }
+      }
+      current.add(draft.id);
+    }
     setSelectedDraftIds([...current]);
   };
 
@@ -132,7 +166,15 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
   };
 
   const handleBulkDecision = async (approved: boolean) => {
-    const targets = pendingDrafts.filter((d) => activeSelectedIds.includes(d.id));
+    const seenGroups = new Set<string>();
+    const targets = pendingDrafts.filter((d) => {
+      if (!activeSelectedIds.includes(d.id)) return false;
+      if (approved && d.conflictGroupId) {
+        if (seenGroups.has(d.conflictGroupId)) return false;
+        seenGroups.add(d.conflictGroupId);
+      }
+      return true;
+    });
     if (!targets.length) return;
     setBulkBusy(true);
     let ok = 0;
@@ -244,6 +286,9 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
         )}
       </header>
 
+      {/* Telemetry & Budget Bar (v4) */}
+      <TeamTelemetryStrip telemetry={run.telemetry} traceId={run.traceId} />
+
       {/* Error Banner */}
       {run.error && (
         <div
@@ -254,6 +299,20 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
           <span>{run.error}</span>
         </div>
       )}
+
+      {/* Mid-Run HITL Approval Checkpoint Banner (v4) */}
+      {run.status === "awaiting_approval" && (
+        <TeamCheckpointBanner
+          runId={run.id}
+          pendingDraftCount={pendingDrafts.length}
+          remainingTasksCount={run.plan.filter((s) => Boolean(s.agentId) && s.status === "pending").length}
+          busy={busy}
+          onResume={onResumeCheckpoint}
+        />
+      )}
+
+      {/* Adaptive Wave Decisions & Peer Verification Callouts (v4) */}
+      <TeamWaveDecisionsList decisions={run.waveDecisions} />
 
       {/* Plan & Waves */}
       <TeamPlanView
@@ -400,15 +459,21 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
               return (
                 <li
                   key={draft.id}
-                  className="rounded-lg border border-border/80 bg-card p-3 space-y-2"
+                  className={cn(
+                    "rounded-lg border bg-card p-3 space-y-2",
+                    draft.conflictGroupId && isPending
+                      ? "border-warning/60"
+                      : "border-border/80",
+                  )}
                 >
                   <div className="flex items-start gap-2.5">
                     {isPending ? (
                       <input
-                        type="checkbox"
+                        type={draft.conflictGroupId ? "radio" : "checkbox"}
+                        name={draft.conflictGroupId ? `conflict_${run.id}_${draft.conflictGroupId}` : undefined}
                         checked={checked}
                         disabled={isRowBusy}
-                        onChange={() => toggleDraftSelect(draft.id)}
+                        onChange={() => toggleDraftSelect(draft)}
                         aria-label={`تحديد ${titleText}`}
                         className="mt-1 size-4 accent-primary cursor-pointer"
                       />
@@ -428,6 +493,11 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                         <Badge variant="outline" className="text-[10px]">
                           {approvalToolLabel(toolKey, args)}
                         </Badge>
+                        {draft.conflictGroupId && isPending && (
+                          <Badge variant="outline" className="border-warning/60 bg-warning/10 text-warning text-[10px]">
+                            {t("conflictBadge")}
+                          </Badge>
+                        )}
                         {draft.agentName && (
                           <span className="text-[11px] text-muted-foreground">
                             · {draft.agentName}
@@ -527,6 +597,9 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
         </section>
       )}
 
+      {/* Shared Typed Blackboard Inspector (v4) */}
+      <TeamBlackboardPanel blackboard={run.blackboard} />
+
       {/* Detailed Agent Contributions */}
       {run.contributions && run.contributions.length > 0 && (
         <section aria-label="مساهمات الوكلاء التفصيلية" className="space-y-2.5">
@@ -534,21 +607,22 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
             مساهمات الوكلاء التفصيلية ({run.contributions.length})
           </h3>
           <div className="space-y-2">
-            {run.contributions.map((item) => {
-              const open = isExpanded(item.agentId, item.failed);
+            {run.contributions.map((item, cIdx) => {
+              const rowKey = item.isVerification ? `${item.agentId}_verify_${cIdx}` : `${item.agentId}_${cIdx}`;
+              const open = isExpanded(rowKey, item.failed);
               return (
                 <div
-                  key={item.agentId}
+                  key={rowKey}
                   className={cn(
                     "rounded-xl border bg-background overflow-hidden",
-                    item.failed ? "border-destructive/40" : "border-border/70",
+                    item.failed ? "border-destructive/40" : item.isVerification ? "border-primary/40" : "border-border/70",
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                     <button
                       type="button"
                       onClick={() =>
-                        setExpandedAgents((prev) => ({ ...prev, [item.agentId]: !open }))
+                        setExpandedAgents((prev) => ({ ...prev, [rowKey]: !open }))
                       }
                       className="flex min-w-0 flex-1 items-center gap-2 text-start cursor-pointer"
                     >
@@ -560,9 +634,14 @@ export const TeamRunView: React.FC<TeamRunViewProps> = ({
                       <span className="text-xs font-semibold text-foreground truncate">
                         {item.agentName}
                       </span>
+                      {item.isVerification && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          {t("verificationBadge")}
+                        </Badge>
+                      )}
                       {item.role && (
                         <Badge variant="outline" className="text-[10px]">
-                          {item.role}
+                          {formatTeamRoleAr(item.role)}
                         </Badge>
                       )}
                       {item.failed && (

@@ -779,11 +779,16 @@ class LLMClient:
                     },
                 })
 
-        usage = response.usage.model_dump() if response.usage else None
+        if isinstance(response.usage, dict):
+            usage = dict(response.usage)
+        elif response.usage is not None and hasattr(response.usage, "model_dump"):
+            usage = response.usage.model_dump()
+        else:
+            usage = None
         if usage and response.usage is not None:
             raw_extra = getattr(response.usage, "model_extra", None) or {}
             if isinstance(raw_extra, dict):
-                for extra_k in ("cost", "opencode", "billing_source"):
+                for extra_k in ("cost", "opencode", "billing_source", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
                     if extra_k in raw_extra and extra_k not in usage:
                         usage[extra_k] = raw_extra[extra_k]
             # Extract DeepSeek / OpenAI prompt caching metrics
@@ -851,6 +856,11 @@ class LLMClient:
                 head = head or {"id": chunk.id, "created": chunk.created, "model": chunk.model}
                 if chunk.usage is not None:
                     usage = chunk.usage.model_dump()
+                    raw_extra = getattr(chunk.usage, "model_extra", None) or {}
+                    if isinstance(raw_extra, dict):
+                        for extra_k in ("cost", "opencode", "billing_source", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
+                            if extra_k in raw_extra and extra_k not in usage:
+                                usage[extra_k] = raw_extra[extra_k]
                 if not chunk.choices:
                     continue
                 choice = chunk.choices[0]

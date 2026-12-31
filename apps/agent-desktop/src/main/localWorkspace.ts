@@ -8,6 +8,13 @@ import { readdir, readFile, realpath, stat } from 'fs/promises';
 import type { LocalWorkspaceFile } from '../shared/contract';
 
 const ALLOWED_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
+export const ALLOWED_UPLOAD_EXTENSIONS = new Set([
+  ...ALLOWED_EXTENSIONS,
+  '.gif',
+  '.svg',
+  '.mp4',
+  '.mov',
+]);
 const IMAGE_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -18,7 +25,11 @@ const MAX_PREVIEW_LINES = 150;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /** Resolves `relPath` strictly inside `rootDir` and rejects any escape or disallowed file extension. */
-export function resolveSafeWorkspacePath(rootDir: string, relPath: string): string {
+export function resolveSafeWorkspacePath(
+  rootDir: string,
+  relPath: string,
+  allowedExtensions: ReadonlySet<string> = ALLOWED_EXTENSIONS,
+): string {
   const root = path.resolve(rootDir);
   const target = path.resolve(root, relPath);
   const rel = path.relative(root, target);
@@ -26,7 +37,7 @@ export function resolveSafeWorkspacePath(rootDir: string, relPath: string): stri
     throw new Error('المسار خارج مجلد العمل المصرح به');
   }
   const ext = path.extname(target).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext)) {
+  if (!allowedExtensions.has(ext)) {
     throw new Error('نوع الملف غير مسموح به داخل مجلد العمل');
   }
   return target;

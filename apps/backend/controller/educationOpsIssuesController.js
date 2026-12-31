@@ -29,6 +29,7 @@ const ensureIssueTable = async (prisma) => {
       "category" TEXT NOT NULL DEFAULT 'NOTE',
       "severity" TEXT NOT NULL DEFAULT 'MEDIUM',
       "status" TEXT NOT NULL DEFAULT 'OPEN',
+      "studentId" TEXT,
       "studentName" TEXT,
       "phone" TEXT,
       "dueDate" TIMESTAMP WITH TIME ZONE,
@@ -41,7 +42,13 @@ const ensureIssueTable = async (prisma) => {
     )
   `);
   await prisma.$executeRawUnsafe(
+    `ALTER TABLE "education_ops_issues" ADD COLUMN IF NOT EXISTS "studentId" TEXT`
+  );
+  await prisma.$executeRawUnsafe(
     `CREATE INDEX IF NOT EXISTS "idx_edu_ops_issue_company_status" ON "education_ops_issues"("companyId","status")`
+  );
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "idx_edu_ops_issue_company_student" ON "education_ops_issues"("companyId","studentId")`
   );
   tableReady = true;
 };
@@ -56,8 +63,10 @@ const listIssues = async (req, res) => {
     }
     const prisma = getSharedPrismaClient();
     await ensureIssueTable(prisma);
+    const studentId = String(req.query.studentId || '').trim();
     const where = { companyId };
     if (rawStatus !== 'ALL') where.status = rawStatus;
+    if (studentId) where.studentId = studentId;
     const rows = await prisma.educationOpsIssue.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -95,8 +104,35 @@ const createIssue = async (req, res) => {
       }
     }
 
+    const studentId = body.studentId ? String(body.studentId).trim() : '';
     const prisma = getSharedPrismaClient();
+    let linkedStudent = null;
+    if (studentId) {
+      linkedStudent = await prisma.educationStudent.findFirst({
+        where: { id: studentId, companyId },
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          customer: { select: { phone: true } },
+        },
+      });
+      if (!linkedStudent) {
+        return res.status(400).json({ success: false, error: 'الطالب غير موجود' });
+      }
+    }
     await ensureIssueTable(prisma);
+    const resolvedStudentName = linkedStudent
+      ? [linkedStudent.firstName, linkedStudent.lastName].filter(Boolean).join(' ').trim()
+      : body.studentName
+        ? String(body.studentName).trim()
+        : '';
+    const resolvedPhone = linkedStudent
+      ? linkedStudent.phone || linkedStudent.customer?.phone || ''
+      : body.phone
+        ? String(body.phone).trim()
+        : '';
     const created = await prisma.educationOpsIssue.create({
       data: {
         companyId,
@@ -105,8 +141,9 @@ const createIssue = async (req, res) => {
         category,
         severity,
         status: 'OPEN',
-        studentName: body.studentName ? String(body.studentName).trim() : null,
-        phone: body.phone ? String(body.phone).trim() : null,
+        studentId: linkedStudent?.id || null,
+        studentName: resolvedStudentName || null,
+        phone: resolvedPhone || null,
         dueDate,
         createdById: req.user?.id || null,
         createdByName: actorName(req.user),
@@ -119,7 +156,7 @@ const createIssue = async (req, res) => {
       entityId: created.id,
       entityName: title,
       description: `تم تسجيل ملاحظة/شكوى: ${title}`,
-      details: { category, severity },
+      details: { category, severity, studentId: linkedStudent?.id || undefined },
       severity: severity === 'HIGH' ? 'HIGH' : 'LOW',
       req,
     }).catch(() => {});

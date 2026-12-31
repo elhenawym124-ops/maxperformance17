@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Brain, CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Wrench, Zap } from "lucide-react";
+import { CalendarClock, ChevronDown, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Wrench, Zap } from "lucide-react";
 import { toast } from "sonner";
-import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview, TrustPolicyItem } from "@shared/contract";
+import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, ChannelReplyMap, CompanyOption, CopyAgentPreview, TrustPolicyItem } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import type { Mood } from "@/components/agents/AgentFace";
 import { FULL_PERMISSIONS_TOOL, TrustPolicyDialog } from "@/components/approvals/TrustPolicyDialog";
@@ -11,10 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { taskLabel, timetableAr } from "@/components/schedules/timetable";
 import { scheduleKey, useSchedules } from "@/components/schedules/useSchedules";
-import { formatAgentModel, getAgentChannelLabel, getAgentToolLabel } from "@/lib/agentLabels";
+import { getAgentChannelLabel, getAgentToolLabel, isKnownAgentChannel } from "@/lib/agentLabels";
 import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
-import { AgentPowerDialog } from "./AgentPowerDialog";
 import { AgentToolsDialog } from "./AgentToolsDialog";
 import { plainLine, relativeAr } from "./relativeTime";
 
@@ -143,16 +142,15 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [pauseBusy, setPauseBusy] = useState(false);
   const [channels, setChannels] = useState<ChannelReplyMap>({});
   const [channelsBusy, setChannelsBusy] = useState(false);
-  const [credits, setCredits] = useState<AiCreditsSummary | null>(null);
+  const [channelsOpen, setChannelsOpen] = useState(false);
   const [guardrails, setGuardrails] = useState<AgentGuardrailRule[]>([]);
   const [guardrailsOpen, setGuardrailsOpen] = useState(false);
   const [fullPermPolicy, setFullPermPolicy] = useState<TrustPolicyItem | null | undefined>(undefined);
   const [fullPermBusy, setFullPermBusy] = useState(false);
   const [fullPermDialogOpen, setFullPermDialogOpen] = useState(false);
 
-  // Modals: Skills Hub, Power/Model, Tools Editor, Instruction files editor, Copy to another company
+  // Modals: Skills Hub, Tools Editor, Instruction files editor, Copy to another company
   const [skillsOpen, setSkillsOpen] = useState(false);
-  const [powerOpen, setPowerOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const [filesLoading, setFilesLoading] = useState(false);
@@ -193,19 +191,15 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
     void Promise.allSettled([
       api.control.getPause?.(),
       api.control.getChannels?.(),
-      api.control.getCredits?.(),
       api.agents.listGuardrails?.(agent.id),
       api.control.listAutomatic?.(),
-    ]).then(([pRes, chRes, crRes, gRes, autoRes]) => {
+    ]).then(([pRes, chRes, gRes, autoRes]) => {
       if (!alive) return;
       if (pRes.status === "fulfilled" && pRes.value?.success) {
         setPause({ paused: pRes.value.paused, pauseReason: pRes.value.pauseReason });
       }
       if (chRes.status === "fulfilled" && chRes.value?.success) {
         setChannels(chRes.value.channels);
-      }
-      if (crRes.status === "fulfilled" && crRes.value?.success) {
-        setCredits(crRes.value.credits);
       }
       if (gRes.status === "fulfilled" && gRes.value?.success) {
         setGuardrails(gRes.value.rules);
@@ -457,8 +451,8 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
     }
   };
 
-  const modelLabel = formatAgentModel(agent.model);
-  const channelEntries = Object.entries(channels);
+  const channelEntries = Object.entries(channels).filter(([key]) => isKnownAgentChannel(key));
+  const activeChannelCount = channelEntries.filter(([, enabled]) => enabled).length;
 
   return (
     <aside aria-label={`عن ${name}`} className="flex w-[300px] shrink-0 flex-col overflow-y-auto border-s border-border/70 bg-surface-subtle max-[1180px]:hidden">
@@ -467,24 +461,12 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[17px] font-semibold leading-tight text-foreground">{name}</h2>
           <p className="truncate text-sm text-muted-foreground">{job}</p>
-          {modelLabel && (
-            <button
-              type="button"
-              onClick={openAiSettings}
-              title="تعديل إعدادات الذكاء ومستوى التفكير"
-              className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-muted-foreground transition-colors hover:text-petrol cursor-pointer"
-              dir="ltr"
-            >
-              <span className="truncate">{modelLabel}</span>
-              <SlidersHorizontal className="size-3 shrink-0" />
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Credits & Kill Switch */}
-      {(pause !== null || credits !== null || fullPermPolicy !== undefined) && (
-        <Section title="التحكم والرصيد">
+      {/* Live Controls (Credits live cleanly once in the bottom sidebar card) */}
+      {(pause !== null || fullPermPolicy !== undefined || channelEntries.length > 0) && (
+        <Section title="التحكم والصلاحيات">
           <div className="space-y-2 pt-1">
             {fullPermPolicy !== undefined && (
               <div
@@ -540,33 +522,37 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
             )}
 
             {channelEntries.length > 0 && (
-              <div className="space-y-1 pt-0.5">
-                {channelEntries.map(([key, enabled]) => (
-                  <div key={key} className="flex items-center justify-between gap-2 px-1 py-0.5 text-[13px]">
-                    <span className="flex items-center gap-1.5 text-foreground/90">
-                      <Radio className={cn("size-3.5", enabled ? "text-petrol" : "text-muted-foreground")} />
-                      {getAgentChannelLabel(key)}
-                    </span>
-                    <Switch
-                      ariaLabel={`${enabled ? "إيقاف" : "تشغيل"} قناة ${getAgentChannelLabel(key)}`}
-                      checked={enabled}
-                      disabled={channelsBusy}
-                      onCheckedChange={(checked) => void toggleChannel(key, checked)}
-                    />
+              <div className="rounded-lg border border-border/70 bg-card">
+                <button
+                  type="button"
+                  onClick={() => setChannelsOpen((v) => !v)}
+                  aria-expanded={channelsOpen}
+                  className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-start text-[12.5px] text-foreground cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Radio className={cn("size-3.5", activeChannelCount > 0 ? "text-petrol" : "text-muted-foreground")} />
+                    قنوات الرد الآلي
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="font-mono tabular-nums">{activeChannelCount}/{channelEntries.length}</span>
+                    <ChevronDown className={cn("size-3.5 transition-transform", channelsOpen && "rotate-180")} />
+                  </span>
+                </button>
+                {channelsOpen && (
+                  <div className="space-y-1 border-t border-border/60 px-2.5 py-2">
+                    {channelEntries.map(([key, enabled]) => (
+                      <div key={key} className="flex items-center justify-between gap-2 py-0.5 text-[12.5px]">
+                        <span className="text-foreground/90">{getAgentChannelLabel(key)}</span>
+                        <Switch
+                          ariaLabel={`${enabled ? "إيقاف" : "تشغيل"} قناة ${getAgentChannelLabel(key)}`}
+                          checked={enabled}
+                          disabled={channelsBusy}
+                          onCheckedChange={(checked) => void toggleChannel(key, checked)}
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-
-            {credits !== null && (
-              <div className={cn("flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[12px]", credits.lowBalance ? "border-persimmon/40 bg-persimmon-tint text-persimmon-ink" : "border-border/70 bg-card text-muted-foreground")}>
-                <span className="flex items-center gap-1.5">
-                  <Coins className="size-3.5 shrink-0" />
-                  رصيد الذكاء الاصطناعي
-                </span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
-                  {credits.balance.toLocaleString("en-US")} {credits.currency}
-                </span>
+                )}
               </div>
             )}
           </div>
@@ -660,36 +646,33 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5 pt-2">
-            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setPowerOpen(true)}>
-              <Brain className="size-4" />
-              النموذج ومستوى التفكير
+          <div className="grid grid-cols-2 gap-1.5 pt-2">
+            <Button size="sm" variant="outline" className="justify-start gap-1.5 px-2 text-[12px]" onClick={openAiSettings} aria-label="إعدادات الذكاء والتفكير" title="إعدادات الذكاء والتفكير">
+              <SlidersHorizontal className="size-3.5 shrink-0" />
+              <span className="truncate">الذكاء والتفكير</span>
             </Button>
-            <Button size="sm" variant="outline" className="w-full justify-start" onClick={openAiSettings}>
-              <SlidersHorizontal className="size-4" />
-              إعدادات الذكاء والتفكير
+            <Button size="sm" variant="outline" className="justify-start gap-1.5 px-2 text-[12px]" onClick={() => setToolsOpen(true)} title="تعديل القدرات والأدوات">
+              <Wrench className="size-3.5 shrink-0" />
+              <span className="truncate">تعديل الأدوات</span>
             </Button>
-            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setToolsOpen(true)}>
-              <Wrench className="size-4" />
-              تعديل الأدوات
-            </Button>
-            <Button size="sm" variant="outline" className="w-full justify-start" onClick={openFilesEditor}>
-              <FileCode2 className="size-4" />
-              تعديل ملفات التعليمات
+            <Button size="sm" variant="outline" className="justify-start gap-1.5 px-2 text-[12px]" onClick={openFilesEditor} aria-label="تعديل ملفات التعليمات" title="تعديل ملفات التعليمات">
+              <FileCode2 className="size-3.5 shrink-0" />
+              <span className="truncate">ملفات التعليمات</span>
             </Button>
             {otherCompanies.length > 0 && (
               <Button
                 size="sm"
                 variant="outline"
-                className="w-full justify-start"
+                className="justify-start gap-1.5 px-2 text-[12px]"
+                title="نسخ الوكيل لشركة أخرى"
                 onClick={() => {
                   setTargetCompanyId(otherCompanies[0]?.id ?? "");
                   setCopyName(agent.name);
                   setCopyOpen(true);
                 }}
               >
-                <CopyPlus className="size-4" />
-                نسخ الوكيل لشركة أخرى
+                <CopyPlus className="size-3.5 shrink-0" />
+                <span className="truncate">نسخ لشركة أخرى</span>
               </Button>
             )}
           </div>
@@ -717,15 +700,6 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         agent={agent}
         agentName={name}
         onSkillsUpdated={(nextSkills) => onAgentSkillsUpdated?.(agent.id, nextSkills)}
-      />
-
-      {/* Model & Reasoning Effort Dialog */}
-      <AgentPowerDialog
-        open={powerOpen}
-        onClose={() => setPowerOpen(false)}
-        agent={agent}
-        agentName={name}
-        onSaved={(patch) => onAgentUpdated?.(agent.id, patch)}
       />
 
       {/* Tool Capabilities Picker Dialog */}
@@ -818,7 +792,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
                     step={4000}
                     value={tokenBudget}
                     onChange={(e) => setTokenBudget(e.target.value)}
-                    placeholder="تلقائي (120000 لـ DeepSeek Flash)"
+                    placeholder="تلقائي (حسب سياسة المنصة)"
                     className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-[13px] text-foreground focus:border-petrol focus:outline-none"
                   />
                 </div>

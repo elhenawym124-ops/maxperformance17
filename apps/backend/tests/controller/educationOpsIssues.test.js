@@ -1,13 +1,20 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const state = { issues: [], audits: [], seq: 0 };
+const state = { issues: [], audits: [], seq: 0, students: [] };
 
 const mockPrisma = {
+  educationStudent: {
+    findFirst: async ({ where }) =>
+      state.students.find((s) => s.id === where.id && s.companyId === where.companyId) || null,
+  },
   educationOpsIssue: {
     findMany: async ({ where }) => {
       const rows = state.issues.filter(
-        (i) => i.companyId === where.companyId && (!where.status || i.status === where.status)
+        (i) =>
+          i.companyId === where.companyId &&
+          (!where.status || i.status === where.status) &&
+          (!where.studentId || i.studentId === where.studentId)
       );
       return [...rows].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     },
@@ -81,6 +88,7 @@ beforeEach(() => {
   state.seq = 0;
   state.audits = [];
   state.issues = [];
+  state.students = [];
 });
 
 test('creates an ops issue with defaults and logs it', async () => {
@@ -149,6 +157,51 @@ test('lists issues by status within the tenant and flags bad status', async () =
   const invalid = makeRes();
   await controller.listIssues(makeReq({}, {}, { status: 'NOPE' }), invalid);
   assert.equal(invalid.statusCode, 400);
+});
+
+test('links an issue to a student of the same tenant with server-side identity', async () => {
+  state.students = [
+    { id: 'st1', companyId: 'c-1', firstName: 'آدم', lastName: 'مصطفى', phone: '', customer: { phone: '01001234567' } },
+    { id: 'st2', companyId: 'other', firstName: 'طالب', lastName: 'أخرى', phone: '01000000000', customer: null },
+  ];
+
+  const res = makeRes();
+  await controller.createIssue(
+    makeReq({
+      title: 'متابعة الطالب',
+      studentId: 'st1',
+      studentName: 'اسم مزيف',
+      phone: '09999999999',
+    }),
+    res
+  );
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.payload.data.studentId, 'st1');
+  assert.equal(res.payload.data.studentName, 'آدم مصطفى');
+  assert.equal(res.payload.data.phone, '01001234567');
+  assert.equal(state.issues.length, 1);
+
+  const crossTenant = makeRes();
+  await controller.createIssue(makeReq({ title: 'اختبار', studentId: 'st2' }), crossTenant);
+  assert.equal(crossTenant.statusCode, 400);
+  assert.equal(state.issues.length, 1);
+
+  const unknown = makeRes();
+  await controller.createIssue(makeReq({ title: 'اختبار', studentId: 'ghost' }), unknown);
+  assert.equal(unknown.statusCode, 400);
+});
+
+test('filters issues by linked student within the tenant', async () => {
+  state.issues = [
+    { id: 'i1', companyId: 'c-1', status: 'OPEN', studentId: 'st1', title: 'أ', createdAt: new Date() },
+    { id: 'i2', companyId: 'c-1', status: 'OPEN', studentId: 'st2', title: 'ب', createdAt: new Date() },
+    { id: 'i3', companyId: 'other', status: 'OPEN', studentId: 'st1', title: 'ج', createdAt: new Date() },
+  ];
+
+  const res = makeRes();
+  await controller.listIssues(makeReq({}, {}, { status: 'ALL', studentId: 'st1' }), res);
+  assert.equal(res.payload.data.length, 1);
+  assert.equal(res.payload.data[0].id, 'i1');
 });
 
 test('resolves an issue with a resolution note and validates updates', async () => {

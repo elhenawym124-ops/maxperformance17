@@ -428,12 +428,12 @@ async function dispatchMouseClick(scope: string, wc: WebContents, x: number, y: 
   await sendCdp(scope, wc, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount });
 }
 
-export async function clickCdp(
+async function resolveTargetBackendNode(
   scope: string,
   cacheKey: string,
   wc: WebContents,
   opts: { ref?: string; selector?: string; text?: string; index?: number },
-): Promise<{ clicked: boolean; target: string; x?: number; y?: number }> {
+): Promise<{ backendNodeId: number | null; targetLabel: string }> {
   let backendNodeId: number | null = null;
   let targetLabel = '';
 
@@ -461,10 +461,63 @@ export async function clickCdp(
     }
   }
 
+  return { backendNodeId, targetLabel };
+}
+
+export async function clickCdp(
+  scope: string,
+  cacheKey: string,
+  wc: WebContents,
+  opts: { ref?: string; selector?: string; text?: string; index?: number },
+): Promise<{ clicked: boolean; target: string; x?: number; y?: number }> {
+  const { backendNodeId, targetLabel } = await resolveTargetBackendNode(scope, cacheKey, wc, opts);
   if (!backendNodeId) return { clicked: false, target: '' };
   const { x, y } = await getElementCenter(scope, wc, backendNodeId);
   await dispatchMouseClick(scope, wc, x, y, 1);
   return { clicked: true, target: targetLabel.slice(0, 80), x, y };
+}
+
+export async function hoverCdp(
+  scope: string,
+  cacheKey: string,
+  wc: WebContents,
+  opts: { ref?: string; selector?: string; text?: string; index?: number },
+): Promise<{ hovered: boolean; target: string; x?: number; y?: number }> {
+  const { backendNodeId, targetLabel } = await resolveTargetBackendNode(scope, cacheKey, wc, opts);
+  if (!backendNodeId) return { hovered: false, target: '' };
+  const { x, y } = await getElementCenter(scope, wc, backendNodeId);
+  await sendCdp(scope, wc, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
+  return { hovered: true, target: targetLabel.slice(0, 80), x, y };
+}
+
+export async function uploadFileCdp(
+  scope: string,
+  cacheKey: string,
+  wc: WebContents,
+  opts: { ref?: string; selector?: string; index?: number; filePath: string },
+): Promise<{ uploaded: boolean; target: string }> {
+  const { backendNodeId, targetLabel } = await resolveTargetBackendNode(scope, cacheKey, wc, opts);
+  if (!backendNodeId) return { uploaded: false, target: '' };
+  await sendCdp(scope, wc, 'DOM.enable');
+  const resolved = await sendCdp(scope, wc, 'DOM.resolveNode', { backendNodeId });
+  const objectId = resolved?.object?.objectId;
+  if (!objectId) return { uploaded: false, target: '' };
+  try {
+    const check = await sendCdp(scope, wc, 'Runtime.callFunctionOn', {
+      objectId,
+      returnByValue: true,
+      functionDeclaration: `function() {
+        return Boolean(this && this.tagName === 'INPUT' && String(this.type || '').toLowerCase() === 'file');
+      }`,
+    });
+    if (check?.result?.value !== true) {
+      throw new Error('العنصر المستهدف ليس حقل رفع ملفات (<input type="file">)');
+    }
+  } finally {
+    await sendCdp(scope, wc, 'Runtime.releaseObject', { objectId }).catch(() => {});
+  }
+  await sendCdp(scope, wc, 'DOM.setFileInputFiles', { backendNodeId, files: [opts.filePath] });
+  return { uploaded: true, target: targetLabel.slice(0, 80) };
 }
 
 export async function typeCdp(
@@ -549,33 +602,64 @@ export async function selectCdp(
   }
 }
 
-export async function pressKeyCdp(scope: string, wc: WebContents, key: string): Promise<{ key: string }> {
+function modifierMask(modifiers?: string[]): number {
+  let mask = 0;
+  for (const raw of modifiers || []) {
+    const m = String(raw || '').trim().toLowerCase();
+    if (m === 'alt') mask |= 1;
+    else if (m === 'ctrl' || m === 'control') mask |= 2;
+    else if (m === 'meta' || m === 'cmd' || m === 'command') mask |= 4;
+    else if (m === 'shift') mask |= 8;
+  }
+  return mask;
+}
+
+export async function pressKeyCdp(
+  scope: string,
+  wc: WebContents,
+  key: string,
+  modifiers?: string[],
+): Promise<{ key: string; modifiers?: string[] }> {
   const map: Record<string, { code: string; vk: number; text?: string }> = {
     Enter: { code: 'Enter', vk: 13, text: '\r' },
     Tab: { code: 'Tab', vk: 9 },
     Escape: { code: 'Escape', vk: 27 },
     Backspace: { code: 'Backspace', vk: 8 },
-    ArrowDown: { code: 'ArrowDown', vk: 40 },
+    Delete: { code: 'Delete', vk: 46 },
+    Home: { code: 'Home', vk: 36 },
+    End: { code: 'End', vk: 35 },
+    Insert: { code: 'Insert', vk: 45 },
+    ArrowLeft: { code: 'ArrowLeft', vk: 37 },
     ArrowUp: { code: 'ArrowUp', vk: 38 },
+    ArrowRight: { code: 'ArrowRight', vk: 39 },
+    ArrowDown: { code: 'ArrowDown', vk: 40 },
     PageDown: { code: 'PageDown', vk: 34 },
     PageUp: { code: 'PageUp', vk: 33 },
     Space: { code: 'Space', vk: 32, text: ' ' },
   };
-  const meta = map[key] || { code: key, vk: key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0 };
-  await sendCdp(scope, wc, 'Input.dispatchKeyEvent', {
-    type: 'keyDown',
+  const mask = modifierMask(modifiers);
+  const singleLetter = key.length === 1 && /[a-z]/i.test(key);
+  const meta = map[key] || {
+    code: singleLetter ? `Key${key.toUpperCase()}` : key,
+    vk: key.length === 1 ? key.toUpperCase().charCodeAt(0) : 0,
+    ...(key.length === 1 && (mask & (1 | 2 | 4)) === 0 ? { text: key } : {}),
+  };
+  const payloadBase = {
     key: key === 'Space' ? ' ' : key,
     code: meta.code,
-    text: meta.text,
     windowsVirtualKeyCode: meta.vk,
+    ...(mask ? { modifiers: mask } : {}),
+  };
+  await sendCdp(scope, wc, 'Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    ...payloadBase,
+    ...(meta.text && (mask & (1 | 2 | 4)) === 0 ? { text: meta.text } : {}),
   });
   await sendCdp(scope, wc, 'Input.dispatchKeyEvent', {
     type: 'keyUp',
-    key: key === 'Space' ? ' ' : key,
-    code: meta.code,
-    windowsVirtualKeyCode: meta.vk,
+    ...payloadBase,
   });
-  return { key };
+  return modifiers?.length ? { key, modifiers } : { key };
 }
 
 export async function scrollCdp(scope: string, wc: WebContents, deltaY = 700, deltaX = 0): Promise<{ deltaX: number; deltaY: number }> {

@@ -7,7 +7,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const data = vi.hoisted(() => ({ folder: '' }));
 vi.mock('electron', () => ({ app: { getPath: () => data.folder } }));
 
-import { deleteOldProfiles, executeBrowserBatch, submitBrowserOtp } from './browserEngine';
+import {
+  deleteOldProfiles,
+  executeBrowserBatch,
+  executeBrowserCommand,
+  listBrowserProfiles,
+  listBrowserTabs,
+  submitBrowserOtp,
+} from './browserEngine';
+import { settings } from './store';
 
 beforeEach(() => {
   data.folder = fs.mkdtempSync(path.join(os.tmpdir(), 'maxp-profiles-'));
@@ -57,4 +65,32 @@ it('runs a batch of browser steps in one round-trip and stops cleanly on failure
 
 it('returns false when submitting an unknown OTP request id', () => {
   expect(submitBrowserOtp('non-existent', '123456')).toBe(false);
+});
+
+it('lists persisted profiles from Partitions and returns empty tabs when closed', () => {
+  fs.mkdirSync(path.join(data.folder, 'Partitions', 'maxp-scope1-swan'), { recursive: true });
+  fs.mkdirSync(path.join(data.folder, 'Partitions', 'maxp-scope2-other'), { recursive: true });
+
+  const profiles = listBrowserProfiles('scope1');
+  expect(profiles.map((p) => p.profileId)).toEqual(['swan']);
+  expect(profiles[0]?.open).toBe(false);
+
+  expect(listBrowserTabs('scope1', 'swan')).toEqual({ profileId: 'swan', tabs: [], count: 0 });
+});
+
+it('blocks upload_file outside the authorized local workspace path', async () => {
+  const wsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maxp-ws-'));
+  const prev = settings.get().localWorkspacePath;
+  settings.set({ localWorkspacePath: wsDir });
+  try {
+    await expect(
+      executeBrowserCommand('upload_file', { profileId: 'swan', filePath: '../secret.txt' }, 'scope1'),
+    ).rejects.toThrow(/خارج مجلد العمل/);
+    await expect(
+      executeBrowserCommand('upload_file', { profileId: 'swan', filePath: 'malware.exe' }, 'scope1'),
+    ).rejects.toThrow(/غير مسموح/);
+  } finally {
+    settings.set({ localWorkspacePath: prev ?? null });
+    fs.rmSync(wsDir, { recursive: true, force: true });
+  }
 });

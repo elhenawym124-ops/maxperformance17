@@ -14,6 +14,7 @@ const CH = {
   CHECK_FOR_UPDATES: 'update:check',
   QUIT_AND_INSTALL: 'update:quit-and-install',
   SAVE_CSV: 'file:save-csv',
+  SAVE_PDF: 'file:save-pdf',
 };
 
 contextBridge.exposeInMainWorld('maxpOps', {
@@ -35,4 +36,5 @@ contextBridge.exposeInMainWorld('maxpOps', {
     return () => ipcRenderer.removeListener('update:status', listener);
   },
   saveCsv: (payload: { filename: string; content: string }) => ipcRenderer.invoke(CH.SAVE_CSV, payload),
+  savePdf: (payload: { filename?: string }) => ipcRenderer.invoke(CH.SAVE_PDF, payload),
 });

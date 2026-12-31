@@ -31,10 +31,12 @@ import { TeamRoomSidebar } from "./TeamRoomSidebar";
 import { TeamRoomComposer } from "./TeamRoomComposer";
 import { TeamRunView } from "./TeamRunView";
 import { TeamOrgMapPanel } from "./TeamOrgMapPanel";
+import { useTeamRoomI18n } from "./teamRoomI18n";
 import type {
   TeamAgent,
   TeamApprovalDraft,
   TeamAttachment,
+  TeamEffortLevel,
   TeamLiveActivity,
   TeamPlanStep,
   TeamRoomSummary,
@@ -63,6 +65,7 @@ export interface TeamRoomPageProps {
 
 export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageProps = {}) {
   const navigate = useNavigate();
+  const { dir, t } = useTeamRoomI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("view") === "map" ? "map" : "room";
   const initialRoomParam = searchParams.get("room");
@@ -80,6 +83,8 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   const [goal, setGoal] = useState("");
   const [reviewPlanFirst, setReviewPlanFirst] = useState(false);
   const [peerReview, setPeerReview] = useState(false);
+  const [effort, setEffort] = useState<TeamEffortLevel>("standard");
+  const [pauseForApprovals, setPauseForApprovals] = useState(false);
   const [attachments, setAttachments] = useState<TeamAttachment[]>([]);
 
   const [running, setRunning] = useState(false);
@@ -95,6 +100,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   const abortRef = useRef<AbortController | null>(null);
   const runningRef = useRef(false);
   const activeRunIdRef = useRef<string | null>(null);
+  const lastEventIdRef = useRef<number>(0);
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
   const upsertRun = useCallback((runId: string, updater: (prev: TeamRun) => TeamRun, seed?: Partial<TeamRun>) => {
@@ -153,6 +159,9 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       abortRef.current = controller;
 
       const handleReconnectEvent = (evt: TeamStreamEvent) => {
+        if (evt.eventId && evt.eventId > lastEventIdRef.current) {
+          lastEventIdRef.current = evt.eventId;
+        }
         const targetId = evt.runId || runId;
         if (evt.type === "plan_updated") {
           upsertRun(targetId, (r) => ({
@@ -168,6 +177,44 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
             mode: "plan",
             plan: evt.plan,
             rationale: evt.rationale ?? r.rationale,
+            telemetry: evt.telemetry ?? r.telemetry,
+          }));
+        } else if (evt.type === "wave_decision") {
+          upsertRun(targetId, (r) => ({
+            ...r,
+            waveDecisions: [
+              ...(r.waveDecisions || []),
+              {
+                waveIndex: evt.waveIndex,
+                action: evt.action,
+                reason: evt.reason,
+                skipAgentIds: evt.skipAgentIds,
+                updatedAgentIds: evt.updatedAgentIds,
+                spawnedAgentId: evt.spawnedAgentId,
+                verifierAgentId: evt.verifierAgentId,
+                source: evt.source,
+                ts: evt.ts,
+              },
+            ],
+          }));
+        } else if (evt.type === "blackboard_updated") {
+          upsertRun(targetId, (r) => ({ ...r, blackboard: evt.blackboard }));
+        } else if (evt.type === "budget_updated") {
+          upsertRun(targetId, (r) => ({
+            ...r,
+            telemetry: evt.telemetry,
+            traceId: evt.telemetry?.traceId ?? r.traceId,
+          }));
+        } else if (evt.type === "checkpoint_paused") {
+          upsertRun(targetId, (r) => ({
+            ...r,
+            status: "awaiting_approval",
+            traceId: evt.traceId ?? r.traceId,
+            plan: evt.plan || r.plan,
+            drafts: evt.drafts ?? r.drafts,
+            blackboard: evt.blackboard ?? r.blackboard,
+            telemetry: evt.telemetry ?? r.telemetry,
+            waveDecisions: evt.waveDecisions ?? r.waveDecisions,
           }));
         } else if (evt.type === "agent_activity") {
           setLiveActivities((prev) => {
@@ -193,7 +240,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           upsertRun(targetId, (r) => ({
             ...r,
             contributions: [
-              ...r.contributions.filter((c) => c.agentId !== evt.agentId),
+              ...r.contributions.filter((c) => c.agentId !== evt.agentId || Boolean(evt.isVerification)),
               {
                 agentId: evt.agentId,
                 agentName: evt.agentName,
@@ -206,6 +253,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                 toolsUsed: evt.toolsUsed || [],
                 durationMs: evt.durationMs,
                 threadId: evt.threadId,
+                isVerification: evt.isVerification,
               },
             ],
           }));
@@ -226,12 +274,16 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           upsertRun(targetId, (r) => ({
             ...r,
             status: evt.stopped ? "stopped" : "completed",
+            traceId: evt.traceId ?? r.traceId,
             plan: evt.plan || r.plan,
             contributions: evt.summaries?.length ? evt.summaries : r.contributions,
             synthesis: evt.synthesis ?? r.synthesis,
             conflicts: evt.conflicts ?? r.conflicts,
             nextSteps: evt.nextSteps ?? r.nextSteps,
             drafts: evt.drafts ?? r.drafts,
+            blackboard: evt.blackboard ?? r.blackboard,
+            telemetry: evt.telemetry ?? r.telemetry,
+            waveDecisions: evt.waveDecisions ?? r.waveDecisions,
           }));
         } else if (evt.type === "team_error") {
           upsertRun(targetId, (r) => ({ ...r, status: "failed", error: evt.error }));
@@ -240,7 +292,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       };
 
       try {
-        await reconnectTeamRunStream(runId, handleReconnectEvent, controller.signal, companyIdOverride);
+        await reconnectTeamRunStream(runId, handleReconnectEvent, controller.signal, companyIdOverride, lastEventIdRef.current);
       } catch {
         // non-blocking on disconnect
       } finally {
@@ -393,6 +445,9 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       if (resolvedRoomId) setRunningRoomId(resolvedRoomId);
 
       const handleEvent = (evt: TeamStreamEvent) => {
+        if (evt.eventId && evt.eventId > lastEventIdRef.current) {
+          lastEventIdRef.current = evt.eventId;
+        }
         if (evt.type === "room_created") {
           const oldId = resolvedRunId;
           resolvedRunId = evt.runId;
@@ -414,9 +469,11 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           if (oldId !== evt.runId) {
             setRuns((prev) =>
               prev.map((r) =>
-                r.id === oldId ? { ...r, id: evt.runId, roomId: evt.roomId } : r,
+                r.id === oldId ? { ...r, id: evt.runId, roomId: evt.roomId, traceId: evt.traceId ?? r.traceId } : r,
               ),
             );
+          } else if (evt.traceId) {
+            upsertRun(evt.runId, (r) => ({ ...r, traceId: evt.traceId }));
           }
         } else if (evt.type === "plan_updated") {
           const targetId = evt.runId || resolvedRunId;
@@ -435,6 +492,49 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
             mode: "plan",
             plan: evt.plan,
             rationale: evt.rationale ?? r.rationale,
+            telemetry: evt.telemetry ?? r.telemetry,
+          }));
+        } else if (evt.type === "wave_decision") {
+          const targetId = evt.runId || resolvedRunId;
+          upsertRun(targetId, (r) => ({
+            ...r,
+            waveDecisions: [
+              ...(r.waveDecisions || []),
+              {
+                waveIndex: evt.waveIndex,
+                action: evt.action,
+                reason: evt.reason,
+                skipAgentIds: evt.skipAgentIds,
+                updatedAgentIds: evt.updatedAgentIds,
+                spawnedAgentId: evt.spawnedAgentId,
+                verifierAgentId: evt.verifierAgentId,
+                source: evt.source,
+                ts: evt.ts,
+              },
+            ],
+          }));
+        } else if (evt.type === "blackboard_updated") {
+          const targetId = evt.runId || resolvedRunId;
+          upsertRun(targetId, (r) => ({ ...r, blackboard: evt.blackboard }));
+        } else if (evt.type === "budget_updated") {
+          const targetId = evt.runId || resolvedRunId;
+          upsertRun(targetId, (r) => ({
+            ...r,
+            telemetry: evt.telemetry,
+            traceId: evt.telemetry?.traceId ?? r.traceId,
+          }));
+        } else if (evt.type === "checkpoint_paused") {
+          receivedTerminal = true;
+          const targetId = evt.runId || resolvedRunId;
+          upsertRun(targetId, (r) => ({
+            ...r,
+            status: "awaiting_approval",
+            traceId: evt.traceId ?? r.traceId,
+            plan: evt.plan || r.plan,
+            drafts: evt.drafts ?? r.drafts,
+            blackboard: evt.blackboard ?? r.blackboard,
+            telemetry: evt.telemetry ?? r.telemetry,
+            waveDecisions: evt.waveDecisions ?? r.waveDecisions,
           }));
         } else if (evt.type === "agent_activity") {
           setLiveActivities((prev) => {
@@ -463,7 +563,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           upsertRun(targetId, (r) => ({
             ...r,
             contributions: [
-              ...r.contributions.filter((c) => c.agentId !== evt.agentId),
+              ...r.contributions.filter((c) => c.agentId !== evt.agentId || Boolean(evt.isVerification)),
               {
                 agentId: evt.agentId,
                 agentName: evt.agentName,
@@ -476,6 +576,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                 toolsUsed: evt.toolsUsed || [],
                 durationMs: evt.durationMs,
                 threadId: evt.threadId,
+                isVerification: evt.isVerification,
               },
             ],
           }));
@@ -502,12 +603,16 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           upsertRun(targetId, (r) => ({
             ...r,
             status: evt.stopped ? "stopped" : "completed",
+            traceId: evt.traceId ?? r.traceId,
             plan: evt.plan || r.plan,
             contributions: evt.summaries?.length ? evt.summaries : r.contributions,
             synthesis: evt.synthesis ?? r.synthesis,
             conflicts: evt.conflicts ?? r.conflicts,
             nextSteps: evt.nextSteps ?? r.nextSteps,
             drafts: evt.drafts ?? r.drafts,
+            blackboard: evt.blackboard ?? r.blackboard,
+            telemetry: evt.telemetry ?? r.telemetry,
+            waveDecisions: evt.waveDecisions ?? r.waveDecisions,
           }));
         } else if (evt.type === "team_error") {
           receivedTerminal = true;
@@ -567,6 +672,8 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         roomId: activeRoomId,
         mode: reviewPlanFirst ? "plan" : "execute",
         peerReview,
+        effort,
+        pauseForApprovals,
         attachments: pickedAttachments.length ? pickedAttachments : undefined,
       },
       { goalLabel: trimmed, mode: reviewPlanFirst ? "plan" : "execute" },
@@ -588,7 +695,24 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         resumeRunId: runId,
         mode: "execute",
         peerReview,
+        effort,
+        pauseForApprovals,
         approvedPlan: editedSteps,
+      },
+      { goalLabel: targetRun.goal, mode: "execute", existingRunId: runId },
+    );
+  };
+
+  const handleResumeCheckpoint = async (runId: string) => {
+    const targetRun = runs.find((r) => r.id === runId);
+    if (!targetRun) return;
+    await runStream(
+      {
+        roomId: targetRun.roomId || activeRoomId,
+        resumeCheckpointRunId: runId,
+        peerReview,
+        effort,
+        pauseForApprovals,
       },
       { goalLabel: targetRun.goal, mode: "execute", existingRunId: runId },
     );
@@ -751,7 +875,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   );
 
   return (
-    <div dir="rtl" className="flex h-full min-h-0 w-full overflow-hidden bg-background text-foreground">
+    <div dir={dir} className="flex h-full min-h-0 w-full overflow-hidden bg-background text-foreground">
       {/* Mobile History Drawer */}
       <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
         <SheetContent side="right" className="w-[85vw] max-w-[320px] p-0">
@@ -796,7 +920,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
             </div>
             <div className="min-w-0">
               <h1 className="truncate text-sm font-bold text-foreground">
-                {activeTab === "map" ? "خريطة فريق الوكلاء" : activeRoomTitle}
+                {activeTab === "map" ? t("mapTitle") : activeRoomTitle}
               </h1>
               <p className="hidden sm:block text-[11px] text-muted-foreground">
                 المنسّق الجماعي الذكي — تخطيط موجات متوازية وتجميع قرارات واعتمادات موحّدة
@@ -816,7 +940,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                 }`}
               >
                 <Users className="size-3.5" />
-                <span>غرفة الفريق</span>
+                <span>{t("tabRoom")}</span>
               </button>
               <button
                 type="button"
@@ -828,7 +952,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                 }`}
               >
                 <GitBranch className="size-3.5" />
-                <span>خريطة الفريق</span>
+                <span>{t("tabMap")}</span>
               </button>
             </div>
 
@@ -840,7 +964,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
               className="h-8 gap-1.5 text-xs hidden sm:inline-flex"
             >
               <Bot className="size-3.5" />
-              <span>ملفات الوكلاء</span>
+              <span>{t("agentProfiles")}</span>
             </Button>
           </div>
         </header>
@@ -929,6 +1053,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                         busy={running}
                         onExecuteApprovedPlan={handleExecuteApprovedPlan}
                         onCancelPlan={handleCancelPlannedRun}
+                        onResumeCheckpoint={handleResumeCheckpoint}
                         onRetryAgent={handleRetryAgent}
                         onDecideDraft={handleDecideDraft}
                       />
@@ -957,6 +1082,10 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                   onReviewPlanFirstChange={setReviewPlanFirst}
                   peerReview={peerReview}
                   onPeerReviewChange={setPeerReview}
+                  effort={effort}
+                  onEffortChange={setEffort}
+                  pauseForApprovals={pauseForApprovals}
+                  onPauseForApprovalsChange={setPauseForApprovals}
                   attachments={attachments}
                   onAttachmentsChange={setAttachments}
                   running={running}

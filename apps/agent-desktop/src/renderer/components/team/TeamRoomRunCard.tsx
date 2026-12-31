@@ -35,7 +35,14 @@ import { approvalDetails, approvalToolLabel, describeApproval } from '@/componen
 import { exportAgentReply } from '@/components/chat/exportAgentReply';
 import { Button } from '@/components/ui/button';
 import { getAgentToolLabel } from '@/lib/agentLabels';
+import { formatRoleLabel } from '@/lib/agentPresentation';
 import { cn } from '@/lib/cn';
+import {
+  DesktopBlackboardPanel,
+  DesktopCheckpointBanner,
+  DesktopTelemetryStrip,
+  DesktopWaveDecisionsList,
+} from './TeamRoomRunV4Widgets';
 
 export interface DesktopLiveActivity {
   agentId: string;
@@ -54,6 +61,7 @@ interface TeamRoomRunCardProps {
   busy?: boolean;
   onExecutePlan?: (runId: string, editedSteps: TeamPlanStep[]) => void;
   onCancelPlan?: (runId: string) => void;
+  onResumeCheckpoint?: (runId: string) => void;
   onRetryAgent?: (runId: string, agentId: string) => void;
   onOpenAgent?: (agentId: string) => void;
   onOpenApprovals: () => void;
@@ -108,6 +116,7 @@ function computeDynamicWaves(steps: TeamPlanStep[]): TeamPlanStep[] {
 const STATUS_LABELS: Record<TeamRunRecord['status'], string> = {
   planning: 'جاري التخطيط',
   awaiting_plan: 'بانتظار اعتماد الخطة',
+  awaiting_approval: 'بانتظار اعتماد منتصف الجولة',
   running: 'الفريق يعمل الآن',
   completed: 'مكتمل',
   stopped: 'تم الإيقاف',
@@ -128,7 +137,7 @@ function buildMarkdownReport(run: TeamRunRecord): string {
   if (run.contributions?.length) {
     parts.push('## مساهمات الوكلاء');
     for (const c of run.contributions) {
-      parts.push(`### ${c.agentName}${c.role ? ` (${c.role})` : ''}`, c.summary, '');
+      parts.push(`### ${c.agentName}${c.role ? ` (${formatRoleLabel(c.role)})` : ''}`, c.summary, '');
     }
   }
   return parts.join('\n').trim();
@@ -143,6 +152,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   busy = false,
   onExecutePlan,
   onCancelPlan,
+  onResumeCheckpoint,
   onRetryAgent,
   onOpenAgent,
   onOpenApprovals,
@@ -240,16 +250,36 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
     [run.drafts],
   );
 
+  // Mutually exclusive default & toggle per conflictGroupId
   const activeSelectedIds = useMemo(() => {
     const pendingSet = new Set(pendingDrafts.map((d) => d.id));
-    if (selectedDraftIds === null) return pendingDrafts.map((d) => d.id);
+    if (selectedDraftIds === null) {
+      const seenGroups = new Set<string>();
+      const out: string[] = [];
+      for (const d of pendingDrafts) {
+        if (d.conflictGroupId) {
+          if (seenGroups.has(d.conflictGroupId)) continue;
+          seenGroups.add(d.conflictGroupId);
+        }
+        out.push(d.id);
+      }
+      return out;
+    }
     return selectedDraftIds.filter((id) => pendingSet.has(id));
   }, [pendingDrafts, selectedDraftIds]);
 
-  const toggleDraft = (id: string) => {
+  const toggleDraft = (draft: TeamApprovalDraft) => {
     const cur = new Set(activeSelectedIds);
-    if (cur.has(id)) cur.delete(id);
-    else cur.add(id);
+    if (cur.has(draft.id)) {
+      cur.delete(draft.id);
+    } else {
+      if (draft.conflictGroupId) {
+        for (const sibling of pendingDrafts) {
+          if (sibling.conflictGroupId === draft.conflictGroupId) cur.delete(sibling.id);
+        }
+      }
+      cur.add(draft.id);
+    }
     setSelectedDraftIds([...cur]);
   };
 
@@ -263,7 +293,15 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   };
 
   const handleBulk = async (approved: boolean) => {
-    const targets = pendingDrafts.filter((d) => activeSelectedIds.includes(d.id));
+    const seenGroups = new Set<string>();
+    const targets = pendingDrafts.filter((d) => {
+      if (!activeSelectedIds.includes(d.id)) return false;
+      if (approved && d.conflictGroupId) {
+        if (seenGroups.has(d.conflictGroupId)) return false;
+        seenGroups.add(d.conflictGroupId);
+      }
+      return true;
+    });
     if (!targets.length) return;
     setBulkBusy(true);
     let ok = 0;
@@ -358,12 +396,26 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
         )}
       </header>
 
+      <DesktopTelemetryStrip telemetry={run.telemetry} traceId={run.traceId} />
+
       {run.error && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive">
           <AlertTriangle className="size-4 shrink-0 mt-0.5" />
           <span>{run.error}</span>
         </div>
       )}
+
+      {run.status === 'awaiting_approval' && (
+        <DesktopCheckpointBanner
+          runId={run.id}
+          pendingDraftCount={pendingDrafts.length}
+          remainingTasksCount={(run.plan || []).filter((s) => Boolean(s.agentId) && s.status === 'pending').length}
+          busy={busy}
+          onResume={onResumeCheckpoint}
+        />
+      )}
+
+      <DesktopWaveDecisionsList decisions={run.waveDecisions} />
 
       {/* Plan & Waves */}
       {run.plan.length > 0 && (
@@ -471,6 +523,8 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                             ) : step.status === 'stopped' ? (
                               <Square className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                            ) : step.status === 'skipped' ? (
+                              <X className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                             ) : (
                               <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" />
                             )}
@@ -478,7 +532,19 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {matched && <AgentFace agent={matched} size={18} />}
-                                <span className="text-xs font-semibold text-foreground">{step.agentName || step.title}</span>
+                                <span
+                                  className={cn(
+                                    'text-xs font-semibold',
+                                    step.status === 'skipped' ? 'line-through text-muted-foreground' : 'text-foreground',
+                                  )}
+                                >
+                                  {step.agentName || step.title}
+                                </span>
+                                {step.status === 'skipped' && (
+                                  <span className="rounded border border-border/70 px-1.5 py-0 text-[10px] text-muted-foreground">
+                                    متخطى
+                                  </span>
+                                )}
                                 {duration && (
                                   <span className="ms-auto inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
                                     <Clock className="size-3" />
@@ -570,7 +636,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                 <option value="">+ إضافة وكيل آخر للخطة…</option>
                 {addableAgents.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} ({a.role})
+                    {a.name} ({formatRoleLabel(a.role)})
                   </option>
                 ))}
               </select>
@@ -696,15 +762,22 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
               const isRowBusy = Boolean(rowBusy[d.id]) || bulkBusy;
 
               return (
-                <li key={d.id} className="rounded-lg border border-border/70 bg-card p-3 space-y-2">
+                <li
+                  key={d.id}
+                  className={cn(
+                    'rounded-lg border bg-card p-3 space-y-2',
+                    d.conflictGroupId && isPending ? 'border-amber-500/60' : 'border-border/70',
+                  )}
+                >
                   <div className="flex items-start gap-2.5">
                     {isPending ? (
                       <input
-                        type="checkbox"
+                        type={d.conflictGroupId ? 'radio' : 'checkbox'}
+                        name={d.conflictGroupId ? `conflict_${run.id}_${d.conflictGroupId}` : undefined}
                         checked={checked}
                         disabled={isRowBusy}
                         aria-label={`تحديد ${titleText}`}
-                        onChange={() => toggleDraft(d.id)}
+                        onChange={() => toggleDraft(d)}
                         className="mt-1 size-4 accent-petrol cursor-pointer"
                       />
                     ) : d.status === 'approved' ? (
@@ -721,6 +794,11 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                         <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[11px] text-muted-foreground">
                           {approvalToolLabel(toolKey, args)}
                         </span>
+                        {d.conflictGroupId && isPending && (
+                          <span className="rounded border border-amber-500/60 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                            تعارض — اختر واحدًا فقط
+                          </span>
+                        )}
                         {d.agentName && <span className="text-[12px] text-muted-foreground">· {d.agentName}</span>}
                       </div>
 
@@ -774,32 +852,40 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
         </section>
       )}
 
+      <DesktopBlackboardPanel blackboard={run.blackboard} />
+
       {/* Detailed Agent Contributions */}
       {run.contributions?.length > 0 && (
         <section aria-label="مساهمات الوكلاء" className="space-y-2">
           <h2 className="text-xs font-semibold text-muted-foreground">
             مساهمات الوكلاء التفصيلية ({run.contributions.length})
           </h2>
-          {run.contributions.map((item) => {
+          {run.contributions.map((item, cIdx) => {
             const matched = agents.find((a) => a.id === item.agentId);
-            const open = isExpanded(item.agentId, item.failed);
+            const rowKey = item.isVerification ? `${item.agentId}_verify_${cIdx}` : `${item.agentId}_${cIdx}`;
+            const open = isExpanded(rowKey, item.failed);
             return (
               <div
-                key={item.agentId}
+                key={rowKey}
                 className={cn(
                   'rounded-xl border bg-surface overflow-hidden',
-                  item.failed ? 'border-destructive/40' : 'border-border/70',
+                  item.failed ? 'border-destructive/40' : item.isVerification ? 'border-petrol/40' : 'border-border/70',
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                   <button
                     type="button"
-                    onClick={() => setExpanded((prev) => ({ ...prev, [item.agentId]: !open }))}
+                    onClick={() => setExpanded((prev) => ({ ...prev, [rowKey]: !open }))}
                     className="flex min-w-0 flex-1 items-center gap-2 text-start cursor-pointer"
                   >
                     {open ? <ChevronUp className="size-4 text-muted-foreground" /> : <ChevronDown className="size-4 text-muted-foreground" />}
                     {matched && <AgentFace agent={matched} size={24} />}
                     <span className="truncate text-sm font-semibold text-foreground">{item.agentName}</span>
+                    {item.isVerification && (
+                      <span className="rounded bg-petrol-tint px-1.5 py-0.5 text-[10px] font-medium text-petrol">
+                        تحقق من تعارض
+                      </span>
+                    )}
                     {item.failed && <span className="text-xs text-destructive">(لم تكتمل المساهمة)</span>}
                     {item.toolsUsed && item.toolsUsed.length > 0 && (
                       <span className="text-[11px] text-muted-foreground">· {item.toolsUsed.length} أداة</span>

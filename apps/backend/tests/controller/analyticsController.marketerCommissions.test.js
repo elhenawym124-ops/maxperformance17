@@ -139,4 +139,17 @@ describe('analyticsController.getMarketerCommissionsAnalytics', () => {
     const where = prismaMock.order.findMany.mock.calls[0][0].where;
     expect(where.createdBy).toBe('user-1');
   });
+
+  test('accepts dateFrom/dateTo query aliases for date filtering', async () => {
+    const req = createRequest({ dateFrom: '2026-12-30', dateTo: '2026-12-30' });
+    const res = createResponse();
+    await getMarketerCommissionsAnalytics(req, res);
+
+    const where = prismaMock.order.findMany.mock.calls[0][0].where;
+    expect(where.createdAt).toBeDefined();
+    expect(where.createdAt.gte.getFullYear()).toBe(2026);
+    expect(where.createdAt.gte.getMonth()).toBe(11);
+    expect(where.createdAt.gte.getDate()).toBe(30);
+    expect(where.createdAt.lte.getDate()).toBe(30);
+  });
 });

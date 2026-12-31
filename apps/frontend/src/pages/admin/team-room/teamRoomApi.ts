@@ -1,6 +1,7 @@
 import tokenManager from "@/utils/tokenManager";
 import { buildApiUrl } from "@/utils/urlHelper";
 import { extractCompanyIdFromToken } from "@/utils/portalSessionManager";
+import { formatTeamRoleAr } from "./roleLabels";
 import type {
   TeamAgent,
   TeamApprovalDraft,
@@ -138,8 +139,12 @@ export interface StreamTeamPayload {
   roomId?: string | null;
   mode?: "execute" | "plan";
   peerReview?: boolean;
+  effort?: "fast" | "standard" | "deep";
+  budgetTokens?: number;
+  pauseForApprovals?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
+  resumeCheckpointRunId?: string | null;
   retryRunId?: string | null;
   retryAgentId?: string | null;
   attachments?: TeamAttachment[];
@@ -229,10 +234,18 @@ export async function reconnectTeamRunStream(
   onEvent: (event: TeamStreamEvent) => void,
   signal: AbortSignal,
   companyIdOverride?: string | null,
+  lastEventId?: number,
 ): Promise<void> {
-  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`), {
+  const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : "";
+  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`), {
     method: "GET",
-    headers: getTeamAuthHeaders({ Accept: "text/event-stream" }, companyIdOverride),
+    headers: getTeamAuthHeaders(
+      {
+        Accept: "text/event-stream",
+        ...(lastEventId && lastEventId > 0 ? { "Last-Event-ID": String(lastEventId) } : {}),
+      },
+      companyIdOverride,
+    ),
     signal,
   });
   await consumeTeamSseResponse(response, onEvent);
@@ -245,13 +258,17 @@ export async function lookupTeamMentions(query: string, agents: TeamAgent[]): Pr
   const lower = q.toLowerCase();
 
   const agentMatches: TeamLookupItem[] = agents
-    .filter((a) => !lower || `${a.name} ${a.role}`.toLowerCase().includes(lower))
+    .filter((a) => {
+      if (!lower) return true;
+      const roleAr = formatTeamRoleAr(a.role);
+      return `${a.name} ${a.role} ${roleAr}`.toLowerCase().includes(lower);
+    })
     .slice(0, LOOKUP_LIMIT)
     .map((a) => ({
       kind: "agent",
       id: a.id,
       title: a.name,
-      detail: a.role,
+      detail: formatTeamRoleAr(a.role),
       text: `الوكيل «${a.name}»`,
     }));
 
