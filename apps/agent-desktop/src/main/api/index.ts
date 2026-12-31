@@ -683,7 +683,13 @@ export const api = {
     // Without the live files the server answers with the template's: saving those would replace the agent's own.
     if (!files || profile.filesLive === false) throw new Error('تعذر تحميل تعليمات الوكيل الحالية');
     const text = (name: string) => String(files[`${name}.md`] ?? '');
-    return { SOUL: text('SOUL'), AGENTS: text('AGENTS'), TOOLS: text('TOOLS'), PERSONA: text('PERSONA') };
+    return {
+      SOUL: text('SOUL'),
+      AGENTS: text('AGENTS'),
+      TOOLS: text('TOOLS'),
+      PERSONA: text('PERSONA'),
+      MERCHANT_RULES: text('MERCHANT_RULES'),
+    };
   },
 
   /** Live agent config + template modelPolicy for runtime settings dialog. */

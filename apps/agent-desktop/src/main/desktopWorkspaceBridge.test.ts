@@ -1,9 +1,13 @@
 // @vitest-environment node
+import os from 'os';
+import path from 'path';
+import { mkdtemp, readFile, rm } from 'fs/promises';
 import { expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({}));
 
 import { handleDesktopCommand } from './desktopBridge';
+import { writeWorkspaceFileForAgent } from './localWorkspace';
 import { activitySentence } from '../renderer/components/activity/activityText';
 
 it('routes workspace list_files and read_file commands and records activity', async () => {
@@ -56,4 +60,32 @@ it('routes workspace list_files and read_file commands and records activity', as
   expect(recorded).toHaveLength(2);
   expect(activitySentence({ action: 'list_files', target: '', where: 'مجلد العمل المحلي' })).toContain('مجلد العمل');
   expect(activitySentence({ action: 'read_file', target: 'sales.csv', where: 'مجلد العمل المحلي' })).toContain('sales.csv');
+  expect(activitySentence({ action: 'write_file', target: 'daily-report.csv', where: 'مجلد العمل المحلي' })).toContain('daily-report.csv');
+});
+
+it('writes sandboxed CSV with UTF-8 BOM, blocks overwrites by default, and rejects traversal/scripts', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'maxp-ws-write-'));
+  try {
+    const first = await writeWorkspaceFileForAgent(dir, 'reports/daily.csv', 'المنتج,المبيعات\nسوان,150');
+    expect(first.name).toBe('daily.csv');
+    expect(first.relativePath).toBe('reports/daily.csv');
+    expect(first.overwritten).toBe(false);
+    const saved = await readFile(path.join(dir, 'reports', 'daily.csv'), 'utf8');
+    expect(saved.startsWith('\uFEFF')).toBe(true);
+    expect(saved).toContain('سوان,150');
+
+    // Default overwrite=false protects existing files
+    await expect(writeWorkspaceFileForAgent(dir, 'reports/daily.csv', 'new')).rejects.toThrow(/موجود بالفعل/);
+
+    // Explicit overwrite=true replaces cleanly
+    const second = await writeWorkspaceFileForAgent(dir, 'reports/daily.csv', 'المنتج,المبيعات\nسوان,300', { overwrite: true });
+    expect(second.overwritten).toBe(true);
+
+    // Path traversal and executable extensions are blocked
+    await expect(writeWorkspaceFileForAgent(dir, '../escape.txt', 'bad')).rejects.toThrow(/خارج مجلد العمل/);
+    await expect(writeWorkspaceFileForAgent(dir, 'run.ps1', 'Write-Host hi')).rejects.toThrow(/غير مسموح/);
+    await expect(writeWorkspaceFileForAgent(dir, 'payload.exe', 'MZ')).rejects.toThrow(/غير مسموح/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

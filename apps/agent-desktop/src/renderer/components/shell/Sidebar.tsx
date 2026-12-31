@@ -43,6 +43,8 @@ export interface SidebarProps {
   agentsError: string | null;
   agentsLoading: boolean;
   activeAgentId: string | null;
+  pinnedAgentIds?: string[];
+  onTogglePinAgent?: (agentId: string) => void;
   hiddenAgentIds?: string[];
   onToggleHiddenAgent?: (agentId: string) => void;
   running: Run[];
@@ -98,6 +100,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   agentsError,
   agentsLoading,
   activeAgentId,
+  pinnedAgentIds = [],
+  onTogglePinAgent,
   hiddenAgentIds = [],
   onToggleHiddenAgent,
   running,
@@ -147,18 +151,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [recent]);
 
   const hiddenSet = useMemo(() => new Set(hiddenAgentIds), [hiddenAgentIds]);
+  const pinnedOrder = useMemo(() => new Map(pinnedAgentIds.map((id, i) => [id, i])), [pinnedAgentIds]);
+
+  const sortPinnedFirst = (list: AgentRecord[]) => {
+    if (pinnedOrder.size === 0) return list;
+    return [...list].sort((a, b) => {
+      const pa = pinnedOrder.get(a.id);
+      const pb = pinnedOrder.get(b.id);
+      if (pa !== undefined && pb !== undefined) return pa - pb;
+      if (pa !== undefined) return -1;
+      if (pb !== undefined) return 1;
+      return 0;
+    });
+  };
 
   const visibleAgents = useMemo(() => {
     const base = query ? agents : agents.filter((a) => !hiddenSet.has(a.id));
-    if (!query) return base;
-    return base.filter((a) => {
-      const { name, job } = agentTitle(a);
-      if (name.toLowerCase().includes(query) || job.toLowerCase().includes(query)) return true;
-      return (chatsByAgent.get(a.id) ?? []).some(
-        (c) => c.title.toLowerCase().includes(query) || c.preview.toLowerCase().includes(query),
-      );
-    });
-  }, [agents, chatsByAgent, hiddenSet, query]);
+    const filtered = !query
+      ? base
+      : base.filter((a) => {
+          const { name, job } = agentTitle(a);
+          if (name.toLowerCase().includes(query) || job.toLowerCase().includes(query)) return true;
+          return (chatsByAgent.get(a.id) ?? []).some(
+            (c) => c.title.toLowerCase().includes(query) || c.preview.toLowerCase().includes(query),
+          );
+        });
+    return sortPinnedFirst(filtered);
+  }, [agents, chatsByAgent, hiddenSet, pinnedOrder, query]);
 
   const hiddenAgents = useMemo(() => agents.filter((a) => hiddenSet.has(a.id)), [agents, hiddenSet]);
   const hiddenNeedsAttention = useMemo(
@@ -249,14 +268,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3 pt-1">
           <section aria-label="الوكلاء">
             <ul className="space-y-0.5">
-              {agents
-                .filter((a) => !hiddenSet.has(a.id))
-                .map((agent) => (
+              {sortPinnedFirst(agents.filter((a) => !hiddenSet.has(a.id))).map((agent) => (
                   <li key={agent.id}>
                     <AgentRow
                       agent={agent}
                       collapsed
                       density={density}
+                      pinned={pinnedOrder.has(agent.id)}
                       active={view === 'chat' && agent.id === activeAgentId}
                       last={chatsByAgent.get(agent.id)?.[0]}
                       run={running.find((run) => run.agentId === agent.id)}
@@ -457,6 +475,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       agent={agent}
                       collapsed={false}
                       density={density}
+                      pinned={pinnedOrder.has(agent.id)}
                       active={(view === 'chat' || view === 'agent-hub') && agent.id === activeAgentId}
                       last={agentChats[0]}
                       chats={filteredChats}
@@ -470,6 +489,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onOpenSplitChat={onOpenSplitAgent ? () => onOpenSplitAgent(agent) : undefined}
                       onOpenInNewWindow={onOpenAgentInNewWindow ? () => onOpenAgentInNewWindow(agent) : undefined}
                       onOpenHub={onOpenAgentHub ? () => onOpenAgentHub(agent) : undefined}
+                      onTogglePin={onTogglePinAgent ? () => onTogglePinAgent(agent.id) : undefined}
                       onHideAgent={onToggleHiddenAgent && !hiddenSet.has(agent.id) ? () => onToggleHiddenAgent(agent.id) : undefined}
                     />
                   </li>

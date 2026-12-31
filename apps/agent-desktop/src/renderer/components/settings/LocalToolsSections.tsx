@@ -44,6 +44,18 @@ export const WorkspaceFolderSection: React.FC<{ app: AppState }> = ({ app }) => 
           onCheckedChange={(checked) => void app.updateSettings({ folderWatchEnabled: checked })}
         />
       </div>
+      <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3">
+        <div>
+          <span className="block text-sm text-foreground">تحليل الملفات الجديدة تلقائيًا مع عمر</span>
+          <span className="block text-[11.5px] text-muted-foreground">عند إضافة شيت CSV أو ملف نصي لمجلد العمل يبدأ تحليله فورًا بدون نقر</span>
+        </div>
+        <Switch
+          ariaLabel="تحليل الملفات الجديدة تلقائيًا مع عمر"
+          checked={Boolean(app.settings.autoAnalyzeWorkspaceDrops)}
+          disabled={app.settings.folderWatchEnabled === false || !app.settings.localWorkspacePath}
+          onCheckedChange={(checked) => void app.updateSettings({ autoAnalyzeWorkspaceDrops: checked })}
+        />
+      </div>
       <div className="flex items-center gap-2 pt-3">
         <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[13px]" onClick={() => void pickWorkspace()}>
           <FolderOpen className="size-3.5" />

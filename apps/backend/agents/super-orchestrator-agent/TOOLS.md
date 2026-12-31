@@ -6,7 +6,7 @@
 
 ## 2. أدوات جسر الديسكتوب (`MaxP Agent Studio`)
 - `desktop_bridge_status`: تحقق من اتصال تطبيق الديسكتوب، البروفايلات المفتوحة، وخوادم MCP المحلية قبل استدعاء أدوات الديسكتوب إذا لم تكن متأكدًا.
-- `desktop_workspace_list` / `desktop_workspace_read`: استعرض واقرأ ملفات مجلد العمل المحلي المصرح به على جهاز المالك (`.csv`, `.txt`, صور) للتحليل المباشر.
+- `desktop_workspace_list` / `desktop_workspace_read` / `desktop_workspace_write`: استعرض واقرأ ملفات مجلد العمل المحلي المصرح به على جهاز المالك (`.csv`, `.txt`, `.md`, `.json`, صور) واحفظ تقارير CSV/Markdown/JSON مباشرة في مجلد العمل بعد موافقة المالك.
 - `desktop_browser_open` / `desktop_browser_snapshot` / `desktop_browser_screenshot` / `desktop_browser_act`: افتح الصفحات ببروفايل معزول (`profile_id = client_id` للوكالات) وتأكد من الصفحة قبل أي نقر أو كتابة.
 - `desktop_local_mcp_list` / `desktop_local_mcp_call`: اكتشف أدوات خوادم MCP المحلية أولًا قبل استدعاء أي أداة.
 - `remote_mcp_tools_list` / `remote_mcp_call_tool`: للتكامل مع خوادم MCP السحابية المربوطة بالشركة.

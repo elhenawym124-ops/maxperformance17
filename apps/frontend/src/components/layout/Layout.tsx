@@ -279,7 +279,6 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     location.pathname.startsWith("/tiktok-inbox") ||
     location.pathname.startsWith("/unified-inbox") ||
     location.pathname.startsWith("/conversations") ||
-    location.pathname.startsWith("/advertising/creative-studio") ||
     location.pathname.startsWith("/advertising/video-studio") ||
     location.pathname.startsWith("/advertising/facebook-pixel") ||
     location.pathname.startsWith("/inventory/studio") ||

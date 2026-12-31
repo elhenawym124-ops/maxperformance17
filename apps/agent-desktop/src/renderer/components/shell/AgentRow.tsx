@@ -1,5 +1,5 @@
 import React from 'react';
-import { Columns2, ExternalLink, EyeOff, Loader2, MessageSquarePlus, SlidersHorizontal } from 'lucide-react';
+import { Columns2, ExternalLink, EyeOff, Loader2, MessageSquarePlus, Pin, PinOff, SlidersHorizontal } from 'lucide-react';
 import type { AgentRecord, RecentChat, SidebarDensity } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import type { Mood } from '@/components/agents/AgentFace';
@@ -14,6 +14,8 @@ export interface AgentRowProps {
   collapsed: boolean;
   density?: SidebarDensity;
   active: boolean;
+  /** Pinned agents float to the top of the Team sidebar list. */
+  pinned?: boolean;
   /** Its latest conversation, when the server can say. */
   last?: RecentChat;
   /** Kept for caller compatibility; conversations live in the dedicated «المحادثات» tab and agent panel. */
@@ -29,6 +31,7 @@ export interface AgentRowProps {
   onOpenSplitChat?: () => void;
   onOpenInNewWindow?: () => void;
   onOpenHub?: () => void;
+  onTogglePin?: () => void;
   onHideAgent?: () => void;
 }
 
@@ -44,6 +47,7 @@ export const AgentRow: React.FC<AgentRowProps> = ({
   collapsed,
   density = 'default',
   active,
+  pinned = false,
   last,
   chats = [],
   run,
@@ -54,6 +58,7 @@ export const AgentRow: React.FC<AgentRowProps> = ({
   onOpenSplitChat,
   onOpenInNewWindow,
   onOpenHub,
+  onTogglePin,
   onHideAgent,
 }) => {
   const { name, job } = agentTitle(agent);
@@ -105,6 +110,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
               >
                 {name}
               </span>
+              {pinned && (
+                <Pin aria-label="وكيل مثبّت" className="size-3 shrink-0 text-petrol/80 group-hover:opacity-0" />
+              )}
               {isExtra ? (
                 mark ?? (chats.length > 0 && <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{chats.length}</span>)
               ) : (
@@ -129,8 +137,27 @@ export const AgentRow: React.FC<AgentRowProps> = ({
         {collapsed && mark && <span className="absolute end-0.5 top-0.5 flex rounded-full bg-frame-sidebar p-0.5">{mark}</span>}
       </button>
 
-      {!collapsed && (onOpenHub || onNewChatWithAgent || onOpenSplitChat || onOpenInNewWindow || onHideAgent) && (
-        <div className="pointer-events-none absolute end-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-frame-sidebar/95 p-0.5 opacity-0 shadow-2xs ring-1 ring-border/70 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+      {!collapsed && (onOpenHub || onNewChatWithAgent || onOpenSplitChat || onOpenInNewWindow || onTogglePin || onHideAgent) && (
+        <div className="pointer-events-none absolute end-1 top-1 flex items-center rounded-md bg-frame-sidebar/95 px-0.5 opacity-0 shadow-2xs ring-1 ring-border/70 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+          {onTogglePin && (
+            <Tip label={pinned ? 'إلغاء التثبيت' : 'تثبيت في الأعلى'} side="top">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePin();
+                }}
+                aria-label={pinned ? `إلغاء تثبيت ${name}` : `تثبيت ${name}`}
+                aria-pressed={pinned}
+                className={cn(
+                  'instant-hover inline-flex size-[18px] items-center justify-center rounded cursor-pointer hover:bg-surface-hover',
+                  pinned ? 'text-petrol' : 'text-muted-foreground hover:text-petrol',
+                )}
+              >
+                {pinned ? <PinOff className="size-2.5" /> : <Pin className="size-2.5" />}
+              </button>
+            </Tip>
+          )}
           {onNewChatWithAgent && (
             <Tip label="محادثة جديدة" side="top">
               <button
@@ -140,9 +167,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   onNewChatWithAgent();
                 }}
                 aria-label={`محادثة جديدة مع ${name}`}
-                className="instant-hover inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                className="instant-hover inline-flex size-[18px] items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
               >
-                <MessageSquarePlus className="size-3" />
+                <MessageSquarePlus className="size-2.5" />
               </button>
             </Tip>
           )}
@@ -155,9 +182,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   onOpenSplitChat();
                 }}
                 aria-label={`فتح ${name} في عرض مقسّم`}
-                className="instant-hover inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                className="instant-hover inline-flex size-[18px] items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
               >
-                <Columns2 className="size-3" />
+                <Columns2 className="size-2.5" />
               </button>
             </Tip>
           )}
@@ -170,9 +197,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   onOpenInNewWindow();
                 }}
                 aria-label={`فتح ${name} في نافذة جديدة`}
-                className="instant-hover inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                className="instant-hover inline-flex size-[18px] items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
               >
-                <ExternalLink className="size-3" />
+                <ExternalLink className="size-2.5" />
               </button>
             </Tip>
           )}
@@ -185,9 +212,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   onOpenHub();
                 }}
                 aria-label={`مركز ${name}`}
-                className="instant-hover inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                className="instant-hover inline-flex size-[18px] items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
               >
-                <SlidersHorizontal className="size-3" />
+                <SlidersHorizontal className="size-2.5" />
               </button>
             </Tip>
           )}
@@ -200,9 +227,9 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   onHideAgent();
                 }}
                 aria-label={`إخفاء ${name}`}
-                className="instant-hover inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                className="instant-hover inline-flex size-[18px] items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
               >
-                <EyeOff className="size-3" />
+                <EyeOff className="size-2.5" />
               </button>
             </Tip>
           )}

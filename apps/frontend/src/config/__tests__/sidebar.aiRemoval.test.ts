@@ -16,6 +16,7 @@ const removedAiRoutes = new Set([
   "/image-studio",
   "/posts/ai-tracking",
   "/advertising/facebook-ads/ai-builder",
+  "/advertising/creative-studio",
 ]);
 
 const collectRoutes = (config: ReturnType<typeof getSidebarConfig>) =>

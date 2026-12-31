@@ -147,6 +147,7 @@ roles:
     - desktop_local_mcp_call
     - desktop_workspace_list
     - desktop_workspace_read
+    - desktop_workspace_write
     - order_confirm
     - order_cancel
     - order_update_details
@@ -1320,6 +1321,7 @@ roles:
     - desktop_local_mcp_call
     - desktop_workspace_list
     - desktop_workspace_read
+    - desktop_workspace_write
     - browser_list_nodes
     - browser_list_tabs
     - browser_open_tab

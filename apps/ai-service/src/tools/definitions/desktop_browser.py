@@ -235,6 +235,19 @@ class DesktopWorkspaceReadInput(_DesktopInput):
     )
 
 
+class DesktopWorkspaceWriteInput(_DesktopInput):
+    relative_path: str = Field(
+        description="Relative file path inside the merchant's authorized local workspace folder (allowed extensions: .csv, .txt, .md, .json, .html)"
+    )
+    content: str = Field(
+        description="UTF-8 text content to write (e.g. CSV rows with headers, Markdown report, JSON summary; max 2 MB)"
+    )
+    overwrite: bool = Field(
+        default=False,
+        description="Set True only when the merchant explicitly asked to replace an existing file; defaults to False to prevent accidental clobbering",
+    )
+
+
 async def _dispatch_desktop(
     input_data: _DesktopInput,
     *,
@@ -601,6 +614,21 @@ async def desktop_workspace_read(input_data: DesktopWorkspaceReadInput) -> dict[
     return res
 
 
+async def desktop_workspace_write(input_data: DesktopWorkspaceWriteInput) -> dict[str, Any]:
+    """Save a safe CSV/TXT/MD/JSON/HTML report or dataset strictly inside the merchant's authorized local workspace folder."""
+    return await _dispatch_desktop(
+        input_data,
+        kind="workspace",
+        action="write_file",
+        payload={
+            "relativePath": input_data.relative_path,
+            "content": input_data.content,
+            "overwrite": bool(input_data.overwrite),
+        },
+        timeout_ms=25_000,
+    )
+
+
 desktop_bridge_status_tool = FunctionTool(
     name="desktop_bridge_status",
     description="Check if MaxP Agent Studio Desktop is online for this company and inspect active client browser profiles and local MCP servers.",
@@ -682,6 +710,18 @@ desktop_workspace_read_tool = FunctionTool(
     input_model=DesktopWorkspaceReadInput,
 )
 
+desktop_workspace_write_tool = FunctionTool(
+    name="desktop_workspace_write",
+    description=(
+        "Save a generated report or sheet (.csv, .txt, .md, .json, .html) directly inside the merchant's sandboxed "
+        "Local Workspace folder in MaxP Agent Studio Desktop. Requires explicit merchant approval; CSV files include "
+        "UTF-8 BOM for clean Arabic Excel opening."
+    ),
+    func=desktop_workspace_write,
+    input_model=DesktopWorkspaceWriteInput,
+    approval_mode="always_require",
+)
+
 __all_tools__ = [
     desktop_bridge_status_tool,
     desktop_browser_open_tool,
@@ -692,4 +732,5 @@ __all_tools__ = [
     desktop_local_mcp_call_tool,
     desktop_workspace_list_tool,
     desktop_workspace_read_tool,
+    desktop_workspace_write_tool,
 ]
