@@ -244,6 +244,11 @@
   }
 }
 
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
 @media print {
   html,
   body,
@@ -252,14 +257,11 @@
     overflow: visible !important;
     background: #ffffff !important;
   }
-  body * {
-    visibility: hidden !important;
-  }
-  .print-root,
-  .print-root * {
-    visibility: visible !important;
+  body > :not(.print-overlay) {
+    display: none !important;
   }
   .print-overlay {
+    display: block !important;
     position: static !important;
     overflow: visible !important;
     background: #ffffff !important;
@@ -274,6 +276,8 @@
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .no-print {
     display: none !important;

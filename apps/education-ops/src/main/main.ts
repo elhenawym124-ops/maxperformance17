@@ -273,6 +273,35 @@ ipcMain.handle(IPC_CHANNELS.SAVE_CSV, async (_event, payload: { filename?: strin
   }
 });
 
+// Render the current window (the daily report print view) to PDF and save it to a user-chosen path.
+ipcMain.handle(IPC_CHANNELS.SAVE_PDF, async (event, payload: { filename?: string }) => {
+  try {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) return { success: false, error: 'النافذة غير متاحة' };
+    let safeName =
+      String(payload?.filename || 'education-ops-report.pdf')
+        .replace(/[\\/:*?"<>|]/g, '-')
+        .trim()
+        .slice(0, 100) || 'education-ops-report.pdf';
+    if (!/\.pdf$/i.test(safeName)) safeName += '.pdf';
+    const picked = await dialog.showSaveDialog(win, {
+      title: 'حفظ التقرير PDF',
+      defaultPath: path.join(app.getPath('documents'), safeName),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (picked.canceled || !picked.filePath) return { success: true, canceled: true };
+    const pdf = await win.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+    });
+    if (!pdf || pdf.length === 0) return { success: false, error: 'تعذر إنشاء ملف PDF' };
+    fs.writeFileSync(picked.filePath, pdf);
+    return { success: true, path: picked.filePath };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'تعذر حفظ ملف PDF' };
+  }
+});
+
 // ── IPC: auth ──────────────────────────────────────────────────────
 ipcMain.handle(IPC_CHANNELS.LOGIN, async (_event, input: LoginInput): Promise<LoginResult> => {
   try {
