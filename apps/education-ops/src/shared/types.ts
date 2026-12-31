@@ -85,4 +85,5 @@ export const IPC_CHANNELS = {
   WINDOW_IS_MAXIMIZED: 'window:is-maximized',
   CHECK_FOR_UPDATES: 'update:check',
   QUIT_AND_INSTALL: 'update:quit-and-install',
+  SAVE_CSV: 'file:save-csv',
 } as const;

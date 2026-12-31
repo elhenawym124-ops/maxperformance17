@@ -13,6 +13,7 @@ const CH = {
   WINDOW_IS_MAXIMIZED: 'window:is-maximized',
   CHECK_FOR_UPDATES: 'update:check',
   QUIT_AND_INSTALL: 'update:quit-and-install',
+  SAVE_CSV: 'file:save-csv',
 };
 
 contextBridge.exposeInMainWorld('maxpOps', {
@@ -33,4 +34,5 @@ contextBridge.exposeInMainWorld('maxpOps', {
     ipcRenderer.on('update:status', listener);
     return () => ipcRenderer.removeListener('update:status', listener);
   },
+  saveCsv: (payload: { filename: string; content: string }) => ipcRenderer.invoke(CH.SAVE_CSV, payload),
 });

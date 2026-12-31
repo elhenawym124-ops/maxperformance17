@@ -7,8 +7,20 @@ import { Banner } from './Banner';
 import { Empty } from './Empty';
 import { SkeletonRows } from './Skeleton';
 import { StatusChip } from './StatusChip';
+import { ConvertAttendeeDialog } from './ConvertAttendeeDialog';
+import { toast } from '../lib/toast';
 
-export function DemoFollowUpDialog({ events, onClose }: { events: any[]; onClose: () => void }) {
+export function DemoFollowUpDialog({
+  events,
+  canConvert = false,
+  onChanged,
+  onClose,
+}: {
+  events: any[];
+  canConvert?: boolean;
+  onChanged?: () => void;
+  onClose: () => void;
+}) {
   const pendingEvents = events
     .map((e) => ({ ...e, pending: Math.max(0, Number(e.attendedCount || 0) - Number(e.convertedCount || 0)) }))
     .filter((e) => e.pending > 0);
@@ -16,6 +28,8 @@ export function DemoFollowUpDialog({ events, onClose }: { events: any[]; onClose
   const [attendees, setAttendees] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [tick, setTick] = useState(0);
+  const [convertFor, setConvertFor] = useState<any>(null);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -43,11 +57,12 @@ export function DemoFollowUpDialog({ events, onClose }: { events: any[]; onClose
     return () => {
       alive = false;
     };
-  }, [selectedId]);
+  }, [selectedId, tick]);
 
   const selected = pendingEvents.find((e) => e.id === selectedId);
 
   return (
+    <>
     <Drawer title="متابعة الديمو داي" subtitle={`${fmtNum(pendingEvents.length)} فعالية فيها متابعات`} onClose={onClose}>
       {pendingEvents.length === 0 ? (
         <Empty icon={Users}>لا توجد متابعات معلقة</Empty>
@@ -87,7 +102,14 @@ export function DemoFollowUpDialog({ events, onClose }: { events: any[]; onClose
                     <p className="truncate text-xs font-semibold">{a.studentName || '—'}</p>
                     <p className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{a.phone || '—'}</p>
                   </div>
-                  <StatusChip label={attended ? 'حضر' : 'مسجل'} tone={attended ? 'success' : 'info'} />
+                  <div className="flex shrink-0 items-center gap-2">
+                    <StatusChip label={attended ? 'حضر' : 'مسجل'} tone={attended ? 'success' : 'info'} />
+                    {canConvert && (
+                      <button type="button" className="btn btn-outline !py-1" onClick={() => setConvertFor(a)}>
+                        تحويل لطالب
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })
@@ -95,5 +117,18 @@ export function DemoFollowUpDialog({ events, onClose }: { events: any[]; onClose
         </div>
       )}
     </Drawer>
+    {convertFor && (
+      <ConvertAttendeeDialog
+        attendee={convertFor}
+        onClose={() => setConvertFor(null)}
+        onDone={(message) => {
+          setConvertFor(null);
+          toast(message);
+          setTick((t) => t + 1);
+          onChanged?.();
+        }}
+      />
+    )}
+    </>
   );
 }

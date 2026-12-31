@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CalendarDays, CalendarX, DoorOpen, FileText, RefreshCw, Wallet } from 'lucide-react';
 import type { SessionUser } from '../../shared/types';
-import { apiRequest } from '../api';
+import { apiRequest, hasPerm } from '../api';
 import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, personName, todayStr } from '../lib/format';
 import { toast } from '../lib/toast';
 import { Banner } from '../components/Banner';
@@ -368,7 +368,14 @@ export function TodayPage({
           onClose={() => setReportOpen(false)}
         />
       )}
-      {demoOpen && <DemoFollowUpDialog events={demoEvents} onClose={() => setDemoOpen(false)} />}
+      {demoOpen && (
+        <DemoFollowUpDialog
+          events={demoEvents}
+          canConvert={hasPerm(user, 'education.demoday.manage')}
+          onChanged={() => void load()}
+          onClose={() => setDemoOpen(false)}
+        />
+      )}
       {absenceOpen && <AbsenceAlertsDialog alerts={absenceAlerts} onClose={() => setAbsenceOpen(false)} />}
     </div>
   );

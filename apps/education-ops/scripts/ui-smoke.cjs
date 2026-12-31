@@ -53,6 +53,22 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('text=كريم سمير');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(SHOTS, '02d-demo-followup.png') });
+  await page.getByRole('button', { name: 'تحويل لطالب' }).first().click();
+  await page.waitForSelector('#convert-package');
+  await page.screenshot({ path: path.join(SHOTS, '02d1-convert-dialog.png') });
+  await page.getByRole('button', { name: 'تأكيد التحويل' }).click();
+  await page.waitForSelector('text=تم تحويل العميل المحتمل إلى طالب بنجاح');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SHOTS, '02d2-demo-converted.png') });
+  await page.locator('aside').last().getByRole('button', { name: 'إغلاق' }).first().click();
+  await page.waitForTimeout(300);
+
+  step('Repeated absence follow-up');
+  await page.waitForSelector('text=غياب متكرر يحتاج متابعة');
+  await page.getByRole('button', { name: 'مراجعة', exact: true }).click();
+  await page.waitForSelector('text=ملك أحمد');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '02e-absence-alerts.png') });
   await page.locator('aside').last().getByRole('button', { name: 'إغلاق' }).first().click();
   await page.waitForTimeout(300);
 
@@ -72,7 +88,16 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('text=مدفوعات اليوم');
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(SHOTS, '02c-daily-report.png') });
-  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    page.getByRole('button', { name: 'تصدير Excel (CSV)' }).click(),
+  ]);
+  if (!download.suggestedFilename().startsWith('education-ops-report')) {
+    errors.push(`CSV export filename wrong: ${download.suggestedFilename()}`);
+  }
+  await page.waitForSelector('text=تم حفظ التقرير');
+  await page.waitForTimeout(250);
+  await page.locator('.print-root').getByRole('button', { name: 'إغلاق', exact: true }).click();
   await page.waitForTimeout(300);
 
   step('Assign a substitute teacher');

@@ -8,6 +8,7 @@ const ALLOWED_PREFIXES = [
   '/api/v1/education/enrollments',
   '/api/v1/education/teachers',
   '/api/v1/education/demo-day',
+  '/api/v1/education/packages',
 ];
 
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
@@ -25,8 +26,13 @@ export function isAllowedApiRequest(method: unknown, rawPath: unknown): boolean 
   if (normalized === '/api/v1/education/teachers' || normalized.startsWith('/api/v1/education/teachers/')) {
     return method.toUpperCase() === 'GET';
   }
-  // Demo-day follow-up is read-only in the desktop app; registrations/conversions live in education-app.
+  // Demo-day follow-up is read-only; the only write allowed is converting one attendee into a student.
   if (normalized === '/api/v1/education/demo-day' || normalized.startsWith('/api/v1/education/demo-day/')) {
+    const verb = method.toUpperCase();
+    if (verb === 'GET') return true;
+    return verb === 'POST' && /^\/api\/v1\/education\/demo-day\/attendees\/[A-Za-z0-9_-]+\/convert$/.test(normalized);
+  }
+  if (normalized === '/api/v1/education/packages' || normalized.startsWith('/api/v1/education/packages/')) {
     return method.toUpperCase() === 'GET';
   }
   return true;

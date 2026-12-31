@@ -18,6 +18,8 @@ test('allows education API paths used by the app', () => {
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/groups/ops-issues'), true);
   assert.equal(isAllowedApiRequest('POST', '/api/v1/education/groups/ops-issues'), true);
   assert.equal(isAllowedApiRequest('PATCH', '/api/v1/education/groups/ops-issues/i1'), true);
+  assert.equal(isAllowedApiRequest('GET', '/api/v1/education/packages'), true);
+  assert.equal(isAllowedApiRequest('POST', '/api/v1/education/demo-day/attendees/da1/convert'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/students'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/students/s1'), true);
   assert.equal(isAllowedApiRequest('GET', '/api/v1/education/finance/payments/summary'), true);
@@ -41,6 +43,9 @@ test('rejects anything outside the education allowlist', () => {
   assert.equal(isAllowedApiRequest('PUT', '/api/v1/education/teachers/t1'), false);
   assert.equal(isAllowedApiRequest('POST', '/api/v1/education/demo-day'), false);
   assert.equal(isAllowedApiRequest('POST', '/api/v1/education/demo-day/demo1/attendees'), false);
+  assert.equal(isAllowedApiRequest('POST', '/api/v1/education/demo-day/attendees/da1'), false);
+  assert.equal(isAllowedApiRequest('PUT', '/api/v1/education/demo-day/attendees/da1/convert'), false);
+  assert.equal(isAllowedApiRequest('POST', '/api/v1/education/packages'), false);
   assert.equal(isAllowedApiRequest('TRACE', '/api/v1/education/sessions'), false);
   assert.equal(isAllowedApiRequest('GET', ''), false);
   assert.equal(isAllowedApiRequest(undefined, '/api/v1/education/sessions'), false);

@@ -22,6 +22,12 @@ declare global {
       checkForUpdates(): Promise<{ success: boolean; version?: string; error?: string }>;
       quitAndInstallUpdate(): Promise<void>;
       onUpdateStatus(cb: (data: UpdateStatus) => void): () => void;
+      saveCsv(payload: { filename: string; content: string }): Promise<{
+        success: boolean;
+        canceled?: boolean;
+        path?: string;
+        error?: string;
+      }>;
     };
   }
 }

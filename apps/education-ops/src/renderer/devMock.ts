@@ -25,6 +25,7 @@ export function installDevMock(): void {
     'education.financials.manage',
     'education.reports.view',
     'education.packages.manage',
+    'education.demoday.manage',
   ];
 
   const makeUser = (withEducation: boolean): SessionUser => ({
@@ -236,6 +237,11 @@ export function installDevMock(): void {
 
   let sessions: any[] = [...groupSessionsSeed, ...privateSessionsSeed];
   const attendanceState: Record<string, Record<string, any>> = {};
+  const mockPackages = [
+    { id: 'pkg_1', name: 'باقة المستوى 1 — Scratch', price: 800, hoursCount: 8, levelNumber: 1, isActive: true },
+    { id: 'pkg_2', name: 'باقة المستوى 10 — Python Pro', price: 1000, hoursCount: 8, levelNumber: 10, isActive: true },
+    { id: 'pkg_3', name: 'باقة المستوى 12 — Web & JS', price: 1000, hoursCount: 8, levelNumber: 12, isActive: true },
+  ];
   const mockTeachers = [
     { id: 't1', name: 'مها حسن', phone: '01000000001', isActive: true },
     { id: 't2', name: 'محمود سالم', phone: '01000000002', isActive: true },
@@ -629,6 +635,45 @@ export function installDevMock(): void {
       if (!ev) return fail(404, 'الفعالية غير موجودة');
       return ok({ success: true, data: { ...ev, attendees: demoAttendees[ev.id] || [] } });
     }
+    if (m === 'GET' && p === '/api/v1/education/packages') {
+      return ok({ success: true, data: mockPackages });
+    }
+    const convertAttendee = p.match(/^\/api\/v1\/education\/demo-day\/attendees\/([^/]+)\/convert$/);
+    if (m === 'POST' && convertAttendee) {
+      let attendee: any = null;
+      let eventId = '';
+      for (const [eid, list] of Object.entries(demoAttendees)) {
+        const found = list.find((x) => x.id === convertAttendee[1]);
+        if (found) {
+          attendee = found;
+          eventId = eid;
+          break;
+        }
+      }
+      if (!attendee) return fail(404, 'الحاضر غير موجود');
+      if (String(attendee.conversionStatus || '').toUpperCase() === 'CONVERTED') {
+        return fail(409, 'تم تحويل هذا الحاضر إلى طالب بالفعل');
+      }
+      const event = demoEvents.find((e) => e.id === eventId);
+      const wasAttended = String(attendee.attendanceStatus || '').toUpperCase() === 'ATTENDED';
+      attendee.attendanceStatus = 'ATTENDED';
+      attendee.conversionStatus = 'CONVERTED';
+      if (event) {
+        if (!wasAttended) event.attendedCount = Number(event.attendedCount || 0) + 1;
+        event.convertedCount = Number(event.convertedCount || 0) + 1;
+      }
+      const code = `CT-0${320 + Math.floor(Math.random() * 60)}`;
+      return ok({
+        success: true,
+        message: 'تم تحويل العميل المحتمل إلى طالب بنجاح',
+        data: {
+          student: { id: `s_${Date.now()}`, code, firstName: attendee.studentName },
+          enrollment: body.packageId ? { id: `e_${Date.now()}` } : null,
+          groupMember: null,
+          credentials: null,
+        },
+      });
+    }
 
     if (m === 'GET' && p === '/api/v1/education/groups/ops-issues') {
       const status = String(q.status || 'OPEN').toUpperCase();
@@ -983,7 +1028,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.8.0-dev',
+    getVersion: async () => '1.9.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,
@@ -993,6 +1038,22 @@ export function installDevMock(): void {
     onUpdateStatus: (cb) => {
       statusListeners.add(cb);
       return () => statusListeners.delete(cb);
+    },
+    saveCsv: async ({ filename, content }) => {
+      try {
+        const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename || 'report.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { success: true, path: filename || 'report.csv' };
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'تعذر حفظ الملف' };
+      }
     },
   };
 

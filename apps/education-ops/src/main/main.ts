@@ -7,6 +7,7 @@ import {
   ipcMain,
   safeStorage,
   session,
+  dialog,
 } from 'electron';
 import path from 'path';
 import fs from 'fs';
@@ -246,6 +247,31 @@ ipcMain.handle(IPC_CHANNELS.WINDOW_CLOSE, () => {
 
 ipcMain.handle(IPC_CHANNELS.WINDOW_IS_MAXIMIZED, () => mainWindow?.isMaximized() || false);
 ipcMain.handle(IPC_CHANNELS.APP_VERSION, () => app.getVersion());
+
+// Save a UTF-8 text/CSV report to a user-chosen path (native save dialog lives in main only).
+ipcMain.handle(IPC_CHANNELS.SAVE_CSV, async (_event, payload: { filename?: string; content?: string }) => {
+  try {
+    const content = typeof payload?.content === 'string' ? payload.content : '';
+    if (!content || content.length > 5_000_000) return { success: false, error: 'محتوى الملف غير صالح' };
+    const safeName =
+      String(payload?.filename || 'education-ops-report.csv')
+        .replace(/[\\/:*?"<>|]/g, '-')
+        .slice(0, 100) || 'education-ops-report.csv';
+    const options = {
+      title: 'حفظ التقرير',
+      defaultPath: path.join(app.getPath('documents'), safeName),
+      filters: [{ name: 'CSV', extensions: ['csv'] }],
+    };
+    const picked = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, options)
+      : await dialog.showSaveDialog(options);
+    if (picked.canceled || !picked.filePath) return { success: true, canceled: true };
+    fs.writeFileSync(picked.filePath, content, 'utf8');
+    return { success: true, path: picked.filePath };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'تعذر حفظ الملف' };
+  }
+});
 
 // ── IPC: auth ──────────────────────────────────────────────────────
 ipcMain.handle(IPC_CHANNELS.LOGIN, async (_event, input: LoginInput): Promise<LoginResult> => {

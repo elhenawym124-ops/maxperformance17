@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Printer, Receipt, X } from 'lucide-react';
+import { Download, Printer, Receipt, X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, todayStr } from '../lib/format';
 import { PAYMENT_METHODS } from '../lib/labels';
+import { toast } from '../lib/toast';
 import { Banner } from './Banner';
 import { Empty } from './Empty';
 import { Money } from './Money';
@@ -75,6 +76,64 @@ export function DailyReportDialog({
   const dueOverdueAmount = Number(dues?.totals?.overdueAmount) || 0;
   const dueOverdueStudents = Number(dues?.totals?.overdueStudents) || 0;
   const groupRenewals = Array.isArray(dues?.groupRenewals) ? dues.groupRenewals : [];
+
+  const exportCsv = async () => {
+    const esc = (value: unknown) => {
+      const s = String(value ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rows: Array<Array<string | number>> = [
+      ['تقرير إغلاق اليوم', companyName || ''],
+      ['التاريخ', fmtDayLabel(new Date())],
+      ['وقت الإصدار', fmtTime(new Date().toISOString())],
+      [],
+      ['القسم', 'البند', 'القيمة'],
+      ['الحصص والحضور', 'حصص اليوم', sessions.length],
+      ['الحصص والحضور', 'مؤكدة / مكتملة', confirmed],
+      ['الحصص والحضور', 'ملغاة / لم يحضر', cancelled],
+      ['الحصص والحضور', 'حضور المجموعات - حاضر', presentTotal],
+      ['الحصص والحضور', 'حضور المجموعات - غائب', absentTotal],
+      ['التحصيل', 'محصّل اليوم', collectedToday],
+      ['التحصيل', 'عدد عمليات اليوم', paidToday.length],
+      ['التحصيل', 'إجمالي المستحق', Number(summary?.outstanding?.amount ?? 0)],
+      ['التحصيل', 'أقساط متأخرة', Number(summary?.overdueInstallments?.amount ?? 0)],
+      ['التحصيل', 'متأخرات اشتراكات', dueOverdueAmount],
+      ['المتابعات', 'وعود سداد مستحقة', duePromises.length],
+      ['المتابعات', 'قيمة الوعود المستحقة', promiseTotal],
+      ['المتابعات', 'تجديدات مجموعات مستحقة', groupRenewals.length],
+      [],
+      ['طرق الدفع', 'الطريقة', 'المبلغ (العدد)'],
+    ];
+    for (const [method, totals] of Object.entries(methodTotals)) {
+      rows.push([
+        'طرق الدفع',
+        PAYMENT_METHODS[method] || method,
+        `${totals.amount} (${totals.count} عملية)`,
+      ]);
+    }
+    rows.push([], ['الإيصال', 'الطالب', 'المبلغ', 'الطريقة', 'الوقت']);
+    for (const p of paidToday) {
+      rows.push([
+        p.receiptNumber || p.paymentNumber || '',
+        p.studentName || '',
+        Number(p.amount) || 0,
+        PAYMENT_METHODS[String(p.method || '').toUpperCase()] || p.method || '',
+        fmtTime(p.paidAt),
+      ]);
+    }
+    const csv = '\uFEFF' + rows.map((row) => row.map(esc).join(',')).join('\r\n');
+    const bridge = window.maxpOps;
+    if (!bridge?.saveCsv) {
+      toast('التصدير غير متاح', 'danger');
+      return;
+    }
+    const res = await bridge.saveCsv({
+      filename: `education-ops-report-${todayStr()}.csv`,
+      content: csv,
+    });
+    if (!res?.success) toast(res?.error || 'تعذر حفظ الملف', 'danger');
+    else if (!res.canceled) toast(`تم حفظ التقرير: ${res.path || ''}`.trim());
+  };
 
   return (
     <div className="print-overlay fixed inset-0 z-40 overflow-y-auto bg-petrol/25 p-4">
@@ -184,15 +243,26 @@ export function DailyReportDialog({
           )}
 
           <footer className="no-print mt-5 flex items-center justify-between border-t border-line pt-4">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => window.print()}
-              disabled={loading || Boolean(error)}
-            >
-              <Printer size={14} />
-              طباعة
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => window.print()}
+                disabled={loading || Boolean(error)}
+              >
+                <Printer size={14} />
+                طباعة
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => void exportCsv()}
+                disabled={loading || Boolean(error)}
+              >
+                <Download size={14} />
+                تصدير Excel (CSV)
+              </button>
+            </div>
             <button type="button" className="btn btn-ghost" onClick={onClose}>
               <X size={14} />
               إغلاق
