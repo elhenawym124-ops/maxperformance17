@@ -508,7 +508,7 @@ function createCodeTrepsTemplate(companyId) {
             },
             {
                 name: 'الإعلانات (MaxP)',
-                items: ['Facebook Ads Manager داخل MaxP', 'Audiences', 'Attribution', 'Automation Rules', 'Budget Alerts', 'AI Creative Studio']
+                items: ['Facebook Ads Manager داخل MaxP', 'Audiences', 'Attribution', 'Automation Rules', 'Budget Alerts']
             },
             {
                 name: 'المبيعات والمال (MaxP)',

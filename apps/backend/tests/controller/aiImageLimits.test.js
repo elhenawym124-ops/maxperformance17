@@ -1,11 +1,10 @@
 /** Images: one daily limit for the page and for the agents, and a failure that answers instead of hanging. */
 const mockPrisma = { systemSettings: { findUnique: jest.fn() }, $queryRawUnsafe: jest.fn(), $executeRawUnsafe: jest.fn() };
 jest.mock('../../services/sharedDatabase', () => ({ getSharedPrismaClient: () => mockPrisma }));
-jest.mock('../../services/aiServiceAdminClient', () => ({}));
 jest.mock('axios', () => ({ post: jest.fn() }));
 
 const axios = require('axios');
-const { generateImage, generateCaption } = require('../../controller/aiImageController');
+const { generateImage } = require('../../controller/aiImageController');
 
 const AGENT = { id: 'ai-service', role: 'AI_SERVICE', companyId: 'c1', service: true };
 const call = async (handler, body) => {
@@ -44,18 +43,15 @@ test('an agent is held to the company limit and gets its plan model', async () =
   expect(axios.post).toHaveBeenCalledTimes(1);
 });
 
-test('only finished images count towards the limit, not captions or failures', async () => {
+test('only finished images count towards the limit, not failures', async () => {
   await call(generateImage, { prompt: 'x' });
   const count = mockPrisma.$queryRawUnsafe.mock.calls.map(([sql]) => sql).find((sql) => sql.includes('COUNT(*)'));
   expect(count).toContain("action = 'generation_success'");
 });
 
-test.each([
-  ['an image', generateImage, { prompt: 'x' }, 'generation_failed'],
-  ['a caption', generateCaption, { structured: {} }, 'caption_failed'],
-])('%s that fails is answered and logged', async (_what, handler, body, action) => {
+test('an image that fails is answered and logged', async () => {
   axios.post.mockRejectedValue(Object.assign(new Error('x'), { response: { status: 402, data: { error: { message: 'no credit' } } } }));
-  const res = await call(handler, body);
+  const res = await call(generateImage, { prompt: 'x' });
   expect(res).toMatchObject({ statusCode: 402, body: { success: false, message: 'no credit' } });
-  expect(logged()).toMatchObject({ keyId: 'k1', companyId: 'c1', action, status: 'failed', message: 'no credit' });
+  expect(logged()).toMatchObject({ keyId: 'k1', companyId: 'c1', action: 'generation_failed', status: 'failed', message: 'no credit' });
 });
