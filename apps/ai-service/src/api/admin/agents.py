@@ -1514,12 +1514,24 @@ def _clamp_score(value: Any, fallback: int) -> int:
 def _extract_json_object(text: str) -> dict[str, Any] | None:
     if not text:
         return None
+    # Strip <think>...</think> reasoning tags so braces inside chain-of-thought never corrupt JSON extraction
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    if not cleaned:
+        cleaned = text.strip()
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(cleaned)
         return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         pass
-    match = re.search(r"\{[\s\S]*\}", text)
+    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", cleaned, flags=re.IGNORECASE)
+    if fence:
+        try:
+            parsed = json.loads(fence.group(1))
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+    match = re.search(r"\{[\s\S]*\}", cleaned)
     if not match:
         return None
     try:
@@ -1586,7 +1598,22 @@ async def evaluate_sandbox_response(body: SandboxEvaluateRequest) -> SandboxEval
 
 
 async def _resolve_team_llm_client(company_id: str):
-    """Resolve an LLM client using company keys first, then platform/global default model across any provider."""
+    """Resolve primary Team Room LLM client using the same DB-first routing as runtime agents."""
+    # 1. DB-first default model (company ai_settings -> global default -> active provider priority)
+    try:
+        default_model = await resolve_db_default_model(company_id)
+        if default_model:
+            client = await build_agent_client_async(
+                get_settings(),
+                model=str(default_model),
+                company_id=company_id,
+            )
+            if client is not None:
+                return client
+    except Exception as exc:
+        logger.debug("team_llm_db_default_fallback", company_id=company_id, error=str(exc))
+
+    # 2. Company-scoped active key fallback
     try:
         resolved = await model_resolver.resolve_for_company(company_id)
         if resolved and getattr(resolved, "model_name", None):
@@ -1601,20 +1628,70 @@ async def _resolve_team_llm_client(company_id: str):
     except Exception as exc:
         logger.debug("team_llm_company_resolve_fallback", company_id=company_id, error=str(exc))
 
-    try:
-        default_model = await resolve_db_default_model(company_id)
-        if default_model:
-            client = await build_agent_client_async(
-                get_settings(),
-                model=str(default_model),
-                company_id=company_id,
-            )
-            if client is not None:
-                return client
-    except Exception as exc:
-        logger.debug("team_llm_global_resolve_fallback", company_id=company_id, error=str(exc))
-
+    # 3. Last-resort Google Gemini Flash
     return await build_provider_client_async("GOOGLE", model="gemini-2.5-flash", company_id=company_id)
+
+
+async def _invoke_team_llm_json(
+    company_id: str,
+    prompt: str,
+    *,
+    temperature: float = 0.15,
+    max_tokens: int = 2800,
+    log_event: str = "team_llm_unavailable",
+) -> dict[str, Any] | None:
+    """Call the primary Team Room LLM client and automatically fail over if the first call errors or returns invalid JSON."""
+    tried_keys: set[tuple[str, str]] = set()
+    options = {"temperature": temperature, "max_tokens": max_tokens, "tools_enabled": False}
+
+    async def _try_client(client: Any) -> dict[str, Any] | None:
+        if client is None:
+            return None
+        key = (str(getattr(client, "provider", "") or ""), str(getattr(client, "model", "") or ""))
+        if key != ("", "") and key in tried_keys:
+            return None
+        if key != ("", ""):
+            tried_keys.add(key)
+        response = await client.get_response([{"role": "user", "content": prompt}], options)
+        return _extract_json_object(str(getattr(response, "text", "") or ""))
+
+    # Attempt 1: primary client via _resolve_team_llm_client
+    try:
+        primary = await _resolve_team_llm_client(company_id)
+        parsed = await _try_client(primary)
+        if parsed is not None:
+            return parsed
+    except Exception as exc:
+        logger.warning(log_event, company_id=company_id, attempt="primary", error=str(exc)[:240])
+
+    # Attempt 2: alternate company key (if different from primary)
+    try:
+        resolved = await model_resolver.resolve_for_company(company_id)
+        if resolved and getattr(resolved, "model_name", None):
+            provider = str(getattr(resolved, "provider", None) or "GOOGLE")
+            if (provider, str(resolved.model_name)) not in tried_keys:
+                alt = await build_provider_client_async(
+                    provider,
+                    model=str(resolved.model_name),
+                    company_id=company_id,
+                )
+                parsed = await _try_client(alt)
+                if parsed is not None:
+                    return parsed
+    except Exception as exc:
+        logger.debug(log_event, company_id=company_id, attempt="company_fallback", error=str(exc)[:240])
+
+    # Attempt 3: Google Gemini Flash (if not already tried)
+    if ("GOOGLE", "gemini-2.5-flash") not in tried_keys:
+        try:
+            gclient = await build_provider_client_async("GOOGLE", model="gemini-2.5-flash", company_id=company_id)
+            parsed = await _try_client(gclient)
+            if parsed is not None:
+                return parsed
+        except Exception as exc:
+            logger.debug(log_event, company_id=company_id, attempt="google_fallback", error=str(exc)[:240])
+
+    return None
 
 
 @router.post("/team/plan", response_model=TeamPlanResponse)
@@ -1662,17 +1739,13 @@ async def plan_team_goal(body: TeamPlanRequest) -> TeamPlanResponse:
         + "\n".join(roster_lines)
     )
 
-    parsed: dict[str, Any] | None = None
-    try:
-        client = await _resolve_team_llm_client(body.company_id)
-        response = await client.get_response(
-            [{"role": "user", "content": prompt}],
-            {"temperature": 0.15, "max_tokens": 1600, "tools_enabled": False},
-        )
-        parsed = _extract_json_object(str(getattr(response, "text", "") or ""))
-    except Exception as exc:
-        logger.warning("team_plan_llm_unavailable", company_id=body.company_id, error=str(exc))
-        parsed = None
+    parsed = await _invoke_team_llm_json(
+        body.company_id,
+        prompt,
+        temperature=0.15,
+        max_tokens=2800,
+        log_event="team_plan_llm_unavailable",
+    )
 
     raw_tasks = parsed.get("tasks") if isinstance(parsed, dict) and isinstance(parsed.get("tasks"), list) else []
     cleaned: list[TeamPlannedTask] = []
@@ -1770,17 +1843,13 @@ async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesize
         + "\n\n".join(contrib_blocks)
     )
 
-    parsed: dict[str, Any] | None = None
-    try:
-        client = await _resolve_team_llm_client(body.company_id)
-        response = await client.get_response(
-            [{"role": "user", "content": prompt}],
-            {"temperature": 0.2, "max_tokens": 2200, "tools_enabled": False},
-        )
-        parsed = _extract_json_object(str(getattr(response, "text", "") or ""))
-    except Exception as exc:
-        logger.warning("team_synthesize_llm_unavailable", company_id=body.company_id, error=str(exc))
-        parsed = None
+    parsed = await _invoke_team_llm_json(
+        body.company_id,
+        prompt,
+        temperature=0.2,
+        max_tokens=3200,
+        log_event="team_synthesize_llm_unavailable",
+    )
 
     if not parsed or not str(parsed.get("summary") or "").strip():
         return TeamSynthesizeResponse(summary="", conflicts=[], next_steps=[], source="fallback")
