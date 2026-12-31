@@ -182,7 +182,7 @@ export function EducationSettingsTab({ onSaved, onDirtyChange }: EducationSettin
                   <Presentation className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
                     <h4 className="text-xs font-bold text-foreground">
-                      {isEn ? "Demo Day & Trial Sessions" : "الديمو داي"}
+                      {isEn ? "Events & Trial Sessions" : "الفعالية"}
                     </h4>
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export function EducationSettingsTab({ onSaved, onDirtyChange }: EducationSettin
                     checked={c.enableDemoDay}
                     disabled={c.anySaving}
                     onCheckedChange={(v) => c.handleToggleDemoDay(Boolean(v))}
-                    aria-label={isEn ? "Toggle Demo Day section" : "تبديل تفعيل قسم الديمو داي"}
+                    aria-label={isEn ? "Toggle Events section" : "تبديل تفعيل قسم الفعالية"}
                   />
                 </div>
               </div>

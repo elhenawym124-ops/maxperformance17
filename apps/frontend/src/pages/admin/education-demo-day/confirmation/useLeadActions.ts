@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import useSocket from "../../../../hooks/useSocket";
 import {
@@ -8,17 +7,17 @@ import {
   confirmLeadApi,
   logLeadCall,
 } from "./api";
-import { errorMessage, leadKey, normalizeWhatsAppPhone } from "./format";
+import { errorMessage, leadKey } from "./format";
 import type { AssignTarget, LeadActionHandlers, OutcomePayload, QueueItem } from "./types";
 import type { UseConfirmationQueueResult } from "./useConfirmationQueue";
 
 export function useLeadActions(queue: UseConfirmationQueueResult, isEn: boolean) {
-  const navigate = useNavigate();
   const { socket } = useSocket();
   const [busyKeys, setBusyKeys] = useState<Set<string>>(new Set());
   const [callbackLead, setCallbackLead] = useState<QueueItem | null>(null);
   const [cancelLead, setCancelLead] = useState<QueueItem | null>(null);
   const [historyLead, setHistoryLead] = useState<QueueItem | null>(null);
+  const [whatsAppLead, setWhatsAppLead] = useState<QueueItem | null>(null);
   const [placeLeads, setPlaceLeads] = useState<AssignTarget[] | null>(null);
   const [outcome, setOutcome] = useState<{ lead: QueueItem; sessionId: string } | null>(null);
   const activeCallRef = useRef<{ lead: QueueItem; sessionId: string } | null>(null);
@@ -100,19 +99,17 @@ export function useLeadActions(queue: UseConfirmationQueueResult, isEn: boolean)
     [runRowAction, notifyConfirmed]
   );
 
-  const handleWhatsApp = useCallback(
+  const handleWhatsApp = useCallback((lead: QueueItem) => {
+    setWhatsAppLead(lead);
+  }, []);
+
+  const handleWhatsAppMessageSent = useCallback(
     (lead: QueueItem) => {
-      if (lead.conversationId) {
-        navigate(`/whatsapp?conversationId=${encodeURIComponent(lead.conversationId)}`);
-      } else {
-        const phone = normalizeWhatsAppPhone(lead.phone);
-        if (phone) window.open(`https://wa.me/${phone}`, "_blank", "noopener,noreferrer");
-      }
       void runRowAction(lead, async () => {
         await logLeadCall({ kind: lead.kind, id: lead.id, channel: "WHATSAPP" });
       }).catch(() => {});
     },
-    [navigate, runRowAction]
+    [runRowAction],
   );
 
   const handleAssignOwner = useCallback(
@@ -223,6 +220,9 @@ export function useLeadActions(queue: UseConfirmationQueueResult, isEn: boolean)
     closePlace: () => setPlaceLeads(null),
     historyLead,
     closeHistory: () => setHistoryLead(null),
+    whatsAppLead,
+    closeWhatsApp: () => setWhatsAppLead(null),
+    handleWhatsAppMessageSent,
   };
 }
 

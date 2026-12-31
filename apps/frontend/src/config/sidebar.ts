@@ -1,6 +1,6 @@
 import { readSavedEducationTabLabel } from "./educationLabels";
 import { WhatsAppIcon, TelegramIcon, FacebookIcon, InstagramIcon } from '../components/icons/brands';
-import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, HeartHandshake, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Paintbrush, Palette, Package, PackageCheck, Percent, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
+import { AlertTriangle, Archive, ArrowLeftRight, Award, BadgePercent, Ban, Banknote, BarChart3, Bell, BellPlus, BellRing, BookOpen, Bot, Box, Briefcase, Building, Building2, Calculator, Calendar, CalendarDays, CheckCircle2, HelpCircle, CircleUser, ClipboardCheck, ClipboardList, Clock, Coins, Columns3, Clapperboard, Cog, CreditCard, DollarSign, DoorOpen, Download, Eye, FileBarChart, FileText, Filter, FlaskConical, FolderOpen, FolderTree, Gift, GitBranch, Globe, GraduationCap, Grid3x3, HeartHandshake, Heart, Home, Dna, Image, Inbox, Key, LayoutDashboard, Lightbulb, LineChart, Link, ListChecks, ListOrdered, ListTree, MapPin, Megaphone, MessageSquare, Monitor, Paintbrush, Palette, Package, PackageCheck, Percent, PhoneCall, Plus, PlugZap, Presentation, Printer, Radio, Receipt, RefreshCcw, Rocket, Ruler, ScanLine, Search, Send, Settings, Settings2, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, Sparkles, Volume2, SquarePen, Star, Store, Table2, Tag, Target, Terminal, Ticket, TrendingUp, Trophy, Truck, Undo2, UserPlus, Users, Wallet, Wrench, XCircle, Zap, Radiation, Landmark, Stethoscope, Coffee, Sliders, Trash2, History, Factory, Layers } from 'lucide-react'
 import {
     EducationSettingsData,
     EducationTabSetting,
@@ -256,6 +256,7 @@ const EDUCATION_ICON_MAP: Record<string, any> = {
     History,
     Building2,
     Presentation,
+    PhoneCall,
     GitBranch,
     MessageSquare,
 };
@@ -301,7 +302,8 @@ const EDUCATION_TAB_DEFS: EducationTabDef[] = [
     { id: 'teacher-payments', to: '/admin/education/teacher-payments', itemId: 'education-teacher-payments', icon: DollarSign, i18nKey: 'sidebar.educationTeacherPayments', requiredPermissions: ['education.financials.view'], group: 'finance' },
     { id: 'sessions', to: '/admin/education/sessions', itemId: 'education-sessions', icon: Clock, i18nKey: 'sidebar.educationSessions', requiredPermissions: ['education.view', 'education.sessions.manage'], group: 'academic' },
     { id: 'calendar', to: '/admin/education/calendar', itemId: 'education-calendar', icon: CalendarDays, i18nKey: 'sidebar.educationCalendar', requiredPermissions: ['education.view'], group: 'today' },
-    { id: 'demo-day', to: '/admin/education/demo-day', itemId: 'education-demo-day', icon: Presentation, i18nKey: 'sidebar.educationDemoDay', defaultFallbackAr: 'الديمو داي', defaultHidden: true, requiredPermissions: ['education.view', 'education.demoday.manage'], group: 'growth' },
+    { id: 'confirmation', to: '/admin/education/confirmation', itemId: 'education-confirmation', icon: PhoneCall, i18nKey: 'sidebar.educationConfirmation', defaultFallbackAr: 'التأكيد والمتابعة', requiredPermissions: ['education.view', 'education.demoday.manage'], group: 'today' },
+    { id: 'demo-day', to: '/admin/education/demo-day', itemId: 'education-demo-day', icon: Presentation, i18nKey: 'sidebar.educationDemoDay', defaultFallbackAr: 'الفعالية', defaultHidden: true, requiredPermissions: ['education.view', 'education.demoday.manage'], group: 'growth' },
     { id: 'coupons', to: '/admin/education/coupons', itemId: 'education-coupons', icon: Tag, i18nKey: 'sidebar.educationCoupons', defaultFallbackAr: 'أكواد الخصم', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'growth' },
     { id: 'partners', to: '/admin/education/partners', itemId: 'education-partners', icon: HeartHandshake, i18nKey: 'sidebar.educationPartners', defaultFallbackAr: 'الشركاء', requiredPermissions: ['education.financials.view', 'education.financials.collect'], group: 'growth' },
     // flows left the menu 2026-12-28: what it saves drives no message; the route stays for old links.

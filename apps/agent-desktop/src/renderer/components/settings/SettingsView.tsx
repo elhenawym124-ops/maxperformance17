@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, Bell, Brain, Coins, Download, FolderOpen, Info, KeyRound, Mic, Palette, Plug, RefreshCw, Search, ShieldCheck, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
+import { Archive, Bell, Brain, Coins, Download, FolderOpen, Info, KeyRound, Laptop, Mic, Palette, Plug, RefreshCw, Search, ShieldCheck, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppSettings } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
@@ -15,6 +15,7 @@ import { LayoutModeThumbnails, SidebarDensityThumbnails, ThemeThumbnails } from 
 import { BackupSettingsSection } from './BackupSettingsSection';
 import { CapabilitiesSection } from './CapabilitiesSection';
 import { ConnectionsPanel } from './ConnectionsPanel';
+import { DevicesBridgeSection } from './DevicesBridgeSection';
 import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSections';
 import { MemoryContextSection } from './MemoryContextSection';
 import { ShortcutRecorder } from './ShortcutRecorder';
@@ -25,6 +26,7 @@ import { VoiceSettingsSection } from './VoiceSettingsSection';
 
 export type SettingsSection =
   | 'account'
+  | 'devices'
   | 'appearance'
   | 'memory'
   | 'vault'
@@ -51,6 +53,7 @@ export interface SettingsViewProps {
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementType }> = [
   { id: 'account', label: 'الحساب', icon: User },
+  { id: 'devices', label: 'الأجهزة والمتصفح', icon: Laptop },
   { id: 'appearance', label: 'المظهر', icon: Palette },
   { id: 'memory', label: 'الذاكرة والسياق', icon: Brain },
   { id: 'vault', label: 'خزنة الدخول الآمن', icon: KeyRound },
@@ -69,6 +72,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementT
 
 const SETTINGS_SEARCH_INDEX: Array<{ section: SettingsSection; title: string; keywords: string }> = [
   { section: 'account', title: 'الحساب وتسجيل الخروج', keywords: 'account email company logout حساب بريد شركة خروج' },
+  { section: 'devices', title: 'الأجهزة المتصلة وتعدد الأجهزة والمتصفح', keywords: 'devices multi exclusive browser extension remote default أجهزة متصفح تعدد افتراضي تحكم عن بعد إضافة' },
   { section: 'appearance', title: 'الثيم والمظهر ولون التمييز', keywords: 'theme dark light accent glass grain font scale ثيم داكن فاتح خط لون شفافية' },
   { section: 'memory', title: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory profile forget recall snapshot nudge cache ذاكرة سياق بروفايل نسيان تذكر' },
   { section: 'vault', title: 'خزنة الدخول الآمن للمتصفح (Vault & 2FA)', keywords: 'vault password login credentials totp 2fa browser autofill خزنة دخول باسورد كلمة مرور تحقق' },
@@ -475,6 +479,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
               </div>
             )}
+
+            {section === 'devices' && <DevicesBridgeSection app={app} />}
 
             {section === 'memory' && <MemoryContextSection app={app} />}
 

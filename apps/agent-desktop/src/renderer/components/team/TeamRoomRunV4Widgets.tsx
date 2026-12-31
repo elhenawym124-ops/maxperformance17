@@ -28,6 +28,8 @@ const EFFORT_LABELS: Record<string, string> = {
 const WAVE_ACTION_LABELS: Record<TeamWaveDecision['action'], string> = {
   continue: 'استكمال',
   adjust: 'تعديل الموجة',
+  adjust_tasks: 'تعديل المهام',
+  skip_tasks: 'تخطي مهام',
   spawn_agent: 'إضافة وكيل',
   halt_early: 'إيقاف مبكر',
   peer_verify: 'تحقق من تعارض',

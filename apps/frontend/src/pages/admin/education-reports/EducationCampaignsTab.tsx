@@ -49,7 +49,7 @@ export const EducationCampaignsTab: React.FC<EducationCampaignsTabProps> = ({
 
         <div className="px-3 sm:px-4 py-2 space-y-0.5">
           <div className="text-[11px] font-medium text-muted-foreground">
-            {isEn ? "Attended Demo Day" : "حضور الديمو داي الفعلي"}
+            {isEn ? "Attended Event" : "حضور الفعالية الفعلي"}
           </div>
           <div className="text-2xl font-bold text-primary dark:text-primary font-mono tabular-nums flex items-baseline gap-1.5">
             <span>{summary?.totalAttended ?? 0}</span>

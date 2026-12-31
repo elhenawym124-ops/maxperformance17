@@ -139,4 +139,55 @@ describe('aiSdkClient', () => {
       expect(recordToolIncident).not.toHaveBeenCalled();
     });
   });
+
+  describe('R2-C1: getDraft authoritative lookup', () => {
+    beforeEach(() => {
+      process.env.AI_SERVICE_TOKEN = 'shared-secret';
+    });
+
+    test('fetches GET /approvals/:draftId with tenant header and bearer token on 200', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'd/1', draft_id: 'd/1', company_id: 'c1', status: 'approved' }),
+      }));
+      const { getDraft } = require('../../services/aiSdkClient');
+
+      const draft = await getDraft({ companyId: 'c1', draftId: 'd/1' });
+
+      expect(draft).toEqual({ id: 'd/1', draft_id: 'd/1', company_id: 'c1', status: 'approved' });
+      expect(global.fetch).toHaveBeenCalledWith(
+        'http://ai-service.local/approvals/d%2F1',
+        expect.objectContaining({
+          method: 'GET',
+          headers: expect.objectContaining({
+            'X-Company-Id': 'c1',
+            Authorization: 'Bearer shared-secret',
+          }),
+        }),
+      );
+    });
+
+    test('returns null on HTTP 404 (missing or foreign-tenant draft)', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: false,
+        status: 404,
+        text: async () => 'Not found',
+      }));
+      const { getDraft } = require('../../services/aiSdkClient');
+
+      expect(await getDraft({ companyId: 'c1', draftId: 'missing' })).toBeNull();
+    });
+
+    test('throws on HTTP 500 or network error so callers fail closed', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: false,
+        status: 503,
+        text: async () => 'AI unavailable',
+      }));
+      const { getDraft } = require('../../services/aiSdkClient');
+
+      await expect(getDraft({ companyId: 'c1', draftId: 'd1' })).rejects.toThrow(/503/);
+    });
+  });
 });

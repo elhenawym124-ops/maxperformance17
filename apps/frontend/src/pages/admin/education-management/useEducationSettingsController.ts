@@ -270,11 +270,11 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
       toast.success(
         next
           ? isEn
-            ? "Demo Day section activated (visible in sidebar & education menu)"
-            : "تم تفعيل قسم الديمو داي بنجاح (ظاهر بالقائمة الجانبية)"
+            ? "Events section activated (visible in sidebar & education menu)"
+            : "تم تفعيل قسم الفعالية بنجاح (ظاهر بالقائمة الجانبية)"
           : isEn
-            ? "Demo Day section hidden"
-            : "تم تعطيل وإخفاء قسم الديمو داي",
+            ? "Events section hidden"
+            : "تم تعطيل وإخفاء قسم الفعالية",
       );
       await emitUpdated(payload, {
         systemTitle: payload.systemTitle,
@@ -291,7 +291,7 @@ export function useEducationSettingsController(onSaved?: (newSettings: Education
       });
     } catch (err: any) {
       setEnableDemoDay(prev);
-      toast.error(err.message || (isEn ? "Failed to toggle Demo Day section" : "فشل تعديل حالة قسم الديمو داي"));
+      toast.error(err.message || (isEn ? "Failed to toggle Events section" : "فشل تعديل حالة قسم الفعالية"));
     } finally {
       setSavingDemoDay(false);
     }

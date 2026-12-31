@@ -133,5 +133,29 @@ describe("sidebar dynamic education-settings integration", () => {
     const configWithDemo = getSidebarConfig(arT as any, makeUser("OWNER"), undefined, undefined, undefined, { enableDemoDay: true });
     const eduWith = configWithDemo.find((s) => s.id === "education");
     expect(eduWith?.items.find((i) => i.itemId === "education-demo-day")?.hidden).toBe(false);
+    expect(eduWith?.items.find((i) => i.itemId === "education-confirmation")?.hidden).toBe(false);
+  });
+
+  it("migrates legacy Demo Day label to Events while keeping custom company labels", () => {
+    const legacyEdu: EducationSettingsData = {
+      enableDemoDay: true,
+      tabs: [
+        { id: "demo-day", key: "/admin/education/demo-day", defaultLabelAr: "الديمو داي", defaultLabelEn: "Demo Day", labelAr: "الديمو داي", labelEn: "Demo Day", visible: true, order: 0 },
+      ],
+    };
+    const customEdu: EducationSettingsData = {
+      enableDemoDay: true,
+      tabs: [
+        { id: "demo-day", key: "/admin/education/demo-day", defaultLabelAr: "الفعالية", defaultLabelEn: "Events", labelAr: "اليوم المفتوح", labelEn: "Open Day", visible: true, order: 0 },
+      ],
+    };
+
+    const legacyAr = getSidebarConfig(arT as any, makeUser("OWNER"), undefined, undefined, undefined, legacyEdu);
+    const legacyEn = getSidebarConfig(enT as any, makeUser("OWNER"), undefined, undefined, undefined, legacyEdu);
+    const customAr = getSidebarConfig(arT as any, makeUser("OWNER"), undefined, undefined, undefined, customEdu);
+
+    expect(legacyAr.find((s) => s.id === "education")?.items.find((i) => i.itemId === "education-demo-day")?.label).toBe("الفعالية");
+    expect(legacyEn.find((s) => s.id === "education")?.items.find((i) => i.itemId === "education-demo-day")?.label).toBe("Events");
+    expect(customAr.find((s) => s.id === "education")?.items.find((i) => i.itemId === "education-demo-day")?.label).toBe("اليوم المفتوح");
   });
 });

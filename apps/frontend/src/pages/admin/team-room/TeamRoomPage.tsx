@@ -70,9 +70,70 @@ const generateClientRunId = (): string =>
 
 const getDraftId = (draft: TeamApprovalDraft): string => String(draft.id || draft.draftId || "");
 
+interface EventCursorState {
+  epoch: number;
+  seq: number;
+  cursor: string;
+}
+
+function parseEventCursor(
+  eventId?: string | number | null,
+  fallbackSeq?: number,
+  fallbackEpoch?: number,
+): EventCursorState | null {
+  if (typeof eventId === "string") {
+    const trimmed = eventId.trim();
+    if (!trimmed) return null;
+    const colon = trimmed.indexOf(":");
+    if (colon !== -1) {
+      const epoch = Number.parseInt(trimmed.slice(0, colon), 10);
+      const seq = Number.parseInt(trimmed.slice(colon + 1), 10);
+      if (Number.isFinite(epoch) && Number.isFinite(seq) && epoch >= 0 && seq > 0) {
+        return { epoch, seq, cursor: `${epoch}:${seq}` };
+      }
+      return null;
+    }
+    const seq = Number.parseInt(trimmed, 10);
+    if (Number.isFinite(seq) && seq > 0) {
+      const epoch = typeof fallbackEpoch === "number" && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+        ? Math.floor(fallbackEpoch)
+        : 1;
+      return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+    }
+    return null;
+  }
+  if (typeof eventId === "number" && Number.isFinite(eventId) && eventId > 0) {
+    const seq = Math.floor(eventId);
+    const epoch = typeof fallbackEpoch === "number" && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+      ? Math.floor(fallbackEpoch)
+      : 1;
+    return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+  }
+  if (typeof fallbackSeq === "number" && Number.isFinite(fallbackSeq) && fallbackSeq > 0) {
+    const seq = Math.floor(fallbackSeq);
+    const epoch = typeof fallbackEpoch === "number" && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+      ? Math.floor(fallbackEpoch)
+      : 1;
+    return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+  }
+  return null;
+}
+
+function isNewerCursor(next: EventCursorState, prev?: EventCursorState): boolean {
+  if (!prev) return true;
+  return next.epoch > prev.epoch || (next.epoch === prev.epoch && next.seq > prev.seq);
+}
+
+function resolveRunEffort(run: TeamRun | undefined, fallback: TeamEffortLevel): TeamEffortLevel {
+  const saved = run?.telemetry?.effort;
+  return saved === "fast" || saved === "standard" || saved === "deep" ? saved : fallback;
+}
+
 interface StreamReducerContext {
   runId: string;
   roomId: string;
+  roomCreated: boolean;
+  opened: boolean;
   receivedTerminal: boolean;
   onOpened?: () => void;
 }
@@ -112,11 +173,14 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [cancellingCheckpointIds, setCancellingCheckpointIds] = useState<Record<string, boolean>>({});
 
   const abortRef = useRef<AbortController | null>(null);
   const runningRef = useRef(false);
+  const manualStopRef = useRef(false);
   const activeRunIdRef = useRef<string | null>(null);
-  const lastEventIdByRunRef = useRef<Map<string, number>>(new Map());
+  const lastEventIdByRunRef = useRef<Map<string, EventCursorState>>(new Map());
+  const cancellingCheckpointIdsRef = useRef<Set<string>>(new Set());
   const roomsReqIdRef = useRef(0);
   const roomDetailReqIdRef = useRef(0);
   const agentsReqIdRef = useRef(0);
@@ -169,13 +233,15 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   const applyTeamStreamEvent = useCallback(
     (evt: TeamStreamEvent, ctx: StreamReducerContext) => {
       const seqRunId = evt.runId || ctx.runId;
-      if (evt.eventId && seqRunId) {
-        const prevSeq = lastEventIdByRunRef.current.get(seqRunId) ?? 0;
-        if (evt.eventId > prevSeq) {
-          lastEventIdByRunRef.current.set(seqRunId, evt.eventId);
+      const parsedCursor = parseEventCursor(evt.eventId, evt.seq, evt.epoch);
+      if (parsedCursor && seqRunId) {
+        const prevCursor = lastEventIdByRunRef.current.get(seqRunId);
+        if (isNewerCursor(parsedCursor, prevCursor)) {
+          lastEventIdByRunRef.current.set(seqRunId, parsedCursor);
         }
       }
       if (evt.type !== "team_error") {
+        ctx.opened = true;
         ctx.onOpened?.();
       }
 
@@ -183,6 +249,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         const oldId = ctx.runId;
         ctx.runId = evt.runId;
         ctx.roomId = evt.roomId;
+        ctx.roomCreated = true;
         activeRunIdRef.current = evt.runId;
         setActiveRunId(evt.runId);
         setActiveRoomId(evt.roomId);
@@ -377,10 +444,43 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
     [companyIdOverride, setSearchParams, upsertRun],
   );
 
+  const reconcileAfterAbnormalEnd = useCallback(
+    async (
+      runId: string,
+      roomId: string,
+      signal: AbortSignal,
+      fallbackMsg: string,
+      markFailedIfActive = true,
+    ): Promise<boolean> => {
+      if (signal.aborted) return true;
+      if (roomId) {
+        try {
+          const fresh = await getTeamRoom(roomId, companyIdOverride);
+          if (signal.aborted) return true;
+          const freshRun = fresh?.runs?.find((r) => r.id === runId);
+          if (freshRun && freshRun.status !== "running" && freshRun.status !== "planning") {
+            setRuns(fresh.runs || []);
+            return true;
+          }
+        } catch {
+          // fall through to explicit error
+        }
+      }
+      if (signal.aborted) return true;
+      if (markFailedIfActive) {
+        upsertRun(runId, (r) => ({ ...r, status: "failed", error: fallbackMsg }));
+        setPageError(fallbackMsg);
+      }
+      return false;
+    },
+    [companyIdOverride, upsertRun],
+  );
+
   const attachToRunningStream = useCallback(
     async (runId: string, roomId: string, resumeFromCursor = false) => {
       if (runningRef.current) return;
       runningRef.current = true;
+      manualStopRef.current = false;
       setRunning(true);
       setRunningRoomId(roomId);
       setActiveRunId(runId);
@@ -390,7 +490,9 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       const controller = new AbortController();
       abortRef.current = controller;
 
-      const cursor = resumeFromCursor ? (lastEventIdByRunRef.current.get(runId) ?? 0) : 0;
+      const cursor: string | number = resumeFromCursor
+        ? (lastEventIdByRunRef.current.get(runId)?.cursor ?? 0)
+        : 0;
       if (!resumeFromCursor) {
         lastEventIdByRunRef.current.delete(runId);
       }
@@ -398,25 +500,9 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       const ctx: StreamReducerContext = {
         runId,
         roomId,
+        roomCreated: true,
+        opened: false,
         receivedTerminal: false,
-      };
-
-      const reconcileAfterAbnormalEnd = async (fallbackMsg: string) => {
-        if (controller.signal.aborted) return;
-        try {
-          const fresh = await getTeamRoom(roomId, companyIdOverride);
-          if (controller.signal.aborted) return;
-          const freshRun = fresh.runs?.find((r) => r.id === runId);
-          if (freshRun && freshRun.status !== "running" && freshRun.status !== "planning") {
-            setRuns(fresh.runs || []);
-            return;
-          }
-        } catch {
-          // fall through to explicit error
-        }
-        if (controller.signal.aborted) return;
-        upsertRun(runId, (r) => ({ ...r, status: "failed", error: fallbackMsg }));
-        setPageError(fallbackMsg);
       };
 
       try {
@@ -427,12 +513,22 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           companyIdOverride,
           cursor,
         );
-        if (!ctx.receivedTerminal && !controller.signal.aborted) {
-          await reconcileAfterAbnormalEnd("انقطع الاتصال بالبث الحي للجولة — حدّث الغرفة أو أعد المحاولة.");
+        if (!ctx.receivedTerminal && !controller.signal.aborted && !manualStopRef.current) {
+          await reconcileAfterAbnormalEnd(
+            runId,
+            roomId,
+            controller.signal,
+            "انقطع الاتصال بالبث الحي للجولة — حدّث الغرفة أو أعد المحاولة.",
+          );
         }
       } catch (err: any) {
-        if (!controller.signal.aborted) {
-          await reconcileAfterAbnormalEnd(err?.message || "تعذر إعادة الاتصال بالبث الحي للجولة.");
+        if (!controller.signal.aborted && !manualStopRef.current) {
+          await reconcileAfterAbnormalEnd(
+            runId,
+            roomId,
+            controller.signal,
+            err?.message || "تعذر إعادة الاتصال بالبث الحي للجولة.",
+          );
         }
       } finally {
         if (abortRef.current === controller) {
@@ -448,7 +544,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         }
       }
     },
-    [applyTeamStreamEvent, companyIdOverride, refreshRooms, upsertRun],
+    [applyTeamStreamEvent, companyIdOverride, reconcileAfterAbnormalEnd, refreshRooms],
   );
 
   const loadRoomDetail = useCallback(
@@ -578,10 +674,15 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
     ) => {
       if (runningRef.current) return;
       runningRef.current = true;
+      manualStopRef.current = false;
       setPageError(null);
       setRunning(true);
       setLiveActivities({});
       setLiveSynthesis("");
+
+      if (meta.existingRunId) {
+        lastEventIdByRunRef.current.delete(meta.existingRunId);
+      }
 
       const clientRunId = meta.existingRunId ? undefined : generateClientRunId();
       const tempRunId = meta.existingRunId || clientRunId!;
@@ -590,6 +691,8 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
       const ctx: StreamReducerContext = {
         runId: tempRunId,
         roomId: resolvedRoomId,
+        roomCreated: Boolean(meta.existingRunId),
+        opened: false,
         receivedTerminal: false,
         onOpened: () => {
           if (opened) return;
@@ -630,6 +733,25 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
 
       const effectivePayload: StreamTeamPayload = clientRunId ? { ...payload, clientRunId } : payload;
 
+      const attemptBoundedReconnectAndReconcile = async (fallbackMsg: string) => {
+        if (controller.signal.aborted || manualStopRef.current) return;
+        const cursor: string | number = lastEventIdByRunRef.current.get(ctx.runId)?.cursor ?? 0;
+        try {
+          await reconnectTeamRunStream(
+            ctx.runId,
+            (evt) => applyTeamStreamEvent(evt, ctx),
+            controller.signal,
+            companyIdOverride,
+            cursor,
+          );
+        } catch {
+          // fall through to DB reconciliation below
+        }
+        if (!ctx.receivedTerminal && !controller.signal.aborted && !manualStopRef.current) {
+          await reconcileAfterAbnormalEnd(ctx.runId, ctx.roomId, controller.signal, fallbackMsg);
+        }
+      };
+
       try {
         await streamTeamOrchestration(
           effectivePayload,
@@ -637,10 +759,18 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           controller.signal,
           companyIdOverride,
         );
-        if (!ctx.receivedTerminal && !controller.signal.aborted) {
+        if (!ctx.receivedTerminal && !controller.signal.aborted && !manualStopRef.current) {
           const msg = "انقطع الاتصال قبل اكتمال الجولة — أعد المحاولة أو حدّث الغرفة.";
-          upsertRun(ctx.runId, (r) => ({ ...r, status: "failed", error: msg }));
-          setPageError(msg);
+          if (ctx.roomCreated) {
+            await attemptBoundedReconnectAndReconcile(msg);
+          } else if (!meta.existingRunId) {
+            setRuns((prev) => prev.filter((r) => r.id !== tempRunId));
+            setPageError(msg);
+            toast.error(msg);
+          } else {
+            upsertRun(ctx.runId, (r) => ({ ...r, status: "failed", error: msg }));
+            setPageError(msg);
+          }
         }
       } catch (err: any) {
         if (controller.signal.aborted) {
@@ -650,8 +780,28 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
           }));
         } else {
           const msg = err?.message || "تعذر تشغيل غرفة الفريق";
-          upsertRun(ctx.runId, (r) => ({ ...r, status: "failed", error: msg }));
-          setPageError(msg);
+          const isClientReject =
+            typeof err?.status === "number" && err.status >= 400 && err.status < 500 && !ctx.opened;
+          if (!ctx.roomCreated && !meta.existingRunId && ctx.runId === tempRunId) {
+            setRuns((prev) => prev.filter((r) => r.id !== tempRunId));
+            setPageError(msg);
+            toast.error(msg);
+          } else if (ctx.roomCreated && !manualStopRef.current && !isClientReject) {
+            await attemptBoundedReconnectAndReconcile(msg);
+          } else {
+            const restored = await reconcileAfterAbnormalEnd(
+              ctx.runId,
+              ctx.roomId,
+              controller.signal,
+              msg,
+              false,
+            );
+            if (!restored) {
+              upsertRun(ctx.runId, (r) => ({ ...r, status: "failed", error: msg }));
+            }
+            setPageError(msg);
+            toast.error(msg);
+          }
         }
       } finally {
         if (abortRef.current === controller) {
@@ -667,7 +817,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         }
       }
     },
-    [activeRoomId, applyTeamStreamEvent, companyIdOverride, upsertRun, refreshRooms],
+    [activeRoomId, applyTeamStreamEvent, companyIdOverride, reconcileAfterAbnormalEnd, upsertRun, refreshRooms],
   );
 
   const handleSubmitGoal = async () => {
@@ -711,7 +861,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         resumeRunId: runId,
         mode: "execute",
         peerReview,
-        effort,
+        effort: resolveRunEffort(targetRun, effort),
         pauseForApprovals,
         approvedPlan: editedSteps,
       },
@@ -722,37 +872,44 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   const handleResumeCheckpoint = async (runId: string) => {
     const targetRun = runs.find((r) => r.id === runId);
     if (!targetRun) return;
-    const savedEffort = targetRun.telemetry?.effort;
-    const resumeEffort: TeamEffortLevel =
-      savedEffort === "fast" || savedEffort === "standard" || savedEffort === "deep"
-        ? savedEffort
-        : effort;
     await runStream(
       {
         roomId: targetRun.roomId || activeRoomId,
         resumeCheckpointRunId: runId,
-        peerReview,
-        effort: resumeEffort,
-        pauseForApprovals,
+        effort: resolveRunEffort(targetRun, effort),
       },
       { goalLabel: targetRun.goal, mode: "execute", existingRunId: runId },
     );
   };
 
   const handleCancelCheckpoint = async (runId: string) => {
+    if (!runId || cancellingCheckpointIdsRef.current.has(runId)) return;
+    cancellingCheckpointIdsRef.current.add(runId);
+    setCancellingCheckpointIds((prev) => ({ ...prev, [runId]: true }));
     try {
-      await stopTeamRun(runId, companyIdOverride).catch(() => null);
+      const res = await stopTeamRun(runId, companyIdOverride);
+      if (!res?.stopped) {
+        throw new Error("تعذر إلغاء الموجات المتبقية على الخادم");
+      }
       upsertRun(runId, (r) => ({ ...r, status: "stopped" }));
       toast.info("تم إلغاء الموجات المتبقية والاحتفاظ بالنتائج المكتملة");
       void refreshRooms();
     } catch (err: any) {
       toast.error(err?.message || "تعذر إلغاء الموجات المتبقية");
+    } finally {
+      cancellingCheckpointIdsRef.current.delete(runId);
+      setCancellingCheckpointIds((prev) => {
+        if (!(runId in prev)) return prev;
+        const next = { ...prev };
+        delete next[runId];
+        return next;
+      });
     }
   };
 
   const handleCancelPlannedRun = async (runId: string) => {
     setRuns((prev) => prev.filter((r) => r.id !== runId));
-    if (runId && !runId.startsWith("pending_")) {
+    if (runId) {
       await cancelPlannedTeamRun(runId, companyIdOverride).catch(() => null);
       void refreshRooms();
     }
@@ -768,6 +925,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         retryRunId: runId,
         retryAgentId: agentId,
         peerReview,
+        effort: resolveRunEffort(targetRun, effort),
       },
       { goalLabel: targetRun.goal, mode: "execute", existingRunId: runId },
     );
@@ -775,6 +933,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
 
   const handleStop = async () => {
     const rid = activeRunIdRef.current;
+    manualStopRef.current = true;
     abortRef.current?.abort();
     if (rid) {
       await stopTeamRun(rid, companyIdOverride).catch(() => null);
@@ -836,15 +995,17 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
     setRuns([]);
     setPageError(null);
     setMobileDrawerOpen(false);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.delete("room");
-        next.delete("view");
-        return next;
-      },
-      { replace: true },
-    );
+    if (!companyIdOverride) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("room");
+          next.delete("view");
+          return next;
+        },
+        { replace: true },
+      );
+    }
   };
 
   const handleRenameRoom = async (roomId: string, title: string) => {
@@ -869,14 +1030,16 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
         setActiveRoomId(null);
         setActiveRoomTitle("غرفة الفريق");
         setRuns([]);
-        setSearchParams(
-          (prev) => {
-            const next = new URLSearchParams(prev);
-            next.delete("room");
-            return next;
-          },
-          { replace: true },
-        );
+        if (!companyIdOverride) {
+          setSearchParams(
+            (prev) => {
+              const next = new URLSearchParams(prev);
+              next.delete("room");
+              return next;
+            },
+            { replace: true },
+          );
+        }
       }
       await refreshRooms();
       toast.success("تم حذف الغرفة");
@@ -1116,7 +1279,7 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
                         isLiveRun={running && run.id === activeRunId}
                         liveActivities={running && run.id === activeRunId ? liveActivities : {}}
                         liveSynthesis={running && run.id === activeRunId ? liveSynthesis : ""}
-                        busy={running}
+                        busy={running || Boolean(cancellingCheckpointIds[run.id])}
                         hideMerchantLinks={Boolean(companyIdOverride)}
                         onExecuteApprovedPlan={handleExecuteApprovedPlan}
                         onCancelPlan={handleCancelPlannedRun}

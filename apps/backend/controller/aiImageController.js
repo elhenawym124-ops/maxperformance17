@@ -3,7 +3,6 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
-const aiServiceAdminClient = require("../services/aiServiceAdminClient");
 
 const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
 const ALLOWED_MODELS = [
@@ -88,6 +87,7 @@ function normalizeImageUrl(imgUrl) {
   // If it's a relative path starting with / or uploads/
   const cleanPath = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
   const localCandidates = [
+    path.resolve(process.cwd(), cleanPath),
     path.join(__dirname, "..", cleanPath),
     path.join(__dirname, "..", "uploads", cleanPath.replace(/^uploads\//, "")),
     path.join("/var/www/backend2", cleanPath),
@@ -116,10 +116,11 @@ exports.generateImage = async (req, res) => {
   let startTime = 0;
   let key = {};
   try {
-    let { prompt, model, aspectRatio = "1:1", style, negativePrompt, size, quality, productImage, referenceImage, productImageUrl, referenceImageUrl, n } = req.body;
+    let { prompt, model, aspectRatio = "1:1", style, negativePrompt, size, quality, productImage, referenceImage, productImageUrl, referenceImageUrl, sourceImage, sourceImageUrl, editMode, n } = req.body;
 
-    productImage = normalizeImageUrl(productImage || productImageUrl);
+    productImage = normalizeImageUrl(productImage || productImageUrl || sourceImage || sourceImageUrl);
     referenceImage = normalizeImageUrl(referenceImage || referenceImageUrl);
+    const isEditMode = Boolean(editMode) && Boolean(productImage || referenceImage);
 
     if (!prompt || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "الصورة مطلوب" });
@@ -152,16 +153,24 @@ exports.generateImage = async (req, res) => {
     const { apiKey, keyId, keyName } = key;
     startTime = Date.now();
 
-    const systemPrompt = [
-      "You are a professional social media image designer. Your ONLY output MUST be a valid image. NEVER return text descriptions.",
-      "Generate a high-quality commercial advertising scene based on the user's brief below.",
-      productImage ? "The user has provided a reference product image. It is critical that you maintain the visual identity, colors, shape, and key details of the product from this reference image. Integrate it naturally into the scene with physically realistic lighting and contact shadows." : "",
-      referenceImage ? "The user has provided a style reference image. Follow its stylistic approach — colors, composition, lighting, mood, typography choices, and overall aesthetic — while incorporating the brand's product, copy, and colors specified below." : "",
-      style ? `Style: ${style}.` : "",
-      negativePrompt ? `Avoid: ${negativePrompt}.` : "",
-      "The image must be in 1:1 square format suitable for Instagram. Use the brand colors and typography specified. Ensure text is readable and well-positioned over the background.",
-      "Return ONLY the generated image — no introductory text, no explanation, no markdown formatting around the image.",
-    ].filter(Boolean).join(" ");
+    const systemPrompt = isEditMode
+      ? [
+          "You are a professional commercial product photo and ad creative editor. Your ONLY output MUST be a valid edited image. NEVER return text descriptions.",
+          "Edit the provided source image strictly according to the user's instructions (such as removing third-party brand logos, watermarks, unwanted text, or adjusting the background) while preserving the product's exact shape, material, colors, proportions, and photographic quality.",
+          style ? `Style: ${style}.` : "",
+          negativePrompt ? `Avoid: ${negativePrompt}.` : "",
+          `Keep the output in ${aspectRatio} aspect ratio. Return ONLY the edited image — no introductory text, no explanation.`,
+        ].filter(Boolean).join(" ")
+      : [
+          "You are a professional social media image designer. Your ONLY output MUST be a valid image. NEVER return text descriptions.",
+          "Generate a high-quality commercial advertising scene based on the user's brief below.",
+          productImage ? "The user has provided a reference product image. It is critical that you maintain the visual identity, colors, shape, and key details of the product from this reference image. Integrate it naturally into the scene with physically realistic lighting and contact shadows." : "",
+          referenceImage ? "The user has provided a style reference image. Follow its stylistic approach — colors, composition, lighting, mood, typography choices, and overall aesthetic — while incorporating the brand's product, copy, and colors specified below." : "",
+          style ? `Style: ${style}.` : "",
+          negativePrompt ? `Avoid: ${negativePrompt}.` : "",
+          `The image must be in ${aspectRatio} aspect ratio suitable for social media ads. Use the brand colors and typography specified. Ensure text is readable and well-positioned over the background.`,
+          "Return ONLY the generated image — no introductory text, no explanation, no markdown formatting around the image.",
+        ].filter(Boolean).join(" ");
 
     const supportedAspectRatios = {
       "1:1": { width: 1024, height: 1024 },
@@ -333,383 +342,5 @@ exports.generateImage = async (req, res) => {
       message: detail,
     });
     return res.status(status).json({ success: false, message: detail });
-  }
-};
-
-exports.getModelConfig = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const prisma = getPrisma();
-    const config = await getImageGeneratorConfig(prisma);
-    const savedModel = null;
-
-    if (!config) {
-      let templateModel = null;
-      try {
-        const template = await aiServiceAdminClient.getAgentTemplate("social-media-image-agent");
-        templateModel = template?.model_policy?.default;
-      } catch {}
-      const model = templateModel || ALLOWED_MODELS[0];
-      return res.json({ success: true, data: { model, allowedModels: ALLOWED_MODELS, tiers: null } });
-    }
-
-    const tierCfg = resolveTierConfig(config, companyId);
-    const usage = companyId ? await getDailyUsage(prisma, companyId) : 0;
-
-    const tiers = {};
-    for (const [key, t] of Object.entries(config.tiers || {})) {
-      tiers[key] = { displayName: t.displayName, description: t.description };
-    }
-
-    const model = tierCfg.enabled ? (savedModel || tierCfg.tier?.model || ALLOWED_MODELS[0]) : null;
-
-    res.json({
-      success: true,
-      data: {
-        model,
-        allowedModels: ALLOWED_MODELS,
-        tiers,
-        currentTier: tierCfg.tierKey,
-        enabled: tierCfg.enabled,
-        dailyUsage: usage,
-        dailyLimit: tierCfg.maxDaily,
-      },
-    });
-  } catch {
-    res.json({ success: true, data: { model: ALLOWED_MODELS[0], allowedModels: ALLOWED_MODELS, tiers: null } });
-  }
-};
-
-exports.getTierConfig = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const prisma = getPrisma();
-    const config = await getImageGeneratorConfig(prisma);
-
-    if (!config) {
-      return res.json({ success: true, data: { available: false } });
-    }
-
-    const tierCfg = resolveTierConfig(config, companyId);
-    const usage = companyId ? await getDailyUsage(prisma, companyId) : 0;
-
-    const tiers = {};
-    for (const [key, t] of Object.entries(config.tiers || {})) {
-      tiers[key] = { displayName: t.displayName, description: t.description };
-    }
-
-    res.json({
-      success: true,
-      data: {
-        available: true,
-        enabled: tierCfg.enabled,
-        currentTier: tierCfg.tierKey,
-        tiers,
-        dailyUsage: usage,
-        dailyLimit: tierCfg.maxDaily,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-exports.getQuota = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const prisma = getPrisma();
-    const config = await getImageGeneratorConfig(prisma);
-    const tierCfg = config ? resolveTierConfig(config, companyId) : { maxDaily: 50 };
-    const usage = companyId ? await getDailyUsage(prisma, companyId) : 0;
-    const dailyLimit = tierCfg?.maxDaily || 50;
-    const remainingQuota = Math.max(0, dailyLimit - usage);
-
-    return res.json({
-      success: true,
-      data: {
-        dailyUsage: usage,
-        dailyLimit,
-        remainingQuota,
-      },
-    });
-  } catch (error) {
-    return res.json({
-      success: true,
-      data: {
-        dailyUsage: 0,
-        dailyLimit: 50,
-        remainingQuota: 50,
-      },
-    });
-  }
-};
-
-exports.saveModelConfig = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    if (!companyId) {
-      return res.status(400).json({ success: false, message: "companyId مطلوب" });
-    }
-    const { model } = req.body;
-    if (!model || !ALLOWED_MODELS.includes(model)) {
-      return res.status(400).json({ success: false, message: "موديل غير مدعوم" });
-    }
-
-    const prisma = getPrisma();
-    const existing = await prisma.aiSetting.findUnique({
-      where: { companyId },
-      select: { modelSettings: true },
-    });
-
-    let modelSettings = {};
-    if (existing?.modelSettings) {
-      try { modelSettings = JSON.parse(existing.modelSettings); } catch { modelSettings = {}; }
-    }
-    modelSettings.imageModel = model;
-
-    await prisma.aiSetting.upsert({
-      where: { companyId },
-      update: { modelSettings: JSON.stringify(modelSettings) },
-      create: { companyId, modelSettings: JSON.stringify(modelSettings) },
-    });
-
-    res.json({ success: true, data: { model } });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-exports.getHistory = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const imgDir = path.join(__dirname, "..", "uploads", "ai-images", companyId || "unknown");
-    if (!fs.existsSync(imgDir)) return res.json({ success: true, data: [] });
-    const files = fs.readdirSync(imgDir)
-      .filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f))
-      .map(f => {
-        const stat = fs.statSync(path.join(imgDir, f));
-        const metaPath = path.join(imgDir, `${f}.meta.json`);
-        let meta = {};
-        if (fs.existsSync(metaPath)) {
-          try { meta = JSON.parse(fs.readFileSync(metaPath, "utf8")); } catch {}
-        }
-        return { filename: f, url: `/uploads/ai-images/${companyId || "unknown"}/${f}`, createdAt: stat.birthtime || stat.mtime, size: stat.size, ...meta };
-      })
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    return res.json({ success: true, data: files });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-exports.deleteImage = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const filename = req.params.filename;
-    if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
-      return res.status(400).json({ success: false, message: "اسم ملف غير صالح" });
-    }
-    const filePath = path.join(__dirname, "..", "uploads", "ai-images", companyId || "unknown", filename);
-    if (!fs.existsSync(filePath)) return res.status(404).json({ success: false, message: "الملف مش موجود" });
-    fs.unlinkSync(filePath);
-    return res.json({ success: true, message: "تم الحذف" });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-exports.getModels = async (req, res) => {
-  res.json({ success: true, data: ALLOWED_MODELS });
-};
-
-exports.generateCaption = async (req, res) => {
-  const companyId = req.user?.companyId;
-  let startTime = 0;
-  let key = {};
-  try {
-    const { structured, brandVoice = "" } = req.body;
-    if (!structured) {
-      return res.status(400).json({ success: false, message: "البيانات المنظمة مطلوبة" });
-    }
-
-    key = await getOpenRouterKey();
-    const { apiKey, keyId, keyName } = key;
-    startTime = Date.now();
-
-    const system = [
-      "You are a social media copywriter for Arabic brands.",
-      "Return ONLY a JSON object with these keys: headline (optional string), caption (string), cta (string), hashtags (array of strings without #).",
-      "No markdown, no explanations, no extra keys.",
-      brandVoice ? `Brand voice: ${brandVoice}.` : "",
-    ].filter(Boolean).join(" ");
-
-    const userPrompt = [
-      `Industry vertical: ${structured.vertical || "general"}.`,
-      `Platform: ${structured.platform || "social media"}.`,
-      `Purpose: ${structured.campaign?.purpose || "general post"}.`,
-      `Brand: ${structured.brand?.name || ""}.`,
-      structured.product?.name ? `Subject: ${structured.product.name}.` : "",
-      structured.product?.description ? `Description: ${structured.product.description}.` : "",
-      structured.copy?.headline ? `Headline: ${structured.copy.headline}.` : "",
-      structured.copy?.subheadline ? `Subheadline: ${structured.copy.subheadline}.` : "",
-      structured.copy?.cta ? `Desired CTA: ${structured.copy.cta}.` : "",
-      structured.campaign?.urgency ? `Urgency: ${structured.campaign.urgency}.` : "",
-      "Generate an Arabic social media caption, a short catchy headline, a CTA, and 3-8 relevant hashtags.",
-      "The tone should match the industry vertical and campaign purpose.",
-    ].filter(Boolean).join("\n");
-
-    const headers = {
-      Authorization: `Bearer ${apiKey}`,
-      "HTTP-Referer": "https://maxp.online",
-      "X-Title": "MaxP Social Caption Generator",
-    };
-
-    const resp = await axios.post(
-      `${OPENROUTER_BASE}/chat/completions`,
-      {
-        model: "google/gemini-3.1-flash-lite",
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-      },
-      { headers, timeout: 60000 }
-    );
-
-    const raw = resp.data?.choices?.[0]?.message?.content;
-    if (!raw) {
-      return res.status(500).json({ success: false, message: "لم يتم استلام نص من الموديل" });
-    }
-
-    let parsed;
-    try {
-      parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    } catch (e) {
-      return res.status(500).json({ success: false, message: "فشل تحليل نص الموديل" });
-    }
-
-    const result = {
-      headline: typeof parsed.headline === "string" && parsed.headline.trim() ? parsed.headline.trim() : undefined,
-      caption: typeof parsed.caption === "string" ? parsed.caption.trim() : String(parsed.caption || "").trim(),
-      cta: typeof parsed.cta === "string" ? parsed.cta.trim() : String(parsed.cta || "").trim(),
-      hashtags: Array.isArray(parsed.hashtags)
-        ? parsed.hashtags.map((h) => String(h || "").replace(/^#/, "").trim()).filter(Boolean)
-        : typeof parsed.hashtags === "string"
-        ? parsed.hashtags.split(/\s+/).map((h) => h.replace(/^#/, "").trim()).filter(Boolean)
-        : [],
-    };
-
-    const latencyMs = Date.now() - startTime;
-    writeProviderLog({
-      companyId, keyId, keyName,
-      action: 'caption_success',
-      status: 'success',
-      latencyMs,
-      model: "google/gemini-3.1-flash-lite",
-      cost: resp.data?.usage?.cost,
-    });
-
-    return res.json({ success: true, data: result });
-  } catch (error) {
-    const elapsed = startTime ? Date.now() - startTime : 0;
-    const status = error.response?.status || 500;
-    const detail = error.response?.data?.error?.message || error.message;
-    writeProviderLog({
-      companyId, keyId: key.keyId, keyName: key.keyName,
-      action: 'caption_failed',
-      status: 'failed',
-      latencyMs: elapsed,
-      model: "google/gemini-3.1-flash-lite",
-      message: detail,
-    });
-    return res.status(status).json({ success: false, message: detail });
-  }
-};
-
-exports.chatWithCreativeDirector = async (req, res) => {
-  try {
-    const companyId = req.user?.companyId;
-    const { message, productName = "", productPrice, history = [] } = req.body;
-
-    if (!message || !message.trim()) {
-      return res.status(400).json({ success: false, message: "الرسالة مطلوبة" });
-    }
-
-    const { apiKey, keyId, keyName } = await getOpenRouterKey();
-    const startTime = Date.now();
-
-    const systemPrompt = `You are the 2026 AI Creative Director & E-Commerce Commercial Art Director for MaxP Platform.
-Your mission is to collaborate with Egyptian/Arabic merchants to brainstorm, refine, and generate breathtaking commercial ad visuals and photography scenes.
-Guidelines:
-1. Speak in friendly, professional, confident Egyptian/Arabic dialect.
-2. The merchant's active product is: "${productName || 'المنتج التجاري'}" ${productPrice ? `(السعر: ${productPrice} ج.م)` : ''}.
-3. Analyze their request, explain why this visual idea will convert customers (ROAS / Engagement), and suggest lighting, reflections, and atmosphere.
-4. Always construct a detailed, evocative English diffusion prompt tailored for commercial product photography (photorealistic, 8k, pristine lighting, realistic contact shadows, award-winning advertising).
-5. You MUST return ONLY a valid JSON object with the following structure:
-{
-  "reply": "ردك الودود والمهني بالعامية المصرية مع الشرح التسويقي",
-  "suggestedPrompt": "The full detailed English image generation prompt...",
-  "suggestedAngle": "عنوان مختصر للزاوية التسويقية (بالعربية)"
-}`;
-
-    const formattedMessages = [
-      { role: "system", content: systemPrompt },
-      ...(Array.isArray(history) ? history.slice(-6).map((h) => ({
-        role: h.role === "user" ? "user" : "assistant",
-        content: String(h.content || ""),
-      })) : []),
-      { role: "user", content: message },
-    ];
-
-    const headers = {
-      Authorization: `Bearer ${apiKey}`,
-      "HTTP-Referer": "https://maxp.online",
-      "X-Title": "MaxP Creative Director Chat",
-    };
-
-    const resp = await axios.post(
-      `${OPENROUTER_BASE}/chat/completions`,
-      {
-        model: "google/gemini-3.1-flash-lite",
-        messages: formattedMessages,
-        response_format: { type: "json_object" },
-      },
-      { headers, timeout: 60000 }
-    );
-
-    const raw = resp.data?.choices?.[0]?.message?.content;
-    let parsed = {};
-    try {
-      parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    } catch {
-      parsed = {
-        reply: raw || "فكرة رائعة! قمت بتجهيز البرومبت الإعلاني المناسب.",
-        suggestedPrompt: `commercial advertisement shoot for ${productName || "product"}, inspired by ${message}, cinematic lighting, 8k resolution`,
-        suggestedAngle: "مشهد مخصص",
-      };
-    }
-
-    const latencyMs = Date.now() - startTime;
-    writeProviderLog({
-      companyId, keyId, keyName,
-      action: 'creative_chat_success',
-      status: 'success',
-      latencyMs,
-      model: "google/gemini-3.1-flash-lite",
-      cost: resp.data?.usage?.cost,
-    });
-
-    return res.json({
-      success: true,
-      data: {
-        reply: parsed.reply || "تمت صياغة المشهد بنجاح.",
-        suggestedPrompt: parsed.suggestedPrompt || "",
-        suggestedAngle: parsed.suggestedAngle || "مشهد مخصص",
-      },
-    });
-  } catch (error) {
-    const detail = error.response?.data?.error?.message || error.message;
-    return res.status(500).json({ success: false, message: detail });
   }
 };

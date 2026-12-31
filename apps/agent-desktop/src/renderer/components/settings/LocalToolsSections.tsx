@@ -47,7 +47,7 @@ export const WorkspaceFolderSection: React.FC<{ app: AppState }> = ({ app }) => 
       <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3">
         <div>
           <span className="block text-sm text-foreground">تحليل الملفات الجديدة تلقائيًا مع عمر</span>
-          <span className="block text-[11.5px] text-muted-foreground">عند إضافة شيت CSV أو ملف نصي لمجلد العمل يبدأ تحليله فورًا بدون نقر</span>
+          <span className="block text-[11.5px] text-muted-foreground">عند إضافة شيت Excel أو CSV أو ملف نصي لمجلد العمل يبدأ تحليله فورًا بدون نقر</span>
         </div>
         <Switch
           ariaLabel="تحليل الملفات الجديدة تلقائيًا مع عمر"

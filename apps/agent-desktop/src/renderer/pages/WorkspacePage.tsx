@@ -536,7 +536,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       const targetName = target ? agentTitle(target).name : 'الوكيل';
       const autoAnalyze = Boolean(app.settings?.autoAnalyzeWorkspaceDrops);
       const ext = String(file.ext || '').toLowerCase();
-      const autoReadable = ['.csv', '.txt', '.md', '.json', '.png', '.jpg', '.jpeg', '.webp'].includes(ext);
+      const autoReadable = ['.csv', '.xlsx', '.txt', '.md', '.json', '.png', '.jpg', '.jpeg', '.webp'].includes(ext);
 
       if (autoAnalyze && autoReadable && target) {
         const now = Date.now();
@@ -846,6 +846,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           onOpenSplit={() => setSplitTarget({ kind: 'screen', screen: 'approvals' })}
           onOpenApprovals={() => openApprovals(undefined, 'learning')}
           onOpenSchedules={() => setView('schedules')}
+          onAgentUpdated={(id, patch) => setAgents((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)))}
         />
       )}
       {(teamMounted || view === 'team') && (

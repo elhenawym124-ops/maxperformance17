@@ -182,8 +182,8 @@ export function DemoDayReportModal({
   }, [isEvents, eventsFilterSummary, attendeeFilters, isEn]);
 
   const title = isEvents
-    ? t("تقرير جدول فعاليات الديمو داي", "Demo Day Events Report")
-    : t("تقرير العملاء المسجلين في الديمو داي", "Demo Day Leads Report");
+    ? t("تقرير جدول الفعاليات", "Events Report")
+    : t("تقرير العملاء المسجلين في الفعالية", "Event Leads Report");
 
   const generatedAt = fmtDateTime(new Date().toISOString());
 

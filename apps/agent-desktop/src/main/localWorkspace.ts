@@ -6,6 +6,7 @@
 import path from 'path';
 import { lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from 'fs/promises';
 import type { LocalWorkspaceFile } from '../shared/contract';
+import { extractXlsxPreview } from './xlsxReader';
 
 export const ALLOWED_WORKSPACE_EXTENSIONS = new Set([
   '.csv',
@@ -58,31 +59,56 @@ export function resolveSafeWorkspacePath(
   return target;
 }
 
-/** Lists allowed merchant files inside the configured workspace directory (top level, up to 200 files). */
+const MAX_LIST_DEPTH = 3;
+const MAX_LIST_FILES = 200;
+
+/** Lists allowed merchant files inside the configured workspace directory (including subdirectories up to depth 3, up to 200 files). */
 export async function listWorkspaceFiles(rootDir: string): Promise<LocalWorkspaceFile[]> {
   if (!rootDir) return [];
-  const root = path.resolve(rootDir);
-  const entries = await readdir(root, { withFileTypes: true });
+  const realRoot = await realpath(path.resolve(rootDir));
   const files: LocalWorkspaceFile[] = [];
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    const ext = path.extname(entry.name).toLowerCase();
-    if (!ALLOWED_EXTENSIONS.has(ext)) continue;
-    const full = path.join(root, entry.name);
-    try {
-      const info = await stat(full);
-      files.push({
-        name: entry.name,
-        relativePath: entry.name,
-        ext,
-        size: info.size,
-        updatedAt: info.mtime.toISOString(),
-      });
-    } catch {
-      // skip unreadable file
+
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (files.length >= MAX_LIST_FILES || depth > MAX_LIST_DEPTH) return;
+    const entries = await readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (files.length >= MAX_LIST_FILES) break;
+      if (entry.name.startsWith('.') || entry.name.startsWith('~$') || entry.name === 'node_modules') continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (depth < MAX_LIST_DEPTH) {
+          try {
+            const realSub = await realpath(full);
+            const relSub = path.relative(realRoot, realSub);
+            if (!relSub.startsWith('..') && !path.isAbsolute(relSub)) {
+              await walk(realSub, depth + 1);
+            }
+          } catch {
+            // skip unreadable subfolder
+          }
+        }
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const ext = path.extname(entry.name).toLowerCase();
+      if (!ALLOWED_EXTENSIONS.has(ext)) continue;
+      try {
+        const info = await stat(full);
+        const relPath = path.relative(realRoot, full).split(path.sep).join('/');
+        files.push({
+          name: entry.name,
+          relativePath: relPath,
+          ext,
+          size: info.size,
+          updatedAt: info.mtime.toISOString(),
+        });
+      } catch {
+        // skip unreadable file
+      }
     }
-    if (files.length >= 200) break;
-  }
+  };
+
+  await walk(realRoot, 0);
   return files.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
@@ -107,11 +133,19 @@ export async function resolveAuthorizedWorkspaceFile(
   return full;
 }
 
-/** Reads a safe preview of a local CSV/text file (for large sheets >8MB) or an image as DataURL. */
+/** Reads a safe preview of a local CSV/text/XLSX file or an image as DataURL. */
 export async function readWorkspaceFileForAgent(
   rootDir: string,
   relativePath: string,
-): Promise<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }> {
+): Promise<{
+  kind: 'text' | 'image';
+  name: string;
+  content: string;
+  totalLines?: number;
+  truncated?: boolean;
+  sheetNames?: string[];
+  activeSheet?: string;
+}> {
   // Checked again on the real path: a link inside the folder may lead out of it.
   const full = await resolveAuthorizedWorkspaceFile(rootDir, relativePath);
   const ext = path.extname(full).toLowerCase();
@@ -124,6 +158,20 @@ export async function readWorkspaceFileForAgent(
     return { kind: 'image', name, content: `data:${IMAGE_MIME[ext]};base64,${buf.toString('base64')}` };
   }
 
+  if (ext === '.xlsx') {
+    const buf = await readFile(full);
+    const parsed = extractXlsxPreview(buf, MAX_PREVIEW_LINES);
+    return {
+      kind: 'text',
+      name,
+      content: parsed.csv,
+      totalLines: parsed.totalRows,
+      truncated: parsed.truncated,
+      sheetNames: parsed.sheetNames,
+      activeSheet: parsed.activeSheet,
+    };
+  }
+
   if (ext === '.csv' || ext === '.txt' || ext === '.md' || ext === '.json') {
     const raw = await readFile(full, 'utf8');
     const lines = raw.split(/\r?\n/);
@@ -132,7 +180,7 @@ export async function readWorkspaceFileForAgent(
     return { kind: 'text', name, content: preview, totalLines: lines.length, truncated };
   }
 
-  throw new Error('استخدم زر إرفاق ملف لملفات PDF وExcel وWord الثنائية، أو احفظ الشيت كـ CSV للمعالجة الضخمة');
+  throw new Error('استخدم زر إرفاق ملف لملفات PDF وWord الثنائية، أو احفظ الشيت كـ CSV/XLSX للتحليل المباشر');
 }
 
 /**

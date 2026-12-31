@@ -197,6 +197,6 @@ export async function assignRequestsToEventApi(
   return request(
     "requests/assign",
     { method: "POST", body: { demoDayId, requestIds } },
-    "فشل تحويل الطلبات لفعالية الديمو داي"
+    "فشل تحويل الطلبات للفعالية"
   );
 }

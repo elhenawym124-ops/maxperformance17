@@ -40,11 +40,17 @@ export interface ExtensionSettings {
   includeTabContextByDefault: boolean;
 }
 
+export type MultiDeviceMode = 'multi' | 'exclusive';
+
 export interface PairedNodeState {
   nodeId: string;
   nodeToken: string;
   label: string;
+  deviceName?: string | null;
   browserType: string;
+  isDefault?: boolean;
+  remoteControlEnabled?: boolean;
+  multiDeviceMode?: MultiDeviceMode;
   allowedDomains: string[];
   capabilities: string[];
   serverUrl: string;
@@ -54,8 +60,13 @@ export interface PairedNodeState {
 export interface RemoteBrowserNode {
   id: string;
   label: string;
+  deviceName?: string | null;
   browserType: string;
   status: 'ONLINE' | 'OFFLINE' | 'REVOKED';
+  isDefault?: boolean;
+  remoteControlEnabled?: boolean;
+  multiDeviceMode?: MultiDeviceMode;
+  isBusy?: boolean;
   allowedDomains: string[];
   capabilities: string[];
   lastSeenAt?: string | null;
@@ -76,6 +87,7 @@ export interface CommandFeedItem {
 export interface BridgeRuntimeState {
   connected: boolean;
   killSwitchActive: boolean;
+  sessionReplaced?: boolean;
   lastHeartbeatAt: number | null;
   lastError: string | null;
   pairedNode: PairedNodeState | null;

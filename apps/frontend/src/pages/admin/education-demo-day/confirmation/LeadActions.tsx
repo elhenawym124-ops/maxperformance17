@@ -86,6 +86,21 @@ export function LeadActions({
     </button>
   );
 
+  const whatsappButton = (
+    <button
+      type="button"
+      onClick={() => actions.onWhatsApp(item)}
+      disabled={busy}
+      title={isEn ? "WhatsApp chat" : "محادثة واتساب"}
+      aria-label={isEn ? `WhatsApp ${item.studentName}` : `واتساب ${item.studentName}`}
+      className={`grid place-items-center rounded-lg border border-success/30 bg-success/10 text-success transition-colors hover:bg-success/20 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+        stacked ? "size-10" : "size-8"
+      }`}
+    >
+      <MessageCircle className="size-4" aria-hidden="true" />
+    </button>
+  );
+
   const menu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -135,10 +150,11 @@ export function LeadActions({
 
   if (stacked) {
     return (
-      <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto] gap-1.5">
         {callButton}
         {noAnswerButton}
         {confirmButton}
+        {whatsappButton}
         {menu}
       </div>
     );
@@ -147,6 +163,7 @@ export function LeadActions({
   return (
     <div className="flex items-center justify-end gap-1.5">
       {callButton}
+      {whatsappButton}
       {noAnswerButton}
       {confirmButton}
       {menu}

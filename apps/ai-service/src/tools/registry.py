@@ -168,6 +168,7 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "hr_payslip_inquiry",
     "hr_my_advances",
     "facebook_ad_analyze_product",
+    "facebook_ad_drafts_list",
     "facebook_ad_get_decision",
     "facebook_ad_daily_insights",
     # facebook_ad_record_learned_rule is a WRITE tool (playbook mutation) —
@@ -355,6 +356,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "facebook_ad_create_draft",
     "facebook_ad_create_full_draft",
     "facebook_ad_publish_draft",
+    "facebook_ad_delete_draft",
     "message_broadcast",
     "agent_spawn",
     "shipping_update",
@@ -633,6 +635,8 @@ knowledge_create_policy_tool = _registry.resolve("knowledge_create_policy")
 facebook_ad_create_draft_tool = _registry.resolve("facebook_ad_create_draft")
 facebook_ad_create_full_draft_tool = _registry.resolve("facebook_ad_create_full_draft")
 facebook_ad_publish_draft_tool = _registry.resolve("facebook_ad_publish_draft")
+facebook_ad_drafts_list_tool = _registry.resolve("facebook_ad_drafts_list")
+facebook_ad_delete_draft_tool = _registry.resolve("facebook_ad_delete_draft")
 facebook_ad_analyze_product_tool = _registry.resolve("facebook_ad_analyze_product")
 facebook_ad_get_decision_tool = _registry.resolve("facebook_ad_get_decision")
 facebook_ad_daily_insights_tool = _registry.resolve("facebook_ad_daily_insights")

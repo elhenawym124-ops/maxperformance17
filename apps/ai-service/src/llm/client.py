@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import re
 import time
 import uuid
 import weakref
 from collections import OrderedDict
+from contextlib import AsyncExitStack
 from typing import Any
 
 import structlog
@@ -1360,6 +1362,8 @@ class LLMClient:
           {"type": "done", "response": ProviderResponse}
         """
         if self.provider not in ("GOOGLE", "ANTHROPIC"):
+            import openai
+
             _t0 = time.monotonic()
             opts = dict(options)
             client = self._get_pooled_openai_client()
@@ -1382,42 +1386,94 @@ class LLMClient:
             tc_acc: dict[int, dict[str, Any]] = {}
             finish_reason = None
             stream_usage: dict[str, Any] | None = None
+
+            async def _open_stream(call_extra: dict[str, Any]) -> Any:
+                try:
+                    async with asyncio.timeout(_STREAM_START_TIMEOUT_S):
+                        return await client.chat.completions.create(
+                            model=target_model,
+                            messages=body_messages,
+                            temperature=opts.get("temperature"),
+                            max_tokens=opts.get("max_tokens"),
+                            **call_extra,
+                        )
+                except TimeoutError as exc:
+                    raise TimeoutError(
+                        f"LLM timeout: no response in {_STREAM_START_TIMEOUT_S:g}s"
+                    ) from exc
+
             try:
-                stream = await client.chat.completions.create(
-                    model=target_model,
-                    messages=body_messages,
-                    temperature=opts.get("temperature"),
-                    max_tokens=opts.get("max_tokens"),
-                    **extra,
-                )
-                async for chunk in stream:
-                    if getattr(chunk, "usage", None) is not None:
-                        stream_usage = chunk.usage.model_dump()
-                        raw_extra = getattr(chunk.usage, "model_extra", None) or {}
-                        if isinstance(raw_extra, dict):
-                            for extra_k in ("cost", "opencode", "billing_source"):
-                                if extra_k in raw_extra and extra_k not in stream_usage:
-                                    stream_usage[extra_k] = raw_extra[extra_k]
-                    if not chunk.choices:
-                        continue
-                    choice = chunk.choices[0]
-                    if choice.finish_reason:
-                        finish_reason = choice.finish_reason
-                    delta = choice.delta
-                    if getattr(delta, "content", None):
-                        text_chunks.append(delta.content)
-                        yield {"type": "text_delta", "delta": delta.content}
-                    for tc_delta in (getattr(delta, "tool_calls", None) or []):
-                        idx = getattr(tc_delta, "index", 0) or 0
-                        slot = tc_acc.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                        if getattr(tc_delta, "id", None):
-                            slot["id"] = tc_delta.id
-                        fn_d = getattr(tc_delta, "function", None)
-                        if fn_d:
-                            if getattr(fn_d, "name", None):
-                                slot["function"]["name"] += fn_d.name
-                            if getattr(fn_d, "arguments", None):
-                                slot["function"]["arguments"] += fn_d.arguments
+                try:
+                    stream = await _open_stream(extra)
+                except (openai.BadRequestError, openai.UnprocessableEntityError) as exc:
+                    if not extra.get("stream_options"):
+                        raise
+                    logger.warning(
+                        "llm_generate_stream_retry_without_stream_options",
+                        provider=self.provider,
+                        model=target_model,
+                        error=str(exc)[:200],
+                    )
+                    retry_extra = {k: v for k, v in extra.items() if k != "stream_options"}
+                    stream = await _open_stream(retry_extra)
+
+                async with AsyncExitStack() as stack:
+                    if callable(getattr(stream, "__aenter__", None)) and callable(
+                        getattr(stream, "__aexit__", None)
+                    ):
+                        stream = await stack.enter_async_context(stream)
+                    elif callable(getattr(stream, "close", None)):
+                        async def _close_stream(s: Any = stream) -> None:
+                            res = s.close()
+                            if inspect.isawaitable(res):
+                                await res
+
+                        stack.push_async_callback(_close_stream)
+                    elif callable(getattr(stream, "aclose", None)):
+                        stack.push_async_callback(stream.aclose)
+
+                    async for chunk in stream:
+                        raw_usage = getattr(chunk, "usage", None)
+                        if raw_usage is not None:
+                            if isinstance(raw_usage, dict):
+                                stream_usage = dict(raw_usage)
+                            elif hasattr(raw_usage, "model_dump") and callable(raw_usage.model_dump):
+                                dumped = raw_usage.model_dump()
+                                stream_usage = dict(dumped) if isinstance(dumped, dict) else None
+                            if isinstance(stream_usage, dict):
+                                raw_extra = getattr(raw_usage, "model_extra", None) or {}
+                                if isinstance(raw_extra, dict):
+                                    for extra_k in (
+                                        "cost",
+                                        "opencode",
+                                        "billing_source",
+                                        "prompt_cache_hit_tokens",
+                                        "prompt_cache_miss_tokens",
+                                    ):
+                                        if extra_k in raw_extra and extra_k not in stream_usage:
+                                            stream_usage[extra_k] = raw_extra[extra_k]
+                        if not getattr(chunk, "choices", None):
+                            continue
+                        choice = chunk.choices[0]
+                        if getattr(choice, "finish_reason", None):
+                            finish_reason = choice.finish_reason
+                        delta = getattr(choice, "delta", None)
+                        if delta is None:
+                            continue
+                        if getattr(delta, "content", None):
+                            text_chunks.append(delta.content)
+                            yield {"type": "text_delta", "delta": delta.content}
+                        for tc_delta in (getattr(delta, "tool_calls", None) or []):
+                            idx = getattr(tc_delta, "index", 0) or 0
+                            slot = tc_acc.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                            if getattr(tc_delta, "id", None):
+                                slot["id"] = tc_delta.id
+                            fn_d = getattr(tc_delta, "function", None)
+                            if fn_d:
+                                if getattr(fn_d, "name", None):
+                                    slot["function"]["name"] += fn_d.name
+                                if getattr(fn_d, "arguments", None):
+                                    slot["function"]["arguments"] += fn_d.arguments
             except Exception as exc:
                 await self._record_key_failure(exc, int((time.monotonic() - _t0) * 1000))
                 raise

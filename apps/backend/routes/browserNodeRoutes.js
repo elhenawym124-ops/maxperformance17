@@ -6,6 +6,7 @@ const { authenticateToken } = require('../utils/verifyToken');
 const {
   browserBridgeService,
   BrowserBridgeError,
+  computeRoutingSummary,
 } = require('../services/browserBridgeService');
 
 const router = express.Router();
@@ -47,15 +48,29 @@ router.post('/pair', async (req, res) => {
     if (!companyId || !userId) {
       return res.status(400).json({ success: false, error: 'companyId and authenticated user are required' });
     }
-    const { label, browserType, extensionVersion, allowedDomains, capabilities } = req.body || {};
-    const result = await browserBridgeService.pairBrowserNode({
-      companyId,
-      userId,
+    const {
       label,
+      deviceName,
       browserType,
       extensionVersion,
       allowedDomains,
       capabilities,
+      isDefault,
+      remoteControlEnabled,
+      multiDeviceMode,
+    } = req.body || {};
+    const result = await browserBridgeService.pairBrowserNode({
+      companyId,
+      userId,
+      label,
+      deviceName,
+      browserType,
+      extensionVersion,
+      allowedDomains,
+      capabilities,
+      isDefault,
+      remoteControlEnabled,
+      multiDeviceMode,
     });
     return res.status(201).json({ success: true, ...result });
   } catch (err) {
@@ -68,13 +83,37 @@ router.get('/', async (req, res) => {
     const companyId = resolveCompanyId(req);
     const userId = req.user?.id || req.user?.userId;
     const includeRevoked = req.query?.includeRevoked === 'true';
+    const onlyMine = req.query?.scope === 'mine';
+    const preferredDeviceName = req.query?.deviceName || null;
     const nodes = await browserBridgeService.listBrowserNodes({
       companyId,
       userId,
       role: req.user?.role,
       includeRevoked,
+      onlyMine,
     });
-    return res.json({ success: true, nodes, count: nodes.length });
+    const routing = computeRoutingSummary(nodes, { preferredDeviceName });
+    return res.json({ success: true, nodes, count: nodes.length, routing });
+  } catch (err) {
+    return handleRouteError(res, err);
+  }
+});
+
+router.patch('/policy', async (req, res) => {
+  try {
+    const companyId = resolveCompanyId(req);
+    const userId = req.user?.id || req.user?.userId;
+    if (!companyId || !userId) {
+      return res.status(400).json({ success: false, error: 'companyId and authenticated user are required' });
+    }
+    const { multiDeviceMode, activeNodeId = null } = req.body || {};
+    const result = await browserBridgeService.setUserMultiDevicePolicy({
+      companyId,
+      userId,
+      multiDeviceMode,
+      activeNodeId,
+    });
+    return res.json({ success: true, ...result });
   } catch (err) {
     return handleRouteError(res, err);
   }
@@ -84,14 +123,26 @@ router.patch('/:id', async (req, res) => {
   try {
     const companyId = resolveCompanyId(req);
     const userId = req.user?.id || req.user?.userId;
-    const { label, allowedDomains, capabilities } = req.body || {};
+    const {
+      label,
+      deviceName,
+      allowedDomains,
+      capabilities,
+      isDefault,
+      remoteControlEnabled,
+      multiDeviceMode,
+    } = req.body || {};
     const node = await browserBridgeService.updateBrowserNode({
       companyId,
       userId,
       nodeId: req.params.id,
       label,
+      deviceName,
       allowedDomains,
       capabilities,
+      isDefault,
+      remoteControlEnabled,
+      multiDeviceMode,
     });
     return res.json({ success: true, node });
   } catch (err) {
@@ -180,12 +231,15 @@ internalRouter.get('/nodes', async (req, res) => {
     if (!userId) {
       return res.status(400).json({ success: false, error: 'userId is required' });
     }
+    const preferredDeviceName = String(req.query?.deviceName || '').trim() || null;
     const nodes = await browserBridgeService.listBrowserNodes({
       companyId,
       userId,
+      onlyMine: true,
       includeRevoked: false,
     });
-    return res.json({ success: true, nodes, count: nodes.length });
+    const routing = computeRoutingSummary(nodes, { preferredDeviceName });
+    return res.json({ success: true, nodes, count: nodes.length, routing });
   } catch (err) {
     return handleRouteError(res, err);
   }

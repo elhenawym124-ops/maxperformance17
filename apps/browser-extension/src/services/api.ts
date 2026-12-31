@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {
   ExtensionAgent,
+  MultiDeviceMode,
   PairedNodeState,
   RemoteBrowserNode,
   TabContext,
@@ -172,17 +173,23 @@ async function getAuthContext() {
 
 export const pairCurrentBrowser = async (payload: {
   label: string;
+  deviceName?: string;
   browserType: string;
   allowedDomains: string[];
+  multiDeviceMode?: MultiDeviceMode;
+  remoteControlEnabled?: boolean;
 }): Promise<PairedNodeState> => {
   const { baseUrl, headers } = await getAuthContext();
   const res = await axios.post(
     `${baseUrl}/api/v1/browser-nodes/pair`,
     {
       label: payload.label,
+      deviceName: payload.deviceName || undefined,
       browserType: payload.browserType,
-      extensionVersion: '2.0.0',
+      extensionVersion: chrome?.runtime?.getManifest?.().version || '2.0.0',
       allowedDomains: payload.allowedDomains,
+      multiDeviceMode: payload.multiDeviceMode,
+      remoteControlEnabled: payload.remoteControlEnabled,
     },
     { headers, timeout: 15000 }
   );
@@ -191,7 +198,11 @@ export const pairCurrentBrowser = async (payload: {
     nodeId: node.id,
     nodeToken,
     label: node.label,
+    deviceName: node.deviceName || null,
     browserType: node.browserType,
+    isDefault: Boolean(node.isDefault),
+    remoteControlEnabled: node.remoteControlEnabled !== false,
+    multiDeviceMode: node.multiDeviceMode || 'multi',
     allowedDomains: node.allowedDomains || [],
     capabilities: node.capabilities || [],
     serverUrl: baseUrl,
@@ -207,7 +218,14 @@ export const listRemoteBrowserNodes = async (): Promise<RemoteBrowserNode[]> => 
 
 export const updateRemoteBrowserNode = async (
   nodeId: string,
-  updates: { label?: string; allowedDomains?: string[] }
+  updates: {
+    label?: string;
+    deviceName?: string | null;
+    allowedDomains?: string[];
+    isDefault?: boolean;
+    remoteControlEnabled?: boolean;
+    multiDeviceMode?: MultiDeviceMode;
+  }
 ): Promise<RemoteBrowserNode> => {
   const { baseUrl, headers } = await getAuthContext();
   const res = await axios.patch(`${baseUrl}/api/v1/browser-nodes/${nodeId}`, updates, {
@@ -215,6 +233,23 @@ export const updateRemoteBrowserNode = async (
     timeout: 10000,
   });
   return res.data.node;
+};
+
+export const updateBrowserMultiDevicePolicy = async (
+  multiDeviceMode: MultiDeviceMode,
+  activeNodeId?: string | null
+): Promise<{ multiDeviceMode: MultiDeviceMode; activeNodeId: string | null; nodes: RemoteBrowserNode[] }> => {
+  const { baseUrl, headers } = await getAuthContext();
+  const res = await axios.patch(
+    `${baseUrl}/api/v1/browser-nodes/policy`,
+    { multiDeviceMode, activeNodeId: activeNodeId || undefined },
+    { headers, timeout: 10000 }
+  );
+  return {
+    multiDeviceMode: res.data?.multiDeviceMode || multiDeviceMode,
+    activeNodeId: res.data?.activeNodeId || null,
+    nodes: res.data?.nodes || [],
+  };
 };
 
 export const revokeRemoteBrowserNode = async (nodeId: string): Promise<void> => {

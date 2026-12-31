@@ -20,7 +20,12 @@ const removedAiRoutes = new Set([
 ]);
 
 const collectRoutes = (config: ReturnType<typeof getSidebarConfig>) =>
-  config.flatMap((section) => section.items.map((item) => item.to));
+  config.flatMap((section) =>
+    section.items.flatMap((item) => [
+      item.to,
+      ...(item.children?.map((child) => child.to) ?? []),
+    ]),
+  );
 
 describe("AI sidebar removal", () => {
   it("keeps removed AI-only routes out of the company sidebar", () => {

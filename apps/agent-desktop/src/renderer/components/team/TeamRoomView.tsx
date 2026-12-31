@@ -94,6 +94,99 @@ const generateClientRunId = (): string =>
 
 const getDraftId = (draft: TeamApprovalDraft): string => String(draft.id || draft.draftId || '');
 
+interface EventCursorState {
+  epoch: number;
+  seq: number;
+  cursor: string;
+}
+
+function parseEventCursor(
+  eventId?: string | number | null,
+  fallbackSeq?: number,
+  fallbackEpoch?: number,
+): EventCursorState | null {
+  if (typeof eventId === 'string') {
+    const trimmed = eventId.trim();
+    if (!trimmed) return null;
+    const colon = trimmed.indexOf(':');
+    if (colon !== -1) {
+      const epoch = Number.parseInt(trimmed.slice(0, colon), 10);
+      const seq = Number.parseInt(trimmed.slice(colon + 1), 10);
+      if (Number.isFinite(epoch) && Number.isFinite(seq) && epoch >= 0 && seq > 0) {
+        return { epoch, seq, cursor: `${epoch}:${seq}` };
+      }
+      return null;
+    }
+    const seq = Number.parseInt(trimmed, 10);
+    if (Number.isFinite(seq) && seq > 0) {
+      const epoch =
+        typeof fallbackEpoch === 'number' && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+          ? Math.floor(fallbackEpoch)
+          : 1;
+      return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+    }
+    return null;
+  }
+  if (typeof eventId === 'number' && Number.isFinite(eventId) && eventId > 0) {
+    const seq = Math.floor(eventId);
+    const epoch =
+      typeof fallbackEpoch === 'number' && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+        ? Math.floor(fallbackEpoch)
+        : 1;
+    return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+  }
+  if (typeof fallbackSeq === 'number' && Number.isFinite(fallbackSeq) && fallbackSeq > 0) {
+    const seq = Math.floor(fallbackSeq);
+    const epoch =
+      typeof fallbackEpoch === 'number' && Number.isFinite(fallbackEpoch) && fallbackEpoch >= 0
+        ? Math.floor(fallbackEpoch)
+        : 1;
+    return { epoch, seq, cursor: fallbackEpoch !== undefined ? `${epoch}:${seq}` : String(seq) };
+  }
+  return null;
+}
+
+function isNewerCursor(next: EventCursorState, prev?: EventCursorState): boolean {
+  if (!prev) return true;
+  return next.epoch > prev.epoch || (next.epoch === prev.epoch && next.seq > prev.seq);
+}
+
+function resolveRunEffort(run: TeamRunRecord | undefined, fallback: TeamEffortLevel): TeamEffortLevel {
+  const saved = run?.telemetry?.effort;
+  return saved === 'fast' || saved === 'standard' || saved === 'deep' ? saved : fallback;
+}
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_SINGLE_IMAGE_DATA_URL_LEN = 2 * 1024 * 1024;
+const MAX_TOTAL_ATTACHMENTS_ENCODED_LEN = 4 * 1024 * 1024;
+
+function getAttachmentEncodedLen(att: TeamAttachment): number {
+  return att.type === 'image' ? att.data_url.length : att.text.length;
+}
+
+function readFileAsDataURL(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read_error'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('read_error'));
+    reader.readAsText(file);
+  });
+}
+
 export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   agents,
   onOpenApprovals,
@@ -124,6 +217,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const [liveActivities, setLiveActivities] = useState<Record<string, DesktopLiveActivity>>({});
   const [liveSynthesis, setLiveSynthesis] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [cancellingCheckpointId, setCancellingCheckpointId] = useState<string | null>(null);
 
   const [mention, setMention] = useState<Mention | null>(null);
   const [mentionCursor, setMentionCursor] = useState(0);
@@ -138,7 +232,12 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
   const activeReqRef = useRef<string | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
-  const lastEventIdByRunRef = useRef<Map<string, number>>(new Map());
+  const activeRoomIdForStreamRef = useRef<string | null>(null);
+  const roomCreatedRef = useRef(false);
+  const activeIsExistingRunRef = useRef(false);
+  const autoReconnectAttemptedRef = useRef(false);
+  const lastEventIdByRunRef = useRef<Map<string, EventCursorState>>(new Map());
+  const cancellingCheckpointIdsRef = useRef<Set<string>>(new Set());
   const streamEpochRef = useRef(0);
   const roomLoadReqRef = useRef(0);
   const onStreamOpenedRef = useRef<(() => void) | null>(null);
@@ -149,6 +248,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const currentGoalTitleRef = useRef('');
   const lastOutcomeRef = useRef<'completed' | 'awaiting_plan' | 'awaiting_approval' | 'stopped' | 'failed' | null>(null);
   const manualStopRef = useRef(false);
+  const finishStreamRef = useRef<(endErr?: string, aborted?: boolean) => void>(() => undefined);
   const onRunningChangeRef = useRef(onRunningChange);
   onRunningChangeRef.current = onRunningChange;
   const onBackgroundCompleteRef = useRef(onBackgroundComplete);
@@ -222,10 +322,11 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const handleStreamEvent = useCallback(
     (event: TeamStreamEvent) => {
       const seqRunId = event.runId || activeRunIdRef.current || '';
-      if (event.eventId && seqRunId) {
-        const prevSeq = lastEventIdByRunRef.current.get(seqRunId) ?? 0;
-        if (event.eventId > prevSeq) {
-          lastEventIdByRunRef.current.set(seqRunId, event.eventId);
+      const parsedCursor = parseEventCursor(event.eventId, event.seq, event.epoch);
+      if (parsedCursor && seqRunId) {
+        const prevCursor = lastEventIdByRunRef.current.get(seqRunId);
+        if (isNewerCursor(parsedCursor, prevCursor)) {
+          lastEventIdByRunRef.current.set(seqRunId, parsedCursor);
         }
       }
       if (event.type !== 'team_error' && onStreamOpenedRef.current) {
@@ -236,6 +337,8 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       if (event.type === 'room_created') {
         const prevTemp = activeRunIdRef.current;
         activeRunIdRef.current = event.runId;
+        activeRoomIdForStreamRef.current = event.roomId;
+        roomCreatedRef.current = true;
         setActiveRunId(event.runId);
         setActiveRoomId(event.roomId);
         setActiveRoomTitle(event.title || 'غرفة الفريق');
@@ -399,6 +502,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         upsertRun(rid, (r) => ({ ...r, drafts: event.drafts || [] }));
       } else if (event.type === 'team_finished') {
         lastOutcomeRef.current = event.stopped ? 'stopped' : 'completed';
+        setLiveSynthesis('');
         const rid = event.runId || activeRunIdRef.current || '';
         if (!rid) return;
         upsertRun(rid, (r) => ({
@@ -425,11 +529,179 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     [upsertRun],
   );
 
+  const reconcileRunFromDb = useCallback(
+    async (
+      runId: string,
+      roomId: string | null,
+      fallbackMsg: string,
+      myEpoch: number,
+      markFailedIfActive = true,
+    ): Promise<boolean> => {
+      if (roomId && bridge().team?.getRoom) {
+        try {
+          const fresh = await bridge().team.getRoom(roomId);
+          if (streamEpochRef.current !== myEpoch || manualStopRef.current) return true;
+          const freshRun = fresh?.success && fresh.room ? fresh.room.runs?.find((r) => r.id === runId) : undefined;
+          if (freshRun && freshRun.status !== 'running' && freshRun.status !== 'planning') {
+            setRuns(fresh.success && fresh.room ? fresh.room.runs || [] : []);
+            runningRef.current = false;
+            activeReqRef.current = null;
+            manualStopRef.current = false;
+            onStreamOpenedRef.current = null;
+            setRunning(false);
+            setLiveActivities({});
+            setLiveSynthesis('');
+            if (
+              freshRun.status === 'completed' ||
+              freshRun.status === 'awaiting_plan' ||
+              freshRun.status === 'awaiting_approval' ||
+              freshRun.status === 'failed'
+            ) {
+              onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', freshRun.status);
+            }
+            void refreshRooms();
+            return true;
+          }
+        } catch {
+          // fall through to explicit failure below
+        }
+      }
+      if (streamEpochRef.current !== myEpoch || manualStopRef.current) return true;
+      if (markFailedIfActive) {
+        runningRef.current = false;
+        activeReqRef.current = null;
+        manualStopRef.current = false;
+        onStreamOpenedRef.current = null;
+        setRunning(false);
+        setLiveActivities({});
+        setLiveSynthesis('');
+        lastOutcomeRef.current = 'failed';
+        setError(fallbackMsg);
+        if (runId) {
+          upsertRun(runId, (r) => ({
+            ...r,
+            status: r.status === 'completed' || r.status === 'stopped' ? r.status : 'failed',
+            error: fallbackMsg,
+          }));
+        }
+        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
+        void refreshRooms();
+      }
+      return false;
+    },
+    [refreshRooms, upsertRun],
+  );
+
   const finishStream = useCallback(
-    (endErr?: string) => {
+    (endErr?: string, aborted?: boolean) => {
+      const myEpoch = streamEpochRef.current;
       const rid = activeRunIdRef.current;
+      const roomIdForStream = activeRoomIdForStreamRef.current;
       const stoppedManually = manualStopRef.current;
       const outcome = lastOutcomeRef.current;
+      const roomCreated = roomCreatedRef.current;
+      const isExistingRun = activeIsExistingRunRef.current;
+
+      if (aborted || stoppedManually) {
+        runningRef.current = false;
+        activeReqRef.current = null;
+        manualStopRef.current = false;
+        onStreamOpenedRef.current = null;
+        setRunning(false);
+        setLiveActivities({});
+        setLiveSynthesis('');
+        return;
+      }
+
+      if (!roomCreated && !isExistingRun && (endErr || outcome === null)) {
+        const msg = endErr || 'تعذر تشغيل غرفة الفريق';
+        runningRef.current = false;
+        activeReqRef.current = null;
+        onStreamOpenedRef.current = null;
+        setRunning(false);
+        setLiveActivities({});
+        setLiveSynthesis('');
+        if (rid) {
+          setRuns((prev) => prev.filter((r) => r.id !== rid));
+        }
+        setError(msg);
+        toast.error(msg);
+        void refreshRooms();
+        return;
+      }
+
+      if (endErr || outcome === null) {
+        const fallbackMsg = endErr || 'انقطع الاتصال قبل اكتمال الجولة — أعد المحاولة أو حدّث الغرفة.';
+        if (rid && roomCreated) {
+          const reconnectFn = bridge().team?.streamReconnect;
+          if (!autoReconnectAttemptedRef.current && reconnectFn) {
+            autoReconnectAttemptedRef.current = true;
+            const cursor: string | number = lastEventIdByRunRef.current.get(rid)?.cursor ?? 0;
+            activeReqRef.current = null;
+            startingRef.current = true;
+            earlyEventsRef.current = [];
+            earlyEndsRef.current = [];
+            void (async () => {
+              let res: { success: true; requestId: string } | { success: false; error: string } | undefined;
+              try {
+                res = await reconnectFn(rid, cursor);
+              } catch {
+                res = undefined;
+              }
+              if (streamEpochRef.current !== myEpoch || manualStopRef.current) {
+                if (streamEpochRef.current === myEpoch) {
+                  startingRef.current = false;
+                  earlyEventsRef.current = [];
+                  earlyEndsRef.current = [];
+                }
+                if (res?.success && bridge().team.streamStop) {
+                  await bridge().team.streamStop(res.requestId, manualStopRef.current ? rid : null).catch(() => null);
+                }
+                return;
+              }
+              if (!res?.success) {
+                startingRef.current = false;
+                earlyEventsRef.current = [];
+                earlyEndsRef.current = [];
+                await reconcileRunFromDb(rid, roomIdForStream, fallbackMsg, myEpoch, true);
+                return;
+              }
+              activeReqRef.current = res.requestId;
+              startingRef.current = false;
+              for (const env of earlyEventsRef.current) {
+                if (env.requestId === res.requestId) handleStreamEvent(env.event);
+              }
+              earlyEventsRef.current = [];
+              const finalEnd = earlyEndsRef.current.find((env) => env.requestId === res.requestId);
+              earlyEndsRef.current = [];
+              if (finalEnd) finishStreamRef.current(finalEnd.error, finalEnd.aborted);
+            })();
+            return;
+          }
+          activeReqRef.current = null;
+          void reconcileRunFromDb(rid, roomIdForStream, fallbackMsg, myEpoch, true);
+          return;
+        }
+        runningRef.current = false;
+        activeReqRef.current = null;
+        onStreamOpenedRef.current = null;
+        setRunning(false);
+        setLiveActivities({});
+        setLiveSynthesis('');
+        lastOutcomeRef.current = 'failed';
+        setError(fallbackMsg);
+        if (rid) {
+          upsertRun(rid, (r) => ({
+            ...r,
+            status: r.status === 'completed' || r.status === 'stopped' ? r.status : 'failed',
+            error: fallbackMsg,
+          }));
+        }
+        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
+        void refreshRooms();
+        return;
+      }
+
       runningRef.current = false;
       activeReqRef.current = null;
       manualStopRef.current = false;
@@ -437,34 +709,14 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setRunning(false);
       setLiveActivities({});
       setLiveSynthesis('');
-
-      if (endErr && !stoppedManually) {
-        lastOutcomeRef.current = 'failed';
-        setError(endErr);
-        if (rid) {
-          upsertRun(rid, (r) => ({
-            ...r,
-            status: r.status === 'completed' || r.status === 'stopped' ? r.status : 'failed',
-            error: endErr,
-          }));
-        }
-        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
-      } else if (!stoppedManually && outcome === null) {
-        // Premature clean EOF without a terminal event: surface clear error instead of eternal spinner or false success
-        const eofMsg = 'انقطع الاتصال قبل اكتمال الجولة — أعد المحاولة أو حدّث الغرفة.';
-        lastOutcomeRef.current = 'failed';
-        setError(eofMsg);
-        if (rid) {
-          upsertRun(rid, (r) => ({ ...r, status: 'failed', error: eofMsg }));
-        }
-        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
-      } else if (!stoppedManually && outcome && outcome !== 'stopped') {
+      if (outcome && outcome !== 'stopped') {
         onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', outcome);
       }
       void refreshRooms();
     },
-    [refreshRooms, upsertRun],
+    [handleStreamEvent, reconcileRunFromDb, refreshRooms, upsertRun],
   );
+  finishStreamRef.current = finishStream;
 
   useEffect(() => {
     const api = bridge();
@@ -483,7 +735,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         return;
       }
       if (envelope.requestId !== activeReqRef.current) return;
-      finishStream(envelope.error);
+      finishStream(envelope.error, envelope.aborted);
     });
     return () => {
       offEvent();
@@ -505,8 +757,16 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setLiveSynthesis('');
       manualStopRef.current = false;
       lastOutcomeRef.current = null;
+      roomCreatedRef.current = Boolean(meta.existingRunId);
+      activeIsExistingRunRef.current = Boolean(meta.existingRunId);
+      autoReconnectAttemptedRef.current = false;
+      activeRoomIdForStreamRef.current = request.roomId || activeRoomId || null;
       onStreamOpenedRef.current = meta.onOpened ?? null;
       currentGoalTitleRef.current = meta.goalLabel.slice(0, 64);
+
+      if (meta.existingRunId) {
+        lastEventIdByRunRef.current.delete(meta.existingRunId);
+      }
 
       const clientRunId = meta.existingRunId ? undefined : generateClientRunId();
       const tempRunId = meta.existingRunId || clientRunId!;
@@ -529,7 +789,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
       const effectiveRequest: TeamStreamRequest = clientRunId ? { ...request, clientRunId } : request;
       const res = await bridge().team.streamStart(effectiveRequest);
-      if (!res.success) {
+      if (!res?.success) {
         if (streamEpochRef.current === myEpoch) {
           runningRef.current = false;
           startingRef.current = false;
@@ -537,9 +797,18 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           earlyEventsRef.current = [];
           earlyEndsRef.current = [];
           setRunning(false);
-          const msg = res.error || 'تعذر تشغيل غرفة الفريق';
+          const msg = (res && !res.success && res.error) || 'تعذر تشغيل غرفة الفريق';
           setError(msg);
-          upsertRun(tempRunId, (r) => ({ ...r, status: 'failed', error: msg }));
+          toast.error(msg);
+          if (!meta.existingRunId) {
+            setRuns((prev) => prev.filter((r) => r.id !== tempRunId));
+          } else {
+            void reconcileRunFromDb(tempRunId, activeRoomIdForStreamRef.current, msg, myEpoch, false).then((restored) => {
+              if (!restored) {
+                upsertRun(tempRunId, (r) => ({ ...r, status: 'failed', error: msg }));
+              }
+            });
+          }
         }
         return;
       }
@@ -553,7 +822,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           earlyEndsRef.current = [];
         }
         if (bridge().team.streamStop) {
-          await bridge().team.streamStop(res.requestId, null).catch(() => null);
+          await bridge().team.streamStop(res.requestId, manualStopRef.current ? tempRunId : null).catch(() => null);
         }
         return;
       }
@@ -566,13 +835,13 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       earlyEventsRef.current = [];
       const finalEnd = earlyEndsRef.current.find((env) => env.requestId === res.requestId);
       earlyEndsRef.current = [];
-      if (finalEnd) finishStream(finalEnd.error);
+      if (finalEnd) finishStream(finalEnd.error, finalEnd.aborted);
     },
-    [activeRoomId, upsertRun, handleStreamEvent, finishStream],
+    [activeRoomId, upsertRun, handleStreamEvent, finishStream, reconcileRunFromDb],
   );
 
   const reconnectToRun = useCallback(
-    async (runId: string, goalLabel: string, resumeFromCursor = false) => {
+    async (runId: string, goalLabel: string, resumeFromCursor = false, roomId?: string | null) => {
       const reconnectFn = bridge().team?.streamReconnect;
       if (!reconnectFn || runningRef.current) return;
       const myEpoch = ++streamEpochRef.current;
@@ -583,12 +852,18 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setLiveSynthesis('');
       manualStopRef.current = false;
       lastOutcomeRef.current = null;
+      roomCreatedRef.current = true;
+      activeIsExistingRunRef.current = true;
+      autoReconnectAttemptedRef.current = true;
+      activeRoomIdForStreamRef.current = roomId || activeRoomId || null;
       onStreamOpenedRef.current = null;
       currentGoalTitleRef.current = goalLabel.slice(0, 64);
       activeRunIdRef.current = runId;
       setActiveRunId(runId);
 
-      const cursor = resumeFromCursor ? (lastEventIdByRunRef.current.get(runId) ?? 0) : 0;
+      const cursor: string | number = resumeFromCursor
+        ? (lastEventIdByRunRef.current.get(runId)?.cursor ?? 0)
+        : 0;
       if (!resumeFromCursor) {
         lastEventIdByRunRef.current.delete(runId);
       }
@@ -598,13 +873,14 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       earlyEndsRef.current = [];
 
       const res = await reconnectFn(runId, cursor);
-      if (!res.success) {
+      if (!res?.success) {
         if (streamEpochRef.current === myEpoch) {
-          runningRef.current = false;
           startingRef.current = false;
           earlyEventsRef.current = [];
           earlyEndsRef.current = [];
-          setRunning(false);
+          const msg = (res && !res.success && res.error) || 'تعذر إعادة الاتصال بالبث الحي للجولة.';
+          toast.error(msg);
+          await reconcileRunFromDb(runId, activeRoomIdForStreamRef.current, msg, myEpoch, true);
         }
         return;
       }
@@ -617,7 +893,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           earlyEndsRef.current = [];
         }
         if (bridge().team.streamStop) {
-          await bridge().team.streamStop(res.requestId, null).catch(() => null);
+          await bridge().team.streamStop(res.requestId, manualStopRef.current ? runId : null).catch(() => null);
         }
         return;
       }
@@ -630,58 +906,90 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       earlyEventsRef.current = [];
       const finalEnd = earlyEndsRef.current.find((env) => env.requestId === res.requestId);
       earlyEndsRef.current = [];
-      if (finalEnd) finishStream(finalEnd.error);
+      if (finalEnd) finishStream(finalEnd.error, finalEnd.aborted);
     },
-    [handleStreamEvent, finishStream],
+    [activeRoomId, handleStreamEvent, finishStream, reconcileRunFromDb],
   );
 
-  const handleFiles = (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const remaining = Math.max(0, 4 - attachments.length);
     const picked = Array.from(files).slice(0, remaining);
     const TEXT_EXT = /\.(csv|tsv|txt|md|json)$/i;
+    const UNSUPPORTED_IMG_EXT = /\.(svg|bmp|heic|heif|ico|tiff?)$/i;
+    let totalEncoded = attachments.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+
     for (const file of picked) {
-      if (file.type.startsWith('image/')) {
-        if (file.size > 6 * 1024 * 1024) {
-          toast.error(`الصورة «${file.name}» أكبر من 6 ميجابايت`);
+      const mime = String(file.type || '').toLowerCase();
+      if (mime.startsWith('image/') || UNSUPPORTED_IMG_EXT.test(file.name)) {
+        if (!ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+          toast.error(`صيغة الصورة «${file.name}» غير مدعومة — الصيغ المسموحة فقط: PNG / JPEG / WebP / GIF`);
           continue;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const dataUrl = String(reader.result || '');
-          if (!dataUrl) return;
-          setAttachments((prev) => [
-            ...prev.slice(0, 3),
-            { type: 'image', name: file.name, mime_type: file.type, data_url: dataUrl },
-          ]);
-        };
-        reader.readAsDataURL(file);
+        if (file.size > MAX_SINGLE_IMAGE_DATA_URL_LEN) {
+          toast.error(`الصورة «${file.name}» أكبر من الحد المسموح (1.5 ميجابايت للصورة الواحدة)`);
+          continue;
+        }
+        let dataUrl = '';
+        try {
+          dataUrl = await readFileAsDataURL(file);
+        } catch {
+          toast.error(`تعذر قراءة الصورة «${file.name}»`);
+          continue;
+        }
+        if (!dataUrl) continue;
+        if (dataUrl.length > MAX_SINGLE_IMAGE_DATA_URL_LEN) {
+          toast.error(`الصورة «${file.name}» تتجاوز الحد الأقصى المسموح (1.5 ميجابايت للصورة الواحدة)`);
+          continue;
+        }
+        if (totalEncoded + dataUrl.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) {
+          toast.error('إجمالي حجم المرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت)');
+          continue;
+        }
+        totalEncoded += dataUrl.length;
+        setAttachments((prev) => {
+          const prevTotal = prev.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+          if (prev.length >= 4 || prevTotal + dataUrl.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) return prev;
+          return [...prev, { type: 'image', name: file.name, mime_type: mime, data_url: dataUrl }];
+        });
         continue;
       }
-      if (file.type.startsWith('text/') || file.type === 'application/json' || TEXT_EXT.test(file.name)) {
+      if (mime.startsWith('text/') || mime === 'application/json' || TEXT_EXT.test(file.name)) {
         if (file.size > 512 * 1024) {
           toast.error(`الملف «${file.name}» أكبر من 512 كيلوبايت`);
           continue;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-          const text = String(reader.result || '').trim();
-          if (!text) return;
-          setAttachments((prev) => [
-            ...prev.slice(0, 3),
+        let text = '';
+        try {
+          text = (await readFileAsText(file)).trim();
+        } catch {
+          toast.error(`تعذر قراءة الملف «${file.name}»`);
+          continue;
+        }
+        if (!text) continue;
+        const clipped = text.slice(0, 14_000);
+        if (totalEncoded + clipped.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) {
+          toast.error('إجمالي حجم المرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت)');
+          continue;
+        }
+        totalEncoded += clipped.length;
+        setAttachments((prev) => {
+          const prevTotal = prev.reduce((sum, att) => sum + getAttachmentEncodedLen(att), 0);
+          if (prev.length >= 4 || prevTotal + clipped.length > MAX_TOTAL_ATTACHMENTS_ENCODED_LEN) return prev;
+          return [
+            ...prev,
             {
               type: 'document',
               name: file.name,
-              mime_type: file.type || 'text/plain',
-              text: text.slice(0, 14_000),
+              mime_type: mime || 'text/plain',
+              text: clipped,
               sizeBytes: file.size,
             },
-          ]);
-        };
-        reader.readAsText(file);
+          ];
+        });
         continue;
       }
-      toast.error('الملفات المدعومة: الصور أو ملفات CSV / TXT / JSON / MD');
+      toast.error('الملفات المدعومة: صور PNG / JPEG / WebP / GIF أو ملفات CSV / TXT / JSON / MD');
     }
   };
 
@@ -721,7 +1029,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     runningRef.current = false;
     startingRef.current = false;
     onStreamOpenedRef.current = null;
-    const serverRunId = runId && !runId.startsWith('pending_') ? runId : null;
+    const serverRunId = runId || null;
     if ((reqId || serverRunId) && bridge().team.streamStop) {
       await bridge().team.streamStop(reqId || '', serverRunId).catch(() => null);
     }
@@ -746,7 +1054,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         resumeRunId: runId,
         mode: 'execute',
         peerReview,
-        effort,
+        effort: resolveRunEffort(target, effort),
         pauseForApprovals,
         approvedPlan: editedSteps,
       },
@@ -757,35 +1065,49 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const resumeCheckpoint = async (runId: string) => {
     const target = runs.find((r) => r.id === runId);
     if (!target) return;
-    const savedEffort = target.telemetry?.effort;
-    const resumeEffort: TeamEffortLevel =
-      savedEffort === 'fast' || savedEffort === 'standard' || savedEffort === 'deep'
-        ? savedEffort
-        : effort;
     await launchStream(
       {
         roomId: target.roomId || activeRoomId,
         resumeCheckpointRunId: runId,
-        peerReview,
-        effort: resumeEffort,
-        pauseForApprovals,
+        effort: resolveRunEffort(target, effort),
       },
       { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
     );
   };
 
   const cancelCheckpoint = async (runId: string) => {
+    if (!runId || cancellingCheckpointIdsRef.current.has(runId)) return;
+    cancellingCheckpointIdsRef.current.add(runId);
+    setCancellingCheckpointId(runId);
     try {
+      let stopped = false;
+      let errMsg = 'تعذر إلغاء الموجات المتبقية على الخادم';
       if (bridge().team.streamStop) {
-        await bridge().team.streamStop('', runId).catch(() => null);
+        const res = await bridge().team.streamStop('', runId);
+        if (res?.success && res.stopped) {
+          stopped = true;
+        } else if (res && !res.success && res.error) {
+          errMsg = res.error;
+        }
       } else if (bridge().team.cancelRun) {
-        await bridge().team.cancelRun(runId).catch(() => null);
+        const res = await bridge().team.cancelRun(runId);
+        if (res?.success && res.cancelled) {
+          stopped = true;
+        } else if (res && !res.success && res.error) {
+          errMsg = res.error;
+        }
+      }
+      if (!stopped) {
+        throw new Error(errMsg);
       }
       upsertRun(runId, (r) => ({ ...r, status: 'stopped' }));
       toast.info('تم إلغاء الموجات المتبقية والاحتفاظ بالنتائج المكتملة');
       void refreshRooms();
-    } catch {
-      toast.error('تعذر إلغاء الموجات المتبقية');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'تعذر إلغاء الموجات المتبقية');
+    } finally {
+      cancellingCheckpointIdsRef.current.delete(runId);
+      setCancellingCheckpointId((cur) => (cur === runId ? null : cur));
     }
   };
 
@@ -799,6 +1121,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         retryRunId: runId,
         retryAgentId: agentId,
         peerReview,
+        effort: resolveRunEffort(target, effort),
       },
       { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
     );
@@ -873,7 +1196,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         (r) => r.status === 'running' || r.status === 'planning',
       );
       if (liveRun) {
-        void reconnectToRun(liveRun.id, liveRun.goal || res.room.title, false);
+        void reconnectToRun(liveRun.id, liveRun.goal || res.room.title, false, res.room.id);
       }
     } catch {
       if (reqId === roomLoadReqRef.current) toast.error('تعذر فتح الغرفة');
@@ -918,7 +1241,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
   const cancelPlannedRun = async (runId: string) => {
     setRuns((prev) => prev.filter((r) => r.id !== runId));
-    if (runId && !runId.startsWith('pending_') && bridge().team.cancelRun) {
+    if (runId && bridge().team.cancelRun) {
       await bridge().team.cancelRun(runId).catch(() => null);
       void refreshRooms();
     }
@@ -1187,7 +1510,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     isLive={running && run.id === activeRunId}
                     liveActivities={running && run.id === activeRunId ? liveActivities : {}}
                     liveSynthesis={running && run.id === activeRunId ? liveSynthesis : ''}
-                    busy={running}
+                    busy={running || cancellingCheckpointId === run.id}
                     onExecutePlan={(rid, steps) => void executeApprovedPlan(rid, steps)}
                     onCancelPlan={(rid) => void cancelPlannedRun(rid)}
                     onResumeCheckpoint={(rid) => void resumeCheckpoint(rid)}
@@ -1337,11 +1660,11 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
+                    accept="image/png,image/jpeg,image/webp,image/gif,.csv,.tsv,.txt,.md,.json,text/csv,text/plain,application/json"
                     multiple
                     className="hidden"
                     onChange={(e) => {
-                      handleFiles(e.target.files);
+                      void handleFiles(e.target.files);
                       e.target.value = '';
                     }}
                   />

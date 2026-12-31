@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, FolderOpen, Globe, Layers, Loader2, Paperclip, RefreshCw, X } from 'lucide-react';
+import { ExternalLink, FileSpreadsheet, FileText, FolderOpen, Globe, Layers, Loader2, Paperclip, RefreshCw, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { LocalWorkspaceFile } from '@shared/contract';
 import { cn } from '@/lib/cn';
@@ -45,7 +45,7 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
   });
   const [files, setFiles] = useState<LocalWorkspaceFile[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
-  const [previewFile, setPreviewFile] = useState<{ path: string; content: string } | null>(null);
+  const [previewFile, setPreviewFile] = useState<{ path: string; content: string; activeSheet?: string } | null>(null);
 
   const loadFiles = async () => {
     const lw = window.electronAPI?.localWorkspace;
@@ -61,6 +61,15 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
 
   useEffect(() => {
     if (tab === 'files') void loadFiles();
+  }, [tab]);
+
+  // Auto-refresh file list when new files arrive in the workspace folder
+  useEffect(() => {
+    if (tab !== 'files') return;
+    const off = window.electronAPI?.localWorkspace?.onFileAdded?.(() => {
+      void loadFiles();
+    });
+    return () => off?.();
   }, [tab]);
 
   const startResize = (event: React.MouseEvent) => {
@@ -91,8 +100,15 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
       onAttachLocalFile(file.relativePath, res.content);
       toast.success(`تم إرفاق «${file.name}» للمحادثة`);
     } else {
-      setPreviewFile({ path: file.relativePath, content: res.content });
+      setPreviewFile({ path: file.relativePath, content: res.content, activeSheet: res.activeSheet });
     }
+  };
+
+  const openInSystem = async (file: LocalWorkspaceFile, mode: 'open' | 'folder') => {
+    const opener = window.electronAPI?.localWorkspace?.openFile;
+    if (!opener) return;
+    const res = await opener(file.relativePath, mode);
+    if (!res.success) toast.error(res.error || 'تعذر فتح الملف');
   };
 
   return (
@@ -226,8 +242,8 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
                       </button>
                     </div>
                   </div>
-                  {/\.(csv|tsv)$/i.test(previewFile.path) ? (
-                    <CsvTablePreview path={previewFile.path} content={previewFile.content} />
+                  {/\.(csv|tsv|xlsx)$/i.test(previewFile.path) ? (
+                    <CsvTablePreview path={previewFile.activeSheet ? `${previewFile.path} · ${previewFile.activeSheet}` : previewFile.path} content={previewFile.content} />
                   ) : (
                     <pre dir="auto" className="max-h-56 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed text-foreground">
                       {previewFile.content.slice(0, 4000)}
@@ -236,32 +252,59 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
                 </div>
               )}
               <ul className="space-y-1">
-                {files.slice(0, 60).map((f) => (
-                  <li
-                    key={f.relativePath}
-                    className="instant-hover flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-1.5 text-[12.5px] hover:border-border/60 hover:bg-surface-hover/70"
-                  >
-                    <FileText className="size-3.5 shrink-0 text-petrol" />
-                    <button
-                      type="button"
-                      onClick={() => void openFile(f, false)}
-                      className="min-w-0 flex-1 truncate text-start text-foreground cursor-pointer"
+                {files.slice(0, 60).map((f) => {
+                  const isSheet = /\.(csv|xlsx)$/i.test(f.ext);
+                  return (
+                    <li
+                      key={f.relativePath}
+                      className="instant-hover flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[12.5px] hover:border-border/60 hover:bg-surface-hover/70"
                     >
-                      {f.relativePath}
-                    </button>
-                    <span dir="ltr" className="shrink-0 font-mono text-[10.5px] tabular-nums text-muted-foreground">
-                      {Math.max(1, Math.round(f.size / 1024))} KB
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void openFile(f, true)}
-                      aria-label={`إرفاق ${f.name}`}
-                      className="instant-hover inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-petrol-tint hover:text-petrol cursor-pointer"
-                    >
-                      <Paperclip className="size-3.5" />
-                    </button>
-                  </li>
-                ))}
+                      {isSheet ? (
+                        <FileSpreadsheet className="size-3.5 shrink-0 text-petrol" />
+                      ) : (
+                        <FileText className="size-3.5 shrink-0 text-petrol" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void openFile(f, false)}
+                        className="min-w-0 flex-1 truncate text-start text-foreground cursor-pointer"
+                        title={f.relativePath}
+                      >
+                        {f.relativePath}
+                      </button>
+                      <span dir="ltr" className="shrink-0 font-mono text-[10.5px] tabular-nums text-muted-foreground">
+                        {Math.max(1, Math.round(f.size / 1024))} KB
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void openInSystem(f, 'open')}
+                        aria-label={`فتح ${f.name} في تطبيق النظام`}
+                        title="فتح في Excel / النظام"
+                        className="instant-hover inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                      >
+                        <ExternalLink className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void openInSystem(f, 'folder')}
+                        aria-label={`إظهار ${f.name} في المجلد`}
+                        title="إظهار في المجلد"
+                        className="instant-hover inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                      >
+                        <FolderOpen className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void openFile(f, true)}
+                        aria-label={`إرفاق ${f.name}`}
+                        title="إرفاق للمحادثة"
+                        className="instant-hover inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-petrol-tint hover:text-petrol cursor-pointer"
+                      >
+                        <Paperclip className="size-3.5" />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

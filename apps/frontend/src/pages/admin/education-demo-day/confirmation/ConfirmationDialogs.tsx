@@ -6,6 +6,7 @@ import { CancelDialog } from "./CancelDialog";
 import { OutcomeDialog } from "./OutcomeDialog";
 import { PlaceInEventDialog } from "./PlaceInEventDialog";
 import { LeadHistorySheet } from "./LeadHistorySheet";
+import { LeadWhatsAppDrawer } from "./LeadWhatsAppDrawer";
 
 interface ConfirmationDialogsProps {
   isEn: boolean;
@@ -76,6 +77,16 @@ export function ConfirmationDialogs({
         isEn={isEn}
         onClose={leadActions.closeHistory}
       />
+
+      {leadActions.whatsAppLead !== null ? (
+        <LeadWhatsAppDrawer
+          lead={leadActions.whatsAppLead}
+          open={leadActions.whatsAppLead !== null}
+          isEn={isEn}
+          onClose={leadActions.closeWhatsApp}
+          onMessageSent={leadActions.handleWhatsAppMessageSent}
+        />
+      ) : null}
     </>
   );
 }

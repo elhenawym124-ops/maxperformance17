@@ -98,8 +98,8 @@ export function DemoDayModal({
   );
 
   const modalTitle = isEdit
-    ? isEn ? "Edit Demo Day" : "تعديل ديمو داي"
-    : isEn ? "Add Demo Day" : "إضافة ديمو داي";
+    ? isEn ? "Edit Event" : "تعديل فعالية"
+    : isEn ? "Add Event" : "إضافة فعالية";
 
   return (
     <FormSheet title={modalTitle} onClose={onClose} footer={footer} isEn={isEn}>

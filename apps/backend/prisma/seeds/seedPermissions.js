@@ -362,7 +362,7 @@ const PERMISSIONS = [
   { key: 'blog.manage', name: 'كتابة ونشر المقالات', domain: 'STOREFRONT' },
 
   // AI Operator & Hub
-  { key: 'ai.operator.view', name: 'الوصول لمحادثات العميل الذكي واستوديو التصاميم', domain: 'AI' },
+  { key: 'ai.operator.view', name: 'الوصول لمحادثات العميل الذكي', domain: 'AI' },
   { key: 'ai.operator.manage', name: 'تدريب الإيجنت وتخصيص الأدوات والمهارات', domain: 'AI' },
 
   // Financial Privacy & Margins

@@ -21,6 +21,7 @@ const RENAMED_DEFAULTS: Record<string, { ar: string[]; en: string[]; nowAr: stri
         nowEn: 'Automatic Messages',
     },
     reports: { ar: ['التقارير وتحليل الحملات'], en: ['Reports & Analytics'], nowAr: 'التقارير', nowEn: 'Reports' },
+    'demo-day': { ar: ['الديمو داي'], en: ['Demo Day'], nowAr: 'الفعالية', nowEn: 'Events' },
     settings: { ar: ['إعدادات وتخصيص السكاشن'], en: ['Sections & System Settings'], nowAr: 'إعدادات النظام', nowEn: 'Education Settings' },
     logs: { ar: ['سجلات النظام التعليمي'], en: ['Educational System Logs'], nowAr: 'سجل النشاط', nowEn: 'Activity Log' },
 };

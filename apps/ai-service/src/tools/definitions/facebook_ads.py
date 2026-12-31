@@ -99,7 +99,7 @@ class AdAngleDraft(BaseModel):
     target_genders: str | None = Field(default="ALL", description="ALL, WOMEN, or MEN")
     age_min: int = Field(default=18, description="Minimum age")
     age_max: int = Field(default=45, description="Maximum age")
-    image_url: str | None = Field(default=None, description="Image creative URL")
+    image_url: str | None = Field(default=None, description="Image creative URL (supports https://..., /uploads/... persisted chat image paths, or data:image/...)")
     video_url: str | None = Field(default=None, description="Optional video creative URL (uses SINGLE_VIDEO creativeType)")
     notes: str | None = Field(default=None, description="Strategy rationale or key selling points")
     placement_type: str | None = Field(default="AUTOMATIC", description="AUTOMATIC or MANUAL placements")
@@ -584,12 +584,24 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
             if not cand_angle_img and prod_res:
                 cand_angle_img = prod_res.mainImage or (prod_res.images[0] if getattr(prod_res, "images", None) and len(prod_res.images) > 0 else None)
 
+            if cand_angle_img and isinstance(cand_angle_img, str) and cand_angle_img.strip().startswith("data:image/"):
+                try:
+                    from src.tools.backend_client import get_backend_client
+                    up = await get_backend_client().upload_product_image(company_id, data_url=cand_angle_img.strip())
+                    if isinstance(up, dict) and up.get("url"):
+                        cand_angle_img = str(up["url"])
+                except Exception as img_up_err:
+                    logger.warning("ad_draft_data_url_upload_failed", error=str(img_up_err))
+
             if cand_angle_img and isinstance(cand_angle_img, str) and cand_angle_img.startswith("/"):
                 try:
                     parsed_purl = urllib.parse.urlparse(resolved_product_url)
-                    cand_angle_img = f"{parsed_purl.scheme}://{parsed_purl.netloc}{cand_angle_img}"
+                    if parsed_purl.scheme in ("http", "https") and parsed_purl.netloc:
+                        cand_angle_img = f"{parsed_purl.scheme}://{parsed_purl.netloc}{cand_angle_img}"
+                    else:
+                        cand_angle_img = f"https://maxp.online{cand_angle_img}"
                 except Exception:
-                    pass
+                    cand_angle_img = f"https://maxp.online{cand_angle_img}"
 
             cand_angle_video = getattr(angle, "video_url", None)
             if cand_angle_video and isinstance(cand_angle_video, str) and cand_angle_video.startswith("/"):
@@ -784,6 +796,24 @@ class FacebookAdPublishDraftInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class FacebookAdDraftsListInput(BaseModel):
+    status: str | None = Field(
+        default=None,
+        description="Optional status filter: 'DRAFT', 'PUBLISHED', 'ARCHIVED', or 'ALL' (default returns active/non-archived drafts)",
+    )
+    limit: int = Field(default=20, ge=1, le=50, description="Maximum drafts to return (default 20)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class FacebookAdDeleteDraftInput(BaseModel):
+    draft_id: str = Field(description="The ID of the ad draft to delete or archive (e.g. 'draft_xxx')")
+    action: Literal["delete", "archive"] = Field(
+        default="delete",
+        description="'delete' to permanently remove an unpublished DRAFT, or 'archive' to hide a draft from active lists",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def facebook_ad_publish_draft(input_data: FacebookAdPublishDraftInput) -> dict[str, Any]:
     """Publish an approved Facebook ad draft directly to Meta Ads Manager."""
     company_id = input_data.company_id or ""
@@ -832,6 +862,109 @@ async def facebook_ad_publish_draft(input_data: FacebookAdPublishDraftInput) -> 
             "draft_id": input_data.draft_id,
             "error": clean_msg,
             "message": clean_msg,
+        }
+
+
+async def facebook_ad_drafts_list(input_data: FacebookAdDraftsListInput) -> dict[str, Any]:
+    """List saved Facebook AI ad drafts from public.facebook_ads_ai_drafts."""
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    sf = _db_mod.async_session
+    if not sf:
+        return {"success": False, "error": "Database session unavailable"}
+
+    status_filter = str(input_data.status or "").strip().upper()
+    lim = min(max(int(input_data.limit or 20), 1), 50)
+    where_extra = ""
+    params: dict[str, Any] = {"cid": company_id, "lim": lim}
+    if status_filter and status_filter != "ALL":
+        where_extra = " AND d.status = :status"
+        params["status"] = status_filter
+    elif not status_filter:
+        where_extra = " AND d.status != 'ARCHIVED'"
+
+    async with sf() as session:
+        rows = (
+            await session.execute(
+                text(f"""
+                    SELECT d.id, d."runId", d.angle, d."campaignName", d."adSetName", d."adName",
+                           d.headline, d."budgetAmount", d."targetCountry", d.status,
+                           d."productUrl", d."createFullAdData", d."facebookCampaignId", d."createdAt"
+                    FROM public.facebook_ads_ai_drafts d
+                    WHERE d."companyId" = :cid{where_extra}
+                    ORDER BY d."createdAt" DESC
+                    LIMIT :lim
+                """),
+                params,
+            )
+        ).fetchall()
+
+    drafts: list[dict[str, Any]] = []
+    for row in rows:
+        r = dict(row._mapping)
+        raw_full = r.get("createFullAdData")
+        full_data: dict[str, Any] = {}
+        if isinstance(raw_full, dict):
+            full_data = raw_full
+        elif isinstance(raw_full, str) and raw_full.strip():
+            try:
+                full_data = json.loads(raw_full)
+            except Exception:
+                full_data = {}
+        drafts.append({
+            "draft_id": r.get("id"),
+            "run_id": r.get("runId"),
+            "angle": r.get("angle"),
+            "campaign_name": r.get("campaignName"),
+            "adset_name": r.get("adSetName"),
+            "ad_name": r.get("adName"),
+            "headline": r.get("headline"),
+            "budget_amount": float(r.get("budgetAmount") or 0),
+            "target_country": r.get("targetCountry"),
+            "status": r.get("status"),
+            "product_url": r.get("productUrl"),
+            "product_name": full_data.get("productName"),
+            "image_url": full_data.get("imageUrl"),
+            "facebook_campaign_id": r.get("facebookCampaignId"),
+            "created_at": r["createdAt"].isoformat() if hasattr(r.get("createdAt"), "isoformat") else r.get("createdAt"),
+        })
+
+    return {"success": True, "count": len(drafts), "drafts": drafts}
+
+
+async def facebook_ad_delete_draft(input_data: FacebookAdDeleteDraftInput) -> dict[str, Any]:
+    """Delete an unpublished Facebook ad draft or archive a draft via Node.js backend. REQUIRES MERCHANT APPROVAL."""
+    company_id = input_data.company_id or ""
+    draft_id = (input_data.draft_id or "").strip()
+    if not company_id or not draft_id:
+        return {"success": False, "error": "company_id and draft_id are required"}
+
+    from src.tools.backend_client import get_backend_client
+    backend = get_backend_client()
+    try:
+        res = await backend.delete_facebook_ad_draft(company_id, draft_id, mode=input_data.action)
+        data = res.get("data") or {}
+        if res.get("success"):
+            return {
+                "success": True,
+                "draft_id": draft_id,
+                "action": data.get("action") or input_data.action,
+                "status": data.get("status") or ("ARCHIVED" if input_data.action == "archive" else "DELETED"),
+                "message": res.get("message") or "تم تحديث المسودة بنجاح.",
+            }
+        return {
+            "success": False,
+            "draft_id": draft_id,
+            "error": res.get("error") or "تعذر حذف/أرشفة المسودة",
+        }
+    except Exception as exc:
+        logger.warning("facebook_ad_delete_draft_failed", draft_id=draft_id, error=str(exc))
+        return {
+            "success": False,
+            "draft_id": draft_id,
+            "error": str(exc),
         }
 
 
@@ -2500,6 +2633,27 @@ def _format_facebook_ad_publish_draft(result: dict[str, Any]) -> str:
     return f"تم نشر الحملة الإعلانية بنجاح على Meta Ads (معرف الحملة: {camp_id}) بحالة PAUSED بانتظار بدء التشغيل."
 
 
+def _format_facebook_ad_drafts_list(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        return f"تعذر قراءة المسودات: {res.get('error', 'خطأ غير معروف')}"
+    drafts = res.get("drafts") or []
+    if not drafts:
+        return "لا توجد مسودات إعلانية محفوظة مطابقة حالياً."
+    lines = [
+        f"{d.get('draft_id')}: {d.get('campaign_name') or d.get('headline') or 'مسودة'} [{d.get('status')}] ({d.get('budget_amount')} ج.م)"
+        for d in drafts[:5]
+    ]
+    return f"المسودات المحفوظة ({len(drafts)}): " + " | ".join(lines)
+
+
+def _format_facebook_ad_delete_draft(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        return f"تعذر حذف/أرشفة المسودة: {res.get('error', 'خطأ غير معروف')}"
+    return res.get("message") or f"تم {'أرشفة' if res.get('action') == 'archived' else 'حذف'} المسودة {res.get('draft_id')} بنجاح."
+
+
 def _format_facebook_ad_get_decision(result: dict[str, Any]) -> str:
     res = result.get("result", result) if isinstance(result, dict) else {}
     if not res.get("success"):
@@ -2637,6 +2791,23 @@ facebook_ad_publish_draft_tool = FunctionTool(
     func=facebook_ad_publish_draft,
     input_model=FacebookAdPublishDraftInput,
     format_result=_format_facebook_ad_publish_draft,
+)
+
+facebook_ad_drafts_list_tool = FunctionTool(
+    name="facebook_ad_drafts_list",
+    description="List saved Facebook AI ad drafts (status: DRAFT, PUBLISHED, ARCHIVED) with their draft_id, campaign_name, product_url, image_url, and budget. READ-ONLY.",
+    func=facebook_ad_drafts_list,
+    input_model=FacebookAdDraftsListInput,
+    format_result=_format_facebook_ad_drafts_list,
+)
+
+facebook_ad_delete_draft_tool = FunctionTool(
+    name="facebook_ad_delete_draft",
+    description="Delete an unpublished Facebook ad draft (action='delete') or archive a draft (action='archive') to clean up wrong or outdated drafts. REQUIRES MERCHANT APPROVAL.",
+    func=facebook_ad_delete_draft,
+    input_model=FacebookAdDeleteDraftInput,
+    approval_mode="always_require",
+    format_result=_format_facebook_ad_delete_draft,
 )
 
 facebook_ad_get_decision_tool = FunctionTool(
@@ -4109,6 +4280,8 @@ __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
     facebook_ad_publish_draft_tool,
+    facebook_ad_drafts_list_tool,
+    facebook_ad_delete_draft_tool,
     facebook_ad_get_decision_tool,
     facebook_ad_daily_insights_tool,
     facebook_ad_record_learned_rule_tool,

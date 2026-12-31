@@ -233,6 +233,46 @@ def _none_to_empty_dict(value: Any) -> Any:
     return {} if value is None else value
 
 
+_TEAM_MAX_STR_HARD_LIMIT = 120_000
+_TEAM_MAX_LIST_HARD_LIMIT = 250
+
+
+def _truncate_str_or_reject(
+    value: Any,
+    *,
+    soft_limit: int,
+    hard_limit: int = _TEAM_MAX_STR_HARD_LIMIT,
+    none_to_empty: bool = True,
+) -> Any:
+    if value is None:
+        return "" if none_to_empty else None
+    if not isinstance(value, str):
+        return value
+    if len(value) > hard_limit:
+        raise ValueError(f"String length {len(value)} exceeds hard limit of {hard_limit}")
+    if len(value) > soft_limit:
+        return value[:soft_limit]
+    return value
+
+
+def _truncate_list_or_reject(
+    value: Any,
+    *,
+    soft_limit: int,
+    hard_limit: int = _TEAM_MAX_LIST_HARD_LIMIT,
+    none_to_empty: bool = True,
+) -> Any:
+    if value is None:
+        return [] if none_to_empty else None
+    if not isinstance(value, list):
+        return value
+    if len(value) > hard_limit:
+        raise ValueError(f"List length {len(value)} exceeds hard limit of {hard_limit}")
+    if len(value) > soft_limit:
+        return value[:soft_limit]
+    return value
+
+
 class TeamUsageStats(BaseModel):
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -248,15 +288,25 @@ class TeamAgentCandidate(BaseModel):
     description: str = Field(default="", max_length=1000)
     tools: list[str] = Field(default_factory=list, max_length=100)
 
-    @field_validator("role", "description", mode="before")
+    @field_validator("name", mode="before")
     @classmethod
-    def _coerce_str_fields(cls, v: Any) -> Any:
-        return _none_to_empty_str(v)
+    def _truncate_name(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=200, none_to_empty=False)
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def _truncate_role(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=128, none_to_empty=True)
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def _truncate_description(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=1000, none_to_empty=True)
 
     @field_validator("tools", mode="before")
     @classmethod
     def _coerce_tools(cls, v: Any) -> Any:
-        return _none_to_empty_list(v)
+        return _truncate_list_or_reject(v, soft_limit=100, none_to_empty=True)
 
 
 class TeamPlanRequest(BaseModel):
@@ -267,6 +317,52 @@ class TeamPlanRequest(BaseModel):
     previous_context: str | None = Field(default=None, max_length=8000)
     max_agents: int = Field(default=5, ge=1, le=8)
     include_manifest_fallback: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _prioritize_requested_agents_before_truncation(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        raw_agents = data.get("agents")
+        raw_req = data.get("requested_agent_ids")
+        if (
+            isinstance(raw_agents, list)
+            and 40 < len(raw_agents) <= _TEAM_MAX_LIST_HARD_LIMIT
+            and isinstance(raw_req, list)
+            and raw_req
+        ):
+            req_set = {str(x) for x in raw_req if x is not None}
+
+            def _agent_id(item: Any) -> str:
+                if isinstance(item, dict):
+                    return str(item.get("id") or "")
+                return str(getattr(item, "id", "") or "")
+
+            prioritized = [a for a in raw_agents if _agent_id(a) in req_set]
+            others = [a for a in raw_agents if _agent_id(a) not in req_set]
+            data = dict(data)
+            data["agents"] = (prioritized + others)[:40]
+        return data
+
+    @field_validator("goal", mode="before")
+    @classmethod
+    def _truncate_goal(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=15000, none_to_empty=False)
+
+    @field_validator("agents", mode="before")
+    @classmethod
+    def _truncate_agents(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=40, none_to_empty=True)
+
+    @field_validator("requested_agent_ids", mode="before")
+    @classmethod
+    def _truncate_requested_agent_ids(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=40, none_to_empty=True)
+
+    @field_validator("previous_context", mode="before")
+    @classmethod
+    def _truncate_previous_context(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=8000, none_to_empty=False)
 
 
 class TeamPlannedTask(BaseModel):
@@ -293,15 +389,30 @@ class TeamContributionInput(BaseModel):
     failed: bool = False
     tools_used: list[str] = Field(default_factory=list, max_length=50)
 
-    @field_validator("agent_name", "role", "subtask", "summary", mode="before")
+    @field_validator("agent_name", mode="before")
     @classmethod
-    def _coerce_str_fields(cls, v: Any) -> Any:
-        return _none_to_empty_str(v)
+    def _truncate_agent_name(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=200, none_to_empty=True)
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def _truncate_role(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=128, none_to_empty=True)
+
+    @field_validator("subtask", mode="before")
+    @classmethod
+    def _truncate_subtask(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=4000, none_to_empty=True)
+
+    @field_validator("summary", mode="before")
+    @classmethod
+    def _truncate_summary(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=15000, none_to_empty=True)
 
     @field_validator("tools_used", mode="before")
     @classmethod
     def _coerce_tools_used(cls, v: Any) -> Any:
-        return _none_to_empty_list(v)
+        return _truncate_list_or_reject(v, soft_limit=50, none_to_empty=True)
 
 
 class TeamDraftInput(BaseModel):
@@ -310,10 +421,15 @@ class TeamDraftInput(BaseModel):
     agent_name: str = Field(default="", max_length=200)
     action_args: dict[str, Any] = Field(default_factory=dict)
 
-    @field_validator("id", "action_type", "agent_name", mode="before")
+    @field_validator("id", "action_type", mode="before")
     @classmethod
-    def _coerce_str_fields(cls, v: Any) -> Any:
-        return _none_to_empty_str(v)
+    def _truncate_short_str_fields(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=128, none_to_empty=True)
+
+    @field_validator("agent_name", mode="before")
+    @classmethod
+    def _truncate_agent_name(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=200, none_to_empty=True)
 
     @field_validator("action_args", mode="before")
     @classmethod
@@ -328,6 +444,26 @@ class TeamSynthesizeRequest(BaseModel):
     drafts: list[TeamDraftInput] = Field(default_factory=list, max_length=25)
     previous_context: str | None = Field(default=None, max_length=8000)
     peer_review: bool = False
+
+    @field_validator("goal", mode="before")
+    @classmethod
+    def _truncate_goal(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=15000, none_to_empty=False)
+
+    @field_validator("contributions", mode="before")
+    @classmethod
+    def _truncate_contributions(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=12, none_to_empty=True)
+
+    @field_validator("drafts", mode="before")
+    @classmethod
+    def _truncate_drafts(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=25, none_to_empty=True)
+
+    @field_validator("previous_context", mode="before")
+    @classmethod
+    def _truncate_previous_context(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=8000, none_to_empty=False)
 
 
 class TeamSynthesizeResponse(BaseModel):
@@ -347,15 +483,30 @@ class TeamWaveReviewTaskInput(BaseModel):
     subtask: str = Field(default="", max_length=4000)
     depends_on: list[str] = Field(default_factory=list, max_length=20)
 
-    @field_validator("agent_name", "role", "title", "subtask", mode="before")
+    @field_validator("agent_name", mode="before")
     @classmethod
-    def _coerce_str_fields(cls, v: Any) -> Any:
-        return _none_to_empty_str(v)
+    def _truncate_agent_name(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=200, none_to_empty=True)
+
+    @field_validator("role", mode="before")
+    @classmethod
+    def _truncate_role(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=128, none_to_empty=True)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _truncate_title(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=256, none_to_empty=True)
+
+    @field_validator("subtask", mode="before")
+    @classmethod
+    def _truncate_subtask(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=4000, none_to_empty=True)
 
     @field_validator("depends_on", mode="before")
     @classmethod
     def _coerce_depends_on(cls, v: Any) -> Any:
-        return _none_to_empty_list(v)
+        return _truncate_list_or_reject(v, soft_limit=20, none_to_empty=True)
 
 
 class TeamWaveReviewRequest(BaseModel):
@@ -364,8 +515,23 @@ class TeamWaveReviewRequest(BaseModel):
     wave_index: int = Field(default=0, ge=0)
     completed_contributions: list[TeamContributionInput] = Field(default_factory=list, max_length=12)
     remaining_tasks: list[TeamWaveReviewTaskInput] = Field(default_factory=list, max_length=12)
-    available_agents: list[TeamAgentCandidate] = Field(default_factory=list, max_length=20)
+    available_agents: list[TeamAgentCandidate] = Field(default_factory=list, max_length=40)
     blackboard: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("goal", mode="before")
+    @classmethod
+    def _truncate_goal(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=15000, none_to_empty=False)
+
+    @field_validator("completed_contributions", "remaining_tasks", mode="before")
+    @classmethod
+    def _truncate_wave_lists(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=12, none_to_empty=True)
+
+    @field_validator("available_agents", mode="before")
+    @classmethod
+    def _truncate_available_agents(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=40, none_to_empty=True)
 
     @field_validator("blackboard", mode="before")
     @classmethod
@@ -389,6 +555,16 @@ class TeamPeerCheckRequest(BaseModel):
     goal: str = Field(..., min_length=1, max_length=15000)
     contributions: list[TeamContributionInput] = Field(default_factory=list, max_length=12)
     blackboard: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("goal", mode="before")
+    @classmethod
+    def _truncate_goal(cls, v: Any) -> Any:
+        return _truncate_str_or_reject(v, soft_limit=15000, none_to_empty=False)
+
+    @field_validator("contributions", mode="before")
+    @classmethod
+    def _truncate_contributions(cls, v: Any) -> Any:
+        return _truncate_list_or_reject(v, soft_limit=12, none_to_empty=True)
 
     @field_validator("blackboard", mode="before")
     @classmethod

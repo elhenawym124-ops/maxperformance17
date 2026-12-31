@@ -28,6 +28,37 @@ function makeRoomTitle(goal) {
   return clean.length > 72 ? `${clean.slice(0, 71)}…` : clean;
 }
 
+/**
+ * Pure mirror of the Postgres JSONB draft merge in `updateRun`:
+ * For any incoming draft still marked 'pending' (or missing status), preserve
+ * an existing non-pending decision (`approved`, `rejected`, `failed`) + metadata.
+ */
+function mergeDraftsPreservingDecisions(existingDrafts = [], incomingDrafts = []) {
+  const existingById = new Map();
+  for (const ex of Array.isArray(existingDrafts) ? existingDrafts : []) {
+    const id = String(ex?.id || ex?.draftId || '').trim();
+    if (id && !existingById.has(id)) existingById.set(id, ex);
+  }
+  return (Array.isArray(incomingDrafts) ? incomingDrafts : []).map((inc) => {
+    if (!inc || typeof inc !== 'object') return inc;
+    const id = String(inc.id || inc.draftId || '').trim();
+    const incStatus = String(inc.status || 'pending').trim().toLowerCase() || 'pending';
+    const ex = id ? existingById.get(id) : null;
+    const exStatus = ex ? String(ex.status || 'pending').trim().toLowerCase() || 'pending' : 'pending';
+    if (ex && exStatus !== 'pending' && incStatus === 'pending') {
+      return {
+        ...inc,
+        status: ex.status,
+        ...(ex.decidedBy != null ? { decidedBy: ex.decidedBy } : {}),
+        ...(ex.decidedAt != null ? { decidedAt: ex.decidedAt } : {}),
+        ...(ex.decisionNote != null ? { decisionNote: ex.decisionNote } : {}),
+        ...(ex.note != null ? { note: ex.note } : {}),
+      };
+    }
+    return inc;
+  });
+}
+
 class TeamRoomSessionService {
   constructor() {
     this._prisma = null;
@@ -390,27 +421,38 @@ class TeamRoomSessionService {
   }) {
     const runId = id || `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
     return this._executeWithRetry(async () => {
-      await this.prisma.$executeRawUnsafe(
-        `
+      try {
+        await this.prisma.$executeRawUnsafe(
+          `
         INSERT INTO public.agent_team_room_runs
           (id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt")
         VALUES
           ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, $11::jsonb, $12::jsonb, $13::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `,
-        runId,
-        roomId,
-        companyId,
-        userId,
-        String(goal || ''),
-        String(mode || 'execute'),
-        String(status || 'planning'),
-        traceId ? String(traceId) : null,
-        String(rationale || ''),
-        JSON.stringify(Array.isArray(plan) ? plan : []),
-        JSON.stringify(blackboard && typeof blackboard === 'object' ? blackboard : {}),
-        JSON.stringify(telemetry && typeof telemetry === 'object' ? telemetry : {}),
-        JSON.stringify(Array.isArray(waveDecisions) ? waveDecisions : []),
-      );
+          runId,
+          roomId,
+          companyId,
+          userId,
+          String(goal || ''),
+          String(mode || 'execute'),
+          String(status || 'planning'),
+          traceId ? String(traceId) : null,
+          String(rationale || ''),
+          JSON.stringify(Array.isArray(plan) ? plan : []),
+          JSON.stringify(blackboard && typeof blackboard === 'object' ? blackboard : {}),
+          JSON.stringify(telemetry && typeof telemetry === 'object' ? telemetry : {}),
+          JSON.stringify(Array.isArray(waveDecisions) ? waveDecisions : []),
+        );
+      } catch (err) {
+        const pgCode = String(err?.code || err?.meta?.code || '');
+        if (pgCode === '23505' || String(err?.message || '').includes('23505')) {
+          const conflictErr = new Error('معرّف الجولة مستخدم بالفعل — أعد المحاولة.');
+          conflictErr.code = 'RUN_ID_CONFLICT';
+          conflictErr.statusCode = 409;
+          throw conflictErr;
+        }
+        throw err;
+      }
 
       if (Array.isArray(selectedAgentIds)) {
         await this.prisma.$executeRawUnsafe(
@@ -454,6 +496,24 @@ class TeamRoomSessionService {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
+    });
+  }
+
+  /** Global PK check preventing cross-tenant historical clientRunId collisions (R2-H9). */
+  async runIdExists(runId) {
+    const id = String(runId || '').trim();
+    if (!id) return false;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT 1 AS found
+        FROM public.agent_team_room_runs
+        WHERE id = $1
+        LIMIT 1
+      `,
+        id,
+      );
+      return Array.isArray(rows) && rows.length > 0;
     });
   }
 
@@ -605,7 +665,43 @@ class TeamRoomSessionService {
     if (patch.synthesis !== undefined) addScalar('synthesis', String(patch.synthesis || ''));
     if (patch.conflicts !== undefined) addJson('conflicts', Array.isArray(patch.conflicts) ? patch.conflicts : []);
     if (patch.nextSteps !== undefined) addJson('"nextSteps"', Array.isArray(patch.nextSteps) ? patch.nextSteps : []);
-    if (patch.drafts !== undefined) addJson('drafts', Array.isArray(patch.drafts) ? patch.drafts : []);
+    if (patch.drafts !== undefined) {
+      // R2-H4: Atomic Postgres JSONB merge — never overwrite an existing decided draft
+      // ('approved' | 'rejected' | 'failed') back to 'pending' during mid-wave/final orchestrator saves.
+      const draftsParamIdx = idx;
+      sets.push(`drafts = COALESCE((
+        SELECT jsonb_agg(
+          CASE
+            WHEN ex.elem IS NOT NULL
+              AND COALESCE(NULLIF(ex.elem->>'status', ''), 'pending') != 'pending'
+              AND COALESCE(NULLIF(inc.elem->>'status', ''), 'pending') = 'pending'
+            THEN inc.elem || jsonb_strip_nulls(jsonb_build_object(
+              'status', ex.elem->'status',
+              'decidedBy', ex.elem->'decidedBy',
+              'decidedAt', ex.elem->'decidedAt',
+              'decisionNote', ex.elem->'decisionNote',
+              'note', ex.elem->'note'
+            ))
+            ELSE inc.elem
+          END
+          ORDER BY inc.ord
+        )
+        FROM jsonb_array_elements($${draftsParamIdx}::jsonb) WITH ORDINALITY AS inc(elem, ord)
+        LEFT JOIN LATERAL (
+          SELECT e AS elem
+          FROM jsonb_array_elements(
+            CASE
+              WHEN jsonb_typeof(agent_team_room_runs.drafts) = 'array' THEN agent_team_room_runs.drafts
+              ELSE '[]'::jsonb
+            END
+          ) AS e
+          WHERE COALESCE(e->>'id', e->>'draftId') = COALESCE(inc.elem->>'id', inc.elem->>'draftId')
+          LIMIT 1
+        ) AS ex ON TRUE
+      ), '[]'::jsonb)`);
+      params.push(JSON.stringify(Array.isArray(patch.drafts) ? patch.drafts : []));
+      idx += 1;
+    }
     if (patch.blackboard !== undefined) addJson('blackboard', patch.blackboard && typeof patch.blackboard === 'object' ? patch.blackboard : {});
     if (patch.telemetry !== undefined) addJson('telemetry', patch.telemetry && typeof patch.telemetry === 'object' ? patch.telemetry : {});
     if (patch.waveDecisions !== undefined) addJson('"waveDecisions"', Array.isArray(patch.waveDecisions) ? patch.waveDecisions : []);
@@ -727,19 +823,30 @@ class TeamRoomSessionService {
     });
   }
 
-  /** Cancel a draft `awaiting_plan` / `planning` / `awaiting_approval` run cleanly. */
+  /**
+   * Cancel a draft `awaiting_plan` / `planning` run by deleting it cleanly.
+   * For `awaiting_approval` runs (where Wave 1 already ran), transition to `stopped`
+   * instead of hard-deleting Wave 1 history (M5).
+   */
   async cancelPlannedRun(companyId, runId) {
     if (!companyId || !runId) return { cancelled: false };
     return this._executeWithRetry(async () => {
       const deleted = await this.prisma.$executeRawUnsafe(
         `
         DELETE FROM public.agent_team_room_runs
-        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning', 'awaiting_approval')
+        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning')
       `,
         runId,
         companyId,
       );
-      return { cancelled: Number(deleted) > 0 };
+      if (Number(deleted) > 0) {
+        return { cancelled: true, deleted: true };
+      }
+      const stopped = await this.stopAwaitingApprovalRun(companyId, runId);
+      if (stopped) {
+        return { cancelled: true, stopped: true, deleted: false };
+      }
+      return { cancelled: false };
     });
   }
 
@@ -942,3 +1049,4 @@ const instance = new TeamRoomSessionService();
 module.exports = instance;
 module.exports.TeamRoomSessionService = TeamRoomSessionService;
 module.exports.makeRoomTitle = makeRoomTitle;
+module.exports.mergeDraftsPreservingDecisions = mergeDraftsPreservingDecisions;
