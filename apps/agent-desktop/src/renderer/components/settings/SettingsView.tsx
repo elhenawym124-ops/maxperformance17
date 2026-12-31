@@ -14,6 +14,7 @@ import { ACCENT_PRESETS } from '@/lib/theme';
 import { LayoutModeThumbnails, SidebarDensityThumbnails, ThemeThumbnails } from './AppearanceThumbnails';
 import { ConnectionsPanel } from './ConnectionsPanel';
 import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSections';
+import { ShortcutRecorder } from './ShortcutRecorder';
 
 export type SettingsSection = 'account' | 'appearance' | 'general' | 'workspace' | 'local-servers' | 'connections' | 'updates' | 'about';
 
@@ -23,6 +24,7 @@ export interface SettingsViewProps {
   section: SettingsSection;
   onSectionChange(section: SettingsSection): void;
   onOpenWhatsNew(): void;
+  onOpenPersonalize?: () => void;
 }
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementType }> = [
@@ -43,7 +45,14 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
   </div>
 );
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, section, onSectionChange, onOpenWhatsNew }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  app,
+  updater,
+  section,
+  onSectionChange,
+  onOpenWhatsNew,
+  onOpenPersonalize,
+}) => {
   const [platform, setPlatform] = useState('');
   const [shortcut, setShortcut] = useState(app.settings.globalShortcut);
 
@@ -237,6 +246,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     onCheckedChange={(checked) => void app.updateSettings({ repeatTaskOffers: checked })}
                   />
                 </Row>
+
+                {onOpenPersonalize && (
+                  <Row label="معالج التخصيص والجولة السريعة">
+                    <Button size="sm" variant="outline" onClick={onOpenPersonalize}>
+                      <Sparkles className="size-3.5" />
+                      اجعله بطريقتك
+                    </Button>
+                  </Row>
+                )}
               </div>
             )}
 
@@ -285,8 +303,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     onCheckedChange={(checked) => void app.updateSettings({ launchAtLogin: checked })}
                   />
                 </Row>
-                <Row label="اختصار السؤال السريع">
-                  <span className="flex items-center gap-1.5">
+                <Row label="اختصار النافذة العائمة">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <ShortcutRecorder
+                      value={app.settings.globalShortcut}
+                      onSave={(acc) => {
+                        setShortcut(acc);
+                        void app.updateSettings({ globalShortcut: acc });
+                      }}
+                    />
                     <input
                       type="text"
                       value={shortcut}
@@ -298,12 +323,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                       }}
                       aria-label="اختصار السؤال السريع"
                       dir="ltr"
-                      className="h-8 w-44 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[13px] text-foreground focus:border-ring focus:outline-none"
+                      className="h-8 w-36 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[12px] text-foreground focus:border-ring focus:outline-none"
                     />
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 px-3 text-[13px]"
+                      className="h-8 px-2.5 text-[12.5px]"
                       disabled={!shortcut.trim() || shortcut.trim() === app.settings.globalShortcut}
                       onClick={() => void app.updateSettings({ globalShortcut: shortcut.trim() })}
                     >

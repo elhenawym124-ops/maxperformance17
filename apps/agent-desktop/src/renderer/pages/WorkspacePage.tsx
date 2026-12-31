@@ -74,6 +74,7 @@ export interface WorkspacePageProps {
   onPaletteOpenChange: (open: boolean) => void;
   updater: UpdaterState;
   onOpenWhatsNew: () => void;
+  onOpenPersonalize?: () => void;
 }
 
 export const WorkspacePage: React.FC<WorkspacePageProps> = ({
@@ -82,6 +83,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   onPaletteOpenChange,
   updater,
   onOpenWhatsNew,
+  onOpenPersonalize,
 }) => {
   const updateVersion = updater.stage === 'downloaded' ? updater.version : undefined;
   const user = app.user as AuthUser;
@@ -659,6 +661,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           section={settingsSection}
           onSectionChange={setSettingsSection}
           onOpenWhatsNew={onOpenWhatsNew}
+          onOpenPersonalize={onOpenPersonalize}
         />
       )}
       {view === 'agent-hub' && hubAgent && (

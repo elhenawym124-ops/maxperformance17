@@ -6,14 +6,17 @@ import {
   Camera,
   ExternalLink,
   Globe,
+  Hand,
   Loader2,
   MapPin,
+  Play,
   Plus,
   RotateCw,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import type { BrowserAgentActivityPayload } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
@@ -113,6 +116,8 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [annotateMode, setAnnotateMode] = useState(false);
   const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [agentActivity, setAgentActivity] = useState<BrowserAgentActivityPayload | null>(null);
+  const [userTookOver, setUserTookOver] = useState(false);
 
   const webviewRef = useRef<WebviewHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -167,6 +172,17 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       if (detail.title) setPageTitle(detail.title);
     };
 
+    const onDomReady = () => {
+      try {
+        const id = el.getWebContentsId?.();
+        if (typeof id === 'number') void window.electronAPI?.browser?.registerEmbedGuest?.(profileId, id);
+      } catch {
+        // ignore
+      }
+      syncNav();
+    };
+
+    el.addEventListener('dom-ready', onDomReady);
     el.addEventListener('did-start-loading', onStart);
     el.addEventListener('did-stop-loading', onStop);
     el.addEventListener('did-navigate', syncNav);
@@ -174,13 +190,31 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     el.addEventListener('page-title-updated', onTitle);
 
     return () => {
+      void window.electronAPI?.browser?.registerEmbedGuest?.(profileId, null);
+      el.removeEventListener('dom-ready', onDomReady);
       el.removeEventListener('did-start-loading', onStart);
       el.removeEventListener('did-stop-loading', onStop);
       el.removeEventListener('did-navigate', syncNav);
       el.removeEventListener('did-navigate-in-page', syncNav);
       el.removeEventListener('page-title-updated', onTitle);
     };
-  }, [partition]);
+  }, [partition, profileId]);
+
+  useEffect(() => {
+    const off = window.electronAPI?.browser?.onAgentActivity?.((payload) => {
+      if (payload.profileId !== profileId) return;
+      setAgentActivity(payload.state === 'idle' ? null : payload);
+      setUserTookOver(payload.state === 'paused_for_user');
+    });
+    return () => off?.();
+  }, [profileId]);
+
+  const toggleTakeover = async () => {
+    const next = !userTookOver;
+    setUserTookOver(next);
+    await window.electronAPI?.browser?.setTakeover?.(profileId, next);
+    toast.info(next ? 'تم تسليم التحكم لك — أوقفنا خطوات الوكيل مؤقتًا' : 'أُعيد التحكم للوكيل لاستكمال خطواته');
+  };
 
   useEffect(() => {
     if (pinDraft) requestAnimationFrame(() => pinInputRef.current?.focus());
@@ -404,6 +438,50 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
           </Tip>
         </div>
       </div>
+
+      {/* Live Agent Drive & Take Over / Hand Back banner */}
+      {(agentActivity || userTookOver) && (
+        <div
+          role="status"
+          className={cn(
+            'flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5 text-[12px]',
+            userTookOver
+              ? 'border-persimmon/30 bg-persimmon-tint text-persimmon-ink'
+              : 'border-petrol/25 bg-petrol-tint text-petrol',
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-1.5 font-medium">
+            {userTookOver ? <Hand className="size-3.5 shrink-0" /> : <Loader2 className="size-3.5 shrink-0 animate-spin" />}
+            <span className="truncate">
+              {userTookOver
+                ? 'أنت تتحكم الآن — خطوات الوكيل متوقفة مؤقتًا'
+                : `الوكيل يقود الصفحة الآن (${agentActivity?.action ?? 'تصفح'})`}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void toggleTakeover()}
+            className={cn(
+              'instant-hover inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11.5px] font-semibold cursor-pointer',
+              userTookOver
+                ? 'bg-petrol text-on-petrol hover:bg-petrol-hover'
+                : 'bg-frame-stage text-foreground ring-1 ring-border/70 hover:text-persimmon-ink',
+            )}
+          >
+            {userTookOver ? (
+              <>
+                <Play className="size-3" />
+                <span>كمّل يا وكيل</span>
+              </>
+            ) : (
+              <>
+                <Hand className="size-3" />
+                <span>استلم التحكم</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Navigation & URL bar */}
       <div className="flex shrink-0 items-center gap-1 border-b border-border/60 px-2 py-1.5">

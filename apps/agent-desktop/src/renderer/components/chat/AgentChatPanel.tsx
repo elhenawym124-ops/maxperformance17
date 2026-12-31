@@ -16,6 +16,7 @@ import { extractArtifacts } from "./ArtifactsPane";
 import { CreditsPopover } from "./CreditsPopover";
 import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
+import { PromptQueuePanel } from "./PromptQueuePanel";
 import { suggestNextPromptFromReply } from "./promptSuggestions";
 import { detectRepeatableTask, RepeatTaskOfferCard } from "./RepeatTaskOfferCard";
 import { getStartersForAgent } from "./roleStarters";
@@ -128,6 +129,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     stopGeneration,
     decideApproval,
     sendFeedback,
+    queuedPrompts,
+    enqueuePrompt,
+    removeQueuedPrompt,
+    clearQueue,
+    steerNow,
   } = chat;
 
   const { addFiles } = useAttachments(attachments, setAttachments);
@@ -241,11 +247,20 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     }
   }, [lastAgentMsg, sending, voiceMode]);
 
-  useEffect(() => {
-    if (!voiceMode && typeof window !== "undefined" && "speechSynthesis" in window) {
+  const cancelSpeech = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+  };
+
+  useEffect(() => {
+    if (!voiceMode) cancelSpeech();
   }, [voiceMode]);
+
+  // Auto-barge-in: starting to type cancels active TTS read-aloud immediately.
+  useEffect(() => {
+    if (voiceMode && input.trim()) cancelSpeech();
+  }, [input, voiceMode]);
 
   const jumpToExcerpt = (excerpt: string) => {
     const clean = excerpt.trim().slice(0, 40);
@@ -533,6 +548,12 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   onExpandAll={() => onApprovalsOpenChange(true)}
                 />
               )}
+              <PromptQueuePanel
+                items={queuedPrompts}
+                onSteer={(item) => steerNow(item.text, item.id)}
+                onRemove={removeQueuedPrompt}
+                onClear={clearQueue}
+              />
               <UnifiedChatComposer
                 agentName={agentName}
                 mode={mode}
@@ -545,6 +566,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 stopping={stopping}
                 onSend={handleSendWithQuote}
                 onStop={() => void stopGeneration()}
+                onEnqueue={enqueuePrompt}
+                onSteer={(text) => steerNow(text)}
+                onVoiceBargeIn={cancelSpeech}
                 inputRef={inputRef}
                 replyTo={replyTo}
                 onClearReply={() => setReplyTo(null)}

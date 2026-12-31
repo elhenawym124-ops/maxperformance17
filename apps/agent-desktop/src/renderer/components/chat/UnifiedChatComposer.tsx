@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AppWindow, ArrowUp, AtSign, Bot, Check, ChevronDown, Crop, FolderOpen, Headphones, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, Reply, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
+import { AppWindow, ArrowUp, AtSign, Bot, Check, ChevronDown, CornerDownLeft, Crop, FolderOpen, Headphones, ListPlus, Loader2, Megaphone, Mic, Monitor, Package, Paperclip, Plus, Reply, ShoppingBag, Slash, Square, Terminal, Truck, User, X } from "lucide-react";
 import { toast } from "sonner";
 import type { LayoutMode, LocalMcpServerConfig, LocalMcpToolInfo, LocalWorkspaceFile, ScreenDisplayInfo } from "@shared/contract";
 import {
@@ -40,6 +40,9 @@ interface UnifiedChatComposerProps {
   stopping?: boolean;
   onSend: () => void;
   onStop: () => void;
+  onEnqueue?: (text: string) => void;
+  onSteer?: (text: string) => void;
+  onVoiceBargeIn?: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement>;
   replyTo?: MessageQuote | null;
   onClearReply?: () => void;
@@ -74,6 +77,9 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   stopping = false,
   onSend,
   onStop,
+  onEnqueue,
+  onSteer,
+  onVoiceBargeIn,
   inputRef,
   replyTo = null,
   onClearReply,
@@ -411,6 +417,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             if (canSend) onSend();
+            else if (sending && input.trim() && onEnqueue) onEnqueue(input);
           }
         }}
         placeholder={activeGhost && !input ? `${activeGhost}  (اضغط Tab للاستخدام)` : `اكتب لـ${agentName}، / للأوامر، @ لأوردر أو منتج أو عميل`}
@@ -695,7 +702,10 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             <Tip label="إملاء بالصوت" side="top">
               <button
                 type="button"
-                onClick={() => void dictation.start()}
+                onClick={() => {
+                  onVoiceBargeIn?.();
+                  void dictation.start();
+                }}
                 disabled={dictation.state === "writing"}
                 aria-label={dictation.state === "writing" ? "جارٍ كتابة كلامك" : "إملاء بالصوت"}
                 className={ROUND}
@@ -705,17 +715,45 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
             </Tip>
           )}
           {sending ? (
-            <Tip label="إيقاف التوليد" side="top">
-              <button
-                type="button"
-                onClick={onStop}
-                disabled={stopping}
-                aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
-                className="instant-hover inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background cursor-pointer active:scale-[0.95] disabled:opacity-50"
-              >
-                {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
-              </button>
-            </Tip>
+            <div className="flex items-center gap-1">
+              {input.trim() && onEnqueue && (
+                <Tip label="إضافة للطابور (تُنفَّذ بعد انتهاء الرد الحالي)" shortcut="Enter" side="top">
+                  <button
+                    type="button"
+                    onClick={() => onEnqueue(input)}
+                    aria-label="إضافة للطابور"
+                    className="instant-hover inline-flex h-8 items-center gap-1 rounded-full border border-border/75 bg-frame-sidebar px-2.5 text-[11.5px] font-medium text-foreground hover:border-petrol/40 hover:text-petrol cursor-pointer"
+                  >
+                    <ListPlus className="size-3.5" />
+                    <span>طابور</span>
+                  </button>
+                </Tip>
+              )}
+              {input.trim() && onSteer && (
+                <Tip label="إيقاف الحالي وتوجيه الوكيل فورًا" side="top">
+                  <button
+                    type="button"
+                    onClick={() => onSteer(input)}
+                    aria-label="توجيه فوري"
+                    className="instant-hover inline-flex h-8 items-center gap-1 rounded-full bg-petrol px-2.5 text-[11.5px] font-medium text-on-petrol hover:bg-petrol-hover cursor-pointer"
+                  >
+                    <CornerDownLeft className="size-3.5" />
+                    <span>توجيه</span>
+                  </button>
+                </Tip>
+              )}
+              <Tip label="إيقاف التوليد" side="top">
+                <button
+                  type="button"
+                  onClick={onStop}
+                  disabled={stopping}
+                  aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
+                  className="instant-hover inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background cursor-pointer active:scale-[0.95] disabled:opacity-50"
+                >
+                  {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
+                </button>
+              </Tip>
+            </div>
           ) : (
             <Tip label="إرسال" shortcut="Enter" side="top">
               <button

@@ -7,6 +7,16 @@ const WIDTH = 640;
 const HEIGHT = 480;
 
 let quick: BrowserWindow | null = null;
+let quickPinned = false;
+
+/** Pins or unpins the Floating Companion HUD above other apps (Excel, Meta Ads, Amazon Seller). */
+export function setQuickWindowPinned(pinned: boolean): boolean {
+  quickPinned = Boolean(pinned);
+  if (quick && !quick.isDestroyed()) {
+    quick.setAlwaysOnTop(true, quickPinned ? 'screen-saver' : 'floating');
+  }
+  return quickPinned;
+}
 
 function show(windowRef: BrowserWindow): void {
   // On the screen being worked on, a little above its middle.
@@ -37,8 +47,10 @@ export function toggleQuickWindow(): void {
     ...windowLook(),
     width: WIDTH,
     height: HEIGHT,
+    minWidth: 440,
+    minHeight: 360,
     frame: false,
-    resizable: false,
+    resizable: true,
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -47,6 +59,7 @@ export function toggleQuickWindow(): void {
     show: false,
   });
   quick = windowRef;
+  quickPinned = false;
   lockDown(windowRef);
   windowRef.once('ready-to-show', () => show(windowRef));
   // Alt+F4 asks the page first: an agent may still be working in it.

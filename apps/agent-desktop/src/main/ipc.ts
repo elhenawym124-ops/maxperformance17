@@ -18,13 +18,22 @@ import {
   sendToRenderer,
 } from './window';
 import { notify } from './notifier';
-import { continueInMainWindow, dismissQuickWindow } from './quickWindow';
+import { continueInMainWindow, dismissQuickWindow, setQuickWindowPinned } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
-import { closeAllBrowserProfiles, closeBrowserProfile, getEmbedPartition, listBrowserProfiles, openBrowserUrl, submitBrowserOtp } from './browserEngine';
+import {
+  closeAllBrowserProfiles,
+  closeBrowserProfile,
+  getEmbedPartition,
+  listBrowserProfiles,
+  openBrowserUrl,
+  registerEmbeddedGuest,
+  setBrowserTakeover,
+  submitBrowserOtp,
+} from './browserEngine';
 import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge';
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
@@ -249,6 +258,9 @@ export function registerIpcHandlers(): void {
     });
     bus.on('browser:otp-requested', (payload) => {
       sendToRenderer(IPC_EVENTS.BROWSER_OTP_REQUESTED, payload);
+    });
+    bus.on('browser:agent-activity', (payload) => {
+      sendToRenderer(IPC_EVENTS.BROWSER_AGENT_ACTIVITY, payload);
     });
   }
 
@@ -528,6 +540,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
   handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));
+  handle(IPC.QUICK_SET_PINNED, (pinned: boolean) => ({ success: true, pinned: setQuickWindowPinned(Boolean(pinned)) }));
 
   handle(IPC.OS_LIST_SCREENS, () => ({ success: true, displays: listScreens() }));
   handle(IPC.OS_LIST_WINDOWS, async () => {
@@ -678,6 +691,14 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     const img = await guest.capturePage(captureRect);
     return { success: true, dataUrl: `data:image/jpeg;base64,${img.toJPEG(85).toString('base64')}` };
   });
+  handle(IPC.BROWSER_REGISTER_EMBED_GUEST, (profileId: string, guestWebContentsId: number | null) => ({
+    success: true,
+    registered: registerEmbeddedGuest(ownScope(), String(profileId), guestWebContentsId === null ? null : Number(guestWebContentsId)),
+  }));
+  handle(IPC.BROWSER_SET_TAKEOVER, (profileId: string, paused: boolean) => ({
+    success: true,
+    paused: setBrowserTakeover(ownScope(), String(profileId), Boolean(paused)),
+  }));
   handle(IPC.OS_OPEN_EXTERNAL, (url: string) => {
     if (!isAllowedExternalUrl(String(url))) return { success: false, error: 'الرابط غير مسموح به' };
     void shell.openExternal(String(url));

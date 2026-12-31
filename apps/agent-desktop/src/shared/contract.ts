@@ -580,6 +580,13 @@ export interface BrowserOtpRequest {
   label?: string;
 }
 
+export interface BrowserAgentActivityPayload {
+  profileId: string;
+  action: string;
+  url?: string;
+  state: 'driving' | 'paused_for_user' | 'idle';
+}
+
 export interface BrowserBatchStep {
   action: 'open' | 'click' | 'type' | 'scroll' | 'wait' | 'snapshot' | 'screenshot';
   url?: string;
@@ -780,6 +787,7 @@ export const IPC = {
 
   QUICK_DISMISS: 'quick:dismiss',
   QUICK_CONTINUE: 'quick:continue',
+  QUICK_SET_PINNED: 'quick:set-pinned',
 
   OS_LIST_SCREENS: 'os:list-screens',
   OS_LIST_WINDOWS: 'os:list-windows',
@@ -806,6 +814,8 @@ export const IPC = {
   BROWSER_SUBMIT_OTP: 'browser:submit-otp',
   BROWSER_GET_EMBED_PARTITION: 'browser:get-embed-partition',
   BROWSER_CAPTURE_GUEST: 'browser:capture-guest',
+  BROWSER_REGISTER_EMBED_GUEST: 'browser:register-embed-guest',
+  BROWSER_SET_TAKEOVER: 'browser:set-takeover',
 
   ACTIVITY_LIST: 'activity:list',
 
@@ -833,6 +843,7 @@ export const IPC_EVENTS = {
   ACTIVITY_CHANGED: 'activity:changed',
   QUICK_DISMISS: 'quick:dismissed',
   BROWSER_OTP_REQUESTED: 'browser:otp-requested',
+  BROWSER_AGENT_ACTIVITY: 'browser:agent-activity',
   CRASH_DETECTED: 'app:crash-detected',
 } as const;
 
@@ -910,6 +921,8 @@ export interface AppSettings {
   railExpanded?: boolean;
   /** Agent IDs hidden from the primary sidebar list into the bottom disclosure. */
   hiddenAgentIds?: string[];
+  /** Whether the user completed or dismissed the "Make It Yours" appearance onboarding. */
+  onboardingCompleted?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -934,4 +947,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   surfaceGrain: true,
   railExpanded: false,
   hiddenAgentIds: [],
+  onboardingCompleted: false,
 };

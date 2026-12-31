@@ -9,6 +9,7 @@ import type { Run } from '@/hooks/useRuns';
 import { AgentRow } from './AgentRow';
 import { CompanyMenu } from './CompanyMenu';
 import { PinnedChats, RecentChats } from './RecentChats';
+import { UsageStatsCard } from './UsageStatsCard';
 
 export type View =
   | 'today'
@@ -521,6 +522,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
       )}
+
+      <UsageStatsCard serverUrl={serverUrl} companyId={user.companyId} />
 
       <div className="flex shrink-0 items-center gap-2.5 border-t border-border/60 p-2">
         <span

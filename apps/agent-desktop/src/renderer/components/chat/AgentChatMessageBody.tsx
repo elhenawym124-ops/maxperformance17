@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Check, Copy, FileSpreadsheet } from "lucide-react";
+import { BarChart3, Check, Copy, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { repairStreamingMarkdown, tokenizeCode } from "@/lib/codeHighlight";
 import { bridge } from "@/lib/desktopTransport";
+import { ChatChart, extractChartFromTable, type ChatChartSpec } from "./ChatChart";
 
 /**
  * Minimal renderer for agent replies: Arabic prose with the occasional `**bold**`,
@@ -160,6 +161,8 @@ const tableCells = (line: string): string[] =>
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   const [copied, setCopied] = useState(false);
+  const [showChart, setShowChart] = useState(false);
+  const chartSpec = useMemo(() => extractChartFromTable(head, rows), [head, rows]);
 
   const exportCsv = async () => {
     try {
@@ -198,6 +201,17 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-border/70">
       <div className="flex items-center justify-end gap-1 border-b border-border/60 bg-surface-subtle/70 px-2 py-1">
+        {chartSpec && (
+          <button
+            type="button"
+            onClick={() => setShowChart((v) => !v)}
+            aria-pressed={showChart}
+            className="instant-hover inline-flex h-6 items-center gap-1 rounded px-2 text-[12px] text-muted-foreground cursor-pointer hover:bg-surface-hover hover:text-petrol"
+          >
+            <BarChart3 className="size-3" />
+            <span>{showChart ? "عرض الجدول" : "رسم بياني"}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void copyTsv()}
@@ -215,33 +229,39 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
           <span>تصدير Excel</span>
         </button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-border">
-              {head.map((cell, index) => (
-                <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-semibold">
-                  <Inline text={cell} />
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
-                {head.map((_, index) => (
-                  <td
-                    key={index}
-                    className={`px-2 py-2 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
-                  >
-                    <Inline text={row[index] ?? ""} />
-                  </td>
+      {showChart && chartSpec ? (
+        <div className="p-2">
+          <ChatChart spec={chartSpec} />
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                {head.map((cell, index) => (
+                  <th key={index} className="whitespace-nowrap px-2 py-2 text-start font-semibold">
+                    <Inline text={cell} />
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-b border-border/60 last:border-b-0">
+                  {head.map((_, index) => (
+                    <td
+                      key={index}
+                      className={`px-2 py-2 align-top ${(row[index]?.length ?? 0) > 40 ? "min-w-52" : "min-w-24"}`}
+                    >
+                      <Inline text={row[index] ?? ""} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -344,6 +364,17 @@ function AgentChatMessageBody({ text, streaming = false }: { text: string; strea
       const code: string[] = [];
       for (index += 1; index < lines.length && !(lines[index] ?? "").trim().startsWith("```"); index += 1) {
         code.push(lines[index] ?? "");
+      }
+      if (lang === "maxp-chart" || lang === "chart") {
+        try {
+          const parsed = JSON.parse(code.join("\n")) as ChatChartSpec;
+          if (Array.isArray(parsed?.data) && parsed.data.length >= 2) {
+            blocks.push(<ChatChart key={index} spec={parsed} />);
+            continue;
+          }
+        } catch {
+          // fall back to code block while streaming incomplete JSON
+        }
       }
       if (lang === "maxp-card" || lang === "a2ui-card") {
         try {

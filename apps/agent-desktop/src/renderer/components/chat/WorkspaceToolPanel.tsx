@@ -5,6 +5,7 @@ import type { LocalWorkspaceFile } from '@shared/contract';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
 import { ArtifactsPane, type ExtractedArtifact } from './ArtifactsPane';
+import { CsvTablePreview } from './CsvTablePreview';
 import { EmbeddedBrowserPane, type BrowserAttachmentPayload } from './EmbeddedBrowserPane';
 
 export type ToolPanelTab = 'browser' | 'artifacts' | 'files';
@@ -225,9 +226,13 @@ export const WorkspaceToolPanel: React.FC<WorkspaceToolPanelProps> = ({
                       </button>
                     </div>
                   </div>
-                  <pre dir="auto" className="max-h-56 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed text-foreground">
-                    {previewFile.content.slice(0, 4000)}
-                  </pre>
+                  {/\.(csv|tsv)$/i.test(previewFile.path) ? (
+                    <CsvTablePreview path={previewFile.path} content={previewFile.content} />
+                  ) : (
+                    <pre dir="auto" className="max-h-56 overflow-auto p-3 font-mono text-[11.5px] leading-relaxed text-foreground">
+                      {previewFile.content.slice(0, 4000)}
+                    </pre>
+                  )}
                 </div>
               )}
               <ul className="space-y-1">
