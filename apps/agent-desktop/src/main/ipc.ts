@@ -81,6 +81,7 @@ import type {
   ScreenRegion,
   SystemDiagnosticCheck,
   SystemDiagnosticReport,
+  TeamScheduleCreateInput,
   TeamStreamEvent,
   TeamStreamRequest,
   VaultItemInput,
@@ -608,6 +609,23 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     await api.syncTeamDraftDecision(String(runId), String(draftId), status, note);
     return { success: true };
   });
+  handle(IPC.TEAM_SCHEDULES_LIST, async () => ({ success: true, schedules: await api.listTeamSchedules() }));
+  handle(IPC.TEAM_SCHEDULES_CREATE, async (input: TeamScheduleCreateInput) => ({
+    success: true,
+    schedule: await api.createTeamSchedule(input),
+  }));
+  handle(IPC.TEAM_SCHEDULES_UPDATE, async (scheduleId: string, patch: Partial<TeamScheduleCreateInput>) => ({
+    success: true,
+    schedule: await api.updateTeamSchedule(String(scheduleId), patch || {}),
+  }));
+  handle(IPC.TEAM_SCHEDULES_DELETE, async (scheduleId: string) => {
+    await api.deleteTeamSchedule(String(scheduleId));
+    return { success: true };
+  });
+  handle(IPC.TEAM_SCHEDULES_RUN_NOW, async (scheduleId: string) => ({
+    success: true,
+    ...(await api.runTeamScheduleNow(String(scheduleId))),
+  }));
   handle(IPC.CHAT_STOP, async (agentId: string, sessionId: string) => ({
     success: true,
     stopped: await api.stopChat(String(agentId), String(sessionId)),

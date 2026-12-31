@@ -1622,6 +1622,17 @@ if (shouldOwnSingletonWork()) {
     console.error("❌ [WEBHOOK-RETRY-CRON] Failed to start:", error);
   }
 
+  // Start Scheduled Multi-Agent Team Room Runner (every 60s, cluster-safe atomic claim)
+  if (process.env.NODE_ENV !== "test") {
+    try {
+      const teamRoomScheduleService = require("./services/teamRoomScheduleService");
+      teamRoomScheduleService.start();
+      console.log("✅ [TEAM-ROOM-SCHEDULES] Recurring Team Room scheduler started (every 60s)");
+    } catch (error) {
+      console.error("❌ [TEAM-ROOM-SCHEDULES] Failed to start:", error);
+    }
+  }
+
   // Start Broadcast Scheduler Service (idempotent, background crons & stuck campaign reaper)
   try {
     const broadcastSchedulerService = require("./services/broadcastSchedulerService");

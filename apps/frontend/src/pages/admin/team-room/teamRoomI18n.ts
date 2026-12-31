@@ -4,8 +4,11 @@ const DICT = {
   ar: {
     roomTitle: "غرفة الفريق",
     mapTitle: "خريطة فريق الوكلاء",
+    schedulesTitle: "الجولات المجدولة للفريق",
     tabRoom: "غرفة الفريق",
+    tabSchedules: "الجولات المجدولة",
     tabMap: "خريطة الفريق",
+    tabTelemetry: "قياس الأداء والتكلفة",
     agentProfiles: "ملفات الوكلاء",
     effortLabel: "الجهد:",
     effortFast: "سريع",
@@ -49,8 +52,11 @@ const DICT = {
   en: {
     roomTitle: "Team Room",
     mapTitle: "Agent Team Map",
+    schedulesTitle: "Scheduled Team Runs",
     tabRoom: "Team Room",
+    tabSchedules: "Schedules",
     tabMap: "Team Map",
+    tabTelemetry: "Telemetry & Cost",
     agentProfiles: "Agent Profiles",
     effortLabel: "Effort:",
     effortFast: "Fast",

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Building2, RefreshCw, Users } from "lucide-react";
+import { BarChart3, Building2, RefreshCw, Users } from "lucide-react";
 import { apiClient } from "../../services/apiClient";
 import TeamRoomPage from "../admin/team-room/TeamRoomPage";
+import { TeamRoomTelemetryPanel } from "../admin/team-room/TeamRoomTelemetryPanel";
 
 interface CompanyOption {
   id: string;
@@ -11,6 +12,7 @@ interface CompanyOption {
 const SuperAdminTeamRoomPage: React.FC = () => {
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [section, setSection] = useState<"room" | "telemetry">("room");
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -36,9 +38,38 @@ const SuperAdminTeamRoomPage: React.FC = () => {
   return (
     <div className="flex h-[calc(100dvh-7.5rem)] min-h-0 flex-col overflow-hidden" dir="rtl">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-card px-4 py-2">
-        <div className="flex items-center gap-2">
-          <Users className="size-4 text-primary shrink-0" />
-          <span className="text-xs font-bold text-foreground">غرفة الفريق (المنسّق الجماعي)</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Users className="size-4 text-primary shrink-0" />
+            <span className="text-xs font-bold text-foreground">غرفة الفريق (المنسّق الجماعي)</span>
+          </div>
+
+          <div className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setSection("room")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                section === "room"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Users className="size-3.5" />
+              <span>غرفة الفريق</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection("telemetry")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                section === "telemetry"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <BarChart3 className="size-3.5" />
+              <span>قياس الأداء والتكلفة</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
@@ -77,7 +108,12 @@ const SuperAdminTeamRoomPage: React.FC = () => {
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {selectedCompanyId ? (
+        {section === "telemetry" ? (
+          <TeamRoomTelemetryPanel
+            companyIdOverride={selectedCompanyId || null}
+            allowPlatformScope={true}
+          />
+        ) : selectedCompanyId ? (
           <TeamRoomPage key={selectedCompanyId} companyIdOverride={selectedCompanyId} />
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">

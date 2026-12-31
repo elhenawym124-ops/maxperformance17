@@ -56,7 +56,9 @@ import type {
   SkillCatalogItem,
   SkillImportReport,
   TeamRoomDetail,
+  TeamRoomSchedule,
   TeamRoomSummary,
+  TeamScheduleCreateInput,
   TeamStreamEvent,
   TeamStreamRequest,
   AutomaticOverview,
@@ -881,6 +883,40 @@ export const api = {
         { body: { status, note } },
       )
       .then(() => undefined);
+  },
+
+  listTeamSchedules(): Promise<TeamRoomSchedule[]> {
+    return client
+      .request<Json>('GET', '/api/v1/agent/team-rooms/schedules')
+      .then((data) => (Array.isArray(data?.schedules) ? (data.schedules as TeamRoomSchedule[]) : []));
+  },
+
+  createTeamSchedule(input: TeamScheduleCreateInput): Promise<TeamRoomSchedule> {
+    return client
+      .request<Json>('POST', '/api/v1/agent/team-rooms/schedules', { body: input })
+      .then((data) => data?.schedule as TeamRoomSchedule);
+  },
+
+  updateTeamSchedule(scheduleId: string, patch: Partial<TeamScheduleCreateInput>): Promise<TeamRoomSchedule> {
+    return client
+      .request<Json>('PATCH', `/api/v1/agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}`, { body: patch })
+      .then((data) => data?.schedule as TeamRoomSchedule);
+  },
+
+  deleteTeamSchedule(scheduleId: string): Promise<void> {
+    return client
+      .request<Json>('DELETE', `/api/v1/agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}`)
+      .then(() => undefined);
+  },
+
+  runTeamScheduleNow(scheduleId: string): Promise<{ started: boolean; roomId?: string | null; alreadyRunning?: boolean }> {
+    return client
+      .request<Json>('POST', `/api/v1/agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}/run-now`)
+      .then((data) => ({
+        started: Boolean(data?.started),
+        roomId: (data?.roomId as string) || null,
+        alreadyRunning: Boolean(data?.alreadyRunning),
+      }));
   },
 
   /** What the agents and the company's broadcasts do on a timetable. */

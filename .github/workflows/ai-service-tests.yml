@@ -25,6 +25,7 @@ jobs:
   test:
     name: Standalone Tests & Agent Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout code
@@ -76,6 +77,17 @@ jobs:
             tests/evals/test_template_evals_contract.py \
             tests/agents/test_whatsapp_support_agent_contract.py
           uv run python -m src.evals.whatsapp_support_eval --offline
+
+      - name: Team Room v4 Endpoints & Multi-Vertical Eval Suite (blocking)
+        working-directory: apps/ai-service
+        env:
+          DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
+          MAXP_API_URL: http://localhost:3007
+          MAXP_SERVICE_TOKEN: ci-test-token
+        run: |
+          uv run pytest -q \
+            tests/api/test_team_room_endpoints.py \
+            tests/evals/test_team_room_eval_suite.py
 
       - name: Full suite (non-db, timed) — advisory until deterministic debt lands
         working-directory: apps/ai-service

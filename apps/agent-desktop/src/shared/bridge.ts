@@ -69,7 +69,9 @@ import type {
   SkillImportReport,
   SystemDiagnosticReport,
   TeamRoomDetail,
+  TeamRoomSchedule,
   TeamRoomSummary,
+  TeamScheduleCreateInput,
   TeamStreamEndEnvelope,
   TeamStreamEventEnvelope,
   TeamStreamRequest,
@@ -199,6 +201,11 @@ export interface ElectronAPI {
     renameRoom(roomId: string, title: string): Promise<Result<{ room: TeamRoomSummary }>>;
     deleteRoom(roomId: string): Promise<Result<Record<string, never>>>;
     syncDraftDecision(runId: string, draftId: string, status: 'approved' | 'rejected' | 'failed', note?: string): Promise<Result<Record<string, never>>>;
+    listSchedules?(): Promise<Result<{ schedules: TeamRoomSchedule[] }>>;
+    createSchedule?(input: TeamScheduleCreateInput): Promise<Result<{ schedule: TeamRoomSchedule }>>;
+    updateSchedule?(scheduleId: string, patch: Partial<TeamScheduleCreateInput>): Promise<Result<{ schedule: TeamRoomSchedule }>>;
+    deleteSchedule?(scheduleId: string): Promise<Result<Record<string, never>>>;
+    runScheduleNow?(scheduleId: string): Promise<Result<{ started: boolean; roomId?: string | null; alreadyRunning?: boolean }>>;
     onEvent(callback: (envelope: TeamStreamEventEnvelope) => void): Unsubscribe;
     onEnd(callback: (envelope: TeamStreamEndEnvelope) => void): Unsubscribe;
   };

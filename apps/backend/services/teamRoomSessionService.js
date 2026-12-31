@@ -788,6 +788,154 @@ class TeamRoomSessionService {
       .join('\n\n')
       .slice(0, 3200);
   }
+
+  /**
+   * Aggregate Team Room v4 telemetry, cost, effort scaling, wave decisions, and draft outcomes
+   * for one company (merchant/super-admin scoped) or platform-wide (companyId === null, SUPER_ADMIN only).
+   */
+  async getTelemetrySummary({ companyId = null, days = 30, limit = 25 } = {}) {
+    const safeDays = Math.min(90, Math.max(1, Number(days) || 30));
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 25));
+    const since = new Date(Date.now() - safeDays * 86_400_000);
+
+    return this._executeWithRetry(async () => {
+      const rows = companyId
+        ? await this.prisma.$queryRawUnsafe(
+            `
+            SELECT id, "roomId", "companyId", goal, status, "traceId", drafts, telemetry, "waveDecisions", "createdAt", "updatedAt"
+            FROM public.agent_team_room_runs
+            WHERE "companyId" = $1 AND "createdAt" >= $2
+            ORDER BY "createdAt" DESC
+            LIMIT 500
+          `,
+            String(companyId),
+            since,
+          )
+        : await this.prisma.$queryRawUnsafe(
+            `
+            SELECT id, "roomId", "companyId", goal, status, "traceId", drafts, telemetry, "waveDecisions", "createdAt", "updatedAt"
+            FROM public.agent_team_room_runs
+            WHERE "createdAt" >= $1
+            ORDER BY "createdAt" DESC
+            LIMIT 500
+          `,
+            since,
+          );
+
+      const list = Array.isArray(rows) ? rows : [];
+      const totals = {
+        totalRuns: list.length,
+        completed: 0,
+        stopped: 0,
+        failed: 0,
+        awaitingApproval: 0,
+        running: 0,
+        totalTokens: 0,
+        promptTokens: 0,
+        completionTokens: 0,
+        estimatedCostUsd: 0,
+        avgTokensPerRun: 0,
+        budgetExceededCount: 0,
+        totalDrafts: 0,
+        pendingDrafts: 0,
+        approvedDrafts: 0,
+        rejectedDrafts: 0,
+        verificationRounds: 0,
+        replanCount: 0,
+      };
+      const byEffort = { fast: 0, standard: 0, deep: 0 };
+      const byWaveAction = {
+        halt_early: 0,
+        adjust: 0,
+        spawn_agent: 0,
+        peer_verify: 0,
+        checkpoint_pause: 0,
+      };
+
+      const recentRuns = [];
+      for (const row of list) {
+        const status = String(row.status || 'running');
+        if (status === 'completed') totals.completed += 1;
+        else if (status === 'stopped') totals.stopped += 1;
+        else if (status === 'failed') totals.failed += 1;
+        else if (status === 'awaiting_approval') totals.awaitingApproval += 1;
+        else if (status === 'running' || status === 'planning') totals.running += 1;
+
+        const tel = parseJsonValue(row.telemetry, {}) || {};
+        const drafts = parseJsonValue(row.drafts, []);
+        const decisions = parseJsonValue(row.waveDecisions, []);
+
+        const runTokens = Number(tel.totalTokens || 0) || 0;
+        const runPrompt = Number(tel.promptTokens || 0) || 0;
+        const runCompletion = Number(tel.completionTokens || 0) || 0;
+        const runCost = Number(tel.estimatedCostUsd || 0) || 0;
+        const effort = String(tel.effort || 'standard').toLowerCase();
+
+        totals.totalTokens += runTokens;
+        totals.promptTokens += runPrompt;
+        totals.completionTokens += runCompletion;
+        totals.estimatedCostUsd += runCost;
+        if (tel.budgetExceeded) totals.budgetExceededCount += 1;
+        totals.verificationRounds += Number(tel.verificationRounds || 0) || 0;
+        totals.replanCount += Number(tel.replanCount || 0) || 0;
+
+        if (effort === 'fast') byEffort.fast += 1;
+        else if (effort === 'deep') byEffort.deep += 1;
+        else byEffort.standard += 1;
+
+        if (Array.isArray(drafts)) {
+          totals.totalDrafts += drafts.length;
+          for (const d of drafts) {
+            const st = String(d?.status || 'pending');
+            if (st === 'approved') totals.approvedDrafts += 1;
+            else if (st === 'rejected') totals.rejectedDrafts += 1;
+            else if (st === 'pending') totals.pendingDrafts += 1;
+          }
+        }
+
+        if (Array.isArray(decisions)) {
+          for (const wd of decisions) {
+            const act = String(wd?.action || '');
+            if (Object.prototype.hasOwnProperty.call(byWaveAction, act)) {
+              byWaveAction[act] += 1;
+            }
+          }
+        }
+
+        if (recentRuns.length < safeLimit) {
+          recentRuns.push({
+            id: row.id,
+            roomId: row.roomId,
+            companyId: row.companyId,
+            goal: String(row.goal || '').slice(0, 140),
+            status,
+            traceId: row.traceId || tel.traceId || null,
+            effort,
+            totalTokens: runTokens,
+            budgetTokens: Number(tel.budgetTokens || 0) || 0,
+            estimatedCostUsd: Number(runCost.toFixed(6)),
+            budgetExceeded: Boolean(tel.budgetExceeded),
+            draftsCount: Array.isArray(drafts) ? drafts.length : 0,
+            waveDecisionsCount: Array.isArray(decisions) ? decisions.length : 0,
+            createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+          });
+        }
+      }
+
+      totals.estimatedCostUsd = Number(totals.estimatedCostUsd.toFixed(6));
+      totals.avgTokensPerRun = totals.totalRuns > 0 ? Math.round(totals.totalTokens / totals.totalRuns) : 0;
+
+      return {
+        days: safeDays,
+        scope: companyId ? 'company' : 'all',
+        companyId: companyId || null,
+        totals,
+        byEffort,
+        byWaveAction,
+        recentRuns,
+      };
+    });
+  }
 }
 
 const instance = new TeamRoomSessionService();

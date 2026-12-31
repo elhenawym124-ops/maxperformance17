@@ -602,6 +602,47 @@ export interface TeamRoomDetail {
   updatedAt: string;
 }
 
+export type TeamScheduleCadence = 'daily' | 'weekly' | 'monthly';
+
+export interface TeamRoomSchedule {
+  id: string;
+  companyId: string;
+  userId?: string | null;
+  title: string;
+  goal: string;
+  cadence: TeamScheduleCadence;
+  timeOfDay: string;
+  dayOfWeek?: number | null;
+  dayOfMonth?: number | null;
+  agentIds: string[];
+  effort: TeamEffortLevel;
+  peerReview: boolean;
+  pauseForApprovals: boolean;
+  enabled: boolean;
+  nextRunAt?: string | null;
+  lastRunAt?: string | null;
+  lastRunId?: string | null;
+  lastRoomId?: string | null;
+  lastStatus?: string | null;
+  lastError?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface TeamScheduleCreateInput {
+  title: string;
+  goal: string;
+  cadence: TeamScheduleCadence;
+  timeOfDay: string;
+  dayOfWeek?: number | null;
+  dayOfMonth?: number | null;
+  agentIds?: string[];
+  effort?: TeamEffortLevel;
+  peerReview?: boolean;
+  pauseForApprovals?: boolean;
+  enabled?: boolean;
+}
+
 export type TeamAttachment =
   | {
       type: 'image';
@@ -1247,6 +1288,11 @@ export const IPC = {
   TEAM_ROOMS_RENAME: 'team:rooms:rename',
   TEAM_ROOMS_DELETE: 'team:rooms:delete',
   TEAM_DRAFT_SYNC: 'team:draft:sync',
+  TEAM_SCHEDULES_LIST: 'team:schedules:list',
+  TEAM_SCHEDULES_CREATE: 'team:schedules:create',
+  TEAM_SCHEDULES_UPDATE: 'team:schedules:update',
+  TEAM_SCHEDULES_DELETE: 'team:schedules:delete',
+  TEAM_SCHEDULES_RUN_NOW: 'team:schedules:run-now',
   CHAT_STOP: 'chat:stop',
   CHAT_SEND: 'chat:send',
   CHAT_FEEDBACK: 'chat:feedback',

@@ -14,6 +14,7 @@ const agentMarketplaceCatalogService = require('../services/agentMarketplaceCata
 const { getCategoryForRole } = require('../services/agentCategoryService');
 const agentChangeLogService = require('../services/agentChangeLogService');
 const teamRoomSessionService = require('../services/teamRoomSessionService');
+const teamRoomScheduleService = require('../services/teamRoomScheduleService');
 const teamRoomEventBus = require('../services/teamRoomEventBus');
 const teamRoomOrchestratorService = require('../services/teamRoomOrchestratorService');
 
@@ -710,6 +711,105 @@ router.get('/team-rooms', agentManagersOnly, async (req, res) => {
     return res.json({ success: true, rooms, count: rooms.length });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message || 'تعذر تحميل غرف الفريق' });
+  }
+});
+
+// ── Team Room Telemetry & Cost Observability (Super Admin + Company Managers) ──
+router.get('/team-rooms/telemetry', agentManagersOnly, async (req, res) => {
+  try {
+    const isSuperAdmin = String(req.user?.role || '').toUpperCase() === 'SUPER_ADMIN';
+    const wantAll = String(req.query?.scope || '').toLowerCase() === 'all' && isSuperAdmin;
+    const companyId = wantAll ? null : getCompanyId(req);
+    if (!wantAll && !companyId) {
+      return res.status(400).json({ success: false, error: 'companyId is required' });
+    }
+    const summary = await teamRoomSessionService.getTelemetrySummary({
+      companyId,
+      days: req.query?.days,
+      limit: req.query?.limit,
+    });
+    return res.json({ success: true, telemetry: summary });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تحميل إحصائيات غرفة الفريق' });
+  }
+});
+
+// ── Scheduled Recurring Team Room Runs ──────────────────────────────────
+router.get('/team-rooms/schedules', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const schedules = await teamRoomScheduleService.listSchedules(companyId);
+    return res.json({ success: true, schedules, count: schedules.length });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تحميل الجولات المجدولة' });
+  }
+});
+
+router.post('/team-rooms/schedules', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const goal = String(req.body?.goal || '').trim();
+    if (!goal) return res.status(400).json({ success: false, error: 'اكتب هدف الجولة المجدولة' });
+    if (goal.length > 8_000) return res.status(413).json({ success: false, error: 'هدف الجولة أطول من الحد المسموح (8,000 حرف)' });
+    const schedule = await teamRoomScheduleService.createSchedule({
+      companyId,
+      userId: req.user?.id || req.user?.userId || null,
+      title: req.body?.title,
+      goal,
+      cadence: req.body?.cadence,
+      timeOfDay: req.body?.timeOfDay,
+      dayOfWeek: req.body?.dayOfWeek,
+      dayOfMonth: req.body?.dayOfMonth,
+      agentIds: req.body?.agentIds,
+      effort: req.body?.effort,
+      peerReview: Boolean(req.body?.peerReview),
+      pauseForApprovals: Boolean(req.body?.pauseForApprovals),
+      enabled: req.body?.enabled !== false,
+    });
+    return res.status(201).json({ success: true, schedule });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message || 'تعذر حفظ الجولة المجدولة' });
+  }
+});
+
+router.patch('/team-rooms/schedules/:scheduleId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const schedule = await teamRoomScheduleService.updateSchedule(companyId, req.params.scheduleId, req.body || {});
+    if (!schedule) return res.status(404).json({ success: false, error: 'الجولة المجدولة غير موجودة' });
+    return res.json({ success: true, schedule });
+  } catch (error) {
+    return res.status(400).json({ success: false, error: error.message || 'تعذر تحديث الجولة المجدولة' });
+  }
+});
+
+router.delete('/team-rooms/schedules/:scheduleId', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await teamRoomScheduleService.deleteSchedule(companyId, req.params.scheduleId);
+    if (!result.deleted) return res.status(404).json({ success: false, error: 'الجولة المجدولة غير موجودة' });
+    return res.json({ success: true, deleted: true });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر حذف الجولة المجدولة' });
+  }
+});
+
+router.post('/team-rooms/schedules/:scheduleId/run-now', agentManagersOnly, async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
+    const result = await teamRoomScheduleService.executeScheduleNow(companyId, req.params.scheduleId, {
+      userId: req.user?.id || req.user?.userId || null,
+      awaitCompletion: false,
+    });
+    if (!result) return res.status(404).json({ success: false, error: 'الجولة المجدولة غير موجودة' });
+    return res.status(202).json({ success: true, ...result });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message || 'تعذر تشغيل الجولة المجدولة الآن' });
   }
 });
 

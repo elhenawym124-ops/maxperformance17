@@ -41,3 +41,32 @@ model AgentTeamRoomRun {
   @@index([companyId, roomId, createdAt], map: "agent_team_room_runs_room_created_idx")
   @@map("agent_team_room_runs")
 }
+
+model AgentTeamRoomSchedule {
+  id                String    @id
+  companyId         String
+  userId            String?
+  title             String
+  goal              String
+  cadence           String    @default("weekly")
+  timeOfDay         String    @default("09:00")
+  dayOfWeek         Int?
+  dayOfMonth        Int?
+  agentIds          Json      @default("[]")
+  effort            String    @default("standard")
+  peerReview        Boolean   @default(false)
+  pauseForApprovals Boolean   @default(false)
+  enabled           Boolean   @default(true)
+  nextRunAt         DateTime?
+  lastRunAt         DateTime?
+  lastRunId         String?
+  lastRoomId        String?
+  lastStatus        String?
+  lastError         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now())
+
+  @@index([companyId, enabled], map: "agent_team_room_schedules_company_enabled_idx")
+  @@index([enabled, nextRunAt], map: "agent_team_room_schedules_due_idx")
+  @@map("agent_team_room_schedules")
+}

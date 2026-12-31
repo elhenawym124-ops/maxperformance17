@@ -6,11 +6,15 @@ import type {
   TeamAgent,
   TeamApprovalDraft,
   TeamAttachment,
+  TeamEffortLevel,
   TeamLookupItem,
   TeamOrgNode,
   TeamPlanStep,
   TeamRoomDetail,
+  TeamRoomSchedule,
   TeamRoomSummary,
+  TeamRoomTelemetrySummary,
+  TeamScheduleCadence,
   TeamStreamEvent,
 } from "./types";
 
@@ -143,6 +147,90 @@ export async function decideTeamDraft(
 export async function fetchTeamOrgMap(companyIdOverride?: string | null): Promise<TeamOrgNode[]> {
   const data = await jsonRequest<{ success: true; tree?: TeamOrgNode[] }>("agent/team-map", undefined, companyIdOverride);
   return Array.isArray(data.tree) ? data.tree : [];
+}
+
+export async function fetchTeamTelemetry(
+  { days = 30, scope = "company", limit = 25 }: { days?: number; scope?: "company" | "all"; limit?: number } = {},
+  companyIdOverride?: string | null,
+): Promise<TeamRoomTelemetrySummary> {
+  const qs = new URLSearchParams({
+    days: String(days),
+    scope,
+    limit: String(limit),
+  });
+  const data = await jsonRequest<{ success: true; telemetry: TeamRoomTelemetrySummary }>(
+    `agent/team-rooms/telemetry?${qs.toString()}`,
+    undefined,
+    scope === "all" ? null : companyIdOverride,
+  );
+  return data.telemetry;
+}
+
+export async function listTeamSchedules(companyIdOverride?: string | null): Promise<TeamRoomSchedule[]> {
+  const data = await jsonRequest<{ success: true; schedules?: TeamRoomSchedule[] }>(
+    "agent/team-rooms/schedules",
+    undefined,
+    companyIdOverride,
+  );
+  return Array.isArray(data.schedules) ? data.schedules : [];
+}
+
+export interface CreateTeamScheduleInput {
+  title: string;
+  goal: string;
+  cadence: TeamScheduleCadence;
+  timeOfDay: string;
+  dayOfWeek?: number | null;
+  dayOfMonth?: number | null;
+  agentIds?: string[];
+  effort?: TeamEffortLevel;
+  peerReview?: boolean;
+  pauseForApprovals?: boolean;
+  enabled?: boolean;
+}
+
+export async function createTeamSchedule(
+  input: CreateTeamScheduleInput,
+  companyIdOverride?: string | null,
+): Promise<TeamRoomSchedule> {
+  const data = await jsonRequest<{ success: true; schedule: TeamRoomSchedule }>(
+    "agent/team-rooms/schedules",
+    { method: "POST", body: JSON.stringify(input) },
+    companyIdOverride,
+  );
+  return data.schedule;
+}
+
+export async function updateTeamSchedule(
+  scheduleId: string,
+  patch: Partial<CreateTeamScheduleInput>,
+  companyIdOverride?: string | null,
+): Promise<TeamRoomSchedule> {
+  const data = await jsonRequest<{ success: true; schedule: TeamRoomSchedule }>(
+    `agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}`,
+    { method: "PATCH", body: JSON.stringify(patch) },
+    companyIdOverride,
+  );
+  return data.schedule;
+}
+
+export async function deleteTeamSchedule(scheduleId: string, companyIdOverride?: string | null): Promise<void> {
+  await jsonRequest(
+    `agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}`,
+    { method: "DELETE" },
+    companyIdOverride,
+  );
+}
+
+export async function runTeamScheduleNow(
+  scheduleId: string,
+  companyIdOverride?: string | null,
+): Promise<{ started: boolean; roomId?: string | null; alreadyRunning?: boolean; schedule?: TeamRoomSchedule }> {
+  return jsonRequest(
+    `agent/team-rooms/schedules/${encodeURIComponent(scheduleId)}/run-now`,
+    { method: "POST" },
+    companyIdOverride,
+  );
 }
 
 export interface StreamTeamPayload {

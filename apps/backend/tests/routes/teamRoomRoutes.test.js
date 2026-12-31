@@ -45,6 +45,22 @@ jest.mock('../../services/teamRoomSessionService', () => ({
   updateDraftDecision: jest.fn(async (_cid, runId, draftId, { status }) =>
     runId === 'run_1' ? { id: runId, drafts: [{ id: draftId, status }] } : null,
   ),
+  getTelemetrySummary: jest.fn(async ({ companyId, days }) => ({
+    days: Number(days) || 30,
+    scope: companyId ? 'company' : 'all',
+    companyId: companyId || null,
+    totals: { totalRuns: 3, totalTokens: 12000, estimatedCostUsd: 0.0042 },
+    byEffort: { fast: 1, standard: 1, deep: 1 },
+    byWaveAction: { halt_early: 1, adjust: 0, spawn_agent: 0, peer_verify: 1, checkpoint_pause: 0 },
+    recentRuns: [],
+  })),
+}));
+jest.mock('../../services/teamRoomScheduleService', () => ({
+  listSchedules: jest.fn(async () => [{ id: 'tsched_1', title: 'مراجعة الراكد', goal: 'افحص المخزون', cadence: 'weekly', enabled: true }]),
+  createSchedule: jest.fn(async (input) => ({ id: 'tsched_new', ...input })),
+  updateSchedule: jest.fn(async (_cid, id, patch) => (id === 'tsched_1' ? { id, ...patch } : null)),
+  deleteSchedule: jest.fn(async (_cid, id) => ({ deleted: id === 'tsched_1' })),
+  executeScheduleNow: jest.fn(async (_cid, id) => (id === 'tsched_1' ? { started: true, roomId: 'room_sched_1' } : null)),
 }));
 jest.mock('../../services/teamRoomOrchestratorService', () => ({
   runTeamOrchestration: jest.fn(async ({ emit }) => {
@@ -286,5 +302,56 @@ describe('Team Room routes — RBAC & API contract', () => {
     const saList = await request(app).get('/approvals?companyId=c_target&status=pending');
     expect(saList.status).toBe(200);
     expect(aiSdkClient.listApprovals).toHaveBeenCalledWith({ companyId: 'c_target', status: 'pending' });
+  });
+
+  test('v4.1: Telemetry endpoint enforces SUPER_ADMIN for scope=all and Schedule CRUD + run-now routes work with RBAC', async () => {
+    // Non-manager blocked
+    mockUser = { id: 'u_emp', companyId: 'c1', role: 'AGENT', userPermissions: [] };
+    expect((await request(app).get('/agent/team-rooms/telemetry')).status).toBe(403);
+    expect((await request(app).get('/agent/team-rooms/schedules')).status).toBe(403);
+
+    // OWNER requesting scope=all is forced down to their own companyId (never leaks cross-tenant telemetry)
+    mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+    const ownerTel = await request(app).get('/agent/team-rooms/telemetry?scope=all&days=14');
+    expect(ownerTel.status).toBe(200);
+    expect(ownerTel.body.telemetry.scope).toBe('company');
+    expect(ownerTel.body.telemetry.companyId).toBe('c1');
+
+    // SUPER_ADMIN requesting scope=all gets platform-wide telemetry
+    mockUser = { id: 'sa1', companyId: 'c1', role: 'SUPER_ADMIN' };
+    const superTel = await request(app).get('/agent/team-rooms/telemetry?scope=all&days=30');
+    expect(superTel.status).toBe(200);
+    expect(superTel.body.telemetry.scope).toBe('all');
+
+    // Schedule CRUD + run-now
+    mockUser = { id: 'u1', companyId: 'c1', role: 'OWNER' };
+    const listRes = await request(app).get('/agent/team-rooms/schedules');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.schedules).toHaveLength(1);
+
+    const emptyGoal = await request(app).post('/agent/team-rooms/schedules').send({ title: 'فارغ', goal: '   ' });
+    expect(emptyGoal.status).toBe(400);
+
+    const createRes = await request(app).post('/agent/team-rooms/schedules').send({
+      title: 'فحص الخميس',
+      goal: 'راجع الراكد وجهز عرض',
+      cadence: 'weekly',
+      dayOfWeek: 4,
+      timeOfDay: '09:00',
+      effort: 'standard',
+      peerReview: true,
+    });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.schedule.id).toBe('tsched_new');
+
+    const patchRes = await request(app).patch('/agent/team-rooms/schedules/tsched_1').send({ enabled: false });
+    expect(patchRes.status).toBe(200);
+
+    const runNowRes = await request(app).post('/agent/team-rooms/schedules/tsched_1/run-now');
+    expect(runNowRes.status).toBe(202);
+    expect(runNowRes.body.roomId).toBe('room_sched_1');
+
+    const delRes = await request(app).delete('/agent/team-rooms/schedules/tsched_1');
+    expect(delRes.status).toBe(200);
   });
 });

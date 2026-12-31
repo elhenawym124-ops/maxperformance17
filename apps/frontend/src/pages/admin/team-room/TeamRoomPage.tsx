@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   Bot,
+  CalendarClock,
   GitBranch,
   History,
   Menu,
@@ -31,6 +32,7 @@ import { TeamRoomSidebar } from "./TeamRoomSidebar";
 import { TeamRoomComposer } from "./TeamRoomComposer";
 import { TeamRunView } from "./TeamRunView";
 import { TeamOrgMapPanel } from "./TeamOrgMapPanel";
+import { TeamRoomSchedulesPanel } from "./TeamRoomSchedulesPanel";
 import { useTeamRoomI18n } from "./teamRoomI18n";
 import type {
   TeamAgent,
@@ -79,7 +81,9 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
   const navigate = useNavigate();
   const { dir, t } = useTeamRoomI18n();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("view") === "map" ? "map" : "room";
+  const viewParam = searchParams.get("view");
+  const activeTab: "room" | "schedules" | "map" =
+    viewParam === "map" ? "map" : viewParam === "schedules" ? "schedules" : "room";
   const initialRoomParam = searchParams.get("room");
 
   const [agents, setAgents] = useState<TeamAgent[]>([]);
@@ -881,12 +885,12 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
     }
   };
 
-  const setViewTab = (tab: "room" | "map") => {
+  const setViewTab = (tab: "room" | "schedules" | "map") => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (tab === "map") next.set("view", "map");
-        else next.delete("view");
+        if (tab === "room") next.delete("view");
+        else next.set("view", tab);
         return next;
       },
       { replace: true },
@@ -955,7 +959,11 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
             </div>
             <div className="min-w-0">
               <h1 className="truncate text-sm font-bold text-foreground">
-                {activeTab === "map" ? t("mapTitle") : activeRoomTitle}
+                {activeTab === "map"
+                  ? t("mapTitle")
+                  : activeTab === "schedules"
+                    ? t("schedulesTitle")
+                    : activeRoomTitle}
               </h1>
               <p className="hidden sm:block text-[11px] text-muted-foreground">
                 المنسّق الجماعي الذكي — تخطيط موجات متوازية وتجميع قرارات واعتمادات موحّدة
@@ -976,6 +984,18 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
               >
                 <Users className="size-3.5" />
                 <span>{t("tabRoom")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewTab("schedules")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  activeTab === "schedules"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <CalendarClock className="size-3.5" />
+                <span>{t("tabSchedules")}</span>
               </button>
               <button
                 type="button"
@@ -1008,6 +1028,15 @@ export default function TeamRoomPage({ companyIdOverride = null }: TeamRoomPageP
 
         {activeTab === "map" ? (
           <TeamOrgMapPanel companyIdOverride={companyIdOverride} />
+        ) : activeTab === "schedules" ? (
+          <TeamRoomSchedulesPanel
+            agents={agents}
+            companyIdOverride={companyIdOverride}
+            onOpenRoom={(roomId) => {
+              setViewTab("room");
+              void loadRoomDetail(roomId);
+            }}
+          />
         ) : (
           <>
             {/* Scrollable Runs Area */}

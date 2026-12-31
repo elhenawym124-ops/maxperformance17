@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TeamRoomPage from "../TeamRoomPage";
+import { TeamRoomTelemetryPanel } from "../TeamRoomTelemetryPanel";
 import type { TeamStreamEvent } from "../types";
 
 const mockApi = vi.hoisted(() => ({
@@ -19,6 +20,12 @@ const mockApi = vi.hoisted(() => ({
   reconnectTeamRunStream: vi.fn(),
   lookupTeamMentions: vi.fn(),
   fetchTeamOrgMap: vi.fn(),
+  fetchTeamTelemetry: vi.fn(),
+  listTeamSchedules: vi.fn(),
+  createTeamSchedule: vi.fn(),
+  updateTeamSchedule: vi.fn(),
+  deleteTeamSchedule: vi.fn(),
+  runTeamScheduleNow: vi.fn(),
 }));
 
 vi.mock("../teamRoomApi", () => mockApi);
@@ -642,5 +649,106 @@ describe("TeamRoomPage (Web Platform)", () => {
     expect(screen.getByText(/إنشاء كوبون خصم.*تم الاعتماد/)).toBeTruthy();
     expect(screen.queryByText(/discount_create/)).toBeNull();
     expect(screen.queryByText(/\bapproved\b/)).toBeNull();
+  });
+
+  it("v4.1: supports Scheduled Team Runs tab (create, toggle, run-now) and Telemetry Dashboard KPIs", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+    mockApi.listTeamSchedules.mockResolvedValue([]);
+    mockApi.createTeamSchedule.mockResolvedValue({
+      id: "tsched_ui_1",
+      companyId: "c1",
+      title: "مراجعة الخميس",
+      goal: "افحص الراكد كل خميس",
+      cadence: "weekly",
+      dayOfWeek: 4,
+      timeOfDay: "09:00",
+      agentIds: [],
+      effort: "standard",
+      peerReview: true,
+      pauseForApprovals: false,
+      enabled: true,
+      nextRunAt: "2027-01-07T07:00:00.000Z",
+    });
+    mockApi.runTeamScheduleNow.mockResolvedValue({ started: true, roomId: "room_from_sched" });
+    mockApi.getTeamRoom.mockResolvedValue({
+      id: "room_from_sched",
+      title: "⏱ مراجعة الخميس",
+      selectedAgentIds: [],
+      runs: [],
+      createdAt: "2026-12-31T08:00:00Z",
+      updatedAt: "2026-12-31T08:00:00Z",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /الجولات المجدولة/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /الجولات المجدولة/ }));
+    await waitFor(() => expect(screen.getByPlaceholderText(/هدف الجولة المجدولة/)).toBeTruthy());
+
+    fireEvent.change(screen.getByPlaceholderText(/عنوان مختصر/), { target: { value: "مراجعة الخميس" } });
+    fireEvent.change(screen.getByPlaceholderText(/هدف الجولة المجدولة/), { target: { value: "افحص الراكد كل خميس" } });
+    fireEvent.click(screen.getByRole("button", { name: /إضافة جدولة/ }));
+
+    await waitFor(() => expect(screen.getByText("مراجعة الخميس")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /تشغيل الآن/ }));
+    await waitFor(() => expect(mockApi.runTeamScheduleNow).toHaveBeenCalledWith("tsched_ui_1", null));
+
+    // Telemetry panel test (Super Admin platform + company scope)
+    cleanup();
+    mockApi.fetchTeamTelemetry.mockResolvedValue({
+      days: 30,
+      scope: "all",
+      totals: {
+        totalRuns: 12,
+        completed: 10,
+        stopped: 1,
+        failed: 1,
+        awaitingApproval: 0,
+        running: 0,
+        totalTokens: 48200,
+        promptTokens: 35000,
+        completionTokens: 13200,
+        estimatedCostUsd: 0.0185,
+        avgTokensPerRun: 4017,
+        budgetExceededCount: 1,
+        totalDrafts: 8,
+        pendingDrafts: 2,
+        approvedDrafts: 5,
+        rejectedDrafts: 1,
+        verificationRounds: 3,
+        replanCount: 4,
+      },
+      byEffort: { fast: 3, standard: 6, deep: 3 },
+      byWaveAction: { halt_early: 2, adjust: 2, spawn_agent: 1, peer_verify: 3, checkpoint_pause: 1 },
+      recentRuns: [
+        {
+          id: "run_tel_1",
+          roomId: "room_tel_1",
+          companyId: "c1",
+          goal: "حملة الصيف الشاملة",
+          status: "completed",
+          traceId: "tr_team_tel9999",
+          effort: "deep",
+          totalTokens: 6400,
+          budgetTokens: 120000,
+          estimatedCostUsd: 0.0032,
+          budgetExceeded: false,
+          draftsCount: 2,
+          waveDecisionsCount: 1,
+          createdAt: "2026-12-31T08:00:00Z",
+        },
+      ],
+    });
+
+    render(<TeamRoomTelemetryPanel allowPlatformScope={true} companyIdOverride="c1" />);
+    await waitFor(() => expect(screen.getByText("48,200")).toBeTruthy());
+    expect(screen.getByText("$0.0185")).toBeTruthy();
+    expect(screen.getByText("حملة الصيف الشاملة")).toBeTruthy();
+    expect(screen.getByText("tr_team_tel9999")).toBeTruthy();
   });
 });

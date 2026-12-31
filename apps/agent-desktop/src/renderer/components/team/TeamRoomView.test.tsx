@@ -26,6 +26,11 @@ function createMockApi() {
   const renameRoom = vi.fn();
   const deleteRoom = vi.fn(async () => ({ success: true as const }));
   const syncDraftDecision = vi.fn(async () => ({ success: true as const }));
+  const listSchedules = vi.fn(async () => ({ success: true as const, schedules: [] as any[] }));
+  const createSchedule = vi.fn();
+  const updateSchedule = vi.fn();
+  const deleteSchedule = vi.fn(async () => ({ success: true as const }));
+  const runScheduleNow = vi.fn();
   const decide = vi.fn(async () => ({ success: true as const, failed: false, note: 'تم التنفيذ' }));
 
   return {
@@ -39,6 +44,11 @@ function createMockApi() {
       renameRoom,
       deleteRoom,
       syncDraftDecision,
+      listSchedules,
+      createSchedule,
+      updateSchedule,
+      deleteSchedule,
+      runScheduleNow,
       onEvent: (cb: (env: TeamStreamEventEnvelope) => void) => {
         eventListener = cb;
         return () => {
@@ -615,5 +625,44 @@ describe('TeamRoomView (Desktop Agent Studio)', () => {
     expect(screen.getByText(/إنشاء كوبون خصم.*تم الاعتماد/)).toBeTruthy();
     expect(screen.queryByText(/discount_create/)).toBeNull();
     expect(screen.queryByText(/\bapproved\b/)).toBeNull();
+  });
+
+  it('v4.1: supports Desktop Scheduled Team Runs tab (create & run-now opening live room)', async () => {
+    mockApi.team.createSchedule.mockResolvedValue({
+      success: true,
+      schedule: {
+        id: 'tsched_d1',
+        companyId: 'c1',
+        title: 'مراجعة الخميس ديسكتوب',
+        goal: 'فحص الراكد أسبوعيًا',
+        cadence: 'weekly',
+        dayOfWeek: 4,
+        timeOfDay: '09:00',
+        agentIds: [],
+        effort: 'standard',
+        peerReview: true,
+        pauseForApprovals: false,
+        enabled: true,
+      },
+    });
+    mockApi.team.runScheduleNow.mockResolvedValue({ success: true, started: true, roomId: 'room_desk_sched' });
+    mockApi.team.getRoom.mockResolvedValue({
+      success: true,
+      room: { id: 'room_desk_sched', title: '⏱ مراجعة الخميس ديسكتوب', selectedAgentIds: [], runs: [], createdAt: '2026-12-31T08:00:00Z', updatedAt: '2026-12-31T08:00:00Z' },
+    });
+
+    render(<TeamRoomView agents={AGENTS} onOpenApprovals={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /الجولات المجدولة/ }));
+    await waitFor(() => expect(screen.getByPlaceholderText(/هدف الجولة المجدولة/)).toBeTruthy());
+
+    fireEvent.change(screen.getByPlaceholderText(/عنوان مختصر/), { target: { value: 'مراجعة الخميس ديسكتوب' } });
+    fireEvent.change(screen.getByPlaceholderText(/هدف الجولة المجدولة/), { target: { value: 'فحص الراكد أسبوعيًا' } });
+    fireEvent.click(screen.getByRole('button', { name: /إضافة جدولة/ }));
+
+    await waitFor(() => expect(screen.getByText('مراجعة الخميس ديسكتوب')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /تشغيل الآن/ }));
+    await waitFor(() => expect(mockApi.team.runScheduleNow).toHaveBeenCalledWith('tsched_d1'));
+    await waitFor(() => expect(mockApi.team.getRoom).toHaveBeenCalledWith('room_desk_sched'));
   });
 });

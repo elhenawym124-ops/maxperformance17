@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   AtSign,
   Bot,
+  CalendarClock,
   Check,
   FileSpreadsheet,
   Gauge,
@@ -54,6 +55,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { TeamRoomRunCard, type DesktopLiveActivity } from './TeamRoomRunCard';
+import { TeamRoomSchedulesPanel } from './TeamRoomSchedulesPanel';
 
 const SAMPLE_GOALS = [
   {
@@ -102,6 +104,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const [rooms, setRooms] = useState<TeamRoomSummary[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(true);
+  const [subView, setSubView] = useState<'room' | 'schedules'>('room');
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
   const [activeRoomTitle, setActiveRoomTitle] = useState('غرفة الفريق (المنسّق الجماعي)');
   const [runs, setRuns] = useState<TeamRunRecord[]>([]);
@@ -979,13 +982,55 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           {historyOpen ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
         </button>
         <Users className="ms-1 size-5 text-petrol" />
-        <h1 className="ms-2 flex-1 truncate text-lg font-semibold text-foreground">{activeRoomTitle}</h1>
-        <Button size="sm" variant="outline" onClick={startNewRoom}>
+        <h1 className="ms-2 flex-1 truncate text-lg font-semibold text-foreground">
+          {subView === 'schedules' ? 'الجولات المجدولة للفريق' : activeRoomTitle}
+        </h1>
+        <div className="inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setSubView('room')}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition-colors cursor-pointer',
+              subView === 'room' ? 'bg-card font-semibold text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Users className="size-3.5" />
+            غرفة الفريق
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('schedules')}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition-colors cursor-pointer',
+              subView === 'schedules' ? 'bg-card font-semibold text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <CalendarClock className="size-3.5" />
+            الجولات المجدولة
+          </button>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setSubView('room');
+            startNewRoom();
+          }}
+        >
           <Plus className="size-3.5" />
           غرفة جديدة
         </Button>
       </PageHeader>
 
+      {subView === 'schedules' ? (
+        <TeamRoomSchedulesPanel
+          agents={agents}
+          onOpenRoom={(roomId) => {
+            setSubView('room');
+            void openSavedRoom(roomId);
+          }}
+        />
+      ) : (
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {historyOpen && (
           <aside className="flex w-60 shrink-0 flex-col border-e border-border/70 bg-canvas overflow-hidden">
@@ -1405,6 +1450,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

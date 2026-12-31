@@ -230,3 +230,82 @@ export type TeamStreamEvent =
   | { type: "approval_bundle_created"; bundleId: string; runId?: string; roomId?: string; drafts: TeamApprovalDraft[]; eventId?: number; seq?: number }
   | { type: "team_finished"; bundleId: string; runId?: string; roomId?: string; traceId?: string; plan?: TeamPlanStep[]; summaries: TeamAgentContribution[]; synthesis?: string; conflicts?: string[]; nextSteps?: string[]; drafts: TeamApprovalDraft[]; blackboard?: TeamBlackboard; telemetry?: TeamTelemetry; waveDecisions?: TeamWaveDecision[]; stopped?: boolean; eventId?: number; seq?: number }
   | { type: "team_error"; bundleId?: string; runId?: string; roomId?: string; error: string; eventId?: number; seq?: number };
+
+export type TeamScheduleCadence = "daily" | "weekly" | "monthly";
+
+export interface TeamRoomSchedule {
+  id: string;
+  companyId: string;
+  userId?: string | null;
+  title: string;
+  goal: string;
+  cadence: TeamScheduleCadence;
+  timeOfDay: string;
+  dayOfWeek?: number | null;
+  dayOfMonth?: number | null;
+  agentIds: string[];
+  effort: TeamEffortLevel;
+  peerReview: boolean;
+  pauseForApprovals: boolean;
+  enabled: boolean;
+  nextRunAt?: string | null;
+  lastRunAt?: string | null;
+  lastRunId?: string | null;
+  lastRoomId?: string | null;
+  lastStatus?: string | null;
+  lastError?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface TeamRoomTelemetryRecentRun {
+  id: string;
+  roomId: string;
+  companyId: string;
+  goal: string;
+  status: string;
+  traceId?: string | null;
+  effort: string;
+  totalTokens: number;
+  budgetTokens: number;
+  estimatedCostUsd: number;
+  budgetExceeded: boolean;
+  draftsCount: number;
+  waveDecisionsCount: number;
+  createdAt: string;
+}
+
+export interface TeamRoomTelemetrySummary {
+  days: number;
+  scope: "company" | "all";
+  companyId?: string | null;
+  totals: {
+    totalRuns: number;
+    completed: number;
+    stopped: number;
+    failed: number;
+    awaitingApproval: number;
+    running: number;
+    totalTokens: number;
+    promptTokens: number;
+    completionTokens: number;
+    estimatedCostUsd: number;
+    avgTokensPerRun: number;
+    budgetExceededCount: number;
+    totalDrafts: number;
+    pendingDrafts: number;
+    approvedDrafts: number;
+    rejectedDrafts: number;
+    verificationRounds: number;
+    replanCount: number;
+  };
+  byEffort: { fast: number; standard: number; deep: number };
+  byWaveAction: {
+    halt_early: number;
+    adjust: number;
+    spawn_agent: number;
+    peer_verify: number;
+    checkpoint_pause: number;
+  };
+  recentRuns: TeamRoomTelemetryRecentRun[];
+}
