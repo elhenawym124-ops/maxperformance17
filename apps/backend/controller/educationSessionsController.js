@@ -850,6 +850,98 @@ const createMakeup = async (req, res) => {
  * PUT /api/v1/education/sessions/:id/no-show
  * تسجيل غياب الطالب عن الحصة (بدون استهلاك ساعات الباقة).
  */
+/**
+ * Teacher absence: assign a substitute teacher to a single scheduled session.
+ * POST /education/sessions/:id/reassign-teacher  { teacherId, sessionType: 'PRIVATE' | 'GROUP' }
+ */
+const reassignTeacher = async (req, res) => {
+  try {
+    const companyId = req.user?.companyId || req.user?.effectiveCompanyId;
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const { id } = req.params;
+    const { teacherId, sessionType } = req.body || {};
+    const substituteId = String(teacherId || '').trim();
+    if (!substituteId) return res.status(400).json({ success: false, error: 'المدرس البديل مطلوب' });
+    const type = String(sessionType || 'PRIVATE').toUpperCase();
+
+    const prisma = getSharedPrismaClient();
+    const teacher = await prisma.educationTeacher.findFirst({
+      where: { id: substituteId, companyId, isActive: true },
+      select: { id: true, name: true },
+    });
+    if (!teacher) {
+      return res.status(400).json({ success: false, error: 'المدرس البديل غير موجود أو غير نشط' });
+    }
+
+    if (type === 'GROUP') {
+      const session = await prisma.educationGroupSession.findFirst({ where: { id, companyId } });
+      if (!session) return res.status(404).json({ success: false, error: 'الحصة غير موجودة' });
+      if (String(session.status || '').toUpperCase() === 'COMPLETED') {
+        return res.status(409).json({ success: false, error: 'لا يمكن تغيير مدرس حصة مكتملة' });
+      }
+      if (session.teacherId === substituteId) {
+        return res.json({
+          success: true,
+          data: { id: session.id, teacherId: substituteId, teacherName: teacher.name },
+          message: 'نفس المدرس مسند بالفعل',
+        });
+      }
+      await prisma.educationGroupSession.update({ where: { id: session.id }, data: { teacherId: substituteId } });
+      logEducationEvent({
+        companyId,
+        action: 'REASSIGN_TEACHER',
+        entityType: 'GROUP_SESSION',
+        entityId: id,
+        entityName: `حصة مجموعة ${session.groupId || ''}`.trim(),
+        description: `تم إسناد ${teacher.name} بديلًا لمدرس حصة المجموعة`,
+        details: { previousTeacherId: session.teacherId || null, substituteTeacherId: substituteId },
+        severity: 'MEDIUM',
+        req,
+      }).catch(() => {});
+      return res.json({
+        success: true,
+        data: { id: session.id, teacherId: substituteId, teacherName: teacher.name },
+        message: `تم إسناد ${teacher.name} بديلًا لهذه الحصة`,
+      });
+    }
+
+    const session = await prisma.educationSession.findFirst({ where: { id, companyId } });
+    if (!session) return res.status(404).json({ success: false, error: 'الحصة غير موجودة' });
+    if (session.status !== 'SCHEDULED') {
+      return res.status(409).json({ success: false, error: 'يمكن تغيير مدرس الحصة المجدولة فقط' });
+    }
+    if (session.teacherId === substituteId) {
+      return res.json({
+        success: true,
+        data: { id: session.id, teacherId: substituteId, teacherName: teacher.name },
+        message: 'نفس المدرس مسند بالفعل',
+      });
+    }
+    // Substitute applies to this session only; later confirm + payroll use the new teacher.
+    await prisma.educationSession.update({ where: { id: session.id }, data: { teacherId: substituteId } });
+    logEducationEvent({
+      companyId,
+      action: 'REASSIGN_TEACHER',
+      entityType: 'SESSION',
+      entityId: id,
+      entityName: `حصة ${session.studentId || ''}`.trim(),
+      description: `تم إسناد ${teacher.name} بديلًا لمدرس الحصة`,
+      details: { previousTeacherId: session.teacherId || null, substituteTeacherId: substituteId },
+      severity: 'MEDIUM',
+      req,
+    }).catch(() => {});
+    return res.json({
+      success: true,
+      data: { id: session.id, teacherId: substituteId, teacherName: teacher.name },
+      message: `تم إسناد ${teacher.name} بديلًا لهذه الحصة`,
+    });
+  } catch (err) {
+    console.error('[EducationSessions] reassignTeacher error:', err);
+    return res.status(500).json({ success: false, error: 'تعذر إسناد المدرس البديل' });
+  }
+};
+
 const markNoShow = async (req, res) => {
   try {
     const companyId = req.user?.companyId || req.user?.effectiveCompanyId;
@@ -897,4 +989,4 @@ const markNoShow = async (req, res) => {
   }
 };
 
-module.exports = { getAll, getById, create, update, confirm, cancel, remove, getMissed, createMakeup, markNoShow };
+module.exports = { getAll, getById, create, update, confirm, cancel, remove, getMissed, createMakeup, markNoShow, reassignTeacher };
