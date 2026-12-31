@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Download, Printer, Receipt, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, FileDown, Printer, Receipt, X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { dayRange, fmtDayLabel, fmtMoney, fmtNum, fmtTime, todayStr } from '../lib/format';
 import { PAYMENT_METHODS } from '../lib/labels';
@@ -27,6 +28,7 @@ export function DailyReportDialog({
   const [summary, setSummary] = useState<any>(null);
   const [dues, setDues] = useState<any>(null);
   const [promises, setPromises] = useState<any[]>([]);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -135,7 +137,22 @@ export function DailyReportDialog({
     else if (!res.canceled) toast(`تم حفظ التقرير: ${res.path || ''}`.trim());
   };
 
-  return (
+  const exportPdf = async () => {
+    const bridge = window.maxpOps;
+    if (!bridge?.savePdf) {
+      toast('التصدير غير متاح', 'danger');
+      return;
+    }
+    setPdfBusy(true);
+    const res = await bridge.savePdf({
+      filename: `education-ops-report-${todayStr()}.pdf`,
+    });
+    setPdfBusy(false);
+    if (!res?.success) toast(res?.error || 'تعذر حفظ الملف', 'danger');
+    else if (!res.canceled) toast(`تم حفظ التقرير: ${res.path || ''}`.trim());
+  };
+
+  return createPortal(
     <div className="print-overlay fixed inset-0 z-40 overflow-y-auto bg-petrol/25 p-4">
       <div className="mx-auto w-full max-w-3xl">
         <section className="print-root w-full rounded-xl border border-line bg-surface p-6 shadow-2xl">
@@ -256,6 +273,15 @@ export function DailyReportDialog({
               <button
                 type="button"
                 className="btn btn-outline"
+                onClick={() => void exportPdf()}
+                disabled={loading || Boolean(error) || pdfBusy}
+              >
+                <FileDown size={14} />
+                {pdfBusy ? 'جارٍ تجهيز PDF…' : 'تصدير PDF'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
                 onClick={() => void exportCsv()}
                 disabled={loading || Boolean(error)}
               >
@@ -270,7 +296,8 @@ export function DailyReportDialog({
           </footer>
         </section>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

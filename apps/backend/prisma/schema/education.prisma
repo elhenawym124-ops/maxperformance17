@@ -1035,6 +1035,7 @@ model EducationOpsIssue {
   category       String    @default("NOTE") /// COMPLAINT | NOTE | MAINTENANCE | OTHER
   severity       String    @default("MEDIUM") /// LOW | MEDIUM | HIGH
   status         String    @default("OPEN") /// OPEN | RESOLVED
+  studentId      String?
   studentName    String?
   phone          String?
   dueDate        DateTime?
@@ -1046,5 +1047,6 @@ model EducationOpsIssue {
   updatedAt      DateTime  @updatedAt
 
   @@index([companyId, status])
+  @@index([companyId, studentId], map: "idx_edu_ops_issue_company_student")
   @@map("education_ops_issues")
 }

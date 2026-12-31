@@ -18,7 +18,7 @@
 import { app, BrowserWindow, session as electronSession, webContents } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
-import { readdir, rm } from 'fs/promises';
+import { readdir, rm, stat } from 'fs/promises';
 import path from 'path';
 import { bus } from './bus';
 import {
@@ -30,6 +30,7 @@ import {
   validateBrowserUrl,
   validateProxyRules,
 } from './browserGuard';
+import { ALLOWED_UPLOAD_EXTENSIONS, resolveAuthorizedWorkspaceFile } from './localWorkspace';
 import {
   actByCoordinatesCdp,
   assertScopeNotAborted,
@@ -40,6 +41,7 @@ import {
   clickCdp,
   detachCdpDebugger,
   hasCdpDebugger,
+  hoverCdp,
   isScopeKillSwitchActive,
   pressKeyCdp,
   scrollCdp,
@@ -63,7 +65,6 @@ import {
   setEmbeddedAgentBusy,
   switchProfileTab,
 } from './browserEmbed';
-import { resolveAuthorizedWorkspaceFile } from './localWorkspace';
 import { browserProfileProxies, settings } from './store';
 import type {
   BrowserA11yRef,
@@ -755,7 +756,7 @@ export async function captureBrowserScreenshot(opts: {
 export function listBrowserProfiles(scope: string): DesktopBrowserProfileInfo[] {
   const byId = new Map<string, DesktopBrowserProfileInfo>();
   for (const emb of listEmbeddedProfiles(scope)) {
-    byId.set(emb.profileId, emb);
+    byId.set(emb.profileId, { ...emb, open: true });
   }
   for (const [key, entry] of profiles.entries()) {
     if (entry.window.isDestroyed()) {
@@ -770,7 +771,32 @@ export function listBrowserProfiles(scope: string): DesktopBrowserProfileInfo[] 
       title: entry.window.webContents.getTitle(),
       proxyRules: browserProfileProxies.get(scope, entry.profileId),
       embedded: false,
+      open: true,
     });
+  }
+  try {
+    const folder = path.join(app.getPath('userData'), 'Partitions');
+    const prefix = `maxp-${scope}-`;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fsSync = require('fs') as typeof import('fs');
+    if (fsSync.existsSync(folder)) {
+      for (const name of fsSync.readdirSync(folder)) {
+        if (!name.startsWith(prefix)) continue;
+        const pid = name.slice(prefix.length);
+        if (!pid || byId.has(pid)) continue;
+        byId.set(pid, {
+          profileId: pid,
+          partition: `persist:${name}`,
+          url: '',
+          title: '',
+          proxyRules: browserProfileProxies.get(scope, pid),
+          embedded: false,
+          open: false,
+        });
+      }
+    }
+  } catch {
+    // app.getPath may be unavailable in unit test mocks
   }
   return Array.from(byId.values());
 }
@@ -788,7 +814,206 @@ function closeProfileWindow(key: string): boolean {
 }
 
 export function closeBrowserProfile(scope: string, rawProfileId: string): boolean {
-  return closeProfileWindow(keyOf(scope, sanitizeProfileId(rawProfileId)));
+  const profileId = sanitizeProfileId(rawProfileId);
+  let closed = false;
+  for (const [key, entry] of [...profiles.entries()]) {
+    if (entry.scope === scope && entry.profileId === profileId) {
+      if (closeProfileWindow(key)) closed = true;
+    }
+  }
+  return closed;
+}
+
+export async function navigateBrowserHistory(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  direction: 'back' | 'forward' | 'reload';
+}): Promise<{ profileId: string; navigated: string; ok: boolean; url: string; title: string; reason?: string }> {
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, opts.direction, async () => {
+    const wc = target.wc;
+    const nav = (wc as unknown as {
+      navigationHistory?: {
+        canGoBack?: () => boolean;
+        canGoForward?: () => boolean;
+        goBack?: () => void;
+        goForward?: () => void;
+      };
+    }).navigationHistory;
+
+    if (opts.direction === 'back') {
+      const can = nav?.canGoBack ? nav.canGoBack() : Boolean((wc as unknown as { canGoBack?: () => boolean }).canGoBack?.());
+      if (!can) {
+        return { profileId: target.profileId, navigated: 'back', ok: false, reason: 'لا توجد صفحة سابقة في السجل', url: wc.getURL(), title: wc.getTitle() };
+      }
+      if (nav?.goBack) nav.goBack();
+      else (wc as unknown as { goBack?: () => void }).goBack?.();
+    } else if (opts.direction === 'forward') {
+      const can = nav?.canGoForward ? nav.canGoForward() : Boolean((wc as unknown as { canGoForward?: () => boolean }).canGoForward?.());
+      if (!can) {
+        return { profileId: target.profileId, navigated: 'forward', ok: false, reason: 'لا توجد صفحة تالية في السجل', url: wc.getURL(), title: wc.getTitle() };
+      }
+      if (nav?.goForward) nav.goForward();
+      else (wc as unknown as { goForward?: () => void }).goForward?.();
+    } else {
+      wc.reload();
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    return { profileId: target.profileId, navigated: opts.direction, ok: true, url: wc.getURL(), title: wc.getTitle() };
+  });
+}
+
+export async function hoverBrowserElement(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  ref?: string;
+  selector?: string;
+  text?: string;
+  index?: number;
+}): Promise<{ profileId: string; hovered: boolean; target: string; url: string }> {
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'hover', async () => {
+    const refCandidate =
+      opts.ref || (typeof opts.selector === 'string' && /^@e\d+$/i.test(opts.selector.trim()) ? opts.selector.trim() : undefined);
+    if (hasCdpDebugger(target.wc)) {
+      const cdpRes = await hoverCdp(opts.scope, target.cacheKey, target.wc, {
+        ref: refCandidate,
+        selector: refCandidate ? undefined : opts.selector,
+        text: opts.text,
+        index: opts.index,
+      });
+      if (cdpRes.hovered || refCandidate) {
+        await new Promise((r) => setTimeout(r, 250));
+        return { profileId: target.profileId, hovered: cdpRes.hovered, target: cdpRes.target, url: target.wc.getURL() };
+      }
+    }
+    const selJson = JSON.stringify(opts.selector || '');
+    const txtJson = JSON.stringify(opts.text || '');
+    const idxNum = Number.isInteger(opts.index) ? Number(opts.index) : 0;
+    const res = await target.wc.executeJavaScript(
+      `(() => {
+        const sel = ${selJson};
+        const txt = ${txtJson}.trim().toLowerCase();
+        const idx = ${idxNum};
+        let el = sel ? document.querySelector(sel) : null;
+        if (!el && idx > 0) {
+          const nodes = Array.from(document.querySelectorAll('a,button,input,textarea,select,[role="button"],[role="menuitem"]'))
+            .filter((n) => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; });
+          el = nodes[idx - 1] || null;
+        }
+        if (!el && txt) {
+          const nodes = Array.from(document.querySelectorAll('a,button,[role="button"],[role="menuitem"],label,span,div'));
+          el = nodes.find((n) => { const r = n.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; const l = (n.innerText || n.getAttribute('aria-label') || '').trim().toLowerCase(); return l === txt || l.includes(txt); }) || null;
+        }
+        if (!el) return { hovered: false, target: '' };
+        el.scrollIntoView({ behavior: 'instant', block: 'center' });
+        for (const ev of ['mouseover', 'mouseenter', 'mousemove']) {
+          el.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true }));
+        }
+        return { hovered: true, target: (el.innerText || el.getAttribute('aria-label') || el.tagName).slice(0, 80) };
+      })()`,
+      true,
+    );
+    await new Promise((r) => setTimeout(r, 250));
+    return {
+      profileId: target.profileId,
+      hovered: Boolean(res?.hovered),
+      target: String(res?.target || ''),
+      url: target.wc.getURL(),
+    };
+  });
+}
+
+export async function extractBrowserTables(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  maxRows?: number;
+}): Promise<{
+  profileId: string;
+  url: string;
+  title: string;
+  tables: Array<{ index: number; headers: string[]; rows: string[][] }>;
+  tableCount: number;
+  untrustedEnvelope: true;
+}> {
+  const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
+  return withAgentDrive(opts.scope, target, 'extract_table', async () => {
+    const maxRows = Math.max(1, Math.min(Number(opts.maxRows) || 100, 200));
+    const data = await target.wc.executeJavaScript(
+      `(() => {
+        const clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 300);
+        const isVisible = (el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return false;
+          const st = getComputedStyle(el);
+          return st.visibility !== 'hidden' && st.display !== 'none';
+        };
+        const safeCellText = (cell) => {
+          const pwd = cell.querySelector('input[type="password"]');
+          if (pwd) return '[REDACTED]';
+          return clean(cell.innerText || cell.textContent || '');
+        };
+        const tables = [];
+        const candidates = Array.from(document.querySelectorAll('table, [role="table"], [role="grid"]'));
+        for (const el of candidates) {
+          if (tables.length >= 10) break;
+          if (!isVisible(el)) continue;
+          const isHtmlTable = el.tagName === 'TABLE';
+          const headers = [];
+          const rows = [];
+          if (isHtmlTable) {
+            el.querySelectorAll('thead th, thead td').forEach((c) => {
+              if (isVisible(c)) headers.push(safeCellText(c));
+            });
+            const bodyRows = el.querySelectorAll('tbody tr');
+            const rowNodes = bodyRows.length > 0 ? bodyRows : el.querySelectorAll('tr');
+            for (const tr of Array.from(rowNodes)) {
+              if (rows.length >= ${maxRows}) break;
+              if (!isVisible(tr)) continue;
+              const cells = Array.from(tr.querySelectorAll('td, th')).filter(isVisible).map(safeCellText);
+              if (!cells.length) continue;
+              if (headers.length === 0 && tr.querySelector('th')) headers.push(...cells);
+              else rows.push(cells);
+            }
+          } else {
+            const rowNodes = Array.from(el.querySelectorAll('[role="row"]'));
+            for (const row of rowNodes) {
+              if (rows.length >= ${maxRows}) break;
+              if (!isVisible(row)) continue;
+              const headerCells = Array.from(row.querySelectorAll('[role="columnheader"]')).filter(isVisible).map(safeCellText);
+              if (headerCells.length && headers.length === 0) {
+                headers.push(...headerCells);
+                continue;
+              }
+              const cells = Array.from(row.querySelectorAll('[role="cell"], [role="gridcell"], [role="rowheader"]')).filter(isVisible).map(safeCellText);
+              if (cells.length) rows.push(cells);
+            }
+          }
+          if (headers.length || rows.length) {
+            tables.push({ index: tables.length, headers, rows });
+          }
+        }
+        return {
+          url: window.location.href,
+          title: document.title || '',
+          tables,
+          tableCount: tables.length,
+        };
+      })()`,
+      true,
+    );
+    return {
+      profileId: target.profileId,
+      url: String(data?.url || target.wc.getURL()),
+      title: String(data?.title || target.wc.getTitle()),
+      tables: Array.isArray(data?.tables) ? data.tables : [],
+      tableCount: Number(data?.tableCount || 0),
+      untrustedEnvelope: true,
+    };
+  });
 }
 
 /** Sites signed in to before profiles were kept per person and company: nothing opens them any more. */
@@ -928,10 +1153,10 @@ export async function executeBrowserBatch(opts: {
 export function listBrowserTabs(
   scope: string,
   rawProfileId?: string,
-): { profileId: string; activeTabId: string | null; tabs: EmbeddedBrowserTabSummary[]; embedded: boolean } {
+): { profileId: string; activeTabId: string | null; tabs: EmbeddedBrowserTabSummary[]; count: number; embedded: boolean } {
   const profileId = sanitizeProfileId(rawProfileId);
   const emb = listProfileTabs(scope, profileId);
-  if (emb) return emb;
+  if (emb) return { ...emb, count: emb.tabs.length };
   const standaloneTabs: EmbeddedBrowserTabSummary[] = [];
   for (const [k, entry] of profiles.entries()) {
     if (entry.window.isDestroyed()) {
@@ -951,6 +1176,7 @@ export function listBrowserTabs(
     profileId,
     activeTabId: standaloneTabs.find((t) => t.active)?.id || standaloneTabs[0]?.id || null,
     tabs: standaloneTabs,
+    count: standaloneTabs.length,
     embedded: false,
   };
 }
@@ -1002,14 +1228,29 @@ export function switchBrowserTab(
   const cleanTab = String(tabId || '').trim();
   if (!cleanTab) throw new Error('معرّف التبويب (tabId) مطلوب للتبديل');
   const profileId = sanitizeProfileId(rawProfileId);
+  if (cleanTab === 'embedded') {
+    const embTabs = listProfileTabs(scope, profileId);
+    const embedded = getEmbeddedWebContents(scope, profileId);
+    if (!embedded) throw new Error(`التاب المدمج غير مفتوح للبروفايل «${profileId}»`);
+    embedded.wc.focus();
+    return {
+      profileId,
+      activeTabId: embTabs?.activeTabId || 'embedded',
+      tabs: embTabs?.tabs || [],
+      url: embedded.wc.getURL(),
+      title: embedded.wc.getTitle(),
+      embedded: true,
+    };
+  }
   const emb = switchProfileTab(scope, profileId, cleanTab);
   if (emb) return emb;
-  const key = cleanTab === 'main' ? keyOf(scope, profileId) : keyOf(scope, profileId, cleanTab);
+  const key = cleanTab === 'main' || cleanTab === 'default' ? keyOf(scope, profileId) : keyOf(scope, profileId, cleanTab);
   const entry = profiles.get(key);
   if (!entry || entry.window.isDestroyed()) {
     throw new Error(`التبويب «${cleanTab}» غير موجود في البروفايل «${profileId}»`);
   }
   entry.lastUsedAt = Date.now();
+  if (entry.window.isMinimized()) entry.window.restore();
   entry.window.show();
   entry.window.focus();
   const listed = listBrowserTabs(scope, profileId);
@@ -1023,6 +1264,8 @@ export function switchBrowserTab(
   };
 }
 
+export const focusBrowserTab = switchBrowserTab;
+
 export function closeBrowserTab(
   scope: string,
   rawProfileId: string | undefined,
@@ -1033,7 +1276,7 @@ export function closeBrowserTab(
   const profileId = sanitizeProfileId(rawProfileId);
   const emb = closeProfileTab(scope, profileId, cleanTab);
   if (emb) return emb;
-  const key = cleanTab === 'main' ? keyOf(scope, profileId) : keyOf(scope, profileId, cleanTab);
+  const key = cleanTab === 'main' || cleanTab === 'default' ? keyOf(scope, profileId) : keyOf(scope, profileId, cleanTab);
   const closed = closeProfileWindow(key);
   const listed = listBrowserTabs(scope, profileId);
   return { profileId, closed, activeTabId: listed.activeTabId, tabs: listed.tabs, embedded: false };
@@ -1045,19 +1288,31 @@ export async function uploadBrowserFile(opts: {
   tabId?: string;
   ref?: string;
   selector?: string;
-  relativePaths: string[];
-}): Promise<{ profileId: string; uploaded: boolean; count: number; files: string[]; url: string; verify?: BrowserActionVerify }> {
+  filePath?: string;
+  relativePaths?: string[];
+}): Promise<{ profileId: string; uploaded: boolean; count: number; files: string[]; fileName: string; url: string; verify?: BrowserActionVerify }> {
   const root = settings?.get?.()?.localWorkspacePath;
   if (!root) {
     throw new Error('لم يتم اختيار مجلد عمل محلي في إعدادات MaxP Agent Studio لرفع الملفات منه');
   }
-  const rels = (opts.relativePaths || []).map((p) => String(p || '').trim()).filter(Boolean).slice(0, 10);
-  if (!rels.length) throw new Error('اسم الملف النسبي (relativePath) داخل مجلد العمل مطلوب للرفع');
+  const rels = [
+    ...(opts.filePath ? [opts.filePath] : []),
+    ...(opts.relativePaths || []),
+  ]
+    .map((p) => String(p || '').trim())
+    .filter(Boolean)
+    .slice(0, 10);
+  if (!rels.length) throw new Error('اسم الملف النسبي (file_path / relativePath) داخل مجلد العمل مطلوب للرفع');
 
-  // Strict sandbox check BEFORE touching the browser page
+  // Strict sandbox check BEFORE touching the browser page (supports merchant docs, images, and ad creatives)
   const resolvedFiles: string[] = [];
   for (const rel of rels) {
-    resolvedFiles.push(await resolveAuthorizedWorkspaceFile(root, rel));
+    const full = await resolveAuthorizedWorkspaceFile(root, rel, ALLOWED_UPLOAD_EXTENSIONS);
+    const info = await stat(full);
+    if (info.size > 100 * 1024 * 1024) {
+      throw new Error('حجم الملف يتجاوز الحد الأقصى المسموح به (100 ميجابايت)');
+    }
+    resolvedFiles.push(full);
   }
 
   const target = resolveTarget(opts.scope, opts.profileId, opts.tabId);
@@ -1077,6 +1332,7 @@ export async function uploadBrowserFile(opts: {
       uploaded: res.uploaded,
       count: res.count,
       files: res.files,
+      fileName: res.files[0] || '',
       url: target.wc.getURL(),
       verify: buildAutoVerify(target.wc, urlBefore, startedAt),
     };
@@ -1132,6 +1388,29 @@ export async function executeBrowserCommand(
         show: payload.show !== false,
         popout: Boolean(payload.popout),
       });
+    case 'goto':
+    case 'navigate': {
+      const safeUrl = validateBrowserUrl(payload.url);
+      const target = resolveTarget(scope, profileId, tabId);
+      return withAgentDrive(scope, target, 'goto', async () => {
+        await loadUrlWithTimeout(target.wc, safeUrl);
+        return {
+          profileId: target.profileId,
+          navigated: 'goto',
+          url: target.wc.getURL(),
+          title: target.wc.getTitle(),
+        };
+      });
+    }
+    case 'back':
+    case 'forward':
+    case 'reload':
+      return navigateBrowserHistory({
+        scope,
+        profileId,
+        tabId,
+        direction: String(action).trim().toLowerCase() as 'back' | 'forward' | 'reload',
+      });
     case 'snapshot':
     case 'a11y_snapshot':
       return snapshotBrowserPage({
@@ -1142,8 +1421,25 @@ export async function executeBrowserCommand(
         maxElements: payload.maxElements ? Number(payload.maxElements) : undefined,
         interactiveOnly: Boolean(payload.interactiveOnly),
       });
+    case 'extract_table':
+      return extractBrowserTables({
+        scope,
+        profileId,
+        tabId,
+        maxRows: payload.maxRows ? Number(payload.maxRows) : undefined,
+      });
     case 'click':
       return clickBrowserElement({
+        scope,
+        profileId,
+        tabId,
+        ref: payload.ref ? String(payload.ref) : undefined,
+        selector: payload.selector ? String(payload.selector) : undefined,
+        text: payload.text ? String(payload.text) : undefined,
+        index: typeof payload.index === 'number' ? payload.index : undefined,
+      });
+    case 'hover':
+      return hoverBrowserElement({
         scope,
         profileId,
         tabId,
@@ -1178,10 +1474,11 @@ export async function executeBrowserCommand(
     }
     case 'press': {
       const target = resolveTarget(scope, profileId, tabId);
+      const modifiers = Array.isArray(payload.modifiers) ? payload.modifiers.map(String) : undefined;
       return withAgentDrive(scope, target, 'press', async () => {
         const startedAt = Date.now();
         const urlBefore = target.wc.getURL();
-        const res = await pressKeyCdp(scope, target.wc, String(payload.key || 'Enter'));
+        const res = await pressKeyCdp(scope, target.wc, String(payload.key || 'Enter'), modifiers);
         await new Promise((r) => setTimeout(r, 250));
         return { ...res, verify: buildAutoVerify(target.wc, urlBefore, startedAt) };
       });
@@ -1227,9 +1524,11 @@ export async function executeBrowserCommand(
         ? payload.relativePaths.map(String)
         : payload.relativePath
           ? [String(payload.relativePath)]
-          : payload.path
-            ? [String(payload.path)]
-            : [];
+          : payload.filePath
+            ? [String(payload.filePath)]
+            : payload.path
+              ? [String(payload.path)]
+              : [];
       return uploadBrowserFile({
         scope,
         profileId,
@@ -1250,9 +1549,10 @@ export async function executeBrowserCommand(
         url: payload.url ? String(payload.url) : undefined,
       });
     case 'switch_tab':
-      return switchBrowserTab(scope, profileId, String(payload.tabId || payload.targetTabId || ''));
+    case 'focus_tab':
+      return switchBrowserTab(scope, profileId, String(tabId || payload.targetTabId || ''));
     case 'close_tab':
-      return closeBrowserTab(scope, profileId, String(payload.tabId || payload.targetTabId || ''));
+      return closeBrowserTab(scope, profileId, String(tabId || payload.targetTabId || ''));
     case 'screenshot':
       return captureBrowserScreenshot({ scope, profileId, tabId, somOverlay: Boolean(payload.somOverlay) });
     case 'batch':

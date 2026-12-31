@@ -724,7 +724,12 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
   const runId = String(req.params.runId || '').trim();
   if (!runId) return res.status(400).json({ success: false, error: 'runId is required' });
 
+  const lastEventId = Number(req.query?.lastEventId || req.headers['last-event-id'] || 0) || 0;
+
+  let sseOpened = false;
   const openSse = () => {
+    if (sseOpened) return;
+    sseOpened = true;
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -739,21 +744,22 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
 
   const emit = (type, data = {}) => {
     if (closed || res.writableEnded) return;
+    openSse();
     try {
-      res.write(`event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
+      const idLine = data.eventId ? `id: ${data.eventId}\n` : '';
+      res.write(`${idLine}event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
     } catch (_) {}
   };
 
-  // 1. If the run is still active on this worker, attach to its live stream with state replay
-  if (typeof teamRoomOrchestratorService.subscribeToTeamRun === 'function') {
-    let sub = null;
-    // Open headers before subscribe so replay frames flush immediately
-    const activeCheck = teamRoomOrchestratorService._activeRuns?.get?.(runId);
-    if (activeCheck && activeCheck.companyId === String(companyId)) {
-      openSse();
-      sub = teamRoomOrchestratorService.subscribeToTeamRun(companyId, runId, emit);
-    }
+  // 1. Attach to live run stream (works both on this worker and cross-worker via Redis Streams/PubSub)
+  const subFn =
+    typeof teamRoomOrchestratorService.subscribeToTeamRunDistributed === 'function'
+      ? teamRoomOrchestratorService.subscribeToTeamRunDistributed
+      : teamRoomOrchestratorService.subscribeToTeamRun;
+  if (typeof subFn === 'function') {
+    const sub = await Promise.resolve(subFn(companyId, runId, emit, { lastEventId }));
     if (sub) {
+      openSse();
       const heartbeat = setInterval(() => {
         if (closed || res.writableEnded) return;
         try { res.write(': keepalive\n\n'); } catch (_) {}
@@ -778,12 +784,21 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
     const run = await teamRoomSessionService.getRun(companyId, runId);
     if (!run) return res.status(404).json({ success: false, error: 'الجولة غير موجودة' });
     openSse();
-    emit('room_created', { roomId: run.roomId, runId: run.id, bundleId: run.id, title: run.goal?.slice(0, 72) || 'غرفة الفريق' });
+    emit('room_created', { roomId: run.roomId, runId: run.id, bundleId: run.id, traceId: run.traceId || null, title: run.goal?.slice(0, 72) || 'غرفة الفريق' });
     if (Array.isArray(run.plan) && run.plan.length > 0) {
       emit('plan_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, plan: run.plan, rationale: run.rationale || '' });
     }
     for (const c of run.contributions || []) {
       emit('agent_step_result', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...c, drafts: [] });
+    }
+    if (run.blackboard && Object.keys(run.blackboard).length > 0) {
+      emit('blackboard_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, blackboard: run.blackboard });
+    }
+    for (const wd of run.waveDecisions || []) {
+      emit('wave_decision', { bundleId: run.id, runId: run.id, roomId: run.roomId, ...wd });
+    }
+    if (run.telemetry && Object.keys(run.telemetry).length > 0) {
+      emit('budget_updated', { bundleId: run.id, runId: run.id, roomId: run.roomId, telemetry: run.telemetry });
     }
     if (run.synthesis) {
       emit('synthesis_result', {
@@ -800,6 +815,18 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
     }
     if (run.status === 'awaiting_plan') {
       emit('plan_ready', { bundleId: run.id, runId: run.id, roomId: run.roomId, rationale: run.rationale || '', plan: run.plan || [], tasks: (run.plan || []).filter((s) => Boolean(s.agentId)) });
+    } else if (run.status === 'awaiting_approval') {
+      emit('checkpoint_paused', {
+        bundleId: run.id,
+        runId: run.id,
+        roomId: run.roomId,
+        traceId: run.traceId || null,
+        plan: run.plan || [],
+        drafts: run.drafts || [],
+        blackboard: run.blackboard || {},
+        telemetry: run.telemetry || {},
+        waveDecisions: run.waveDecisions || [],
+      });
     } else if (run.status === 'failed') {
       emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: run.error || 'تعذر إكمال الجولة' });
     } else {
@@ -807,12 +834,16 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
         bundleId: run.id,
         runId: run.id,
         roomId: run.roomId,
+        traceId: run.traceId || null,
         plan: run.plan || [],
         summaries: run.contributions || [],
         synthesis: run.synthesis || '',
         conflicts: run.conflicts || [],
         nextSteps: run.nextSteps || [],
         drafts: run.drafts || [],
+        blackboard: run.blackboard || {},
+        telemetry: run.telemetry || {},
+        waveDecisions: run.waveDecisions || [],
         stopped: run.status === 'stopped',
       });
     }
@@ -834,9 +865,10 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   const goal = String(req.body?.goal || '').trim();
   const retryRunId = req.body?.retryRunId ? String(req.body.retryRunId).trim() : null;
   const retryAgentId = req.body?.retryAgentId ? String(req.body.retryAgentId).trim() : null;
+  const resumeCheckpointRunId = req.body?.resumeCheckpointRunId ? String(req.body.resumeCheckpointRunId).trim() : null;
   const isRetry = Boolean(retryRunId && retryAgentId);
 
-  if (!goal && !isRetry) {
+  if (!goal && !isRetry && !resumeCheckpointRunId) {
     return res.status(400).json({ success: false, error: 'اكتب الهدف المطلوب من الفريق' });
   }
   if (goal.length > 12_000) {
@@ -864,7 +896,8 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   const emit = (type, data = {}) => {
     if (clientClosed || res.writableEnded) return;
     try {
-      res.write(`event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
+      const idLine = data.eventId ? `id: ${data.eventId}\n` : '';
+      res.write(`${idLine}event: ${type}\ndata: ${JSON.stringify({ ...data, type })}\n\n`);
     } catch (_) {}
   };
 
@@ -884,8 +917,12 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
       roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
       mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
       peerReview: Boolean(req.body?.peerReview),
+      effort: req.body?.effort ? String(req.body.effort).trim() : null,
+      budgetTokens: req.body?.budgetTokens ? Number(req.body.budgetTokens) : null,
+      pauseForApprovals: Boolean(req.body?.pauseForApprovals),
       approvedPlan: Array.isArray(req.body?.approvedPlan) ? req.body.approvedPlan : null,
       resumeRunId: req.body?.resumeRunId ? String(req.body.resumeRunId).trim() : null,
+      resumeCheckpointRunId,
       retryRunId,
       retryAgentId,
       attachments,

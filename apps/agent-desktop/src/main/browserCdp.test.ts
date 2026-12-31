@@ -8,9 +8,12 @@ import {
   captureScreenshotWithSomCdp,
   clearCdpCache,
   clickCdp,
+  hoverCdp,
+  pressKeyCdp,
   setScopeKillSwitch,
   snapshotAccessibilityTree,
   typeCdp,
+  uploadFileCdp,
   uploadFilesCdp,
   waitForNetworkIdleCdp,
 } from './browserCdp';
@@ -266,5 +269,31 @@ describe('browserCdp — Direct CDP Accessibility Tree & Input Engine', () => {
     expect(res.inflightRemaining).toBe(0);
     expect(res.waitedMs).toBeGreaterThanOrEqual(250);
     expect(listeners.size).toBe(0);
+  });
+
+  it('dispatches hover mouseMoved, modifier hotkeys, and safe file input upload via CDP', async () => {
+    const { wc, calls } = createMockWebContents();
+    await snapshotAccessibilityTree('scope-test', 'meta', 'scope-test:meta', wc);
+
+    const hoverRes = await hoverCdp('scope-test', 'scope-test:meta', wc, { ref: '@e3' });
+    expect(hoverRes).toEqual({ hovered: true, target: '@e3 نشر المسودة', x: 150, y: 120 });
+    expect(calls.some((c) => c.method === 'Input.dispatchMouseEvent' && c.params.type === 'mouseMoved')).toBe(true);
+
+    const keyRes = await pressKeyCdp('scope-test', wc, 'a', ['ctrl']);
+    expect(keyRes).toEqual({ key: 'a', modifiers: ['ctrl'] });
+    expect(
+      calls.some(
+        (c) =>
+          c.method === 'Input.dispatchKeyEvent' &&
+          c.params.type === 'keyDown' &&
+          c.params.code === 'KeyA' &&
+          c.params.modifiers === 2,
+      ),
+    ).toBe(true);
+
+    // Non-file inputs must fail closed when uploading files
+    await expect(uploadFileCdp('scope-test', 'scope-test:meta', wc, { ref: '@e1', filePath: 'C:/ws/ad.png' })).rejects.toThrow(
+      /input type="file"/i,
+    );
   });
 });

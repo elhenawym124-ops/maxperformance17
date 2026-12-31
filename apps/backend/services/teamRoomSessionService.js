@@ -99,6 +99,7 @@ class TeamRoomSessionService {
               goal TEXT NOT NULL,
               mode TEXT NOT NULL DEFAULT 'execute',
               status TEXT NOT NULL DEFAULT 'running',
+              "traceId" TEXT,
               rationale TEXT,
               plan JSONB NOT NULL DEFAULT '[]'::jsonb,
               contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -106,10 +107,22 @@ class TeamRoomSessionService {
               conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
               "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
               drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
+              blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+              telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+              "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb,
               error TEXT,
               "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
               "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
           );
+        `);
+
+        // Idempotent v4 schema migration for existing deployments
+        await this.prisma.$executeRawUnsafe(`
+          ALTER TABLE public.agent_team_room_runs
+            ADD COLUMN IF NOT EXISTS "traceId" TEXT,
+            ADD COLUMN IF NOT EXISTS blackboard JSONB NOT NULL DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS telemetry JSONB NOT NULL DEFAULT '{}'::jsonb,
+            ADD COLUMN IF NOT EXISTS "waveDecisions" JSONB NOT NULL DEFAULT '[]'::jsonb;
         `);
 
         await this.prisma.$executeRawUnsafe(`
@@ -157,6 +170,7 @@ class TeamRoomSessionService {
       goal: row.goal || '',
       mode: row.mode || 'execute',
       status: row.status || 'running',
+      traceId: row.traceId || null,
       rationale: row.rationale || '',
       plan: parseJsonValue(row.plan, []),
       contributions: parseJsonValue(row.contributions, []),
@@ -164,6 +178,9 @@ class TeamRoomSessionService {
       conflicts: parseJsonValue(row.conflicts, []),
       nextSteps: parseJsonValue(row.nextSteps, []),
       drafts: parseJsonValue(row.drafts, []),
+      blackboard: parseJsonValue(row.blackboard, {}),
+      telemetry: parseJsonValue(row.telemetry, {}),
+      waveDecisions: parseJsonValue(row.waveDecisions, []),
       error: row.error || null,
       createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
       updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
@@ -252,8 +269,8 @@ class TeamRoomSessionService {
 
       const runs = await this.prisma.$queryRawUnsafe(
         `
-        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
         FROM public.agent_team_room_runs
         WHERE "companyId" = $1 AND "roomId" = $2
         ORDER BY "createdAt" ASC
@@ -348,8 +365,12 @@ class TeamRoomSessionService {
     goal,
     mode = 'execute',
     status = 'planning',
+    traceId = null,
     rationale = '',
     plan = [],
+    blackboard = {},
+    telemetry = {},
+    waveDecisions = [],
     selectedAgentIds = null,
   }) {
     const runId = id || `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
@@ -357,9 +378,9 @@ class TeamRoomSessionService {
       await this.prisma.$executeRawUnsafe(
         `
         INSERT INTO public.agent_team_room_runs
-          (id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt")
+          (id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt")
         VALUES
-          ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, $11::jsonb, $12::jsonb, $13::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `,
         runId,
         roomId,
@@ -368,8 +389,12 @@ class TeamRoomSessionService {
         String(goal || ''),
         String(mode || 'execute'),
         String(status || 'planning'),
+        traceId ? String(traceId) : null,
         String(rationale || ''),
         JSON.stringify(Array.isArray(plan) ? plan : []),
+        JSON.stringify(blackboard && typeof blackboard === 'object' ? blackboard : {}),
+        JSON.stringify(telemetry && typeof telemetry === 'object' ? telemetry : {}),
+        JSON.stringify(Array.isArray(waveDecisions) ? waveDecisions : []),
       );
 
       if (Array.isArray(selectedAgentIds)) {
@@ -399,6 +424,7 @@ class TeamRoomSessionService {
         goal: String(goal || ''),
         mode,
         status,
+        traceId: traceId ? String(traceId) : null,
         rationale,
         plan: Array.isArray(plan) ? plan : [],
         contributions: [],
@@ -406,6 +432,9 @@ class TeamRoomSessionService {
         conflicts: [],
         nextSteps: [],
         drafts: [],
+        blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+        telemetry: telemetry && typeof telemetry === 'object' ? telemetry : {},
+        waveDecisions: Array.isArray(waveDecisions) ? waveDecisions : [],
         error: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -418,8 +447,8 @@ class TeamRoomSessionService {
     return this._executeWithRetry(async () => {
       const rows = await this.prisma.$queryRawUnsafe(
         `
-        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
         FROM public.agent_team_room_runs
         WHERE id = $1 AND "companyId" = $2
         LIMIT 1
@@ -450,6 +479,7 @@ class TeamRoomSessionService {
 
     if (patch.status !== undefined) addScalar('status', String(patch.status));
     if (patch.mode !== undefined) addScalar('mode', String(patch.mode));
+    if (patch.traceId !== undefined) addScalar('"traceId"', patch.traceId ? String(patch.traceId) : null);
     if (patch.rationale !== undefined) addScalar('rationale', String(patch.rationale || ''));
     if (patch.plan !== undefined) addJson('plan', Array.isArray(patch.plan) ? patch.plan : []);
     if (patch.contributions !== undefined) addJson('contributions', Array.isArray(patch.contributions) ? patch.contributions : []);
@@ -457,6 +487,9 @@ class TeamRoomSessionService {
     if (patch.conflicts !== undefined) addJson('conflicts', Array.isArray(patch.conflicts) ? patch.conflicts : []);
     if (patch.nextSteps !== undefined) addJson('"nextSteps"', Array.isArray(patch.nextSteps) ? patch.nextSteps : []);
     if (patch.drafts !== undefined) addJson('drafts', Array.isArray(patch.drafts) ? patch.drafts : []);
+    if (patch.blackboard !== undefined) addJson('blackboard', patch.blackboard && typeof patch.blackboard === 'object' ? patch.blackboard : {});
+    if (patch.telemetry !== undefined) addJson('telemetry', patch.telemetry && typeof patch.telemetry === 'object' ? patch.telemetry : {});
+    if (patch.waveDecisions !== undefined) addJson('"waveDecisions"', Array.isArray(patch.waveDecisions) ? patch.waveDecisions : []);
     if (patch.error !== undefined) addScalar('error', patch.error === null ? null : String(patch.error));
 
     if (sets.length === 0) return this.getRun(companyId, runId);
@@ -468,8 +501,8 @@ class TeamRoomSessionService {
         UPDATE public.agent_team_room_runs
         SET ${sets.join(', ')}
         WHERE id = $1 AND "companyId" = $2
-        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
       `,
         ...params,
       );
@@ -512,8 +545,8 @@ class TeamRoomSessionService {
             ), drafts),
             "updatedAt" = CURRENT_TIMESTAMP
         WHERE id = $1 AND "companyId" = $2
-        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
-                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, "traceId", rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, blackboard, telemetry, "waveDecisions", error, "createdAt", "updatedAt"
       `,
         runId,
         companyId,
@@ -590,17 +623,20 @@ class TeamRoomSessionService {
     });
   }
 
-  /** Build concise context from prior completed runs in a room for multi-turn follow-ups. */
+  /** Build concise context from prior completed runs in a room (including structured Blackboard facts) for multi-turn follow-ups. */
   buildPreviousContext(room, { maxRuns = 2 } = {}) {
     if (!room || !Array.isArray(room.runs) || room.runs.length === 0) return '';
     const relevant = room.runs
-      .filter((r) => r.status === 'completed' || r.status === 'stopped')
+      .filter((r) => r.status === 'completed' || r.status === 'stopped' || r.status === 'awaiting_approval')
       .slice(-maxRuns);
     if (relevant.length === 0) return '';
 
     return relevant
       .map((run, idx) => {
         const lines = [`### جولة سابقة #${idx + 1} — الهدف: ${run.goal}`];
+        if (run.blackboard && Array.isArray(run.blackboard.entities) && run.blackboard.entities.length > 0) {
+          lines.push(`معرّفات وكيانات مرصودة: ${run.blackboard.entities.slice(0, 12).join('، ')}`);
+        }
         if (run.synthesis) {
           lines.push(`الملخص التنفيذي:\n${String(run.synthesis).slice(0, 1200)}`);
         } else if (Array.isArray(run.contributions) && run.contributions.length > 0) {
@@ -611,7 +647,7 @@ class TeamRoomSessionService {
         return lines.join('\n');
       })
       .join('\n\n')
-      .slice(0, 3000);
+      .slice(0, 3200);
   }
 }
 

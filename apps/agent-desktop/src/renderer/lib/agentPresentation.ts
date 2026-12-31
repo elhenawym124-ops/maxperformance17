@@ -40,7 +40,29 @@ export const ROLE_LABELS: Record<string, string> = {
   MEDICAL_LAB: 'التحاليل الطبية',
   MENTAL_HEALTH: 'الدعم النفسي',
   HOTEL: 'الفندق',
+  MANAGER: 'مدير',
+  PRICING: 'التسعير والعروض',
+  FINANCE: 'المالية والحسابات',
+  ACCOUNTING: 'المحاسبة',
+  PROCUREMENT: 'المشتريات',
+  HR: 'الموارد البشرية',
+  OPERATIONS: 'التشغيل',
+  WHATSAPP_SUPPORT: 'دعم واتساب',
+  FACEBOOK_SUPPORT: 'دعم فيسبوك',
+  RETENTION: 'الاحتفاظ والولاء',
+  ANALYTICS: 'التحليلات',
+  DENTAL_LAB: 'معمل الأسنان',
+  CLINIC: 'العيادة',
+  REALESTATE: 'العقارات',
+  CUSTOM: 'وكيل مخصص',
+  GENERAL: 'وكيل عام',
 };
+
+export function formatRoleLabel(role?: string | null): string {
+  const raw = String(role || '').trim();
+  if (!raw) return 'وكيل';
+  return ROLE_LABELS[raw.toUpperCase()] || raw;
+}
 
 /**
  * "كريم — مدير النمو" is a person and a job. An agent named without one takes its department or role.
