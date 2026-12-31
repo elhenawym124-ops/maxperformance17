@@ -7,7 +7,7 @@ description: المرجع الهندسي الموحد لبناء وتطوير و
 
 هذه المهارة هي **المرجع الإلزامي** لتصميم وبرمجة واختبار وكلاء MaxP. المحرك التنفيذي في `apps/ai-service` (Microsoft Agent Framework 1.8.1 — `apps/ai-service/pyproject.toml:39`) والعقود في `apps/backend/agents`.
 
-> **حداثة المرجع:** آخر تحقق مقابل الكود كان على `origin/main` في **2026-12-12**. أي جلسة تستخدم المهارة يجب أن تتحقق من التحديثات الأحدث: `git log --oneline -15 -- apps/ai-service apps/backend/agents` ثم `node docs/agent-builder/skill-integrity-check.cjs`.
+> **حداثة المرجع:** آخر تحقق مقابل الكود كان على `origin/main` في **2026-12-31**. أي جلسة تستخدم المهارة يجب أن تتحقق من التحديثات الأحدث: `git log --oneline -15 -- apps/ai-service apps/backend/agents` ثم `node docs/agent-builder/skill-integrity-check.cjs`.
 
 ## 🗺️ التقسيم والمراجع (Progressive Disclosure)
 
@@ -99,7 +99,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 | المفتاح | الوظيفة |
 |:---|:---|
-| `modelPolicy` | `default` + `fallback` (+`allowModelFallback`) — مستوى التفكير يُضبط من السوبر أدمن ويُستهلك عبر `src/services/thinking_level.py` |
+| `modelPolicy` | `default` + `thinking` (`adaptive`/7 مستويات) + `customer_reasoning_effort`/`manager_reasoning_effort` + `parallel_tool_calls` + `tool_loading_mode` (`auto`/`on_demand`/`eager`) + `visual_match_vision` + `auto_flag_unbacked_promise` + `token_budget` + `allowModelFallback`/`fallback` — يُضبط من السوبر أدمن والويب والديسكتوب بأولوية `BaseAgentConfig.config` على القالب (`src/services/thinking_level.py`) |
 | `allowedTools` | أسماء dotted في العقد (`product.search`) تتحول underscores للمطابقة (`names.py`) |
 | `forbiddenTools` | **deny-list حتمية** (ليست مرآة سجل) — لها اختبار عقد (`test_whatsapp_support_agent_contract.py`)؛ هي المنفذ الفعلي لحدود إيجنتات قنوات العملاء |
 | `allowedSkills` | مهارات جاهزة من `apps/ai-service/skills/<skill-id>/` — تُحمَّل عبر `create_skills_provider` ويحصل الإيجنت على أدوات `load_skill`/`read_skill_resource` (`agents/loader.py:87`) |
@@ -117,13 +117,14 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - يحدد `escalate_to_human` (تصعيد بشري) كإجراء أول-class وليس فشلًا.
 
 ### 3. `PERSONA.md` / `TOOLS.md` / `AGENTS.md`
-- PERSONA: اللهجة والإيقاع (رسائل قصيرة تناسب الموبايل، بلا جداول معقدة).
+- PERSONA: اللهجة والإيقاع (رسائل قصيرة تناسب الموبايل، بلا جداول معقدة) — وممنوع إلزام «ويفضّل في أول الرد» حتى لا تتكرر ديباجة «أهلاً يا فندم» في كل رسالة.
 - TOOLS: متى تُستدعى كل أداة ومدخلاتها الإلزامية — `read-before-write` دائمًا.
 - AGENTS: التنسيق والتصعيد — **فرضية حاسمة موثقة في ياسمين:** `escalate_to_human` (لزميل بشري في الانبوكس: شكوى/فلوس/قانوني/غضب) ≠ `agent_handoff_to` (لوكيل ذكي آخر موجود فعلًا). التحويل لهدف غير موجود = رسالة فاشلة وعميل معلق (Topology-Aware Handoff).
+- **عزل تعليمات الإدارة (`MANAGER_ONLY`):** أي قسم مخصص للتاجر فقط في `AGENTS.md` أو `TOOLS.md` (مثل `/returns` أو `shipping_ticket_reply`) يُلفّ بـ `<!-- MANAGER_ONLY_START -->...<!-- MANAGER_ONLY_END -->` فيحذفه `apps/ai-service/src/context/assembler.py` تلقائيًا في قنوات العملاء و`customer_preview`.
 
 ### 4. `evals.json` — الحقيقة الكاملة
 - **وظيفته:** عقد سيناريوهات تصريحية (`must_contain`/`forbidden`/`expected_tool`) تُفحص **كبنية** في اختبارات العقد — **لا يوجد runner وقت تشغيل ينفذها ضد الموديل** (فجوة موثقة في gap-register).
-- اختبارات العقد الفعالة: `test_store_manager_agent_contract.py` · `test_executive_assistant_agent_contract.py` · `test_whatsapp_support_agent_contract.py` (+ `verify_swan_contract.js` بـ20 سيناريو `red_line_check`).
+- اختبارات العقد الفعالة: `test_store_manager_agent_contract.py` · `test_executive_assistant_agent_contract.py` · `test_whatsapp_support_agent_contract.py` (+ `verify_whatsapp_support_contract.js` بـ20 سيناريو `red_line_check`).
 - بنية التقييم الحي: `src/evals/` (golden cases + رحلات عملاء + تنفيذ أدوات — تشغيل يدوي) + `eval_worker.py` (تقرير جودة يدوي) + «اختبار في الـSandbox» من AI Hub.
 
 ---
@@ -142,9 +143,10 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 الطبقات المنفذة: `_system_prompt_cache` (TTL 300s — `base.py:92`) · `PromptCacheService` (SHA-256 لكل company+prompt، تكامل Gemini cachedContent) · احتساب `prompt_cache_hit/miss_tokens` في الفوترة. **ممنوع:** حقن نصوص عند تفعيل أداة (Prompt-Patching) — الترخيص عبر المانيفست وحده يحافظ على الكاش 100% (Affordance-Driven Execution).
 
 ### معايير 2026 لـ `DeepSeek V4.1 Flash` والنماذج السريعة
-- **التوجيه الطبقي والتفكير:** تعطيل التفكير افتراضيًا لأدوار العملاء السريعة (`skills_pipeline._resolve_effective_reasoning_effort` → `"none"`) لتوفير تكلفة التفكير/الإخراج مقابل الكاش، مع إتاحة `model_policy.thinking` لأدوار التحليل والقرار (`MEDIA_BUYER`, `GROWTH_DIRECTOR`, `CEO`).
-- **ثبات الكاش + الكشف التدريجي (`MAX_INLINE_ALLOWED_SKILLS = 4`):** ترتيب الأدوات حتميًا (`scoped.sort`)؛ وفوق 4 مهارات يُحقَن فهرس `<skills_available>` في البادئة الثابتة وتُحمَّل التفاصيل JIT أو عبر `load_skill` لمنع Context Rot.
-- **ميزانية الأدوات وأمان التعادل:** `<= 15` أداة لوكلاء العملاء (`customer_tool_schema_budget_exceeded`)، و`requires_human_approval=True` تفوز دائمًا عند التعادل في `resolve_skill_context`، واشتقاق أدوار التعلّم من `roles.manifest.yaml`، مع فحص المسارات عبر `apps/ai-service/src/evals/trajectory_eval.py`.
+- **التفكير المقسّم والتكيّفي:** الافتراضي `thinking: "adaptive"` مع دعم الفصل الصريح بين `customer_reasoning_effort` و`manager_reasoning_effort` (7 مستويات + `adaptive`) بأولوية إعداد الشركة في `BaseAgentConfig.config` على القالب (`skills_pipeline._resolve_effective_reasoning_effort`). ويُحظر تحويل `deepseek-flash`/`deepseek-v4*` إلى `deepseek-reasoner` القديم في `thinking_level.py`.
+- **ميزانية السياق + ثبات الـ KV Cache (`context.py` + `on_demand.py`):** `TOKEN_BUDGET_DEFAULT = 64_000` و`120_000` لموديلات 1M (`resolve_token_budget_for_model`) + تثبيت `ctx._turn_prefix_messages` بين لفّات الأدوات + ترتيب الأدوات حتميًا (`scoped.sort`) + تحميل `on_demand` تلقائيًا فوق 20 أداة في شات المدير (حقق **99.3%** KV Cache hit فعليًا).
+- **قدرات V4.1 Flash + Telemetry:** `parallel_tool_calls=True` افتراضيًا، إرفاق صور أقرب 3 منتجات مرشحة في `apps/ai-service/src/pipeline/stages/visual_match.py` لموديلات Vision، وحراسة الوعود البشرية غير المدعومة في `apps/ai-service/src/pipeline/customer_reply_guards.py`. تُبثّ `telemetry` (الموديل، التفكير، `reasoningContent`، الكاش، ضغط الذاكرة) لشات المدير فقط وتُحجب عن العملاء و`customer_preview` — وأي حقل جديد على `PipelineContext` يجب نسخه في `PipelineWorkflowSnapshot` (`apps/ai-service/src/pipeline/sdk_workflow.py`).
+- **الكشف التدريجي وميزانية الأدوات:** فوق `MAX_INLINE_ALLOWED_SKILLS = 4` يُحقَن فهرس `<skills_available>` وتُحمَّل التفاصيل JIT؛ و`requires_human_approval=True` تفوز عند التعادل في `resolve_skill_context`، مع فحص المسارات عبر `apps/ai-service/src/evals/trajectory_eval.py`.
 
 ---
 
@@ -177,7 +179,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 - **الحارس النهائي `validate_reply`:** `_strip_internal_tags` (يحجب تعليمات الحوكمة عن العرض) + `_scrub_output_risks` (أسرار مزودين/tracebacks) + كاشف هلوسة النجاح + بوابة الصدق (`toolCalls==0` يمنع ادعاء المراجعة) + بوابة الوعود المستقبلية المحصورة بقنوات العملاء فقط (قانون 31؛ قوائم العبارات من `ai.reply_guard_patterns` عبر `reply_guard_config.py` — لا تُدفن في الـpipeline المشترك، والوعد شرعي فقط عند نجاح `schedule_followup`).
 - **`reply_policy.py` — طبقة الردود الواحدة (audience-aware):** الـaudience مشتق من القناة (`AUDIENCE_CUSTOMER` / `AUDIENCE_MERCHANT` / `AUDIENCE_INTERNAL` عبر `audience_for_channel` / `is_customer_channel`) وكل قاعدة تعلن مَن تحمي؛ الأدلة (`ToolEvidence` / `normalize_evidence` / `succeeded_families` / `pending_families` / `has_evidence`) تغذي `verify_claims` (ادعاء بلا دليل = يُحذف) + `detect_unsupported_success` + `detect_unsupported_promise` + `detect_injection` / `detect_exfiltration`. **مش بديل لـ`validate_reply`:** `validate_reply` بيستدعيها (`ClaimRule` / `verify_claims` / `detect_unsupported_success`) وكذلك `guardrails/input.py` — اختبارها `tests/pipeline/test_reply_policy.py`. القاعدة الأساسية: إيجنت داشبورد = `merchant`، فأي رقم في رده محتاج `ToolEvidence` من أداة نُفِّذت فعلًا.
 - **`identity_sanitizer.py`:** تنظيف حتمي بعد الموديل لكلمات الآلة («مساعد آلي»/chatbot/AI) ولغة البحث/الكتالوج في ردود قنوات العملاء + حظر نفس اللغة من البرومبت (`template_registry`).
-- **مستوى التفكير:** 6 مستويات لكل قالب — يظهر في السوبر أدمن وبروفايل الوكيل ويُستهلك في الـpipeline (`thinking_level.py`).
+- **مستوى التفكير والقدرات:** `adaptive` + 7 مستويات مقسومة (قنوات العملاء vs شات المدير) + خيارات `parallel_tool_calls` / `tool_loading_mode` / `visual_match_vision` / `auto_flag_unbacked_promise` / `token_budget` في السوبر أدمن ولوحة الويب وتطبيق الديسكتوب (`thinking_level.py` + `skills_pipeline.py`).
 - **سلسلة النماذج:** fallback واعٍ بالتخصص لقنوات العملاء (شركة تعليم → قالب تعليمي) — ممنوع سقوط عميل على إيجنت مبيعات عام.
 - **حل المعرفات الثنائي:** `_load_chat_agent` يقبل `agent_id` أو `template_slug` أو `role` — واستوديوهات جديدة تُوظّف إيجنتها تلقائيًا (`_resolveStudioAgent` في `inventoryAiController.js`).
 - **كشف تعارض البيانات:** `conflict_detector.py` يقارن المعرفة المكتوبة بالقيم الحية للأدوات → جدول `agent_data_conflicts` + تاب مراجعة.
@@ -210,16 +212,17 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 | اختبارات العقد (3 قوالب) | بنية العقد + حل الأدوات + البوابات | `pytest apps/ai-service/tests/agents/` |
 | `src/evals/` | golden cases + رحلات عملاء + تنفيذ أدوات (ملفات حالات مستقلة) | يدوي |
 | `eval_worker.py` | تقرير جودة الوكلاء النشطين → `.learnings/AGENT_QUALITY_REPORT.md` | يدوي |
-| محاكاة سوان | `swanAgentWorker.js` (shadow 24/7) + 20 `red_line_check` | `node apps/backend/tests/agents/verify_swan_contract.js` |
+| محاكاة سوان | `swanAgentWorker.js` (shadow 24/7) + 20 `red_line_check` | `node apps/backend/tests/agents/verify_whatsapp_support_contract.js` |
 | Sandbox من AI Hub | اختبار مهارة (43 مجلد مهارات) + فحص SKILL.md | من واجهة «مهارات الوكيل» |
 | تشخيص الإنتاج | `node apps/backend/scripts/diagnose_agent_activity.cjs 24` — 5 طبقات (self_review، telemetry_spans، ميديا باير، تصعيدات، PM2) | عند الطلب |
 
 **⚠️ فجوة معلنة:** لا يوجد تشغيل مجدول آلي لسيناريوهات `evals.json` ضد الموديل، و`must_contain` نصي هش — الخطة في [references/2026-gap-register.md](references/2026-gap-register.md).
 
-## ❽ سجل التحديثات المسجلة (2026-11-14 → 2026-12-12)
+## ❽ سجل التحديثات المسجلة (2026-11-14 → 2026-12-31)
 
 | التحديث | الكومتات | أثره على بناء الوكلاء |
 |:---|:---|:---|
+| DeepSeek V4.1 Flash + تفكير مقسّم + عزل `MANAGER_ONLY` + Telemetry (Desktop v4.3.0) | `754833feb9` `8f3c01398e` | ميزانية 120K + تثبيت prefix (كاش 99.3%) + فصل تفكير العملاء/المدير + إعدادات القالب/الويب/الديسكتوب + `PipelineWorkflowSnapshot` telemetry + إصلاح `usage` بالـstreaming |
 | أوامر الأيجنت داخل محادثة + تقييم موحّد | `2026-12-08` | `/agents/command` + `AgentCoachPanel` مشترك + `conversation.id` كمفتاح تقييم واحد عبر كل الانبوكسات |
 | مستوى التفكير + `modelPolicy` end-to-end | `8bd8535e8` `7136c8c0a` `c78bb7775` | حقل reasoning effort في السوبر أدمن وبروفايل الوكيل؛ يُستهلك في الـpipeline |
 | `escalate_to_human` + `knowledge_ask_merchant` | `4391d7200` `9d3e11d67` `99e6987a8` | أدوات أول-class لكل قالب قناة عملاء |
@@ -254,7 +257,8 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 
 - [ ] المجلد يحتوي الملفات الستة، والاسم بشري، و`role` موجود في `roles.manifest.yaml`
 - [ ] `agent.json` كامل المفاتيح (الجدول في ❶) — `forbiddenTools` للحدود، `allowedSkills` عند الحاجة، `marketplace` للسوق
-- [ ] ترتيب البرومبت cache-safe (الثابت أولًا) — لا حقن نصوص عند تفعيل أدوات
+- [ ] ترتيب البرومبت cache-safe (الثابت أولًا) — لا حقن نصوص عند تفعيل أدوات، وتعليمات الإدارة معزولة بـ `MANAGER_ONLY_START/END`
+- [ ] أي حقل جديد على `PipelineContext` منسوخ في `PipelineWorkflowSnapshot` (`sdk_workflow.py`)، و`telemetry` محجوبة عن قنوات العملاء و`customer_preview`
 - [ ] كل أداة Pydantic صريح + `format_result` معرّب + بلا `LIMIT 1` صامت
 - [ ] SOUL: صياغة إيجابية (داشبورد) أو حدود تشغيلية + `forbiddenTools` (قناة عميل)
 - [ ] `AGENTS.md` يميز `escalate_to_human` عن `agent_handoff_to` ويحظر التحويل الأعمى

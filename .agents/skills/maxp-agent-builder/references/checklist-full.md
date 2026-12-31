@@ -76,6 +76,9 @@
 - [ ] هل استرجاع الذاكرة العابرة للجلسات (`retrieve_episodic_memory`) يدعم هوية التاجر وإدارة الشركة (`company_id`) حتى لو كانت الجلسة بدون `customer_id`؟
 - [ ] هل التحقق بعد أي deploy شمل وجود marker الكود الجديد فعليًا على السيرفر (مش ضحية run أحدث طغى على hot-patch)؟
 - [ ] هل التغييرات المقصود وصولها للإنتاج لم تكن commit بملفات `.md` فقط (paths-ignore يلغي الـ deploy)؟
+- [ ] هل إعدادات `modelPolicy` / `config` تدعم فصل تفكير العملاء عن شات المدير (`customer_reasoning_effort` / `manager_reasoning_effort`) وميزانية سياق ≥64K (و120K لـ DeepSeek V4.1 Flash) بدون تحويل `deepseek-flash` إلى `deepseek-reasoner`؟
+- [ ] هل أقسام الإدارة داخل `AGENTS.md` / `TOOLS.md` معزولة بـ `<!-- MANAGER_ONLY_START -->...<!-- MANAGER_ONLY_END -->`، وهل `PERSONA.md` خالٍ من عبارات تجبر تكرار الترحيب في كل رد؟
+- [ ] هل أي حقل جديد أُضيف على `PipelineContext` تم نسخه في `PipelineWorkflowSnapshot` (`sdk_workflow.py`) واختباره، وهل `telemetry` محجوبة تماماً عن قنوات العملاء و`customer_preview`؟
 - [ ] الالتزام بقاعدة النشر التلقائي للـ Git مع رسالة توضيحية.
 
 
