@@ -169,7 +169,7 @@ export const DevicesBridgeSection: React.FC<{ app: AppState }> = ({ app }) => {
           checked={app.settings.remoteControlEnabled !== false}
           disabled={busyKey === 'local-remote'}
           onCheckedChange={(checked) => void handleLocalRemoteToggle(checked)}
-          aria-label="السماح بالتحكم عن بُعد على هذا الجهاز"
+          ariaLabel="السماح بالتحكم عن بُعد على هذا الجهاز"
         />
       </div>
 
