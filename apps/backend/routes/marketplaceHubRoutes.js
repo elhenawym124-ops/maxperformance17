@@ -8,6 +8,10 @@ const controller = require('../controller/marketplaceHubController');
 router.use(verifyToken.authenticateToken);
 router.use(verifyToken.requireCompanyAccess);
 router.use(checkAppAccess('marketplace-hub'));
+const canManageConnections = verifyToken.requireRole(
+  ['OWNER', 'COMPANY_ADMIN', 'MANAGER'],
+  'settings.manage',
+);
 
 // Phase 1: Core Utilities
 router.get('/metadata', controller.getMetadata);
@@ -33,11 +37,11 @@ router.post('/import-csv', controller.importCsv);
 router.post('/price-compare', controller.comparePrices);
 router.get('/price-compare/history', controller.getPriceHistory);
 router.get('/connections', controller.listConnections);
-router.post('/connections', controller.saveConnection);
-router.post('/connections/amazon-oauth-exchange', controller.exchangeAmazonOAuth);
+router.post('/connections', canManageConnections, controller.saveConnection);
+router.post('/connections/amazon-oauth-exchange', canManageConnections, controller.exchangeAmazonOAuth);
 router.post('/connections/test-amazon-sandbox', controller.testAmazonSandbox);
 router.post('/connections/test-store', controller.testStoreConnection);
-router.delete('/connections/:platform/:country', controller.deleteConnection);
+router.delete('/connections/:platform/:country', canManageConnections, controller.deleteConnection);
 router.get('/dashboard/analytics', controller.getDashboardAnalytics);
 router.post('/dashboard/analytics', controller.getDashboardAnalytics);
 router.get('/catalog/products', controller.getCompanyCatalog);

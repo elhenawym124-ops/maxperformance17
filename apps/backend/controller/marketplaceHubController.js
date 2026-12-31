@@ -75,8 +75,8 @@ exports.calculateCustomPlan = async (req, res) => {
 exports.generateCopy = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.generateProductCopy({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -87,8 +87,8 @@ exports.generateCopy = async (req, res) => {
 exports.generateImageBrief = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.generateImageBriefAndAsset({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -99,8 +99,8 @@ exports.generateImageBrief = async (req, res) => {
 exports.generatePrefill = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.generateMarketplacePrefill({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -111,8 +111,8 @@ exports.generatePrefill = async (req, res) => {
 exports.sellerCopilot = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.sellerCopilotChat({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -132,8 +132,8 @@ exports.listDrafts = async (req, res) => {
 exports.saveDraft = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.saveStudioDraft({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -162,7 +162,11 @@ exports.importCsv = async (req, res) => {
 exports.listConnections = async (req, res) => {
   try {
     const connections = await marketplaceHubOpsService.listConnections(getCompanyId(req));
-    const amazonOAuth = marketplaceHubOpsService.buildAmazonOAuthConsentUrl(req.query?.country || 'EGY');
+    const amazonOAuth = marketplaceHubOpsService.buildAmazonOAuthConsentUrl(
+      req.query?.country || 'EGY',
+      undefined,
+      { companyId: getCompanyId(req), userId: req.user?.id || '' },
+    );
     return res.json({ success: true, data: { connections, amazonOAuth } });
   } catch (error) {
     return handleError(res, error, 'Failed to load channel connections');
@@ -171,9 +175,10 @@ exports.listConnections = async (req, res) => {
 
 exports.saveConnection = async (req, res) => {
   try {
+    const { verified: _ignoredVerified, ...body } = req.body || {};
     const data = await marketplaceHubOpsService.saveConnection({
+      ...body,
       companyId: getCompanyId(req),
-      ...(req.body || {}),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -208,7 +213,7 @@ exports.getDashboardAnalytics = async (req, res) => {
       country: source.country || 'EGY',
       dateRange: source.dateRange || '30d',
       region: source.region || 'na',
-      mode: source.mode || 'sandbox',
+      mode: source.mode || (source.credentials ? 'sandbox' : 'production'),
       credentials: source.credentials,
     });
     return res.json({ success: true, data });
@@ -220,8 +225,8 @@ exports.getDashboardAnalytics = async (req, res) => {
 exports.comparePrices = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.compareMarketplacePrices({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -241,8 +246,9 @@ exports.getPriceHistory = async (req, res) => {
 exports.exchangeAmazonOAuth = async (req, res) => {
   try {
     const data = await marketplaceHubOpsService.exchangeAmazonOAuthCode({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
+      userId: req.user?.id || '',
     });
     return res.json({ success: true, data });
   } catch (error) {
@@ -298,8 +304,8 @@ exports.compareMarketplaces = async (req, res) => {
 exports.assessListingHealth = async (req, res) => {
   try {
     const data = await marketplaceHubAiService.assessAndFixListingHealth({
-      companyId: getCompanyId(req),
       ...(req.body || {}),
+      companyId: getCompanyId(req),
     });
     return res.json({ success: true, data });
   } catch (error) {

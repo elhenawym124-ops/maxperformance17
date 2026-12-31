@@ -67,10 +67,11 @@ export const MarketplaceChannelsPage: React.FC = () => {
   useEffect(() => {
     const spapiCode = searchParams.get('spapi_oauth_code');
     const sellingPartnerId = searchParams.get('selling_partner_id') || undefined;
+    const oauthState = searchParams.get('state') || '';
     if (!spapiCode) return;
 
     marketplaceHubService
-      .exchangeAmazonOAuth({ code: spapiCode, sellingPartnerId, country })
+      .exchangeAmazonOAuth({ code: spapiCode, sellingPartnerId, country, state: oauthState })
       .then(async () => {
         toast.success('تم ربط حساب أمازون بنجاح عبر OAuth');
         setSearchParams({});
@@ -313,7 +314,7 @@ export const MarketplaceChannelsPage: React.FC = () => {
                 <KeyRound className="h-3.5 w-3.5" />
                 <span>حفظ وتشفير بيانات الربط</span>
               </button>
-              {platform !== 'amazon' && (
+              {(platform === 'shopify' || platform === 'woocommerce') && (
                 <button
                   type="button"
                   disabled={storeTesting}
@@ -367,7 +368,11 @@ export const MarketplaceChannelsPage: React.FC = () => {
               connections.map((c) => (
                 <div key={c.id} className="flex items-center justify-between px-4 py-3 text-xs">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                    {c.status === 'CONNECTED' ? (
+                      <CheckCircle2 className="h-4 w-4 text-primary" />
+                    ) : (
+                      <KeyRound className="h-4 w-4 text-muted-foreground" />
+                    )}
                     <div>
                       <div className="font-semibold uppercase">
                         {c.platform} ({c.country})
@@ -377,7 +382,11 @@ export const MarketplaceChannelsPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="rounded border border-border/70 px-2 py-0.5 font-mono text-[10px]">
-                      {c.status}
+                      {c.status === 'CONNECTED'
+                        ? 'متصل'
+                        : c.status === 'CONFIGURED'
+                          ? 'محفوظ - غير متحقق'
+                          : c.status}
                     </span>
                     <button
                       type="button"

@@ -35,6 +35,15 @@ const VENDOR_CATEGORIES = [
 
 const memoryConnections = new Map();
 
+const AMAZON_MARKETPLACES = {
+  EGY: { region: 'eu', marketplaceId: 'ARBP9OOSHTCHU' },
+  KSA: { region: 'eu', marketplaceId: 'A17E79C6D8DWNP' },
+  UAE: { region: 'eu', marketplaceId: 'A2V65YY00OI03U' },
+};
+const AMAZON_MARKETPLACE_BY_REGION = { na: 'ATVPDKIKX0DER', eu: 'ARBP9OOSHTCHU', fe: 'A1VC38T7YXB528' };
+const DEFAULT_STOCK_DISTRIBUTION_RULES = { safetyBuffer: 2, channelShares: {} };
+const STOCK_DISTRIBUTION_RULES_CATEGORY = 'STOCK_DISTRIBUTION_RULES';
+
 const LEGACY_MARKETPLACE_HUB_KEY = 'maxp-marketplace-hub-local-key';
 
 function deriveAesKey() {
@@ -77,6 +86,48 @@ function decryptConfig(payload) {
   } catch {
     return tryDecrypt(deriveLegacyAesKey());
   }
+}
+
+function oauthStateSecret() {
+  const secret = process.env.JWT_SECRET || process.env.ENCRYPTION_KEY;
+  if (!secret) throw new Error('JWT_SECRET is not configured');
+  return secret;
+}
+
+function signOAuthState(payload) {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const signature = crypto.createHmac('sha256', oauthStateSecret()).update(body).digest('base64url');
+  return `${body}.${signature}`;
+}
+
+function verifyOAuthState(state) {
+  const [body, signature, extra] = String(state || '').split('.');
+  if (!body || !signature || extra) throw new Error('Invalid OAuth state');
+  const expected = crypto.createHmac('sha256', oauthStateSecret()).update(body).digest('base64url');
+  const actualBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (actualBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(actualBuffer, expectedBuffer)) {
+    throw new Error('Invalid OAuth state');
+  }
+  const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  if (!payload.exp || Number(payload.exp) < Date.now()) throw new Error('Expired OAuth state');
+  return payload;
+}
+
+function resolveAmazonMarketplace({ country = 'EGY', region = 'na', mode = 'production' } = {}) {
+  const countryConfig = AMAZON_MARKETPLACES[String(country || '').toUpperCase()];
+  if (String(mode).toLowerCase() === 'production' && countryConfig) return countryConfig;
+  const normalizedRegion = ['na', 'eu', 'fe'].includes(String(region).toLowerCase())
+    ? String(region).toLowerCase()
+    : 'na';
+  return { region: normalizedRegion, marketplaceId: AMAZON_MARKETPLACE_BY_REGION[normalizedRegion] };
+}
+
+function normalizeStockDistributionRules(payload = {}) {
+  return {
+    safetyBuffer: Math.max(0, Math.floor(Number(payload.safetyBuffer ?? 2))),
+    channelShares: payload.channelShares && typeof payload.channelShares === 'object' ? payload.channelShares : {},
+  };
 }
 
 function getVendors({ country = 'EGY', category = '', search = '' }) {
@@ -175,7 +226,7 @@ async function getSavedConnectionCredentials(companyId, platform, country, prism
 
 const SUPPORTED_PLATFORMS = ['amazon', 'noon', 'jumia', 'trendyol', 'shopify', 'zid', 'woocommerce', 'shein'];
 
-async function saveConnection({ companyId, platform, country = 'EGY', storeName, authMode = 'API_KEY', credentials }, prisma = safeGetPrisma()) {
+async function saveConnection({ companyId, platform, country = 'EGY', storeName, authMode = 'API_KEY', credentials, verified = false }, prisma = safeGetPrisma()) {
   const key = String(companyId || 'default');
   const plat = String(platform || '').toLowerCase();
   const ctry = String(country || 'EGY').toUpperCase();
@@ -186,12 +237,14 @@ async function saveConnection({ companyId, platform, country = 'EGY', storeName,
   }
 
   const encryptedConfig = encryptConfig(credentials || {});
-  const status = credentials && Object.keys(credentials).length > 0 ? 'CONFIGURED' : 'PENDING_OAUTH';
+  const status = credentials && Object.keys(credentials).length > 0
+    ? (verified ? 'CONNECTED' : 'CONFIGURED')
+    : 'PENDING_OAUTH';
 
   if (prisma?.marketplaceChannelConnection?.upsert) {
     return prisma.marketplaceChannelConnection.upsert({
       where: { companyId_platform_country: { companyId: key, platform: plat, country: ctry } },
-      update: { storeName: storeName || null, authMode, encryptedConfig, status },
+      update: { storeName: storeName || null, authMode, encryptedConfig, status, lastSyncAt: null },
       create: { companyId: key, platform: plat, country: ctry, storeName: storeName || null, authMode, encryptedConfig, status },
       select: { id: true, platform: true, country: true, storeName: true, status: true, authMode: true, updatedAt: true },
     });
@@ -206,6 +259,7 @@ async function saveConnection({ companyId, platform, country = 'EGY', storeName,
     status,
     authMode,
     encryptedConfig,
+    lastSyncAt: null,
     updatedAt: new Date().toISOString(),
   };
   const idx = list.findIndex((item) => item.platform === plat && item.country === ctry);
@@ -233,9 +287,10 @@ async function removeConnection(companyId, platform, country = 'EGY', prisma = s
   return { removed: true };
 }
 
-function buildAmazonOAuthConsentUrl(country = 'EGY', appId = process.env.AMAZON_SP_API_APP_ID) {
+function buildAmazonOAuthConsentUrl(country = 'EGY', appId = process.env.AMAZON_SP_API_APP_ID, context = {}) {
   const domains = { EGY: 'sellercentral.amazon.eg', KSA: 'sellercentral.amazon.sa', UAE: 'sellercentral.amazon.ae' };
-  const host = domains[String(country).toUpperCase()] || domains.EGY;
+  const normalizedCountry = String(country || 'EGY').toUpperCase();
+  const host = domains[normalizedCountry] || domains.EGY;
   if (!appId) {
     return {
       ready: false,
@@ -244,14 +299,20 @@ function buildAmazonOAuthConsentUrl(country = 'EGY', appId = process.env.AMAZON_
       developerRegisterUrl: `https://${host}/developer/register`,
     };
   }
-  const state = crypto.randomBytes(16).toString('hex');
+  const state = signOAuthState({
+    country: normalizedCountry,
+    companyId: String(context.companyId || ''),
+    userId: String(context.userId || ''),
+    nonce: crypto.randomBytes(16).toString('hex'),
+    exp: Date.now() + 10 * 60 * 1000,
+  });
   return {
     ready: true,
     oauthUrl: `https://${host}/apps/authorize/consent?application_id=${encodeURIComponent(appId)}&state=${state}&version=beta`,
   };
 }
 
-async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region = 'na', mode = 'sandbox', dateRangeDays = 30 }) {
+async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region = 'na', mode = 'sandbox', dateRangeDays = 30, country }) {
   const cleanId = String(clientId || '').trim();
   const cleanSecret = String(clientSecret || '').trim();
   const cleanToken = String(refreshToken || '').trim();
@@ -261,11 +322,9 @@ async function fetchAmazonOrders({ clientId, clientSecret, refreshToken, region 
     throw err;
   }
 
-  const normalizedRegion = ['na', 'eu', 'fe'].includes(String(region).toLowerCase())
-    ? String(region).toLowerCase()
-    : 'na';
-  const marketplaceByRegion = { na: 'ATVPDKIKX0DER', eu: 'ARBP9OOSHTCHU', fe: 'A1VC38T7YXB528' };
-  const marketplaceId = marketplaceByRegion[normalizedRegion];
+  const resolved = resolveAmazonMarketplace({ country, region, mode });
+  const normalizedRegion = resolved.region;
+  const marketplaceId = resolved.marketplaceId;
 
   const tokenParams = new URLSearchParams({
     grant_type: 'refresh_token',
@@ -398,19 +457,22 @@ function aggregateOrdersToAnalytics(orders, { region, marketplaceId, mode, count
   };
 }
 
-async function getChannelAnalytics({ companyId, country = 'EGY', dateRange = '30d', credentials, region = 'na', mode = 'sandbox' }, prisma = safeGetPrisma()) {
+async function getChannelAnalytics({ companyId, country = 'EGY', dateRange = '30d', credentials, region = 'na', mode = 'production' }, prisma = safeGetPrisma()) {
+  const normalizedCountry = String(country || 'EGY').toUpperCase();
   let activeCreds = credentials;
+  let usedSavedCredentials = false;
   if (!activeCreds || !activeCreds.apiKey || !activeCreds.apiSecret || !activeCreds.refreshToken) {
-    const saved = await getSavedConnectionCredentials(companyId, 'amazon', country, prisma);
+    const saved = await getSavedConnectionCredentials(companyId, 'amazon', normalizedCountry, prisma);
     if (saved?.apiKey && saved?.apiSecret && saved?.refreshToken) {
       activeCreds = saved;
+      usedSavedCredentials = true;
     }
   }
 
   if (!activeCreds || !activeCreds.apiKey || !activeCreds.apiSecret || !activeCreds.refreshToken) {
     return {
       connected: false,
-      country,
+      country: normalizedCountry,
       dateRange,
       overview: null,
       sales: [],
@@ -427,18 +489,45 @@ async function getChannelAnalytics({ companyId, country = 'EGY', dateRange = '30
     region,
     mode,
     dateRangeDays: daysMap[dateRange] || 30,
+    country: normalizedCountry,
   });
+
+  if (usedSavedCredentials && prisma?.marketplaceChannelConnection?.updateMany) {
+    await prisma.marketplaceChannelConnection.updateMany({
+      where: { companyId, platform: 'amazon', country: normalizedCountry },
+      data: { status: 'CONNECTED', lastSyncAt: new Date() },
+    }).catch(() => null);
+  }
 
   return aggregateOrdersToAnalytics(fetched.orders, {
     region: fetched.region,
     marketplaceId: fetched.marketplaceId,
     mode: fetched.mode,
-    country,
+    country: normalizedCountry,
     dateRange,
   });
 }
 
-async function exchangeAmazonOAuthCode({ companyId, code, sellingPartnerId, country = 'EGY', clientId, clientSecret }, prisma = safeGetPrisma()) {
+async function exchangeAmazonOAuthCode({ companyId, code, sellingPartnerId, country = 'EGY', clientId, clientSecret, state, userId = '' }, prisma = safeGetPrisma()) {
+  let oauthState;
+  try {
+    oauthState = verifyOAuthState(state);
+  } catch {
+    const err = new Error('جلسة ربط أمازون غير صالحة أو منتهية. ابدأ الربط من جديد.');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (String(oauthState.companyId || '') !== String(companyId || '')) {
+    const err = new Error('جلسة ربط أمازون لا تخص هذه الشركة');
+    err.statusCode = 400;
+    throw err;
+  }
+  if (oauthState.userId && String(oauthState.userId) !== String(userId || '')) {
+    const err = new Error('جلسة ربط أمازون لا تخص هذا المستخدم');
+    err.statusCode = 400;
+    throw err;
+  }
+  const oauthCountry = String(oauthState.country || country || 'EGY').toUpperCase();
   const authCode = String(code || '').trim();
   const activeClientId = String(clientId || process.env.AMAZON_SP_API_CLIENT_ID || '').trim();
   const activeClientSecret = String(clientSecret || process.env.AMAZON_SP_API_CLIENT_SECRET || '').trim();
@@ -470,8 +559,8 @@ async function exchangeAmazonOAuthCode({ companyId, code, sellingPartnerId, coun
   return saveConnection({
     companyId,
     platform: 'amazon',
-    country,
-    storeName: sellingPartnerId ? `Amazon (${sellingPartnerId})` : `Amazon (${country})`,
+    country: oauthCountry,
+    storeName: sellingPartnerId ? `Amazon (${sellingPartnerId})` : `Amazon (${oauthCountry})`,
     authMode: 'SP_API_OAUTH',
     credentials: {
       apiKey: activeClientId,
@@ -479,6 +568,7 @@ async function exchangeAmazonOAuthCode({ companyId, code, sellingPartnerId, coun
       refreshToken: tokenJson.refresh_token,
       sellingPartnerId: sellingPartnerId || '',
     },
+    verified: true,
   }, prisma);
 }
 
@@ -689,18 +779,9 @@ async function testStoreConnection({ platform, storeUrl, apiKey, apiSecret }) {
     };
   }
 
-  const hasCreds = Boolean(String(apiKey || '').trim() || String(apiSecret || '').trim());
-  if (!hasCreds) {
-    const err = new Error('بيانات الربط مطلوبة للتحقق');
-    err.statusCode = 400;
-    throw err;
-  }
-  return {
-    connected: true,
-    platform: plat,
-    storeTitle: `${plat.toUpperCase()} Credentials Ready`,
-    currency: null,
-  };
+  const err = new Error(`التحقق الآلي غير متاح لمنصة ${plat.toUpperCase()} حاليًا`);
+  err.statusCode = 501;
+  throw err;
 }
 
 const memoryDistributionRules = new Map();
@@ -761,7 +842,22 @@ async function getStockDistributionPlan(companyId, prisma = safeGetPrisma()) {
   const key = String(companyId || 'default');
   const connections = await listConnections(key, prisma);
   const connectedPlatforms = Array.from(new Set(connections.map((c) => c.platform)));
-  const ruleConfig = memoryDistributionRules.get(key) || { safetyBuffer: 2, channelShares: {} };
+  let ruleConfig = memoryDistributionRules.get(key) || DEFAULT_STOCK_DISTRIBUTION_RULES;
+  if (prisma?.marketplaceHubConfig?.findFirst) {
+    const row = await prisma.marketplaceHubConfig.findFirst({
+      where: { companyId: key, category: STOCK_DISTRIBUTION_RULES_CATEGORY, itemKey: 'default' },
+      select: { payloadJson: true },
+    }).catch(() => null);
+    if (row?.payloadJson) {
+      try {
+        ruleConfig = normalizeStockDistributionRules(JSON.parse(row.payloadJson));
+      } catch {
+        ruleConfig = DEFAULT_STOCK_DISTRIBUTION_RULES;
+      }
+    } else {
+      ruleConfig = DEFAULT_STOCK_DISTRIBUTION_RULES;
+    }
+  }
 
   let warehouses = [];
   let products = [];
@@ -823,11 +919,21 @@ async function getStockDistributionPlan(companyId, prisma = safeGetPrisma()) {
 
 async function saveStockDistributionRules(companyId, payload = {}, prisma = safeGetPrisma()) {
   const key = String(companyId || 'default');
-  const ruleConfig = {
-    safetyBuffer: Math.max(0, Math.floor(Number(payload.safetyBuffer ?? 2))),
-    channelShares: payload.channelShares && typeof payload.channelShares === 'object' ? payload.channelShares : {},
-  };
-  memoryDistributionRules.set(key, ruleConfig);
+  const ruleConfig = normalizeStockDistributionRules(payload);
+  if (prisma?.marketplaceHubConfig?.findFirst && prisma?.marketplaceHubConfig?.create && prisma?.marketplaceHubConfig?.update) {
+    const where = { companyId: key, category: STOCK_DISTRIBUTION_RULES_CATEGORY, itemKey: 'default' };
+    const existing = await prisma.marketplaceHubConfig.findFirst({ where, select: { id: true } });
+    const payloadJson = JSON.stringify(ruleConfig);
+    if (existing) {
+      await prisma.marketplaceHubConfig.update({ where: { id: existing.id }, data: { payloadJson } });
+    } else {
+      await prisma.marketplaceHubConfig.create({
+        data: { companyId: key, category: STOCK_DISTRIBUTION_RULES_CATEGORY, itemKey: 'default', payloadJson },
+      });
+    }
+  } else {
+    memoryDistributionRules.set(key, ruleConfig);
+  }
   return getStockDistributionPlan(key, prisma);
 }
 
@@ -842,6 +948,7 @@ module.exports = {
   exchangeAmazonOAuthCode,
   testAmazonSandbox,
   testStoreConnection,
+  resolveAmazonMarketplace,
   getChannelAnalytics,
   aggregateOrdersToAnalytics,
   listCompanyCatalogProducts,

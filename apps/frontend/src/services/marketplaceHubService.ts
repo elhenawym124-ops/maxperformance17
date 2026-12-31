@@ -522,12 +522,18 @@ export const marketplaceHubService = {
     mode?: 'sandbox' | 'production';
     credentials?: { apiKey: string; apiSecret: string; refreshToken: string };
   }): Promise<ChannelAnalyticsResponse> {
+    const payload = { ...params, mode: params.mode || 'production' };
     if (params.credentials) {
-      const res = await apiClient.post<{ data: ChannelAnalyticsResponse }>('/marketplace-hub/dashboard/analytics', params);
+      const res = await apiClient.post<{ data: ChannelAnalyticsResponse }>('/marketplace-hub/dashboard/analytics', payload);
       return res.data.data;
     }
     const res = await apiClient.get<{ data: ChannelAnalyticsResponse }>('/marketplace-hub/dashboard/analytics', {
-      params: { country: params.country, dateRange: params.dateRange, region: params.region || 'na', mode: params.mode || 'sandbox' },
+      params: {
+        country: params.country,
+        dateRange: params.dateRange,
+        region: params.region || 'eu',
+        mode: payload.mode,
+      },
     });
     return res.data.data;
   },
@@ -544,7 +550,7 @@ export const marketplaceHubService = {
     return res.data.data;
   },
 
-  async exchangeAmazonOAuth(payload: { code: string; sellingPartnerId?: string; country: CountryCode }) {
+  async exchangeAmazonOAuth(payload: { code: string; sellingPartnerId?: string; country: CountryCode; state: string }) {
     const res = await apiClient.post<{ data: ChannelConnection }>('/marketplace-hub/connections/amazon-oauth-exchange', payload);
     return res.data.data;
   },
