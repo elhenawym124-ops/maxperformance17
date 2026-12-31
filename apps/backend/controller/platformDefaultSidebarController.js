@@ -5,7 +5,7 @@ const {
 
 const SYSTEM_NAME = "platform_default_sidebar";
 const DEFAULT_LAYOUT = "classic";
-const ALLOWED_LAYOUTS = ["classic", "three-tier", "horizontal", "floating", "minimal", "app-dashboard"];
+const ALLOWED_LAYOUTS = ["classic", "three-tier", "horizontal", "floating", "minimal", "app-dashboard", "polaris"];
 
 const DEFAULT_SETTINGS = Object.freeze({
   systemName: SYSTEM_NAME,
@@ -92,7 +92,7 @@ exports.updateAdminSettings = async (req, res) => {
     const requestedLayout = body.layout;
     if (
       requestedLayout !== undefined &&
-      !ALLOWED_LAYOUTS.includes(normalizeLayout(requestedLayout))
+      (typeof requestedLayout !== "string" || !ALLOWED_LAYOUTS.includes(requestedLayout.trim()))
     ) {
       return res.status(400).json({
         success: false,

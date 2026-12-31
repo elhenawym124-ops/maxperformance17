@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class AgentTemplateRead(BaseModel):
@@ -221,21 +221,52 @@ class SandboxEvaluateResponse(BaseModel):
     comment: str = ""
 
 
+def _none_to_empty_str(value: Any) -> Any:
+    return "" if value is None else value
+
+
+def _none_to_empty_list(value: Any) -> Any:
+    return [] if value is None else value
+
+
+def _none_to_empty_dict(value: Any) -> Any:
+    return {} if value is None else value
+
+
+class TeamUsageStats(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+    cost_usd: float = 0.0
+    model: str | None = None
+
+
 class TeamAgentCandidate(BaseModel):
-    id: str = Field(..., min_length=1)
-    name: str = Field(..., min_length=1)
-    role: str = ""
-    description: str = ""
-    tools: list[str] = Field(default_factory=list)
+    id: str = Field(..., min_length=1, max_length=128)
+    name: str = Field(..., min_length=1, max_length=200)
+    role: str = Field(default="", max_length=128)
+    description: str = Field(default="", max_length=1000)
+    tools: list[str] = Field(default_factory=list, max_length=100)
+
+    @field_validator("role", "description", mode="before")
+    @classmethod
+    def _coerce_str_fields(cls, v: Any) -> Any:
+        return _none_to_empty_str(v)
+
+    @field_validator("tools", mode="before")
+    @classmethod
+    def _coerce_tools(cls, v: Any) -> Any:
+        return _none_to_empty_list(v)
 
 
 class TeamPlanRequest(BaseModel):
-    company_id: str = Field(..., min_length=1)
-    goal: str = Field(..., min_length=1)
-    agents: list[TeamAgentCandidate] = Field(default_factory=list)
-    requested_agent_ids: list[str] = Field(default_factory=list)
-    previous_context: str | None = None
+    company_id: str = Field(..., min_length=1, max_length=128)
+    goal: str = Field(..., min_length=1, max_length=15000)
+    agents: list[TeamAgentCandidate] = Field(default_factory=list, max_length=40)
+    requested_agent_ids: list[str] = Field(default_factory=list, max_length=40)
+    previous_context: str | None = Field(default=None, max_length=8000)
     max_agents: int = Field(default=5, ge=1, le=8)
+    include_manifest_fallback: bool = False
 
 
 class TeamPlannedTask(BaseModel):
@@ -250,31 +281,52 @@ class TeamPlanResponse(BaseModel):
     rationale: str = ""
     tasks: list[TeamPlannedTask] = Field(default_factory=list)
     source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
 
 
 class TeamContributionInput(BaseModel):
-    agent_id: str
-    agent_name: str
-    role: str = ""
-    subtask: str = ""
-    summary: str = ""
+    agent_id: str = Field(..., min_length=1, max_length=128)
+    agent_name: str = Field(default="", max_length=200)
+    role: str = Field(default="", max_length=128)
+    subtask: str = Field(default="", max_length=4000)
+    summary: str = Field(default="", max_length=15000)
     failed: bool = False
-    tools_used: list[str] = Field(default_factory=list)
+    tools_used: list[str] = Field(default_factory=list, max_length=50)
+
+    @field_validator("agent_name", "role", "subtask", "summary", mode="before")
+    @classmethod
+    def _coerce_str_fields(cls, v: Any) -> Any:
+        return _none_to_empty_str(v)
+
+    @field_validator("tools_used", mode="before")
+    @classmethod
+    def _coerce_tools_used(cls, v: Any) -> Any:
+        return _none_to_empty_list(v)
 
 
 class TeamDraftInput(BaseModel):
-    id: str
-    action_type: str = ""
-    agent_name: str = ""
+    id: str = Field(default="", max_length=128)
+    action_type: str = Field(default="", max_length=128)
+    agent_name: str = Field(default="", max_length=200)
     action_args: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("id", "action_type", "agent_name", mode="before")
+    @classmethod
+    def _coerce_str_fields(cls, v: Any) -> Any:
+        return _none_to_empty_str(v)
+
+    @field_validator("action_args", mode="before")
+    @classmethod
+    def _coerce_action_args(cls, v: Any) -> Any:
+        return _none_to_empty_dict(v)
 
 
 class TeamSynthesizeRequest(BaseModel):
-    company_id: str = Field(..., min_length=1)
-    goal: str = Field(..., min_length=1)
-    contributions: list[TeamContributionInput] = Field(default_factory=list)
-    drafts: list[TeamDraftInput] = Field(default_factory=list)
-    previous_context: str | None = None
+    company_id: str = Field(..., min_length=1, max_length=128)
+    goal: str = Field(..., min_length=1, max_length=15000)
+    contributions: list[TeamContributionInput] = Field(default_factory=list, max_length=12)
+    drafts: list[TeamDraftInput] = Field(default_factory=list, max_length=25)
+    previous_context: str | None = Field(default=None, max_length=8000)
     peer_review: bool = False
 
 
@@ -284,6 +336,74 @@ class TeamSynthesizeResponse(BaseModel):
     conflicts: list[str] = Field(default_factory=list)
     next_steps: list[str] = Field(default_factory=list)
     source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
+
+
+class TeamWaveReviewTaskInput(BaseModel):
+    agent_id: str = Field(..., min_length=1, max_length=128)
+    agent_name: str = Field(default="", max_length=200)
+    role: str = Field(default="", max_length=128)
+    title: str = Field(default="", max_length=256)
+    subtask: str = Field(default="", max_length=4000)
+    depends_on: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("agent_name", "role", "title", "subtask", mode="before")
+    @classmethod
+    def _coerce_str_fields(cls, v: Any) -> Any:
+        return _none_to_empty_str(v)
+
+    @field_validator("depends_on", mode="before")
+    @classmethod
+    def _coerce_depends_on(cls, v: Any) -> Any:
+        return _none_to_empty_list(v)
+
+
+class TeamWaveReviewRequest(BaseModel):
+    company_id: str = Field(..., min_length=1, max_length=128)
+    goal: str = Field(..., min_length=1, max_length=15000)
+    wave_index: int = Field(default=0, ge=0)
+    completed_contributions: list[TeamContributionInput] = Field(default_factory=list, max_length=12)
+    remaining_tasks: list[TeamWaveReviewTaskInput] = Field(default_factory=list, max_length=12)
+    available_agents: list[TeamAgentCandidate] = Field(default_factory=list, max_length=20)
+    blackboard: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("blackboard", mode="before")
+    @classmethod
+    def _coerce_blackboard(cls, v: Any) -> Any:
+        return _none_to_empty_dict(v)
+
+
+class TeamWaveReviewResponse(BaseModel):
+    success: bool = True
+    action: Literal["continue", "adjust", "spawn_agent", "halt_early"] = "continue"
+    reason: str = ""
+    skip_agent_ids: list[str] = Field(default_factory=list)
+    updated_subtasks: dict[str, str] = Field(default_factory=dict)
+    spawn_task: TeamPlannedTask | None = None
+    source: Literal["llm", "deterministic", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
+
+
+class TeamPeerCheckRequest(BaseModel):
+    company_id: str = Field(..., min_length=1, max_length=128)
+    goal: str = Field(..., min_length=1, max_length=15000)
+    contributions: list[TeamContributionInput] = Field(default_factory=list, max_length=12)
+    blackboard: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("blackboard", mode="before")
+    @classmethod
+    def _coerce_blackboard(cls, v: Any) -> Any:
+        return _none_to_empty_dict(v)
+
+
+class TeamPeerCheckResponse(BaseModel):
+    success: bool = True
+    has_conflict: bool = False
+    verifier_agent_id: str | None = None
+    verification_prompt: str = ""
+    conflict_summary: str = ""
+    source: Literal["llm", "fallback"] = "llm"
+    usage: TeamUsageStats | None = None
 
 
 class DepartmentRead(BaseModel):

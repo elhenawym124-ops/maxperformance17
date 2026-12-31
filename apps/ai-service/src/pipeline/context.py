@@ -75,6 +75,9 @@ class PipelineContext:
     cached_content_name: str = ""  # Provider explicit prompt cache resource name (e.g. Gemini cachedContents/...)
     dynamic_prompt_tail: str = ""  # Non-cached dynamic tail when explicit cached_content is active
     episodic_memories: list[dict[str, Any]] = field(default_factory=list)  # Retrieved episodic memories
+    memory_recalled_count: int = 0  # Content-free count of recalled memories for UI badge
+    memory_recall_skipped: bool = False  # True when prefetch gate skipped a trivial turn
+    memory_frozen_snapshot: str | None = None  # Session-frozen curated memory block (prompt-cache safe)
     token_budget: int = TOKEN_BUDGET_DEFAULT  # Max tokens for context window
     original_history_tokens: int = 0  # Token count before compression
     compressed_history_tokens: int = 0  # Token count after compression

@@ -526,23 +526,40 @@ export const getAgentToolDescription = (toolName: string): string | null => {
 /** Channel id → Arabic label. Keys are lower-cased (the API mixes cases). */
 export const AGENT_CHANNEL_LABELS: Record<string, string> = {
   whatsapp: "واتساب",
+  whatsapp_business: "واتساب الأعمال",
+  whatsapp_cloud: "واتساب الرسمي",
   whatsapp_admin: "واتساب المدير",
   facebook: "فيسبوك",
+  facebook_comments: "تعليقات فيسبوك",
+  facebook_messenger: "ماسنجر",
   instagram: "إنستجرام",
+  instagram_dm: "رسائل إنستجرام",
+  instagram_comments: "تعليقات إنستجرام",
   messenger: "ماسنجر",
   store_chat: "محادثة المتجر",
   storefront_chat: "محادثة المتجر",
   storefront: "المتجر",
+  store: "المتجر",
   website: "شات الموقع",
   web_chat: "شات الموقع",
+  webchat: "شات الموقع",
+  web: "شات الموقع",
+  chat: "الشات المباشر",
   live_chat: "الدردشة المباشرة",
   telegram: "تيليجرام",
   tiktok: "تيك توك",
   dashboard: "لوحة التحكم",
   browser: "المتصفح",
+  browser_extension: "إضافة المتصفح",
   voice: "مكالمات",
   email: "البريد",
   sms: "رسائل SMS",
+};
+
+/** True when `channel` is a recognized merchant-facing channel (hides unmapped internal keys like "other"). */
+export const isKnownAgentChannel = (channel: string): boolean => {
+  const key = String(channel ?? "").trim().toLowerCase();
+  return Boolean(key && key in AGENT_CHANNEL_LABELS);
 };
 
 /**

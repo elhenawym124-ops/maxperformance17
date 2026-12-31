@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { toast } from "sonner";
 import { apiClient } from "../apiClient";
 import { tokenManager } from "../../utils/tokenManager";
-import { savePortalSession } from "../../utils/portalSessionManager";
+import { clearPortalSession, savePortalSession } from "../../utils/portalSessionManager";
 import {
   PORTAL_FCM_TOKEN_STORAGE_KEY,
   enablePortalPush,
@@ -17,6 +17,7 @@ import {
   getPortalPushPublicKey,
   isPortalPushSupported,
   sendPortalTestPush,
+  stopPortalPushOnLogout,
   subscribePortalPush,
   unsubscribePortalPush,
   urlBase64ToUint8Array,
@@ -423,5 +424,161 @@ describe("portalPushService", () => {
         _skipErrorToast: true,
       },
     );
+  });
+
+  it("stopPortalPushOnLogout removes the native token locally, then deactivates it with the token captured before clearing the session", async () => {
+    delete (window as unknown as Record<string, unknown>)["Notification"];
+    mockPushManagerGlobal(false);
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, writable: true, value: undefined });
+
+    const listeners: Record<string, (payload: Record<string, unknown>) => void> = {};
+    const pushPluginMock = {
+      checkPermissions: vi.fn().mockResolvedValue({ receive: "granted" }),
+      requestPermissions: vi.fn().mockResolvedValue({ receive: "granted" }),
+      register: vi.fn().mockImplementation(async () => {
+        listeners["registration"]?.({ value: "fcm_native_logout" });
+      }),
+      unregister: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn().mockImplementation(async (event: string, cb: (payload: Record<string, unknown>) => void) => {
+        listeners[event] = cb;
+        return { remove: vi.fn() };
+      }),
+    };
+    Object.defineProperty(window, "Capacitor", {
+      configurable: true,
+      writable: true,
+      value: {
+        isNativePlatform: () => true,
+        Plugins: { PushNotifications: pushPluginMock },
+      },
+    });
+
+    savePortalSession({ role: "parent", companyId: "cmp_swan", token: "parent_logout_token" });
+    window.localStorage.setItem(PORTAL_FCM_TOKEN_STORAGE_KEY, "fcm_native_logout");
+    const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { success: true } } as never);
+
+    const cleanup = stopPortalPushOnLogout("parent");
+    clearPortalSession("parent");
+    await cleanup;
+
+    expect(window.localStorage.getItem(PORTAL_FCM_TOKEN_STORAGE_KEY)).toBeNull();
+    expect(pushPluginMock.unregister).toHaveBeenCalledTimes(1);
+    expect(pushPluginMock.unregister.mock.invocationCallOrder[0]).toBeLessThan(
+      postSpy.mock.invocationCallOrder[0],
+    );
+    expect(postSpy).toHaveBeenCalledWith(
+      "/portal/push/unsubscribe",
+      { fcmToken: "fcm_native_logout", endpoint: "fcm:fcm_native_logout" },
+      {
+        headers: { ...SWAN_HEADERS, Authorization: "Bearer parent_logout_token" },
+        _skipAuthRefresh: true,
+        _skipErrorToast: true,
+        timeout: 5000,
+      },
+    );
+  });
+
+  it("stopPortalPushOnLogout unsubscribes the existing web subscription without registering a service worker", async () => {
+    setMockLocation("swan.maxp.online", "/account");
+    tokenManager.setAccessToken("customer_logout_token");
+
+    const localUnsubscribe = vi.fn().mockResolvedValue(true);
+    const existingSub = {
+      endpoint: "https://fcm.googleapis.com/fcm/send/customer-logout",
+      unsubscribe: localUnsubscribe,
+    } as unknown as PushSubscription;
+    const swRegister = vi.fn();
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      writable: true,
+      value: {
+        register: swRegister,
+        getRegistration: vi.fn().mockResolvedValue({
+          pushManager: { getSubscription: vi.fn().mockResolvedValue(existingSub) },
+        }),
+      },
+    });
+    const postSpy = vi.spyOn(apiClient, "post").mockResolvedValue({ data: { success: true } } as never);
+
+    await stopPortalPushOnLogout("customer");
+
+    expect(localUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(swRegister).not.toHaveBeenCalled();
+    expect(postSpy).toHaveBeenCalledWith(
+      "/portal/push/unsubscribe",
+      { endpoint: "https://fcm.googleapis.com/fcm/send/customer-logout" },
+      {
+        headers: { ...SWAN_HEADERS, Authorization: "Bearer customer_logout_token" },
+        _skipAuthRefresh: true,
+        _skipErrorToast: true,
+        timeout: 5000,
+      },
+    );
+  });
+
+  it("stopPortalPushOnLogout never deactivates another device when this device has no subscription", async () => {
+    setMockLocation("swan.maxp.online", "/parent/dashboard");
+    savePortalSession({ role: "parent", companyId: "cmp_swan", token: "parent_logout_token" });
+    const swRegister = vi.fn();
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      writable: true,
+      value: {
+        register: swRegister,
+        getRegistration: vi.fn().mockResolvedValue(undefined),
+      },
+    });
+    const postSpy = vi.spyOn(apiClient, "post");
+
+    await stopPortalPushOnLogout("parent");
+
+    expect(postSpy).not.toHaveBeenCalled();
+    expect(swRegister).not.toHaveBeenCalled();
+
+    delete (window as unknown as Record<string, unknown>)["Notification"];
+    mockPushManagerGlobal(false);
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, writable: true, value: undefined });
+    const pushPluginMock = {
+      checkPermissions: vi.fn(),
+      requestPermissions: vi.fn(),
+      register: vi.fn(),
+      unregister: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn(),
+    };
+    Object.defineProperty(window, "Capacitor", {
+      configurable: true,
+      writable: true,
+      value: { isNativePlatform: () => true, Plugins: { PushNotifications: pushPluginMock } },
+    });
+
+    await stopPortalPushOnLogout("parent");
+
+    expect(pushPluginMock.unregister).toHaveBeenCalledTimes(1);
+    expect(postSpy).not.toHaveBeenCalled();
+  });
+
+  it("stopPortalPushOnLogout still stops the local subscription when the API call fails", async () => {
+    setMockLocation("swan.maxp.online", "/account");
+    tokenManager.setAccessToken("customer_logout_token");
+    const localUnsubscribe = vi.fn().mockResolvedValue(true);
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      writable: true,
+      value: {
+        getRegistration: vi.fn().mockResolvedValue({
+          pushManager: {
+            getSubscription: vi.fn().mockResolvedValue({
+              endpoint: "https://fcm.googleapis.com/fcm/send/customer-logout",
+              unsubscribe: localUnsubscribe,
+            }),
+          },
+        }),
+      },
+    });
+    vi.spyOn(apiClient, "post").mockRejectedValue(new Error("offline"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(stopPortalPushOnLogout("customer")).resolves.toBeUndefined();
+    expect(localUnsubscribe).toHaveBeenCalledTimes(1);
   });
 });

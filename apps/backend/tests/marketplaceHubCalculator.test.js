@@ -1,4 +1,5 @@
 const assert = require('assert');
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'marketplace-hub-test-secret';
 const {
   getMetadata,
   calculateMarketplaceProfit,

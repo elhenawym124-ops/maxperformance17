@@ -349,4 +349,25 @@
 
 ---
 
+## ❽.17 قانون قدرات DeepSeek V4.1 Flash، عزل تعليمات الإدارة، وتكامل الـ Telemetry عبر Snapshot (2026-12-31)
+
+### 🛑 الحادثة المرجعية (ياسمين / Swan في H2m Office Desktop 2026-12-31):
+1. **فقدان ذاكرة فوري كل دور وتكرار «أهلاً يا فندم»:** `TOKEN_BUDGET_DEFAULT` كان `12_000` بينما تعليمات ياسمين العربية وحدها ~`15,240` توكن → `_compact_history_for_budget` كان يمسح 100% من تاريخ المحادثة في كل دور ويكسر DeepSeek KV Prefix Cache.
+2. **تجاهل إعداد التفكير وإجبار `none`:** `BaseAgent.config` كائن `BaseAgentConfig` يخزن إعدادات JSONB تحت `agent.config.config`، لكن `_resolve_reasoning_effort` كان يفحص `isinstance(config, dict)` فقط فيرجع `None` ثم تُجبر `_resolve_effective_reasoning_effort` التفكير على `"none"` حتى في شات المدير؛ وفي المقابل `thinking_level.py` كان يحوّل `deepseek-flash` إلى `deepseek-reasoner` القديم (131K بلا Vision) عند اختيار `high`.
+3. **ضياع الـ Telemetry بصمت بين مراحل الـ Pipeline:** الحقول الجديدة على `PipelineContext` (`actual_provider`, `llm_usage`, `offered_tool_count`, `history_compacted`) ضاعت بعد `process_with_skills` لأن `PipelineWorkflowSnapshot` في `apps/ai-service/src/pipeline/sdk_workflow.py` ينسخ قائمة حقول ثابتة فقط؛ كما أن `_stream_openai_compat` في `apps/ai-service/src/llm/client.py` كان يرجع `usage` كـ `dict` داخل `ChatCompletion.construct` بينما المستدعي ينادي `.model_dump()`.
+4. **تضخم برومبت العميل وردود واتساب مكررة:** أقسام مراجعة المرتجعات (`/returns`) وأدوات الإدارة كانت تُرسل للعميل في كل رسالة، وتعبير `READ_ONLY_TOOL` في `apps/backend/services/facebookDebounceService.js` كان يفوته `shipping_customer_answer` و`courier_status` و`order_summary` مما يسبب إرسال ردّين متتالين على واتساب.
+
+### ✅ القوانين الملزمة (2026-12-31 — كومتات `754833feb9` و`8f3c01398e`):
+1. **قانون ميزانية السياق والـ KV Prefix Cache:** الحد الافتراضي `64_000` و`120_000` لموديلات السياق الطويل (`resolve_token_budget_for_model` في `apps/ai-service/src/pipeline/context.py`) مع تثبيت `ctx._turn_prefix_messages` بين لفّات الأدوات (حقق **99.3%** KV Cache hit في الإنتاج على `deepseek-v4.1-flash`).
+2. **قانون فصل التفكير وعدم اختطاف DeepSeek V4:**
+   - قراءة إعدادات التاجر من `agent.config.config` أولًا قبل `model_policy`، ودعم الفصل بين `customer_reasoning_effort` و`manager_reasoning_effort` (7 مستويات + `adaptive`) عبر السوبر أدمن ولوحة الويب وتطبيق الديسكتوب (`AgentPanel.tsx` / `AgentSettingsTab.tsx` / `SuperAdminAITemplateDetail.tsx`).
+   - يُحظر تحويل `deepseek-flash` أو `deepseek-v4*` إلى `deepseek-reasoner` في `apps/ai-service/src/services/thinking_level.py` (الترقية لـ `deepseek-reasoner` محصورة بـ `deepseek-chat`/`deepseek-v3` فقط).
+3. **قانون عزل تعليمات الإدارة (`MANAGER_ONLY`) ومنع تكرار التحية:**
+   - أي قسم إداري في `AGENTS.md` أو `TOOLS.md` يُلفّ بـ `<!-- MANAGER_ONLY_START -->...<!-- MANAGER_ONLY_END -->` ليحذفه `apps/ai-service/src/context/assembler.py` تلقائيًا في قنوات العملاء و`customer_preview`، مع إزالة عبارة «ويفضّل في أول الرد» من `PERSONA.md`.
+4. **🚨 قانون `PipelineWorkflowSnapshot` (No Silent Context Drops):** أي حقل جديد يُضاف إلى `PipelineContext` (`apps/ai-service/src/pipeline/context.py`) **يجب** إضافته في `PipelineWorkflowSnapshot` (حقل الكلاس + `from_context` + `to_context`) في `apps/ai-service/src/pipeline/sdk_workflow.py` مع اختبار round-trip، وإلا يُمسح بصمت قبل `validate_reply` وتكوين النتيجة.
+5. **🚨 قانون `usage` في الـ Streaming (`apps/ai-service/src/llm/client.py`):** عند قراءة `response.usage` بعد `_stream_openai_compat`، افحص `isinstance(..., dict)` قبل `.model_dump()`، وانسخ حقول الكاش (`prompt_cache_hit_tokens`, `prompt_cache_miss_tokens`, `cost`, `opencode`, `billing_source`) من `model_extra` في مساري الـ streaming والـ non-streaming.
+6. **عقد الـ Telemetry لشات المدير فقط + حراسة `READ_ONLY_TOOL`:**
+   - `telemetry` (شاملة `reasoningContent` و`cacheHitRatio` و`historyCompacted`) تُعاد في شات المدير (`dashboard`) فقط وتُحجب (`None`) في كل قنوات العملاء و`customer_preview`.
+   - أي أداة قراءة جديدة لقنوات العملاء يجب أن تطابق `READ_ONLY_TOOL` في `apps/backend/services/facebookDebounceService.js` حتى يعمل إلغاء الردود المتقادمة بدون ازدواج رسائل واتساب.
+
 ---

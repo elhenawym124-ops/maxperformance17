@@ -101,6 +101,8 @@ async function upsertDeviceToken({ companyId, userId, token, platform = "android
     update: {
       companyId: String(companyId || ""),
       userId: String(userId),
+      actorType: "USER",
+      actorId: String(userId),
       subscription: subscriptionPayload,
       userAgent: userAgent || null,
       isActive: true,
@@ -111,6 +113,8 @@ async function upsertDeviceToken({ companyId, userId, token, platform = "android
     create: {
       companyId: String(companyId || ""),
       userId: String(userId),
+      actorType: "USER",
+      actorId: String(userId),
       endpoint,
       subscription: subscriptionPayload,
       userAgent: userAgent || null,

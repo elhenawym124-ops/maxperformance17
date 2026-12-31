@@ -17,6 +17,7 @@ import { resolveBrandingLogoUrl, useCompanyBranding } from "../../hooks/useCompa
 import { clearPortalSession, extractCompanyIdFromToken } from "../../utils/portalSessionManager";
 import { PortalInstallBanner } from "../../components/common/PortalInstallBanner";
 import { PortalPushToggle } from "../../components/common/PortalPushToggle";
+import { stopPortalPushOnLogout } from "../../services/portalPushService";
 import { cartCount, clearPortalAuth, getPortalToken, getStoredDentist } from "./shared";
 
 const navItems = [
@@ -56,6 +57,7 @@ const DentalPortalLayout: React.FC = () => {
   if (!token) return <Navigate to="/dental-portal/login" replace />;
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout("dental");
     clearPortalSession("dental");
     clearPortalAuth();
     navigate("/dental-portal/login", { replace: true });

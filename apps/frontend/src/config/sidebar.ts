@@ -1629,12 +1629,7 @@ export const getSidebarConfig = (
             title: isEn ? 'Marketing & Advertising' : t('sidebar.marketingSection'),
             icon: Megaphone,
             items: [
-                // 1. استوديو التصاميم والفيديو (AI Creative Suite)
-                {
-                    to: '/advertising/creative-studio',
-                    icon: Sparkles,
-                    label: isEn ? 'AI Creative Studio' : 'استوديو التصاميم الإعلانية (AI)',
-                },
+                // 1. استوديو الفيديو (AI Video Studio)
                 {
                     to: '/advertising/video-studio',
                     icon: Clapperboard,
@@ -2300,6 +2295,7 @@ export const getSidebarConfig = (
                 { to: '/settings/security', icon: ShieldCheck, label: t('sidebar.securitySettings') },
                 { to: '/settings/appearance', icon: Paintbrush, label: t('sidebar.appearanceSettings'), hidden: !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN'].includes(user?.role || '') },
                 { to: '/settings/sidebar', icon: ListOrdered, label: t('sidebar.sidebarSettings') },
+                { to: '/settings/devices', icon: Monitor, label: isEn ? 'Authorized Devices' : 'الأجهزة المعتمدة', hidden: !['OWNER', 'COMPANY_ADMIN', 'SUPER_ADMIN', 'ADMIN'].includes(user?.role || '') },
             ]
         },
 

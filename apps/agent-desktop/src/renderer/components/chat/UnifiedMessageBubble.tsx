@@ -290,6 +290,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                 كاش {Math.round(message.telemetry.cacheHitRatio * 100)}%
               </span>
             )}
+            {typeof message.telemetry.memoryRecalledCount === "number" && message.telemetry.memoryRecalledCount > 0 && (
+              <span
+                data-testid="memory-recall-badge"
+                className="inline-flex items-center gap-1 rounded bg-petrol-tint/60 px-1.5 py-0.5 text-petrol"
+              >
+                <Brain className="size-3" />
+                <span>
+                  {message.telemetry.memoryRecalledCount === 1
+                    ? "استرجع حقيقة من الذاكرة"
+                    : `استرجع ${message.telemetry.memoryRecalledCount} حقائق من الذاكرة`}
+                </span>
+              </span>
+            )}
             {message.telemetry.historyCompacted && (
               <span className="rounded bg-persimmon-tint px-1.5 py-0.5 text-persimmon-ink">
                 تم ضغط {message.telemetry.historyDroppedCount || 1} رسالة من السياق

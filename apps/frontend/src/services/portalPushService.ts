@@ -428,6 +428,83 @@ export async function unsubscribePortalPush(
   return { unsubscribed: true, endpoint: sub?.endpoint ?? null };
 }
 
+async function getExistingPortalPushSubscription(
+  pathname?: string,
+): Promise<PushSubscription | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || !navigator.serviceWorker) {
+    return null;
+  }
+  const sw = navigator.serviceWorker;
+  if (typeof sw.getRegistration !== "function") return null;
+  const targetPath = pathname || (typeof window !== "undefined" ? window.location.pathname : "/");
+  const scope = getPortalSwScope(targetPath) || "/";
+  try {
+    const reg = await sw.getRegistration(scope);
+    if (!reg?.pushManager || typeof reg.pushManager.getSubscription !== "function") return null;
+    return await reg.pushManager.getSubscription();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Logout path: stop this device only. Never post an empty selector, which would
+ * deactivate every device of the account. Local removal runs first so delivery
+ * stops even if the API call fails.
+ */
+export async function stopPortalPushOnLogout(
+  role: PortalPushRole,
+  pathname?: string,
+): Promise<void> {
+  const token = getPortalPushBearerToken(role);
+  if (!token) return;
+
+  const nativePush = getCapacitorPushPlugin();
+  if (nativePush) {
+    let fcmToken: string | null = null;
+    try {
+      fcmToken = window.localStorage.getItem(PORTAL_FCM_TOKEN_STORAGE_KEY)?.trim() || null;
+      window.localStorage.removeItem(PORTAL_FCM_TOKEN_STORAGE_KEY);
+    } catch {
+      fcmToken = null;
+    }
+    try {
+      await nativePush.unregister?.();
+    } catch {
+      // The token is already removed above; nothing else to stop locally.
+    }
+    if (!fcmToken) return;
+    try {
+      await apiClient.post(
+        "/portal/push/unsubscribe",
+        { fcmToken, endpoint: `fcm:${fcmToken}` },
+        { ...buildAuthConfig(token), timeout: 5000 },
+      );
+    } catch (error) {
+      console.warn("⚠️ [PORTAL-PUSH] Logout unsubscribe failed:", error);
+    }
+    return;
+  }
+
+  // Read-only lookup: logging out must never register a service worker.
+  const sub = await getExistingPortalPushSubscription(pathname);
+  if (!sub?.endpoint) return;
+  try {
+    if (typeof sub.unsubscribe === "function") await sub.unsubscribe();
+  } catch {
+    // The server call below is still attempted with the known endpoint.
+  }
+  try {
+    await apiClient.post(
+      "/portal/push/unsubscribe",
+      { endpoint: sub.endpoint },
+      { ...buildAuthConfig(token), timeout: 5000 },
+    );
+  } catch (error) {
+    console.warn("⚠️ [PORTAL-PUSH] Logout unsubscribe failed:", error);
+  }
+}
+
 export async function sendPortalTestPush(
   role: PortalPushRole,
   url?: string,

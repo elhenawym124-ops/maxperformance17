@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import { buildStorefrontPath } from '../../../utils/paths';
 import { tokenManager } from '../../../../utils/tokenManager';
 import { apiClient } from '../../../../services/apiClient';
+import { pushNotificationService } from '../../../../services/pushNotificationService';
+import { stopPortalPushOnLogout } from '../../../../services/portalPushService';
 
 export interface FarmisonAccountPopoverProps {
   open: boolean;
@@ -167,6 +169,8 @@ export const FarmisonAccountPopover: React.FC<FarmisonAccountPopoverProps> = ({
   };
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout('customer');
+    void pushNotificationService.unregisterOnLogout();
     tokenManager.clearTokens();
     setIsLoggedIn(false);
     onClose();

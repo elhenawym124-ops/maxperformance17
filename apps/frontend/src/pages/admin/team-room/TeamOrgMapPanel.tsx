@@ -5,66 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { fetchTeamOrgMap } from "./teamRoomApi";
+import { formatTeamRoleAr, formatTeamStatusAr } from "./roleLabels";
 import type { TeamOrgNode } from "./types";
-
-const ROLE_LABELS_AR: Record<string, string> = {
-  CEO: "المدير التنفيذي",
-  MANAGER: "مدير",
-  SUPER_ORCHESTRATOR: "المنسّق العام",
-  STORE_MANAGER: "مدير المتجر",
-  STORE_DESIGNER: "مصمم المتجر",
-  EXECUTIVE_ASSISTANT: "مساعد تنفيذي",
-  GROWTH_DIRECTOR: "مدير النمو والولاء",
-  MEDIA_BUYER: "خبير إعلانات",
-  MARKETING: "التسويق",
-  SALES: "المبيعات",
-  SALES_REP: "مندوب مبيعات",
-  SUPPORT: "خدمة العملاء",
-  CUSTOMER_SUPPORT: "خدمة العملاء",
-  WHATSAPP_SUPPORT: "دعم واتساب",
-  FACEBOOK_SUPPORT: "دعم فيسبوك",
-  VOICE_ORDER_CONFIRMATION: "تأكيد الطلبات الهاتفي",
-  ORDER_CONFIRMATION: "تأكيد الطلبات",
-  INVENTORY: "المخزون",
-  PRICING: "التسعير والعروض",
-  SHIPPING: "الشحن واللوجستيات",
-  FINANCE: "المالية والحسابات",
-  ACCOUNTING: "المحاسبة",
-  PROCUREMENT: "المشتريات",
-  HR: "الموارد البشرية",
-  HR_ASSISTANT: "مساعد موارد بشرية",
-  OPERATIONS: "التشغيل",
-  PRODUCT_CREATOR: "إدارة المنتجات",
-  CONTENT_ANALYST: "محلل المحتوى",
-  COMPETITOR: "محلل المنافسين",
-  COURSE_COACH: "كوتش الأكاديمية",
-  AESTHETIC: "استشاري تجميل",
-  RETENTION: "الاحتفاظ والولاء",
-  ANALYTICS: "التحليلات",
-  DENTAL_LAB: "معمل الأسنان",
-  CLINIC: "العيادة",
-  HOTEL: "الفندق",
-  REALESTATE: "العقارات",
-  CUSTOM: "وكيل مخصص",
-  GENERAL: "وكيل عام",
-};
-
-const STATUS_LABELS_AR: Record<string, { label: string; tone: string }> = {
-  ACTIVE: { label: "نشط", tone: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
-  PAUSED: { label: "متوقف مؤقتًا", tone: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-  INACTIVE: { label: "غير نشط", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
-  ARCHIVED: { label: "مؤرشف", tone: "border-muted-foreground/30 bg-muted text-muted-foreground" },
-};
-
-const formatRoleAr = (role: string) => {
-  const key = String(role || "").trim().toUpperCase();
-  return ROLE_LABELS_AR[key] || role || "وكيل";
-};
-
-const formatStatusAr = (status: string) => {
-  const key = String(status || "ACTIVE").trim().toUpperCase();
-  return STATUS_LABELS_AR[key] || { label: status || "نشط", tone: "" };
-};
 
 const roleToneClass = (role: string) => {
   const r = String(role || "").toUpperCase();
@@ -76,8 +18,16 @@ const roleToneClass = (role: string) => {
   return "border-border bg-card";
 };
 
-function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: boolean }) {
-  const statusInfo = formatStatusAr(node.status);
+function AgentOrgCard({
+  node,
+  fluid = false,
+  hideMerchantLinks = false,
+}: {
+  node: TeamOrgNode;
+  fluid?: boolean;
+  hideMerchantLinks?: boolean;
+}) {
+  const statusInfo = formatTeamStatusAr(node.status);
   return (
     <div
       className={`flex min-h-[124px] flex-col justify-between rounded-xl border p-4 text-center transition-colors hover:border-primary/60 ${
@@ -93,7 +43,7 @@ function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: bool
         </div>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <Badge variant={node.role === "CEO" ? "default" : "outline"} className="max-w-full truncate text-[11px]">
-            {formatRoleAr(node.role)}
+            {formatTeamRoleAr(node.role)}
           </Badge>
           <Badge variant="outline" className={`shrink-0 text-[11px] ${statusInfo.tone}`}>
             {statusInfo.label}
@@ -105,24 +55,34 @@ function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: bool
           </p>
         )}
       </div>
-      <div className="pt-2">
-        <RouterLink
-          to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
-          className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
-        >
-          <ExternalLink className="me-1 size-3" />
-          فتح ملف الوكيل
-        </RouterLink>
-      </div>
+      {!hideMerchantLinks && (
+        <div className="pt-2">
+          <RouterLink
+            to={`/admin/agent-profiles?agent=${encodeURIComponent(node.id)}`}
+            className="inline-flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          >
+            <ExternalLink className="me-1 size-3" />
+            فتح ملف الوكيل
+          </RouterLink>
+        </div>
+      )}
     </div>
   );
 }
 
-function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
+function TreeBranch({
+  node,
+  depth,
+  hideMerchantLinks = false,
+}: {
+  node: TeamOrgNode;
+  depth: number;
+  hideMerchantLinks?: boolean;
+}) {
   const children = node.children || [];
   return (
     <div className="relative px-3 text-center">
-      <AgentOrgCard node={node} />
+      <AgentOrgCard node={node} hideMerchantLinks={hideMerchantLinks} />
 
       {children.length > 0 && (
         <>
@@ -141,7 +101,7 @@ function TreeBranch({ node, depth }: { node: TeamOrgNode; depth: number }) {
                   </>
                 )}
                 <div className="absolute left-1/2 top-[-24px] h-6 w-0.5 -translate-x-1/2 bg-border" />
-                <TreeBranch node={child} depth={depth + 1} />
+                <TreeBranch node={child} depth={depth + 1} hideMerchantLinks={hideMerchantLinks} />
               </div>
             ))}
           </div>
@@ -208,15 +168,27 @@ export const TeamOrgMapPanel: React.FC<{ companyIdOverride?: string | null }> = 
             لا يوجد وكلاء مسجلون في الهيكل التنظيمي بعد.
           </div>
         ) : hasHierarchy ? (
-          <div className="flex flex-wrap items-start justify-center gap-6 overflow-x-auto pb-2">
-            {tree.map((node) => (
-              <TreeBranch key={node.id} node={node} depth={0} />
-            ))}
+          <div className="overflow-x-auto pb-2">
+            <div className="mx-auto flex w-max items-start justify-center gap-6">
+              {tree.map((node) => (
+                <TreeBranch
+                  key={node.id}
+                  node={node}
+                  depth={0}
+                  hideMerchantLinks={Boolean(companyIdOverride)}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {tree.map((node) => (
-              <AgentOrgCard key={node.id} node={node} fluid />
+              <AgentOrgCard
+                key={node.id}
+                node={node}
+                fluid
+                hideMerchantLinks={Boolean(companyIdOverride)}
+              />
             ))}
           </div>
         )}

@@ -674,8 +674,14 @@ class CorrectiveRAGEngine:
             return []
 
     async def _retrieve_vector_store(self, session: AsyncSession, company_id: str, query: str, options: dict[str, Any]) -> list[RAGDocument]:
-        if options.get("disableVectorStore") or options.get(DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL):
-            logger.debug("Vector memory source skipped for RAG", reason="disabled_by_options")
+        from src.config import get_settings
+
+        if (
+            not get_settings().enable_chat_vector_embeddings
+            or options.get("disableVectorStore")
+            or options.get(DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL)
+        ):
+            logger.debug("Vector memory source skipped for RAG", reason="disabled_by_config_or_options")
             return []
         try:
             from src.memory.episodic_memory import episodic_memory_service

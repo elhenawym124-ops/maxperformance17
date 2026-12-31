@@ -181,6 +181,18 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [orderSearchQuery, setOrderSearchQuery] = useState("");
   const [isOrderSearchOpen, setIsOrderSearchOpen] = useState(false);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+
+  useEffect(() => {
+    const handleUnreadCount = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail;
+      if (typeof count === "number") {
+        setUnreadNotificationsCount(count);
+      }
+    };
+    window.addEventListener("notifications:unread-count", handleUnreadCount);
+    return () => window.removeEventListener("notifications:unread-count", handleUnreadCount);
+  }, []);
 
   const { settings: sidebarSettings, educationSettings, userSettings, userLayout } = useSidebarSettings();
 
@@ -267,7 +279,6 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     location.pathname.startsWith("/tiktok-inbox") ||
     location.pathname.startsWith("/unified-inbox") ||
     location.pathname.startsWith("/conversations") ||
-    location.pathname.startsWith("/advertising/creative-studio") ||
     location.pathname.startsWith("/advertising/video-studio") ||
     location.pathname.startsWith("/advertising/facebook-pixel") ||
     location.pathname.startsWith("/inventory/studio") ||
@@ -803,8 +814,10 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
           isSuperAdmin={isSuperAdmin}
           isExternalPortalUser={isExternalPortalUser}
           hasStore={hasStore}
+          hasEcommerce={Boolean(hasEcommerce)}
           storeUrl={storeUrl}
           profileMenu={profileMenu}
+          menuSections={menuSections}
         />
       ) : (
       <header
@@ -1088,7 +1101,10 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
                 allSections={menuSections}
               />
             </div>
-            <AdminBottomNav sections={menuSections} />
+            <AdminBottomNav
+              sections={menuSections}
+              notificationCount={unreadNotificationsCount}
+            />
           </React.Suspense>
         ) : (
           <React.Suspense fallback={<div className="min-h-screen" />}>
@@ -1373,7 +1389,12 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
          </div>
        )}
 
-        {showMobileDock ? <AdminBottomNav sections={menuSections} /> : null}
+        {showMobileDock ? (
+          <AdminBottomNav
+            sections={menuSections}
+            notificationCount={unreadNotificationsCount}
+          />
+        ) : null}
 
         {isSuperAdmin && showActiveUsers && (
          <ActiveUsersMonitor

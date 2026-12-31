@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   BuildingOfficeIcon,
   ChartBarIcon,
+  PaintBrushIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import { CompanyTab, TabConfig } from "./types";
@@ -23,7 +24,7 @@ export const CompanySettingsHeader: React.FC<CompanySettingsHeaderProps> = ({
 
   const tabs: TabConfig[] = [
     { id: "general", label: isEn ? "General" : "عام", icon: BuildingOfficeIcon },
-    { id: "appearance", label: isEn ? "Appearance" : "المظهر", icon: ChartBarIcon },
+    { id: "appearance", label: isEn ? "Appearance" : "المظهر", icon: PaintBrushIcon },
     { id: "usage", label: isEn ? "Usage" : "الاستخدام", icon: ChartBarIcon },
   ];
 

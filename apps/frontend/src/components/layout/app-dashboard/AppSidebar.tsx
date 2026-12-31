@@ -160,6 +160,11 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
   const visibleSections = sections.filter(
     (section) => !section.hidden && section.items.some((item) => !item.hidden),
   );
+  const totalVisibleItems = visibleSections.reduce(
+    (acc, sec) => acc + sec.items.filter((i) => !i.hidden).length,
+    0,
+  );
+  const isSearchEnabled = searchable || totalVisibleItems >= 8;
   const showSectionHeaders = visibleSections.length > 1;
 
   return (
@@ -204,7 +209,7 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
         </div>
       </div>
 
-      {!isCollapsed && searchable && (
+      {!isCollapsed && isSearchEnabled && (
         <div className="px-3 py-2 border-b border-border/50">
           <div className="relative">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
@@ -212,7 +217,12 @@ const AppSidebarInner: React.FC<AppSidebarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={String(t('superAdmin.sidebar.searchPlaceholder', 'بحث في أقسام الإدارة...'))}
+              placeholder={
+                searchable
+                  ? String(t('superAdmin.sidebar.searchPlaceholder', 'بحث في أقسام الإدارة...'))
+                  : (isRtl ? 'تصفية أقسام التطبيق...' : 'Filter app menu...')
+              }
+              aria-label={isRtl ? 'تصفية القائمة' : 'Filter menu'}
               className="w-full h-8 ps-8 pe-7 rounded-lg border border-border/70 bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
             />
             {searchQuery && (

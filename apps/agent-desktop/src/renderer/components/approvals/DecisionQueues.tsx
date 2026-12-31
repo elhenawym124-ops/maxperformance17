@@ -3,6 +3,7 @@ import { AlertTriangle, Check, HelpCircle, Loader2, Send, ShieldAlert, Sparkles,
 import { toast } from 'sonner';
 import type { AgentConflictItem, AuditFindingItem, KnowledgeQuestionItem, LearnedRuleItem } from '@shared/contract';
 import { relativeAr } from '@/components/chat';
+import { MemoryDiffBlock } from '@/components/approvals/MemoryDiffBlock';
 import { Button } from '@/components/ui/button';
 import { getAgentChannelLabel } from '@/lib/agentLabels';
 import { bridge } from '@/lib/desktopTransport';
@@ -251,11 +252,18 @@ export const LearningAndConflictsQueue: React.FC<{
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">{rule.ruleTitle}</p>
-                        {rule.category && <p className="text-[12px] text-muted-foreground">{rule.category}</p>}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+                          {rule.category && <span>{rule.category}</span>}
+                          {rule.origin && (
+                            <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[11px]">
+                              {rule.origin === 'background_review' ? 'مراجعة خلفية تلقائية' : rule.origin}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       {rule.createdAt && <span className="shrink-0 text-[12px] text-muted-foreground">{relativeAr(rule.createdAt)}</span>}
                     </div>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{rule.ruleInstructions}</p>
+                    <MemoryDiffBlock before={rule.previousInstructions} after={rule.ruleInstructions} />
                     <div className="flex items-center gap-2 pt-1">
                       <Button
                         size="md"

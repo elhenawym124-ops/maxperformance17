@@ -74,7 +74,7 @@ const StoreSettings: React.FC<StoreSettingsProps> = ({
             handleToggleComparison={ctrl.handleToggleComparison}
           />
         ) : (
-        <div className="bg-card/80 backdrop-blur-sm rounded-xl border border-border dark:border-border p-6 lg:p-8 shadow-xl shadow-gray-200/20 dark:shadow-none min-h-[600px]">
+        <div className="md:bg-card md:rounded-xl md:border md:border-border/70 md:p-6 lg:p-8 md:shadow-xs min-h-[520px]">
           {ctrl.activeTab === "branches" ? (
             <StoreBranchesTab
               branches={ctrl.branches}

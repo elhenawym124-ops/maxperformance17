@@ -532,9 +532,28 @@ class HrRepository(BaseRepository):
         employee_id: str | None = None,
         employee_name: str | None = None,
     ) -> dict[str, Any]:
-        """Fetch per-employee attendance summary and daily check-in/out/lateness records for a date range."""
-        emp_clauses = ['e."companyId" = :cid', "e.status = 'ACTIVE'"]
-        emp_params: dict[str, Any] = {"cid": company_id}
+        """Fetch employee roster, attendance records, HR settings, and approved leaves/permissions."""
+        emp_clauses = [
+            'e."companyId" = :cid',
+            """(
+                e.status = 'ACTIVE'
+                OR (e."terminationDate" IS NOT NULL AND e."terminationDate"::date >= :start_d)
+                OR (
+                    e."userId" IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM hr_attendances a
+                        WHERE a."companyId" = :cid
+                          AND a."userId" = e."userId"
+                          AND a.date >= :start_d
+                          AND a.date <= :end_d
+                    )
+                )
+            )""",
+        ]
+        emp_params: dict[str, Any] = {
+            "cid": company_id,
+            "start_d": start_date,
+            "end_d": end_date,
+        }
         if manager_employee_id:
             emp_clauses.append('e."managerId" = :mid')
             emp_params["mid"] = manager_employee_id
@@ -551,23 +570,110 @@ class HrRepository(BaseRepository):
         emp_res = await self._session.execute(
             text(f"""
                 SELECT e.id, e."userId", e."firstName", e."lastName", e."employeeNumber",
-                       d.name AS "departmentName"
+                       e.status::text AS status,
+                       COALESCE(e."hireDate", u."hireDate") AS "hireDate",
+                       e."terminationDate",
+                       d.name AS "departmentName",
+                       COALESCE(u."isActive", TRUE) AS "userIsActive",
+                       (
+                           SELECT uc."isActive"
+                           FROM public.user_companies uc
+                           WHERE uc."companyId" = :cid AND uc."userId" = e."userId"
+                           LIMIT 1
+                       ) AS "membershipIsActive"
                 FROM hr_employees e
                 LEFT JOIN hr_departments d ON d.id = e."departmentId"
+                LEFT JOIN public.users u ON u.id = e."userId"
                 WHERE {' AND '.join(emp_clauses)}
                 ORDER BY e."firstName", e."lastName"
             """),
             emp_params,
         )
         employees = [dict(r) for r in emp_res.mappings().all()]
-        user_ids = [str(e["userId"]) for e in employees if e.get("userId")]
+
+        if not manager_employee_id and not employee_id:
+            user_clauses = [
+                'u."employeeNumber" IS NOT NULL',
+                'u."isActive" = TRUE',
+                """NOT EXISTS (
+                    SELECT 1 FROM hr_employees e
+                    WHERE e."companyId" = :cid AND e."userId" = u.id
+                )""",
+                """(
+                    EXISTS (
+                        SELECT 1 FROM public.user_companies uc
+                        WHERE uc."userId" = u.id AND uc."companyId" = :cid AND uc."isActive" = TRUE
+                    )
+                    OR (
+                        u."companyId" = :cid
+                        AND NOT EXISTS (
+                            SELECT 1 FROM public.user_companies uc
+                            WHERE uc."userId" = u.id AND uc."companyId" = :cid AND uc."isActive" = FALSE
+                        )
+                    )
+                )""",
+            ]
+            user_params: dict[str, Any] = {"cid": company_id}
+            if employee_name:
+                user_clauses.append(
+                    '(LOWER(CONCAT(COALESCE(u."firstName", \'\'), \' \', COALESCE(u."lastName", \'\'))) LIKE :ename '
+                    'OR LOWER(COALESCE(u."employeeNumber", \'\')) LIKE :ename)'
+                )
+                user_params["ename"] = f"%{employee_name.strip().lower()}%"
+
+            user_res = await self._session.execute(
+                text(f"""
+                    SELECT CONCAT('user:', u.id) AS id,
+                           u.id AS "userId",
+                           u."firstName",
+                           u."lastName",
+                           u."employeeNumber",
+                           'ACTIVE'::text AS status,
+                           u."hireDate",
+                           NULL::timestamp AS "terminationDate",
+                           d.name AS "departmentName",
+                           u."isActive" AS "userIsActive",
+                           TRUE AS "membershipIsActive"
+                    FROM public.users u
+                    LEFT JOIN hr_departments d ON d.id = u."departmentId"
+                    WHERE {' AND '.join(user_clauses)}
+                    ORDER BY u."firstName", u."lastName"
+                """),
+                user_params,
+            )
+            employees.extend(dict(r) for r in user_res.mappings().all())
+            employees.sort(
+                key=lambda e: (
+                    str(e.get("firstName") or "").lower(),
+                    str(e.get("lastName") or "").lower(),
+                )
+            )
+
+        user_ids = list({str(e["userId"]) for e in employees if e.get("userId")})
+        emp_ids = [
+            str(e["id"])
+            for e in employees
+            if e.get("id") and not str(e["id"]).startswith("user:")
+        ]
+
+        settings_res = await self._session.execute(
+            text('SELECT "workDays", "publicHolidays" FROM hr_settings WHERE "companyId" = :cid LIMIT 1'),
+            {"cid": company_id},
+        )
+        settings_row = settings_res.mappings().first()
+        settings = dict(settings_row) if settings_row else {}
 
         att_rows: list[dict[str, Any]] = []
+        leave_rows: list[dict[str, Any]] = []
+        permission_rows: list[dict[str, Any]] = []
+        exception_rows: list[dict[str, Any]] = []
+
         if user_ids:
             att_res = await self._session.execute(
                 text("""
                     SELECT a."userId", a.date, a."checkIn", a."checkOut",
-                           a."workHours", a."lateMinutes", a.status::text AS status
+                           a."workHours", a."lateMinutes", a.status::text AS status,
+                           a."changeReason"
                     FROM hr_attendances a
                     WHERE a."companyId" = :cid
                       AND a.date >= :start_d
@@ -584,9 +690,77 @@ class HrRepository(BaseRepository):
             )
             att_rows = [dict(r) for r in att_res.mappings().all()]
 
+            exc_res = await self._session.execute(
+                text("""
+                    SELECT "userId", "attendanceDate" AS date
+                    FROM hr_attendance_exception_requests
+                    WHERE "companyId" = :cid
+                      AND status = 'APPROVED'
+                      AND "attendanceDate" >= :start_d
+                      AND "attendanceDate" <= :end_d
+                      AND "userId" = ANY(CAST(:uids AS text[]))
+                """),
+                {
+                    "cid": company_id,
+                    "start_d": start_date,
+                    "end_d": end_date,
+                    "uids": user_ids,
+                },
+            )
+            exception_rows = [dict(r) for r in exc_res.mappings().all()]
+
+        if user_ids or emp_ids:
+            leave_res = await self._session.execute(
+                text("""
+                    SELECT "userId", "employeeEmployeeLeavesId" AS "employeeId",
+                           "startDate", "endDate", "isHalfDay"
+                    FROM hr_leave_requests
+                    WHERE "companyId" = :cid
+                      AND status = 'APPROVED'
+                      AND "startDate" <= :end_d
+                      AND "endDate" >= :start_d
+                      AND (
+                          ("userId" IS NOT NULL AND "userId" = ANY(CAST(:uids AS text[])))
+                          OR ("employeeEmployeeLeavesId" IS NOT NULL AND "employeeEmployeeLeavesId" = ANY(CAST(:eids AS text[])))
+                      )
+                """),
+                {
+                    "cid": company_id,
+                    "start_d": start_date,
+                    "end_d": end_date,
+                    "uids": user_ids or [""],
+                    "eids": emp_ids or [""],
+                },
+            )
+            leave_rows = [dict(r) for r in leave_res.mappings().all()]
+
+        if emp_ids:
+            perm_res = await self._session.execute(
+                text("""
+                    SELECT "employeeId", date, type::text AS type, "totalHours"
+                    FROM hr_permission_requests
+                    WHERE "companyId" = :cid
+                      AND status = 'APPROVED'
+                      AND date >= :start_d
+                      AND date <= :end_d
+                      AND "employeeId" = ANY(CAST(:eids AS text[]))
+                """),
+                {
+                    "cid": company_id,
+                    "start_d": start_date,
+                    "end_d": end_date,
+                    "eids": emp_ids,
+                },
+            )
+            permission_rows = [dict(r) for r in perm_res.mappings().all()]
+
         return {
             "employees": employees,
             "records": att_rows,
+            "settings": settings,
+            "leaves": leave_rows,
+            "permissions": permission_rows,
+            "exceptions": exception_rows,
         }
 
     async def get_my_advances(
@@ -662,4 +836,119 @@ class HrRepository(BaseRepository):
             "installments_count": inst_count,
             "monthly_amount": monthly_amt,
             "status": "PENDING",
+        }
+
+    async def get_company_attendance_attempts(
+        self,
+        company_id: str,
+        start_date: date,
+        end_date: date,
+        *,
+        manager_employee_id: str | None = None,
+        employee_name: str | None = None,
+        result_filter: str | None = None,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """Fetch attendance punch attempts (including device identity, location, failure reason, and same-day attendance)."""
+        clauses = [
+            'a."companyId" = :cid',
+            'a."attendanceDate" >= :start_d',
+            'a."attendanceDate" <= :end_d',
+        ]
+        params: dict[str, Any] = {
+            "cid": company_id,
+            "start_d": start_date,
+            "end_d": end_date,
+            "limit": max(1, min(200, int(limit or 50))),
+        }
+
+        if manager_employee_id:
+            clauses.append('e."managerId" = :mid')
+            params["mid"] = manager_employee_id
+        if employee_name:
+            clauses.append(
+                '(LOWER(CONCAT(COALESCE(u."firstName", \'\'), \' \', COALESCE(u."lastName", \'\'))) LIKE :ename '
+                'OR LOWER(COALESCE(e."employeeNumber", u."employeeNumber", \'\')) LIKE :ename)'
+            )
+            params["ename"] = f"%{employee_name.strip().lower()}%"
+
+        rf = (result_filter or "FAILED").strip().upper()
+        if rf == "FAILED":
+            clauses.append("a.result::text <> 'SUCCESS'")
+        elif rf != "ALL":
+            clauses.append("a.result::text = :res_filter")
+            params["res_filter"] = rf
+
+        where_sql = " AND ".join(clauses)
+        rows_res = await self._session.execute(
+            text(f"""
+                SELECT a.id, a."userId", a."attendanceDate", a."attemptedAt",
+                       a.action::text AS action, a.result::text AS result, a.reason,
+                       a.latitude, a.longitude, a."accuracyMeters", a."distanceMeters",
+                       a."effectiveDistanceMeters", a."allowedRadiusMeters",
+                       a."branchIpMatch", a."clientIp", a."userAgent",
+                       COALESCE(ud."deviceType", a."deviceType") AS "deviceType",
+                       COALESCE(a."deviceFingerprint", ud.fingerprint) AS "deviceFingerprint",
+                       COALESCE(a."deviceId", ud.id) AS "deviceId",
+                       COALESCE(a."deviceName", ud."deviceName") AS "deviceName",
+                       a.method, a."workMode", a."attendanceId",
+                       u."firstName", u."lastName", u.email,
+                       COALESCE(e."employeeNumber", u."employeeNumber") AS "employeeNumber",
+                       att."checkIn" AS "sameDayCheckIn",
+                       att."lateMinutes" AS "sameDayLateMinutes"
+                FROM hr_attendance_attempts a
+                LEFT JOIN public.users u ON u.id = a."userId"
+                LEFT JOIN hr_employees e ON e."companyId" = a."companyId" AND e."userId" = a."userId"
+                LEFT JOIN user_devices ud
+                  ON ud."companyId" = a."companyId"
+                 AND ((a."deviceId" IS NOT NULL AND ud.id = a."deviceId")
+                      OR (a."deviceFingerprint" IS NOT NULL AND ud.fingerprint = a."deviceFingerprint"))
+                LEFT JOIN hr_attendances att
+                  ON att."companyId" = a."companyId"
+                 AND att."userId" = a."userId"
+                 AND att.date = a."attendanceDate"
+                WHERE {where_sql}
+                ORDER BY a."attemptedAt" DESC
+                LIMIT 500
+            """),
+            params,
+        )
+        all_rows = [dict(r) for r in rows_res.mappings().all()]
+
+        summary_res = await self._session.execute(
+            text("""
+                SELECT a.result::text AS result, COUNT(*) AS cnt
+                FROM hr_attendance_attempts a
+                LEFT JOIN hr_employees e ON e."companyId" = a."companyId" AND e."userId" = a."userId"
+                LEFT JOIN public.users u ON u.id = a."userId"
+                WHERE a."companyId" = :cid
+                  AND a."attendanceDate" >= :start_d
+                  AND a."attendanceDate" <= :end_d
+                GROUP BY a.result
+            """),
+            {"cid": company_id, "start_d": start_date, "end_d": end_date},
+        )
+        breakdown = {str(r["result"]): int(r["cnt"]) for r in summary_res.mappings().all()}
+
+        devices_res = await self._session.execute(
+            text("""
+                SELECT ud.id, ud."deviceName", ud."deviceType", ud."clientType",
+                       ud.fingerprint, ud."isApproved", ud."lastActiveAt",
+                       u."firstName", u."lastName"
+                FROM user_devices ud
+                LEFT JOIN public.users u ON u.id = ud."userId"
+                WHERE ud."companyId" = :cid
+                ORDER BY ud."lastActiveAt" DESC
+                LIMIT 100
+            """),
+            {"cid": company_id},
+        )
+        devices = [dict(r) for r in devices_res.mappings().all()]
+
+        return {
+            "attempts": all_rows[: params["limit"]],
+            "total_matched": len(all_rows),
+            "all_attempts_rows": all_rows,
+            "breakdown": breakdown,
+            "registered_devices": devices,
         }

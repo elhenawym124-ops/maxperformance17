@@ -186,7 +186,13 @@ async function transcribeDictation(req, res) {
   }
   try {
     const { transcribeAudio } = require('../services/voice/voiceSttService');
-    const { text } = await transcribeAudio({ audioSource: recording, mimeType: header[1], companyId: req.user?.companyId });
+    const rawVocab = typeof req.body?.vocabularyPrompt === 'string' ? req.body.vocabularyPrompt.trim().slice(0, 400) : '';
+    const { text } = await transcribeAudio({
+      audioSource: recording,
+      mimeType: header[1],
+      companyId: req.user?.companyId,
+      vocabularyPrompt: rawVocab || undefined,
+    });
     return res.json({ success: true, text: String(text || '').trim() });
   } catch (error) {
     console.error('[AI Sandbox] dictation failed:', error.message);

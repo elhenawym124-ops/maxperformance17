@@ -3,8 +3,13 @@
  * (typed, redirected, a DNS name pointing inside, a frame, a script), and no device access for the sites it opens.
  * Also applies clean standard Chrome User-Agent strings and optional validated per-profile proxy rules.
  */
+import { randomBytes } from 'crypto';
+import { existsSync } from 'fs';
 import { BlockList, isIP } from 'net';
+import path from 'path';
 import type { Session } from 'electron';
+import { ALLOWED_WORKSPACE_EXTENSIONS } from './localWorkspace';
+import type { BrowserDownloadRecord } from '../shared/contract';
 
 const INTERNAL = new BlockList();
 // IPv4 rules also match IPv4 addresses written as IPv6 (`::ffff:10.0.0.1`).
@@ -123,4 +128,114 @@ export function guardBrowserSession(session: Session): void {
   });
   session.setPermissionRequestHandler((_contents, permission, callback) => callback(SITE_PERMISSIONS.has(permission)));
   session.setPermissionCheckHandler((_contents, permission) => SITE_PERMISSIONS.has(permission));
+}
+
+const MAX_DOWNLOAD_RECORDS = 20;
+const AGENT_DOWNLOAD_WINDOW_MS = 25_000;
+const downloadTrackedSessions = new WeakSet<Session>();
+const downloadsByPartition = new Map<string, BrowserDownloadRecord[]>();
+const partitionAgentActivity = new Map<string, number>();
+
+/** Stamps the partition so downloads triggered right after an agent action auto-save into localWorkspace without OS dialogs. */
+export function markPartitionAgentActive(partitionKey: string, atMs = Date.now()): void {
+  partitionAgentActivity.set(partitionKey, atMs);
+}
+
+export function listSessionDownloads(partitionKey: string): BrowserDownloadRecord[] {
+  return [...(downloadsByPartition.get(partitionKey) || [])];
+}
+
+export function clearSessionDownloads(partitionKey: string): void {
+  downloadsByPartition.delete(partitionKey);
+  partitionAgentActivity.delete(partitionKey);
+}
+
+function sanitizeDownloadFilename(rawName: string): string {
+  const base = path.basename(String(rawName || 'download')).replace(/[^a-zA-Z0-9._\u0600-\u06FF-]+/g, '_');
+  const trimmed = base.replace(/^_+|_+$/g, '');
+  return trimmed || 'download.dat';
+}
+
+function pickUniqueWorkspaceTarget(workspaceDir: string, filename: string): { safeName: string; fullPath: string } {
+  const safe = sanitizeDownloadFilename(filename);
+  const ext = path.extname(safe);
+  const stem = safe.slice(0, safe.length - ext.length) || 'download';
+  let candidate = safe;
+  let fullPath = path.join(workspaceDir, candidate);
+  if (existsSync(fullPath)) {
+    candidate = `${stem}-${Date.now().toString(36)}${ext}`;
+    fullPath = path.join(workspaceDir, candidate);
+  }
+  return { safeName: candidate, fullPath };
+}
+
+/**
+ * Tracks browser downloads per isolated partition. When a download starts during/right after
+ * an agent action and an authorized `localWorkspacePath` is configured, safe merchant files
+ * (`.csv`, `.xlsx`, `.pdf`, `.docx`, images, `.txt`) are saved directly into the workspace.
+ */
+export function trackSessionDownloads(
+  session: Session,
+  partitionKey: string,
+  getWorkspaceDir: () => string | null | undefined,
+): void {
+  if (!session || downloadTrackedSessions.has(session) || typeof session.on !== 'function') return;
+  downloadTrackedSessions.add(session);
+
+  session.on('will-download', (_event, item) => {
+    const rawName = typeof item.getFilename === 'function' ? item.getFilename() : 'download';
+    const ext = path.extname(rawName).toLowerCase();
+    const workspaceDir = getWorkspaceDir?.();
+    const lastAgentAt = partitionAgentActivity.get(partitionKey) || 0;
+    const isAgentTriggered = Date.now() - lastAgentAt <= AGENT_DOWNLOAD_WINDOW_MS;
+
+    let savedToWorkspace = false;
+    let relativePath: string | null = null;
+    let finalFilename = sanitizeDownloadFilename(rawName);
+
+    if (workspaceDir && isAgentTriggered && ALLOWED_WORKSPACE_EXTENSIONS.has(ext) && typeof item.setSavePath === 'function') {
+      try {
+        const root = path.resolve(workspaceDir);
+        const picked = pickUniqueWorkspaceTarget(root, rawName);
+        item.setSavePath(picked.fullPath);
+        savedToWorkspace = true;
+        relativePath = picked.safeName;
+        finalFilename = picked.safeName;
+      } catch {
+        // fall back to default browser download behavior
+      }
+    }
+
+    const record: BrowserDownloadRecord = {
+      id: `dl_${randomBytes(4).toString('hex')}`,
+      filename: finalFilename,
+      relativePath,
+      url: typeof item.getURL === 'function' ? String(item.getURL() || '').slice(0, 400) : '',
+      totalBytes: typeof item.getTotalBytes === 'function' ? Number(item.getTotalBytes() || 0) : 0,
+      receivedBytes: typeof item.getReceivedBytes === 'function' ? Number(item.getReceivedBytes() || 0) : 0,
+      state: 'progressing',
+      savedToWorkspace,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const list = downloadsByPartition.get(partitionKey) || [];
+    list.unshift(record);
+    if (list.length > MAX_DOWNLOAD_RECORDS) list.length = MAX_DOWNLOAD_RECORDS;
+    downloadsByPartition.set(partitionKey, list);
+
+    if (typeof item.on === 'function') {
+      item.on('updated', (_ev, state) => {
+        record.receivedBytes = typeof item.getReceivedBytes === 'function' ? Number(item.getReceivedBytes() || 0) : record.receivedBytes;
+        record.totalBytes = typeof item.getTotalBytes === 'function' ? Number(item.getTotalBytes() || 0) : record.totalBytes;
+        if (state === 'interrupted') record.state = 'interrupted';
+        record.updatedAt = new Date().toISOString();
+      });
+      item.once('done', (_ev, state) => {
+        record.receivedBytes = typeof item.getReceivedBytes === 'function' ? Number(item.getReceivedBytes() || 0) : record.receivedBytes;
+        record.totalBytes = typeof item.getTotalBytes === 'function' ? Number(item.getTotalBytes() || 0) : record.totalBytes;
+        record.state = state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'interrupted';
+        record.updatedAt = new Date().toISOString();
+      });
+    }
+  });
 }

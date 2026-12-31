@@ -5,6 +5,7 @@ import {
   Bot,
   Check,
   FileSpreadsheet,
+  Gauge,
   GitBranch,
   History,
   Loader2,
@@ -13,6 +14,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
+  PauseCircle,
   Pencil,
   Plus,
   Scale,
@@ -33,6 +35,7 @@ import type {
   LookupItem,
   TeamApprovalDraft,
   TeamAttachment,
+  TeamEffortLevel,
   TeamPlanStep,
   TeamRoomSummary,
   TeamRunRecord,
@@ -81,8 +84,13 @@ export interface TeamRoomViewProps {
   onOpenApprovals: () => void;
   onOpenAgent?: (agentId: string) => void;
   onRunningChange?: (running: boolean) => void;
-  onBackgroundComplete?: (title: string, outcome: 'completed' | 'awaiting_plan' | 'failed') => void;
+  onBackgroundComplete?: (title: string, outcome: 'completed' | 'awaiting_plan' | 'awaiting_approval' | 'failed') => void;
 }
+
+const generateClientRunId = (): string =>
+  `run_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+
+const getDraftId = (draft: TeamApprovalDraft): string => String(draft.id || draft.draftId || '');
 
 export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   agents,
@@ -105,6 +113,8 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const [goal, setGoal] = useState('');
   const [reviewPlanFirst, setReviewPlanFirst] = useState(false);
   const [peerReview, setPeerReview] = useState(false);
+  const [effort, setEffort] = useState<TeamEffortLevel>('standard');
+  const [pauseForApprovals, setPauseForApprovals] = useState(false);
   const [attachments, setAttachments] = useState<TeamAttachment[]>([]);
   const [running, setRunning] = useState(false);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
@@ -125,12 +135,16 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
   const activeReqRef = useRef<string | null>(null);
   const activeRunIdRef = useRef<string | null>(null);
+  const lastEventIdByRunRef = useRef<Map<string, number>>(new Map());
+  const streamEpochRef = useRef(0);
+  const roomLoadReqRef = useRef(0);
+  const onStreamOpenedRef = useRef<(() => void) | null>(null);
   const runningRef = useRef(false);
   const startingRef = useRef(false);
   const earlyEventsRef = useRef<TeamStreamEventEnvelope[]>([]);
   const earlyEndsRef = useRef<TeamStreamEndEnvelope[]>([]);
   const currentGoalTitleRef = useRef('');
-  const lastOutcomeRef = useRef<'completed' | 'awaiting_plan' | 'stopped' | 'failed' | null>(null);
+  const lastOutcomeRef = useRef<'completed' | 'awaiting_plan' | 'awaiting_approval' | 'stopped' | 'failed' | null>(null);
   const manualStopRef = useRef(false);
   const onRunningChangeRef = useRef(onRunningChange);
   onRunningChangeRef.current = onRunningChange;
@@ -143,6 +157,15 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
   useEffect(() => {
     return () => {
+      streamEpochRef.current += 1;
+      const reqId = activeReqRef.current;
+      activeReqRef.current = null;
+      runningRef.current = false;
+      startingRef.current = false;
+      lastEventIdByRunRef.current.clear();
+      if (reqId && bridge().team?.streamStop) {
+        void bridge().team.streamStop(reqId, null).catch(() => null);
+      }
       onRunningChangeRef.current?.(false);
     };
   }, []);
@@ -195,6 +218,18 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
 
   const handleStreamEvent = useCallback(
     (event: TeamStreamEvent) => {
+      const seqRunId = event.runId || activeRunIdRef.current || '';
+      if (event.eventId && seqRunId) {
+        const prevSeq = lastEventIdByRunRef.current.get(seqRunId) ?? 0;
+        if (event.eventId > prevSeq) {
+          lastEventIdByRunRef.current.set(seqRunId, event.eventId);
+        }
+      }
+      if (event.type !== 'team_error' && onStreamOpenedRef.current) {
+        const cb = onStreamOpenedRef.current;
+        onStreamOpenedRef.current = null;
+        cb();
+      }
       if (event.type === 'room_created') {
         const prevTemp = activeRunIdRef.current;
         activeRunIdRef.current = event.runId;
@@ -203,7 +238,17 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         setActiveRoomTitle(event.title || 'غرفة الفريق');
         currentGoalTitleRef.current = event.title || currentGoalTitleRef.current;
         if (prevTemp && prevTemp !== event.runId) {
-          setRuns((prev) => prev.map((r) => (r.id === prevTemp ? { ...r, id: event.runId, roomId: event.roomId } : r)));
+          setRuns((prev) =>
+            prev.map((r) =>
+              r.id === prevTemp ? { ...r, id: event.runId, roomId: event.roomId, traceId: event.traceId ?? r.traceId } : r,
+            ),
+          );
+        } else {
+          upsertRun(event.runId, (r) => ({
+            ...r,
+            roomId: event.roomId || r.roomId,
+            traceId: event.traceId ?? r.traceId,
+          }));
         }
       } else if (event.type === 'plan_updated') {
         const rid = event.runId || activeRunIdRef.current || '';
@@ -224,6 +269,63 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           mode: 'plan',
           plan: event.plan,
           rationale: event.rationale ?? r.rationale,
+          telemetry: event.telemetry ?? r.telemetry,
+        }));
+      } else if (event.type === 'wave_decision') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => {
+          const existing = r.waveDecisions || [];
+          const isDup = existing.some(
+            (d) =>
+              (d.waveIndex ?? null) === (event.waveIndex ?? null) &&
+              d.action === event.action &&
+              (d.reason || '') === (event.reason || ''),
+          );
+          if (isDup) return r;
+          return {
+            ...r,
+            waveDecisions: [
+              ...existing,
+              {
+                waveIndex: event.waveIndex,
+                action: event.action,
+                reason: event.reason,
+                skipAgentIds: event.skipAgentIds,
+                updatedAgentIds: event.updatedAgentIds,
+                spawnedAgentId: event.spawnedAgentId,
+                verifierAgentId: event.verifierAgentId,
+                source: event.source,
+                ts: event.ts,
+              },
+            ],
+          };
+        });
+      } else if (event.type === 'blackboard_updated') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({ ...r, blackboard: event.blackboard }));
+      } else if (event.type === 'budget_updated') {
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          telemetry: event.telemetry,
+          traceId: event.telemetry?.traceId ?? r.traceId,
+        }));
+      } else if (event.type === 'checkpoint_paused') {
+        lastOutcomeRef.current = 'awaiting_approval';
+        const rid = event.runId || activeRunIdRef.current || '';
+        if (!rid) return;
+        upsertRun(rid, (r) => ({
+          ...r,
+          status: 'awaiting_approval',
+          traceId: event.traceId ?? r.traceId,
+          plan: event.plan || r.plan,
+          drafts: event.drafts ?? r.drafts,
+          blackboard: event.blackboard ?? r.blackboard,
+          telemetry: event.telemetry ?? r.telemetry,
+          waveDecisions: event.waveDecisions ?? r.waveDecisions,
         }));
       } else if (event.type === 'agent_activity') {
         setLiveActivities((prev) => {
@@ -246,12 +348,20 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           return { ...prev, [event.agentId]: next };
         });
       } else if (event.type === 'agent_step_result') {
+        setLiveActivities((prev) => {
+          if (!(event.agentId in prev)) return prev;
+          const next = { ...prev };
+          delete next[event.agentId];
+          return next;
+        });
         const rid = event.runId || activeRunIdRef.current || '';
         if (!rid) return;
         upsertRun(rid, (r) => ({
           ...r,
           contributions: [
-            ...r.contributions.filter((c) => c.agentId !== event.agentId),
+            ...r.contributions.filter(
+              (c) => !(c.agentId === event.agentId && Boolean(c.isVerification) === Boolean(event.isVerification)),
+            ),
             {
               agentId: event.agentId,
               agentName: event.agentName,
@@ -264,6 +374,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
               toolsUsed: event.toolsUsed || [],
               durationMs: event.durationMs,
               threadId: event.threadId,
+              isVerification: event.isVerification,
             },
           ],
         }));
@@ -290,12 +401,16 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         upsertRun(rid, (r) => ({
           ...r,
           status: event.stopped ? 'stopped' : 'completed',
+          traceId: event.traceId ?? r.traceId,
           plan: event.plan || r.plan,
           contributions: event.summaries?.length ? event.summaries : r.contributions,
           synthesis: event.synthesis ?? r.synthesis,
           conflicts: event.conflicts ?? r.conflicts,
           nextSteps: event.nextSteps ?? r.nextSteps,
           drafts: event.drafts ?? r.drafts,
+          blackboard: event.blackboard ?? r.blackboard,
+          telemetry: event.telemetry ?? r.telemetry,
+          waveDecisions: event.waveDecisions ?? r.waveDecisions,
         }));
       } else if (event.type === 'team_error') {
         lastOutcomeRef.current = 'failed';
@@ -315,6 +430,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       runningRef.current = false;
       activeReqRef.current = null;
       manualStopRef.current = false;
+      onStreamOpenedRef.current = null;
       setRunning(false);
       setLiveActivities({});
       setLiveSynthesis('');
@@ -340,10 +456,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         }
         onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', 'failed');
       } else if (!stoppedManually && outcome && outcome !== 'stopped') {
-        onBackgroundCompleteRef.current?.(
-          currentGoalTitleRef.current || 'خطة الفريق',
-          outcome === 'failed' ? 'failed' : outcome,
-        );
+        onBackgroundCompleteRef.current?.(currentGoalTitleRef.current || 'خطة الفريق', outcome);
       }
       void refreshRooms();
     },
@@ -378,9 +491,10 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   const launchStream = useCallback(
     async (
       request: TeamStreamRequest,
-      meta: { goalLabel: string; mode: 'execute' | 'plan'; existingRunId?: string | null },
+      meta: { goalLabel: string; mode: 'execute' | 'plan'; existingRunId?: string | null; onOpened?: () => void },
     ) => {
       if (runningRef.current) return;
+      const myEpoch = ++streamEpochRef.current;
       runningRef.current = true;
       setError(null);
       setRunning(true);
@@ -388,9 +502,11 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setLiveSynthesis('');
       manualStopRef.current = false;
       lastOutcomeRef.current = null;
+      onStreamOpenedRef.current = meta.onOpened ?? null;
       currentGoalTitleRef.current = meta.goalLabel.slice(0, 64);
 
-      const tempRunId = meta.existingRunId || `pending_${Date.now()}`;
+      const clientRunId = meta.existingRunId ? undefined : generateClientRunId();
+      const tempRunId = meta.existingRunId || clientRunId!;
       activeRunIdRef.current = tempRunId;
       setActiveRunId(tempRunId);
 
@@ -408,24 +524,31 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       earlyEventsRef.current = [];
       earlyEndsRef.current = [];
 
-      const res = await bridge().team.streamStart(request);
+      const effectiveRequest: TeamStreamRequest = clientRunId ? { ...request, clientRunId } : request;
+      const res = await bridge().team.streamStart(effectiveRequest);
       if (!res.success) {
-        runningRef.current = false;
-        startingRef.current = false;
-        earlyEventsRef.current = [];
-        earlyEndsRef.current = [];
-        setRunning(false);
-        const msg = res.error || 'تعذر تشغيل غرفة الفريق';
-        setError(msg);
-        upsertRun(tempRunId, (r) => ({ ...r, status: 'failed', error: msg }));
+        if (streamEpochRef.current === myEpoch) {
+          runningRef.current = false;
+          startingRef.current = false;
+          onStreamOpenedRef.current = null;
+          earlyEventsRef.current = [];
+          earlyEndsRef.current = [];
+          setRunning(false);
+          const msg = res.error || 'تعذر تشغيل غرفة الفريق';
+          setError(msg);
+          upsertRun(tempRunId, (r) => ({ ...r, status: 'failed', error: msg }));
+        }
         return;
       }
 
-      // If the user clicked Stop while streamStart was still in flight, cancel immediately.
-      if (manualStopRef.current) {
-        startingRef.current = false;
-        earlyEventsRef.current = [];
-        earlyEndsRef.current = [];
+      // If the user clicked Stop or unmounted/restarted while streamStart was in flight, cancel immediately.
+      if (manualStopRef.current || streamEpochRef.current !== myEpoch) {
+        if (streamEpochRef.current === myEpoch) {
+          startingRef.current = false;
+          onStreamOpenedRef.current = null;
+          earlyEventsRef.current = [];
+          earlyEndsRef.current = [];
+        }
         if (bridge().team.streamStop) {
           await bridge().team.streamStop(res.requestId, null).catch(() => null);
         }
@@ -446,9 +569,10 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
   );
 
   const reconnectToRun = useCallback(
-    async (runId: string, goalLabel: string) => {
+    async (runId: string, goalLabel: string, resumeFromCursor = false) => {
       const reconnectFn = bridge().team?.streamReconnect;
       if (!reconnectFn || runningRef.current) return;
+      const myEpoch = ++streamEpochRef.current;
       runningRef.current = true;
       setError(null);
       setRunning(true);
@@ -456,21 +580,42 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       setLiveSynthesis('');
       manualStopRef.current = false;
       lastOutcomeRef.current = null;
+      onStreamOpenedRef.current = null;
       currentGoalTitleRef.current = goalLabel.slice(0, 64);
       activeRunIdRef.current = runId;
       setActiveRunId(runId);
+
+      const cursor = resumeFromCursor ? (lastEventIdByRunRef.current.get(runId) ?? 0) : 0;
+      if (!resumeFromCursor) {
+        lastEventIdByRunRef.current.delete(runId);
+      }
 
       startingRef.current = true;
       earlyEventsRef.current = [];
       earlyEndsRef.current = [];
 
-      const res = await reconnectFn(runId);
+      const res = await reconnectFn(runId, cursor);
       if (!res.success) {
-        runningRef.current = false;
-        startingRef.current = false;
-        earlyEventsRef.current = [];
-        earlyEndsRef.current = [];
-        setRunning(false);
+        if (streamEpochRef.current === myEpoch) {
+          runningRef.current = false;
+          startingRef.current = false;
+          earlyEventsRef.current = [];
+          earlyEndsRef.current = [];
+          setRunning(false);
+        }
+        return;
+      }
+
+      // Guard late-resolving cancelled/superseded reconnect IPC starts
+      if (manualStopRef.current || streamEpochRef.current !== myEpoch) {
+        if (streamEpochRef.current === myEpoch) {
+          startingRef.current = false;
+          earlyEventsRef.current = [];
+          earlyEndsRef.current = [];
+        }
+        if (bridge().team.streamStop) {
+          await bridge().team.streamStop(res.requestId, null).catch(() => null);
+        }
         return;
       }
 
@@ -541,9 +686,6 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     const text = (customGoal ?? goal).trim();
     if (!text || running) return;
     const pickedAttachments = [...attachments];
-    setGoal('');
-    setAttachments([]);
-    setMention(null);
     await launchStream(
       {
         goal: text,
@@ -551,20 +693,34 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         roomId: activeRoomId,
         mode: reviewPlanFirst ? 'plan' : 'execute',
         peerReview,
+        effort,
+        pauseForApprovals,
         attachments: pickedAttachments.length ? pickedAttachments : undefined,
       },
-      { goalLabel: text, mode: reviewPlanFirst ? 'plan' : 'execute' },
+      {
+        goalLabel: text,
+        mode: reviewPlanFirst ? 'plan' : 'execute',
+        onOpened: () => {
+          setGoal('');
+          setAttachments([]);
+          setMention(null);
+        },
+      },
     );
   };
 
   const stopRun = async () => {
     const reqId = activeReqRef.current;
     const runId = activeRunIdRef.current;
+    streamEpochRef.current += 1;
     manualStopRef.current = true;
     lastOutcomeRef.current = 'stopped';
     runningRef.current = false;
-    if (reqId && bridge().team.streamStop) {
-      await bridge().team.streamStop(reqId, runId && !runId.startsWith('pending_') ? runId : null).catch(() => null);
+    startingRef.current = false;
+    onStreamOpenedRef.current = null;
+    const serverRunId = runId && !runId.startsWith('pending_') ? runId : null;
+    if ((reqId || serverRunId) && bridge().team.streamStop) {
+      await bridge().team.streamStop(reqId || '', serverRunId).catch(() => null);
     }
     activeReqRef.current = null;
     setRunning(false);
@@ -587,10 +743,47 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
         resumeRunId: runId,
         mode: 'execute',
         peerReview,
+        effort,
+        pauseForApprovals,
         approvedPlan: editedSteps,
       },
       { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
     );
+  };
+
+  const resumeCheckpoint = async (runId: string) => {
+    const target = runs.find((r) => r.id === runId);
+    if (!target) return;
+    const savedEffort = target.telemetry?.effort;
+    const resumeEffort: TeamEffortLevel =
+      savedEffort === 'fast' || savedEffort === 'standard' || savedEffort === 'deep'
+        ? savedEffort
+        : effort;
+    await launchStream(
+      {
+        roomId: target.roomId || activeRoomId,
+        resumeCheckpointRunId: runId,
+        peerReview,
+        effort: resumeEffort,
+        pauseForApprovals,
+      },
+      { goalLabel: target.goal, mode: 'execute', existingRunId: runId },
+    );
+  };
+
+  const cancelCheckpoint = async (runId: string) => {
+    try {
+      if (bridge().team.streamStop) {
+        await bridge().team.streamStop('', runId).catch(() => null);
+      } else if (bridge().team.cancelRun) {
+        await bridge().team.cancelRun(runId).catch(() => null);
+      }
+      upsertRun(runId, (r) => ({ ...r, status: 'stopped' }));
+      toast.info('تم إلغاء الموجات المتبقية والاحتفاظ بالنتائج المكتملة');
+      void refreshRooms();
+    } catch {
+      toast.error('تعذر إلغاء الموجات المتبقية');
+    }
   };
 
   const retryAgent = async (runId: string, agentId: string) => {
@@ -608,9 +801,10 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
     );
   };
 
-  const decideDraft = async (runId: string, draft: TeamApprovalDraft, approved: boolean) => {
+  const decideDraft = async (runId: string, draft: TeamApprovalDraft, approved: boolean, silent = false) => {
+    const draftId = getDraftId(draft);
     const res = await bridge().approvals.decide({
-      id: draft.id,
+      id: draftId,
       approved,
       threadId: draft.threadId,
       tool: draft.tool || draft.action_type,
@@ -634,18 +828,22 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
           : {
               ...r,
               drafts: r.drafts.map((d) =>
-                d.id === draft.id ? { ...d, status: nextStatus, decisionNote: res.note || d.decisionNote } : d,
+                getDraftId(d) === draftId ? { ...d, status: nextStatus, decisionNote: res.note || d.decisionNote } : d,
               ),
             },
       ),
     );
     if (bridge().team.syncDraftDecision) {
-      await bridge().team.syncDraftDecision(runId, draft.id, nextStatus, res.note).catch(() => null);
+      await bridge().team.syncDraftDecision(runId, draftId, nextStatus, res.note).catch(() => null);
     }
-    if (nextStatus === 'approved') toast.success('تم اعتماد الإجراء وتنفيذه');
-    else if (nextStatus === 'rejected') toast.info('تم رفض الإجراء');
-    else toast.error(res.note || 'تم الاعتماد لكن فشل التنفيذ');
-    void refreshRooms();
+    if (!silent) {
+      if (nextStatus === 'approved') toast.success('تم اعتماد الإجراء وتنفيذه');
+      else if (nextStatus === 'rejected') toast.info('تم رفض الإجراء');
+      else toast.error(res.note || 'تم الاعتماد لكن فشل التنفيذ');
+      void refreshRooms();
+    } else if (nextStatus === 'failed') {
+      toast.error(res.note || 'تم الاعتماد لكن فشل التنفيذ');
+    }
   };
 
   const openSavedRoom = async (roomId: string) => {
@@ -654,26 +852,30 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       return;
     }
     if (!bridge().team.getRoom) return;
+    const reqId = ++roomLoadReqRef.current;
     setRoomLoading(true);
     setError(null);
     try {
       const res = await bridge().team.getRoom(roomId);
-      if (res.success && res.room) {
-        setActiveRoomId(res.room.id);
-        setActiveRoomTitle(res.room.title);
-        setRuns(res.room.runs || []);
-        setSelectedIds(res.room.selectedAgentIds || []);
-        const liveRun = [...(res.room.runs || [])].reverse().find(
-          (r) => r.status === 'running' || r.status === 'planning',
-        );
-        if (liveRun) {
-          void reconnectToRun(liveRun.id, liveRun.goal || res.room.title);
-        }
+      if (reqId !== roomLoadReqRef.current) return;
+      if (!res.success || !res.room) {
+        toast.error((!res.success && res.error) || 'تعذر فتح الغرفة');
+        return;
+      }
+      setActiveRoomId(res.room.id);
+      setActiveRoomTitle(res.room.title);
+      setRuns(res.room.runs || []);
+      setSelectedIds(res.room.selectedAgentIds || []);
+      const liveRun = [...(res.room.runs || [])].reverse().find(
+        (r) => r.status === 'running' || r.status === 'planning',
+      );
+      if (liveRun) {
+        void reconnectToRun(liveRun.id, liveRun.goal || res.room.title, false);
       }
     } catch {
-      toast.error('تعذر فتح الغرفة');
+      if (reqId === roomLoadReqRef.current) toast.error('تعذر فتح الغرفة');
     } finally {
-      setRoomLoading(false);
+      if (reqId === roomLoadReqRef.current) setRoomLoading(false);
     }
   };
 
@@ -724,6 +926,7 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
       toast.warning('أوقف الجولة الجارية أولًا قبل فتح غرفة جديدة');
       return;
     }
+    roomLoadReqRef.current += 1;
     setActiveRoomId(null);
     setActiveRoomTitle('غرفة الفريق (المنسّق الجماعي)');
     setRuns([]);
@@ -942,10 +1145,13 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     busy={running}
                     onExecutePlan={(rid, steps) => void executeApprovedPlan(rid, steps)}
                     onCancelPlan={(rid) => void cancelPlannedRun(rid)}
+                    onResumeCheckpoint={(rid) => void resumeCheckpoint(rid)}
+                    onCancelCheckpoint={(rid) => void cancelCheckpoint(rid)}
                     onRetryAgent={(rid, aid) => void retryAgent(rid, aid)}
                     onOpenAgent={onOpenAgent}
                     onOpenApprovals={onOpenApprovals}
                     onDecideDraft={decideDraft}
+                    onBulkDecideComplete={() => void refreshRooms()}
                   />
                 ))
               )}
@@ -1107,10 +1313,14 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     type="button"
                     disabled={running}
                     onClick={() => {
+                      const el = textareaRef.current;
                       const next = goal.endsWith(' ') || !goal ? `${goal}@` : `${goal} @`;
                       setGoal(next);
                       setMention({ start: next.length - 1, query: '' });
-                      window.requestAnimationFrame(() => textareaRef.current?.focus());
+                      window.requestAnimationFrame(() => {
+                        el?.focus();
+                        el?.setSelectionRange(next.length, next.length);
+                      });
                     }}
                     className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                   >
@@ -1139,6 +1349,39 @@ export const TeamRoomView: React.FC<TeamRoomViewProps> = ({
                     <Scale className="size-3 text-petrol" />
                     مراجعة متبادلة للتعارضات
                   </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={pauseForApprovals}
+                      disabled={running}
+                      onChange={(e) => setPauseForApprovals(e.target.checked)}
+                      className="size-3.5 accent-petrol cursor-pointer"
+                    />
+                    <PauseCircle className="size-3 text-petrol" />
+                    إيقاف للاعتماد بين الموجات
+                  </label>
+                  <div
+                    role="group"
+                    aria-label="الجهد:"
+                    className="inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-surface-subtle p-0.5"
+                  >
+                    <Gauge className="size-3 text-muted-foreground ms-1 me-0.5" />
+                    {(['fast', 'standard', 'deep'] as const).map((lvl) => (
+                      <button
+                        key={lvl}
+                        type="button"
+                        disabled={running}
+                        aria-pressed={effort === lvl}
+                        onClick={() => setEffort(lvl)}
+                        className={cn(
+                          'rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer',
+                          effort === lvl ? 'bg-card font-semibold text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {lvl === 'fast' ? 'سريع' : lvl === 'deep' ? 'عميق' : 'قياسي'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">

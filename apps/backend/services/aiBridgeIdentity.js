@@ -39,6 +39,8 @@ const BRIDGE_PERMISSION_KEYS = [
   'users.view',
   'teams.view',
   'analytics.view',
+  'inbox.view',
+  'whatsapp.analytics.view',
 ];
 
 const sessionCache = new Map(); // companyId -> { token, expiresAt }
@@ -104,11 +106,13 @@ async function ensureBridgeRole(companyId) {
 
   // Sync permissions: add missing keys, keep manually added ones.
   const existingKeys = new Set((role.permissions || []).map((rp) => rp.permission.key));
+  let addedAny = false;
   for (const permKey of BRIDGE_PERMISSION_KEYS) {
     if (existingKeys.has(permKey)) continue;
     const permission = await prisma.permission.findUnique({ where: { key: permKey } });
     if (!permission) continue; // unknown key — skip silently, catalog curation will surface it
-    await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } }).catch(() => null);
+    const created = await prisma.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } }).catch(() => null);
+    if (created) addedAny = true;
     existingKeys.add(permKey);
   }
 
@@ -118,6 +122,17 @@ async function ensureBridgeRole(companyId) {
     where: { userId: user.id, companyId },
     data: { roleId: role.id },
   });
+
+  if (addedAny) {
+    try {
+      const permissionService = require('./permissionService');
+      if (typeof permissionService?.clearUserPermissionCache === 'function') {
+        permissionService.clearUserPermissionCache(user.id, companyId);
+      }
+    } catch (_) {
+      // Optional cache invalidation must not fail session minting
+    }
+  }
 
   return { role, user };
 }

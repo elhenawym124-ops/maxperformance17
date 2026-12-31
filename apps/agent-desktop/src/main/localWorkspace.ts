@@ -7,7 +7,15 @@ import path from 'path';
 import { readdir, readFile, realpath, stat } from 'fs/promises';
 import type { LocalWorkspaceFile } from '../shared/contract';
 
-const ALLOWED_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
+export const ALLOWED_WORKSPACE_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
+const ALLOWED_EXTENSIONS = ALLOWED_WORKSPACE_EXTENSIONS;
+export const ALLOWED_UPLOAD_EXTENSIONS = new Set([
+  ...ALLOWED_EXTENSIONS,
+  '.gif',
+  '.svg',
+  '.mp4',
+  '.mov',
+]);
 const IMAGE_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -18,7 +26,11 @@ const MAX_PREVIEW_LINES = 150;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 /** Resolves `relPath` strictly inside `rootDir` and rejects any escape or disallowed file extension. */
-export function resolveSafeWorkspacePath(rootDir: string, relPath: string): string {
+export function resolveSafeWorkspacePath(
+  rootDir: string,
+  relPath: string,
+  allowedExtensions: ReadonlySet<string> = ALLOWED_EXTENSIONS,
+): string {
   const root = path.resolve(rootDir);
   const target = path.resolve(root, relPath);
   const rel = path.relative(root, target);
@@ -26,7 +38,7 @@ export function resolveSafeWorkspacePath(rootDir: string, relPath: string): stri
     throw new Error('المسار خارج مجلد العمل المصرح به');
   }
   const ext = path.extname(target).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(ext)) {
+  if (!allowedExtensions.has(ext)) {
     throw new Error('نوع الملف غير مسموح به داخل مجلد العمل');
   }
   return target;
@@ -60,14 +72,34 @@ export async function listWorkspaceFiles(rootDir: string): Promise<LocalWorkspac
   return files.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+/**
+ * Resolves `relativePath` strictly inside `rootDir` (including symlink realpath verification)
+ * and verifies that the target exists as a regular file with an allowed merchant extension.
+ */
+export async function resolveAuthorizedWorkspaceFile(
+  rootDir: string,
+  relativePath: string,
+  allowedExtensions: ReadonlySet<string> = ALLOWED_EXTENSIONS,
+): Promise<string> {
+  if (!rootDir) {
+    throw new Error('لم يتم اختيار مجلد عمل محلي في إعدادات MaxP Agent Studio');
+  }
+  const linked = await realpath(resolveSafeWorkspacePath(rootDir, relativePath, allowedExtensions));
+  const full = resolveSafeWorkspacePath(await realpath(rootDir), linked, allowedExtensions);
+  const info = await stat(full);
+  if (!info.isFile()) {
+    throw new Error('المسار المحدد ليس ملفاً صالحاً داخل مجلد العمل');
+  }
+  return full;
+}
+
 /** Reads a safe preview of a local CSV/text file (for large sheets >8MB) or an image as DataURL. */
 export async function readWorkspaceFileForAgent(
   rootDir: string,
   relativePath: string,
 ): Promise<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }> {
   // Checked again on the real path: a link inside the folder may lead out of it.
-  const linked = await realpath(resolveSafeWorkspacePath(rootDir, relativePath));
-  const full = resolveSafeWorkspacePath(await realpath(rootDir), linked);
+  const full = await resolveAuthorizedWorkspaceFile(rootDir, relativePath);
   const ext = path.extname(full).toLowerCase();
   const name = path.basename(full);
 

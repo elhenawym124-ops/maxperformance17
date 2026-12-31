@@ -3,11 +3,13 @@ import {
   AtSign,
   Bot,
   FileSpreadsheet,
+  Gauge,
   GitBranch,
   Loader2,
   Megaphone,
   Package,
   Paperclip,
+  PauseCircle,
   Scale,
   Send,
   ShoppingBag,
@@ -19,10 +21,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { lookupTeamMentions } from "./teamRoomApi";
-import type { TeamAgent, TeamAttachment, TeamLookupItem } from "./types";
+import { useTeamRoomI18n } from "./teamRoomI18n";
+import type { TeamAgent, TeamAttachment, TeamEffortLevel, TeamLookupItem } from "./types";
 
 interface TeamRoomComposerProps {
   agents: TeamAgent[];
+  companyIdOverride?: string | null;
   selectedAgentIds: string[];
   onToggleAgent: (agentId: string) => void;
   onClearAgents: () => void;
@@ -32,6 +36,10 @@ interface TeamRoomComposerProps {
   onReviewPlanFirstChange: (value: boolean) => void;
   peerReview?: boolean;
   onPeerReviewChange?: (value: boolean) => void;
+  effort?: TeamEffortLevel;
+  onEffortChange?: (value: TeamEffortLevel) => void;
+  pauseForApprovals?: boolean;
+  onPauseForApprovalsChange?: (value: boolean) => void;
   attachments: TeamAttachment[];
   onAttachmentsChange: React.Dispatch<React.SetStateAction<TeamAttachment[]>>;
   running: boolean;
@@ -56,6 +64,7 @@ function findMentionAtCaret(text: string, caret: number): { start: number; query
 
 export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   agents,
+  companyIdOverride = null,
   selectedAgentIds,
   onToggleAgent,
   onClearAgents,
@@ -65,6 +74,10 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   onReviewPlanFirstChange,
   peerReview = false,
   onPeerReviewChange,
+  effort = "standard",
+  onEffortChange,
+  pauseForApprovals = false,
+  onPauseForApprovalsChange,
   attachments,
   onAttachmentsChange,
   running,
@@ -72,6 +85,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   onSubmit,
   onStop,
 }) => {
+  const { t } = useTeamRoomI18n();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
@@ -87,7 +101,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
     let cancelled = false;
     setMentionLoading(true);
     const timer = window.setTimeout(async () => {
-      const items = await lookupTeamMentions(mention.query || " ", agents).catch(() => []);
+      const items = await lookupTeamMentions(mention.query || " ", agents, companyIdOverride).catch(() => []);
       if (!cancelled) {
         setMentionItems(items);
         setCursor(0);
@@ -98,7 +112,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [mention, agents]);
+  }, [mention, agents, companyIdOverride]);
 
   const insertMention = (item: TeamLookupItem) => {
     const el = textareaRef.current;
@@ -387,7 +401,10 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
               const next = goal.endsWith(" ") || !goal ? `${goal}@` : `${goal} @`;
               onGoalChange(next);
               setMention({ start: next.length - 1, query: "" });
-              window.requestAnimationFrame(() => el?.focus());
+              window.requestAnimationFrame(() => {
+                el?.focus();
+                el?.setSelectionRange(next.length, next.length);
+              });
             }}
             className="h-8 gap-1 text-xs text-muted-foreground shrink-0"
           >
@@ -404,7 +421,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
               className="size-3.5 accent-primary cursor-pointer"
             />
             <GitBranch className="size-3 text-primary" />
-            <span>مراجعة الخطة قبل التنفيذ</span>
+            <span>{t("reviewPlanFirst")}</span>
           </label>
 
           {onPeerReviewChange && (
@@ -417,13 +434,62 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
                 className="size-3.5 accent-primary cursor-pointer"
               />
               <Scale className="size-3 text-primary" />
-              <span>مراجعة متبادلة للتعارضات</span>
+              <span>{t("peerReview")}</span>
             </label>
+          )}
+
+          {onPauseForApprovalsChange && (
+            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none px-1.5 shrink-0">
+              <input
+                type="checkbox"
+                checked={pauseForApprovals}
+                disabled={running}
+                onChange={(e) => onPauseForApprovalsChange(e.target.checked)}
+                className="size-3.5 accent-primary cursor-pointer"
+              />
+              <PauseCircle className="size-3 text-primary" />
+              <span>{t("pauseBetweenWaves")}</span>
+            </label>
+          )}
+
+          {onEffortChange && (
+            <div
+              role="group"
+              aria-label={t("effortLabel")}
+              className="inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-muted/40 p-0.5 shrink-0"
+            >
+              <Gauge className="size-3 text-muted-foreground ms-1 me-0.5" />
+              {(["fast", "standard", "deep"] as const).map((level) => {
+                const label =
+                  level === "fast"
+                    ? t("effortFast")
+                    : level === "deep"
+                      ? t("effortDeep")
+                      : t("effortStandard");
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    disabled={running}
+                    onClick={() => onEffortChange(level)}
+                    aria-pressed={effort === level}
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[11px] transition-colors cursor-pointer",
+                      effort === level
+                        ? "bg-card font-semibold text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="hidden sm:inline text-[11px] text-muted-foreground font-mono" dir="ltr">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden sm:inline text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0" dir="ltr">
             Ctrl + Enter
           </span>
           {running ? (

@@ -35,6 +35,26 @@ def canonical_template_slug(slug: str) -> str:
     return DEPRECATED_TEMPLATE_ALIASES.get(cleaned, cleaned)
 
 
+def resolve_effective_model_policy(
+    agent_policy: dict[str, Any] | None,
+    template_policy: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Single Source of Truth for runtime model_policy resolution.
+
+    Live-inherits ``template_policy`` so template updates (``agent.json`` -> DB
+    seed) automatically propagate to both existing and newly hired agents.
+    Individual agent overrides persisted via admin PUT (marked ``_override: True``)
+    take precedence until cleared (``{}``).
+    """
+    db_p = dict(agent_policy or {})
+    tpl_p = dict(template_policy or {})
+    if db_p.get("_override"):
+        return {k: v for k, v in db_p.items() if k != "_override"}
+    if tpl_p:
+        return tpl_p
+    return {k: v for k, v in db_p.items() if k != "_override"}
+
+
 def _get_agents_root() -> Path:
     settings = None
     try:

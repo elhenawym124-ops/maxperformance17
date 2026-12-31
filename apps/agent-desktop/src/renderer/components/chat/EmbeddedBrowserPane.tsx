@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { BrowserAgentActivityPayload, EmbeddedBrowserState } from '@shared/contract';
+import type { BrowserAgentActivityPayload, EmbeddedBrowserState, EmbeddedBrowserTabSummary } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
@@ -109,6 +109,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [canForward, setCanForward] = useState(false);
   const [killSwitchActive, setKillSwitchActive] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
+  const [tabs, setTabs] = useState<EmbeddedBrowserTabSummary[]>([]);
 
   const [agentActivity, setAgentActivity] = useState<BrowserAgentActivityPayload | null>(null);
   const [userTookOver, setUserTookOver] = useState(false);
@@ -132,6 +133,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     setActiveProxy(st.proxyRules ?? null);
     setKillSwitchActive(Boolean(st.killSwitchActive));
     setAgentBusy(Boolean(st.agentBusy));
+    if (Array.isArray(st.tabs)) setTabs(st.tabs);
   }, []);
 
   // Attach native WebContentsView for the selected isolated profile
@@ -221,7 +223,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', pushBounds);
     };
-  }, [ready, visible, proxyOpen, agentActivity, userTookOver]);
+  }, [ready, visible, proxyOpen, agentActivity, userTookOver, tabs.length]);
 
   // Detect any open app dialog/modal so native WebContentsView never covers popups
   useEffect(() => {
@@ -420,6 +422,28 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         res.killSwitchActive ? 'تم إيقاف أوامر الإيجنت على المتصفح فوراً' : 'تمت إعادة تفعيل أوامر المتصفح',
       );
     }
+  };
+
+  const openNewTab = async () => {
+    const fn = window.electronAPI?.browser?.embedNewTab;
+    if (!fn) return;
+    const res = await fn(serverUrl);
+    if (res.success && res.state) applyEmbedState(res.state);
+    else if (!res.success && res.error) toast.error(res.error);
+  };
+
+  const switchTab = async (tabId: string) => {
+    const fn = window.electronAPI?.browser?.embedActivateTab;
+    if (!fn) return;
+    const res = await fn(tabId);
+    if (res.success && res.state) applyEmbedState(res.state);
+  };
+
+  const removeTab = async (tabId: string) => {
+    const fn = window.electronAPI?.browser?.embedCloseTab;
+    if (!fn) return;
+    const res = await fn(tabId);
+    if (res.success && res.state) applyEmbedState(res.state);
   };
 
   const popOutWindow = () => {
@@ -673,6 +697,54 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
             <X className="size-3.5" />
           </button>
         </form>
+      )}
+
+      {/* Multi-Tab Strip inside the Active Isolated Profile */}
+      {ready && tabs.length > 0 && (
+        <div
+          role="tablist"
+          aria-label="تبويبات الجلسة الحالية"
+          className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/60 bg-frame-sidebar/50 px-2 py-1 text-[11px]"
+        >
+          {tabs.map((t) => (
+            <div
+              key={t.id}
+              role="tab"
+              aria-selected={t.active}
+              onClick={() => void switchTab(t.id)}
+              className={cn(
+                'group flex max-w-[160px] shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 cursor-pointer transition-colors',
+                t.active
+                  ? 'border-border/80 bg-frame-stage font-medium text-foreground shadow-2xs'
+                  : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
+              )}
+            >
+              {t.loading ? <Loader2 className="size-3 shrink-0 animate-spin text-petrol" /> : <Globe className="size-3 shrink-0 opacity-60" />}
+              <span className="truncate">{t.title || 'تبويب'}</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void removeTab(t.id);
+                }}
+                aria-label={`إغلاق تبويب ${t.title || ''}`}
+                className="rounded p-0.5 text-muted-foreground opacity-65 hover:bg-surface-hover hover:text-foreground group-hover:opacity-100 cursor-pointer"
+              >
+                <X className="size-2.5" />
+              </button>
+            </div>
+          ))}
+          <Tip label="فتح تبويب جديد داخل نفس الجلسة المعزولة" side="bottom">
+            <button
+              type="button"
+              onClick={() => void openNewTab()}
+              aria-label="تبويب جديد في الجلسة"
+              className="instant-hover inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+            >
+              <Plus className="size-3" />
+            </button>
+          </Tip>
+        </div>
       )}
 
       {/* Navigation & URL bar */}

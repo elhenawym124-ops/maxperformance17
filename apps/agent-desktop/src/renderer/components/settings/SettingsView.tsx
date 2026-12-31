@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Bell, Download, FolderOpen, Info, Palette, Plug, RefreshCw, Sparkles, Terminal, User, Volume2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Brain, Download, FolderOpen, Info, Mic, Palette, Plug, RefreshCw, Search, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppSettings } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
@@ -14,9 +14,23 @@ import { ACCENT_PRESETS } from '@/lib/theme';
 import { LayoutModeThumbnails, SidebarDensityThumbnails, ThemeThumbnails } from './AppearanceThumbnails';
 import { ConnectionsPanel } from './ConnectionsPanel';
 import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSections';
+import { MemoryContextSection } from './MemoryContextSection';
 import { ShortcutRecorder } from './ShortcutRecorder';
+import { SystemDoctorSection } from './SystemDoctorSection';
+import { VoiceSettingsSection } from './VoiceSettingsSection';
 
-export type SettingsSection = 'account' | 'appearance' | 'general' | 'workspace' | 'local-servers' | 'connections' | 'updates' | 'about';
+export type SettingsSection =
+  | 'account'
+  | 'appearance'
+  | 'memory'
+  | 'voice'
+  | 'general'
+  | 'workspace'
+  | 'local-servers'
+  | 'connections'
+  | 'doctor'
+  | 'updates'
+  | 'about';
 
 export interface SettingsViewProps {
   app: AppState;
@@ -30,12 +44,29 @@ export interface SettingsViewProps {
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementType }> = [
   { id: 'account', label: 'الحساب', icon: User },
   { id: 'appearance', label: 'المظهر', icon: Palette },
+  { id: 'memory', label: 'الذاكرة والسياق', icon: Brain },
+  { id: 'voice', label: 'الصوت والإملاء', icon: Mic },
   { id: 'general', label: 'الإشعارات والنافذة', icon: Bell },
   { id: 'workspace', label: 'مجلد العمل', icon: FolderOpen },
   { id: 'local-servers', label: 'الخوادم المحلية (MCP)', icon: Terminal },
   { id: 'connections', label: 'الاتصالات والتكاملات', icon: Plug },
+  { id: 'doctor', label: 'تشخيص النظام', icon: Stethoscope },
   { id: 'updates', label: 'التحديثات', icon: Download },
   { id: 'about', label: 'حول', icon: Info },
+];
+
+const SETTINGS_SEARCH_INDEX: Array<{ section: SettingsSection; title: string; keywords: string }> = [
+  { section: 'account', title: 'الحساب وتسجيل الخروج', keywords: 'account email company logout حساب بريد شركة خروج' },
+  { section: 'appearance', title: 'الثيم والمظهر ولون التمييز', keywords: 'theme dark light accent glass grain font scale ثيم داكن فاتح خط لون شفافية' },
+  { section: 'memory', title: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory profile forget recall snapshot nudge cache ذاكرة سياق بروفايل نسيان تذكر' },
+  { section: 'voice', title: 'الصوت والإملاء وقاموس المصطلحات', keywords: 'voice stt tts dictation vocabulary speed microphone صوت إملاء ميكروفون قاموس نطق سرعة' },
+  { section: 'general', title: 'الإشعارات والاختصار العام والتشغيل التلقائي', keywords: 'notifications shortcut tray startup sound suggestions إشعارات اختصار صوت اقتراحات' },
+  { section: 'workspace', title: 'مجلد العمل المحلي والمراقب التلقائي', keywords: 'workspace folder watcher csv files مجلد عمل محلي مراقب ملفات' },
+  { section: 'local-servers', title: 'الخوادم المحلية (MCP)', keywords: 'mcp local servers stdio tools خوادم محلية أدوات' },
+  { section: 'connections', title: 'الاتصالات والتكاملات', keywords: 'connections integrations webhook email slack اتصالات تكاملات' },
+  { section: 'doctor', title: 'تشخيص النظام وفحص الصحة', keywords: 'doctor health diagnostics latency cdp ping تشخيص صحة فحص اتصال بطء' },
+  { section: 'updates', title: 'تحديثات التطبيق وما الجديد', keywords: 'updates version changelog release تحديثات إصدار جديد' },
+  { section: 'about', title: 'حول التطبيق وسجل الأخطاء', keywords: 'about log version platform حول سجل أخطاء' },
 ];
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -55,10 +86,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
   const [platform, setPlatform] = useState('');
   const [shortcut, setShortcut] = useState(app.settings.globalShortcut);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setShortcut(app.settings.globalShortcut);
   }, [app.settings.globalShortcut]);
+
+  // Type-to-Search inside Settings: typing any printable character outside editable fields focuses search.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key.length !== 1 || event.key === ' ') return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest('[role="dialog"]'))
+      ) {
+        return;
+      }
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const searchHits = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return SETTINGS_SEARCH_INDEX.filter(
+      (entry) => entry.title.toLowerCase().includes(q) || entry.keywords.toLowerCase().includes(q),
+    );
+  }, [searchQuery]);
 
   useEffect(() => {
     let alive = true;
@@ -76,6 +139,61 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
       <PageHeader>
         <h1 className="flex-1 text-lg font-semibold text-foreground">الإعدادات</h1>
+        <div className="app-no-drag relative w-64 max-w-[45vw]">
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearchQuery('');
+              if (e.key === 'Enter' && searchHits.length > 0) {
+                onSectionChange(searchHits[0].section);
+                setSearchQuery('');
+              }
+            }}
+            placeholder="ابحث في الإعدادات (اكتب مباشرة)…"
+            aria-label="ابحث في الإعدادات"
+            className="h-8 w-full rounded-lg border border-border/70 bg-card ps-8 pe-7 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              aria-label="مسح بحث الإعدادات"
+              onClick={() => setSearchQuery('')}
+              className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+          {searchQuery.trim() && (
+            <div
+              role="listbox"
+              aria-label="نتائج بحث الإعدادات"
+              className="absolute end-0 top-full z-30 mt-1 w-full rounded-xl border border-border bg-card p-1.5 shadow-lg"
+            >
+              {searchHits.length === 0 ? (
+                <p className="px-2.5 py-2 text-[12px] text-muted-foreground">لا توجد إعدادات مطابقة لـ «{searchQuery}»</p>
+              ) : (
+                searchHits.map((hit) => (
+                  <button
+                    key={hit.section}
+                    type="button"
+                    role="option"
+                    onClick={() => {
+                      onSectionChange(hit.section);
+                      setSearchQuery('');
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-start text-[12.5px] text-foreground hover:bg-surface-hover cursor-pointer"
+                  >
+                    <span className="truncate">{hit.title}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </PageHeader>
 
       <div className="flex min-h-0 flex-1">
@@ -342,11 +460,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             )}
 
+            {section === 'memory' && <MemoryContextSection app={app} />}
+
+            {section === 'voice' && <VoiceSettingsSection app={app} />}
+
             {section === 'workspace' && <WorkspaceFolderSection app={app} />}
 
             {section === 'local-servers' && <LocalServersSection app={app} />}
 
             {section === 'connections' && <ConnectionsPanel serverUrl={app.serverUrl} />}
+
+            {section === 'doctor' && <SystemDoctorSection />}
 
             {section === 'updates' && (
               <div>

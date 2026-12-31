@@ -23,6 +23,7 @@ model AgentTeamRoomRun {
   goal          String
   mode          String   @default("execute")
   status        String   @default("running")
+  traceId       String?
   rationale     String?
   plan          Json     @default("[]")
   contributions Json     @default("[]")
@@ -30,6 +31,9 @@ model AgentTeamRoomRun {
   conflicts     Json     @default("[]")
   nextSteps     Json     @default("[]")
   drafts        Json     @default("[]")
+  blackboard    Json     @default("{}")
+  telemetry     Json     @default("{}")
+  waveDecisions Json     @default("[]")
   error         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())

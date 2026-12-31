@@ -677,12 +677,17 @@ export function installDevMock(): void {
 
     if (m === 'GET' && p === '/api/v1/education/groups/ops-issues') {
       const status = String(q.status || 'OPEN').toUpperCase();
-      const rows = status === 'ALL' ? opsIssues : opsIssues.filter((x) => x.status === status);
+      const studentId = String(q.studentId || '').trim();
+      let rows = status === 'ALL' ? opsIssues : opsIssues.filter((x) => x.status === status);
+      if (studentId) rows = rows.filter((x) => x.studentId === studentId);
       return ok({ success: true, data: rows });
     }
     if (m === 'POST' && p === '/api/v1/education/groups/ops-issues') {
       const title = String(body.title || '').trim();
       if (!title) return fail(400, 'العنوان مطلوب');
+      const studentId = body.studentId ? String(body.studentId).trim() : '';
+      const student = studentId ? students.find((s) => s.id === studentId) : null;
+      if (studentId && !student) return fail(400, 'الطالب غير موجود');
       const created = {
         id: `iss_${Date.now()}`,
         title,
@@ -690,8 +695,11 @@ export function installDevMock(): void {
         category: String(body.category || 'NOTE').toUpperCase(),
         severity: String(body.severity || 'MEDIUM').toUpperCase(),
         status: 'OPEN',
-        studentName: body.studentName || null,
-        phone: body.phone || null,
+        studentId: student?.id || null,
+        studentName: student
+          ? `${student.firstName || ''} ${student.lastName || ''}`.trim()
+          : body.studentName || null,
+        phone: student ? student.phone || student.customer?.phone || body.phone || null : body.phone || null,
         createdAt: new Date().toISOString(),
         createdByName: 'سارة عادل',
       };
@@ -1028,7 +1036,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.9.1-dev',
+    getVersion: async () => '1.10.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,
@@ -1055,6 +1063,8 @@ export function installDevMock(): void {
         return { success: false, error: err?.message || 'تعذر حفظ الملف' };
       }
     },
+    // PDF rendering is a native Electron capability; the browser mock only acknowledges the action.
+    savePdf: async ({ filename }) => ({ success: true, path: filename || 'education-ops-report.pdf' }),
   };
 
   void dayStart;

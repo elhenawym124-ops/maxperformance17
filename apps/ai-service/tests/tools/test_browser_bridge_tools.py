@@ -88,7 +88,7 @@ def test_only_staff_roles_get_browser_tools_and_writes_need_approval():
         for role, tools in roles.items()
         if isinstance(tools, list) and any(str(t).startswith("browser_") for t in tools)
     }
-    assert holders == {"EXECUTIVE_ASSISTANT", "BROWSER_COPILOT"}
+    assert holders == {"EXECUTIVE_ASSISTANT", "BROWSER_COPILOT", "MEDIA_BUYER", "SUPER_ORCHESTRATOR"}
 
     by_name = {tool.name: tool for tool in __all_tools__}
     assert "browser_screenshot" not in by_name
@@ -109,6 +109,8 @@ def test_role_grant_reaches_an_agent_whose_stored_tool_list_predates_the_tools()
     assert set(BROWSER_BRIDGE_TOOL_NAMES) == names
     assert names <= set(get_catalog_tools_for_role("executive_assistant"))
     assert names <= set(get_catalog_tools_for_role("BROWSER_COPILOT"))
+    assert names <= set(get_catalog_tools_for_role("MEDIA_BUYER"))
+    assert names <= set(get_catalog_tools_for_role("SUPER_ORCHESTRATOR"))
     assert not names & set(get_catalog_tools_for_role("ORDER_CONFIRMATION"))
     assert names <= MERCHANT_OPS_ONLY_TOOLS
 
@@ -136,5 +138,7 @@ def test_role_grant_reaches_an_agent_whose_stored_tool_list_predates_the_tools()
         return {s.name.lower() for s in _filter_skills_for_agent(ctx, registry)}
 
     assert names <= offered("EXECUTIVE_ASSISTANT", channel="dashboard", customer=False)
+    assert names <= offered("MEDIA_BUYER", channel="dashboard", customer=False)
+    assert not names & offered("MEDIA_BUYER", channel="whatsapp", customer=True)
     assert not names & offered("EXECUTIVE_ASSISTANT", channel="whatsapp", customer=True)
     assert not names & offered("ORDER_CONFIRMATION", channel="dashboard", customer=False)

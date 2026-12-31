@@ -10,6 +10,11 @@ jest.mock('../../utils/jwtSecret', () => ({
   getJwtSecret: () => 'test-jwt-secret',
 }));
 
+const mockClearUserPermissionCache = jest.fn();
+jest.mock('../../services/permissionService', () => ({
+  clearUserPermissionCache: mockClearUserPermissionCache,
+}));
+
 const mockPrisma = {
   user: { findUnique: jest.fn(), create: jest.fn() },
   userCompany: { upsert: jest.fn(), updateMany: jest.fn() },
@@ -98,5 +103,25 @@ describe('ai bridge identity', () => {
       where: { userId: 'u1', companyId: 'c1' },
       data: { roleId: 'r1' },
     });
+  });
+
+  test('includes WhatsApp inbox analytics permissions and invalidates cache when backfilling existing role', async () => {
+    expect(BRIDGE_PERMISSION_KEYS).toContain('inbox.view');
+    expect(BRIDGE_PERMISSION_KEYS).toContain('whatsapp.analytics.view');
+
+    const existingWithoutInbox = BRIDGE_PERMISSION_KEYS.filter((k) => k !== 'inbox.view');
+    mockPrisma.role.findFirst.mockResolvedValue({
+      id: 'r-existing',
+      permissions: existingWithoutInbox.map((key) => ({ permission: { key } })),
+    });
+    mockPrisma.permission.findUnique.mockResolvedValue({ id: 'perm-inbox.view', key: 'inbox.view' });
+    mockPrisma.rolePermission.create.mockResolvedValue({ roleId: 'r-existing', permissionId: 'perm-inbox.view' });
+
+    await ensureBridgeRole('c1');
+
+    expect(mockPrisma.rolePermission.create).toHaveBeenCalledWith({
+      data: { roleId: 'r-existing', permissionId: 'perm-inbox.view' },
+    });
+    expect(mockClearUserPermissionCache).toHaveBeenCalledWith('u1', 'c1');
   });
 });

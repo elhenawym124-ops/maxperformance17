@@ -12,57 +12,24 @@ export interface UsageStat {
 
 export type CompanySettingsMap = Record<string, unknown>;
 
-export type SidebarLayout =
-  | "classic"
-  | "three-tier"
-  | "horizontal"
-  | "floating"
-  | "minimal"
-  | "app-dashboard";
+import {
+  UNIFIED_SIDEBAR_LAYOUT_OPTIONS,
+  normalizeSelectableSidebarLayout,
+  type SelectableSidebarLayout,
+  type SidebarLayoutOptionMeta,
+} from "../../../config/sidebarLayoutOptions";
 
-export interface SidebarLayoutOption {
-  id: SidebarLayout;
-  nameKey: string;
-  descriptionKey: string;
-}
+export type SidebarLayout = SelectableSidebarLayout;
 
-export const SIDEBAR_LAYOUT_OPTIONS: SidebarLayoutOption[] = [
-  {
-    id: "classic",
-    nameKey: "appDashboard.layoutOptions.classic.name",
-    descriptionKey: "appDashboard.layoutOptions.classic.description",
-  },
-  {
-    id: "three-tier",
-    nameKey: "appDashboard.layoutOptions.threeTier.name",
-    descriptionKey: "appDashboard.layoutOptions.threeTier.description",
-  },
-  {
-    id: "horizontal",
-    nameKey: "appDashboard.layoutOptions.horizontal.name",
-    descriptionKey: "appDashboard.layoutOptions.horizontal.description",
-  },
-  {
-    id: "floating",
-    nameKey: "appDashboard.layoutOptions.floating.name",
-    descriptionKey: "appDashboard.layoutOptions.floating.description",
-  },
-  {
-    id: "minimal",
-    nameKey: "appDashboard.layoutOptions.minimal.name",
-    descriptionKey: "appDashboard.layoutOptions.minimal.description",
-  },
-  {
-    id: "app-dashboard",
-    nameKey: "appDashboard.layoutOptions.appDashboard.name",
-    descriptionKey: "appDashboard.layoutOptions.appDashboard.description",
-  },
-];
+export type SidebarLayoutOption = SidebarLayoutOptionMeta;
 
-export const normalizeSidebarLayout = (value: unknown): SidebarLayout =>
-  SIDEBAR_LAYOUT_OPTIONS.some((option) => option.id === value)
-    ? (value as SidebarLayout)
-    : "three-tier";
+export const SIDEBAR_LAYOUT_OPTIONS: SidebarLayoutOption[] =
+  UNIFIED_SIDEBAR_LAYOUT_OPTIONS;
+
+export const normalizeSidebarLayout = (value: unknown): SidebarLayout => {
+  if (value === "horizontal") return "classic";
+  return normalizeSelectableSidebarLayout(value, "three-tier");
+};
 
 export {
   DASHBOARD_FONT_OPTIONS,

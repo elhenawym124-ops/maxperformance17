@@ -82,13 +82,15 @@ const normalizeAnalyticsDateInput = (value, { endOfDay = false } = {}) => {
   return date;
 };
 
-const parseAnalyticsDateRange = ({ startDate, endDate, period = '30' }) => {
-  let end = normalizeAnalyticsDateInput(endDate, { endOfDay: true }) || new Date();
+const parseAnalyticsDateRange = ({ startDate, endDate, dateFrom, dateTo, period = '30' }) => {
+  const effectiveStartDate = startDate || dateFrom;
+  const effectiveEndDate = endDate || dateTo;
+  let end = normalizeAnalyticsDateInput(effectiveEndDate, { endOfDay: true }) || new Date();
   let start;
   const normalizedPeriod = String(period || '30').trim().toLowerCase();
 
-  if (startDate) {
-    start = normalizeAnalyticsDateInput(startDate);
+  if (effectiveStartDate) {
+    start = normalizeAnalyticsDateInput(effectiveStartDate);
   } else if (normalizedPeriod === 'yesterday') {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
@@ -4117,14 +4119,16 @@ const getTeamPerformanceAnalytics = async (req, res) => {
       return res.status(403).json({ success: false, message: 'غير مصرح' });
     }
 
-    const { startDate, endDate, period } = req.query;
+    const { startDate, endDate, dateFrom, dateTo, period } = req.query;
+    const effectiveStart = startDate || dateFrom;
+    const effectiveEnd = endDate || dateTo;
     const prisma = getSharedPrismaClient();
 
     let start, end;
     const normalizedPeriod = String(period || '').trim().toLowerCase();
 
-    if (startDate || endDate) {
-      const dateFilter = buildDateRangeFilter(startDate || endDate, endDate || startDate, EGYPT_TIMEZONE);
+    if (effectiveStart || effectiveEnd) {
+      const dateFilter = buildDateRangeFilter(effectiveStart || effectiveEnd, effectiveEnd || effectiveStart, EGYPT_TIMEZONE);
       start = dateFilter.gte || getStartOfDayInTimezone(new Date(), EGYPT_TIMEZONE);
       end = dateFilter.lte || getEndOfDayInTimezone(new Date(), EGYPT_TIMEZONE);
     } else if (normalizedPeriod === 'yesterday') {
@@ -6114,7 +6118,7 @@ const getMarketerCommissionsAnalytics = async (req, res) => {
       return res.status(403).json({ success: false, message: 'غير مصرح' });
     }
 
-    const { startDate, endDate, period, userId, commissionPerPiece } = req.query;
+    const { startDate, endDate, dateFrom, dateTo, period, userId, commissionPerPiece } = req.query;
     const ratePerPiece = parseFloat(commissionPerPiece) || 50;
     const prisma = getSharedPrismaClient();
 
@@ -6127,9 +6131,13 @@ const getMarketerCommissionsAnalytics = async (req, res) => {
       whereClause.createdBy = String(userId);
     }
 
-    if (startDate || endDate || period) {
+    if (startDate || endDate || dateFrom || dateTo || period) {
       try {
-        const { start, end } = parseAnalyticsDateRange({ startDate, endDate, period: period || '30' });
+        const { start, end } = parseAnalyticsDateRange({
+          startDate: startDate || dateFrom,
+          endDate: endDate || dateTo,
+          period: period || '30',
+        });
         whereClause.createdAt = {
           gte: start,
           lte: end

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, shell, webContents } from 'electron';
 import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
+import { existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import { api, ApiError, client, toApiError } from './api';
 import { companiesCache, crashState, scopeOf, session, settings } from './store';
@@ -41,11 +42,14 @@ import {
   submitBrowserOtp,
 } from './browserEngine';
 import {
+  activateEmbeddedTab,
   attachEmbeddedBrowser,
   captureEmbeddedBrowser,
+  closeEmbeddedTab,
   controlEmbeddedBrowser,
   detachEmbeddedBrowser,
   navigateEmbeddedBrowser,
+  newEmbeddedTab,
   setEmbeddedBrowserBounds,
   setEmbeddedOverlayHidden,
   snapshotEmbeddedBrowser,
@@ -73,6 +77,8 @@ import type {
   ScheduleChanges,
   ScheduleSource,
   ScreenRegion,
+  SystemDiagnosticCheck,
+  SystemDiagnosticReport,
   TeamStreamEvent,
   TeamStreamRequest,
 } from '../shared/contract';
@@ -104,12 +110,19 @@ function endAgentAccess(): void {
   disposeLocalMcpPool();
 }
 
-// ── Live chat streams ────────────────────────────────────────────────────────
+// ── Live chat & team streams ─────────────────────────────────────────────────
 const activeStreams = new Map<string, AbortController>();
+const activeTeamStreams = new Map<string, AbortController>();
+
+export function abortTeamStreams(): void {
+  for (const controller of activeTeamStreams.values()) controller.abort();
+  activeTeamStreams.clear();
+}
 
 export function abortAllStreams(): void {
   for (const controller of activeStreams.values()) controller.abort();
   activeStreams.clear();
+  abortTeamStreams();
 }
 
 /** Registers the stream and returns at once; frames flow back to the window that asked, over CHAT_STREAM_EVENT. */
@@ -344,6 +357,8 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.COMPANIES_SWITCH, async (companyId: string) => {
     const user = await api.switchCompany(String(companyId));
+    // Abort any active Team Room streams so events from the previous company never leak across tenants.
+    abortTeamStreams();
     // Detach any open embedded view from the previous company so its surface never leaks across tenants.
     detachEmbeddedBrowser();
     // Agents at work carry on: their replies are kept in that company's conversations.
@@ -401,6 +416,7 @@ export function registerIpcHandlers(): void {
     ...(await api.copyAgentToCompany(String(agentId), String(targetCompanyId), name)),
   }));
   handle(IPC.AGENTS_TEMPLATES, async () => ({ success: true, templates: await api.listAgentTemplates() }));
+  handle(IPC.AGENTS_CATALOG, async () => ({ success: true, ...(await api.getAgentCatalog()) }));
   handle(IPC.AGENTS_CREATE, async (input: CreateAgentInput) => {
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (!name || name.length > 80) return { success: false, error: 'اسم الوكيل مطلوب' };
@@ -502,7 +518,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   };
   const requestId = randomUUID();
   const controller = new AbortController();
-  activeStreams.set(requestId, controller);
+  activeTeamStreams.set(requestId, controller);
   void (async () => {
     try {
       await api.streamTeamOrchestrate(
@@ -517,16 +533,20 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     } catch (err) {
       send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
     } finally {
-      activeStreams.delete(requestId);
+      activeTeamStreams.delete(requestId);
     }
   })();
   return { success: true, requestId };
 }
 
-  function startTeamReconnectStream(runId: string, sender: WebContents): { success: boolean; requestId: string } {
+  function startTeamReconnectStream(
+    runId: string,
+    sender: WebContents,
+    lastEventId?: number,
+  ): { success: boolean; requestId: string } {
     const requestId = randomUUID();
     const controller = new AbortController();
-    activeStreams.set(requestId, controller);
+    activeTeamStreams.set(requestId, controller);
     const send = (channel: string, payload: unknown) => {
       if (!sender.isDestroyed()) sender.send(channel, payload);
     };
@@ -539,12 +559,13 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
             if (event.type === 'approval_bundle_created') kickApprovalWatcher();
           },
           controller.signal,
+          Number(lastEventId || 0) || undefined,
         );
         send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
       } catch (err) {
         send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
       } finally {
-        activeStreams.delete(requestId);
+        activeTeamStreams.delete(requestId);
       }
     })();
     return { success: true, requestId };
@@ -552,12 +573,16 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
-  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string) => startTeamReconnectStream(runId, event.sender));
+  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: number) =>
+    startTeamReconnectStream(runId, event.sender, lastEventId),
+  );
   handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
-    const controller = activeStreams.get(String(requestId || ''));
+    const reqKey = String(requestId || '');
+    const controller = activeTeamStreams.get(reqKey) || activeStreams.get(reqKey);
     if (controller) {
       controller.abort();
-      activeStreams.delete(String(requestId || ''));
+      activeTeamStreams.delete(reqKey);
+      activeStreams.delete(reqKey);
     }
     const serverStopped = runId ? await api.stopTeamRun(String(runId)).catch(() => false) : false;
     return { success: true, stopped: Boolean(controller || serverStopped) };
@@ -636,7 +661,130 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   handle(IPC.SEARCH_LOOKUP, async (query: string) => ({ success: true, items: await api.lookup(String(query ?? '').trim()) }));
   handle(IPC.SEARCH_CHATS, async (query: string) => ({ success: true, chats: await api.searchChats(String(query ?? '').trim()) }));
-  handle(IPC.VOICE_TRANSCRIBE, async (audio: string) => ({ success: true, text: await api.transcribe(String(audio)) }));
+  handle(IPC.VOICE_TRANSCRIBE, async (audio: string, vocabularyPrompt?: string) => ({
+    success: true,
+    text: await api.transcribe(String(audio), typeof vocabularyPrompt === 'string' ? vocabularyPrompt : undefined),
+  }));
+
+  handle(IPC.MEMORY_LIST, async (opts?: { q?: string; scope?: string; limit?: number }) => ({
+    success: true,
+    ...(await api.listMemoryFacts(opts)),
+  }));
+  handle(
+    IPC.MEMORY_CREATE,
+    async (input: { content: string; scope?: 'AGENT_NOTE' | 'USER_PROFILE' | 'EPISODIC'; agentId?: string | null; importance?: number }) => ({
+      success: true,
+      fact: await api.createMemoryFact(input),
+    }),
+  );
+  handle(IPC.MEMORY_UPDATE, async (id: string, input: { content: string; oldText?: string | null }) => ({
+    success: true,
+    fact: await api.updateMemoryFact(String(id), input),
+  }));
+  handle(IPC.MEMORY_DELETE, async (id: string) => {
+    await api.deleteMemoryFact(String(id));
+    return { success: true, id: String(id) };
+  });
+
+  handle(IPC.DIAGNOSTICS_RUN, async () => {
+    const checks: SystemDiagnosticCheck[] = [];
+    const curSettings = shownSettings();
+
+    const health = await api.pingHealth();
+    checks.push({
+      id: 'server',
+      label: 'اتصال الخادم (API)',
+      status: health.ok ? (health.latencyMs > 2500 ? 'warn' : 'ok') : 'error',
+      detail: health.ok
+        ? `متصل${health.gitSha ? ` · build ${health.gitSha}` : ''}`
+        : 'تعذر الوصول للخادم — تحقق من الإنترنت أو عنوان الخادم',
+      latencyMs: health.latencyMs,
+    });
+
+    checks.push({
+      id: 'auth',
+      label: 'جلسة الدخول والتشفير المحلي',
+      status: session.isAuthenticated ? 'ok' : 'warn',
+      detail: session.isAuthenticated ? `مسجل الدخول (${session.user?.companyName || 'الشركة النشطة'})` : 'غير مسجل الدخول',
+    });
+
+    try {
+      const memStart = Date.now();
+      const mem = await api.listMemoryFacts({ limit: 5 });
+      checks.push({
+        id: 'memory',
+        label: 'خدمة الذاكرة طويلة المدى',
+        status: 'ok',
+        detail: `جاهزة · ${mem.capacity?.totalFacts ?? mem.facts.length} سجل محفوظ`,
+        latencyMs: Date.now() - memStart,
+      });
+    } catch {
+      checks.push({
+        id: 'memory',
+        label: 'خدمة الذاكرة طويلة المدى',
+        status: 'warn',
+        detail: 'تعذر قراءة الذاكرة من الخادم حاليًا',
+      });
+    }
+
+    try {
+      const activeScope = scopeOf(session.user?.companyId);
+      const profiles = activeScope ? listBrowserProfiles(activeScope) : [];
+      checks.push({
+        id: 'browser',
+        label: 'محرك المتصفح المدمج (WebContentsView + CDP)',
+        status: 'ok',
+        detail: profiles.length ? `جاهز · ${profiles.length} بروفايل متصفح` : 'جاهز للفتح عند الحاجة',
+      });
+    } catch {
+      checks.push({
+        id: 'browser',
+        label: 'محرك المتصفح المدمج (WebContentsView + CDP)',
+        status: 'error',
+        detail: 'تعذر فحص محرك المتصفح المدمج',
+      });
+    }
+
+    const folderPath = curSettings.localWorkspacePath;
+    if (!folderPath) {
+      checks.push({
+        id: 'workspace',
+        label: 'مجلد العمل المحلي والمراقب',
+        status: 'warn',
+        detail: 'لم يتم اختيار مجلد عمل محلي بعد (اختياري)',
+      });
+    } else {
+      const exists = existsSync(folderPath);
+      checks.push({
+        id: 'workspace',
+        label: 'مجلد العمل المحلي والمراقب',
+        status: exists ? 'ok' : 'error',
+        detail: exists
+          ? `متاح · المراقب التلقائي ${curSettings.folderWatchEnabled !== false ? 'مفعّل' : 'متوقف'}`
+          : 'المجلد المحدد غير موجود على القرص — أعد اختياره من الإعدادات',
+      });
+    }
+
+    const mcpServers = curSettings.localMcpServers ?? [];
+    const enabledMcp = mcpServers.filter((s) => s.enabled);
+    checks.push({
+      id: 'mcp',
+      label: 'خوادم MCP المحلية',
+      status: 'ok',
+      detail: enabledMcp.length
+        ? `${enabledMcp.length} خادم مفعّل من أصل ${mcpServers.length}`
+        : 'لا توجد خوادم محلية مفعّلة',
+    });
+
+    const report: SystemDiagnosticReport = {
+      checkedAt: new Date().toISOString(),
+      appVersion: getAppVersion(),
+      platform: getPlatform(),
+      serverUrl: session.serverUrl,
+      checks,
+    };
+    return { success: true, report };
+  });
 
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));
   handle(IPC.QUICK_CONTINUE, (payload: Record<string, unknown>) => continueInMainWindow(payload ?? {}));
@@ -749,7 +897,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   };
   handle(IPC.BROWSER_OPEN_PROFILE, async (profileId: string, url: string) => ({
     success: true,
-    ...(await openBrowserUrl({ scope: ownScope(), profileId, url, show: true })),
+    ...(await openBrowserUrl({ scope: ownScope(), profileId, url, show: true, popout: true })),
   }));
   handle(IPC.BROWSER_LIST_PROFILES, () => ({
     success: true,
@@ -806,6 +954,18 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_EMBED_SNAPSHOT, async (opts?: { maxChars?: number; interactiveOnly?: boolean }) => ({
     success: true,
     snapshot: await snapshotEmbeddedBrowser(ownScope(), opts ?? {}),
+  }));
+  handle(IPC.BROWSER_EMBED_NEW_TAB, (url?: string) => ({
+    success: true,
+    state: newEmbeddedTab(ownScope(), url),
+  }));
+  handle(IPC.BROWSER_EMBED_ACTIVATE_TAB, (tabId: string) => ({
+    success: true,
+    state: activateEmbeddedTab(ownScope(), String(tabId)),
+  }));
+  handle(IPC.BROWSER_EMBED_CLOSE_TAB, (tabId: string) => ({
+    success: true,
+    state: closeEmbeddedTab(ownScope(), String(tabId)),
   }));
   handle(IPC.BROWSER_EMBED_DETACH, () => {
     detachEmbeddedBrowser();

@@ -3,11 +3,19 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { OptimizedGalleryImage } from './galleryHelpers';
 import { GalleryZoomDialogProps } from './galleryTypes';
 
-const DEFAULT_ZOOM_SCALE = 2.45;
+const DEFAULT_ZOOM_SCALE = 2.5;
 const MIN_ZOOM_SCALE = 1;
-const MAX_ZOOM_SCALE = 3.4;
+const MAX_ZOOM_SCALE = 3.5;
+const RETICLE_HALF_SIZE = 23;
+const STAGE_EDGE_MARGIN = 48;
+const POINTER_ZONE_INSET = 0.12;
+const ZOOM_DAMPING_LAMBDA = 16;
+const PAN_DAMPING_LAMBDA = 15;
 
 const formatPad = (value: number): string => String(value).padStart(2, '0');
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, value));
 
 export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
   open,
@@ -21,23 +29,29 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomScale, setZoomScale] = useState(DEFAULT_ZOOM_SCALE);
   const [showHint, setShowHint] = useState(true);
+  const [stageNode, setStageNode] = useState<HTMLDivElement | null>(null);
 
   const stageCanvasRef = useRef<HTMLDivElement | null>(null);
   const stageTransformRef = useRef<HTMLDivElement | null>(null);
   const popupSurfaceRef = useRef<HTMLDivElement | null>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
 
+  const setStageRef = useCallback((node: HTMLDivElement | null) => {
+    stageCanvasRef.current = node;
+    setStageNode(node);
+  }, []);
+
   const isZoomedRef = useRef(false);
   const zoomScaleRef = useRef(DEFAULT_ZOOM_SCALE);
   const wheelLockRef = useRef(false);
   const didTouchGestureRef = useRef(false);
+  const lastTouchAtRef = useRef(0);
+  const wakeLoopRef = useRef<() => void>(() => {});
 
-  // Continuous pointer & spring-lerp physics kept strictly out of React state
+  // Continuous pointer & frame-rate-independent damping physics kept strictly out of React state
   const physicsRef = useRef({
     mx: -200,
     my: -200,
-    cx: -200,
-    cy: -200,
     cursorVisible: false,
     targetScale: 1,
     curScale: 1,
@@ -45,11 +59,15 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     targetTy: 0,
     curTx: 0,
     curTy: 0,
+    mouseDownX: null as number | null,
+    mouseDownY: null as number | null,
     touchStartX: null as number | null,
     touchStartY: null as number | null,
     touchLastX: 0,
     touchLastY: 0,
-    touchMode: null as 'pan' | 'swipe' | 'dismiss' | null,
+    touchMode: null as 'pan' | 'swipe' | 'dismiss' | 'pinch' | null,
+    pinchStartDist: 0,
+    pinchStartScale: 1,
     dismissY: 0,
   });
 
@@ -57,6 +75,92 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
   const safeIndex =
     imagesLength > 0 ? Math.min(Math.max(activeIndex, 0), imagesLength - 1) : 0;
   const hasMultiple = imagesLength > 1;
+
+  const supportsFinePointer = useCallback(() => {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: fine)').matches
+    );
+  }, []);
+
+  const syncReticle = useCallback(
+    (visible: boolean, clientX?: number, clientY?: number) => {
+      const p = physicsRef.current;
+      const recentlyTouched = Date.now() - lastTouchAtRef.current < 600;
+      const shouldShow = visible && !recentlyTouched && supportsFinePointer();
+      p.cursorVisible = shouldShow;
+
+      const stageEl = stageCanvasRef.current;
+      if (stageEl) {
+        stageEl.style.cursor = shouldShow ? 'none' : '';
+      }
+
+      const cursorEl = cursorRef.current;
+      if (!cursorEl) return;
+
+      if (shouldShow) {
+        const nextX = typeof clientX === 'number' ? clientX : p.mx;
+        const nextY = typeof clientY === 'number' ? clientY : p.my;
+        p.mx = nextX;
+        p.my = nextY;
+        const cursorScale = isZoomedRef.current ? 0.92 : 1;
+        cursorEl.style.opacity = '1';
+        cursorEl.style.transform = `translate3d(${(nextX - RETICLE_HALF_SIZE).toFixed(1)}px, ${(nextY - RETICLE_HALF_SIZE).toFixed(1)}px, 0) scale(${cursorScale})`;
+      } else {
+        cursorEl.style.opacity = '0';
+      }
+    },
+    [supportsFinePointer],
+  );
+
+  const computePanBounds = useCallback((scale: number) => {
+    const stageEl = stageCanvasRef.current;
+    const transformEl = stageTransformRef.current;
+    if (!stageEl || !transformEl) {
+      return { minTx: 0, maxTx: 0, minTy: 0, maxTy: 0 };
+    }
+    const stageRect = stageEl.getBoundingClientRect();
+    if (!stageRect.width || !stageRect.height) {
+      return { minTx: 0, maxTx: 0, minTy: 0, maxTy: 0 };
+    }
+
+    const imgEl = transformEl.querySelector('img');
+    const imgW =
+      imgEl?.offsetWidth || transformEl.offsetWidth || stageRect.width * 0.6;
+    const imgH =
+      imgEl?.offsetHeight || transformEl.offsetHeight || stageRect.height * 0.8;
+
+    const originX =
+      stageRect.left + transformEl.offsetLeft + transformEl.offsetWidth / 2;
+    const originY =
+      stageRect.top + transformEl.offsetTop + transformEl.offsetHeight / 2;
+
+    const scaledW = imgW * scale;
+    const scaledH = imgH * scale;
+
+    const edgeMarginX = Math.min(STAGE_EDGE_MARGIN, stageRect.width * 0.08);
+    const edgeMarginY = Math.min(STAGE_EDGE_MARGIN, stageRect.height * 0.08);
+
+    const maxTx = Math.max(
+      0,
+      stageRect.left + edgeMarginX - (originX - scaledW / 2),
+    );
+    const minTx = Math.min(
+      0,
+      stageRect.right - edgeMarginX - (originX + scaledW / 2),
+    );
+    const maxTy = Math.max(
+      0,
+      stageRect.top + edgeMarginY - (originY - scaledH / 2),
+    );
+    const minTy = Math.min(
+      0,
+      stageRect.bottom - edgeMarginY - (originY + scaledH / 2),
+    );
+
+    return { minTx, maxTx, minTy, maxTy };
+  }, []);
 
   const computeCursorFollowOffset = useCallback(
     (clientX: number, clientY: number, scale: number) => {
@@ -69,22 +173,22 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
         return { tx: 0, ty: 0 };
       }
 
-      const nx = (clientX - rect.left) / rect.width - 0.5;
-      const ny = (clientY - rect.top) / rect.height - 0.5;
+      const { minTx, maxTx, minTy, maxTy } = computePanBounds(scale);
 
-      const imgEl = stageTransformRef.current?.querySelector('img');
-      const imgW = imgEl?.offsetWidth || rect.width * 0.6;
-      const imgH = imgEl?.offsetHeight || rect.height * 0.8;
+      const insetX = rect.width * POINTER_ZONE_INSET;
+      const insetY = rect.height * POINTER_ZONE_INSET;
+      const usableW = Math.max(1, rect.width - insetX * 2);
+      const usableH = Math.max(1, rect.height - insetY * 2);
 
-      const maxPanX = Math.max(0, (imgW * scale - rect.width * 0.78) / 2);
-      const maxPanY = Math.max(0, (imgH * scale - rect.height * 0.78) / 2);
+      const u = clamp((clientX - (rect.left + insetX)) / usableW, 0, 1);
+      const v = clamp((clientY - (rect.top + insetY)) / usableH, 0, 1);
 
       return {
-        tx: -nx * 2 * maxPanX,
-        ty: -ny * 2 * maxPanY,
+        tx: maxTx + (minTx - maxTx) * u,
+        ty: maxTy + (minTy - maxTy) * v,
       };
     },
-    [],
+    [computePanBounds],
   );
 
   const applyZoom = useCallback(
@@ -100,9 +204,10 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
 
       if (enable) {
         setShowHint(false);
-        const clamped = Math.max(
+        const clamped = clamp(
+          nextScale ?? zoomScaleRef.current,
           MIN_ZOOM_SCALE + 0.15,
-          Math.min(MAX_ZOOM_SCALE, nextScale ?? zoomScaleRef.current),
+          MAX_ZOOM_SCALE,
         );
         zoomScaleRef.current = clamped;
         setZoomScale(clamped);
@@ -111,6 +216,10 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
           const offset = computeCursorFollowOffset(pivotX, pivotY, clamped);
           p.targetTx = offset.tx;
           p.targetTy = offset.ty;
+        } else {
+          const bounds = computePanBounds(clamped);
+          p.targetTx = clamp(p.targetTx, bounds.minTx, bounds.maxTx);
+          p.targetTy = clamp(p.targetTy, bounds.minTy, bounds.maxTy);
         }
       } else {
         zoomScaleRef.current = DEFAULT_ZOOM_SCALE;
@@ -119,8 +228,29 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
         p.targetTx = 0;
         p.targetTy = 0;
       }
+
+      if (p.cursorVisible) {
+        if (!enable) {
+          const imgEl = stageTransformRef.current?.querySelector('img');
+          if (imgEl) {
+            const imgRect = imgEl.getBoundingClientRect();
+            const insideImg =
+              p.mx >= imgRect.left &&
+              p.mx <= imgRect.right &&
+              p.my >= imgRect.top &&
+              p.my <= imgRect.bottom;
+            syncReticle(insideImg, p.mx, p.my);
+          } else {
+            syncReticle(false);
+          }
+        } else {
+          syncReticle(true, pivotX ?? p.mx, pivotY ?? p.my);
+        }
+      }
+
+      wakeLoopRef.current();
     },
-    [computeCursorFollowOffset],
+    [computeCursorFollowOffset, computePanBounds, syncReticle],
   );
 
   const goPrev = useCallback(() => {
@@ -153,6 +283,15 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
       p.curTy = 0;
       p.dismissY = 0;
       p.cursorVisible = false;
+      p.mouseDownX = null;
+      p.mouseDownY = null;
+      p.touchStartX = null;
+      p.touchStartY = null;
+      p.touchMode = null;
+      p.pinchStartDist = 0;
+      if (stageCanvasRef.current) {
+        stageCanvasRef.current.style.cursor = '';
+      }
       setIsZoomed(false);
       setZoomScale(DEFAULT_ZOOM_SCALE);
       return;
@@ -170,7 +309,7 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     }
   }, [safeIndex, applyZoom]);
 
-  // 60fps smooth spring-lerp animation loop
+  // Frame-rate-independent on-demand damping loop (zero idle CPU, snappy at any Hz)
   useEffect(() => {
     if (!open || typeof window === 'undefined') {
       return;
@@ -179,69 +318,170 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lerpScale = prefersReducedMotion ? 1 : 0.16;
-    const lerpPan = prefersReducedMotion ? 1 : 0.14;
-    const lerpCursor = prefersReducedMotion ? 1 : 0.24;
 
     let frameId = 0;
+    let lastTimestamp = 0;
 
-    const tick = () => {
+    const applyTransform = () => {
       const p = physicsRef.current;
-
-      p.cx += (p.mx - p.cx) * lerpCursor;
-      p.cy += (p.my - p.cy) * lerpCursor;
-      if (cursorRef.current) {
-        if (p.cursorVisible) {
-          const cursorScale = isZoomedRef.current ? 0.92 : 1;
-          cursorRef.current.style.opacity = '1';
-          cursorRef.current.style.transform = `translate3d(${p.cx.toFixed(1)}px, ${p.cy.toFixed(1)}px, 0) scale(${cursorScale})`;
-        } else {
-          cursorRef.current.style.opacity = '0';
-        }
-      }
-
-      p.curScale += (p.targetScale - p.curScale) * lerpScale;
-      p.curTx += (p.targetTx - p.curTx) * lerpPan;
-      p.curTy += (p.targetTy - p.curTy) * lerpPan;
-
       const transformEl = stageTransformRef.current;
-      if (transformEl) {
-        if (p.dismissY !== 0) {
-          const shrink = Math.max(0.84, 1 - Math.abs(p.dismissY) / 900);
-          transformEl.style.transform = `translate3d(0px, ${p.dismissY.toFixed(1)}px, 0) scale(${shrink.toFixed(4)})`;
-        } else if (
-          Math.abs(p.curScale - 1) < 0.001 &&
-          !isZoomedRef.current &&
-          Math.abs(p.curTx) < 0.2 &&
-          Math.abs(p.curTy) < 0.2
-        ) {
-          transformEl.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-        } else {
-          transformEl.style.transform = `translate3d(${p.curTx.toFixed(2)}px, ${p.curTy.toFixed(2)}px, 0) scale(${p.curScale.toFixed(4)})`;
-        }
-      }
+      if (!transformEl) return;
 
-      frameId = window.requestAnimationFrame(tick);
+      if (p.dismissY !== 0) {
+        const shrink = Math.max(0.84, 1 - Math.abs(p.dismissY) / 900);
+        transformEl.style.transform = `translate3d(0px, ${p.dismissY.toFixed(1)}px, 0) scale(${shrink.toFixed(4)})`;
+      } else if (
+        p.curScale === 1 &&
+        p.curTx === 0 &&
+        p.curTy === 0 &&
+        !isZoomedRef.current
+      ) {
+        transformEl.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+      } else {
+        transformEl.style.transform = `translate3d(${p.curTx.toFixed(2)}px, ${p.curTy.toFixed(2)}px, 0) scale(${p.curScale.toFixed(4)})`;
+      }
     };
 
-    if (typeof window.requestAnimationFrame === 'function') {
-      frameId = window.requestAnimationFrame(tick);
-    }
+    const tick = (now: number) => {
+      frameId = 0;
+      const p = physicsRef.current;
+      const dt =
+        lastTimestamp > 0
+          ? clamp((now - lastTimestamp) / 1000, 0.001, 0.05)
+          : 1 / 60;
+      lastTimestamp = now;
+
+      const alphaScale = prefersReducedMotion
+        ? 1
+        : 1 - Math.exp(-ZOOM_DAMPING_LAMBDA * dt);
+      const alphaPan = prefersReducedMotion
+        ? 1
+        : 1 - Math.exp(-PAN_DAMPING_LAMBDA * dt);
+
+      if (Math.abs(p.targetScale - p.curScale) < 0.0015) {
+        p.curScale = p.targetScale;
+      } else {
+        p.curScale += (p.targetScale - p.curScale) * alphaScale;
+      }
+
+      if (Math.abs(p.targetTx - p.curTx) < 0.25) {
+        p.curTx = p.targetTx;
+      } else {
+        p.curTx += (p.targetTx - p.curTx) * alphaPan;
+      }
+
+      if (Math.abs(p.targetTy - p.curTy) < 0.25) {
+        p.curTy = p.targetTy;
+      } else {
+        p.curTy += (p.targetTy - p.curTy) * alphaPan;
+      }
+
+      applyTransform();
+
+      const settled =
+        p.curScale === p.targetScale &&
+        p.curTx === p.targetTx &&
+        p.curTy === p.targetTy &&
+        p.dismissY === 0;
+
+      if (!settled && typeof window.requestAnimationFrame === 'function') {
+        frameId = window.requestAnimationFrame(tick);
+      } else {
+        lastTimestamp = 0;
+      }
+    };
+
+    const wake = () => {
+      if (frameId !== 0) return;
+      if (typeof window.requestAnimationFrame === 'function') {
+        lastTimestamp = 0;
+        frameId = window.requestAnimationFrame(tick);
+      } else {
+        const p = physicsRef.current;
+        p.curScale = p.targetScale;
+        p.curTx = p.targetTx;
+        p.curTy = p.targetTy;
+        applyTransform();
+      }
+    };
+
+    wakeLoopRef.current = wake;
+    applyTransform();
 
     const hideCursor = () => {
-      physicsRef.current.cursorVisible = false;
+      syncReticle(false);
     };
+    const handleResize = () => {
+      if (!isZoomedRef.current) return;
+      const p = physicsRef.current;
+      const bounds = computePanBounds(zoomScaleRef.current);
+      p.targetTx = clamp(p.targetTx, bounds.minTx, bounds.maxTx);
+      p.targetTy = clamp(p.targetTy, bounds.minTy, bounds.maxTy);
+      wake();
+    };
+
     window.addEventListener('blur', hideCursor);
+    window.addEventListener('resize', handleResize);
     document.addEventListener('mouseleave', hideCursor);
 
     return () => {
+      wakeLoopRef.current = () => {};
       if (frameId && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(frameId);
       }
       window.removeEventListener('blur', hideCursor);
+      window.removeEventListener('resize', handleResize);
       document.removeEventListener('mouseleave', hideCursor);
     };
-  }, [open]);
+  }, [open, syncReticle, computePanBounds]);
+
+  // Native non-passive wheel listener to prevent background page scroll & passive preventDefault console errors
+  useEffect(() => {
+    if (!open || !stageNode) {
+      return;
+    }
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+
+      if (isZoomedRef.current || event.ctrlKey) {
+        const base = isZoomedRef.current ? zoomScaleRef.current : 1;
+        const clampedDeltaY = clamp(-event.deltaY, -180, 180);
+        const step =
+          Math.abs(event.deltaY) >= 40
+            ? Math.sign(-event.deltaY) * 0.35
+            : (clampedDeltaY / 120) * 0.35;
+        const next = clamp(base + step, MIN_ZOOM_SCALE, MAX_ZOOM_SCALE);
+        if (next <= 1.08) {
+          applyZoom(false);
+        } else {
+          applyZoom(true, event.clientX, event.clientY, next);
+        }
+        return;
+      }
+
+      if (!hasMultiple || wheelLockRef.current) {
+        return;
+      }
+      const delta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY;
+      if (Math.abs(delta) > 24) {
+        wheelLockRef.current = true;
+        if (delta > 0) goNext();
+        else goPrev();
+        window.setTimeout(() => {
+          wheelLockRef.current = false;
+        }, 260);
+      }
+    };
+
+    stageNode.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      stageNode.removeEventListener('wheel', handleWheel);
+    };
+  }, [open, stageNode, hasMultiple, applyZoom, goNext, goPrev]);
 
   // Keyboard navigation (RTL-aware) & Escape-to-unzoom before closing
   useEffect(() => {
@@ -296,65 +536,72 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
   const nextLabel = prefersArabicCopy ? 'الصورة التالية' : 'Next image';
 
   const handleStageMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    const p = physicsRef.current;
     const overButton = Boolean(
       (event.target as HTMLElement | null)?.closest('button'),
     );
 
     if (overButton) {
-      p.cursorVisible = false;
+      syncReticle(false);
       return;
     }
 
-    // Scope the custom + reticle to the rendered image bounds at 1x (never leaks at viewport edges)
-    if (!isZoomedRef.current) {
-      const imgEl = stageTransformRef.current?.querySelector('img');
-      if (imgEl) {
-        const rect = imgEl.getBoundingClientRect();
-        const pad = 16;
-        const insideImage =
-          event.clientX >= rect.left - pad &&
-          event.clientX <= rect.right + pad &&
-          event.clientY >= rect.top - pad &&
-          event.clientY <= rect.bottom + pad;
-        if (!insideImage) {
-          p.cursorVisible = false;
-          return;
-        }
-      }
-    } else if (
-      event.clientX < 24 ||
-      event.clientY < 24 ||
-      event.clientX > window.innerWidth - 24 ||
-      event.clientY > window.innerHeight - 24
-    ) {
-      p.cursorVisible = false;
-      return;
-    }
+    const stageRect = stageCanvasRef.current?.getBoundingClientRect();
 
-    p.mx = event.clientX;
-    p.my = event.clientY;
-    if (!p.cursorVisible) {
-      p.cx = event.clientX;
-      p.cy = event.clientY;
-      p.cursorVisible = true;
-    }
     if (isZoomedRef.current) {
       const offset = computeCursorFollowOffset(
         event.clientX,
         event.clientY,
         zoomScaleRef.current,
       );
-      p.targetTx = offset.tx;
-      p.targetTy = offset.ty;
+      physicsRef.current.targetTx = offset.tx;
+      physicsRef.current.targetTy = offset.ty;
+      wakeLoopRef.current();
+
+      const nearBorder =
+        stageRect != null &&
+        (event.clientX < stageRect.left + RETICLE_HALF_SIZE ||
+          event.clientY < stageRect.top + RETICLE_HALF_SIZE ||
+          event.clientX > stageRect.right - RETICLE_HALF_SIZE ||
+          event.clientY > stageRect.bottom - RETICLE_HALF_SIZE);
+
+      syncReticle(!nearBorder, event.clientX, event.clientY);
+      return;
     }
+
+    // At 1x, scope the custom + reticle strictly to the rendered <img> bounds (zero double cursor)
+    const imgEl = stageTransformRef.current?.querySelector('img');
+    if (imgEl) {
+      const rect = imgEl.getBoundingClientRect();
+      const insideImage =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      if (!insideImage) {
+        syncReticle(false);
+        return;
+      }
+    }
+
+    syncReticle(true, event.clientX, event.clientY);
   };
 
   const handleStageMouseLeave = () => {
-    physicsRef.current.cursorVisible = false;
+    syncReticle(false);
+  };
+
+  const handleStageMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    physicsRef.current.mouseDownX = event.clientX;
+    physicsRef.current.mouseDownY = event.clientY;
   };
 
   const handleStageClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const p = physicsRef.current;
+    const downX = p.mouseDownX;
+    const downY = p.mouseDownY;
+    p.mouseDownX = null;
+    p.mouseDownY = null;
+
     if (didTouchGestureRef.current) {
       didTouchGestureRef.current = false;
       return;
@@ -362,6 +609,14 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     if ((event.target as HTMLElement | null)?.closest('button')) {
       return;
     }
+    if (
+      downX !== null &&
+      downY !== null &&
+      Math.hypot(event.clientX - downX, event.clientY - downY) > 6
+    ) {
+      return;
+    }
+
     if (isZoomedRef.current) {
       applyZoom(false);
     } else {
@@ -369,49 +624,31 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     }
   };
 
-  const handleStageWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (isZoomedRef.current || event.ctrlKey) {
-      event.preventDefault();
-      const base = isZoomedRef.current ? zoomScaleRef.current : 1;
-      const next = Math.max(
-        MIN_ZOOM_SCALE,
-        Math.min(MAX_ZOOM_SCALE, base + (event.deltaY < 0 ? 0.35 : -0.35)),
-      );
-      if (next <= 1.08) {
-        applyZoom(false);
-      } else {
-        applyZoom(true, event.clientX, event.clientY, next);
-      }
-      return;
-    }
-
-    if (!hasMultiple || wheelLockRef.current) {
-      return;
-    }
-    const delta =
-      Math.abs(event.deltaX) > Math.abs(event.deltaY)
-        ? event.deltaX
-        : event.deltaY;
-    if (Math.abs(delta) > 24) {
-      wheelLockRef.current = true;
-      if (delta > 0) goNext();
-      else goPrev();
-      window.setTimeout(() => {
-        wheelLockRef.current = false;
-      }, 260);
-    }
-  };
-
   const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    if (
-      event.touches.length !== 1 ||
-      (event.target as HTMLElement | null)?.closest('button')
-    ) {
+    lastTouchAtRef.current = Date.now();
+    syncReticle(false);
+    if ((event.target as HTMLElement | null)?.closest('button')) {
+      return;
+    }
+    const p = physicsRef.current;
+    if (event.touches.length === 2) {
+      const [t1, t2] = [event.touches[0], event.touches[1]];
+      if (!t1 || !t2) return;
+      p.pinchStartDist = Math.hypot(
+        t2.clientX - t1.clientX,
+        t2.clientY - t1.clientY,
+      );
+      p.pinchStartScale = isZoomedRef.current ? zoomScaleRef.current : 1;
+      p.touchMode = 'pinch';
+      p.touchStartX = null;
+      p.touchStartY = null;
+      return;
+    }
+    if (event.touches.length !== 1) {
       return;
     }
     const touch = event.touches[0];
     if (!touch) return;
-    const p = physicsRef.current;
     p.touchStartX = touch.clientX;
     p.touchStartY = touch.clientY;
     p.touchLastX = touch.clientX;
@@ -421,6 +658,36 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
 
   const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
     const p = physicsRef.current;
+    if (
+      event.touches.length === 2 &&
+      p.touchMode === 'pinch' &&
+      p.pinchStartDist > 0
+    ) {
+      const [t1, t2] = [event.touches[0], event.touches[1]];
+      if (!t1 || !t2) return;
+      const dist = Math.hypot(
+        t2.clientX - t1.clientX,
+        t2.clientY - t1.clientY,
+      );
+      const nextScale = clamp(
+        p.pinchStartScale * (dist / p.pinchStartDist),
+        MIN_ZOOM_SCALE,
+        MAX_ZOOM_SCALE,
+      );
+      didTouchGestureRef.current = true;
+      if (nextScale <= 1.08) {
+        if (isZoomedRef.current) applyZoom(false);
+      } else {
+        applyZoom(
+          true,
+          (t1.clientX + t2.clientX) / 2,
+          (t1.clientY + t2.clientY) / 2,
+          nextScale,
+        );
+      }
+      return;
+    }
+
     if (
       event.touches.length !== 1 ||
       p.touchStartX === null ||
@@ -436,10 +703,20 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
     const dy = y - p.touchStartY;
 
     if (isZoomedRef.current) {
-      p.targetTx += (x - p.touchLastX) * 1.15;
-      p.targetTy += (y - p.touchLastY) * 1.15;
+      const bounds = computePanBounds(zoomScaleRef.current);
+      p.targetTx = clamp(
+        p.targetTx + (x - p.touchLastX),
+        bounds.minTx,
+        bounds.maxTx,
+      );
+      p.targetTy = clamp(
+        p.targetTy + (y - p.touchLastY),
+        bounds.minTy,
+        bounds.maxTy,
+      );
       p.touchLastX = x;
       p.touchLastY = y;
+      wakeLoopRef.current();
       return;
     }
 
@@ -452,16 +729,41 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
       if (popupSurfaceRef.current) {
         popupSurfaceRef.current.style.backgroundColor = `rgba(255, 255, 255, ${Math.max(0.45, 1 - dy / 520)})`;
       }
+      wakeLoopRef.current();
     }
+  };
+
+  const resetTouchState = () => {
+    const p = physicsRef.current;
+    if (p.dismissY !== 0) {
+      p.dismissY = 0;
+      if (popupSurfaceRef.current) {
+        popupSurfaceRef.current.style.backgroundColor = '#ffffff';
+      }
+      wakeLoopRef.current();
+    }
+    p.touchStartX = null;
+    p.touchStartY = null;
+    p.touchMode = null;
+    p.pinchStartDist = 0;
   };
 
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
     const p = physicsRef.current;
+    if (p.touchMode === 'pinch') {
+      didTouchGestureRef.current = true;
+      resetTouchState();
+      return;
+    }
     if (p.touchStartX === null || p.touchStartY === null) {
+      resetTouchState();
       return;
     }
     const touch = event.changedTouches[0];
-    if (!touch) return;
+    if (!touch) {
+      resetTouchState();
+      return;
+    }
     const dx = touch.clientX - p.touchStartX;
     const dy = touch.clientY - p.touchStartY;
 
@@ -471,6 +773,7 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
       if (popupSurfaceRef.current) {
         popupSurfaceRef.current.style.backgroundColor = '#ffffff';
       }
+      wakeLoopRef.current();
       if (dy > 95) {
         onOpenChange(false);
       }
@@ -506,16 +809,22 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
             {prefersArabicCopy ? 'تكبير صور المنتج' : 'Product image zoom'}
           </DialogPrimitive.Title>
 
-          {/* Custom Magnetic Hairline Zoom Reticle (Desktop fine pointer only) */}
+          {/* Custom Zero-Lag Hairline Zoom Reticle (Desktop fine pointer only) */}
           <div
             ref={cursorRef}
+            data-zoom-reticle="true"
             aria-hidden="true"
-            className={`pointer-events-none fixed left-0 top-0 z-[70] -ml-[23px] -mt-[23px] hidden h-[46px] w-[46px] items-center justify-center rounded-full border shadow-[0_8px_24px_-10px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[background-color,border-color,color,opacity] duration-150 [@media(pointer:fine)]:flex ${
+            className={`pointer-events-none fixed z-[70] hidden h-[46px] w-[46px] items-center justify-center rounded-full border shadow-[0_8px_24px_-10px_rgba(0,0,0,0.16)] backdrop-blur-sm transition-[background-color,border-color,color,opacity] duration-150 will-change-transform [@media(pointer:fine)]:flex ${
               isZoomed
-                ? 'border-white/20 bg-[#111113]/88 text-white'
-                : 'border-black/20 bg-white/85 text-[#111113]'
+                ? 'border-white/20 bg-neutral-950/90 text-white'
+                : 'border-black/20 bg-white/85 text-neutral-950'
             }`}
-            style={{ opacity: 0, transform: 'translate3d(-200px, -200px, 0)' }}
+            style={{
+              left: 0,
+              top: 0,
+              opacity: 0,
+              transform: 'translate3d(-200px, -200px, 0)',
+            }}
           >
             {isZoomed ? (
               <svg
@@ -670,15 +979,16 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
             ) : null}
 
             <div
-              ref={stageCanvasRef}
+              ref={setStageRef}
               onMouseMove={handleStageMouseMove}
               onMouseLeave={handleStageMouseLeave}
+              onMouseDown={handleStageMouseDown}
               onClick={handleStageClick}
-              onWheel={handleStageWheel}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
-              className="relative flex h-full w-full select-none items-center justify-center overflow-hidden px-4 pb-24 pt-16 sm:px-24"
+              onTouchCancel={resetTouchState}
+              className="relative flex h-full w-full touch-none select-none items-center justify-center overflow-hidden px-4 pb-24 pt-16 sm:px-24"
             >
               <div
                 ref={stageTransformRef}
@@ -689,12 +999,11 @@ export const GalleryZoomDialog: React.FC<GalleryZoomDialogProps> = ({
                   alt={`${product?.name} zoomed view`}
                   loading="eager"
                   fetchpriority="high"
-                  decoding="sync"
+                  decoding="async"
                   mode="zoom"
-                  preferOriginal={isZoomed}
                   responsiveSizes="100vw"
                   draggable={false}
-                  className="max-h-full max-w-full select-none object-contain [@media(pointer:fine)]:cursor-none"
+                  className="max-h-full max-w-full select-none object-contain"
                   productName={product?.name}
                 />
               </div>
