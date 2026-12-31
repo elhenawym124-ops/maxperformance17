@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import InvoiceContent from "../../components/orders/InvoiceContent";
 import {
   usePrintMultipleInvoicesData,
@@ -10,6 +10,7 @@ import {
   getPrintCSS,
   getScreenCSS,
 } from "./invoices/printLayoutConfig";
+import { SlotRowCapacity, useSlotRowCapacity } from "./invoices/useSlotRowCapacity";
 
 // Re-exports for backward-compatibility with dynamic imports across the codebase
 export {
@@ -22,6 +23,7 @@ export {
 } from "./invoices/guestPrintPayload";
 
 const PrintMultipleInvoices: React.FC = () => {
+  const [slotRowCapacity, setSlotRowCapacity] = useState<SlotRowCapacity>({});
   const {
     invoices,
     guestSlots,
@@ -33,9 +35,22 @@ const PrintMultipleInvoices: React.FC = () => {
     autoLayout,
     allSlots,
     sheets,
+    invoiceCount,
+    capacityReady,
     handleLayoutChange,
     triggerPrint,
-  } = usePrintMultipleInvoicesData();
+  } = usePrintMultipleInvoicesData(slotRowCapacity);
+
+  // A new layout changes cell width/height, so the row capacity must be re-measured.
+  useEffect(() => {
+    setSlotRowCapacity((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+  }, [printLayout]);
+
+  useSlotRowCapacity({
+    enabled: !loading && !settingsLoading && invoiceCount > 0 && !capacityReady,
+    deps: [printLayout, invoiceCount, loading, settingsLoading],
+    onMeasured: setSlotRowCapacity,
+  });
 
   const printCSS = getPrintCSS(printLayout);
   const screenCSS = getScreenCSS(printLayout);
@@ -103,7 +118,7 @@ const PrintMultipleInvoices: React.FC = () => {
       {sheets.map((slots, sheetIdx) => (
         <div key={sheetIdx} className="a4-sheet">
           {slots.map((slot) => (
-            <div key={slot.key} className="a4-cell">
+            <div key={slot.key} className="a4-cell" data-invoice-key={slot.invoiceKey}>
               <InvoiceContent
                 invoice={slot.invoiceData}
                 settings={settings}

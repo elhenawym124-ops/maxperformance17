@@ -4,11 +4,13 @@ import { toast } from "sonner";
 import { tToast } from "../../../utils/i18n-toast";
 import { AttendanceRecord, EditingRecord, EmployeeOption } from "./types";
 import { calculateWorkHours, validateTimes } from "./helpers";
+import { CAIRO_TIMEZONE, getLocalTimeString } from "../attendance/helpers";
 
 export const useManualAttendanceController = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [attendanceTimezone, setAttendanceTimezone] = useState(CAIRO_TIMEZONE);
   const [editingRecords, setEditingRecords] = useState<Map<string, EditingRecord>>(
     new Map(),
   );
@@ -64,6 +66,9 @@ export const useManualAttendanceController = () => {
 
       const response = await api.get(`/hr/attendance?${params}`);
       setRecords(response.data.records || []);
+      if (response.data?.timezone) {
+        setAttendanceTimezone(response.data.timezone);
+      }
       setPagination((prev) => ({
         ...prev,
         total: response.data.pagination?.total || 0,
@@ -97,6 +102,9 @@ export const useManualAttendanceController = () => {
       const attendanceResponse = await api.get(
         `/hr/attendance?startDate=${targetDate}&endDate=${targetDate}&limit=1000`,
       );
+      if (attendanceResponse.data?.timezone) {
+        setAttendanceTimezone(attendanceResponse.data.timezone);
+      }
       const attendanceRecords = attendanceResponse.data.records || [];
 
       const attendanceMap = new Map(
@@ -171,10 +179,7 @@ export const useManualAttendanceController = () => {
 
     if (record.checkIn) {
       try {
-        const date = new Date(record.checkIn);
-        const hours = date.getHours().toString().padStart(2, "0");
-        const minutes = date.getMinutes().toString().padStart(2, "0");
-        checkInTime = `${hours}:${minutes}`;
+        checkInTime = getLocalTimeString(new Date(record.checkIn), attendanceTimezone);
       } catch (error) {
         console.error("Error parsing checkIn time:", error);
       }
@@ -182,10 +187,7 @@ export const useManualAttendanceController = () => {
 
     if (record.checkOut) {
       try {
-        const date = new Date(record.checkOut);
-        const hours = date.getHours().toString().padStart(2, "0");
-        const minutes = date.getMinutes().toString().padStart(2, "0");
-        checkOutTime = `${hours}:${minutes}`;
+        checkOutTime = getLocalTimeString(new Date(record.checkOut), attendanceTimezone);
       } catch (error) {
         console.error("Error parsing checkOut time:", error);
       }
@@ -230,19 +232,13 @@ export const useManualAttendanceController = () => {
   };
 
   const setCurrentTimeForCheckIn = (recordId: string) => {
-    const now = new Date();
-    const hours = now.getHours().toString().padStart(2, "0");
-    const minutes = now.getMinutes().toString().padStart(2, "0");
-    const currentTime = `${hours}:${minutes}`;
+    const currentTime = getLocalTimeString(new Date(), attendanceTimezone);
     updateEditingField(recordId, "checkIn", currentTime);
     toast.success(`تم تعيين وقت الحضور: ${currentTime}`);
   };
 
   const setCurrentTimeForCheckOut = (recordId: string) => {
-    const now = new Date();
-    const hours = now.getHours().toString().padStart(2, "0");
-    const minutes = now.getMinutes().toString().padStart(2, "0");
-    const currentTime = `${hours}:${minutes}`;
+    const currentTime = getLocalTimeString(new Date(), attendanceTimezone);
     updateEditingField(recordId, "checkOut", currentTime);
     toast.success(`تم تعيين وقت الانصراف: ${currentTime}`);
   };
@@ -371,6 +367,7 @@ export const useManualAttendanceController = () => {
     loading,
     saving,
     records,
+    attendanceTimezone,
     displayedRecords,
     editingRecords,
     pagination,

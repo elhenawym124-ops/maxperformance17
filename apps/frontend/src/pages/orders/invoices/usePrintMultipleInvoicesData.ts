@@ -18,8 +18,9 @@ import {
   autoDetectLayout,
   SLOTS_PER_SHEET,
 } from "./printLayoutConfig";
+import { SlotRowCapacity } from "./useSlotRowCapacity";
 
-export function usePrintMultipleInvoicesData() {
+export function usePrintMultipleInvoicesData(slotRowCapacity: SlotRowCapacity = {}) {
   const [searchParams] = useSearchParams();
   const [invoices, setInvoices] = useState<ApiInvoice[]>([]);
   const [guestSlots, setGuestSlots] = useState<InvoiceData[]>([]);
@@ -91,31 +92,36 @@ export function usePrintMultipleInvoicesData() {
     void fetchInvoices();
   }, [fetchInvoices]);
 
-  // Expand every invoice into its page chunks, collect all slots
+  // Expand every invoice into its label chunks, collect all slots.
+  // Until the measuring pass reports how many rows fit, render one slot per
+  // invoice (full list) — that render is what gets measured.
+  const invoiceCount = invoices.length + guestSlots.length;
+  const capacityReady = invoiceCount > 0 && Object.keys(slotRowCapacity).length > 0;
   const allSlots: PageSlot[] = useMemo(() => {
     const slots: PageSlot[] = [];
-    invoices.forEach((inv) => {
-      const data = toInvoiceData(inv);
-      const pages = getInvoicePages(data);
-      pages.forEach((page) => {
-        slots.push({ invoiceData: data, page, key: `${inv.id}-p${page.pageIndex}` });
+    const pushInvoice = (data: InvoiceData, invoiceKey: string) => {
+      const perSlot = slotRowCapacity[invoiceKey] ?? Number.POSITIVE_INFINITY;
+      getInvoicePages(data, perSlot).forEach((page) => {
+        slots.push({
+          invoiceData: data,
+          page,
+          key: `${invoiceKey}-p${page.pageIndex}`,
+          invoiceKey,
+        });
       });
-    });
-    guestSlots.forEach((data, idx) => {
-      const pages = getInvoicePages(data);
-      pages.forEach((page) => {
-        slots.push({ invoiceData: data, page, key: `guest-${idx}-p${page.pageIndex}` });
-      });
-    });
+    };
+    invoices.forEach((inv) => pushInvoice(toInvoiceData(inv), inv.id));
+    guestSlots.forEach((data, idx) => pushInvoice(data, `guest-${idx}`));
     return slots;
-  }, [invoices, guestSlots]);
+  }, [invoices, guestSlots, slotRowCapacity]);
 
-  // Auto-set layout once slots are known (only if user hasn't overridden)
+  // Auto-set layout once data is known (based on invoice count, not slot count,
+  // so pouring long invoices into continuation slots cannot flip the layout)
   useEffect(() => {
-    if (allSlots.length > 0 && !loading && !settingsLoading && autoLayout) {
-      setPrintLayout(autoDetectLayout(allSlots.length));
+    if (invoiceCount > 0 && !loading && !settingsLoading && autoLayout) {
+      setPrintLayout(autoDetectLayout(invoiceCount));
     }
-  }, [allSlots, loading, settingsLoading, autoLayout]);
+  }, [invoiceCount, loading, settingsLoading, autoLayout]);
 
   // Increment print count for DB invoices only
   const printedRef = useRef(false);
@@ -128,15 +134,20 @@ export function usePrintMultipleInvoicesData() {
     }
   }, [invoices, loading, settingsLoading]);
 
-  // Trigger print after layout is set and data is ready
+  // Trigger print once after data + layout are ready (never again on layout change).
+  // Waits for the measuring pass, otherwise the first printout would be the
+  // clipped pre-pagination render.
+  const autoPrintedRef = useRef(false);
   useEffect(() => {
-    if (allSlots.length > 0 && !loading && !settingsLoading) {
-      const timer = setTimeout(() => {
-        printClean();
-      }, 1200);
-      return () => clearTimeout(timer);
+    if (!capacityReady || allSlots.length === 0 || loading || settingsLoading || autoPrintedRef.current) {
+      return undefined;
     }
-  }, [allSlots, loading, settingsLoading]);
+    autoPrintedRef.current = true;
+    const timer = setTimeout(() => {
+      printClean();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [capacityReady, allSlots, loading, settingsLoading]);
 
   // Group slots into sheets
   const sheets = useMemo(() => {
@@ -164,6 +175,8 @@ export function usePrintMultipleInvoicesData() {
     autoLayout,
     allSlots,
     sheets,
+    invoiceCount,
+    capacityReady,
     handleLayoutChange,
     triggerPrint: () => printClean(),
   };

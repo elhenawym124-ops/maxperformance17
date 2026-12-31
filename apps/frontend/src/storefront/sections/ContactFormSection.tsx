@@ -61,7 +61,10 @@ const ContactFormSection: React.FC<ContactFormSectionProps> = ({ settings }) => 
     return typeof base === 'string' && base.trim() ? base : fallback;
   };
 
-  const items = parseInfoItems(s.infoItems);
+  const localizedInfoItems = isRecord(localized.infoItems) || Array.isArray(localized.infoItems)
+    ? localized.infoItems
+    : s.infoItems;
+  const items = parseInfoItems(localizedInfoItems);
   const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
 

@@ -21,18 +21,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke(IPC_CHANNELS.GET_AGENTS),
   getProducts: () =>
     ipcRenderer.invoke(IPC_CHANNELS.GET_PRODUCTS),
-  sendAgentMessage: (data: { agentSlug: string; agentId?: string; message: string; product?: any; productId?: string; screenContext?: string }) =>
+  sendAgentMessage: (data: { agentSlug: string; agentId?: string; message: string; product?: any; productId?: string }) =>
     ipcRenderer.invoke(IPC_CHANNELS.SEND_AGENT_MESSAGE, data),
   triggerAction: (actionData: { action: string; payload: any }) =>
     ipcRenderer.invoke(IPC_CHANNELS.TRIGGER_ACTION, actionData),
-
-  // OS & System Capabilities
-  captureScreen: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.CAPTURE_SCREEN),
-  getActiveWindow: () =>
-    ipcRenderer.invoke(IPC_CHANNELS.GET_ACTIVE_WINDOW),
-  openExternal: (url: string) =>
-    ipcRenderer.invoke(IPC_CHANNELS.OPEN_EXTERNAL, url),
 
   // Window Controls
   windowMinimize: () =>

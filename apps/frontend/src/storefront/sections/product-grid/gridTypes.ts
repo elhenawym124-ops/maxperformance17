@@ -68,6 +68,7 @@ export type ProductGridVariant =
   | 'marketplace-tabs'
   | 'marketplace-rail'
   | 'pharmacy-clinical-grid'
+  | 'pharmacy-carousel'
   | 'grocery-stepper-grid'
   | 'playful-toybox';
 

@@ -38,6 +38,10 @@ class PipelineWorkflowSnapshot:
     conversation_id: str | None = None
     attachments: list[dict[str, Any]] = field(default_factory=list)
     rag_evidence: str = ""
+    static_company_knowledge: str = ""
+    knowledge_mode: str = ""
+    cached_content_name: str = ""
+    dynamic_prompt_tail: str = ""
     episodic_memories: list[dict[str, Any]] = field(default_factory=list)
     token_budget: int = TOKEN_BUDGET_DEFAULT
     original_history_tokens: int = 0
@@ -61,6 +65,10 @@ class PipelineWorkflowSnapshot:
     response_attachments: list[dict[str, Any]] = field(default_factory=list)
     request_id: str | None = None
     prompt_hash: str | None = None
+    reasoning_content: str | None = None
+    reasoning_effort: str | None = None
+    model_selection: Any = None
+    active_skill_context: Any = None
 
     @classmethod
     def from_context(cls, ctx: PipelineContext) -> PipelineWorkflowSnapshot:
@@ -77,6 +85,10 @@ class PipelineWorkflowSnapshot:
             conversation_id=ctx.conversation_id,
             attachments=list(ctx.attachments or []),
             rag_evidence=ctx.rag_evidence,
+            static_company_knowledge=getattr(ctx, "static_company_knowledge", ""),
+            knowledge_mode=getattr(ctx, "knowledge_mode", ""),
+            cached_content_name=getattr(ctx, "cached_content_name", ""),
+            dynamic_prompt_tail=getattr(ctx, "dynamic_prompt_tail", ""),
             episodic_memories=list(ctx.episodic_memories or []),
             token_budget=ctx.token_budget,
             original_history_tokens=ctx.original_history_tokens,
@@ -100,6 +112,10 @@ class PipelineWorkflowSnapshot:
             response_attachments=list(ctx.response_attachments or []),
             request_id=getattr(ctx, "request_id", None),
             prompt_hash=getattr(ctx, "prompt_hash", None),
+            reasoning_content=getattr(ctx, "reasoning_content", None),
+            reasoning_effort=getattr(ctx, "reasoning_effort", None),
+            model_selection=getattr(ctx, "model_selection", None),
+            active_skill_context=getattr(ctx, "active_skill_context", None),
         )
 
     def to_context(
@@ -127,6 +143,10 @@ class PipelineWorkflowSnapshot:
         ctx.relevance_plan = self.relevance_plan
         ctx.native_tools = list(self.native_tools or [])
         ctx.rag_evidence = self.rag_evidence
+        ctx.static_company_knowledge = self.static_company_knowledge
+        ctx.knowledge_mode = self.knowledge_mode
+        ctx.cached_content_name = self.cached_content_name
+        ctx.dynamic_prompt_tail = self.dynamic_prompt_tail
         ctx.episodic_memories = list(self.episodic_memories or [])
         ctx.token_budget = self.token_budget
         ctx.original_history_tokens = self.original_history_tokens
@@ -149,6 +169,10 @@ class PipelineWorkflowSnapshot:
         ctx.response_attachments = list(self.response_attachments or [])
         ctx.request_id = self.request_id
         ctx.prompt_hash = self.prompt_hash
+        ctx.reasoning_content = self.reasoning_content
+        ctx.reasoning_effort = self.reasoning_effort
+        ctx.model_selection = self.model_selection
+        ctx.active_skill_context = self.active_skill_context
         return ctx
 
 

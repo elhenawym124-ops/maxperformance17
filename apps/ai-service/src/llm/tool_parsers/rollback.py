@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import structlog
@@ -12,7 +13,12 @@ logger = structlog.get_logger(__name__)
 
 _WINDOW_SIZE = 10
 _FAILURE_THRESHOLD = 0.05
-_STATE_FILE = Path(os.environ.get("PARSER_ROLLBACK_STATE_FILE", "/tmp/parser_rollback_state.json"))
+_STATE_FILE = Path(
+    os.environ.get(
+        "PARSER_ROLLBACK_STATE_FILE",
+        os.path.join(tempfile.gettempdir(), "parser_rollback_state.json"),
+    )
+)
 
 _state: dict[str, dict] = {}
 

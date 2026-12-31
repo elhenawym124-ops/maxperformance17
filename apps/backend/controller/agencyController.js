@@ -11,11 +11,14 @@ function parseAgencyData(settingsRaw) {
     } catch (e) {
         parsed = {};
     }
-    const agencyData = parsed.agencyData || {};
+    const agencyData = (parsed && typeof parsed.agencyData === 'object' && parsed.agencyData) || {};
+    // Keep every sibling key (proposals, visualIdentity, …). Dropping them here made
+    // every write in this controller erase data owned by agencyProposalController.
     return {
+        ...agencyData,
         clients: Array.isArray(agencyData.clients) ? agencyData.clients : [],
         approvals: Array.isArray(agencyData.approvals) ? agencyData.approvals : [],
-        settings: agencyData.settings || {},
+        settings: (agencyData.settings && typeof agencyData.settings === 'object') ? agencyData.settings : {},
     };
 }
 
@@ -30,7 +33,9 @@ async function saveAgencyData(prisma, companyId, agencyData) {
     } catch (e) {
         currentSettings = {};
     }
-    currentSettings.agencyData = agencyData;
+    const existingAgencyData = (currentSettings && typeof currentSettings.agencyData === 'object' && currentSettings.agencyData) || {};
+    // Merge over the freshest DB copy so concurrent writers cannot erase each other's keys.
+    currentSettings.agencyData = { ...existingAgencyData, ...agencyData };
     await prisma.company.update({
         where: { id: companyId },
         data: {
@@ -131,7 +136,7 @@ const getAgencyOverview = async (req, res) => {
         const currentMonth = new Date().toISOString().slice(0, 7); // 'YYYY-MM'
 
         const totalClients = clients.length;
-        const activeClients = clients.filter((c) => c.status === 'ACTIVE').length;
+        const activeClients = clients.filter((c) => String(c.status || '').toUpperCase() === 'ACTIVE').length;
         const totalBudget = clients.reduce((acc, c) => acc + (Number(c.monthlyBudget) || 0), 0);
         const totalSpend = clients.reduce((acc, c) => acc + (Number(c.currentSpend) || 0), 0);
 
@@ -181,6 +186,10 @@ const getAgencyOverview = async (req, res) => {
             hasUgc: installedSlugs.includes('ugc-reviews-pro'),
             hasPixel: installedSlugs.includes('facebook-pixel-capi'),
             hasPages: installedSlugs.includes('facebook-pages-connect'),
+            hasAdBudgetPlanner: installedSlugs.includes('ad-budget-planner'),
+            hasMonthlyPnl: installedSlugs.includes('monthly-pnl'),
+            hasWhatsappBusiness: installedSlugs.includes('whatsapp-business'),
+            hasStorePro: installedSlugs.includes('store-pro'),
         };
 
         // Calculate days left in month for pacing
@@ -764,14 +773,17 @@ const getInvoices = async (req, res) => {
             const extraServicesSum = monthExtras.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
             const totalAmount = feeInfo.fee + extraServicesSum;
-            const isPaid = Boolean(monthLog.isPaid);
+            const storedPaid = Number(monthLog.paidAmount);
+            const paidAmount =
+                Number.isFinite(storedPaid) && storedPaid > 0
+                    ? Math.min(storedPaid, totalAmount)
+                    : (monthLog.isPaid ? totalAmount : 0);
+            const balance = Math.max(totalAmount - paidAmount, 0);
+            const isPaid = totalAmount > 0 ? paidAmount >= totalAmount : Boolean(monthLog.isPaid);
 
             totalInvoiced += totalAmount;
-            if (isPaid) {
-                totalPaid += totalAmount;
-            } else {
-                totalUnpaid += totalAmount;
-            }
+            totalPaid += paidAmount;
+            totalUnpaid += balance;
 
             const spend = feeInfo.spend;
             const sales = feeInfo.sales;
@@ -805,6 +817,8 @@ const getInvoices = async (req, res) => {
                 extraServicesSum,
                 totalAmount,
                 isPaid,
+                paidAmount,
+                balance,
                 paidAt: monthLog.paidAt || null,
             };
         });
@@ -833,7 +847,7 @@ const toggleInvoiceStatus = async (req, res) => {
     try {
         const companyId = req.user.companyId;
         const { clientId, month } = req.params;
-        const { isPaid } = req.body;
+        const { isPaid, paidAmount } = req.body;
 
         const prisma = getSharedPrismaClient();
         const company = await prisma.company.findUnique({
@@ -852,23 +866,42 @@ const toggleInvoiceStatus = async (req, res) => {
         }
 
         const logIdx = client.monthlyLogs.findIndex((l) => l.month === month);
-        const paidStatus = Boolean(isPaid);
-        const paidAt = paidStatus ? new Date().toISOString() : null;
-
-        if (logIdx !== -1) {
-            client.monthlyLogs[logIdx].isPaid = paidStatus;
-            client.monthlyLogs[logIdx].paidAt = paidAt;
-        } else {
-            client.monthlyLogs.push({
+        let targetLog = logIdx !== -1 ? client.monthlyLogs[logIdx] : null;
+        if (!targetLog) {
+            targetLog = {
                 month,
                 adSpend: client.currentSpend || 0,
                 salesRevenue: client.monthlySales || 0,
                 ordersCount: client.monthlyOrders || 0,
                 unitsSold: client.monthlyUnits || 0,
-                isPaid: paidStatus,
-                paidAt,
+                isPaid: false,
                 createdAt: new Date().toISOString(),
-            });
+            };
+        }
+
+        // Partial payment: the amount decides the state, so the invoice can never
+        // claim "paid" while the balance is still open.
+        const aggregateExtras = (Array.isArray(client.extraServices) ? client.extraServices : [])
+            .filter((s) => !s.month || s.month === month)
+            .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+        const { fee } = calculateClientFee(client, targetLog);
+        const dueTotal = fee + aggregateExtras;
+
+        const requestedAmount = Number(paidAmount);
+        const hasRequestedAmount = Number.isFinite(requestedAmount) && requestedAmount >= 0;
+        const nextPaidAmount = hasRequestedAmount
+            ? Math.min(requestedAmount, dueTotal)
+            : (Boolean(isPaid) ? dueTotal : 0);
+        const paidStatus = dueTotal > 0 ? nextPaidAmount >= dueTotal : Boolean(isPaid);
+
+        targetLog.isPaid = paidStatus;
+        targetLog.paidAmount = nextPaidAmount;
+        targetLog.paidAt = nextPaidAmount > 0 ? new Date().toISOString() : null;
+
+        if (logIdx !== -1) {
+            client.monthlyLogs[logIdx] = targetLog;
+        } else {
+            client.monthlyLogs.push(targetLog);
         }
 
         client.updatedAt = new Date().toISOString();
@@ -876,8 +909,14 @@ const toggleInvoiceStatus = async (req, res) => {
 
         res.json({
             success: true,
-            message: paidStatus ? 'تم تأكيد تحصيل الفاتورة بنجاح' : 'تم تعيين الفاتورة كـ غير مسددة',
+            message: paidStatus
+                ? 'تم تأكيد تحصيل الفاتورة بنجاح'
+                : nextPaidAmount > 0
+                    ? `تم تسجيل دفعة ${nextPaidAmount.toLocaleString('en-US')} — المتبقي ${(dueTotal - nextPaidAmount).toLocaleString('en-US')}`
+                    : 'تم تعيين الفاتورة كـ غير مسددة',
             isPaid: paidStatus,
+            paidAmount: nextPaidAmount,
+            balance: Math.max(dueTotal - nextPaidAmount, 0),
         });
     } catch (error) {
         console.error('❌ [AGENCY] toggleInvoiceStatus error:', error);

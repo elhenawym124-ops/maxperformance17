@@ -1,11 +1,36 @@
 from __future__ import annotations
 
+import time
+
 import structlog
 
 logger = structlog.get_logger(__name__)
 
-# Provider -> active apiKey (cached after first DB read)
-_cache: dict[str, str] = {}
+# Provider -> (apiKey, expires_at_monotonic) with 5-minute TTL
+_CACHE_TTL_SECONDS = 300.0
+_cache: dict[str, tuple[str, float]] = {}
+
+
+def invalidate_key_cache(provider: str | None = None) -> None:
+    """Evict cached API key(s) so rotated/disabled keys take effect immediately."""
+    if provider:
+        _cache.pop(provider.upper(), None)
+    else:
+        _cache.clear()
+
+
+def _get_cached_key(provider_upper: str) -> str | None:
+    entry = _cache.get(provider_upper)
+    if not entry:
+        return None
+    if isinstance(entry, tuple):
+        key_val, exp = entry
+        if time.monotonic() < exp:
+            return key_val
+        _cache.pop(provider_upper, None)
+        return None
+    # Backward compat if tests inject raw string into _cache directly
+    return str(entry)
 
 
 async def get_active_key(provider: str = "GOOGLE") -> str | None:
@@ -17,7 +42,8 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
     from src.db.session import async_session
     from sqlalchemy import text
 
-    cached = _cache.get(provider.upper())
+    prov = provider.upper()
+    cached = _get_cached_key(prov)
     if cached:
         return cached
 
@@ -33,15 +59,15 @@ async def get_active_key(provider: str = "GOOGLE") -> str | None:
                     'WHERE provider = :provider AND "isActive" = true '
                     'ORDER BY priority ASC, "createdAt" ASC LIMIT 1'
                 ),
-                {"provider": provider.upper()},
+                {"provider": prov},
             )
             result = row.fetchone()
             if result and result[0]:
-                _cache[provider.upper()] = result[0]
+                _cache[prov] = (result[0], time.monotonic() + _CACHE_TTL_SECONDS)
                 return result[0]
     except Exception as exc:
         logger.warning("key_resolver.db_fetch_failed", provider=provider, error=str(exc)[:120])
-        return _cache.get(provider.upper())
+        return _get_cached_key(prov)
 
     return None
 
@@ -53,7 +79,8 @@ def get_active_key_sync(provider: str = "GOOGLE") -> str | None:
 
     from src.config import get_settings
 
-    cached = _cache.get(provider.upper())
+    prov = provider.upper()
+    cached = _get_cached_key(prov)
     if cached:
         return cached
 
@@ -76,17 +103,17 @@ def get_active_key_sync(provider: str = "GOOGLE") -> str | None:
                 'SELECT "apiKey" FROM public.ai_keys '
                 'WHERE provider = %s AND "isActive" = true '
                 'ORDER BY priority ASC, "createdAt" ASC LIMIT 1',
-                (provider.upper(),),
+                (prov,),
             )
             row = cur.fetchone()
             cur.close()
             if row and row[0]:
-                _cache[provider.upper()] = row[0]
+                _cache[prov] = (row[0], time.monotonic() + _CACHE_TTL_SECONDS)
                 return row[0]
         finally:
             conn.close()
     except Exception as exc:
         logger.warning("key_resolver.sync_fetch_failed", provider=provider, error=str(exc)[:120])
-        return _cache.get(provider.upper())
+        return _get_cached_key(prov)
 
     return None

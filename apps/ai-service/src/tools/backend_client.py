@@ -124,17 +124,24 @@ class BackendClient:
         json_body: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        """Make an HTTP request with error extraction and retry logic."""
+        """Make an HTTP request with error extraction, idempotency protection, and retry logic."""
         client = await self._get_client()
+        method_upper = method.upper()
+        req_headers = dict(headers or {})
+        is_mutating = method_upper in ("POST", "PUT", "PATCH", "DELETE")
+        if is_mutating and "Idempotency-Key" not in req_headers:
+            import uuid as _uuid
+            req_headers["Idempotency-Key"] = f"ai-{_uuid.uuid4().hex}"
+        max_attempts = 1 if (is_mutating and not req_headers.get("Idempotency-Key")) else 3
         last_error: Exception | None = None
-        for attempt in range(3):
+        for attempt in range(max_attempts):
             try:
                 response = await client.request(
                     method,
                     path,
                     params=params,
                     json=json_body,
-                    headers=headers,
+                    headers=req_headers,
                 )
                 if response.is_success:
                     return response.json()  # type: ignore[no-any-return]
@@ -1228,6 +1235,63 @@ class BackendClient:
         data = result.get("data", [])
         return data if isinstance(data, list) else []
 
+    # -- Onboarding status (read-only signals for a brand-new merchant) -------------
+    async def count_store_products(self, company_id: str) -> int:
+        """Total product count from the products list pagination (limit=1, no payload)."""
+        result = await self._request(
+            "GET",
+            "/api/v1/products",
+            params={"companyId": company_id, "page": 1, "limit": 1},
+        )
+        pagination = result.get("pagination")
+        if isinstance(pagination, dict):
+            try:
+                return int(pagination.get("total") or 0)
+            except (TypeError, ValueError):
+                return 0
+        products = result.get("products", result.get("data"))
+        return len(products) if isinstance(products, list) else 0
+
+    async def list_active_shipping_carriers(self, company_id: str) -> list[dict[str, Any]]:
+        """Registered shipping carriers with their active flag."""
+        result = await self._request(
+            "GET",
+            "/api/v1/shipping-companies/active-carriers",
+            params={"companyId": company_id},
+        )
+        data = result.get("data", [])
+        return data if isinstance(data, list) else []
+
+    async def list_connected_facebook_pages(self, company_id: str) -> list[dict[str, Any]]:
+        """Facebook pages connected to the tenant (empty when the CRM app is not installed)."""
+        result = await self._request(
+            "GET",
+            "/api/v1/facebook/connected",
+            params={"companyId": company_id},
+        )
+        pages = result.get("pages", [])
+        return pages if isinstance(pages, list) else []
+
+    async def list_whatsapp_sessions(self, company_id: str) -> list[dict[str, Any]]:
+        """WhatsApp business sessions of the tenant (empty when the app is not installed)."""
+        result = await self._request(
+            "GET",
+            "/api/v1/whatsapp/sessions",
+            params={"companyId": company_id},
+        )
+        sessions = result.get("sessions", [])
+        return sessions if isinstance(sessions, list) else []
+
+    async def get_company_profile(self, company_id: str) -> dict[str, Any]:
+        """Public company profile (name, phone, logo inside settings JSON)."""
+        result = await self._request(
+            "GET",
+            "/api/v1/company/settings",
+            params={"companyId": company_id},
+        )
+        data = result.get("data", {})
+        return data if isinstance(data, dict) else {}
+
     async def update_company_app_settings(
         self, company_id: str, app_id: str, settings: dict[str, Any]
     ) -> dict[str, Any]:
@@ -1237,6 +1301,28 @@ class BackendClient:
             f"/api/v1/my-apps/{app_id}/settings",
             params={"companyId": company_id},
             json_body={"settings": settings},
+        )
+
+    async def get_agent_marketplace_catalog(self, company_id: str) -> dict[str, Any]:
+        """Fetch live MaxP Agent Marketplace catalog merged with tenant hired status, apps, and wallet."""
+        return await self._request(
+            "GET",
+            "/api/v1/agent-manager/catalog",
+            params={"companyId": company_id},
+            headers={"X-Company-Id": company_id},
+        )
+
+    async def hire_marketplace_agent(
+        self, company_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Hire an agent through the governed Node.js marketplace pipeline (visibility, wallet billing, squads)."""
+        body = dict(payload)
+        body["companyId"] = company_id
+        return await self._request(
+            "POST",
+            "/api/v1/agent-manager/hire",
+            json_body=body,
+            headers={"X-Company-Id": company_id},
         )
 
 

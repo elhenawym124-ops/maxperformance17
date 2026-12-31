@@ -18,6 +18,7 @@ const MyDashboard: React.FC = () => {
     employee,
     employeeErrorStatus,
     todayAttendance,
+    attendanceTimezone,
     recentLeaves,
     permissions,
     advances,
@@ -98,6 +99,7 @@ const MyDashboard: React.FC = () => {
         t={t}
         employee={employee}
         todayAttendance={todayAttendance}
+        attendanceTimezone={attendanceTimezone}
         lastPayroll={lastPayroll}
         onNavigate={(path) => navigate(path)}
       />

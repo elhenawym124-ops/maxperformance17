@@ -22,6 +22,7 @@ import {
   ZenGallery,
 } from './product-gallery/TechAndNicheGalleries';
 import { FarmisonGallery } from './product-gallery/FarmisonGallery';
+import { WoodMartOrganicGallery } from './product-gallery/WoodMartOrganicGallery';
 import { formatStorefrontCurrency } from '../utils/currency';
 
 export * from './product-gallery';
@@ -313,6 +314,17 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
             compactMobile
           />
         </ElessiGalleryFrame>
+      ) : ctrl.variant === 'woodmart-organic-gallery' ? (
+        <WoodMartOrganicGallery
+          images={ctrl.images}
+          product={ctrl.product}
+          isLoading={ctrl.isLoading}
+          activeIndex={ctrl.activeIndex}
+          setActiveIndex={ctrl.setActiveIndex}
+          swipeHandlers={ctrl.swipeHandlers}
+          prefersArabicCopy={ctrl.prefersArabicCopy}
+          onOpenZoom={() => ctrl.setIsZoomOpen(true)}
+        />
       ) : ctrl.variant === 'farmison-carousel' ? (
         <FarmisonGallery
           images={ctrl.images}
@@ -356,7 +368,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ section }) => {
       ctrl.variant === 'elessi-bike-gallery' ||
       ctrl.variant === 'elessi-detail-column' ||
       ctrl.variant === 'elessi-plant-gallery' ||
-      ctrl.variant === 'farmison-carousel' ? (
+      ctrl.variant === 'farmison-carousel' ||
+      ctrl.variant === 'woodmart-organic-gallery' ? (
         <GalleryZoomDialog
           open={ctrl.isZoomOpen}
           onOpenChange={ctrl.setIsZoomOpen}

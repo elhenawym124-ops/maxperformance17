@@ -59,7 +59,6 @@ export interface ChatMessage {
     type: 'CAMPAIGN_DRAFT' | 'ORDER_ALERT' | 'DECISION_CHIP' | 'VIDEO_PREVIEW';
     data: any;
   };
-  screenContextSnippet?: string; // base64 thumbnail if captured
 }
 
 export interface User {
@@ -90,11 +89,6 @@ export const IPC_CHANNELS = {
   GET_PRODUCTS: 'agent:get-products',
   GET_CAMPAIGNS: 'agent:get-campaigns',
   TRIGGER_ACTION: 'agent:trigger-action',
-
-  // OS & System
-  CAPTURE_SCREEN: 'os:capture-screen',
-  GET_ACTIVE_WINDOW: 'os:get-active-window',
-  OPEN_EXTERNAL: 'os:open-external',
 
   // Window
   WINDOW_MINIMIZE: 'window:minimize',

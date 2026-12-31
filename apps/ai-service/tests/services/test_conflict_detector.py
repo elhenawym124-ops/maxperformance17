@@ -104,8 +104,8 @@ def test_zero_false_positives_when_values_match():
     assert len(contradictions) == 0
 
 
-def test_enforce_single_authoritative_number_cleans_composite_reply():
-    reply_with_conflict = "تكلفة الشحن 50 أو 30 جنيه يا فندم"
+def test_enforce_single_authoritative_number_is_non_mutating_shim():
+    reply = "Shipping is 30 EGP."
     live_map = {
         "shipping_cost": {
             "value": 30.0,
@@ -113,9 +113,7 @@ def test_enforce_single_authoritative_number_cleans_composite_reply():
             "source": "shipping_zones",
         }
     }
-    cleaned = enforce_single_authoritative_number(reply_with_conflict, live_map)
-    assert "الشحن 30 ج" in cleaned
-    assert "50 أو 30" not in cleaned
+    assert enforce_single_authoritative_number(reply, live_map) == reply
 
 
 def test_letter_spaced_digits_do_not_become_zero_percent():

@@ -864,6 +864,48 @@ exports.seedTemplates = async (req, res) => {
   });
 };
 
+const MARKETPLACE_APPS_DEFAULT_LIMIT = 20;
+// The deploy smoke gate (scripts/deploy-remote.sh) fetches the full catalog with
+// `?limit=200` and requires `limit` to round-trip; keep the cap at 200 so that
+// gate stays valid while the public input is still bounded.
+const MARKETPLACE_APPS_MAX_LIMIT = 200;
+// Keeps `skip` for the DB path inside Prisma's 32-bit Int range.
+const MARKETPLACE_APPS_MAX_PAGE = 1000000;
+const UNSAFE_SEARCH_CHARS = /[\u0000-\u001F\u007F-\u009F]/g;
+
+/**
+ * Normalize the public `page`/`limit` query params before they reach Prisma or
+ * the catalog service (MARKETPLACE-APPS-PARAM-500):
+ * - page: integer >= 1, default 1 (0/negative/NaN are not valid offsets)
+ * - limit: integer 1..200, default 20 for NaN or < 1, capped at 200
+ */
+function parsePagination(pageValue, limitValue) {
+  const parsedPage = Number.parseInt(pageValue, 10);
+  const parsedLimit = Number.parseInt(limitValue, 10);
+
+  let page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+  if (page > MARKETPLACE_APPS_MAX_PAGE) page = MARKETPLACE_APPS_MAX_PAGE;
+
+  let limit;
+  if (!Number.isFinite(parsedLimit) || parsedLimit < 1) {
+    limit = MARKETPLACE_APPS_DEFAULT_LIMIT;
+  } else {
+    limit = Math.min(parsedLimit, MARKETPLACE_APPS_MAX_LIMIT);
+  }
+
+  return { page, limit };
+}
+
+/**
+ * Strip null bytes and control characters from the public search term so an
+ * invalid query (e.g. `%00`) becomes "no search" instead of a 500.
+ */
+function normalizeSearchTerm(value) {
+  if (typeof value !== 'string') return undefined;
+  const cleaned = value.replace(UNSAFE_SEARCH_CHARS, '').trim();
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
 /**
  * @route GET /api/v1/marketplace/apps
  * @desc Get all marketplace apps with filtering
@@ -871,7 +913,9 @@ exports.seedTemplates = async (req, res) => {
  */
 exports.getAllApps = async (req, res) => {
   try {
-    const { category, search, sort = 'featured', page = 1, limit = 20 } = req.query;
+    const { category, search: rawSearch, sort = 'featured' } = req.query;
+    const { page, limit } = parsePagination(req.query.page, req.query.limit);
+    const search = normalizeSearchTerm(rawSearch);
     const catalogSource = getMarketplaceCatalogSource();
     const specialtyFilter = await resolveMarketplaceSpecialtyFilter(req.user);
 
@@ -943,8 +987,8 @@ exports.getAllApps = async (req, res) => {
           data: [],
           platformEngineVersion: PLATFORM_ENGINE_VERSION,
           pagination: {
-            page: parseInt(page),
-            limit: parseInt(limit),
+            page,
+            limit,
             total: 0,
             pages: 0
           }
@@ -963,28 +1007,31 @@ exports.getAllApps = async (req, res) => {
       ];
     }
 
+    // Deterministic pagination: every sort keeps its primary order and ends with
+    // a unique tiebreaker ({ id: 'asc' }) so OFFSET pages cannot overlap or drop
+    // rows (MARKETPLACE-PAGINATION-1).
     let orderBy = {};
     switch (sort) {
       case 'featured':
-        orderBy = [{ isFeatured: 'desc' }, { isPopular: 'desc' }];
+        orderBy = [{ isFeatured: 'desc' }, { isPopular: 'desc' }, { id: 'asc' }];
         break;
       case 'popular':
-        orderBy = { installCount: 'desc' };
+        orderBy = [{ installCount: 'desc' }, { id: 'asc' }];
         break;
       case 'price_low':
-        orderBy = { monthlyPrice: 'asc' };
+        orderBy = [{ monthlyPrice: 'asc' }, { id: 'asc' }];
         break;
       case 'price_high':
-        orderBy = { monthlyPrice: 'desc' };
+        orderBy = [{ monthlyPrice: 'desc' }, { id: 'asc' }];
         break;
       case 'newest':
-        orderBy = { createdAt: 'desc' };
+        orderBy = [{ createdAt: 'desc' }, { id: 'asc' }];
         break;
       default:
-        orderBy = { isFeatured: 'desc' };
+        orderBy = [{ isFeatured: 'desc' }, { id: 'asc' }];
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (page - 1) * limit;
 
     const [rawApps, total] = await executeWithRetry(async () => {
       return await Promise.all([
@@ -992,7 +1039,7 @@ exports.getAllApps = async (req, res) => {
           where,
           orderBy,
           skip,
-          take: parseInt(limit),
+          take: limit,
           include: {
             _count: {
               select: { reviews: true, installations: true }
@@ -1080,10 +1127,10 @@ exports.getAllApps = async (req, res) => {
       platformEngineVersion: PLATFORM_ENGINE_VERSION,
       specialty: specialtyFilter.applied ? specialtyFilter.specialty : null,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total: effectiveTotal,
-        pages: Math.ceil(effectiveTotal / parseInt(limit))
+        pages: Math.ceil(effectiveTotal / limit)
       }
     };
 

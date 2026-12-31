@@ -156,6 +156,7 @@ export const AttendanceOverviewCard: React.FC<AttendanceOverviewCardProps> = ({
                     >
                       {record.checkIn
                         ? new Date(record.checkIn).toLocaleTimeString("ar-EG", {
+                            timeZone: data?.attendance?.timezone || "Africa/Cairo",
                             hour: "2-digit",
                             minute: "2-digit",
                             hour12: true,

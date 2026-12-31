@@ -378,6 +378,9 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/reset-password',
   'POST /api/v1/auth/send-verification',
 
+  // OAuth callbacks (browser redirects cannot send Authorization headers)
+  'GET /api/v1/tiktok/auth/callback',
+
   // Courier Portal public routes
   'POST /api/v1/courier-portal/login',
   'POST /api/v1/courier-portal/logout',

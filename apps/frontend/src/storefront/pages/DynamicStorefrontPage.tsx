@@ -10,7 +10,7 @@ import { resolveStorefrontPageLayout, StorefrontSectionFrame } from "../layout/S
 import { sanitizeStorefrontHtml } from "../utils/html";
 import { getStorefrontLocale, getLocaleDirection, localizePageConfig } from "../i18n";
 import { resolveThemeBuilderTemplate } from "../studio/utils/themeBuilder";
-import { PAGE_NAME_MAP } from "../engine/StorefrontHead";
+import { PAGE_NAME_MAP, PAGE_NAME_MAP_EN } from "../engine/StorefrontHead";
 
 const DynamicStorefrontPage: React.FC = () => {
   const { theme } = useStorefrontTheme();
@@ -125,6 +125,7 @@ const DynamicStorefrontPage: React.FC = () => {
     const hadOgImage = Boolean(prevOgImageEl);
 
     const rawStoreName =
+      (locale === "en" ? theme.header?.brandName : "") ||
       settings?.storefront?.settings?.["storeName"] ||
       (settings?.storefront as Record<string, any> | undefined)?.["name"] ||
       theme.header?.brandName ||
@@ -146,10 +147,11 @@ const DynamicStorefrontPage: React.FC = () => {
           ? `${customTitle} | ${storeName}`
           : customTitle;
     } else if (hasSections && localizedPageConfig) {
+      const pageNameMap = locale === "en" ? PAGE_NAME_MAP_EN : PAGE_NAME_MAP;
       const pageTitle =
         (localizedPageConfig as any).title?.trim() ||
         (localizedPageConfig as any).label?.trim() ||
-        PAGE_NAME_MAP[pageSlug] ||
+        pageNameMap[pageSlug] ||
         pageSlug ||
         "";
       document.title = pageTitle ? `${pageTitle} | ${storeName}` : storeName;
@@ -254,7 +256,7 @@ const DynamicStorefrontPage: React.FC = () => {
         }
       }
     };
-  }, [dbPage, settings, theme, hasSections, localizedPageConfig, pageConfig, pageSlug, isSystemFallback]);
+  }, [dbPage, settings, theme, hasSections, localizedPageConfig, pageConfig, pageSlug, isSystemFallback, locale]);
 
   const isDraft =
     (localizedPageConfig as any)?.status === "draft" ||

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Bot,
   Send,
-  Camera,
   Sparkles,
   Rocket,
   CheckCircle2,
@@ -45,7 +44,6 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [screenSnippet, setScreenSnippet] = useState<string | null>(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
   const [sessionCount, setSessionCount] = useState(1);
 
@@ -91,16 +89,6 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending]);
-
-  // Capture Screen Context
-  const handleCaptureScreen = async () => {
-    if (window.electronAPI?.captureScreen) {
-      const res = await window.electronAPI.captureScreen();
-      if (res?.success && res.dataUrl) {
-        setScreenSnippet(res.dataUrl);
-      }
-    }
-  };
 
   // Switch Active Agent
   const handleSelectAgent = (agent: AgentInfo) => {
@@ -154,13 +142,10 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
       sender: 'user',
       text,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      screenContextSnippet: screenSnippet || undefined,
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInputText('');
-    const contextToPass = screenSnippet;
-    setScreenSnippet(null);
     setIsSending(true);
 
     try {
@@ -178,7 +163,6 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
             }
           : undefined,
         productId: selectedProduct?.id,
-        screenContext: contextToPass || undefined,
       });
 
       if (res?.success) {
@@ -384,18 +368,6 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
                     : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 rounded-tl-none shadow-xs'
                 }`}
               >
-                {/* User Snippet Attachment if exists */}
-                {msg.screenContextSnippet && (
-                  <div className="mb-2 p-1 bg-slate-100 dark:bg-slate-950/60 rounded-lg border border-slate-200 dark:border-white/10">
-                    <img
-                      src={msg.screenContextSnippet}
-                      alt="Screen Snippet"
-                      className="max-h-28 rounded object-cover"
-                    />
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-1 font-mono">سياق الشاشة الملتقط</span>
-                  </div>
-                )}
-
                 <div className="whitespace-pre-wrap">{msg.text}</div>
 
                 {/* Campaign Draft Action Card if generated */}
@@ -446,33 +418,7 @@ export const AgentCockpitPage: React.FC<AgentCockpitPageProps> = ({ user, onLogo
         {/* Input Bar & Actions */}
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 backdrop-blur-xs flex-shrink-0">
           <div className="max-w-4xl mx-auto space-y-2">
-            {/* Attached screen snippet banner */}
-            {screenSnippet && (
-              <div className="flex items-center justify-between p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-xs text-indigo-900 dark:text-indigo-200">
-                <div className="flex items-center gap-2">
-                  <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>تم التقاط لقطة من الشاشة الحية ومرفقة بالسياق</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setScreenSnippet(null)}
-                  className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-
             <div className="relative flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleCaptureScreen}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-750 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
-                title="التقاط الشاشة الحية ودمجها بالسياق (Vision)"
-              >
-                <Camera className="w-4 h-4" />
-              </button>
-
               <input
                 type="text"
                 value={inputText}

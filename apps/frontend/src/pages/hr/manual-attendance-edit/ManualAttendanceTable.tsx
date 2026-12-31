@@ -15,6 +15,7 @@ import { ManualAttendanceTableRow } from "./ManualAttendanceTableRow";
 interface ManualAttendanceTableProps {
   loading: boolean;
   records: AttendanceRecord[];
+  attendanceTimezone?: string;
   saving: string | null;
   editingRecords: Map<string, EditingRecord>;
   isEditing: (id: string) => boolean;
@@ -40,6 +41,7 @@ interface ManualAttendanceTableProps {
 export const ManualAttendanceTable: React.FC<ManualAttendanceTableProps> = ({
   loading,
   records,
+  attendanceTimezone = "Africa/Cairo",
   saving,
   editingRecords,
   isEditing,
@@ -88,6 +90,7 @@ export const ManualAttendanceTable: React.FC<ManualAttendanceTableProps> = ({
                   <ManualAttendanceTableRow
                     key={record.id}
                     record={record}
+                    attendanceTimezone={attendanceTimezone}
                     editing={isEditing(record.id)}
                     editData={editingRecords.get(record.id)}
                     saving={saving === record.id}

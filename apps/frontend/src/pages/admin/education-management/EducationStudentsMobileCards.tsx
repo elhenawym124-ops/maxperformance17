@@ -1,22 +1,23 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Eye, Pencil, Trash2, Phone, MapPin, BookOpen, Users } from "lucide-react";
-import type { EducationStudent, EducationSubject } from "./types";
+import { BookOpen, Phone } from "lucide-react";
+import type { EducationStudent } from "./types";
+import { EducationStudentActions } from "./EducationStudentActions";
 
 export interface EducationStudentsMobileCardsProps {
   students: EducationStudent[];
-  subjects: EducationSubject[];
-  enableSubjects?: boolean;
+  selectedIds?: Set<string>;
+  onSelectStudent?: (id: string) => void;
   onEdit: (student: EducationStudent) => void;
   onToggleStatus: (id: string, current: boolean) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => void;
 }
 
 export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCardsProps> = ({
   students,
-  subjects,
-  enableSubjects = false,
+  selectedIds = new Set(),
+  onSelectStudent,
   onEdit,
   onToggleStatus,
   onDelete,
@@ -24,58 +25,82 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
   const { t, i18n } = useTranslation();
   const isEn = i18n.language === "en";
 
+  const formatCurrency = (amount: number) =>
+    `${amount.toLocaleString(isEn ? "en-US" : "ar-EG")} ${isEn ? "EGP" : "ج.م"}`;
+
   return (
-    <div className="md:hidden space-y-3" dir={isEn ? "ltr" : "rtl"}>
+    <div
+      className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/70 bg-card md:hidden"
+      dir={isEn ? "ltr" : "rtl"}
+    >
       {students.map((s) => {
         const activeEnrollment = s.enrollments?.[0];
         const packageName = activeEnrollment?.package?.name;
         const teacherName = activeEnrollment?.teacher?.name;
-        const packagePrice = activeEnrollment?.package?.price ?? 0;
+        const totalAmount = activeEnrollment?.finalAmount ?? activeEnrollment?.package?.price ?? 0;
         const amountPaid = activeEnrollment?.amountPaid ?? 0;
-        const remainingAmount = Math.max(0, packagePrice - amountPaid);
+        const remainingAmount = Math.max(0, totalAmount - amountPaid);
+        const rawPayment = String(activeEnrollment?.paymentStatus || "PENDING").toUpperCase();
+        const paymentStatus =
+          totalAmount > 0
+            ? (amountPaid >= totalAmount ? "PAID" : amountPaid > 0 ? "PARTIAL" : "PENDING")
+            : (rawPayment === "COMPLETED" || rawPayment === "PAID"
+                ? "PAID"
+                : rawPayment === "PARTIALLY_PAID" || rawPayment === "PARTIAL"
+                  ? "PARTIAL"
+                  : "PENDING");
         const groupName = (s as any).groupName;
+        const isSelected = selectedIds.has(s.id);
 
         return (
-          <div
+          <article
             key={s.id}
-            className={`bg-card border border-border/80 rounded-xl p-3.5 shadow-xs space-y-3 transition-all ${
-              !s.isActive ? "opacity-65 bg-muted/20" : ""
+            className={`space-y-2.5 p-3.5 ${isSelected ? "bg-primary/5" : ""} ${
+              !s.isActive ? "bg-muted/10" : ""
             }`}
           >
-            {/* Header Row: Name, Code & Status */}
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => onSelectStudent && onSelectStudent(s.id)}
+                aria-label={`${isEn ? "Select student" : "تحديد الطالب"} ${s.firstName}`}
+                className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-border text-primary focus:ring-primary/20"
+              />
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <Link
                     to={`/admin/education/student/${s.id}`}
-                    className="font-semibold text-sm text-foreground hover:text-primary transition-colors truncate"
+                    className="truncate text-sm font-semibold text-foreground transition-colors hover:text-primary"
                   >
-                    {s.firstName} {s.lastName || ""}
+                    {`${s.firstName || ""} ${s.lastName || ""}`.trim()}
                   </Link>
                   {s.code && (
-                    <span
-                      className="font-mono text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20 shrink-0"
-                      dir="ltr"
-                    >
+                    <span className="font-mono text-[11px] font-semibold text-primary" dir="ltr">
                       #{s.code}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap text-xs text-muted-foreground font-medium">
-                  <span>{s.grade || (isEn ? "Grade not specified" : "الصف غير محدد")}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                  <span>{s.grade || "—"}</span>
                   {s.currentLevel !== undefined && s.currentLevel !== null && String(s.currentLevel).trim() !== "" && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-foreground border border-border/60">
-                      {isEn ? `Lvl ${s.currentLevel}` : `المستوى ${s.currentLevel}`}
+                    <span>{isEn ? `Level ${s.currentLevel}` : `المستوى ${s.currentLevel}`}</span>
+                  )}
+                  {s.phone && (
+                    <span className="inline-flex items-center gap-1 font-mono" dir="ltr">
+                      <Phone className="h-3 w-3" />
+                      {s.phone}
                     </span>
                   )}
                 </div>
               </div>
 
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border shrink-0 ${
+                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                   s.isActive
-                    ? "bg-success/10 text-success dark:text-success border-success/20"
-                    : "bg-destructive/10 text-destructive dark:text-destructive border-destructive/20"
+                    ? "border-success/20 bg-success/10 text-success"
+                    : "border-destructive/20 bg-destructive/10 text-destructive"
                 }`}
               >
                 {s.isActive
@@ -84,158 +109,60 @@ export const EducationStudentsMobileCards: React.FC<EducationStudentsMobileCards
               </span>
             </div>
 
-            {/* Contact & Education Details */}
-            <div className="space-y-1.5 text-xs text-muted-foreground pt-1 border-t border-border/40">
-              {/* Student Phone (+ Phone2) */}
-              <div className="flex items-center gap-1.5 font-mono" dir="ltr">
-                <Phone className="w-3.5 h-3.5 text-primary shrink-0" />
-                <span>{s.phone || "…"}</span>
-                {s.phone2 && (
-                  <span className="text-[10px] text-primary/90 font-sans bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
-                    {isEn ? "Alt: " : "إضافي: "}
-                    {s.phone2}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              {packageName && (
+                <span className="inline-flex min-w-0 items-center gap-1 text-foreground">
+                  <BookOpen className="h-3 w-3 shrink-0 text-primary" />
+                  <span className="truncate">{packageName}</span>
+                </span>
+              )}
+              {(groupName || teacherName) && (
+                <span className="truncate">{[groupName, teacherName].filter(Boolean).join(" · ")}</span>
+              )}
+              {!packageName && !groupName && !teacherName && <span>—</span>}
+            </div>
+
+            {activeEnrollment && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2 text-[11px]">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="tabular-nums text-foreground">
+                    {isEn ? `Paid ${formatCurrency(amountPaid)}` : `مدفوع ${formatCurrency(amountPaid)}`}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                      paymentStatus === "PAID"
+                        ? "border-success/20 bg-success/10 text-success"
+                        : paymentStatus === "PARTIAL"
+                        ? "border-warning/20 bg-warning/10 text-warning"
+                        : "border-destructive/20 bg-destructive/10 text-destructive"
+                    }`}
+                  >
+                    {paymentStatus === "PAID"
+                      ? (isEn ? "Paid" : "مدفوع")
+                      : paymentStatus === "PARTIAL"
+                      ? (isEn ? "Partial" : "جزئي")
+                      : (isEn ? "Unpaid" : "غير مسدد")}
+                  </span>
+                </span>
+                {remainingAmount > 0 && (
+                  <span className="tabular-nums font-medium text-warning">
+                    {isEn ? `Due ${formatCurrency(remainingAmount)}` : `متبقي ${formatCurrency(remainingAmount)}`}
                   </span>
                 )}
               </div>
+            )}
 
-              {/* Guardian */}
-              {s.customer && (
-                <div className="pt-0.5">
-                  <span className="text-muted-foreground">{isEn ? "Guardian: " : "ولي الأمر: "}</span>
-                  <span className="text-foreground font-medium">
-                    {s.customer.firstName} {s.customer.lastName || ""}
-                  </span>
-                  {s.customer.phone && (
-                    <span className="ms-1.5 font-mono text-[11px] text-muted-foreground" dir="ltr">
-                      ({s.customer.phone})
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Group */}
-              {groupName && (
-                <div className="flex items-center gap-1.5 pt-0.5">
-                  <Users className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="text-muted-foreground">{isEn ? "Group: " : "المجموعة: "}</span>
-                  <span className="text-foreground font-medium">{groupName}</span>
-                </div>
-              )}
-
-              {/* Package & Teacher */}
-              {(packageName || teacherName) && (
-                <div className="flex items-center gap-2 pt-0.5 text-xs flex-wrap">
-                  {packageName && (
-                    <span className="inline-flex items-center gap-1 text-foreground font-medium">
-                      <BookOpen className="w-3.5 h-3.5 text-primary shrink-0" />
-                      <span>{packageName}</span>
-                    </span>
-                  )}
-                  {teacherName && (
-                    <span className="text-muted-foreground">
-                      ({isEn ? "Teacher: " : "المدرّس: "}{teacherName})
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Paid & Due */}
-              {activeEnrollment && (
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/30" dir="ltr">
-                  <span className="text-success font-semibold">
-                    {amountPaid.toLocaleString(isEn ? "en-US" : "ar-EG")} {isEn ? "EGP" : "ج.م"}
-                  </span>
-                  {remainingAmount > 0 && (
-                    <span className="text-warning">
-                      {isEn ? "Due: " : "متبقي: "}{remainingAmount.toLocaleString(isEn ? "en-US" : "ar-EG")} {isEn ? "EGP" : "ج.م"}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Address */}
-              {s.address && (
-                <div className="flex items-center gap-1.5 truncate pt-0.5" title={s.address}>
-                  <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="truncate">{s.address}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Subjects Tags */}
-            {(s as any).subjects &&
-              Array.isArray((s as any).subjects) &&
-              (s as any).subjects.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-1 border-t border-border/40">
-                  {(s as any).subjects.map((sub: any, idx: number) => {
-                    const subName =
-                      typeof sub === "string"
-                        ? subjects.find((x) => x.id === sub)?.name || sub
-                        : sub.name || sub.id;
-                    return (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary border border-primary/20"
-                      >
-                        <BookOpen className="w-2.5 h-2.5" />
-                        {subName}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-
-            {/* Action Buttons */}
-          <div className="flex items-center gap-2 pt-2.5 border-t border-border/60">
-            <Link
-              to={`/admin/education/student/${s.id}`}
-              className="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-muted/60 text-foreground hover:bg-muted text-xs rounded-lg transition-colors font-medium"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              {t("education.actions.view", isEn ? "View" : "عرض")}
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => onEdit(s)}
-              className="p-1.5 text-xs text-foreground bg-muted/60 hover:bg-muted rounded-lg transition-colors"
-              aria-label={t("education.actions.edit", isEn ? "Edit" : "تعديل")}
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onToggleStatus(s.id, s.isActive)}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                s.isActive
-                  ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
-                  : "bg-success/10 text-success hover:bg-success/20"
-              }`}
-            >
-              {s.isActive
-                ? t("education.actions.deactivate", isEn ? "Deactivate" : "تعطيل")
-                : t("education.actions.activate", isEn ? "Activate" : "تفعيل")}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onDelete(s.id)}
-              className="p-1.5 text-destructive dark:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
-              aria-label={t("education.actions.delete", isEn ? "Delete" : "حذف")}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+            <EducationStudentActions
+              student={s}
+              isEn={isEn}
+              size="md"
+              onEdit={onEdit}
+              onToggleStatus={onToggleStatus}
+              onDelete={onDelete}
+            />
+          </article>
         );
       })}
-
-      {students.length === 0 && (
-        <div className="text-center py-10 text-xs text-muted-foreground bg-card border border-border/80 rounded-xl">
-          {t("education.students.empty", isEn ? "No enrolled students found" : "لا يوجد طلاب مطابقين للبحث")}
-        </div>
-      )}
     </div>
   );
 };

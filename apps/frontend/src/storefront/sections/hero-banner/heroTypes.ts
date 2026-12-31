@@ -67,6 +67,8 @@ export interface HeroVariantProps {
   secondaryHref: string;
   backgroundImage: string;
   eyebrow?: string;
+  description?: string;
+  heroStyle?: string;
   highlights: HeroBannerHighlight[];
   floatingCards: HeroFloatingCard[];
   stickers: HeroSticker[];

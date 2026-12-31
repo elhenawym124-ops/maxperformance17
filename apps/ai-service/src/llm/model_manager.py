@@ -109,10 +109,18 @@ class ModelManager:
 
         self._usage_buffer: dict[str, dict[str, int]] = {}
         self._usage_buffer_lock = asyncio.Lock()
+        # Per-key cooldown timestamps (monotonic seconds) for circuit breaking
+        self._cooldowns: dict[str, float] = {}
 
     def _clear_all_caches(self) -> None:
         self._model_limits_cache.clear()
         self._global_config_cache = None
+        self._cooldowns.clear()
+        try:
+            from src.llm.key_resolver import invalidate_key_cache
+            invalidate_key_cache()
+        except Exception:
+            pass
         logger.info("all_caches_cleared")
 
     # -------------------------------------------------------------------------
@@ -489,17 +497,19 @@ class ModelManager:
                         AiModelConfig.model_name.in_(model_candidates),
                         AiModelConfig.is_enabled == True,  # noqa: E712
                     )
+                    .order_by(AiKey.priority.asc(), AiKey.created_at.asc())
                 )
                 if key_id:
                     stmt = stmt.where(AiKey.id == key_id)
                 result = await db.execute(stmt)
                 rows = result.all()
+                now_mono = time.monotonic()
+                cooled_fallback: tuple[float, RoutingResult] | None = None
                 for key, actual_model in rows:
                     if key.company_id and key.company_id != company_id and key.key_type != "CENTRAL":
                         continue
-                    # Return first matching key — no round-robin, no cooldown
                     effective_model = actual_model if actual_model in model_candidates else model_name
-                    return RoutingResult(
+                    candidate = RoutingResult(
                         key_id=key.id,
                         api_key=key.api_key,
                         model=effective_model,
@@ -507,6 +517,14 @@ class ModelManager:
                         base_url=key.base_url,
                         key_name=key.name,
                     )
+                    cooldown_until = self._cooldowns.get(key.id, 0.0)
+                    if cooldown_until > now_mono:
+                        if cooled_fallback is None or cooldown_until < cooled_fallback[0]:
+                            cooled_fallback = (cooldown_until, candidate)
+                        continue
+                    return candidate
+                if cooled_fallback is not None:
+                    return cooled_fallback[1]
 
         raise ModelManagerError(
             "ALL_KEYS_UNAVAILABLE",
@@ -538,6 +556,8 @@ class ModelManager:
                 await client.incrby(f"mm:usage:{key_id}:day:{day_bucket}", total)
 
         self._key_usage_counts[key_id] = self._key_usage_counts.get(key_id, 0) + 1
+        self._cooldowns.pop(key_id, None)
+        self._error_counts.pop(key_id, None)
 
         async with self._usage_buffer_lock:
             current = self._usage_buffer.get(key_id, {"used": 0, "tpm": 0})
@@ -556,10 +576,21 @@ class ModelManager:
         self._metrics["total_requests"] += 1
 
         self._error_counts[key_id] = self._error_counts.get(key_id, 0) + 1
-        logger.warning("key_failure_recorded", key_id=key_id, error=error_type)
+        err_lower = str(error_type or "").lower()
+        if retry_after_ms and retry_after_ms > 0:
+            cooldown_s = min(max(retry_after_ms / 1000.0, 5.0), 300.0)
+        elif "401" in err_lower or "invalid" in err_lower:
+            cooldown_s = 300.0
+        elif "429" in err_lower or "quota" in err_lower or "rate" in err_lower:
+            cooldown_s = 60.0
+        else:
+            cooldown_s = min(15.0 * self._error_counts[key_id], 120.0)
+        self._cooldowns[key_id] = time.monotonic() + cooldown_s
+        logger.warning("key_failure_recorded", key_id=key_id, error=error_type, cooldown_s=cooldown_s)
 
     async def mark_key_exhausted(self, key_id: str, reason: str = "429") -> None:
-        logger.info("mark_key_exhausted is no-op", key_id=key_id, reason=reason)
+        self._cooldowns[key_id] = time.monotonic() + 120.0
+        logger.warning("key_marked_exhausted", key_id=key_id, reason=reason, cooldown_s=120.0)
 
     async def invalidate_key(self, key_id: str, reason: str = "INVALID_KEY") -> bool:
         try:

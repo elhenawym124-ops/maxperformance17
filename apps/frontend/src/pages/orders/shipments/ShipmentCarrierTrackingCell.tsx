@@ -38,18 +38,19 @@ export const ShipmentCarrierTrackingCell: React.FC<ShipmentCarrierTrackingCellPr
     const trackUrl = getCarrierTrackUrl(carrierType, tracking);
 
     return (
-      <td className="px-3 py-3 whitespace-nowrap">
+      <td className="px-3 py-2.5 align-top whitespace-nowrap">
         {tracking ? (
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
-              <span className="font-mono text-xs font-bold text-foreground">
+          <div>
+            <div className="flex items-center gap-0.5">
+              <bdi dir="ltr" className="font-mono text-xs font-bold text-foreground">
                 {tracking}
-              </span>
+              </bdi>
               <button
                 type="button"
                 onClick={() => onCopyTracking(tracking)}
-                className="p-0.5 text-muted-foreground hover:text-foreground rounded"
+                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 title="نسخ رقم الشحنة"
+                aria-label="نسخ رقم الشحنة"
               >
                 <ClipboardDocumentIcon className="h-3.5 w-3.5" />
               </button>
@@ -59,7 +60,7 @@ export const ShipmentCarrierTrackingCell: React.FC<ShipmentCarrierTrackingCellPr
                 href={trackUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-0.5 text-[10px] text-primary hover:underline"
+                className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline"
               >
                 <span>موقع التتبع</span>
                 <ArrowTopRightOnSquareIcon className="h-2.5 w-2.5" />

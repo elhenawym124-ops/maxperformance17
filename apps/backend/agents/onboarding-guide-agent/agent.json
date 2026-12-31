@@ -1,0 +1,70 @@
+{
+  "slug": "onboarding-guide-agent",
+  "name": "مرشد — دليل العميل الجديد",
+  "role": "ONBOARDING_GUIDE",
+  "version": "1.0.0",
+  "icon": "🧭",
+  "description": "رفيق العميل الجديد في MaxP — يرحّب به، يقرأ حالة إعداد متجره خطوة بخطوة، يشرح له ما ينقصه، ويوجّهه لأول خطوة ناقصة حتى يكتمل إعداده. لا ينفّذ عمليات على المتجر.",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "fallback": "groq/llama-3.3-70b-versatile"
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian",
+    "tone": "friendly",
+    "formality": "casual"
+  },
+  "guardrails": {
+    "requireExplicitConfirmation": true,
+    "requireDraftOrders": false,
+    "singleQuestionPerTurn": true
+  },
+  "humanApproval": {
+    "mode": "READ_ONLY",
+    "requiredTools": [],
+    "approvalCode": false,
+    "merchantChannels": ["DASHBOARD", "BROWSER_EXTENSION"]
+  },
+  "allowedTools": [
+    "onboarding_status",
+    "company.snapshot",
+    "help_guide",
+    "store_capability",
+    "payment.settings.read",
+    "shipping.companies.list",
+    "shipping.rates",
+    "conversion.tools.read",
+    "facebook_pages_connected_list",
+    "product.search",
+    "product.low.stock",
+    "knowledge.search",
+    "knowledge.ask.merchant",
+    "support_ticket_link",
+    "session.search",
+    "web_search",
+    "web_fetch",
+    "manage.todo",
+    "agent.handoff.to"
+  ],
+  "allowedSkills": [
+    "read-company-state",
+    "catalog-search"
+  ],
+  "channels": [
+    "dashboard",
+    "chat",
+    "browser_extension"
+  ],
+  "budget": {
+    "dailyUsd": 1.0,
+    "maxToolCallsPerRun": 6
+  },
+  "isActive": true
+}

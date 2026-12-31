@@ -25,7 +25,7 @@ except ImportError:
 
 from src.services.queue_service import QueuePriority, queue_service
 
-# Cairo is UTC+2 (Standard Time)
+# Default timezone (Africa/Cairo — respects Egypt DST automatically via ZoneInfo)
 CAIRO_OFFSET_HOURS = 2
 
 
@@ -33,16 +33,24 @@ def compute_next_run_at(
     schedule_type: str = "INTERVAL",
     interval_minutes: int = 30,
     target_time: str | None = None,
-    tz_offset_hours: int = CAIRO_OFFSET_HOURS,
+    tz_offset_hours: int | None = None,
     from_dt: datetime | None = None,
+    tz_name: str = "Africa/Cairo",
 ) -> datetime:
     """Compute the next run time in UTC.
     
     Supports:
-    - DAILY at HH:MM (e.g. 14:00 Africa/Cairo): Computes exact next occurrence.
+    - DAILY at HH:MM (e.g. 14:00 Africa/Cairo with DST): Computes exact next occurrence.
     - INTERVAL: Adds interval_minutes to from_dt.
     """
-    tz = timezone(timedelta(hours=tz_offset_hours))
+    if tz_offset_hours is not None:
+        tz: Any = timezone(timedelta(hours=tz_offset_hours))
+    else:
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(tz_name or "Africa/Cairo")
+        except Exception:
+            tz = timezone(timedelta(hours=CAIRO_OFFSET_HOURS))
     from_dt = from_dt or datetime.now(timezone.utc)
 
     if schedule_type.upper() == "DAILY" and target_time:
@@ -96,9 +104,9 @@ async def tick_scheduler(limit: int = 20) -> list[str]:
             "nextRunAt" = CASE 
                 WHEN s."scheduleType" = 'DAILY' AND s."targetTime" IS NOT NULL THEN
                   CASE
-                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (s."targetTime" || ':00')::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
-                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (s."targetTime" || ':00')::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
-                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + interval '1 day' + (s."targetTime" || ':00')::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    WHEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo') > now()
+                    THEN (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
+                    ELSE (date_trunc('day', now() AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')) + interval '1 day' + (CASE WHEN length(s."targetTime") = 5 THEN s."targetTime" || ':00' ELSE s."targetTime" END)::time) AT TIME ZONE coalesce(s.timezone, 'Africa/Cairo')
                   END
                 ELSE
                   now() + (s."intervalMinutes" || ' minutes')::interval

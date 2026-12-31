@@ -689,6 +689,86 @@ const updateAttendeeStatus = async (req, res) => {
   }
 };
 
+// 7b. Update Attendee Details (name, phones, email, age, grade, branch, notes)
+const updateAttendee = async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
+
+    const { attendeeId } = req.params;
+    const b = req.body || {};
+    const prisma = getSharedPrismaClient();
+    await ensureTablesExist(prisma);
+
+    const rows = await prisma.$queryRawUnsafe(
+      `SELECT * FROM "education_demo_attendees" WHERE "id" = $1 AND "companyId" = $2`,
+      attendeeId, companyId
+    );
+    if (!rows.length) return res.status(404).json({ success: false, error: 'الحاضر غير موجود' });
+
+    const sets = [];
+    const fields = [];
+    const params = [];
+    const add = (column, value) => {
+      params.push(value);
+      sets.push(`"${column}" = $${params.length}`);
+      fields.push(column);
+    };
+
+    if (b.studentName !== undefined) {
+      const value = String(b.studentName || '').trim();
+      if (!value) return res.status(400).json({ success: false, error: 'اسم الطالب مطلوب' });
+      add('studentName', value);
+    }
+    if (b.phone !== undefined) {
+      const value = String(b.phone || '').replace(/[^\d+]/g, '').trim();
+      if (!value) return res.status(400).json({ success: false, error: 'رقم الهاتف مطلوب' });
+      add('phone', value);
+    }
+    if (b.phone2 !== undefined) add('phone2', String(b.phone2 || '').replace(/[^\d+]/g, '').trim() || null);
+    if (b.guardianName !== undefined) add('guardianName', String(b.guardianName || '').trim() || null);
+    if (b.email !== undefined) add('email', String(b.email || '').trim() || null);
+    if (b.grade !== undefined) add('grade', String(b.grade || '').trim() || null);
+    if (b.branchId !== undefined) add('branchId', String(b.branchId || '').trim() || null);
+    if (b.age !== undefined) {
+      const empty = b.age === null || b.age === '';
+      const age = Number(b.age);
+      if (!empty && (!Number.isFinite(age) || age < 0 || age > 120)) {
+        return res.status(400).json({ success: false, error: 'السن غير صحيح' });
+      }
+      add('age', empty ? null : Math.trunc(age));
+    }
+    if (b.notes !== undefined) {
+      // Preserve the structured [ATTR: ...] attribution tag stored in notes.
+      const attrTags = (String(rows[0].notes || '').match(/\[ATTR:\s*{.*?}\]/g) || []);
+      add('notes', [String(b.notes || '').trim(), ...attrTags].filter(Boolean).join(' ') || null);
+    }
+
+    if (!sets.length) return res.status(400).json({ success: false, error: 'لا توجد بيانات للتحديث' });
+
+    sets.push('"updatedAt" = NOW()');
+    params.push(attendeeId, companyId);
+    await prisma.$executeRawUnsafe(
+      `UPDATE "education_demo_attendees" SET ${sets.join(', ')} WHERE "id" = $${params.length - 1} AND "companyId" = $${params.length}`,
+      ...params
+    );
+
+    await logEducationEvent({
+      companyId,
+      req,
+      action: 'UPDATE_DEMO_ATTENDEE_DETAILS',
+      entityType: 'DEMO_DAY',
+      entityId: attendeeId,
+      details: { fields }
+    });
+
+    res.json({ success: true, message: 'تم تحديث بيانات الحاضر بنجاح' });
+  } catch (error) {
+    console.error('Error in updateAttendee:', error);
+    res.status(500).json({ success: false, error: 'فشل تحديث بيانات الحاضر' });
+  }
+};
+
 // 8. Convert Lead to Enrolled Student (With Group, Level, Branch, Payment Plan, Discounts, and Credentials)
 const convertAttendeeToStudent = async (req, res) => {
   try {
@@ -1510,22 +1590,37 @@ const generateCredentialsEndpoint = async (req, res) => {
   }
 };
 
-// 14. Export Demo Day attendees (CSV with UTF-8 BOM for Arabic Excel support)
+// 14. Export Demo Day attendees (CSV default, or styled RTL Excel .xlsx when ?format=xlsx|excel)
 const exportDemoDayAttendees = async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(403).json({ success: false, error: 'غير مصرح' });
 
-    const { id: demoDayId } = req.params;
+    const { id: demoDayId } = req.params || {};
+    const format = String(req.query?.format || 'csv').toLowerCase();
+    const isExcel = format === 'xlsx' || format === 'excel';
+    const statusFilter = req.query?.status && req.query.status !== 'ALL' ? String(req.query.status).trim() : null;
+    const searchFilter = req.query?.search && String(req.query.search).trim() ? String(req.query.search).trim() : null;
+    const isAllEvents = !demoDayId || demoDayId === 'all';
+
     const prisma = getSharedPrismaClient();
     await ensureTablesExist(prisma);
 
     let whereClause = `WHERE a."companyId" = $1`;
     const params = [companyId];
 
-    if (demoDayId && demoDayId !== 'all') {
+    if (!isAllEvents) {
       params.push(demoDayId);
       whereClause += ` AND a."demoDayId" = $${params.length}`;
+    } else {
+      if (statusFilter) {
+        params.push(statusFilter);
+        whereClause += ` AND d.status = $${params.length}`;
+      }
+      if (searchFilter) {
+        params.push(`%${searchFilter}%`);
+        whereClause += ` AND (d.title ILIKE $${params.length} OR d.description ILIKE $${params.length})`;
+      }
     }
 
     const rows = await prisma.$queryRawUnsafe(`
@@ -1543,6 +1638,263 @@ const exportDemoDayAttendees = async (req, res) => {
       ${whereClause}
       ORDER BY a."createdAt" DESC
     `, ...params);
+
+    const normalizeAttendeeRow = (r) => {
+      let channel = r.sourceChannel || null;
+      let campaign = r.campaignName || null;
+      let adId = r.adRef || null;
+      let postId = r.postRef || null;
+      let regType = r.registeredByType || null;
+      const regName = r.registeredByName || null;
+
+      if ((!channel || !campaign) && r.notes && r.notes.includes('[ATTR:')) {
+        const parsed = extractAttributionFromNotes(r.notes);
+        if (parsed) {
+          if (!channel) channel = parsed.source;
+          if (!campaign) campaign = parsed.campaign;
+          if (!adId) adId = parsed.adId;
+          if (!postId) postId = parsed.postId;
+        }
+      }
+      if (!channel) channel = 'OTHER';
+      if (!campaign) campaign = 'حملة عامة';
+      if (!regType) regType = 'SELF';
+
+      const regTypeLabel = getRegisteredByTypeArabicLabel(regType, regName);
+      const channelLabel = getChannelArabicLabel(channel);
+
+      const attendanceLabel =
+        r.attendanceStatus === 'ATTENDED' ? 'حضر الديمو' :
+        r.attendanceStatus === 'ABSENT' ? 'غائب' :
+        r.attendanceStatus === 'CANCELLED' ? 'ملغي' : 'مسجل';
+
+      const leadLabel =
+        r.conversionStatus === 'CONVERTED' ? 'مشترك (طالب رسمي)' :
+        r.conversionStatus === 'FOLLOW_UP' ? 'مهتم - إعادة تواصل' :
+        r.conversionStatus === 'NOT_INTERESTED' ? 'غير مهتم' : 'عميل محتمل (متابعة)';
+
+      const scheduledStr = r.demoDayScheduledAt ? new Date(r.demoDayScheduledAt).toLocaleString('ar-EG-u-nu-latn') : '';
+      const createdStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ar-EG-u-nu-latn') : '';
+      const cleanedNotes = r.notes ? String(r.notes).replace(/\[ATTR:\s*{.*?}\]/g, '').trim() : '';
+
+      return {
+        id: r.id || '',
+        studentCode: r.studentCode || '',
+        studentName: r.studentName || '',
+        guardianName: r.guardianName || '',
+        phone: r.phone ? String(r.phone) : '',
+        phone2: r.phone2 ? String(r.phone2) : '',
+        email: r.email || '',
+        age: r.age ?? '',
+        grade: r.grade || '',
+        demoDayTitle: r.demoDayTitle || '',
+        scheduledStr,
+        branchName: r.branchName || '',
+        attendanceLabel,
+        leadLabel,
+        regTypeLabel,
+        regName: regName || '',
+        registeredByUserId: r.registeredByUserId || '',
+        channelLabel,
+        campaign,
+        adId: adId || '',
+        postId: postId || '',
+        landingUrl: r.landingUrl || '',
+        sourceRaw: r.sourceRaw || '',
+        createdStr,
+        notes: r.notes || '',
+        cleanedNotes,
+      };
+    };
+
+    const normalizedRows = (rows || []).map(normalizeAttendeeRow);
+
+    if (isExcel) {
+      const ExcelJS = require('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'MaxP';
+      workbook.created = new Date();
+
+      const styleHeaderRow = (sheet) => {
+        const headerRow = sheet.getRow(1);
+        headerRow.height = 26;
+        headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+        headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        headerRow.eachCell((cell) => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF013735' } };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            bottom: { style: 'thin', color: { argb: 'FF013735' } },
+            left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+            right: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          };
+        });
+        if (sheet.columnCount > 0) {
+          sheet.autoFilter = {
+            from: { row: 1, column: 1 },
+            to: { row: 1, column: sheet.columnCount },
+          };
+        }
+      };
+
+      const styleDataRow = (row, index) => {
+        row.alignment = { vertical: 'middle', horizontal: 'right' };
+        row.eachCell((cell) => {
+          if (index % 2 === 1) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF7FAFA' } };
+          }
+          cell.border = {
+            top: { style: 'hair', color: { argb: 'FFE5E7EB' } },
+            bottom: { style: 'hair', color: { argb: 'FFE5E7EB' } },
+            left: { style: 'hair', color: { argb: 'FFE5E7EB' } },
+            right: { style: 'hair', color: { argb: 'FFE5E7EB' } },
+          };
+        });
+      };
+
+      const attendeesSheet = workbook.addWorksheet('المسجلين والحضور', {
+        views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }],
+      });
+
+      attendeesSheet.columns = [
+        { header: 'كود الحجز', key: 'id', width: 18 },
+        { header: 'كود الطالب', key: 'studentCode', width: 14 },
+        { header: 'اسم الطالب', key: 'studentName', width: 22 },
+        { header: 'ولي الأمر', key: 'guardianName', width: 20 },
+        { header: 'الهاتف', key: 'phone', width: 16 },
+        { header: 'هاتف بديل', key: 'phone2', width: 16 },
+        { header: 'البريد الإلكتروني', key: 'email', width: 24 },
+        { header: 'السن', key: 'age', width: 8 },
+        { header: 'المرحلة الدراسية', key: 'grade', width: 18 },
+        { header: 'الفعالية', key: 'demoDayTitle', width: 28 },
+        { header: 'موعد الفعالية', key: 'scheduledStr', width: 22 },
+        { header: 'الفرع', key: 'branchName', width: 18 },
+        { header: 'حالة الحضور', key: 'attendanceLabel', width: 14 },
+        { header: 'حالة العميل المحتمل', key: 'leadLabel', width: 20 },
+        { header: 'سجّله', key: 'regTypeLabel', width: 18 },
+        { header: 'اسم الموظف المسجل', key: 'regName', width: 20 },
+        { header: 'معرف الموظف', key: 'registeredByUserId', width: 16 },
+        { header: 'قناة الحجز', key: 'channelLabel', width: 14 },
+        { header: 'اسم الحملة', key: 'campaign', width: 24 },
+        { header: 'معرف الإعلان', key: 'adId', width: 18 },
+        { header: 'معرف المنشور', key: 'postId', width: 18 },
+        { header: 'رابط الوصول', key: 'landingUrl', width: 30 },
+        { header: 'المصدر الخام', key: 'sourceRaw', width: 16 },
+        { header: 'تاريخ التسجيل', key: 'createdStr', width: 22 },
+        { header: 'الملاحظات', key: 'cleanedNotes', width: 32 },
+      ];
+
+      // Preserve leading zeros on phone numbers and IDs
+      attendeesSheet.getColumn('phone').numFmt = '@';
+      attendeesSheet.getColumn('phone2').numFmt = '@';
+      attendeesSheet.getColumn('studentCode').numFmt = '@';
+
+      styleHeaderRow(attendeesSheet);
+      normalizedRows.forEach((item, idx) => {
+        const added = attendeesSheet.addRow(item);
+        styleDataRow(added, idx);
+      });
+
+      // When exporting all events, add a second summary sheet for the Demo Day events
+      if (isAllEvents) {
+        let eventsQuery = `
+          SELECT
+            d.*,
+            s.name AS "subjectName",
+            t.name AS "teacherName",
+            b.name AS "branchName",
+            COALESCE(a.total_attendees, 0)::integer AS "totalAttendees",
+            COALESCE(a.attended_count, 0)::integer AS "attendedCount",
+            COALESCE(a.converted_count, 0)::integer AS "convertedCount"
+          FROM "education_demo_days" d
+          LEFT JOIN "education_subjects" s ON s.id = d."subjectId" AND s."companyId" = d."companyId"
+          LEFT JOIN "education_teachers" t ON t.id = d."teacherId" AND t."companyId" = d."companyId"
+          LEFT JOIN "branches" b ON b.id = d."branchId" AND b."companyId" = d."companyId"
+          LEFT JOIN (
+            SELECT
+              "demoDayId",
+              COUNT(*)::integer AS total_attendees,
+              COUNT(*) FILTER (WHERE "attendanceStatus" = 'ATTENDED')::integer AS attended_count,
+              COUNT(*) FILTER (WHERE "conversionStatus" = 'CONVERTED')::integer AS converted_count
+            FROM "education_demo_attendees"
+            WHERE "companyId" = $1
+            GROUP BY "demoDayId"
+          ) a ON a."demoDayId" = d.id
+          WHERE d."companyId" = $1
+        `;
+        const eventParams = [companyId];
+        if (statusFilter) {
+          eventParams.push(statusFilter);
+          eventsQuery += ` AND d.status = $${eventParams.length}`;
+        }
+        if (searchFilter) {
+          eventParams.push(`%${searchFilter}%`);
+          eventsQuery += ` AND (d.title ILIKE $${eventParams.length} OR d.description ILIKE $${eventParams.length})`;
+        }
+        eventsQuery += ` ORDER BY d."scheduledAt" DESC`;
+
+        const eventRows = await prisma.$queryRawUnsafe(eventsQuery, ...eventParams);
+
+        const eventsSheet = workbook.addWorksheet('فعاليات الديمو داي', {
+          views: [{ rightToLeft: true, state: 'frozen', ySplit: 1 }],
+        });
+
+        eventsSheet.columns = [
+          { header: 'عنوان الفعالية', key: 'title', width: 30 },
+          { header: 'الحالة', key: 'statusLabel', width: 14 },
+          { header: 'موعد الفعالية', key: 'scheduledStr', width: 22 },
+          { header: 'المدة (دقيقة)', key: 'durationMinutes', width: 14 },
+          { header: 'نوع المكان', key: 'locationLabel', width: 14 },
+          { header: 'الفرع / القاعة', key: 'locationDetail', width: 24 },
+          { header: 'المحاضر', key: 'teacherName', width: 18 },
+          { header: 'المادة', key: 'subjectName', width: 18 },
+          { header: 'السعة', key: 'capacity', width: 10 },
+          { header: 'إجمالي المسجلين', key: 'totalAttendees', width: 16 },
+          { header: 'حضروا الجلسة', key: 'attendedCount', width: 14 },
+          { header: 'المشتركون (محولين)', key: 'convertedCount', width: 18 },
+          { header: 'نسبة التحويل', key: 'conversionRate', width: 14 },
+        ];
+
+        styleHeaderRow(eventsSheet);
+        (eventRows || []).forEach((evt, idx) => {
+          const total = Number(evt.totalAttendees || 0);
+          const attended = Number(evt.attendedCount || 0);
+          const converted = Number(evt.convertedCount || 0);
+          const rate = total > 0 ? `${Math.round((converted / total) * 100)}%` : '0%';
+          const statusLabel =
+            evt.status === 'IN_PROGRESS' ? 'جاري الآن' :
+            evt.status === 'COMPLETED' ? 'مكتمل' :
+            evt.status === 'CANCELLED' ? 'ملغي' : 'مجدول';
+          const locationLabel = evt.locationType === 'OFFLINE' ? 'حضوري' : 'أونلاين';
+          const locationDetail = evt.locationType === 'OFFLINE'
+            ? [evt.branchName, evt.room].filter(Boolean).join(' - ') || 'حضوري بالمقر'
+            : (evt.meetingLink || 'أونلاين');
+
+          const added = eventsSheet.addRow({
+            title: evt.title || '',
+            statusLabel,
+            scheduledStr: evt.scheduledAt ? new Date(evt.scheduledAt).toLocaleString('ar-EG-u-nu-latn') : '',
+            durationMinutes: Number(evt.durationMinutes || 60),
+            locationLabel,
+            locationDetail,
+            teacherName: evt.teacherName || '',
+            subjectName: evt.subjectName || '',
+            capacity: Number(evt.capacity || 0),
+            totalAttendees: total,
+            attendedCount: attended,
+            convertedCount: converted,
+            conversionRate: rate,
+          });
+          styleDataRow(added, idx);
+        });
+      }
+
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      const filename = `demo_day_attendees_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`);
+      return res.send(buffer);
+    }
 
     const escapeCsv = (val) => {
       if (val === null || val === undefined) return '""';
@@ -1580,69 +1932,33 @@ const exportDemoDayAttendees = async (req, res) => {
 
     const csvLines = [headers.join(',')];
 
-    for (const r of rows) {
-      let channel = r.sourceChannel || null;
-      let campaign = r.campaignName || null;
-      let adId = r.adRef || null;
-      let postId = r.postRef || null;
-      let regType = r.registeredByType || null;
-      let regName = r.registeredByName || null;
-
-      if ((!channel || !campaign) && r.notes && r.notes.includes('[ATTR:')) {
-        const parsed = extractAttributionFromNotes(r.notes);
-        if (parsed) {
-          if (!channel) channel = parsed.source;
-          if (!campaign) campaign = parsed.campaign;
-          if (!adId) adId = parsed.adId;
-          if (!postId) postId = parsed.postId;
-        }
-      }
-      if (!channel) channel = 'OTHER';
-      if (!campaign) campaign = 'حملة عامة';
-      if (!regType) regType = 'SELF';
-
-      const regTypeLabel = getRegisteredByTypeArabicLabel(regType, regName);
-      const channelLabel = getChannelArabicLabel(channel);
-
-      const attendanceLabel = 
-        r.attendanceStatus === 'ATTENDED' ? 'حضر الديمو' :
-        r.attendanceStatus === 'ABSENT' ? 'غائب' :
-        r.attendanceStatus === 'CANCELLED' ? 'ملغي' : 'مسجل';
-
-      const leadLabel =
-        r.conversionStatus === 'CONVERTED' ? 'مشترك (طالب رسمي)' :
-        r.conversionStatus === 'FOLLOW_UP' ? 'مهتم - إعادة تواصل' :
-        r.conversionStatus === 'NOT_INTERESTED' ? 'غير مهتم' : 'عميل محتمل (متابعة)';
-
-      const scheduledStr = r.demoDayScheduledAt ? new Date(r.demoDayScheduledAt).toLocaleString('ar-EG') : '';
-      const createdStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ar-EG') : '';
-
+    for (const r of normalizedRows) {
       const line = [
         escapeCsv(r.id),
-        escapeCsv(r.studentCode || ''),
+        escapeCsv(r.studentCode),
         escapeCsv(r.studentName),
-        escapeCsv(r.guardianName || ''),
+        escapeCsv(r.guardianName),
         escapeCsv(r.phone),
-        escapeCsv(r.phone2 || ''),
-        escapeCsv(r.email || ''),
-        escapeCsv(r.age || ''),
-        escapeCsv(r.grade || ''),
-        escapeCsv(r.demoDayTitle || ''),
-        escapeCsv(scheduledStr),
-        escapeCsv(r.branchName || ''),
-        escapeCsv(attendanceLabel),
-        escapeCsv(leadLabel),
-        escapeCsv(regTypeLabel),
-        escapeCsv(regName || ''),
-        escapeCsv(r.registeredByUserId || ''),
-        escapeCsv(channelLabel),
-        escapeCsv(campaign),
-        escapeCsv(adId || ''),
-        escapeCsv(postId || ''),
-        escapeCsv(r.landingUrl || ''),
-        escapeCsv(r.sourceRaw || ''),
-        escapeCsv(createdStr),
-        escapeCsv(r.notes || '')
+        escapeCsv(r.phone2),
+        escapeCsv(r.email),
+        escapeCsv(r.age),
+        escapeCsv(r.grade),
+        escapeCsv(r.demoDayTitle),
+        escapeCsv(r.scheduledStr),
+        escapeCsv(r.branchName),
+        escapeCsv(r.attendanceLabel),
+        escapeCsv(r.leadLabel),
+        escapeCsv(r.regTypeLabel),
+        escapeCsv(r.regName),
+        escapeCsv(r.registeredByUserId),
+        escapeCsv(r.channelLabel),
+        escapeCsv(r.campaign),
+        escapeCsv(r.adId),
+        escapeCsv(r.postId),
+        escapeCsv(r.landingUrl),
+        escapeCsv(r.sourceRaw),
+        escapeCsv(r.createdStr),
+        escapeCsv(r.notes)
       ].join(',');
 
       csvLines.push(line);
@@ -1668,6 +1984,7 @@ module.exports = {
   deleteDemoDay,
   registerAttendee,
   updateAttendeeStatus,
+  updateAttendee,
   convertAttendeeToStudent,
   deleteAttendee,
   getPublicDemoDay,

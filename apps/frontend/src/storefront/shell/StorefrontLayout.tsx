@@ -77,6 +77,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
     activeStorefrontTemplates,
   } = controller;
 
+  const isOceanwpLanding = theme?.header?.variant === 'oceanwp';
+
   if (legacyProductSlugAliasTarget) {
     return null;
   }
@@ -118,13 +120,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
 
       {isGracefulTheme ? <GracefulScrollTop /> : null}
 
-      {!isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme ? (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isPostPurchaseOfferPage && !isAcademyStageTheme ? (
         <FreeShippingBar />
       ) : null}
 
-      {!isProductImageLandingPage ? <StorePromotionBar /> : null}
+      {!isOceanwpLanding && !isProductImageLandingPage ? <StorePromotionBar /> : null}
 
-      {!isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && canRenderConversionHosts ? (
+      {!isOceanwpLanding && !isProductImageLandingPage && !isFastlyTheme && !isGracefulTheme && canRenderConversionHosts ? (
         <React.Suspense fallback={null}>
           {!isElessiPackTheme ? <GlobalConversionHost /> : null}
           <StickyAddToCartHost />
@@ -172,11 +174,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         <DeferredCartDrawerHost />
       )}
 
-      {showMobileBottomNav && (
+      {showMobileBottomNav && !isOceanwpLanding && (
         <MobileBottomNav onSearchOpen={() => search.setIsOpen(true)} />
       )}
 
-      {!isProductImageLandingPage && (
+      {!isOceanwpLanding && !isProductImageLandingPage && (
         <FloatingContactWidget
           designTokens={{
             ...((theme as any)?.designTokens || {}),
@@ -190,7 +192,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = (props) => {
         />
       )}
 
-      {showMobileBottomNav && (
+      {showMobileBottomNav && !isOceanwpLanding && (
         <div
           className={
             isBiteRush

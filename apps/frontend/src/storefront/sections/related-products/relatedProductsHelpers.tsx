@@ -186,6 +186,10 @@ export const getRelatedGridClassName = (
       : 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4';
   }
 
+  if (variant === 'woodmart-organic-related' || variant === 'woodmart-organic') {
+    return 'grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4';
+  }
+
   if (variant === 'farmison-recommended' || variant === 'farmison-minimal') {
     if (cardCount >= 5) {
       return 'grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-5';
@@ -267,6 +271,10 @@ export const resolveRelatedProductsVariant = (
 
   if (variant === 'farmison-recommended') {
     return 'farmison-minimal';
+  }
+
+  if (variant === 'woodmart-organic-related') {
+    return 'woodmart-organic';
   }
 
   return variant;

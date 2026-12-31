@@ -42,15 +42,22 @@ from src.skills import seed_skills
 
 def configure_logging(log_level: str) -> None:
     level = getattr(logging, log_level.upper(), logging.INFO)
+    from logging.handlers import RotatingFileHandler
+
+    log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs")
+    os.makedirs(log_dir, exist_ok=True)
+    file_handler = RotatingFileHandler(
+        os.path.join(log_dir, "structlog.log"),
+        maxBytes=10 * 1024 * 1024,
+        backupCount=5,
+        encoding="utf-8",
+    )
     logging.basicConfig(
         level=level,
         format="%(message)s",
         force=True,
-        handlers=[logging.StreamHandler()],
+        handlers=[logging.StreamHandler(), file_handler],
     )
-    log_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "logs")
-    os.makedirs(log_dir, exist_ok=True)
-    log_file = open(os.path.join(log_dir, "structlog.log"), "a", encoding="utf-8")
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
@@ -61,7 +68,7 @@ def configure_logging(log_level: str) -> None:
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(level),
-        logger_factory=structlog.WriteLoggerFactory(file=log_file),
+        logger_factory=structlog.stdlib.LoggerFactory(),
         cache_logger_on_first_use=True,
     )
 
@@ -89,7 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # Observability
         setup_sentry()
-        setup_tracing(app)
+        setup_tracing(app, engine=getattr(db_session, "engine", None))
 
         # Redis connection (graceful if unavailable)
         await redis_client.connect()
@@ -178,6 +185,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Metrics (always enabled)
     setup_metrics(app)
 
+    # Starlette executes add_middleware in LIFO order (last added = outermost).
+    # Execution order: CORS -> ServiceAuth -> Tenant -> RateLimit -> ThreadConcurrency
+    app.add_middleware(ThreadConcurrencyMiddleware)
+    app.add_middleware(RateLimitMiddleware)
+    app.add_middleware(TenantMiddleware)
+    app.add_middleware(ServiceAuthMiddleware)
+
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -186,11 +200,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["*"],
             allow_headers=["*"],
         )
-
-    app.add_middleware(ServiceAuthMiddleware)
-    app.add_middleware(TenantMiddleware)
-    app.add_middleware(RateLimitMiddleware)
-    app.add_middleware(ThreadConcurrencyMiddleware)
 
     app.include_router(health_router)
     app.include_router(billing_router)

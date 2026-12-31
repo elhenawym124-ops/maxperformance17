@@ -9,6 +9,7 @@ export const useEmployeeDetailsController = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [employee, setEmployee] = useState<Employee | null>(null);
+  const [attendanceTimezone, setAttendanceTimezone] = useState("Africa/Cairo");
   const [activeTab, setActiveTab] = useState("overview");
 
   const fetchEmployee = useCallback(async () => {
@@ -17,6 +18,9 @@ export const useEmployeeDetailsController = () => {
       setLoading(true);
       const response = await api.get(`/hr/employees/${id}`);
       setEmployee(response.data.employee || null);
+      if (response.data?.timezone) {
+        setAttendanceTimezone(response.data.timezone);
+      }
     } catch (error) {
       console.error("Error fetching employee:", error);
       tToast.error("EmployeeDetails.error_error_e639");
@@ -33,6 +37,7 @@ export const useEmployeeDetailsController = () => {
     id,
     loading,
     employee,
+    attendanceTimezone,
     activeTab,
     setActiveTab,
     navigate,

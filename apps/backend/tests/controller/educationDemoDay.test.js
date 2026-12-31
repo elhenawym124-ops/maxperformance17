@@ -64,6 +64,21 @@ test('educationDemoDayController unit test suite', async (t) => {
         });
         return 1;
       }
+      if (
+        sql.includes('UPDATE "education_demo_attendees"') &&
+        sql.includes('SET ') &&
+        !sql.includes('COALESCE') &&
+        !sql.includes("'ATTENDED'")
+      ) {
+        const setPart = sql.split(' WHERE ')[0];
+        const a = attendeesDb.find(x => x.id === params[params.length - 2] && x.companyId === params[params.length - 1]);
+        if (a) {
+          for (const m of setPart.matchAll(/"([A-Za-z0-9_]+)" = \$(\d+)/g)) {
+            if (m[1] !== 'updatedAt') a[m[1]] = params[Number(m[2]) - 1];
+          }
+        }
+        return 1;
+      }
       if (sql.includes('UPDATE "education_demo_attendees"')) {
         if (sql.includes('"registeredByType" = COALESCE')) {
           const [registeredByType, sourceChannel, sourceRaw, campaignName, adRef, postRef, attendeeId] = params;
@@ -786,6 +801,38 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.strictEqual(igCampaign.adId, 'ad_ig_777');
   });
 
+  await t.test('updateAttendee updates editable details and preserves attribution tag', async () => {
+    const attendee = attendeesDb.find(a => a.id === 'att_legacy_test');
+    assert.ok(attendee);
+    const req = {
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+      params: { attendeeId: attendee.id },
+      body: {
+        studentName: 'طالب محدث',
+        phone: '01099998888',
+        phone2: '',
+        email: 'updated@example.com',
+        age: 13,
+        grade: 'الثاني الإعدادي',
+        notes: 'ملاحظة محدثة'
+      }
+    };
+    const res = createMockRes();
+    await controller.updateAttendee(req, res);
+    assert.strictEqual(res.getData().success, true);
+    assert.strictEqual(attendee.studentName, 'طالب محدث');
+    assert.strictEqual(attendee.phone, '01099998888');
+    assert.strictEqual(attendee.phone2, null);
+    assert.strictEqual(attendee.email, 'updated@example.com');
+    assert.strictEqual(attendee.age, 13);
+    assert.ok(attendee.notes.startsWith('ملاحظة محدثة'));
+    assert.ok(attendee.notes.includes('[ATTR:'));
+
+    const badRes = createMockRes();
+    await controller.updateAttendee({ ...req, body: { phone: '' } }, badRes);
+    assert.strictEqual(badRes.getStatusCode(), 400);
+  });
+
   await t.test('exportDemoDayAttendees generates UTF-8 BOM CSV with Arabic headers and attribution columns', async () => {
     const req = {
       user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
@@ -815,6 +862,80 @@ test('educationDemoDayController unit test suite', async (t) => {
     assert.ok(csv.includes('ياسين أحمد فؤاد'));
     assert.ok(csv.includes('أحمد محمود (مسؤول القبول)'));
     assert.ok(csv.includes('حملة العودة للمدارس'));
+  });
+
+  await t.test('exportDemoDayAttendees with format=xlsx generates valid RTL Excel workbook with attendees and events sheets', async () => {
+    const ExcelJS = require('exceljs');
+
+    // 1. Export ALL events + attendees
+    const reqAll = {
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+      params: { id: 'all' },
+      query: { format: 'xlsx' }
+    };
+    const resAll = createMockRes();
+    await controller.exportDemoDayAttendees(reqAll, resAll);
+    assert.strictEqual(resAll.getStatusCode(), 200);
+    assert.strictEqual(
+      resAll.getHeader('content-type'),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    assert.ok(String(resAll.getHeader('content-disposition')).includes('.xlsx'));
+
+    const bufAll = resAll.getData();
+    assert.ok(Buffer.isBuffer(bufAll) && bufAll.length > 0);
+
+    const wbAll = new ExcelJS.Workbook();
+    await wbAll.xlsx.load(bufAll);
+    assert.strictEqual(wbAll.worksheets.length, 2);
+    const attendeesSheet = wbAll.getWorksheet('المسجلين والحضور');
+    const eventsSheet = wbAll.getWorksheet('فعاليات الديمو داي');
+    assert.ok(attendeesSheet, 'Attendees worksheet should exist');
+    assert.ok(eventsSheet, 'Events summary worksheet should exist');
+    assert.strictEqual(attendeesSheet.views[0].rightToLeft, true);
+    assert.strictEqual(eventsSheet.views[0].rightToLeft, true);
+
+    const headerValues = attendeesSheet.getRow(1).values;
+    assert.ok(headerValues.includes('اسم الطالب'));
+    assert.ok(headerValues.includes('الهاتف'));
+    assert.ok(headerValues.includes('قناة الحجز'));
+    assert.ok(headerValues.includes('اسم الحملة'));
+
+    let foundYassin = false;
+    let foundCleanNotes = false;
+    attendeesSheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return;
+      const vals = row.values;
+      if (vals.includes('ياسين أحمد فؤاد')) {
+        foundYassin = true;
+        // Phone leading zero preserved as string
+        assert.strictEqual(vals.includes('01123456789'), true);
+      }
+      if (vals.includes('طالب محدث')) {
+        const notesCell = String(vals[25] || '');
+        assert.ok(notesCell.includes('ملاحظة محدثة'));
+        assert.strictEqual(notesCell.includes('[ATTR:'), false);
+        foundCleanNotes = true;
+      }
+    });
+    assert.strictEqual(foundYassin, true);
+    assert.strictEqual(foundCleanNotes, true);
+    assert.ok(eventsSheet.rowCount >= 2);
+
+    // 2. Export SINGLE event -> only attendees sheet
+    const demoId = demoDaysDb[0].id;
+    const reqSingle = {
+      user: { id: 'u1', role: 'OWNER', companyId: 'comp-edu-1' },
+      params: { id: demoId },
+      query: { format: 'xlsx' }
+    };
+    const resSingle = createMockRes();
+    await controller.exportDemoDayAttendees(reqSingle, resSingle);
+    assert.strictEqual(resSingle.getStatusCode(), 200);
+    const wbSingle = new ExcelJS.Workbook();
+    await wbSingle.xlsx.load(resSingle.getData());
+    assert.strictEqual(wbSingle.worksheets.length, 1);
+    assert.ok(wbSingle.getWorksheet('المسجلين والحضور'));
   });
 
   activePrismaGetter = originalGetSharedPrisma;

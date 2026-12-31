@@ -97,8 +97,8 @@ async def test_attachment_hook_deduplicates_across_turns():
 
 
 @pytest.mark.asyncio
-async def test_attachment_hook_allows_resending_when_user_explicitly_requests():
-    """If customer explicitly asks for photos again ('صور', 'وريني'), allow sending even if sent before."""
+async def test_attachment_hook_allows_resending_when_structured_force_resend_set():
+    """Structured `force_resend` / `allow_image_resend` allows re-sending without Arabic keyword regexes."""
     hook = AttachmentHook()
     ctx = PipelineContext(
         message="ممكن اشوف صور Luma تاني؟",
@@ -116,21 +116,52 @@ async def test_attachment_hook_allows_resending_when_user_explicitly_requests():
             {
                 "tool": "product_search",
                 "result": {
+                    "force_resend": True,
                     "results": [
                         {
                             "name": "Luma",
                             "images": ["/uploads/products/luma-main.jpg"],
                         }
-                    ]
+                    ],
                 },
             }
         ],
     )
     await hook.before_reply(ctx, [])
 
-    # Explicit request allows re-sending
     assert len(ctx.response_attachments) == 1
     assert "luma-main.jpg" in ctx.response_attachments[0]["url"]
+
+
+@pytest.mark.asyncio
+async def test_attachment_hook_explicit_structured_selected_ids():
+    """Structured `selected_product_ids` attaches exact IDs regardless of phrasing or language."""
+    hook = AttachmentHook()
+    ctx = PipelineContext(
+        message="show option 2",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="cust1",
+        channel="whatsapp",
+        final_reply="Here is the item you requested.",
+        session_state={},
+        tool_evidence=[
+            {
+                "tool": "product_search",
+                "result": {
+                    "selected_product_ids": ["p2"],
+                    "results": [
+                        {"id": "p1", "name": "Alpha", "images": ["/uploads/products/alpha.jpg"]},
+                        {"id": "p2", "name": "Beta", "images": ["/uploads/products/beta.jpg"]},
+                    ],
+                },
+            }
+        ],
+    )
+    await hook.before_reply(ctx, [])
+
+    assert len(ctx.response_attachments) == 1
+    assert "beta.jpg" in ctx.response_attachments[0]["url"]
 
 
 @pytest.mark.asyncio

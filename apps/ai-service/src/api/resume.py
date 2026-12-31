@@ -215,10 +215,11 @@ async def expire_approvals(
 ) -> dict[str, int]:
     """Mark stale pending approvals as expired.
 
-    Can be called by a cron job or admin endpoint.
-    Optionally scoped to a specific company_id.
+    Strictly scoped to the authenticated tenant header (`X-Company-Id`).
     """
     company_id = get_company_id(request)
+    if company_id_param and company_id_param != company_id:
+        raise HTTPException(status_code=403, detail="cross_tenant_expire_forbidden")
     svc = ApprovalService(session)
-    count = await svc.expire_stale_approvals(company_id=company_id_param or company_id)
+    count = await svc.expire_stale_approvals(company_id=company_id)
     return {"expired_count": count}

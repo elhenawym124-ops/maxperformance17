@@ -121,12 +121,12 @@ function companyOwnCredentials(platform, settings) {
   if (normalizePlatform(platform) === 'TIKTOK') {
     return {
       clientId: String(settings.clientKey || '').trim(),
-      clientSecret: String(settings.clientSecret || '').trim(),
+      clientSecret: String(decryptField(settings.clientSecret) || '').trim(),
     };
   }
   return {
     clientId: String(settings.clientId || '').trim(),
-    clientSecret: String(settings.clientSecret || '').trim(),
+    clientSecret: String(decryptField(settings.clientSecret) || '').trim(),
   };
 }
 

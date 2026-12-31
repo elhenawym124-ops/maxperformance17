@@ -3,7 +3,8 @@ import {
   resolvePreviewSource,
   resolvePreviewThemeId,
 } from './previewContext';
-import { resolveArchetypeCatalog } from './archetypeDatasets';
+import { localizeArchetypeCatalog, resolveArchetypeCatalog } from './archetypeDatasets';
+import { getStorefrontLocale } from '../i18n/storefrontLocale';
 
 export interface ThemePreviewCategory {
   id: string;
@@ -214,6 +215,7 @@ const buildPagination = (
 
 export const getThemePreviewDataset = (
   themeId: string,
+  locale: 'ar' | 'en' = 'ar',
 ): ThemePreviewDataset | null => {
   if (!themeId) return null;
   const dataset = THEME_PREVIEW_DATASETS[themeId];
@@ -221,7 +223,11 @@ export const getThemePreviewDataset = (
     return normalizeDataset(dataset);
   }
 
-  const catalog = resolveArchetypeCatalog(themeId);
+  const catalog = localizeArchetypeCatalog(
+    resolveArchetypeCatalog(themeId),
+    themeId,
+    locale,
+  );
   const cleanName = themeId.replace(/^tpl-\d+-/, '').replace(/-/g, ' ');
   const storeTitle = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
 
@@ -244,12 +250,16 @@ export const resolveActiveThemePreviewDataset = (
   search?: string,
 ): ThemePreviewDataset | null => {
   const themeId = resolvePreviewThemeId(search);
-  return themeId ? getThemePreviewDataset(themeId) : null;
+  if (!themeId) return null;
+  const locale = getStorefrontLocale(search, 'ar');
+  return getThemePreviewDataset(themeId, locale);
 };
 
 export const resolveThemeCatalogPreviewKey = (search?: string): string => {
   const dataset = resolveActiveThemePreviewDataset(search);
-  return dataset ? `${dataset.themeId}:${dataset.version}` : '';
+  if (!dataset) return '';
+  const locale = getStorefrontLocale(search, 'ar');
+  return `${dataset.themeId}:${dataset.version}:${locale}`;
 };
 
 export const filterThemePreviewProducts = (

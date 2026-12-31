@@ -623,6 +623,9 @@ model EducationGroupAttendance {
   status           String    @default("PRESENT")
   notes            String?
   notifiedParentAt DateTime?
+  checkInAt        DateTime?
+  checkOutAt       DateTime?
+  pickedUpBy       String?
   createdAt        DateTime  @default(now())
 
   @@index([sessionId], map: "idx_edu_group_att_session")
@@ -694,4 +697,51 @@ model EducationDemoAttendee {
   @@index([phone], map: "idx_edu_demo_att_phone")
   @@index([attendanceStatus], map: "idx_edu_demo_att_status")
   @@map("education_demo_attendees")
+}
+
+/// وعد سداد من ولي الأمر على اشتراك أو عضوية مجموعة
+model EducationPaymentPromise {
+  id             String    @id @default(cuid())
+  companyId      String
+  studentId      String?
+  studentName    String?
+  enrollmentId   String?
+  groupMemberId  String?
+  amount         Float
+  promisedDate   DateTime
+  status         String    @default("OPEN") /// OPEN | KEPT | BROKEN | CANCELLED
+  notes          String?
+  createdById    String?
+  createdByName  String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([companyId, enrollmentId])
+  @@index([companyId, groupMemberId])
+  @@map("education_payment_promises")
+}
+
+/// سجل الشكاوى والملاحظات التشغيلية للمركز
+model EducationOpsIssue {
+  id             String    @id @default(cuid())
+  companyId      String
+  title          String
+  description    String?
+  category       String    @default("NOTE") /// COMPLAINT | NOTE | MAINTENANCE | OTHER
+  severity       String    @default("MEDIUM") /// LOW | MEDIUM | HIGH
+  status         String    @default("OPEN") /// OPEN | RESOLVED
+  studentName    String?
+  phone          String?
+  dueDate        DateTime?
+  resolutionNote String?
+  createdById    String?
+  createdByName  String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@map("education_ops_issues")
 }

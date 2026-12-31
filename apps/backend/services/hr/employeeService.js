@@ -4,6 +4,7 @@
  */
 
 const { getSharedPrismaClient, executeWithRetry } = require('../sharedDatabase');
+const { isValidTimeZone } = require('../../utils/dateUtils');
 const { validateEmployeeData } = require('../../utils/hrValidation');
 const { resolveAssignableEmployeeRole } = require('../../utils/hrEmployeeAccessPolicy');
 const {
@@ -794,6 +795,7 @@ class EmployeeService {
       if (data.monthlyGraceMinutes !== undefined) updateData.monthlyGraceMinutes = parseInt(data.monthlyGraceMinutes);
       if (data.maxDailyLateMinutes !== undefined) updateData.maxDailyLateMinutes = parseInt(data.maxDailyLateMinutes);
       if (data.lateDeductionRate !== undefined) updateData.lateDeductionRate = parseFloat(data.lateDeductionRate);
+      if (data.timezone && isValidTimeZone(data.timezone)) updateData.timezone = data.timezone;
 
       // Record salary change if changed
       if (existingUser && data.baseSalary && existingUser.baseSalary &&

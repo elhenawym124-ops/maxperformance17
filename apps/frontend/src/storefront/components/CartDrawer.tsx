@@ -32,7 +32,7 @@ import { getCartItemQuantityRange } from '../utils/quantityTierVariants';
 import { isPharmacyThemeId } from '../utils/pharmacyThemes';
 import { createStorefrontThemeTextReplacer } from '../utils/runtimeBrandText';
 import { isKhemetLuxeTheme } from '../utils/navigationGuards';
-import { useStorefrontLocale } from '../i18n';
+import { localizeSectionSettings, useStorefrontLocale } from '../i18n';
 
 const LazyCartUpsellHost = React.lazy(() => import('./CartUpsellHost'));
 
@@ -220,7 +220,7 @@ const CartDrawer: React.FC = () => {
     isThemePreview,
   });
   
-  const { isRTL } = useStorefrontLocale();
+  const { isRTL, locale } = useStorefrontLocale();
   const isWomenFashion = Boolean(
     theme.id?.includes('women-fashion') ||
     theme.id?.includes('atelier') ||
@@ -228,7 +228,7 @@ const CartDrawer: React.FC = () => {
     theme.id?.includes('femme')
   );
 
-  const cartSettings = theme.pages.cart?.settings;
+  const cartSettings = localizeSectionSettings(theme.pages.cart?.settings, locale);
   const getCartText = (...values: Array<string | undefined>): string =>
     replaceThemeBrandText(values.find((value) => value?.trim()) || '');
   const cartTitle = getCartText(
@@ -341,7 +341,7 @@ const CartDrawer: React.FC = () => {
     : 'p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground';
   const continueButtonClassName = isKhemetLuxe
     ? 'relative w-full text-center text-sm font-semibold text-[#725523] transition-colors hover:text-[#173f31] after:absolute after:inset-x-0 after:-inset-y-2 after:content-[""]'
-    : 'relative w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[""]';
+    : 'relative inline-flex min-h-[24px] w-full items-center justify-center text-center text-sm text-muted-foreground hover:text-foreground transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[""]';
   const cartContentClassName = isKhemetLuxe
     ? 'min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-3'
     : 'min-h-0 flex-1 overflow-y-auto p-5 space-y-4';

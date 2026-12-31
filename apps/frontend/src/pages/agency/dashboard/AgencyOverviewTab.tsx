@@ -1,23 +1,21 @@
 import React from "react";
 import {
-  DollarSign,
-  ExternalLink,
+  CheckCircle2,
+  ChevronLeft,
+  MessageCircle,
   Plus,
   Receipt,
-  Sliders,
-  TrendingUp,
   Users,
 } from "lucide-react";
-import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../../../components/ui/card";
 import { AgencyClient, PRICING_MODEL_LABELS } from "./types";
+import { AgencyTabId } from "./tabs";
+import {
+  AgencyEmptyState,
+  AgencyStatStrip,
+  AgencySurface,
+  AgencySurfaceHeader,
+} from "./ui/AgencySurface";
 
 interface AgencyOverviewTabProps {
   overview: {
@@ -36,212 +34,175 @@ interface AgencyOverviewTabProps {
   };
   clients: AgencyClient[];
   currency: string;
-  onNavigateToClients: () => void;
   onOpenNewClient: () => void;
+  onNavigate: (tab: AgencyTabId) => void;
 }
+
+const percent = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
 export const AgencyOverviewTab: React.FC<AgencyOverviewTabProps> = ({
   overview,
   clients,
   currency,
-  onNavigateToClients,
   onOpenNewClient,
+  onNavigate,
 }) => {
+  const budgetUse = percent(overview.totalSpend, overview.totalBudget);
+  const isOverBudget = overview.totalSpend > overview.totalBudget && overview.totalBudget > 0;
+
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
-          <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
-                عملاء الوكالة
-              </p>
-              <p className="text-xl sm:text-2xl font-black mt-0.5 text-foreground font-mono tabular-nums">
-                {overview.totalClients}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-success font-bold mt-0.5 font-mono tabular-nums">
-                {overview.activeClients} عميل نشط
-              </p>
-            </div>
-            <div className="p-2 sm:p-2.5 bg-info/10 text-info rounded-xl w-fit">
-              <Users className="size-4 sm:size-5" />
-            </div>
-          </CardContent>
-        </Card>
+    <AgencySurface aria-label="نظرة عامة على الوكالة">
+      <AgencyStatStrip
+        items={[
+          {
+            label: "عملاء الوكالة",
+            value: overview.totalClients,
+            hint: `${overview.activeClients} نشط`,
+          },
+          {
+            label: "أرباح الشهر",
+            value: `${overview.totalAgencyRevenue.toLocaleString("en-US")} ${currency}`,
+            tone: "success",
+          },
+          {
+            label: "غير محصّل",
+            value: `${overview.totalUncollected.toLocaleString("en-US")} ${currency}`,
+            tone: overview.totalUncollected > 0 ? "warning" : "neutral",
+            hint: `${overview.unpaidInvoicesCount} فاتورة`,
+          },
+          {
+            label: "استهلاك الميزانية",
+            value: `${budgetUse}%`,
+            tone: isOverBudget ? "danger" : budgetUse > 85 ? "warning" : "primary",
+            hint: `${overview.totalSpend.toLocaleString("en-US")} / ${overview.totalBudget.toLocaleString("en-US")}`,
+          },
+        ]}
+      />
 
-        <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
-          <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
-                أرباح الوكالة (الشهر)
-              </p>
-              <p className="text-xl sm:text-2xl font-black mt-0.5 text-success font-mono tabular-nums">
-                {overview.totalAgencyRevenue.toLocaleString()} {currency}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                من كافة نماذج التسعير
-              </p>
-            </div>
-            <div className="p-2 sm:p-2.5 bg-success/10 text-success rounded-xl w-fit">
-              <DollarSign className="size-4 sm:size-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
-          <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
-                استهلاك الميزانيات
-              </p>
-              <p className="text-sm sm:text-xl font-black mt-0.5 text-primary break-words font-mono tabular-nums">
-                {overview.totalSpend.toLocaleString()} / {overview.totalBudget.toLocaleString()}{" "}
-                {currency}
-              </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground">
-                  الإنفاق:
-                </span>
-                <Badge
-                  variant="outline"
-                  className={`text-[10px] font-black px-1.5 py-0 font-mono tabular-nums ${
-                    overview.totalBudget > 0 &&
-                    overview.totalSpend / overview.totalBudget > 1
-                      ? "bg-destructive/10 text-destructive border-destructive/30"
-                      : "bg-info/10 text-info border-info/30"
-                  }`}
-                >
-                  {overview.totalBudget > 0
-                    ? Math.round((overview.totalSpend / overview.totalBudget) * 100)
-                    : 0}
-                  %
-                </Badge>
-              </div>
-            </div>
-            <div className="p-2 sm:p-2.5 bg-primary/10 text-primary rounded-xl w-fit">
-              <TrendingUp className="size-4 sm:size-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/60 bg-card/60 backdrop-blur-xs shadow-xs">
-          <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] sm:text-xs font-bold text-muted-foreground">
-                فواتير بانتظار التحصيل
-              </p>
-              <p className="text-xl sm:text-2xl font-black mt-0.5 text-warning font-mono tabular-nums">
-                {overview.totalUncollected.toLocaleString()} {currency}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5 font-mono tabular-nums">
-                {overview.unpaidInvoicesCount} غير مسددة
-              </p>
-            </div>
-            <div className="p-2 sm:p-2.5 bg-warning/10 text-warning rounded-xl w-fit">
-              <Receipt className="size-4 sm:size-5" />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x sm:rtl:divide-x-reverse divide-border/60 border-b border-border/60">
+        <button
+          type="button"
+          onClick={() => onNavigate("invoices")}
+          className="flex items-center gap-3 px-3.5 sm:px-5 py-3 text-start hover:bg-muted/30 transition-colors min-h-[52px]"
+        >
+          <Receipt className="size-4 text-warning shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-bold text-foreground">الفواتير المعلقة</span>
+            <span className="block text-[11px] text-muted-foreground font-mono tabular-nums">
+              {overview.unpaidInvoicesCount}
+            </span>
+          </span>
+          <ChevronLeft className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate("approvals")}
+          className="flex items-center gap-3 px-3.5 sm:px-5 py-3 text-start hover:bg-muted/30 transition-colors min-h-[52px]"
+        >
+          <CheckCircle2 className="size-4 text-primary shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-bold text-foreground">موافقات بانتظار العميل</span>
+            <span className="block text-[11px] text-muted-foreground font-mono tabular-nums">
+              {overview.pendingApprovals}
+            </span>
+          </span>
+          <ChevronLeft className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate("clients")}
+          className="flex items-center gap-3 px-3.5 sm:px-5 py-3 text-start hover:bg-muted/30 transition-colors min-h-[52px]"
+        >
+          <MessageCircle className="size-4 text-success shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-bold text-foreground">عقود الاشتراك الشهري</span>
+            <span className="block text-[11px] text-muted-foreground font-mono tabular-nums">
+              {overview.totalRetainers.toLocaleString("en-US")} {currency}
+            </span>
+          </span>
+          <ChevronLeft className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
+        </button>
       </div>
 
-      {/* Ad Spend Tracker */}
-      <Card className="border-border/60 shadow-xs">
-        <CardHeader className="p-4 sm:p-6 pb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-base font-black flex items-center gap-2">
-                <Sliders className="size-4 text-primary" />
-                معدل استهلاك الميزانيات الإعلانية (Pacing)
-              </CardTitle>
-              <CardDescription className="text-xs mt-0.5">
-                متابعة الإنفاق الإعلاني الفعلي مقارنة بالميزانية المرصودة لتفادي تجاوز السقف الشهري
-              </CardDescription>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onNavigateToClients}
-              className="text-xs font-bold w-fit"
-            >
-              إدارة العملاء
-              <ExternalLink className="size-3.5 me-1" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
-          {clients.length === 0 ? (
-            <div className="text-center py-8 border border-dashed rounded-xl bg-muted/10 space-y-2">
-              <Users className="size-8 mx-auto text-muted-foreground/40" />
-              <p className="text-xs font-bold text-muted-foreground">
-                لا يوجد عملاء مضافون حتى الآن
-              </p>
-              <Button
-                size="sm"
-                onClick={onOpenNewClient}
-                className="mt-2 text-xs font-bold h-9"
-              >
-                <Plus className="size-3.5 ms-1" />
-                إضافة أول عميل للوكالة
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {clients.slice(0, 5).map((c) => {
-                const budget = Number(c.monthlyBudget) || 0;
-                const spend = Number(c.currentSpend) || 0;
-                const pct = budget > 0 ? Math.round((spend / budget) * 100) : 0;
-                const isOver = pct > 100;
+      <AgencySurfaceHeader
+        title="استهلاك ميزانيات الحملات"
+        count={clients.length}
+        actions={
+          <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
+            يوم {overview.currentDay}/{overview.daysInMonth} · متوقع {overview.expectedPacingPercent}%
+          </span>
+        }
+      />
 
-                return (
-                  <div
-                    key={c.id}
-                    className="p-3 sm:p-3.5 rounded-xl border border-border/50 bg-background/50 space-y-2"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-black text-sm text-foreground">{c.name}</span>
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-bold ${PRICING_MODEL_LABELS[c.pricingModel]?.badgeColor}`}
-                        >
-                          {PRICING_MODEL_LABELS[c.pricingModel]?.label || c.pricingModel}
-                        </Badge>
-                        {c.isOffPlatform && (
-                          <Badge variant="secondary" className="text-[10px] font-medium">
-                            خارج المنصة
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between sm:justify-end gap-2 font-bold font-mono tabular-nums">
-                        <span className="text-muted-foreground">
-                          <strong className="text-foreground">{spend.toLocaleString()}</strong> /{" "}
-                          {budget.toLocaleString()} {currency}
-                        </span>
-                        <Badge
-                          className={`text-[10px] font-black ${
-                            isOver ? "bg-destructive text-white" : "bg-success text-white"
-                          }`}
-                        >
-                          {pct}%
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          isOver ? "bg-destructive" : pct > 85 ? "bg-warning" : "bg-success"
-                        }`}
-                        style={{ width: `${Math.min(pct, 100)}%` }}
-                      />
-                    </div>
+      {clients.length === 0 ? (
+        <AgencyEmptyState
+          icon={<Users className="size-9" />}
+          title="لا يوجد عملاء بعد"
+          action={
+            <Button onClick={onOpenNewClient} className="h-10 text-xs font-black">
+              <Plus className="size-4 ms-1" />
+              إضافة أول عميل
+            </Button>
+          }
+        />
+      ) : (
+        <ul role="list" className="divide-y divide-border/60">
+          {clients.slice(0, 6).map((client) => {
+            const budget = Number(client.monthlyBudget) || 0;
+            const spend = Number(client.currentSpend) || 0;
+            const used = percent(spend, budget);
+            const over = used > 100;
+            const model = PRICING_MODEL_LABELS[client.pricingModel];
+            return (
+              <li key={client.id} className="px-3.5 sm:px-5 py-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-sm font-black text-foreground truncate">
+                      {client.name}
+                    </span>
+                    <span className="hidden sm:inline text-[10px] font-bold text-muted-foreground bg-muted/50 rounded px-1.5 py-0.5 whitespace-nowrap">
+                      {model?.label || client.pricingModel}
+                    </span>
+                    {client.isOffPlatform && (
+                      <span className="text-[10px] font-bold text-muted-foreground whitespace-nowrap">
+                        خارج المنصة
+                      </span>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+                  <span
+                    className={`text-[11px] font-mono tabular-nums font-black shrink-0 ${
+                      over ? "text-destructive" : used > 85 ? "text-warning" : "text-success"
+                    }`}
+                  >
+                    {used}%
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      over ? "bg-destructive" : used > 85 ? "bg-warning" : "bg-success"
+                    }`}
+                    style={{ width: `${Math.min(used, 100)}%` }}
+                  />
+                </div>
+                <p className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                  {spend.toLocaleString("en-US")} / {budget.toLocaleString("en-US")} {currency}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {clients.length > 6 && (
+        <button
+          type="button"
+          onClick={() => onNavigate("clients")}
+          className="w-full min-h-[44px] px-5 py-3 text-xs font-bold text-primary hover:bg-muted/30 transition-colors border-t border-border/60"
+        >
+          عرض كل العملاء ({clients.length})
+        </button>
+      )}
+    </AgencySurface>
   );
 };

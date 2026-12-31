@@ -3,6 +3,7 @@ const router = express.Router();
 const verifyToken = require("../utils/verifyToken");
 const {
   sendMessage,
+  streamMessage,
   previewRag,
   listRagFailures,
   getRagKnowledgeFaqs,
@@ -35,6 +36,7 @@ router.get('/specialists', getSpecialists);
 router.get('/default-agent', getDefaultCopilotAgent);
 router.put('/default-agent', setDefaultCopilotAgent);
 router.post('/message', sendMessage);
+router.post('/stream', streamMessage);
 router.post('/rag-preview', previewRag);
 router.get('/rag-failures', listRagFailures);
 router.get('/rag-knowledge-overview', getRagKnowledgeOverview);

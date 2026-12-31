@@ -54,10 +54,12 @@ export interface MissingPunchesSummary {
 }
 
 interface AttendanceMissingPunchesSectionProps {
+  attendanceTimezone?: string;
   onResolveSuccess?: () => void;
 }
 
 export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesSectionProps> = ({
+  attendanceTimezone = "Africa/Cairo",
   onResolveSuccess,
 }) => {
   const [loading, setLoading] = useState(false);
@@ -232,10 +234,12 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                 {attempts.map((att) => {
                   const attemptDate = new Date(att.attemptedAt);
                   const formattedTime = attemptDate.toLocaleTimeString("ar-EG", {
+                    timeZone: attendanceTimezone,
                     hour: "2-digit",
                     minute: "2-digit",
                   });
                   const formattedDate = attemptDate.toLocaleDateString("ar-EG", {
+                    timeZone: attendanceTimezone,
                     year: "numeric",
                     month: "short",
                     day: "numeric",
@@ -328,7 +332,9 @@ export const AttendanceMissingPunchesSection: React.FC<AttendanceMissingPunchesS
                 <p><strong>الموظف:</strong> {activeAttempt.userName}</p>
                 <p>
                   <strong>وقت المحاولة المسجل:</strong>{" "}
-                  {new Date(activeAttempt.attemptedAt).toLocaleString("ar-EG")}
+                  {new Date(activeAttempt.attemptedAt).toLocaleString("ar-EG", {
+                    timeZone: attendanceTimezone,
+                  })}
                 </p>
                 <p><strong>سبب عدم التقييد:</strong> {activeAttempt.reason || activeAttempt.result}</p>
               </div>

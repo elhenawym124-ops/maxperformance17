@@ -81,6 +81,12 @@ export const getSectionSkeletonClassName = (
   }
 
   if (key.includes('features-bar')) {
+    if (
+      (sectionId || '').includes('trust-proof-bar') ||
+      getSectionVariant(sectionEntry) === 'butcher-proof-board'
+    ) {
+      return 'min-h-[23rem] md:min-h-[6rem]';
+    }
     // median real mobile height ≈ 665px
     return 'min-h-[42rem] md:min-h-[16rem]';
   }
@@ -141,6 +147,9 @@ export const getSectionSkeletonClassName = (
   if (key.includes('hero-banner') || key.includes('hero-sidebar')) {
     if (getSectionVariant(sectionEntry) === 'cinematic-plinth') {
       return 'min-h-[42rem] md:min-h-[52rem]';
+    }
+    if (getSectionVariant(sectionEntry) === 'butcher-atelier') {
+      return 'min-h-[21.25rem] md:min-h-[27.5rem]';
     }
 
     // median real mobile height across the corpus ≈ 704px

@@ -212,6 +212,9 @@ def _format_product(r: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_ALLOWED_EMBED_COLS = frozenset({"text_embedding", "image_embedding"})
+
+
 def _search_query(
     embed_col: str,
     q_vec_str: str,
@@ -220,10 +223,9 @@ def _search_query(
     min_score: float,
     keywords: list[str] | None = None,
 ) -> str:
-    kw_filter = ""
-    if keywords:
-        kw_list = "{" + ",".join(f"'{re.escape(k)}'" for k in keywords) + "}"
-        kw_filter = f" AND product_name ILIKE ANY(ARRAY[{kw_list[1:-1]}]::text[])"
+    if embed_col not in _ALLOWED_EMBED_COLS:
+        raise ValueError(f"Unsupported embedding column: {embed_col}")
+    kw_filter = " AND product_name ILIKE ANY(CAST(:kw_patterns AS text[]))" if keywords else ""
     # DISTINCT ON (product_name): keep only the closest embedding per product.
     # Without this, products with many stored embeddings dominate the ranked list
     # and accumulate unfair RRF scores in _rrf_merge.
@@ -254,13 +256,17 @@ async def _run_pgvector_search(
     import src.db.session as _db_mod
     from sqlalchemy import text
 
+    kw_patterns = [f"%{k.strip()}%" for k in (keywords or []) if str(k).strip()] or None
     q_vec_str = "[" + ",".join(str(x) for x in q_vec) + "]"
-    sql = text(_search_query(embed_col, q_vec_str, company_id, limit, min_score, keywords))
+    sql = text(_search_query(embed_col, q_vec_str, company_id, limit, min_score, kw_patterns))
     logger.info("pgvector_search", col=embed_col, vec_len=len(q_vec), qvec_preview=q_vec_str[:80])
+    params: dict[str, Any] = {"cid": company_id, "q_vec": q_vec_str, "lim": limit}
+    if kw_patterns:
+        params["kw_patterns"] = kw_patterns
     try:
         sf = _db_mod.async_session
         async with sf() as sess:
-            rows = await sess.execute(sql, {"cid": company_id, "q_vec": q_vec_str, "lim": limit})
+            rows = await sess.execute(sql, params)
             raw = [dict(r._mapping) for r in rows]
             logger.info("pgvector_search_rows", col=embed_col, count=len(raw))
     except Exception as exc:
@@ -378,7 +384,7 @@ async def vector_product_search(
     # Ponytail: default query for image-only search — Gemini multimodal
     # embedding maps image-only vectors differently from text+image.
     _search_text = query or ("product image" if image_bytes else "")
-    kw = keywords or (_extract_keywords(_search_text) if _search_text else None)
+    kw = keywords or (_extract_keywords(query) if query else None)
 
     # Generate ONE multimodal embedding from text + image (or text-only, or image-only)
     _emb_provider = "unknown"
@@ -393,7 +399,8 @@ async def vector_product_search(
         if not q_emb:
             return []
         if emb_result.get("is_pseudo"):
-            logger.warning("vector_search: using position-hash pseudo embedding query vector. Results will have no semantic meaning.")
+            logger.warning("vector_search: pseudo embedding returned; skipping semantically meaningless vector search.")
+            return []
     except Exception:
         return []
 
@@ -434,7 +441,6 @@ async def vector_product_search(
 
     # Ponytail: visual rerank via Gemini Vision when query image exists.
     if image_bytes and results:
-        import sys; print("RERANK_CALLED", flush=True, file=sys.stderr)
         results = await _rerank_visual(image_bytes, mime_type, results, limit)
 
     _latency = int((time.monotonic() - _start) * 1000)
@@ -518,6 +524,7 @@ async def _rerank_visual(
     if len(candidates) < 2:
         return results
 
+    from src.config import get_settings
     from src.llm.key_resolver import get_active_key
     import httpx, re, json as _json
 
@@ -526,7 +533,8 @@ async def _rerank_visual(
         return results
 
     # Download product images concurrently. Resolve relative URLs via MAXP_API_URL.
-    base_url = get_settings().maxp_api_url.rstrip("/") if get_settings().maxp_api_url else None
+    _settings = get_settings()
+    base_url = _settings.maxp_api_url.rstrip("/") if _settings.maxp_api_url else None
     async def _dl(url: str) -> bytes | None:
         if not url:
             return None
@@ -564,25 +572,25 @@ async def _rerank_visual(
 
     parts.append({"text": _RERANK_VISUAL_PROMPT})
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-    import logging as _logging
-    _logging.warning("rerank_vision: starting, api_key=%s, base_url=%s, urls=%s",
-                     api_key[:8] if api_key else "none",
-                     base_url,
-                     [u[-30:] for u in urls])
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    logger.debug("rerank_vision_start", candidate_count=len(candidates), has_base_url=bool(base_url))
     try:
         async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post(url, json={
-                "contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024, "response_mime_type": "application/json"},
-            })
-            _logging.warning("rerank_vision: api status=%s", r.status_code)
+            r = await c.post(
+                url,
+                headers={"x-goog-api-key": api_key},
+                json={
+                    "contents": [{"role": "user", "parts": parts}],
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024, "response_mime_type": "application/json"},
+                },
+            )
+            logger.debug("rerank_vision_response", status=r.status_code)
             if not r.is_success:
-                _logging.warning("rerank_vision: api failed, body=%s", r.text[:200])
+                logger.warning("rerank_vision_api_failed", status=r.status_code, body=r.text[:200])
                 return results
             data = r.json()
             text = (data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", ""))
-            _logging.warning("rerank_vision: gemini=%s", text[:150])
+            logger.debug("rerank_vision_completed", preview=text[:120])
             if not text:
                 return results
 
