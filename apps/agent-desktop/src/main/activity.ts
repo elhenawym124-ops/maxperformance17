@@ -12,6 +12,7 @@ const MAX_FIELD = 200;
 const MAX_LABEL = 60;
 const BROWSER_ACTIONS = new Set(['open', 'snapshot', 'click', 'type', 'screenshot', 'close_profile']);
 const MCP_ACTIONS = new Set(['call_tool']);
+const WORKSPACE_ACTIONS = new Set(['list_files', 'read_file']);
 
 interface StoredActivityEntry extends ActivityEntry {
   scope: string;
@@ -56,6 +57,8 @@ export function recordActivity(input: {
       if (!BROWSER_ACTIONS.has(action)) return;
     } else if (kind === 'local_mcp') {
       if (!MCP_ACTIONS.has(action)) return;
+    } else if (kind === 'workspace') {
+      if (!WORKSPACE_ACTIONS.has(action)) return;
     } else {
       return;
     }
@@ -79,6 +82,10 @@ export function recordActivity(input: {
         rawTarget = str(payload.selector);
         count = typeof data?.length === 'number' ? data.length : String(payload.text ?? '').length;
       }
+    } else if (kind === 'workspace') {
+      const rel = str(payload.relativePath) || str(payload.path);
+      rawTarget = rel ? path.basename(rel) : '';
+      rawWhere = 'مجلد العمل المحلي';
     } else {
       rawTarget = str(payload.toolName) || str(payload.tool);
       rawWhere = (!hasError && str(data?.serverName)) || str(payload.serverName) || str(payload.serverId);
@@ -154,7 +161,7 @@ export function listActivity(scopes: Map<string, string>): ActivityEntry[] {
       }
       if (!parsed || typeof parsed !== 'object') continue;
       if (typeof parsed.scope !== 'string' || !scopes.has(parsed.scope)) continue;
-      if (parsed.kind !== 'browser' && parsed.kind !== 'local_mcp') continue;
+      if (parsed.kind !== 'browser' && parsed.kind !== 'local_mcp' && parsed.kind !== 'workspace') continue;
       const entry: ActivityEntry = {
         id: String(parsed.id || ''),
         at: String(parsed.at || ''),

@@ -139,6 +139,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "browser_read_page",
     "browser_extract_table",
     "desktop_local_mcp_list",
+    "desktop_workspace_list",
+    "desktop_workspace_read",
     # Multi-Client Agency Ad Hub (reads)
     "agency_client_ad_profile_get",
     "agency_client_ad_drafts_list",
@@ -241,6 +243,7 @@ GATED_CORE_TOOL_NAMES: set[str] = {
 # configuration keep the tool. Every other role must propose the skill and let
 # the merchant/owner approve it (OWASP ASI03 / LLM03).
 SELF_SERVICE_SKILL_ROLES: set[str] = {
+    "SUPER_ORCHESTRATOR",
     "EXECUTIVE_ASSISTANT",
     "STORE_MANAGER",
     "MEDIA_BUYER",

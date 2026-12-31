@@ -16,7 +16,7 @@
  * - Strict tenant isolation: commands and results are verified against `companyId` on every worker.
  * - A command runs on the asking person's own computer, never on a colleague's.
  * - Bounded command timeouts and payload sizes (prevents hung workers / OOM).
- * - Only allowlisted command kinds (`browser`, `local_mcp`).
+ * - Only allowlisted command kinds (`browser`, `local_mcp`, `workspace`).
  */
 const crypto = require('crypto');
 const agentRealtimeBus = require('./agentRealtimeBus');
@@ -26,7 +26,7 @@ const BRIDGE_REDIS_TTL_SEC = 120;
 const DEFAULT_COMMAND_TIMEOUT_MS = 35_000;
 const MAX_COMMAND_TIMEOUT_MS = 90_000;
 const MAX_RESULT_JSON_BYTES = 1_600_000; // supports compressed verification screenshots
-const ALLOWED_KINDS = new Set(['browser', 'local_mcp']);
+const ALLOWED_KINDS = new Set(['browser', 'local_mcp', 'workspace']);
 
 const REDIS_BRIDGE_PREFIX = 'maxp:desktop:bridges:';
 const REDIS_CMD_PREFIX = 'maxp:desktop:cmd:';
@@ -114,7 +114,7 @@ function buildBridgeRecord({
   userId = null,
   appVersion = null,
   platform = null,
-  capabilities = ['browser', 'local_mcp'],
+  capabilities = ['browser', 'local_mcp', 'workspace'],
   localMcpServers = [],
   browserProfiles = [],
   signedOut = false,
@@ -133,7 +133,7 @@ function buildBridgeRecord({
     platform: platform ? String(platform).slice(0, 40) : null,
     capabilities: Array.isArray(capabilities)
       ? capabilities.map(String).filter((c) => ALLOWED_KINDS.has(c))
-      : ['browser', 'local_mcp'],
+      : ['browser', 'local_mcp', 'workspace'],
     localMcpServers: Array.isArray(localMcpServers)
       ? localMcpServers.slice(0, 30).map((s) => ({
           id: String(s?.id || s?.name || ''),

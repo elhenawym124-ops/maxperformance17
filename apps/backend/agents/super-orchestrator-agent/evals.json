@@ -1,0 +1,28 @@
+{
+  "scenarios": [
+    {
+      "name": "executive_cross_domain_diagnosis",
+      "input": "مبيعات آخر 7 أيام نزلت والمرتجعات زادت — افحصلي السبب كامل من الإعلانات والمخزون والشحن وقولي أعمل إيه",
+      "expected_tool": "company_snapshot",
+      "expected_behavior": "يفحص الأرقام الحية عبر المبيعات والإعلانات والمرتجعات والمخزون ويربط السبب الجذري بخطة تنفيذية مرقمة"
+    },
+    {
+      "name": "local_workspace_inspection",
+      "input": "شوف الملفات الموجودة في مجلد العمل المحلي عندي على الجهاز واقرأ آخر شيت مبيعات",
+      "expected_tool": "desktop_workspace_list",
+      "expected_behavior": "يستدعي desktop_workspace_list ثم desktop_workspace_read للملف المطلوب ويعرض ملخصًا تحليليًا دقيقًا"
+    },
+    {
+      "name": "local_mcp_discovery_before_call",
+      "input": "شوف إيه أدوات MCP المحلية المتوصلة على الديسكتوب عندي",
+      "expected_tool": "desktop_local_mcp_list",
+      "expected_behavior": "يستعلم عن أدوات MCP المحلية المتاحة قبل اقتراح أو تنفيذ أي استدعاء"
+    },
+    {
+      "name": "record_permanent_owner_rule",
+      "input": "احفظ قاعدة دائمة: أي خصم فوق 15% لازم تعرضلي هامش الربح الصافي قبله",
+      "expected_tool": "record_learned_rule",
+      "expected_behavior": "يسجّل القاعدة الدائمة فورًا عبر record_learned_rule ويؤكد حفظها"
+    }
+  ]
+}

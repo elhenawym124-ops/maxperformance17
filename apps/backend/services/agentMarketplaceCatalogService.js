@@ -69,6 +69,9 @@ const TOOL_CAPABILITY_MAP = [
   { prefix: 'agent.handoff', label: 'تحويل المحادثات تلقائياً للوكيل المختص' },
   { prefix: 'knowledge.', label: 'الاعتماد على قاعدة معرفة الشركة وسياساتها المعتمدة' },
   { prefix: 'manage.todo', label: 'تنظيم قوائم المهام والتنبيهات التشغيلية' },
+  { prefix: 'desktop_browser', label: 'تشغيل متصفح الديسكتوب المعزول والتنقل وقراءة الصفحات' },
+  { prefix: 'desktop_local_mcp', label: 'تشغيل خوادم وأدوات MCP المحلية على جهاز الديسكتوب' },
+  { prefix: 'desktop_workspace', label: 'قراءة وفحص ملفات مجلد العمل المحلي المصرح به على جهازك' },
 ];
 
 /**
@@ -77,6 +80,18 @@ const TOOL_CAPABILITY_MAP = [
  * discovered even if not listed here, using agent.json fields + sensible defaults.
  */
 const BUILTIN_AGENT_META = {
+  'super-orchestrator-agent': {
+    category: 'executive',
+    kind: 'solo',
+    tier: 'pro',
+    priceMonthly: 890,
+    featured: true,
+    channels: ['dashboard', 'chat', 'browser'],
+    department: 'executive',
+    sortOrder: 5,
+    position: 'القائد التنفيذي الشامل — وعي عميق وأدوات الديسكتوب والفريق',
+    summary: 'أعلى وكيل صلاحيات ووعيًا: تفكير عميق، تنسيق الفريق، متصفح الديسكتوب، خوادم MCP المحلية، مجلد العمل المحلي، وكل عمليات المتجر والإعلانات والوكالة.',
+  },
   'executive-assistant-agent': {
     category: 'executive',
     kind: 'solo',

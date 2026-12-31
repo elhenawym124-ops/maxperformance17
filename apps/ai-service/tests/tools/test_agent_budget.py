@@ -139,6 +139,9 @@ def test_other_agents_budgets_are_untouched():
             if entry == "competitor-analysis":  # search, read the store, save, then compare in one request
                 assert resolve_max_rounds(budget) == 6
                 continue
+            if entry == "super-orchestrator-agent":  # elevated executive orchestrator cap
+                assert resolve_max_rounds({"role": "SUPER_ORCHESTRATOR", **budget}) == 24
+                continue
             # No other agent must have maxRounds configured
             assert "maxRounds" not in budget, f"Agent '{entry}' should not have maxRounds set in budget: {budget}"
             # All other agents resolve to default 4 rounds

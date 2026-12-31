@@ -107,6 +107,19 @@ describe('agentDesktopBridgeService', () => {
       bridge.dispatchCommand({ companyId: 'comp_a', kind: 'shell', action: 'rm' }),
     ).rejects.toMatchObject({ statusCode: 400 });
 
+    let wsCmdId = '';
+    const wsPending = bridge.dispatchCommand({
+      companyId: 'comp_a',
+      kind: 'workspace',
+      action: 'list_files',
+      userId: 'u1',
+      publishFn: (_cid, _type, data) => {
+        wsCmdId = data.commandId;
+      },
+    });
+    expect(bridge.resolveCommand({ companyId: 'comp_a', commandId: wsCmdId, deviceId: 'dev_1', ok: true, data: { files: [] } }).accepted).toBe(true);
+    await expect(wsPending).resolves.toMatchObject({ ok: true, data: { files: [] } });
+
     let cmdId = '';
     const pending = bridge.dispatchCommand({
       companyId: 'comp_a',

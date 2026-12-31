@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, ShieldCheck, Trash2, Wrench, Zap } from "lucide-react";
+import { Brain, CalendarClock, ChevronDown, Coins, CopyPlus, FileCode2, Loader2, Power, Radio, ShieldAlert, ShieldCheck, SlidersHorizontal, Trash2, Wrench, Zap } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentGuardrailRule, AgentInstructions, AgentPauseState, AgentRecord, AiCreditsSummary, ChannelReplyMap, CompanyOption, CopyAgentPreview, TrustPolicyItem } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
@@ -14,6 +14,8 @@ import { scheduleKey, useSchedules } from "@/components/schedules/useSchedules";
 import { formatAgentModel, getAgentChannelLabel, getAgentToolLabel } from "@/lib/agentLabels";
 import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
+import { AgentPowerDialog } from "./AgentPowerDialog";
+import { AgentToolsDialog } from "./AgentToolsDialog";
 import { plainLine, relativeAr } from "./relativeTime";
 
 const NO_FILES: AgentInstructions = { SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "" };
@@ -26,6 +28,7 @@ export interface AgentPanelProps {
   companies?: CompanyOption[];
   currentCompanyId?: string;
   onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
+  onAgentUpdated?: (agentId: string, patch: Partial<AgentRecord>) => void;
   /** The agent's own conversations. */
   children: React.ReactNode;
   onOpenSchedules: () => void;
@@ -87,6 +90,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   companies = [],
   currentCompanyId,
   onAgentSkillsUpdated,
+  onAgentUpdated,
   children,
   onOpenSchedules,
 }) => {
@@ -105,8 +109,10 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [fullPermBusy, setFullPermBusy] = useState(false);
   const [fullPermDialogOpen, setFullPermDialogOpen] = useState(false);
 
-  // Modals: Skills Hub, Instruction files editor, Copy to another company
+  // Modals: Skills Hub, Power/Model, Tools Editor, Instruction files editor, Copy to another company
   const [skillsOpen, setSkillsOpen] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const [filesLoading, setFilesLoading] = useState(false);
   /** The draft belongs to this agent. Nothing can be saved before its files are here. */
@@ -509,6 +515,14 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
           )}
 
           <div className="flex flex-col gap-1.5 pt-2">
+            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setPowerOpen(true)}>
+              <Brain className="size-4" />
+              النموذج ومستوى التفكير
+            </Button>
+            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setToolsOpen(true)}>
+              <SlidersHorizontal className="size-4" />
+              تعديل الأدوات
+            </Button>
             <Button size="sm" variant="outline" className="w-full justify-start" onClick={openFilesEditor}>
               <FileCode2 className="size-4" />
               تعديل ملفات التعليمات
@@ -553,6 +567,24 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         agent={agent}
         agentName={name}
         onSkillsUpdated={(nextSkills) => onAgentSkillsUpdated?.(agent.id, nextSkills)}
+      />
+
+      {/* Model & Reasoning Effort Dialog */}
+      <AgentPowerDialog
+        open={powerOpen}
+        onClose={() => setPowerOpen(false)}
+        agent={agent}
+        agentName={name}
+        onSaved={(patch) => onAgentUpdated?.(agent.id, patch)}
+      />
+
+      {/* Tool Capabilities Picker Dialog */}
+      <AgentToolsDialog
+        open={toolsOpen}
+        onClose={() => setToolsOpen(false)}
+        agent={agent}
+        agentName={name}
+        onToolsUpdated={(nextTools) => onAgentUpdated?.(agent.id, { allowedTools: nextTools })}
       />
 
       {/* Instruction files editor */}

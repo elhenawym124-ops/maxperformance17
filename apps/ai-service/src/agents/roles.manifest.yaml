@@ -731,3 +731,32 @@ roles:
     memory_policy:
       retain_days: 90
       auto_embed: true
+
+  SUPER_ORCHESTRATOR:
+    label: "عمر — القائد التنفيذي الشامل"
+    domain: "EXECUTIVE"
+    playbook_id: "super_orchestrator_playbook"
+    playbook_title: "كتيب القيادة التنفيذية والتنسيق الشامل وأدوات الديسكتوب"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      allowed_scopes:
+        - "EXECUTIVE"
+        - "STORE_OPS"
+        - "ORDERS"
+        - "INVENTORY"
+        - "ANALYTICS"
+        - "DISCOUNTS"
+        - "ADS"
+        - "CAMPAIGNS"
+        - "MARKETING"
+        - "AGENCY"
+        - "GROWTH"
+      forbidden_prefixes: ["payroll_", "internal_"]
+    memory_policy:
+      retain_days: 180
+      auto_embed: true

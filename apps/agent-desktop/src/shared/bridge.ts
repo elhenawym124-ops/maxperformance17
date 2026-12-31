@@ -4,8 +4,12 @@ import type {
   AgentConflictItem,
   AgentGuardrailRule,
   AgentInstructions,
+  AgentModelOption,
   AgentPauseState,
+  AgentProfileMeta,
   AgentRecord,
+  AgentSaveFilesPayload,
+  AgentToolCatalogItem,
   AiCreditsSummary,
   AppSettings,
   ApprovalDecision,
@@ -112,10 +116,10 @@ export interface ElectronAPI {
   agents: {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
     instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
-    saveFiles(
-      agentId: string,
-      payload: { files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>; allowedSkills?: string[]; allowedTools?: string[]; name?: string; role?: string },
-    ): Promise<Result<Record<string, never>>>;
+    profile?(agentId: string): Promise<Result<{ profile: AgentProfileMeta }>>;
+    listModels?(): Promise<Result<{ models: AgentModelOption[] }>>;
+    listToolsCatalog?(): Promise<Result<{ tools: AgentToolCatalogItem[] }>>;
+    saveFiles(agentId: string, payload: AgentSaveFilesPayload): Promise<Result<Record<string, never>>>;
     listGuardrails(agentId: string): Promise<Result<{ rules: AgentGuardrailRule[] }>>;
     toggleGuardrail(agentId: string, ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
     deleteGuardrail(agentId: string, ruleId: string): Promise<Result<Record<string, never>>>;

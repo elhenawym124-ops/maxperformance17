@@ -14,9 +14,9 @@ natively). Other providers keep default behavior until dedicated params land.
 
 from __future__ import annotations
 
-_DEEP = {"deep", "high"}
-_MEDIUM = {"low", "balanced"}
-_FAST = {"none", "fast"}
+_DEEP = {"deep", "high", "xhigh", "max"}
+_MEDIUM = {"low", "medium", "balanced"}
+_FAST = {"none", "minimal", "fast"}
 
 
 def normalize_thinking_level(raw: str | None) -> str | None:

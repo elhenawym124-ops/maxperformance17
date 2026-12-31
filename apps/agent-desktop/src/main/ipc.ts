@@ -331,6 +331,18 @@ export function registerIpcHandlers(): void {
     success: true,
     files: await api.getInstructions(String(agentId)),
   }));
+  handle(IPC.AGENTS_PROFILE, async (agentId: string) => ({
+    success: true,
+    profile: await api.getAgentProfileMeta(String(agentId)),
+  }));
+  handle(IPC.AGENTS_MODELS, async () => ({
+    success: true,
+    models: await api.listModels(),
+  }));
+  handle(IPC.AGENTS_TOOLS_CATALOG, async () => ({
+    success: true,
+    tools: await api.listToolsCatalog(),
+  }));
   handle(IPC.AGENTS_SAVE_FILES, async (agentId: string, payload: Record<string, unknown>) => {
     await api.saveAgentFiles(String(agentId), payload as Parameters<typeof api.saveAgentFiles>[1]);
     return { success: true };

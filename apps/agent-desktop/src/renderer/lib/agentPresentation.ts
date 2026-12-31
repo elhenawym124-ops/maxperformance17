@@ -1,4 +1,5 @@
 export const ROLE_LABELS: Record<string, string> = {
+  SUPER_ORCHESTRATOR: 'القائد التنفيذي الشامل',
   CEO: 'المدير التنفيذي',
   MEDIA_BUYER: 'مسؤول الإعلانات',
   MARKETING: 'التسويق',

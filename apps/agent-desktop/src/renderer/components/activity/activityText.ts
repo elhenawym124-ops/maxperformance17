@@ -17,6 +17,10 @@ export function activitySentence(entry: Pick<ActivityEntry, 'action' | 'target' 
       return 'أغلق المتصفح';
     case 'call_tool':
       return `${entry.target ? `شغّل الأداة «${entry.target}»` : 'شغّل أداة'}${entry.where ? ` من «${entry.where}»` : ''}`;
+    case 'list_files':
+      return 'استعرض ملفات مجلد العمل المحلي';
+    case 'read_file':
+      return entry.target ? `قرأ الملف «${entry.target}» من مجلد العمل` : 'قرأ ملفًا من مجلد العمل المحلي';
     default:
       return entry.action;
   }

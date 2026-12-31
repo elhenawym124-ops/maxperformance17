@@ -68,6 +68,7 @@ export interface AgentRecord {
   managerType?: string | null;
   skills?: string[];
   allowedTools?: string[];
+  config?: Record<string, unknown>;
 }
 
 /** A hireable agent template (GET /api/v1/agent-manager/profiles). */
@@ -84,6 +85,40 @@ export interface CreateAgentInput {
   templateSlug?: string | null;
   role?: string;
   description?: string | null;
+  model?: string | null;
+  config?: Record<string, unknown>;
+  allowedTools?: string[];
+}
+
+export interface AgentModelOption {
+  id: string;
+  label: string;
+  provider: string;
+  providerLabel: string;
+  isPreferred?: boolean;
+}
+
+export interface AgentToolCatalogItem {
+  name: string;
+  description: string;
+  group: string;
+}
+
+export interface AgentProfileMeta {
+  model: string | null;
+  config: Record<string, unknown>;
+  allowedTools: string[];
+  runtimeTools: string[];
+}
+
+export interface AgentSaveFilesPayload {
+  files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>;
+  allowedSkills?: string[];
+  allowedTools?: string[];
+  name?: string;
+  role?: string;
+  model?: string | null;
+  config?: Record<string, unknown>;
 }
 
 /** The agent's own files (GET /ai-sandbox/agents/:agentId/profile). */
@@ -587,7 +622,7 @@ export interface ActivityEntry {
   id: string;
   at: string;
   companyId: string;
-  kind: 'browser' | 'local_mcp';
+  kind: 'browser' | 'local_mcp' | 'workspace';
   /** The agent that asked for it, when the server said which. */
   agent?: string;
   action: string;
@@ -800,6 +835,9 @@ export const IPC = {
 
   AGENTS_LIST: 'agents:list',
   AGENTS_INSTRUCTIONS: 'agents:instructions',
+  AGENTS_PROFILE: 'agents:profile',
+  AGENTS_MODELS: 'agents:models',
+  AGENTS_TOOLS_CATALOG: 'agents:tools:catalog',
   AGENTS_SAVE_FILES: 'agents:save-files',
   AGENTS_GUARDRAILS_LIST: 'agents:guardrails:list',
   AGENTS_GUARDRAILS_TOGGLE: 'agents:guardrails:toggle',

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Loader2, Plus } from 'lucide-react';
-import type { AgentRecord, AgentTemplate } from '@shared/contract';
+import type { AgentModelOption, AgentRecord, AgentTemplate, CreateAgentInput } from '@shared/contract';
 import { Dialog } from '@/components/shell/Dialog';
 import { Button } from '@/components/ui/button';
 import { bridge } from '@/lib/desktopTransport';
@@ -16,11 +16,14 @@ const WALLET_ERROR = 'رصيد المحفظة لا يكفي لإضافة هذا 
 /** Adds an agent from a platform template, or as a custom agent. */
 export const CreateAgentDialog: React.FC<CreateAgentDialogProps> = ({ open, onClose, onCreated }) => {
   const [templates, setTemplates] = useState<AgentTemplate[]>([]);
+  const [models, setModels] = useState<AgentModelOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [templateSlug, setTemplateSlug] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [model, setModel] = useState('');
+  const [reasoningEffort, setReasoningEffort] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,19 +31,26 @@ export const CreateAgentDialog: React.FC<CreateAgentDialogProps> = ({ open, onCl
     if (!open) return;
     let alive = true;
     setTemplates([]);
+    setModels([]);
     setTemplatesError(null);
     setTemplateSlug(null);
     setName('');
     setDescription('');
+    setModel('');
+    setReasoningEffort('');
     setError(null);
     setSubmitting(false);
     setLoading(true);
     void (async () => {
       try {
-        const res = await bridge().agents.templates();
+        const [res, modelsRes] = await Promise.all([
+          bridge().agents.templates(),
+          bridge().agents.listModels?.().catch(() => null) ?? Promise.resolve(null),
+        ]);
         if (!alive) return;
         if (res.success) setTemplates(res.templates);
         else setTemplatesError(res.error || 'تعذر تحميل القوالب');
+        if (modelsRes && modelsRes.success) setModels(modelsRes.models);
       } catch {
         if (alive) setTemplatesError('تعذر تحميل القوالب');
       } finally {
@@ -68,12 +78,15 @@ export const CreateAgentDialog: React.FC<CreateAgentDialogProps> = ({ open, onCl
     setSubmitting(true);
     setError(null);
     try {
-      const res = await bridge().agents.create({
+      const payload: CreateAgentInput = {
         name: trimmed,
         templateSlug: templateSlug || null,
         role: selected?.role || 'CUSTOM',
         description: description.trim() || null,
-      });
+      };
+      if (model.trim()) payload.model = model.trim();
+      if (reasoningEffort.trim()) payload.config = { reasoning_effort: reasoningEffort.trim() };
+      const res = await bridge().agents.create(payload);
       if (!res.success) {
         setError(res.code === 'INSUFFICIENT_WALLET_BALANCE' ? WALLET_ERROR : res.error || 'تعذر إضافة الوكيل');
         return;
@@ -155,6 +168,48 @@ export const CreateAgentDialog: React.FC<CreateAgentDialogProps> = ({ open, onCl
             placeholder="وصف مختصر لدور الوكيل"
             className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none disabled:opacity-50"
           />
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="create-agent-model" className="block text-[12px] font-medium text-muted-foreground">
+              النموذج الذكي (اختياري)
+            </label>
+            <select
+              id="create-agent-model"
+              value={model}
+              disabled={submitting}
+              onChange={(event) => setModel(event.target.value)}
+              dir="auto"
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none disabled:opacity-50"
+            >
+              <option value="">الافتراضي للقالب</option>
+              {models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label} ({m.providerLabel})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="create-agent-reasoning" className="block text-[12px] font-medium text-muted-foreground">
+              مستوى التفكير
+            </label>
+            <select
+              id="create-agent-reasoning"
+              value={reasoningEffort}
+              disabled={submitting}
+              onChange={(event) => setReasoningEffort(event.target.value)}
+              className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none disabled:opacity-50"
+            >
+              <option value="">الافتراضي للقالب</option>
+              <option value="none">فوري</option>
+              <option value="low">تفكير سريع</option>
+              <option value="medium">متزن</option>
+              <option value="high">استدلال عميق</option>
+              <option value="max">أقصى استدلال</option>
+            </select>
+          </div>
         </div>
 
         {error && (

@@ -1305,15 +1305,23 @@ def _compact_for_llm(result: Any, tool_name: str = "") -> Any:
 
 
 def _max_tool_calls(ctx: PipelineContext) -> int:
-    """Per-run tool call budget from the agent manifest (default 10)."""
+    """Per-run tool call budget from the agent manifest (default 10; 48 for SUPER_ORCHESTRATOR)."""
     agent = getattr(ctx, "agent", None)
-    budget = getattr(getattr(agent, "config", None), "budget", None)
-    calls = resolve_max_tool_calls(budget)
+    cfg = getattr(agent, "config", None)
+    budget = getattr(cfg, "budget", None) if cfg is not None else None
+    if budget is None and isinstance(agent, dict):
+        budget = agent.get("budget") or (agent.get("config", {}).get("budget") if isinstance(agent.get("config"), dict) else None)
+    role = getattr(agent, "role", None) or getattr(cfg, "role", None) or (agent.get("role") if isinstance(agent, dict) else None)
+    if isinstance(budget, dict):
+        source: Any = {**budget, "role": role} if role else budget
+    else:
+        source = agent if agent is not None else budget
+    calls = resolve_max_tool_calls(source)
     return calls if _is_customer_run(ctx) else max(calls, STAFF_RUN_MIN_TOOL_CALLS)
 
 
 def _max_rounds(ctx: PipelineContext) -> int:
-    """Per-run tool loop rounds budget from the agent manifest (default 4, safe cap 8)."""
+    """Per-run tool loop rounds budget from the agent manifest (default 4; 24 for SUPER_ORCHESTRATOR)."""
     agent = getattr(ctx, "agent", None)
     cfg = getattr(agent, "config", None)
     budget = getattr(cfg, "budget", None) if cfg is not None else None
@@ -1322,7 +1330,12 @@ def _max_rounds(ctx: PipelineContext) -> int:
     policies = getattr(cfg, "policies", None)
     if budget is None and isinstance(policies, dict) and policies.get("max_rounds"):
         budget = {"maxRounds": policies["max_rounds"]}  # agent.json budget.maxRounds
-    rounds = resolve_max_rounds(budget)
+    role = getattr(agent, "role", None) or getattr(cfg, "role", None) or (agent.get("role") if isinstance(agent, dict) else None)
+    if isinstance(budget, dict):
+        source: Any = {**budget, "role": role} if role else budget
+    else:
+        source = agent if agent is not None else budget
+    rounds = resolve_max_rounds(source)
     return rounds if _is_customer_run(ctx) else max(rounds, STAFF_RUN_MIN_ROUNDS)
 
 

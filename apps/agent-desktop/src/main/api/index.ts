@@ -7,9 +7,13 @@ import type {
   AgentConflictItem,
   AgentGuardrailRule,
   AgentInstructions,
+  AgentModelOption,
   AgentPauseState,
+  AgentProfileMeta,
   AgentRecord,
+  AgentSaveFilesPayload,
   AgentTemplate,
+  AgentToolCatalogItem,
   AiCreditsSummary,
   ApprovalDecision,
   ApprovalDecisionRequest,
@@ -261,11 +265,58 @@ export const api = {
       .then((data) => (Array.isArray(data?.chats) ? data.chats : []));
   },
 
-  saveAgentFiles(
-    agentId: string,
-    payload: { files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>; allowedSkills?: string[]; allowedTools?: string[]; name?: string; role?: string },
-  ): Promise<unknown> {
+  saveAgentFiles(agentId: string, payload: AgentSaveFilesPayload): Promise<unknown> {
     return client.request('PUT', `/api/v1/agent/agents/${encodeURIComponent(agentId)}/files`, { body: payload });
+  },
+
+  async getAgentProfileMeta(agentId: string): Promise<AgentProfileMeta> {
+    const profile = await client.request<Json>('GET', `${agentPath(agentId)}/profile`);
+    const agent = (profile?.agent && typeof profile.agent === 'object' ? profile.agent : {}) as Json;
+    const config = agent.config && typeof agent.config === 'object' ? (agent.config as Record<string, unknown>) : {};
+    return {
+      model: agent.model ? String(agent.model) : null,
+      config,
+      allowedTools: Array.isArray(profile?.allowedTools) ? profile.allowedTools.map(String) : [],
+      runtimeTools: Array.isArray(profile?.runtimeTools) ? profile.runtimeTools.map(String) : [],
+    };
+  },
+
+  async listModels(): Promise<AgentModelOption[]> {
+    const data = await client.request<Json>('GET', '/api/v1/ai-sandbox/models', { timeout: 15_000 });
+    const providers = Array.isArray(data?.providers) ? (data.providers as Json[]) : [];
+    const seen = new Set<string>();
+    const models: AgentModelOption[] = [];
+    for (const provider of providers) {
+      const pName = String(provider?.name || '').trim();
+      const pLabel = String(provider?.label || pName || '').trim();
+      const list = Array.isArray(provider?.models) ? (provider.models as Json[]) : [];
+      for (const m of list) {
+        if (m?.isSelectable === false || m?.isEnabled === false) continue;
+        const id = String(m?.id || m?.modelName || '').trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        models.push({
+          id,
+          label: String(m?.label || id),
+          provider: pName,
+          providerLabel: pLabel,
+          isPreferred: Boolean(m?.isPreferred),
+        });
+      }
+    }
+    return models;
+  },
+
+  async listToolsCatalog(): Promise<AgentToolCatalogItem[]> {
+    const data = await client.request<Json>('GET', '/api/v1/ai-sandbox/tools', { timeout: 20_000 });
+    const rows = Array.isArray(data?.tools) ? (data.tools as Json[]) : Array.isArray(data) ? (data as Json[]) : [];
+    return rows
+      .filter((row) => row?.name)
+      .map((row): AgentToolCatalogItem => ({
+        name: String(row.name),
+        description: String(row.description || ''),
+        group: String(row.group || 'general'),
+      }));
   },
 
   async listAgentGuardrails(agentId: string): Promise<AgentGuardrailRule[]> {
@@ -324,14 +375,18 @@ export const api = {
   },
 
   async createAgent(input: CreateAgentInput): Promise<AgentRecord> {
+    const body: Record<string, unknown> = {
+      name: input.name.trim(),
+      role: input.role || 'CUSTOM',
+      templateSlug: input.templateSlug || null,
+      icon: 'agent',
+      description: input.description?.trim() || null,
+    };
+    if (input.model) body.model = input.model;
+    if (input.config && Object.keys(input.config).length > 0) body.config = input.config;
+    if (Array.isArray(input.allowedTools) && input.allowedTools.length > 0) body.allowedTools = input.allowedTools;
     const data = await client.request<Json>('POST', '/api/v1/agent/agents', {
-      body: {
-        name: input.name.trim(),
-        role: input.role || 'CUSTOM',
-        templateSlug: input.templateSlug || null,
-        icon: 'agent',
-        description: input.description?.trim() || null,
-      },
+      body,
       timeout: 45_000,
     });
     const raw = (data?.data?.agent || data?.agent || data?.data || data || {}) as Json;

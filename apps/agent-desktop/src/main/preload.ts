@@ -39,6 +39,9 @@ const electronAPI: ElectronAPI = {
   agents: {
     list: () => invoke(IPC.AGENTS_LIST),
     instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),
+    profile: (agentId) => invoke(IPC.AGENTS_PROFILE, agentId),
+    listModels: () => invoke(IPC.AGENTS_MODELS),
+    listToolsCatalog: () => invoke(IPC.AGENTS_TOOLS_CATALOG),
     saveFiles: (agentId, payload) => invoke(IPC.AGENTS_SAVE_FILES, agentId, payload),
     listGuardrails: (agentId) => invoke(IPC.AGENTS_GUARDRAILS_LIST, agentId),
     toggleGuardrail: (agentId, ruleId, enabled) => invoke(IPC.AGENTS_GUARDRAILS_TOGGLE, agentId, ruleId, enabled),

@@ -41,6 +41,7 @@ export interface AgentChatPanelProps {
   companies?: CompanyOption[];
   currentCompanyId?: string;
   onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
+  onAgentUpdated?: (agentId: string, patch: Partial<AgentRecord>) => void;
   onOpenSchedules: () => void;
   onOpenSettings?: (section: "connections" | "local-servers") => void;
   grace: Grace;
@@ -89,6 +90,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   companies,
   currentCompanyId,
   onAgentSkillsUpdated,
+  onAgentUpdated,
   onOpenSchedules,
   onOpenSettings,
   grace,
@@ -613,6 +615,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             companies={companies}
             currentCompanyId={currentCompanyId}
             onAgentSkillsUpdated={onAgentSkillsUpdated}
+            onAgentUpdated={onAgentUpdated}
             onOpenSchedules={onOpenSchedules}
           >
             {conversations}

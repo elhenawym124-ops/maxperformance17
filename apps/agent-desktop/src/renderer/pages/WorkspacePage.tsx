@@ -261,6 +261,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const onAgentSkillsUpdated = useCallback((agentId: string, nextSkills: string[]) => {
     setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, skills: nextSkills } : a)));
   }, []);
+  const onAgentUpdated = useCallback((agentId: string, patch: Partial<AgentRecord>) => {
+    setAgents((prev) => prev.map((a) => (a.id === agentId ? { ...a, ...patch } : a)));
+  }, []);
 
   const activeAgent = useMemo(
     () => agents.find((agent) => agent.id === activeAgentId) || agents[0] || null,
@@ -810,6 +813,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   companies={companies}
                   currentCompanyId={user.companyId}
                   onAgentSkillsUpdated={onAgentSkillsUpdated}
+                  onAgentUpdated={onAgentUpdated}
                   onOpenSchedules={() => setView('schedules')}
                   onOpenSettings={(sec) => openSettings(sec)}
                   serverUrl={app.serverUrl}
