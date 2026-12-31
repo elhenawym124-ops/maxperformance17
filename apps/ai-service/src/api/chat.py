@@ -114,7 +114,7 @@ class ChatRequest(BaseModel):
 
     @model_validator(mode="after")
     def _message_required_unless_resuming(self) -> ChatRequest:
-        if not self.resume_run_id and not (self.message or "").strip():
+        if not self.resume_run_id and not (self.message or "").strip() and not self.attachments:
             raise ValueError("message is required unless resuming a run")
         return self
 

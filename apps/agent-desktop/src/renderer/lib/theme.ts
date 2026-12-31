@@ -61,6 +61,17 @@ export function applyAccentAndTint(opts: {
   root.dataset.tinted = shouldTint ? 'true' : 'false';
 }
 
+export function applyChatTextScale(percent?: number): void {
+  const clamped = Math.max(90, Math.min(125, Number(percent) || 100));
+  document.documentElement.style.setProperty('--chat-scale', String(clamped / 100));
+}
+
+export function applySurfacePrefs(opts: { windowGlass?: boolean; surfaceGrain?: boolean }): void {
+  const root = document.documentElement;
+  root.dataset.glass = opts.windowGlass ? 'true' : 'false';
+  root.dataset.grain = opts.surfaceGrain !== false ? 'true' : 'false';
+}
+
 /** Returns a cleanup for the OS theme listener. */
 export function watchSystemTheme(preference: 'light' | 'dark' | 'system', onChange: (mode: ThemeMode) => void): () => void {
   const query = window.matchMedia('(prefers-color-scheme: dark)');

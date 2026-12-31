@@ -1,25 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Layers, Loader2, PanelLeft, RotateCcw } from "lucide-react";
+import { ArrowDown, FolderOpen, Globe, Layers, Loader2, PanelLeft, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import type { AgentRecord, CompanyOption, LayoutMode } from "@shared/contract";
 import { AgentFace } from "@/components/agents/AgentFace";
 import { TrustPolicyDialog } from "@/components/approvals/TrustPolicyDialog";
 import type { Grace } from "@/hooks/useGrace";
+import { cn } from "@/lib/cn";
 import { upsertLibraryArtifacts } from "@/lib/libraryStore";
 import { approvalToolLabel } from "./approvalDetails";
 import { AgentPanel } from "./AgentPanel";
-import { ApprovalsBar, ApprovalsPanel } from "./ApprovalsPanel";
-import { ArtifactsPane, extractArtifacts } from "./ArtifactsPane";
+import { ApprovalCardStack } from "./ApprovalCardStack";
+import { ApprovalsPanel } from "./ApprovalsPanel";
+import { extractArtifacts } from "./ArtifactsPane";
 import { CreditsPopover } from "./CreditsPopover";
+import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
 import { suggestNextPromptFromReply } from "./promptSuggestions";
 import { detectRepeatableTask, RepeatTaskOfferCard } from "./RepeatTaskOfferCard";
 import { getStartersForAgent } from "./roleStarters";
 import { TimelineRail } from "./TimelineRail";
 import { UnifiedChatComposer } from "./UnifiedChatComposer";
-import { formatQuotedMessage, UnifiedMessageBubble, type MessageQuote } from "./UnifiedMessageBubble";
+import { formatForkedMessage, formatQuotedMessage, UnifiedMessageBubble, type MessageQuote } from "./UnifiedMessageBubble";
 import { useAttachments } from "./useAttachments";
 import type { AgentChatController } from "./useAgentChat";
+import { WorkspaceToolPanel, type ToolPanelTab } from "./WorkspaceToolPanel";
 import type { UnifiedApprovalDraft, UnifiedChatMessage, UnifiedInstructionSnapshot } from "./types";
 
 export interface AgentChatPanelProps {
@@ -118,6 +123,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     linkProblem,
     retryLink,
     applySession,
+    newSession,
     sendMessage,
     stopGeneration,
     decideApproval,
@@ -125,11 +131,13 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   } = chat;
 
   const { addFiles } = useAttachments(attachments, setAttachments);
-  const [artifactsOpen, setArtifactsOpen] = useState(false);
+  const [toolTab, setToolTab] = useState<ToolPanelTab | null>(null);
   const [policyDraft, setPolicyDraft] = useState<UnifiedApprovalDraft | null>(null);
   const [replyTo, setReplyTo] = useState<MessageQuote | null>(null);
   const [dismissedRepeatFor, setDismissedRepeatFor] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [showJumpBottom, setShowJumpBottom] = useState(false);
+  const [pendingForkText, setPendingForkText] = useState<string | null>(null);
   const spokenMsgIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -140,6 +148,13 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     setReplyTo(null);
   }, [agent.id, activeId]);
 
+  useEffect(() => {
+    if (pendingForkText === null || activeId !== null || sending) return;
+    const textToSend = pendingForkText;
+    setPendingForkText(null);
+    void sendMessage(textToSend, { keepDraft: false });
+  }, [activeId, pendingForkText, sendMessage, sending]);
+
   // Dismiss the repeat-task offer as soon as the user starts typing their next message.
   useEffect(() => {
     if (input.trim() && lastAgentMsgId) setDismissedRepeatFor(lastAgentMsgId);
@@ -149,7 +164,9 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     const el = scrollRef.current;
     if (!el) return;
     const onScroll = () => {
-      stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+      stickRef.current = dist < 80;
+      setShowJumpBottom(dist > 180);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
@@ -158,6 +175,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   // Another conversation opens on its latest message, wherever the last one was left.
   useEffect(() => {
     stickRef.current = true;
+    setShowJumpBottom(false);
   }, [activeId]);
 
   useEffect(() => {
@@ -173,7 +191,7 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
   const artifacts = useMemo(() => extractArtifacts(messages), [messages]);
   const questions = useMemo(() => turns.flatMap(({ question }) => (question ? [{ id: question.id, text: question.text }] : [])), [turns]);
   const panelOpen = approvalsOpen && pending.length > 0;
-  const showArtifacts = !panelOpen && artifactsOpen && artifacts.length > 0;
+  const showToolPanel = !panelOpen && toolTab !== null;
   const mood = sending ? "busy" : pending.length ? "waiting" : "ready";
 
   const ghostSuggestion = useMemo(
@@ -249,41 +267,131 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
     void sendMessage();
   };
 
+  const handleEditAndBranch = (_messageId: string, editedText: string) => {
+    const currentTitle = sessions.find((s) => s.id === activeId)?.title;
+    const forked = formatForkedMessage(editedText, currentTitle);
+    newSession();
+    setPendingForkText(forked);
+  };
+
+  const handleAttachBrowser = (payload: BrowserAttachmentPayload) => {
+    if (payload.screenshotDataUrl) {
+      setAttachments((prev) => [
+        ...prev,
+        {
+          id: `browser-pin-${Date.now()}`,
+          type: "image",
+          mimeType: "image/jpeg",
+          name: `page-pin-${new Date().toLocaleTimeString("en-GB").replace(/:/g, "-")}.jpg`,
+          dataUrl: payload.screenshotDataUrl as string,
+        },
+      ]);
+    }
+    const contextBlock = `[ملاحظة من المتصفح الحي — ${payload.title} (${payload.url})]\n${payload.note}`;
+    setInput((prev) => (prev.trim() ? `${prev.trimEnd()}\n\n${contextBlock}` : contextBlock));
+    inputRef.current?.focus();
+  };
+
+  const handleAttachLocalFile = (relativePath: string, content: string) => {
+    const block = `\n[ملف من المجلد المحلي: ${relativePath}]\n\`\`\`\n${content.slice(0, 4000)}\n\`\`\`\n`;
+    setInput((prev) => `${prev}${block}`);
+    inputRef.current?.focus();
+  };
+
+  const toggleToolTab = (next: ToolPanelTab) => {
+    setToolTab((prev) => (prev === next ? null : next));
+  };
+
+  const scrollToBottom = () => {
+    if (!scrollRef.current) return;
+    stickRef.current = true;
+    setShowJumpBottom(false);
+    scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  };
+
   const scheduleDecision = (item: UnifiedApprovalDraft, ok: boolean, reason?: string) =>
     grace.schedule([item.id], `${ok ? "سيُنفَّذ" : "سيُرفض"} بعد 5 ثوانٍ: ${approvalToolLabel(item.tool, item.args)}`, () =>
       decideApproval(item, ok, reason),
     );
 
   return (
-    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
+    <div dir="rtl" className="flex min-h-0 min-w-0 flex-1 flex-col bg-frame-stage">
       <div className="relative flex min-h-0 flex-1">
         <FileDrop onFiles={(files) => void addFiles(files)} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {!panelOpen && (
-            <div className="absolute end-2 top-2 z-20 flex items-center gap-1 max-[1180px]:hidden">
+            <div className="absolute end-3 top-2.5 z-20 flex items-center gap-1 rounded-xl border border-border/60 bg-frame-stage/90 p-1 shadow-2xs max-[1180px]:hidden">
               {layoutMode === "pro" && <CreditsPopover serverUrl={serverUrl} />}
-              {artifacts.length > 0 && (
+              <Tip label="المتصفح الحي المدمج والتأشير" side="bottom">
                 <button
                   type="button"
-                  onClick={() => setArtifactsOpen((v) => !v)}
-                  aria-label="المخرجات والملفات"
-                  aria-pressed={showArtifacts}
-                  title="لوحة المخرجات (Artifacts)"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
+                  onClick={() => toggleToolTab("browser")}
+                  aria-label="المتصفح الحي"
+                  aria-pressed={toolTab === "browser"}
+                  className={cn(
+                    "instant-hover inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12px] cursor-pointer",
+                    toolTab === "browser"
+                      ? "bg-petrol-tint font-medium text-petrol"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                  )}
                 >
-                  <Layers className="size-4" />
-                  <span>{artifacts.length}</span>
+                  <Globe className="size-3.5" />
+                  <span>المتصفح</span>
                 </button>
+              </Tip>
+              <Tip label="لوحة المخرجات والملفات" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => toggleToolTab("artifacts")}
+                  aria-label="المخرجات والملفات"
+                  aria-pressed={toolTab === "artifacts"}
+                  className={cn(
+                    "instant-hover inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12px] cursor-pointer",
+                    toolTab === "artifacts"
+                      ? "bg-petrol-tint font-medium text-petrol"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                  )}
+                >
+                  <Layers className="size-3.5" />
+                  {artifacts.length > 0 && <span className="font-mono text-[11px] tabular-nums">{artifacts.length}</span>}
+                </button>
+              </Tip>
+              {layoutMode === "pro" && (
+                <Tip label="ملفات المجلد المحلي" side="bottom">
+                  <button
+                    type="button"
+                    onClick={() => toggleToolTab("files")}
+                    aria-label="ملفات المجلد المحلي"
+                    aria-pressed={toolTab === "files"}
+                    className={cn(
+                      "instant-hover inline-flex size-7 items-center justify-center rounded-lg cursor-pointer",
+                      toolTab === "files"
+                        ? "bg-petrol-tint text-petrol"
+                        : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                    )}
+                  >
+                    <FolderOpen className="size-3.5" />
+                  </button>
+                </Tip>
               )}
-              <button
-                type="button"
-                onClick={() => onAboutOpenChange(!aboutOpen)}
-                aria-label={`${aboutOpen ? "إخفاء" : "عرض"} معلومات ${agentName}`}
-                aria-pressed={aboutOpen}
-                title="معلومات الوكيل (Ctrl I)"
-                className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground"
-              >
-                <PanelLeft className="size-4" />
-              </button>
+              <Tip label="معلومات الوكيل" shortcut="Ctrl I" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (toolTab) setToolTab(null);
+                    onAboutOpenChange(!aboutOpen);
+                  }}
+                  aria-label={`${aboutOpen ? "إخفاء" : "عرض"} معلومات ${agentName}`}
+                  aria-pressed={!showToolPanel && aboutOpen}
+                  className={cn(
+                    "instant-hover inline-flex size-7 items-center justify-center rounded-lg cursor-pointer",
+                    !showToolPanel && aboutOpen
+                      ? "bg-surface-hover text-foreground"
+                      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
+                  )}
+                >
+                  <PanelLeft className="size-3.5" />
+                </button>
+              </Tip>
             </div>
           )}
           <TimelineRail questions={questions} scrollRef={scrollRef} />
@@ -328,15 +436,17 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                 {turns.map(({ id, question, rest }) => (
                   <section key={id} data-turn={id} className="space-y-4">
                     {question && (
-                      <div className="sticky top-0 z-10 bg-surface pb-1.5 pt-4">
+                      <div className="sticky top-0 z-10 bg-frame-stage pb-1 pt-4">
                         <UnifiedMessageBubble
                           message={question}
                           onReply={(q) => {
                             setReplyTo(q);
                             inputRef.current?.focus();
                           }}
+                          onEditAndBranch={handleEditAndBranch}
                           onJumpToExcerpt={jumpToExcerpt}
                         />
+                        <div className="sticky-prompt-fade pointer-events-none h-3 -mb-3" aria-hidden="true" />
                       </div>
                     )}
                     {rest.map((msg) => (
@@ -358,11 +468,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                     ))}
                   </section>
                 ))}
-                {/* A turn pinned to another conversation keeps running; only its own chat shows the spinner. */}
+                {/* A turn pinned to another conversation keeps running; only its own chat shows the shimmer status. */}
                 {sending && messages.some((message) => message.streaming) && (
                   <div role="status" className="flex items-center gap-2 ps-10 text-sm text-muted-foreground">
                     <Loader2 className="size-4 animate-spin text-petrol" />
-                    <span>
+                    <span className="thinking-shimmer font-medium">
                       {stopping
                         ? "جاري الإيقاف…"
                         : reconnecting
@@ -371,12 +481,26 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                             : "اتصالك انقطع — جاري استكمال الرد من حيث توقف…"
                           : "جاري تجهيز الرد…"}
                     </span>
-                    {elapsed > 0 && <span className="tabular-nums">{elapsed} ث</span>}
+                    {elapsed > 0 && <span className="font-mono text-[12px] tabular-nums text-petrol">{elapsed} ث</span>}
                   </div>
                 )}
               </div>
             )}
           </div>
+
+          {showJumpBottom && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-[132px] z-20 flex justify-center">
+              <button
+                type="button"
+                onClick={scrollToBottom}
+                aria-label="العودة لآخر رسالة"
+                className="surface-elevated instant-hover pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-foreground hover:text-petrol cursor-pointer"
+              >
+                <ArrowDown className="size-3.5 text-petrol" />
+                <span>العودة لآخر رسالة</span>
+              </button>
+            </div>
+          )}
 
           <div className="shrink-0 px-12 pb-4 pt-2">
             <div className={`${COLUMN} space-y-2`}>
@@ -399,7 +523,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                   onAction={() => void checkInterrupted()}
                 />
               )}
-              {!panelOpen && <ApprovalsBar pending={pending} onOpen={() => onApprovalsOpenChange(true)} />}
+              {!panelOpen && pending.length > 0 && (
+                <ApprovalCardStack
+                  pending={pending}
+                  busyIds={decidingId ? [...grace.ids, decidingId] : grace.ids}
+                  currentInstructions={currentInstructions}
+                  onDecide={scheduleDecision}
+                  onAlways={(item) => setPolicyDraft(item)}
+                  onExpandAll={() => onApprovalsOpenChange(true)}
+                />
+              )}
               <UnifiedChatComposer
                 agentName={agentName}
                 mode={mode}
@@ -435,8 +568,19 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
             onClose={() => onApprovalsOpenChange(false)}
           />
         )}
-        {showArtifacts && <ArtifactsPane artifacts={artifacts} onClose={() => setArtifactsOpen(false)} />}
-        {!panelOpen && !showArtifacts && aboutOpen && (
+        {showToolPanel && toolTab && (
+          <WorkspaceToolPanel
+            tab={toolTab}
+            onTabChange={setToolTab}
+            onClose={() => setToolTab(null)}
+            artifacts={artifacts}
+            serverUrl={serverUrl}
+            onAttachBrowser={handleAttachBrowser}
+            onAttachLocalFile={handleAttachLocalFile}
+            onOpenSettings={onOpenSettings}
+          />
+        )}
+        {!panelOpen && !showToolPanel && aboutOpen && (
           <AgentPanel
             agent={agent}
             name={agentName}

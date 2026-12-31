@@ -13,7 +13,7 @@
  * - Sandboxed renderer (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`).
  * - Bounded text extraction, element list size, and wait timeouts.
  */
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session as electronSession } from 'electron';
 import { randomUUID } from 'crypto';
 import { readdir, rm } from 'fs/promises';
 import path from 'path';
@@ -73,6 +73,17 @@ export function sanitizeProfileId(raw: unknown): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   return cleaned || 'default';
+}
+
+/**
+ * Returns the guarded persistent Electron partition for an embedded `<webview>` client profile.
+ * Shares exact cookie isolation & SSRF/device lockdown with `openBrowserUrl`.
+ */
+export function getEmbedPartition(scope: string, rawProfileId?: string): { profileId: string; partition: string } {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  guardBrowserSession(electronSession.fromPartition(partition));
+  return { profileId, partition };
 }
 
 function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, rawTabId?: string): ManagedBrowserProfile {

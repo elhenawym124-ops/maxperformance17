@@ -578,6 +578,13 @@ class LLMClient:
                     if "402" in err_str or "insufficient balance" in low or "payment required" in low:
                         err_code = "402"
                     elif (
+                        status_code == 403
+                        or "403" in err_str
+                        or "permission_error" in low
+                        or "subscription has ended" in low
+                    ):
+                        err_code = "403"
+                    elif (
                         "429" in err_str
                         or "rate limit" in low
                         or "rate_limit" in low

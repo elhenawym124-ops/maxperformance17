@@ -89,3 +89,18 @@ async def test_the_platform_is_told_once_when_a_key_reaches_its_limit(monkeypatc
     await key_usage_tracker.record_key_usage_to_db(key_id="k1", provider="OPENCODE", model=MODEL, usage={"prompt_tokens": 1})
     assert alert.await_count == told
     assert row.current_usage == used + 1
+
+
+async def test_get_next_key_excludes_tried_and_skips_cooled_when_disabled(manager):
+    from src.llm.model_manager import ModelManagerError
+
+    mm = manager(_key("k1"), _key("k2"), _key("k3"))
+    mm._cooldowns["k1"] = time.monotonic() + 3600.0
+
+    # Excludes k2 and skips cooled k1 -> picks healthy k3
+    res = await mm.get_next_key(MODEL, "c1", exclude_key_ids={"k2"}, allow_cooled_fallback=False)
+    assert res.key_id == "k3"
+
+    # Once k2 and k3 are excluded and k1 is cooled, raises instead of returning cooled k1
+    with pytest.raises(ModelManagerError):
+        await mm.get_next_key(MODEL, "c1", exclude_key_ids={"k2", "k3"}, allow_cooled_fallback=False)

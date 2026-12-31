@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Check, Copy, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
+import { repairStreamingMarkdown, tokenizeCode } from "@/lib/codeHighlight";
 import { bridge } from "@/lib/desktopTransport";
 
 /**
@@ -245,9 +246,58 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   );
 }
 
-function AgentChatMessageBody({ text }: { text: string }) {
+function CodeBlock({ code, lang }: { code: string; lang: string }) {
+  const [copied, setCopied] = useState(false);
+  const tokens = useMemo(() => tokenizeCode(code, lang), [code, lang]);
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error("تعذر نسخ الكود");
+    }
+  };
+
+  return (
+    <div className="my-2 overflow-hidden rounded-xl border border-border/70 bg-frame-sidebar/80">
+      <div className="flex items-center justify-between border-b border-border/60 px-3 py-1 text-[11px] text-muted-foreground select-none">
+        <span
+          dir="ltr"
+          data-lang={lang || "code"}
+          className="font-mono uppercase tracking-wider before:content-[attr(data-lang)]"
+        />
+        <button
+          type="button"
+          onClick={() => void copyCode()}
+          aria-label={copied ? "تم نسخ الكود" : "نسخ الكود"}
+          className="instant-hover inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+        >
+          {copied ? <Check className="size-3.5 text-petrol" /> : <Copy className="size-3.5" />}
+        </button>
+      </div>
+      <pre dir="ltr" className="overflow-x-auto p-3 font-mono text-[13px] leading-relaxed text-foreground">
+        <code>
+          {tokens.map((tok, i) =>
+            tok.kind === "plain" ? (
+              <React.Fragment key={i}>{tok.text}</React.Fragment>
+            ) : (
+              <span key={i} className={`tok-${tok.kind}`}>
+                {tok.text}
+              </span>
+            ),
+          )}
+        </code>
+      </pre>
+    </div>
+  );
+}
+
+function AgentChatMessageBody({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const blocks: React.ReactNode[] = [];
-  const lines = text.split("\n");
+  const prepared = streaming ? repairStreamingMarkdown(text) : text;
+  const lines = prepared.split("\n");
   let items: string[] = [];
   /** First number of the open numbered list; null while the open list is bulleted. */
   let listStart: number | null = null;
@@ -342,10 +392,22 @@ function AgentChatMessageBody({ text }: { text: string }) {
           // Fall back to regular code block if JSON is incomplete while streaming.
         }
       }
+      blocks.push(<CodeBlock key={index} code={code.join("\n")} lang={lang} />);
+      continue;
+    }
+    if (trimmed.startsWith("> ")) {
+      const quoteLines: string[] = [trimmed.slice(2)];
+      while (index + 1 < lines.length && (lines[index + 1] ?? "").trim().startsWith("> ")) {
+        index += 1;
+        quoteLines.push((lines[index] ?? "").trim().slice(2));
+      }
       blocks.push(
-        <pre key={index} dir="auto" className="my-2 overflow-x-auto rounded-md bg-muted/70 p-3 font-mono text-[13px] leading-relaxed">
-          {code.join("\n")}
-        </pre>,
+        <blockquote
+          key={index}
+          className="my-2 rounded-e-lg border-s-2 border-petrol/60 bg-petrol-tint/30 py-1.5 pe-3 ps-3 text-muted-foreground"
+        >
+          <Inline text={quoteLines.join(" ")} />
+        </blockquote>,
       );
       continue;
     }

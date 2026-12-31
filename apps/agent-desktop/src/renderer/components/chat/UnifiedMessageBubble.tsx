@@ -5,9 +5,11 @@ import {
   ChevronDown,
   Copy,
   FileDown,
+  GitBranch,
   ImageDown,
   Info,
   Loader2,
+  Pencil,
   Reply,
   ShieldCheck,
   ThumbsDown,
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import AgentChatMessageBody from "./AgentChatMessageBody";
 import { AttachmentIcon } from "./AttachmentIcon";
@@ -32,6 +35,18 @@ export interface MessageQuote {
 }
 
 const QUOTE_HEADER_RE = /^\[ردًا على ([^:\]]+): "([^"]+)"\]\n?/;
+const FORK_HEADER_RE = /^\[فرع محادثة(?:: ([^\]]+))?\]\n?/;
+
+export function formatForkedMessage(body: string, label?: string): string {
+  const clean = label ? label.replace(/[\r\n\]]+/g, " ").trim().slice(0, 60) : "";
+  return clean ? `[فرع محادثة: ${clean}]\n${body}` : `[فرع محادثة]\n${body}`;
+}
+
+export function splitForkedMessage(text: string): { forkLabel?: string; isFork: boolean; rest: string } {
+  const match = text.match(FORK_HEADER_RE);
+  if (!match) return { isFork: false, rest: text };
+  return { isFork: true, forkLabel: match[1]?.trim() || undefined, rest: text.slice(match[0].length) };
+}
 
 export function formatQuotedMessage(quote: MessageQuote, body: string): string {
   const cleanExcerpt = quote.excerpt.replace(/[\r\n"]+/g, " ").trim().slice(0, 140);
@@ -65,6 +80,7 @@ interface UnifiedMessageBubbleProps {
   onQuickAction?: (prompt: string) => void;
   onFeedback?: (messageId: string, rating: "up" | "down", correction?: string) => Promise<boolean>;
   onReply?: (quote: MessageQuote) => void;
+  onEditAndBranch?: (messageId: string, editedText: string) => void;
   onJumpToExcerpt?: (excerpt: string) => void;
   onOpenSettings?: (section: "connections" | "local-servers") => void;
 }
@@ -77,6 +93,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   onQuickAction,
   onFeedback,
   onReply,
+  onEditAndBranch,
   onJumpToExcerpt,
   onOpenSettings,
 }) => {
@@ -180,7 +197,12 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             )}
           </div>
         )}
-        <UserText text={message.text} onJumpToExcerpt={onJumpToExcerpt} onReply={onReply ? triggerReply : undefined} />
+        <UserText
+          text={message.text}
+          onJumpToExcerpt={onJumpToExcerpt}
+          onReply={onReply ? triggerReply : undefined}
+          onEditAndBranch={onEditAndBranch ? (edited) => onEditAndBranch(message.id, edited) : undefined}
+        />
       </div>
     );
   }
@@ -195,28 +217,51 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
         </div>
       )}
 
-      {!message.streaming && toolCalls.length > 0 && (
-        <div className="mb-2">
-          <button
-            type="button"
-            onClick={() => setToolsOpen((v) => !v)}
-            aria-expanded={toolsOpen}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors cursor-pointer hover:text-foreground"
-          >
-            <span>{toolCalls.length === 1 ? "نفّذ خطوة واحدة" : toolCalls.length === 2 ? "نفّذ خطوتين" : `نفّذ ${toolCalls.length} ${toolCalls.length <= 10 ? "خطوات" : "خطوة"}`}</span>
-            <ChevronDown className={cn("size-4 transition-transform", toolsOpen && "rotate-180")} />
-          </button>
-          {toolsOpen && (
-            <div className="mt-2">
-              <LiveToolSteps steps={toolCalls} />
-            </div>
-          )}
-        </div>
-      )}
+      {!message.streaming && toolCalls.length > 0 && (() => {
+        const hasFailed = toolCalls.some((c) => c.status === "failed" || c.status === "error");
+        const hasPending = toolCalls.some((c) => c.status === "awaiting_approval");
+        const totalMs = toolCalls.reduce((sum, c) => sum + (typeof c.durationMs === "number" ? c.durationMs : 0), 0);
+        return (
+          <div className="mb-2.5">
+            <button
+              type="button"
+              onClick={() => setToolsOpen((v) => !v)}
+              aria-expanded={toolsOpen}
+              className="tool-summary-frame instant-hover inline-flex items-center gap-2 rounded-lg px-2.5 py-1 text-[12.5px] text-muted-foreground cursor-pointer hover:text-foreground"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  hasFailed ? "bg-destructive" : hasPending ? "bg-warning" : "bg-petrol",
+                )}
+              />
+              <span>
+                {toolCalls.length === 1
+                  ? "نفّذ خطوة واحدة"
+                  : toolCalls.length === 2
+                    ? "نفّذ خطوتين"
+                    : `نفّذ ${toolCalls.length} ${toolCalls.length <= 10 ? "خطوات" : "خطوة"}`}
+              </span>
+              {totalMs > 0 && (
+                <span dir="ltr" className="font-mono text-[11px] tabular-nums opacity-75">
+                  {(totalMs / 1000).toFixed(1)}s
+                </span>
+              )}
+              <ChevronDown className={cn("size-3.5 transition-transform", toolsOpen && "rotate-180")} />
+            </button>
+            {toolsOpen && (
+              <div className="mt-2">
+                <LiveToolSteps steps={toolCalls} />
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {message.text && (
-        <div className="break-words text-[15px] leading-[1.75] text-foreground">
-          <AgentChatMessageBody text={message.text} />
+        <div className="chat-scaled-prose break-words text-foreground">
+          <AgentChatMessageBody text={message.text} streaming={Boolean(message.streaming)} />
         </div>
       )}
 
@@ -227,45 +272,52 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
             !isLastAgentMessage && !correcting && "-mb-4 opacity-0 focus-within:opacity-100 group-hover:opacity-100",
           )}
         >
-          <button type="button" onClick={handleCopy} className={ACTION} aria-label={copied ? "تم النسخ" : "نسخ الرد"} title="نسخ">
-            {copied ? <Check className="size-4 text-petrol" /> : <Copy className="size-4" />}
-          </button>
-          {onReply && (
-            <button type="button" onClick={triggerReply} className={ACTION} aria-label="رد باقتباس على هذه الرسالة" title="رد باقتباس">
-              <Reply className="size-4" />
+          <Tip label={copied ? "تم النسخ" : "نسخ الرد"} side="top">
+            <button type="button" onClick={handleCopy} className={ACTION} aria-label={copied ? "تم النسخ" : "نسخ الرد"}>
+              {copied ? <Check className="size-4 text-petrol" /> : <Copy className="size-4" />}
             </button>
+          </Tip>
+          {onReply && (
+            <Tip label="رد باقتباس" side="top">
+              <button type="button" onClick={triggerReply} className={ACTION} aria-label="رد باقتباس على هذه الرسالة">
+                <Reply className="size-4" />
+              </button>
+            </Tip>
           )}
-          <button
-            type="button"
-            onClick={() => void handleExport("png")}
-            disabled={exporting !== null}
-            className={cn(ACTION, "disabled:opacity-50")}
-            aria-label="تصدير الرد كصورة"
-            title="تصدير كصورة"
-          >
-            {exporting === "png" ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleExport("pdf")}
-            disabled={exporting !== null}
-            className={cn(ACTION, "disabled:opacity-50")}
-            aria-label="تصدير الرد PDF"
-            title="تصدير PDF"
-          >
-            {exporting === "pdf" ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
-          </button>
+          <Tip label="تصدير كصورة PNG" side="top">
+            <button
+              type="button"
+              onClick={() => void handleExport("png")}
+              disabled={exporting !== null}
+              className={cn(ACTION, "disabled:opacity-50")}
+              aria-label="تصدير الرد كصورة"
+            >
+              {exporting === "png" ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}
+            </button>
+          </Tip>
+          <Tip label="تصدير PDF" side="top">
+            <button
+              type="button"
+              onClick={() => void handleExport("pdf")}
+              disabled={exporting !== null}
+              className={cn(ACTION, "disabled:opacity-50")}
+              aria-label="تصدير الرد PDF"
+            >
+              {exporting === "pdf" ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+            </button>
+          </Tip>
           {onFeedback && (
             <>
-              <button
-                type="button"
-                onClick={() => onFeedback(message.id, "up")}
-                className={cn(ACTION, message.feedback === "up" && "text-petrol")}
-                aria-label="رد مفيد"
-                title="رد مفيد"
-              >
-                <ThumbsUp className="size-4" />
-              </button>
+              <Tip label="رد مفيد" side="top">
+                <button
+                  type="button"
+                  onClick={() => onFeedback(message.id, "up")}
+                  className={cn(ACTION, message.feedback === "up" && "text-petrol")}
+                  aria-label="رد مفيد"
+                >
+                  <ThumbsUp className="size-4" />
+                </button>
+              </Tip>
               <button
                 type="button"
                 onClick={() => setCorrecting((v) => !v)}
@@ -328,54 +380,125 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
 };
 
 const LONG = 240;
-/** What was asked. A long one is folded so it never covers the answer under it. */
-const UserText: React.FC<{ text: string; onJumpToExcerpt?: (excerpt: string) => void; onReply?: () => void }> = ({
-  text,
-  onJumpToExcerpt,
-  onReply,
-}) => {
+/** What was asked: hugged pill with inline quote preview, fork badge, and inline edit-and-branch. */
+const UserText: React.FC<{
+  text: string;
+  onJumpToExcerpt?: (excerpt: string) => void;
+  onReply?: () => void;
+  onEditAndBranch?: (editedText: string) => void;
+}> = ({ text, onJumpToExcerpt, onReply, onEditAndBranch }) => {
   const [open, setOpen] = useState(false);
-  const { quote, body } = splitQuotedMessage(text);
+  const [editing, setEditing] = useState(false);
+  const { isFork, forkLabel, rest } = splitForkedMessage(text);
+  const { quote, body } = splitQuotedMessage(rest);
+  const [draft, setDraft] = useState(body);
   const long = body.length > LONG || body.split("\n").length > 4;
+
+  const submitBranch = () => {
+    const trimmed = draft.trim();
+    if (!trimmed || !onEditAndBranch) return;
+    setEditing(false);
+    onEditAndBranch(trimmed);
+  };
+
   return (
-    <div className="relative rounded-xl border border-border/70 bg-petrol-tint px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
-      {quote && (
-        <button
-          type="button"
-          onClick={() => onJumpToExcerpt?.(quote.excerpt)}
-          className="mb-2 flex w-full items-start gap-2 rounded-lg border-s-2 border-petrol bg-surface/75 px-2.5 py-1.5 text-start text-[12px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground cursor-pointer"
-        >
-          <Reply className="mt-0.5 size-3.5 shrink-0 text-petrol" />
-          <span className="min-w-0 flex-1 truncate">
-            <span className="font-medium text-foreground">{quote.author}: </span>
-            {quote.excerpt}
-          </span>
-        </button>
+    <div className="space-y-2">
+      {isFork && (
+        <div className="flex items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
+          <span className="h-px w-8 bg-border/80" aria-hidden="true" />
+          <GitBranch className="size-3 text-petrol" />
+          <span>{forkLabel ? `فرع من: ${forkLabel}` : "محادثة متفرّعة"}</span>
+          <span className="h-px w-8 bg-border/80" aria-hidden="true" />
+        </div>
       )}
-      <p className={cn("whitespace-pre-wrap break-words", long && !open && "line-clamp-3")}>{body}</p>
-      <div className="flex items-center justify-between gap-2">
-        {long ? (
+      <div className="chat-scaled-prose relative rounded-2xl border border-petrol/15 bg-petrol-tint/80 px-4 py-2.5 text-foreground transition-colors hover:border-petrol/30">
+        {quote && (
           <button
             type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            className="mt-1 text-[13px] text-petrol cursor-pointer hover:text-petrol-hover"
+            onClick={() => onJumpToExcerpt?.(quote.excerpt)}
+            className="instant-hover mb-2 flex w-full items-start gap-2 rounded-lg border-s-2 border-petrol bg-frame-stage/80 px-2.5 py-1.5 text-start text-[12px] text-muted-foreground hover:bg-frame-stage hover:text-foreground cursor-pointer"
           >
-            {open ? "طي" : "عرض الكل"}
+            <Reply className="mt-0.5 size-3.5 shrink-0 text-petrol" />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-medium text-foreground">{quote.author}: </span>
+              {quote.excerpt}
+            </span>
           </button>
-        ) : (
-          <span />
         )}
-        {onReply && (
-          <button
-            type="button"
-            onClick={onReply}
-            aria-label="رد باقتباس على سؤالك"
-            title="رد باقتباس"
-            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-surface/80 hover:text-foreground focus:opacity-100 group-hover:opacity-100 cursor-pointer"
-          >
-            <Reply className="size-3.5" />
-          </button>
+        {editing ? (
+          <div className="space-y-2">
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={3}
+              autoFocus
+              aria-label="تعديل السؤال وتفريع المحادثة"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setEditing(false);
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  submitBranch();
+                }
+              }}
+              className="w-full resize-none rounded-lg border border-petrol/40 bg-frame-stage p-2.5 text-sm text-foreground outline-none"
+            />
+            <div className="flex items-center justify-end gap-1.5">
+              <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                إلغاء
+              </Button>
+              <Button size="sm" disabled={!draft.trim()} onClick={submitBranch}>
+                <GitBranch className="size-3.5" />
+                إرسال كفرع جديد
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className={cn("whitespace-pre-wrap break-words", long && !open && "line-clamp-3")}>{body}</p>
+            <div className="flex items-center justify-between gap-2">
+              {long ? (
+                <button
+                  type="button"
+                  onClick={() => setOpen((value) => !value)}
+                  aria-expanded={open}
+                  className="mt-1 text-[13px] text-petrol cursor-pointer hover:text-petrol-hover"
+                >
+                  {open ? "طي" : "عرض الكل"}
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                {onEditAndBranch && (
+                  <Tip label="تعديل وتفريع المحادثة" side="top">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraft(body);
+                        setEditing(true);
+                      }}
+                      aria-label="تعديل وتفريع المحادثة"
+                      className="instant-hover inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-frame-stage/80 hover:text-petrol cursor-pointer"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+                  </Tip>
+                )}
+                {onReply && (
+                  <Tip label="رد باقتباس" side="top">
+                    <button
+                      type="button"
+                      onClick={onReply}
+                      aria-label="رد باقتباس على سؤالك"
+                      className="instant-hover inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-frame-stage/80 hover:text-foreground cursor-pointer"
+                    >
+                      <Reply className="size-3.5" />
+                    </button>
+                  </Tip>
+                )}
+              </div>
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -383,7 +506,7 @@ const UserText: React.FC<{ text: string; onJumpToExcerpt?: (excerpt: string) => 
 };
 
 const ACTION =
-  "inline-flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground";
+  "instant-hover inline-flex size-8 items-center justify-center rounded-lg cursor-pointer hover:bg-surface-hover hover:text-foreground";
 
 const Clock: React.FC<{ at?: string | null }> = ({ at }) =>
   at ? (

@@ -10,6 +10,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tip } from "@/components/ui/tooltip";
 import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
 import { SUPPORTED_ATTACHMENT_ACCEPT } from "./attachmentKinds";
@@ -284,7 +285,8 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
   const activeGhost = enableSuggestions && !sending && !menu ? (input.trim() ? pastCompletion : ghostSuggestion) : null;
 
   return (
-    <div className="relative rounded-2xl border border-border bg-card shadow-sm shadow-foreground/5 transition-colors focus-within:border-petrol/50">
+    <div className="composer-shell relative rounded-2xl border border-border/80 bg-frame-elevated shadow-sm shadow-foreground/5">
+      <div className="composer-focus-edge rounded-b-2xl" aria-hidden="true" />
       {replyTo && (
         <div className="flex items-center gap-2 border-b border-border/60 bg-surface-subtle/70 px-3.5 py-2 text-[12px] rounded-t-2xl">
           <Reply className="size-3.5 shrink-0 text-petrol" />
@@ -413,7 +415,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
         }}
         placeholder={activeGhost && !input ? `${activeGhost}  (اضغط Tab للاستخدام)` : `اكتب لـ${agentName}، / للأوامر، @ لأوردر أو منتج أو عميل`}
         aria-label={`اكتب رسالة إلى ${agentName}`}
-        className="block max-h-[200px] min-h-12 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+        className="chat-scaled-input block max-h-[200px] min-h-11 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3 leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
       />
 
       {pastCompletion && (
@@ -654,16 +656,17 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 
         <div className="ms-auto flex items-center gap-1">
           {onToggleVoiceMode && dictation.state !== "recording" && (
-            <button
-              type="button"
-              onClick={onToggleVoiceMode}
-              aria-label={voiceMode ? "إيقاف وضع المحادثة الصوتية" : "تشغيل وضع المحادثة الصوتية"}
-              aria-pressed={voiceMode}
-              title={voiceMode ? "إيقاف المحادثة الصوتية" : "وضع المحادثة الصوتية (يقرأ الردود بصوت)"}
-              className={cn(ROUND, voiceMode && "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}
-            >
-              <Headphones className="size-4" />
-            </button>
+            <Tip label={voiceMode ? "إيقاف المحادثة الصوتية" : "قراءة الردود بالصوت"} side="top">
+              <button
+                type="button"
+                onClick={onToggleVoiceMode}
+                aria-label={voiceMode ? "إيقاف وضع المحادثة الصوتية" : "تشغيل وضع المحادثة الصوتية"}
+                aria-pressed={voiceMode}
+                className={cn(ROUND, voiceMode && "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}
+              >
+                <Headphones className="size-4" />
+              </button>
+            </Tip>
           )}
           {dictation.state === "recording" ? (
             <>
@@ -672,47 +675,59 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
                 <VoiceWaveform levels={dictation.levels} />
                 {Math.floor(dictation.seconds / 60)}:{String(dictation.seconds % 60).padStart(2, "0")}
               </span>
-              <button type="button" onClick={() => dictation.finish(false)} aria-label="إلغاء التسجيل" title="إلغاء" className={ROUND}>
-                <X className="size-5" />
-              </button>
-              <button type="button" onClick={() => dictation.finish(true)} aria-label="إنهاء التسجيل" title="إنهاء" className={cn(ROUND, "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}>
-                <Check className="size-5" />
-              </button>
+              <Tip label="إلغاء" side="top">
+                <button type="button" onClick={() => dictation.finish(false)} aria-label="إلغاء التسجيل" className={ROUND}>
+                  <X className="size-5" />
+                </button>
+              </Tip>
+              <Tip label="إنهاء وإدراج" side="top">
+                <button
+                  type="button"
+                  onClick={() => dictation.finish(true)}
+                  aria-label="إنهاء التسجيل"
+                  className={cn(ROUND, "bg-petrol-tint text-petrol hover:bg-petrol-tint-2 hover:text-petrol")}
+                >
+                  <Check className="size-5" />
+                </button>
+              </Tip>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => void dictation.start()}
-              disabled={dictation.state === "writing"}
-              aria-label={dictation.state === "writing" ? "جارٍ كتابة كلامك" : "إملاء بالصوت"}
-              title="إملاء بالصوت"
-              className={ROUND}
-            >
-              {dictation.state === "writing" ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-5" />}
-            </button>
+            <Tip label="إملاء بالصوت" side="top">
+              <button
+                type="button"
+                onClick={() => void dictation.start()}
+                disabled={dictation.state === "writing"}
+                aria-label={dictation.state === "writing" ? "جارٍ كتابة كلامك" : "إملاء بالصوت"}
+                className={ROUND}
+              >
+                {dictation.state === "writing" ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-5" />}
+              </button>
+            </Tip>
           )}
           {sending ? (
-            <button
-              type="button"
-              onClick={onStop}
-              disabled={stopping}
-              aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
-              title="إيقاف"
-              className="inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-transform cursor-pointer active:scale-[0.95] disabled:opacity-50"
-            >
-              {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
-            </button>
+            <Tip label="إيقاف التوليد" side="top">
+              <button
+                type="button"
+                onClick={onStop}
+                disabled={stopping}
+                aria-label={stopping ? "جاري الإيقاف…" : "إيقاف"}
+                className="instant-hover inline-flex size-9 items-center justify-center rounded-full bg-foreground text-background cursor-pointer active:scale-[0.95] disabled:opacity-50"
+              >
+                {stopping ? <Loader2 className="size-4 animate-spin" /> : <Square className="size-3.5 fill-current" />}
+              </button>
+            </Tip>
           ) : (
-            <button
-              type="button"
-              onClick={onSend}
-              disabled={!canSend}
-              aria-label="إرسال"
-              title="إرسال"
-              className="inline-flex size-9 items-center justify-center rounded-full bg-petrol text-on-petrol transition-[background-color,transform] cursor-pointer hover:bg-petrol-hover active:scale-[0.95] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-            >
-              <ArrowUp className="size-5" />
-            </button>
+            <Tip label="إرسال" shortcut="Enter" side="top">
+              <button
+                type="button"
+                onClick={onSend}
+                disabled={!canSend}
+                aria-label="إرسال"
+                className="instant-hover inline-flex size-9 items-center justify-center rounded-full bg-petrol text-on-petrol cursor-pointer hover:bg-petrol-hover active:scale-[0.95] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+              >
+                <ArrowUp className="size-5" />
+              </button>
+            </Tip>
           )}
         </div>
       </div>
@@ -721,7 +736,7 @@ export const UnifiedChatComposer: React.FC<UnifiedChatComposerProps> = ({
 };
 
 const ROUND =
-  "inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground disabled:cursor-default disabled:opacity-60";
+  "instant-hover inline-flex size-9 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-surface-hover hover:text-foreground disabled:cursor-default disabled:opacity-60";
 
 const MODES: Record<UnifiedChatMode, { label: string; hint: string }> = {
   manager: { label: "أنا المدير", hint: "يرد عليك وينفّذ طلباتك" },

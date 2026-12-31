@@ -5,7 +5,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useUpdater } from '@/hooks/useUpdater';
 import { bridge } from '@/lib/desktopTransport';
 import { shouldShowWhatsNew } from '@/lib/releaseNotes';
-import { applyAccentAndTint, applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
+import { applyAccentAndTint, applyChatTextScale, applySurfacePrefs, applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
 import type { ThemeMode } from '@/lib/theme';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
@@ -65,7 +65,20 @@ export default function App() {
       companyPrimary: app.branding?.primaryColor,
       tintedCanvas: app.settings.tintedCanvas,
     });
-  }, [app.status, app.settings.accentColor, app.settings.tintedCanvas, app.branding?.primaryColor]);
+    applyChatTextScale(app.settings.chatTextScale);
+    applySurfacePrefs({
+      windowGlass: app.settings.windowGlass,
+      surfaceGrain: app.settings.surfaceGrain,
+    });
+  }, [
+    app.status,
+    app.settings.accentColor,
+    app.settings.tintedCanvas,
+    app.settings.chatTextScale,
+    app.settings.windowGlass,
+    app.settings.surfaceGrain,
+    app.branding?.primaryColor,
+  ]);
 
   useEffect(() => {
     document.title = app.branding?.name ? `${app.branding.name} — MaxP Agent Studio` : 'MaxP Agent Studio';

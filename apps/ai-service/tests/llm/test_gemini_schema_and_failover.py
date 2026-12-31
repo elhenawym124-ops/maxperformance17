@@ -228,3 +228,86 @@ async def test_skills_pipeline_falls_back_to_gemini_safety_net_after_custom_fall
     assert called_models == ["deepseek-flash", "gemma4:31b-cloud", "gemini-2.5-flash"]
     assert result_ctx.final_reply == "مساء النور يا مدير!"
     assert result_ctx.model_selection["model"] == "gemini-2.5-flash"
+
+
+@pytest.mark.asyncio
+async def test_skills_pipeline_exhausts_all_primary_model_keys_before_switching_models():
+    from src.llm.client import ProviderResponse
+    from src.pipeline.stages import skills_pipeline
+
+    primary_client = LLMClient(
+        provider="OPENCODE",
+        model="deepseek-v4.1-flash",
+        api_key="sk-expired-1",
+        company_id="co_swan",
+        key_id="k_oc_1",
+    )
+    fake_agent = SimpleNamespace(
+        id="agent_yasmin",
+        name="ياسمين",
+        role="SUPPORT",
+        model="deepseek-flash",
+        policies={"model_policy": {"default": "deepseek-flash"}},
+        allowed_tools=[],
+        allowed_skills=[],
+        hooks=[],
+        custom_instructions="",
+        persona="",
+        soul="",
+        rules="",
+    )
+    ctx = PipelineContext(
+        company_id="co_swan",
+        customer_id="cust_1",
+        message="بكام الكوتشي",
+        thread_id="thread_oc_1",
+        agent=fake_agent,
+        llm_client=primary_client,
+    )
+
+    opencode_pool = [
+        SimpleNamespace(key_id="k_oc_1", provider="OPENCODE", model="deepseek-v4.1-flash", api_key="sk-1", base_url="https://opencode.ai/inference/go/openai/v1"),
+        SimpleNamespace(key_id="k_oc_2", provider="OPENCODE", model="deepseek-v4.1-flash", api_key="sk-2", base_url="https://opencode.ai/inference/go/openai/v1"),
+        SimpleNamespace(key_id="k_oc_3", provider="OPENCODE", model="deepseek-v4.1-flash", api_key="sk-3", base_url="https://opencode.ai/inference/go/openai/v1"),
+    ]
+    called_targets: list[tuple[str | None, str]] = []
+
+    async def fake_llm_call(c, _sys, _skills):
+        called_targets.append((c.llm_client._key_id, c.llm_client.model))
+        if c.llm_client._key_id in ("k_oc_1", "k_oc_2"):
+            raise RuntimeError("Error code: 403 - Your OpenCode Go subscription has ended.")
+        return ProviderResponse(text="سعره 550 جنيه يا فندم", tool_calls=[], model=c.llm_client.model, provider=c.llm_client.provider)
+
+    async def fake_get_next_key(model_name, _company_id, *, exclude_key_ids=None, allow_cooled_fallback=True):
+        if model_name == "deepseek-v4.1-flash":
+            for item in opencode_pool:
+                if exclude_key_ids and item.key_id in exclude_key_ids:
+                    continue
+                return item
+            raise RuntimeError("ALL_KEYS_UNAVAILABLE")
+        raise AssertionError(f"Must not fall back to other model '{model_name}' while primary model has healthy keys!")
+
+    fake_registry = MagicMock()
+    fake_registry.get_all.return_value = []
+
+    with (
+        patch.object(skills_pipeline, "INPUT_GUARDRAILS", []),
+        patch.object(skills_pipeline, "get_skill_registry", return_value=fake_registry),
+        patch.object(skills_pipeline, "_build_active_order_block", new_callable=AsyncMock, return_value=""),
+        patch.object(skills_pipeline, "_build_conversation_guard", new_callable=AsyncMock, return_value=""),
+        patch.object(skills_pipeline, "_llm_call", side_effect=fake_llm_call),
+        patch("src.tools.app_scope.get_company_app_slugs", new_callable=AsyncMock, return_value=set()),
+        patch("src.tools.carrier_scope.get_company_carrier_capabilities", new_callable=AsyncMock, return_value=set()),
+        patch("src.llm.model_manager.model_manager.get_next_key", side_effect=fake_get_next_key),
+    ):
+        result_ctx = await skills_pipeline.process_with_skills(ctx)
+
+    # Exhausted expired keys #1 and #2, rotated to healthy key #3 on SAME primary model, NEVER touched gemini!
+    assert called_targets == [
+        ("k_oc_1", "deepseek-v4.1-flash"),
+        ("k_oc_2", "deepseek-v4.1-flash"),
+        ("k_oc_3", "deepseek-v4.1-flash"),
+    ]
+    assert result_ctx.final_reply == "سعره 550 جنيه يا فندم"
+    assert result_ctx.model_selection["model"] == "deepseek-v4.1-flash"
+    assert result_ctx.model_selection["source"] == "same_model_key_rotation"

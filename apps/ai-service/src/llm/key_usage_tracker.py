@@ -32,6 +32,9 @@ _WINDOW_AR: dict[str, str] = {
     "5-hour": "حد الـ 5 ساعات",
     "weekly": "الحد الأسبوعي",
     "monthly": "الحد الشهري",
+    "balance": "نفاد الرصيد",
+    "subscription": "انتهاء الاشتراك",
+    "forbidden": "رفض الصلاحية (403)",
 }
 
 
@@ -202,11 +205,22 @@ def parse_provider_rate_limit(exc: Exception) -> dict[str, Any] | None:
 
     if status_code is None and resp is not None:
         status_code = getattr(resp, "status_code", None)
-    if status_code not in (429, 402):
+    if status_code not in (429, 402, 403):
         err_s = str(exc)
-        if "429" not in err_s and "GoUsageLimitError" not in err_s and "402" not in err_s:
+        low_s = err_s.lower()
+        if "429" in err_s or "GoUsageLimitError" in err_s:
+            status_code = 429
+        elif "402" in err_s or "insufficient balance" in low_s or "payment required" in low_s:
+            status_code = 402
+        elif "403" in err_s and (
+            "subscription" in low_s
+            or "permission_error" in low_s
+            or "forbidden" in low_s
+            or "ended" in low_s
+        ):
+            status_code = 403
+        else:
             return None
-        status_code = 429 if ("429" in err_s or "GoUsageLimitError" in err_s) else 402
 
     retry_after_s: int | None = None
     if resp is not None and hasattr(resp, "headers"):
@@ -225,11 +239,14 @@ def parse_provider_rate_limit(exc: Exception) -> dict[str, Any] | None:
 
     limit_window: str | None = None
     message = str(exc)[:300]
+    meta_reason = ""
     if isinstance(body, dict):
         meta = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
         err_obj = body.get("error") if isinstance(body.get("error"), dict) else {}
         if meta.get("limitName"):
             limit_window = str(meta["limitName"]).strip().lower()
+        if meta.get("reason"):
+            meta_reason = str(meta["reason"]).strip().lower()
         if err_obj.get("message"):
             message = str(err_obj["message"])[:300]
 
@@ -243,9 +260,20 @@ def parse_provider_rate_limit(exc: Exception) -> dict[str, Any] | None:
             limit_window = "5h"
         elif status_code == 402:
             limit_window = "balance"
+        elif status_code == 403:
+            limit_window = (
+                "subscription"
+                if ("subscription" in low or meta_reason == "ended" or "ended" in low)
+                else "forbidden"
+            )
 
     if retry_after_s is None:
-        retry_after_s = 600 if status_code == 402 else 300
+        if status_code == 403:
+            retry_after_s = 3600
+        elif status_code == 402:
+            retry_after_s = 600
+        else:
+            retry_after_s = 300
 
     resets_at = (datetime.now(UTC) + timedelta(seconds=retry_after_s)).isoformat()
     return {
