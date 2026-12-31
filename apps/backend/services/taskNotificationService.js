@@ -2,6 +2,7 @@ const { getSharedPrismaClient } = require('./sharedDatabase');
 const WhatsAppNotificationService = require('./whatsapp/WhatsAppNotificationService');
 const { queueTaskWebhook } = require('./taskWebhookService');
 const { t } = require('./i18n');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 function getTaskStatusLabel(status) {
     const key = String(status || '').toUpperCase();
@@ -156,6 +157,11 @@ const taskNotificationService = {
         const prisma = getSharedPrismaClient();
 
         try {
+            const recipientActive = await isUserActiveInCompany(prisma, companyId, userId);
+            if (!recipientActive) {
+                return null;
+            }
+
             // 1. Create In-App Notification
             const notification = await prisma.taskNotification.create({
                 data: {

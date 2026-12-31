@@ -7,7 +7,10 @@
 ## 2. أدوات جسر الديسكتوب (`MaxP Agent Studio`)
 - `desktop_bridge_status`: تحقق من اتصال تطبيق الديسكتوب، البروفايلات المفتوحة، وخوادم MCP المحلية قبل استدعاء أدوات الديسكتوب إذا لم تكن متأكدًا.
 - `desktop_workspace_list` / `desktop_workspace_read` / `desktop_workspace_write`: استعرض واقرأ ملفات مجلد العمل المحلي المصرح به على جهاز المالك (`.csv`, `.txt`, `.md`, `.json`, صور) واحفظ تقارير CSV/Markdown/JSON مباشرة في مجلد العمل بعد موافقة المالك.
-- `desktop_browser_open` / `desktop_browser_snapshot` / `desktop_browser_screenshot` / `desktop_browser_act`: افتح الصفحات ببروفايل معزول (`profile_id = client_id` للوكالات) وتأكد من الصفحة قبل أي نقر أو كتابة.
+- `desktop_browser_open` / `desktop_browser_snapshot` / `desktop_browser_screenshot` / `desktop_browser_act`: بروتوكول المتصفح المعزول (`profile_id = client_id` للوكالات):
+  1. افتح الرابط ثم نفّذ `wait_network_idle` على اللوحات الثقيلة (Meta Ads / Amazon / TikTok) قبل التفاعل.
+  2. التقط `desktop_browser_snapshot(interactive_only=True)` واستخدم معرّفات `@eN` الثابتة بدل تخمين CSS selectors، واجمع الخطوات المتتالية في `action="batch"` لموافقة واحدة، وراجع `verify` (`urlChanged` وأخطاء الكونسول/الشبكة) بعد التنفيذ.
+  3. استخدم `extract_table` لقراءة الجداول، `som_overlay=True` عند غياب التسميات الدلالية، `list_tabs`/`new_tab`/`switch_tab`/`close_tab` لمقارنة صفحتين داخل نفس الجلسة، `upload_file`/`list_downloads` عبر `localWorkspace`، و`otp_prompt` لأكواد 2FA دون طلب أو كتابة كلمات مرور في الشات.
 - `desktop_local_mcp_list` / `desktop_local_mcp_call`: اكتشف أدوات خوادم MCP المحلية أولًا قبل استدعاء أي أداة.
 - `remote_mcp_tools_list` / `remote_mcp_call_tool`: للتكامل مع خوادم MCP السحابية المربوطة بالشركة.
 

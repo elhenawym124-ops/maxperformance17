@@ -134,6 +134,7 @@ const MAX_DOWNLOAD_RECORDS = 20;
 const AGENT_DOWNLOAD_WINDOW_MS = 25_000;
 const downloadTrackedSessions = new WeakSet<Session>();
 const downloadsByPartition = new Map<string, BrowserDownloadRecord[]>();
+const downloadPathsByKey = new Map<string, string>();
 const partitionAgentActivity = new Map<string, number>();
 
 /** Stamps the partition so downloads triggered right after an agent action auto-save into localWorkspace without OS dialogs. */
@@ -145,7 +146,14 @@ export function listSessionDownloads(partitionKey: string): BrowserDownloadRecor
   return [...(downloadsByPartition.get(partitionKey) || [])];
 }
 
+/** Resolves the verified on-disk save path for a tracked download inside the given isolated partition only. */
+export function getTrackedDownloadPath(partitionKey: string, downloadId: string): string | null {
+  return downloadPathsByKey.get(`${partitionKey}:${downloadId}`) ?? null;
+}
+
 export function clearSessionDownloads(partitionKey: string): void {
+  const existing = downloadsByPartition.get(partitionKey) || [];
+  for (const r of existing) downloadPathsByKey.delete(`${partitionKey}:${r.id}`);
   downloadsByPartition.delete(partitionKey);
   partitionAgentActivity.delete(partitionKey);
 }
@@ -178,6 +186,7 @@ export function trackSessionDownloads(
   session: Session,
   partitionKey: string,
   getWorkspaceDir: () => string | null | undefined,
+  onChange?: (partitionKey: string, records: BrowserDownloadRecord[]) => void,
 ): void {
   if (!session || downloadTrackedSessions.has(session) || typeof session.on !== 'function') return;
   downloadTrackedSessions.add(session);
@@ -192,12 +201,14 @@ export function trackSessionDownloads(
     let savedToWorkspace = false;
     let relativePath: string | null = null;
     let finalFilename = sanitizeDownloadFilename(rawName);
+    let knownSavePath: string | null = null;
 
     if (workspaceDir && isAgentTriggered && ALLOWED_WORKSPACE_EXTENSIONS.has(ext) && typeof item.setSavePath === 'function') {
       try {
         const root = path.resolve(workspaceDir);
         const picked = pickUniqueWorkspaceTarget(root, rawName);
         item.setSavePath(picked.fullPath);
+        knownSavePath = picked.fullPath;
         savedToWorkspace = true;
         relativePath = picked.safeName;
         finalFilename = picked.safeName;
@@ -217,24 +228,35 @@ export function trackSessionDownloads(
       savedToWorkspace,
       updatedAt: new Date().toISOString(),
     };
+    if (knownSavePath) downloadPathsByKey.set(`${partitionKey}:${record.id}`, knownSavePath);
 
     const list = downloadsByPartition.get(partitionKey) || [];
     list.unshift(record);
-    if (list.length > MAX_DOWNLOAD_RECORDS) list.length = MAX_DOWNLOAD_RECORDS;
+    if (list.length > MAX_DOWNLOAD_RECORDS) {
+      const evicted = list.splice(MAX_DOWNLOAD_RECORDS);
+      for (const old of evicted) downloadPathsByKey.delete(`${partitionKey}:${old.id}`);
+    }
     downloadsByPartition.set(partitionKey, list);
+    onChange?.(partitionKey, [...list]);
 
     if (typeof item.on === 'function') {
       item.on('updated', (_ev, state) => {
         record.receivedBytes = typeof item.getReceivedBytes === 'function' ? Number(item.getReceivedBytes() || 0) : record.receivedBytes;
         record.totalBytes = typeof item.getTotalBytes === 'function' ? Number(item.getTotalBytes() || 0) : record.totalBytes;
         if (state === 'interrupted') record.state = 'interrupted';
+        const p = typeof item.getSavePath === 'function' ? item.getSavePath() : '';
+        if (p) downloadPathsByKey.set(`${partitionKey}:${record.id}`, p);
         record.updatedAt = new Date().toISOString();
+        onChange?.(partitionKey, [...list]);
       });
       item.once('done', (_ev, state) => {
         record.receivedBytes = typeof item.getReceivedBytes === 'function' ? Number(item.getReceivedBytes() || 0) : record.receivedBytes;
         record.totalBytes = typeof item.getTotalBytes === 'function' ? Number(item.getTotalBytes() || 0) : record.totalBytes;
         record.state = state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'interrupted';
+        const p = typeof item.getSavePath === 'function' ? item.getSavePath() : '';
+        if (p) downloadPathsByKey.set(`${partitionKey}:${record.id}`, p);
         record.updatedAt = new Date().toISOString();
+        onChange?.(partitionKey, [...list]);
       });
     }
   });

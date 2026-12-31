@@ -49,6 +49,9 @@
 - `shipping_zone_set`: إضافة أو تحديث سعر الشحن ومدة التوصيل لمحافظة أو مجموعة محافظات (اعرض السعر الحالي والمقترح وأكد موافقة التاجر قبل التنفيذ).
 - `shipping_companies_list` / `shipping_company_governorates` / `shipping_company_areas` / `search_area_by_text`: استعراض شركات الشحن المربوطة بالمتجر وحالتها، وخرائط المحافظات والمناطق الرسمية المعتمدة لدى شركة الشحن المربوطة.
 - `order_payment_link`: تجهيز أو استرجاع رابط الدفع الإلكتروني (Kashier) وبيانات التحويل على المحفظة/InstaPay لطلب متجر غير مدفوع لتحصيله مع العميل (لا يُصدر أكواد فوري أو شحن حساب Meta الإعلاني).
+- `desktop_browser_open` / `desktop_browser_snapshot` / `desktop_browser_screenshot` / `desktop_browser_act`: للعمل داخل Ads Manager / Business Manager / TikTok Ads عند الحاجة لإجراء غير متاح عبر Graph API (استخدم `profile_id = client_id` لعزل كل عميل):
+  - التدفق القياسي: `open` ← `wait_network_idle` ← `snapshot(interactive_only=True)` ← استخدم مراجع `@eN` داخل `batch` لتقليل طلبات الموافقة.
+  - استخدم `extract_table` لسحب جداول الحملات، `som_overlay=True` عند غياب التسميات، `list_tabs`/`new_tab`/`switch_tab` لمقارنة حملتين، `upload_file` لرفع التصميمات من `localWorkspace`، و`list_downloads` لقراءة التقارير المنزّلة، و`otp_prompt` لرموز 2FA دون لمس كلمات المرور.
 
 ## Important Operational Rules
 - عند ورود أمر تنفيذ سريع ("نفذ" أو "ابدأ"): اعتمد فوراً على المنتج الذي ناقشته وحللته في الجولة السابقة واصنع المسودة له بدقة، ولا تعد للمنتجات القديمة.

@@ -219,6 +219,12 @@ const electronAPI: ElectronAPI = {
     setProfileProxy: (profileId, proxyRules) => invoke(IPC.BROWSER_PROFILE_SET_PROXY, profileId, proxyRules),
     clearProfileData: (profileId) => invoke(IPC.BROWSER_PROFILE_CLEAR_DATA, profileId),
     setKillSwitch: (enabled) => invoke(IPC.BROWSER_SET_KILL_SWITCH, enabled),
+    addBookmark: (profileId, input) => invoke(IPC.BROWSER_BOOKMARKS_ADD, profileId, input),
+    removeBookmark: (profileId, bookmarkId) => invoke(IPC.BROWSER_BOOKMARKS_REMOVE, profileId, bookmarkId),
+    revealDownload: (profileId, downloadId) => invoke(IPC.BROWSER_DOWNLOADS_REVEAL, profileId, downloadId),
+    recordStart: () => invoke(IPC.BROWSER_RECORD_START),
+    recordStop: () => invoke(IPC.BROWSER_RECORD_STOP),
+    recordClear: () => invoke(IPC.BROWSER_RECORD_CLEAR),
   },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),

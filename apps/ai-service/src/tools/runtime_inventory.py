@@ -332,6 +332,8 @@ def merge_role_shipping_tools(
         "google_ads_update_status",
         "google_ads_update_budget",
         "ads_cross_platform_summary",
+        "agency_vault_list",
+        "agency_vault_request",
         "order_payment_link",
         "shipping_rates",
         "shipping_zone_set",
@@ -392,6 +394,8 @@ def merge_role_shipping_tools(
         "agency_partnership_audit_list",
         "agency_partner_agents_list",
         "agency_partner_agent_ask",
+        "agency_vault_list",
+        "agency_vault_request",
         "scheduler_create_job",
         "manage_todo",
         "workspace_apps_list",
@@ -445,6 +449,7 @@ def merge_role_shipping_tools(
         "hr_team_attendance",
         "hr_monthly_attendance_report",
         "hr_attendance_attempts_report",
+        "hr_employee_status_update",
     ):
         if hr_shipped_tool in role_granted and hr_shipped_tool not in canonical_set:
             _add(tools, hr_shipped_tool)

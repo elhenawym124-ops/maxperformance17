@@ -175,7 +175,7 @@ async function loadMonth(
     const hireDate = user.hireDate || hrFile?.hireDate;
     const hiredOn = hireDate ? getDateStringInTimezone(hireDate, timezone) : "";
     const hasLeft =
-      ["TERMINATED", "RESIGNED"].includes(hrFile?.status) ||
+      ["TERMINATED", "RESIGNED", "SUSPENDED", "CANCELLED"].includes(hrFile?.status) ||
       user.isActive === false ||
       user.userCompanies?.[0]?.isActive === false;
     // No end date on file: nothing can be held against them, only show real records.

@@ -24,7 +24,9 @@ import type {
   AuthUser,
   BrowserA11ySnapshot,
   BrowserAgentActivityPayload,
+  BrowserBookmark,
   BrowserOtpRequest,
+  BrowserRecordingState,
   ChannelReplyMap,
   ChatFeedback,
   ChatSendResult,
@@ -329,6 +331,12 @@ export interface ElectronAPI {
     setProfileProxy?(profileId: string, proxyRules: string | null): Promise<Result<{ profileId: string; proxyRules: string | null }>>;
     clearProfileData?(profileId: string): Promise<Result<{ cleared: boolean }>>;
     setKillSwitch?(enabled: boolean): Promise<Result<{ killSwitchActive: boolean }>>;
+    addBookmark?(profileId: string, input: { label: string; url: string }): Promise<Result<{ bookmarks: BrowserBookmark[] }>>;
+    removeBookmark?(profileId: string, bookmarkId: string): Promise<Result<{ bookmarks: BrowserBookmark[] }>>;
+    revealDownload?(profileId: string, downloadId: string): Promise<Result<{ revealed: boolean }>>;
+    recordStart?(): Promise<Result<{ recording: BrowserRecordingState }>>;
+    recordStop?(): Promise<Result<{ recording: BrowserRecordingState; batchSteps: Array<Record<string, unknown>> }>>;
+    recordClear?(): Promise<Result<{ recording: BrowserRecordingState }>>;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;
