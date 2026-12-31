@@ -275,6 +275,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     location.pathname.startsWith("/settings/store/tools") ||
     location.pathname.startsWith("/settings/turbo-tickets") ||
     location.pathname.startsWith("/admin/agent-profiles") ||
+    location.pathname.startsWith("/admin/team-room") ||
     location.pathname.startsWith("/admin/ai-hub") ||
     location.pathname.startsWith("/admin/ai-incidents") ||
     location.pathname.startsWith("/super-admin/ai-incidents") ||
@@ -282,6 +283,7 @@ const Layout: React.FC<LayoutProps> = ({ children: page, fullWidth = false }) =>
     location.pathname.startsWith("/super-admin/dev-tasks") ||
     location.pathname.startsWith("/super-admin/ai-playground") ||
     location.pathname.startsWith("/super-admin/ai-chat") ||
+    location.pathname.startsWith("/super-admin/team-room") ||
     location.pathname.startsWith("/tickets");
   const urlLayoutParam = new URLSearchParams(location.search).get("layout") as SidebarLayoutType | null;
   if (urlLayoutParam && typeof window !== "undefined") {

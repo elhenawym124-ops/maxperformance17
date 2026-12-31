@@ -842,6 +842,82 @@ product_configure_conversion_tool = FunctionTool(
 )
 
 
+class ProductFindAlternativesInput(BaseModel):
+    product_name: str | None = Field(
+        default=None,
+        description="Name of the out-of-stock or rejected product to find close alternatives for",
+    )
+    size: str | None = Field(
+        default=None,
+        description="Required size (e.g. '41', '39', 'L') — only products with live stock in this size are returned",
+    )
+    color: str | None = Field(
+        default=None,
+        description="Optional preferred color (e.g. 'أسود', 'أبيض', 'بيج')",
+    )
+    category: str | None = Field(default=None, description="Optional category name filter")
+    min_price: float | None = Field(default=None, description="Optional minimum price")
+    max_price: float | None = Field(default=None, description="Optional maximum price")
+    limit: int = Field(default=4, ge=1, le=8, description="Number of alternatives to return")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def product_find_alternatives(input_data: ProductFindAlternativesInput) -> dict[str, Any]:
+    company_id = input_data.company_id or ""
+    if not company_id:
+        return {"found": False, "products": [], "count": 0, "error": "Missing company_id"}
+
+    from src.tools.repositories.product_search_repository import ProductSearchRepository
+    import src.db.session as _db_mod
+
+    if _db_mod.async_session is None:
+        await _db_mod.init_db()
+
+    async with _db_mod.async_session() as sess:
+        repo = ProductSearchRepository(sess)
+        return await repo.find_available_alternatives(
+            company_id,
+            product_name=input_data.product_name,
+            size=input_data.size,
+            color=input_data.color,
+            category=input_data.category,
+            min_price=input_data.min_price,
+            max_price=input_data.max_price,
+            limit=input_data.limit,
+        )
+
+
+def _format_product_find_alternatives(result: dict[str, Any]) -> str:
+    products = result.get("products") or []
+    if not products:
+        size_hint = f" بمقاس {result.get('requestedSize')}" if result.get("requestedSize") else ""
+        return f"لا توجد بدائل متوفرة حالياً في المخزون{size_hint}."
+    lines = [f"البدائل المتوفرة حالياً ({len(products)}):"]
+    for p in products:
+        variants_str = ", ".join(
+            f"{v.get('name')} ({v.get('stock')} متاح)"
+            for v in (p.get("matchingVariants") or [])[:4]
+        )
+        lines.append(
+            f"- {p.get('name')} — {p.get('price')} ج.م"
+            + (f" | المتاح: {variants_str}" if variants_str else "")
+        )
+    return "\n".join(lines)
+
+
+product_find_alternatives_tool = FunctionTool(
+    name="product_find_alternatives",
+    description=(
+        "Find in-stock alternative products in the same category and closest price range that have "
+        "a specific size and/or color available right now. Use immediately whenever a customer's "
+        "requested size/color is sold out or they want a different style."
+    ),
+    func=product_find_alternatives,
+    input_model=ProductFindAlternativesInput,
+    format_result=_format_product_find_alternatives,
+)
+
+
 __all_tools__ = [
     product_search_tool,
     product_create_tool,
@@ -853,4 +929,5 @@ __all_tools__ = [
     category_list_tool,
     product_read_conversion_tool,
     product_configure_conversion_tool,
+    product_find_alternatives_tool,
 ]

@@ -350,9 +350,12 @@ class PromptTemplateRegistry:
             self.load_templates()
 
     def get_template(self, slug: str) -> PromptTemplate | None:
-        """Get a template by slug."""
+        """Get a template by slug (resolving removed legacy aliases)."""
         self._ensure_loaded()
-        return self._templates.get(slug)
+        from src.agents.loader import canonical_template_slug
+
+        target = canonical_template_slug(slug)
+        return self._templates.get(target) or self._templates.get(slug)
 
     def get_template_by_role(self, role: str) -> PromptTemplate | None:
         """Get the first template matching a role (e.g., 'SUPPORT', 'CEO')."""
@@ -410,7 +413,7 @@ class PromptTemplateRegistry:
         # Resolve template
         template = None
         if slug:
-            template = self._templates.get(slug)
+            template = self.get_template(slug)
         if not template and role:
             template = self.get_template_by_role(role)
 

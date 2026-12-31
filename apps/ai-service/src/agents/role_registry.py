@@ -111,6 +111,65 @@ _ORDER_CONTEXT_DOMAINS: frozenset[str] = frozenset(
     {"SALES", "SUPPORT", "OPERATIONS", "STORE_OPS", "AOV"}
 )
 
+# Single Source of Truth for internal operator / strategy / management domains.
+# Consumed by agent_budget, tools.registry, and BaseAgent so new internal roles
+# registered in roles.manifest.yaml inherit operator budgets and learning tools
+# automatically without maintaining parallel hardcoded role lists.
+INTERNAL_OPERATOR_DOMAINS: frozenset[str] = frozenset(
+    {
+        "EXECUTIVE",
+        "STORE_OPS",
+        "MEDIA_BUYER",
+        "MARKETING",
+        "INVENTORY",
+        "HR",
+        "COMPETITOR",
+        "AOV",
+        "PRODUCT",
+        "GROWTH",
+        "ANALYTICS",
+        "RETENTION",
+        "AGENCY",
+        "STOREFRONT",
+    }
+)
+
+_LEGACY_INTERNAL_OPERATOR_ROLES: frozenset[str] = frozenset(
+    {
+        "MANAGER",
+        "STOCK_MONITOR",
+        "SOCIAL_MEDIA_IMAGE",
+        "MEDICAL_CENTER_MANAGER",
+    }
+)
+
+
+def is_internal_operator_role(role_name: str | None) -> bool:
+    """True when ``role_name`` belongs to an internal operator/management domain in roles.manifest.yaml."""
+    role_upper = str(role_name or "").strip().upper()
+    if not role_upper:
+        return False
+    if role_upper in _LEGACY_INTERNAL_OPERATOR_ROLES:
+        return True
+    try:
+        spec = get_role(role_upper)
+        return (
+            spec.domain.upper() in INTERNAL_OPERATOR_DOMAINS
+            and bool(spec.capabilities.get("learning", True))
+        )
+    except Exception:
+        return False
+
+
+def internal_operator_roles() -> frozenset[str]:
+    """All manifest roles qualifying as internal operators (derived from roles.manifest.yaml)."""
+    return frozenset(
+        name
+        for name, spec in all_roles().items()
+        if spec.domain.upper() in INTERNAL_OPERATOR_DOMAINS
+        and bool(spec.capabilities.get("learning", True))
+    ) | _LEGACY_INTERNAL_OPERATOR_ROLES
+
 
 @functools.lru_cache(maxsize=1)
 def _load_registry_data() -> tuple[dict[str, Any], dict[str, list[str]]]:

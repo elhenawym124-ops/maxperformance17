@@ -640,13 +640,25 @@ class LLMClient:
             extra_params["response_format"] = self._build_response_format(output_schema)
 
         tool_choice = opts.get("tool_choice")
+        model_lower_for_tools = (self.model or "").lower()
+        is_deepseek_v4_family = any(
+            tok in model_lower_for_tools
+            for tok in ("deepseek-flash", "deepseek-v4", "deepseek-v4.1")
+        )
         if openai_tools:
             extra_params["tools"] = openai_tools
             if self.provider == "DEEPSEEK":
-                extra_params["parallel_tool_calls"] = bool(opts.get("parallel_tool_calls", False))
+                default_parallel = is_deepseek_v4_family
+                extra_params["parallel_tool_calls"] = bool(
+                    opts.get("parallel_tool_calls", default_parallel)
+                )
                 if tool_choice is not None:
                     extra_params["tool_choice"] = tool_choice
             else:
+                if "parallel_tool_calls" in opts:
+                    extra_params["parallel_tool_calls"] = bool(opts["parallel_tool_calls"])
+                elif (self.provider or "").upper() == "OPENCODE" and is_deepseek_v4_family:
+                    extra_params["parallel_tool_calls"] = True
                 extra_params["tool_choice"] = tool_choice if tool_choice is not None else "auto"
 
         reasoning_effort = opts.get("reasoning_effort")
@@ -661,7 +673,8 @@ class LLMClient:
             )
             supports_reasoning_effort = (
                 prov_upper in ("OPENAI", "OPENROUTER", "DEEPSEEK")
-                or any(tok in model_lower for tok in ("o1", "o3", "o4", "gpt-5", "gpt-oss", "qwq", "r1", "reasoner", "thinking"))
+                or (prov_upper == "OPENCODE" and is_deepseek)
+                or any(tok in model_lower for tok in ("o1", "o3", "o4", "gpt-5", "gpt-oss", "qwq", "r1", "reasoner", "thinking", "deepseek-v4", "deepseek-flash"))
             )
             if supports_reasoning_effort:
                 extra_params["reasoning_effort"] = r_str

@@ -66,5 +66,5 @@
 ## 7. أداة التسليم البيني (`handoff_to_agent`)
 * **الهدف:** نقل السياق لوكيل آخر في المنصة عند الحاجة.
 * **المعاملات:**
-  * `target_agent`: معرف الوكيل المنقول له (مثل `marketing-agent` أو `inventory-pricing-agent`).
+  * `target_agent`: معرف الوكيل المنقول له (مثل `facebook-media-buyer-agent` أو `inventory-pricing-agent`).
   * `reason`: سبب التسليم بالتفصيل.

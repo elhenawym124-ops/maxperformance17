@@ -120,6 +120,69 @@ const PERCENT_KEYS = new Set([
   'percentage',
 ]);
 
+const DOMAIN_SCOPED_BROWSER_TOOLS = new Set([
+  'desktop_browser_act',
+  'browser_fill_and_click',
+  'browser_submit_form',
+]);
+
+function extractDomainFromUrl(raw) {
+  const val = String(raw || '').trim().toLowerCase();
+  if (!val) return null;
+  const withProto = /^[a-z][a-z0-9+.-]*:\/\//i.test(val) ? val : `https://${val}`;
+  try {
+    const parsed = new URL(withProto);
+    const host = String(parsed.hostname || '').replace(/\.+$/, '').toLowerCase();
+    return host || null;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeDomainPattern(raw) {
+  const val = String(raw || '').trim().toLowerCase();
+  if (!val) return null;
+  const wildcard = val.startsWith('*.');
+  const bare = wildcard ? val.slice(2) : val;
+  const host = extractDomainFromUrl(bare);
+  if (!host || !host.includes('.') || host === '*' || /\s/.test(host)) return null;
+  return wildcard ? `*.${host}` : host;
+}
+
+function normalizeAllowedDomains(raw) {
+  if (!raw) return null;
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(/[\s,]+/)
+      : [];
+  const cleaned = [...new Set(list.map(normalizeDomainPattern).filter(Boolean))].slice(0, 30);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+function domainMatchesPattern(hostname, pattern) {
+  const host = String(hostname || '').trim().toLowerCase();
+  const pat = normalizeDomainPattern(pattern);
+  if (!host || !pat) return false;
+  const base = pat.startsWith('*.') ? pat.slice(2) : pat;
+  return host === base || host.endsWith(`.${base}`);
+}
+
+function extractBrowserActionDomains({ args = {}, currentUrl = null, currentDomain = null } = {}) {
+  const domains = [];
+  const active = extractDomainFromUrl(currentUrl || currentDomain || args.url || args.domain);
+  if (active) domains.push(active);
+  if (Array.isArray(args.steps)) {
+    for (const step of args.steps) {
+      if (step && typeof step === 'object' && step.url) {
+        const stepDomain = extractDomainFromUrl(step.url);
+        if (stepDomain) domains.push(stepDomain);
+      }
+    }
+  }
+  return [...new Set(domains)];
+}
+
 function toSnakeCase(key) {
   return String(key || '').replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 }
@@ -130,6 +193,7 @@ function toSnakeCase(key) {
  */
 function getToolPolicyProfile(tool) {
   const norm = String(tool || '').trim().toLowerCase();
+  const supportsDomains = DOMAIN_SCOPED_BROWSER_TOOLS.has(norm) || norm === FULL_PERMISSIONS_TOOL;
   if (norm === FULL_PERMISSIONS_TOOL) {
     return {
       tool: FULL_PERMISSIONS_TOOL,
@@ -138,6 +202,7 @@ function getToolPolicyProfile(tool) {
       supportsAmount: true,
       supportsPercent: true,
       supportsDailyAmount: true,
+      supportsDomains: true,
     };
   }
   if (!norm || NEVER_AUTO_APPROVE_TOOLS.has(norm)) {
@@ -148,6 +213,7 @@ function getToolPolicyProfile(tool) {
       supportsAmount: false,
       supportsPercent: false,
       supportsDailyAmount: false,
+      supportsDomains: false,
     };
   }
   if (AMOUNT_AND_PERCENT_TOOLS.has(norm)) {
@@ -158,6 +224,7 @@ function getToolPolicyProfile(tool) {
       supportsAmount: true,
       supportsPercent: true,
       supportsDailyAmount: norm === 'discount_create',
+      supportsDomains: false,
     };
   }
   if (AMOUNT_TOOLS.has(norm)) {
@@ -168,6 +235,7 @@ function getToolPolicyProfile(tool) {
       supportsAmount: true,
       supportsPercent: false,
       supportsDailyAmount: true,
+      supportsDomains: false,
     };
   }
   return {
@@ -177,6 +245,7 @@ function getToolPolicyProfile(tool) {
     supportsAmount: false,
     supportsPercent: false,
     supportsDailyAmount: false,
+    supportsDomains,
   };
 }
 
@@ -187,6 +256,7 @@ function listToolPolicyProfiles() {
     ...AMOUNT_AND_PERCENT_TOOLS,
     ...AMOUNT_TOOLS,
     ...SENSITIVE_TOOLS,
+    ...DOMAIN_SCOPED_BROWSER_TOOLS,
     'report_platform_request',
   ]);
   const map = {};
@@ -224,7 +294,8 @@ async function ensureTables() {
           ADD COLUMN IF NOT EXISTS "expiresAt" TIMESTAMP(3),
           ADD COLUMN IF NOT EXISTS "maxPercent" DOUBLE PRECISION,
           ADD COLUMN IF NOT EXISTS "dailyAmountLimit" DOUBLE PRECISION,
-          ADD COLUMN IF NOT EXISTS "allowAllTools" BOOLEAN NOT NULL DEFAULT FALSE;
+          ADD COLUMN IF NOT EXISTS "allowAllTools" BOOLEAN NOT NULL DEFAULT FALSE,
+          ADD COLUMN IF NOT EXISTS "allowedDomains" JSONB;
       `);
       await prisma.$executeRawUnsafe(`
         ALTER TABLE public.agent_approval_policies
@@ -266,7 +337,7 @@ async function listPolicies(companyId) {
   await ensureTables();
   const prisma = getSharedPrismaClient();
   return prisma.$queryRawUnsafe(
-    `SELECT id, "companyId", "agentId", tool, "maxValue", "maxPercent", "dailyAmountLimit", "dailyLimit", "allowAllTools", enabled, "expiresAt", "createdBy", "createdAt", "updatedAt"
+    `SELECT id, "companyId", "agentId", tool, "maxValue", "maxPercent", "dailyAmountLimit", "dailyLimit", "allowAllTools", "allowedDomains", enabled, "expiresAt", "createdBy", "createdAt", "updatedAt"
      FROM public.agent_approval_policies
      WHERE "companyId" = $1
      ORDER BY (tool = '*') DESC, "createdAt" DESC`,
@@ -341,6 +412,8 @@ async function createPolicy(companyId, input = {}) {
       : (isFullPermissions ? null : 20);
   }
 
+  const allowedDomains = profile.supportsDomains ? normalizeAllowedDomains(input.allowedDomains) : null;
+
   const id = `pol_${crypto.randomBytes(6).toString('hex')}`;
   const agentId = input.agentId ? String(input.agentId).trim() : null;
   const createdBy = input.createdBy ? String(input.createdBy) : null;
@@ -348,6 +421,9 @@ async function createPolicy(companyId, input = {}) {
   if (input.expiresAt) {
     const parsed = new Date(input.expiresAt);
     if (!Number.isNaN(parsed.getTime())) expiresAt = parsed;
+  } else if (Number(input.expiresInMinutes) > 0) {
+    const mins = Math.min(365 * 24 * 60, Math.max(1, Math.round(Number(input.expiresInMinutes))));
+    expiresAt = new Date(Date.now() + mins * 60 * 1000);
   } else if (Number(input.expiresInDays) > 0) {
     const days = Math.min(365, Math.max(1, Math.round(Number(input.expiresInDays))));
     expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -367,8 +443,8 @@ async function createPolicy(companyId, input = {}) {
   }
 
   await prisma.$executeRawUnsafe(
-    `INSERT INTO public.agent_approval_policies (id, "companyId", "agentId", tool, "maxValue", "maxPercent", "dailyAmountLimit", "dailyLimit", "allowAllTools", enabled, "expiresAt", "createdBy")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE, $10, $11)`,
+    `INSERT INTO public.agent_approval_policies (id, "companyId", "agentId", tool, "maxValue", "maxPercent", "dailyAmountLimit", "dailyLimit", "allowAllTools", "allowedDomains", enabled, "expiresAt", "createdBy")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, TRUE, $11, $12)`,
     id,
     String(companyId),
     agentId,
@@ -378,6 +454,7 @@ async function createPolicy(companyId, input = {}) {
     dailyAmountLimit,
     dailyLimit,
     allowAllTools,
+    allowedDomains ? JSON.stringify(allowedDomains) : null,
     expiresAt,
     createdBy,
   );
@@ -391,6 +468,7 @@ async function createPolicy(companyId, input = {}) {
     dailyAmountLimit,
     dailyLimit,
     allowAllTools,
+    allowedDomains,
     enabled: true,
     expiresAt,
     createdBy,
@@ -463,6 +541,8 @@ async function evaluatePolicy(
     agentId = null,
     actorRole = null,
     channelType = null,
+    currentUrl = null,
+    currentDomain = null,
     allowFullAccessOverride = false,
   },
 ) {
@@ -518,6 +598,15 @@ async function evaluatePolicy(
     if (isWildcard) {
       if (normChannel === 'customer') continue;
       if (normRole && !isApproverRole(normRole)) continue;
+    }
+
+    // 2.5 Browser domain allowlist guard (fail closed when allowedDomains is configured on the policy).
+    const policyDomains = normalizeAllowedDomains(policy.allowedDomains);
+    if (policyDomains && DOMAIN_SCOPED_BROWSER_TOOLS.has(normTool)) {
+      const targetDomains = extractBrowserActionDomains({ args, currentUrl, currentDomain });
+      if (!targetDomains.length) continue;
+      const allMatched = targetDomains.every((d) => policyDomains.some((pat) => domainMatchesPattern(d, pat)));
+      if (!allMatched) continue;
     }
 
     // 3. Separate percentage ceiling check (closes `100% <= 1500 EGP` bug).
@@ -592,7 +681,7 @@ async function recordAutoApproval(
  */
 async function evaluateAndRecord(
   companyId,
-  { tool, args = {}, agentId = null, summary = '', actorUserId = null, actorRole = null, channelType = null },
+  { tool, args = {}, agentId = null, summary = '', actorUserId = null, actorRole = null, channelType = null, currentUrl = null, currentDomain = null },
 ) {
   const result = await evaluatePolicy(companyId, {
     tool,
@@ -600,6 +689,8 @@ async function evaluateAndRecord(
     agentId,
     actorRole,
     channelType,
+    currentUrl,
+    currentDomain,
     allowFullAccessOverride: true,
   });
   if (!result.allowed || !result.policy) return { allowed: false };
@@ -635,10 +726,14 @@ module.exports = {
   AMOUNT_AND_PERCENT_TOOLS,
   AMOUNT_TOOLS,
   CEILING_REQUIRED_TOOLS,
+  DOMAIN_SCOPED_BROWSER_TOOLS,
   getToolPolicyProfile,
   listToolPolicyProfiles,
   extractMonetaryAmount,
   extractPercentValue,
+  extractDomainFromUrl,
+  normalizeAllowedDomains,
+  domainMatchesPattern,
   listPolicies,
   createPolicy,
   togglePolicy,

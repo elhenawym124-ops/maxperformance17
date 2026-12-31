@@ -13,6 +13,27 @@ from src.db.models.agent import AgentTemplate
 
 logger = structlog.get_logger(__name__)
 
+# Legacy template slugs removed in favor of their modern replacements.
+# Kept as an alias map so any persisted company agent row or legacy caller
+# referencing an archived slug resolves seamlessly without 404s.
+DEPRECATED_TEMPLATE_ALIASES: dict[str, str] = {
+    "swan-persistent-support-agent": "whatsapp-support-agent",
+    "support-agent": "whatsapp-support-agent",
+    "sales-rep-agent": "sales-rep-v2-agent",
+    "sales-agent": "sales-rep-v2-agent",
+    "sas-sales-agent": "facebook-sales-support-agent",
+    "smart-seller-agent": "sales-rep-v2-agent",
+    "order-agent": "whatsapp-support-agent",
+    "marketing-agent": "facebook-media-buyer-agent",
+    "manager-ceo": "executive-assistant-agent",
+}
+
+
+def canonical_template_slug(slug: str) -> str:
+    """Resolve a removed legacy template slug to its active replacement."""
+    cleaned = str(slug or "").strip()
+    return DEPRECATED_TEMPLATE_ALIASES.get(cleaned, cleaned)
+
 
 def _get_agents_root() -> Path:
     settings = None
@@ -150,7 +171,8 @@ def _apply_file(template: AgentTemplate, data: dict[str, Any]) -> None:
 
 
 def has_template_file(slug: str) -> bool:
-    return any(data["slug"] == slug for data in _discover_templates())
+    target = canonical_template_slug(slug)
+    return any(data["slug"] == target for data in _discover_templates())
 
 
 def reset_to_file(template: AgentTemplate) -> bool:
@@ -187,6 +209,19 @@ async def seed_templates(session: AsyncSession) -> list[AgentTemplate]:
             seeded.append(template)
             logger.debug("Template created", slug=data["slug"])
 
+    # Deactivate any legacy DB template rows whose folders were removed.
+    deprecated_rows = (
+        await session.execute(
+            select(AgentTemplate).where(
+                AgentTemplate.slug.in_(list(DEPRECATED_TEMPLATE_ALIASES.keys())),
+                AgentTemplate.is_active == True,
+            )
+        )
+    ).scalars().all()
+    for legacy_tpl in deprecated_rows:
+        legacy_tpl.is_active = False
+        logger.info("Deactivated deprecated template", slug=legacy_tpl.slug)
+
     await session.commit()
     try:
         from src.prompts.template_registry import reset_prompt_registry
@@ -214,8 +249,9 @@ def own_rules(rules: str | None, *agents_files: str | None) -> str:
 
 
 async def get_template(slug: str, session: AsyncSession) -> AgentTemplate | None:
+    resolved_slug = canonical_template_slug(slug)
     result = await session.execute(
-        select(AgentTemplate).where(AgentTemplate.slug == slug)
+        select(AgentTemplate).where(AgentTemplate.slug == resolved_slug)
     )
     tmpl = result.scalar_one_or_none()
     if tmpl:
@@ -223,16 +259,16 @@ async def get_template(slug: str, session: AsyncSession) -> AgentTemplate | None
 
     # 2026 Resilient Fallback: If not yet seeded in DB, auto-discover directly from disk contract
     disk_templates = _discover_templates()
-    match_data = next((d for d in disk_templates if d["slug"] == slug), None)
+    match_data = next((d for d in disk_templates if d["slug"] == resolved_slug), None)
     if match_data:
         try:
             tmpl = AgentTemplate(**match_data)
             session.add(tmpl)
             await session.commit()
-            logger.info("Auto-seeded template from disk on first access", slug=slug)
+            logger.info("Auto-seeded template from disk on first access", slug=resolved_slug)
             return tmpl
         except Exception as e:
-            logger.warning("Failed to persist auto-seeded template to DB, returning in-memory instance", slug=slug, error=str(e))
+            logger.warning("Failed to persist auto-seeded template to DB, returning in-memory instance", slug=resolved_slug, error=str(e))
             return AgentTemplate(**match_data)
 
     return None

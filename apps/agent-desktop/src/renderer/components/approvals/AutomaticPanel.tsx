@@ -155,6 +155,9 @@ export const AutomaticPanel: React.FC<{ agents: AgentRecord[] }> = ({ agents }) 
                       ) : (
                         <>، بدون حد يومي</>
                       )}
+                      {Array.isArray(item.allowedDomains) && item.allowedDomains.length > 0 && (
+                        <>، على: <span dir="ltr" className="font-mono">{item.allowedDomains.join(', ')}</span></>
+                      )}
                       {item.expiresAt && <>، ينتهي {relativeAr(item.expiresAt)}</>}
                     </>
                   }

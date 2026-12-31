@@ -12,9 +12,10 @@
 import { client } from './api';
 import { getDeviceFingerprint, getPlatform } from './device';
 import { getAppVersion } from './version';
-import { companiesCache, scopeOf, session } from './store';
+import { companiesCache, scopeOf, session, settings } from './store';
 import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
 import { callLocalMcpTool, listAllLocalMcpTools, listLocalMcpTools } from './localMcp';
+import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
 import { localServersOf } from './settingsGuard';
 import { recordActivity } from './activity';
 import type { LocalMcpServerConfig } from '../shared/contract';
@@ -54,7 +55,7 @@ export async function registerDesktopBridge(): Promise<void> {
           deviceId,
           appVersion: getAppVersion(),
           platform: getPlatform(),
-          capabilities: ['browser', 'local_mcp'],
+          capabilities: ['browser', 'local_mcp', 'workspace'],
           localMcpServers: localServersOf(scope).map((s) => ({ id: s.id, name: s.name, enabled: s.enabled !== false })),
           browserProfiles: scope ? listBrowserProfiles(scope) : [],
         },
@@ -123,11 +124,30 @@ async function runLocalMcpCommand(action: string, payload: Record<string, unknow
   throw new Error(`إجراء Local MCP غير مدعوم: ${action}`);
 }
 
+async function runWorkspaceCommand(action: string, payload: Record<string, unknown>): Promise<unknown> {
+  const root = settings?.get?.()?.localWorkspacePath;
+  if (!root) {
+    throw new Error('لم يتم اختيار مجلد عمل محلي في إعدادات MaxP Agent Studio');
+  }
+  const normalized = String(action || '').trim().toLowerCase();
+  if (normalized === 'list_files') {
+    const files = await listWorkspaceFiles(root);
+    return { folderConfigured: true, count: files.length, files };
+  }
+  if (normalized === 'read_file') {
+    const relativePath = String(payload.relativePath || payload.path || '').trim();
+    if (!relativePath) throw new Error('اسم الملف المطلوب قراءته غير محدد');
+    return readWorkspaceFileForAgent(root, relativePath);
+  }
+  throw new Error(`إجراء مجلد العمل غير مدعوم: ${action}`);
+}
+
 export async function handleDesktopCommand(
   frame: DesktopCommandFrame,
   deps: {
     execBrowser?: typeof executeBrowserCommand;
     execLocalMcp?: typeof runLocalMcpCommand;
+    execWorkspace?: typeof runWorkspaceCommand;
     postResult?: (companyId: string, commandId: string, body: Record<string, unknown>) => Promise<unknown>;
     record?: typeof recordActivity;
     deviceId?: string;
@@ -147,6 +167,7 @@ export async function handleDesktopCommand(
 
   const execBrowser = deps.execBrowser ?? executeBrowserCommand;
   const execLocalMcp = deps.execLocalMcp ?? runLocalMcpCommand;
+  const execWorkspace = deps.execWorkspace ?? runWorkspaceCommand;
   const postResult =
     deps.postResult ??
     ((cid: string, cidCmd: string, body: Record<string, unknown>) =>
@@ -176,6 +197,8 @@ export async function handleDesktopCommand(
       data = await execBrowser(action, payload, scope);
     } else if (kind === 'local_mcp') {
       data = await execLocalMcp(action, payload, scope);
+    } else if (kind === 'workspace') {
+      data = await execWorkspace(action, payload);
     } else {
       throw new Error(`نوع أمر الديسكتوب غير مدعوم: ${kind}`);
     }

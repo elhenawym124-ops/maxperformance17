@@ -5,13 +5,10 @@
   "version": "1.0.0",
   "description": "مدير النمو التشغيلي داخل لوحة المنصة: متابعة قمع البيع الكامل، برودكاست فيسبوك 24 ساعة، أتمتة ما بعد البيع والولاء والكاش باك، استرجاع السلات المتروكة، ورفع متوسط قيمة السلة AOV.",
   "modelPolicy": {
-    "default": "deepseek-v4-pro",
-    "fallback": [
-      "deepseek-v4.1-flash",
-      "gemini-2.5-flash"
-    ],
-    "thinking": "low",
-    "allowModelFallback": true
+    "default": "deepseek-flash",
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

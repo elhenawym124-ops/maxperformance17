@@ -456,6 +456,54 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "لقطة أداء الشركة",
     description: "تجمع أهم المؤشرات اليومية للمتجر أو الشركة.",
   },
+  desktop_bridge_status: {
+    label: "حالة جسر الديسكتوب",
+    description: "تتحقق من اتصال برنامج الديسكتوب وبروفايلات المتصفح وخوادم MCP المحلية.",
+  },
+  desktop_browser_open: {
+    label: "فتح صفحة بمتصفح الديسكتوب",
+    description: "تفتح رابطًا في نافذة متصفح معزولة على جهازك.",
+  },
+  desktop_browser_snapshot: {
+    label: "قراءة صفحة متصفح الديسكتوب",
+    description: "تقرأ محتوى الصفحة والعناصر التفاعلية في متصفح الديسكتوب.",
+  },
+  desktop_browser_screenshot: {
+    label: "تصوير متصفح الديسكتوب",
+    description: "تلتقط لقطة تحقق بصرية من متصفح الديسكتوب.",
+  },
+  desktop_browser_act: {
+    label: "تفاعل متصفح الديسكتوب",
+    description: "تنفّذ نقرًا أو كتابة أو تمريرًا داخل متصفح الديسكتوب المعزول.",
+  },
+  desktop_local_mcp_list: {
+    label: "استكشاف خوادم MCP المحلية",
+    description: "تستعرض الأدوات المتاحة في خوادم MCP المحلية على جهازك.",
+  },
+  desktop_local_mcp_call: {
+    label: "تشغيل أداة MCP محلية",
+    description: "تستدعي أداة من خادم MCP محلي يعمل على جهازك.",
+  },
+  desktop_workspace_list: {
+    label: "استعراض مجلد العمل المحلي",
+    description: "تعرض الملفات المصرح بها داخل مجلد العمل المحلي على جهازك.",
+  },
+  desktop_workspace_read: {
+    label: "قراءة ملف من مجلد العمل المحلي",
+    description: "تقرأ معاينة آمنة من ملف CSV/TXT أو صورة في مجلد العمل المحلي.",
+  },
+  remote_mcp_tools_list: {
+    label: "استكشاف خوادم MCP السحابية",
+    description: "تستعرض أدوات خوادم MCP السحابية المربوطة بالشركة.",
+  },
+  remote_mcp_call_tool: {
+    label: "تشغيل أداة MCP سحابية",
+    description: "تستدعي أداة من خادم MCP سحابي مربوط بالشركة.",
+  },
+  update_agent_capabilities: {
+    label: "توسيع قدرات الوكيل",
+    description: "تضيف أو تزيل أدوات ومهارات الوكيل بعد موافقة المالك.",
+  },
 };
 
 /** Arabic label for a tool id (normalizing dotted/underscored forms), never returning empty. */

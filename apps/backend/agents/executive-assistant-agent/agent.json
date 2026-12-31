@@ -7,7 +7,9 @@
   "description": "المساعد التنفيذي الذكي للمنصة — متابعة العمليات الشاملة، الإيرادات والطلبات، رصد النواقص، تفويض المهام وإدارة القرارات التنفيذية",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/llama-3.3-70b-versatile"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

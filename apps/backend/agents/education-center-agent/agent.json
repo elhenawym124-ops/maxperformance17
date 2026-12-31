@@ -5,7 +5,9 @@
   "version": "1.5.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "gemini-2.5-flash"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -52,7 +54,12 @@
     "education-session-booking",
     "handoff-to-human"
   ],
-  "channels": ["dashboard", "whatsapp", "messenger", "facebook"],
+  "channels": [
+    "dashboard",
+    "whatsapp",
+    "messenger",
+    "facebook"
+  ],
   "humanApproval": {
     "mode": "ON_WRITE",
     "requiredTools": [
@@ -68,7 +75,10 @@
       "education_demo_lead_assign"
     ],
     "approvalCode": false,
-    "merchantChannels": ["DASHBOARD", "WHATSAPP"]
+    "merchantChannels": [
+      "DASHBOARD",
+      "WHATSAPP"
+    ]
   },
   "budget": {
     "dailyUsd": 2,

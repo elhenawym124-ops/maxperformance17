@@ -432,6 +432,8 @@ def merge_role_shipping_tools(
         "remote_mcp_call_tool",
         "desktop_local_mcp_list",
         "desktop_local_mcp_call",
+        "desktop_workspace_list",
+        "desktop_workspace_read",
     ):
         if designer_shipped_tool in role_granted and designer_shipped_tool not in canonical_set:
             _add(tools, designer_shipped_tool)

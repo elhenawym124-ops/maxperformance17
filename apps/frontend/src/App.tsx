@@ -1303,6 +1303,9 @@ const SuperAdminAIKeyLogs = React.lazy(
 const SuperAdminAIChatPage = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIChatPage"),
 );
+const SuperAdminTeamRoomPage = React.lazy(
+  () => import("./pages/super-admin/SuperAdminTeamRoomPage"),
+);
 const SuperAdminAIHubLayout = React.lazy(
   () => import("./pages/super-admin/SuperAdminAIHubLayout"),
 );
@@ -1364,6 +1367,9 @@ const AIKnowledgeQuestionsPage = React.lazy(
 );
 const AgentProfilesPage = React.lazy(
   () => import("./pages/admin/agent-profiles/AgentProfilesPage"),
+);
+const TeamRoomPage = React.lazy(
+  () => import("./pages/admin/team-room/TeamRoomPage"),
 );
 const AgentChatLegacyRedirect: React.FC = () => {
   const { search } = useLocation();
@@ -3492,6 +3498,14 @@ const AppContent = () => {
               element={
                 <Layout fullWidth>
                   <SuperAdminAIChatPage />
+                </Layout>
+              }
+            />
+            <Route
+              path="/super-admin/team-room"
+              element={
+                <Layout fullWidth>
+                  <SuperAdminTeamRoomPage />
                 </Layout>
               }
             />
@@ -10202,6 +10216,18 @@ const AppContent = () => {
                       <AgentProfilesPage />
                     </Layout>
                   }
+                />
+                <Route
+                  path="/admin/team-room"
+                  element={
+                    <Layout fullWidth>
+                      <TeamRoomPage />
+                    </Layout>
+                  }
+                />
+                <Route
+                  path="/admin/agent-team-map"
+                  element={<Navigate to="/admin/team-room?view=map" replace />}
                 />
                 <Route
                   path="/admin/ai-catalog"

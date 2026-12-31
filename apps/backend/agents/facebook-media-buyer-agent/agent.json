@@ -6,9 +6,9 @@
   "description": "وكيل الإعلانات المدفوعة على Meta: تحليل اقتصاديات المنتج، بناء مسودات حملات آمنة، مراقبة الأداء واتخاذ قرارات SCALE/KILL، وربط المبيعات الحقيقية بالإسناد.",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "gemma-4-31b-it",
-    "thinking": "low",
-    "allowModelFallback": true
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",

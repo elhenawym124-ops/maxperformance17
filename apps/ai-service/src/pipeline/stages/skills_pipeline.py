@@ -877,9 +877,16 @@ async def _execute_one_tool(ctx: PipelineContext, registry: Any, tc: dict) -> di
             "education_demo_lead_assign",
             "store_design_publish",
             "store_design_restore",
+            "desktop_browser_act",
         ):
             try:
-                tool.input_model(**arguments)
+                validated_input = tool.input_model(**arguments)
+                if (
+                    canonical_tool_name(func_name) == "desktop_browser_act"
+                    and getattr(validated_input, "action", None) == "batch"
+                    and not getattr(validated_input, "steps", None)
+                ):
+                    raise ValueError("steps is required when action='batch'")
             except ValueError as invalid:
                 return {
                     "tool": func_name,
@@ -1066,7 +1073,13 @@ async def _run_under_trust_policy(
     mem_ctx = getattr(ctx, "external_memory_context", None) or getattr(ctx, "memory_context", None)
     actor_role: str | None = None
     if isinstance(mem_ctx, dict):
-        raw_role = mem_ctx.get("userRole") or mem_ctx.get("user_role") or mem_ctx.get("role")
+        mgr_ctx = mem_ctx.get("managerContext")
+        raw_role = (
+            mem_ctx.get("userRole")
+            or mem_ctx.get("user_role")
+            or mem_ctx.get("role")
+            or (mgr_ctx.get("role") if isinstance(mgr_ctx, dict) else None)
+        )
         if isinstance(raw_role, str) and raw_role.strip():
             actor_role = raw_role.strip().upper()
     ch = str(getattr(ctx, "channel", "") or "").strip().lower()
@@ -1305,15 +1318,23 @@ def _compact_for_llm(result: Any, tool_name: str = "") -> Any:
 
 
 def _max_tool_calls(ctx: PipelineContext) -> int:
-    """Per-run tool call budget from the agent manifest (default 10)."""
+    """Per-run tool call budget from the agent manifest (default 10; 48 for SUPER_ORCHESTRATOR)."""
     agent = getattr(ctx, "agent", None)
-    budget = getattr(getattr(agent, "config", None), "budget", None)
-    calls = resolve_max_tool_calls(budget)
+    cfg = getattr(agent, "config", None)
+    budget = getattr(cfg, "budget", None) if cfg is not None else None
+    if budget is None and isinstance(agent, dict):
+        budget = agent.get("budget") or (agent.get("config", {}).get("budget") if isinstance(agent.get("config"), dict) else None)
+    role = getattr(agent, "role", None) or getattr(cfg, "role", None) or (agent.get("role") if isinstance(agent, dict) else None)
+    if isinstance(budget, dict):
+        source: Any = {**budget, "role": role} if role else budget
+    else:
+        source = agent if agent is not None else budget
+    calls = resolve_max_tool_calls(source)
     return calls if _is_customer_run(ctx) else max(calls, STAFF_RUN_MIN_TOOL_CALLS)
 
 
 def _max_rounds(ctx: PipelineContext) -> int:
-    """Per-run tool loop rounds budget from the agent manifest (default 4, safe cap 8)."""
+    """Per-run tool loop rounds budget from the agent manifest (default 4; 24 for SUPER_ORCHESTRATOR)."""
     agent = getattr(ctx, "agent", None)
     cfg = getattr(agent, "config", None)
     budget = getattr(cfg, "budget", None) if cfg is not None else None
@@ -1322,7 +1343,12 @@ def _max_rounds(ctx: PipelineContext) -> int:
     policies = getattr(cfg, "policies", None)
     if budget is None and isinstance(policies, dict) and policies.get("max_rounds"):
         budget = {"maxRounds": policies["max_rounds"]}  # agent.json budget.maxRounds
-    rounds = resolve_max_rounds(budget)
+    role = getattr(agent, "role", None) or getattr(cfg, "role", None) or (agent.get("role") if isinstance(agent, dict) else None)
+    if isinstance(budget, dict):
+        source: Any = {**budget, "role": role} if role else budget
+    else:
+        source = agent if agent is not None else budget
+    rounds = resolve_max_rounds(source)
     return rounds if _is_customer_run(ctx) else max(rounds, STAFF_RUN_MIN_ROUNDS)
 
 
@@ -1871,10 +1897,17 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         # Call-time failover: retry with agent-configured fallback models
         # (model_policy.fallback) before surfacing an error to the customer.
         raw_fallbacks = []
+        allow_model_fallback: bool = True
         if ctx.agent is not None:
             policies = getattr(ctx.agent, "policies", None) or {}
             mp = policies.get("model_policy") or getattr(ctx.agent, "model_policy", None) or {}
-            raw_fallbacks = mp.get("fallback") or []
+            if isinstance(mp, dict):
+                raw_fallbacks = mp.get("fallback") or []
+                raw_allow = mp.get("allowModelFallback")
+                if raw_allow is None:
+                    raw_allow = mp.get("allow_model_fallback")
+                if raw_allow is False:
+                    allow_model_fallback = False
         if isinstance(raw_fallbacks, (str, dict)):
             raw_fallbacks = [raw_fallbacks]
         elif not isinstance(raw_fallbacks, list):
@@ -1991,8 +2024,14 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                     )
 
         # Phase 2: only after all healthy keys for the primary model are exhausted,
-        # use the existing fallback model policy unchanged.
-        if not recovered:
+        # and only when model_policy permits cross-model fallback.
+        if not recovered and not allow_model_fallback:
+            logger.warning(
+                "skills_pipeline_cross_model_fallback_disabled",
+                primary_model=primary_model,
+                agent_id=str(getattr(ctx.agent, "id", "") or ""),
+            )
+        elif not recovered:
             for fb_model in retry_candidates:
                 try:
                     routing = await model_manager.get_next_key(fb_model, ctx.company_id)
@@ -2371,7 +2410,9 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
             thinking = mp.get("thinking")
             if thinking:
                 t_str = str(thinking).lower()
-                if t_str in ("fast", "none", "off", "0", "disabled"):
+                if t_str == "adaptive":
+                    return "adaptive"
+                elif t_str in ("fast", "none", "off", "0", "disabled"):
                     return "none"
                 elif t_str in ("minimal", "min"):
                     return "minimal"
@@ -2394,7 +2435,9 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
             thinking = default_opts.get("thinking")
             if thinking:
                 t_str = str(thinking).lower()
-                if t_str in ("fast", "none", "off", "0", "disabled"):
+                if t_str == "adaptive":
+                    return "adaptive"
+                elif t_str in ("fast", "none", "off", "0", "disabled"):
                     return "none"
                 elif t_str in ("minimal", "min"):
                     return "minimal"
@@ -2412,47 +2455,71 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
     return None
 
 
-_CUSTOMER_FACING_FAST_ROLES: frozenset[str] = frozenset({
-    "SALES",
-    "SUPPORT",
-    "CUSTOMER_SUPPORT",
-    "FACEBOOK_SALES_SUPPORT",
-    "SMART_SELLER",
-    "SALES_REP",
-    "SAS_SALES",
-    "ORDER",
-    "ORDER_CONFIRMATION",
-    "SHIPPING",
-    "VOICE_ORDER_CONFIRMATION",
-    "MEDICAL_CENTER",
-    "PHYSIOTHERAPY",
-    "DENTAL",
-    "AESTHETIC",
-    "MEDICAL_LAB",
-    "MENTAL_HEALTH",
-    "EDUCATION_CENTER",
-    "HOTEL",
+_COMPLEX_CUSTOMER_THINKING_MARKERS: tuple[str, ...] = (
+    "استبدال", "تبديل", "استرجاع", "مرتجع", "رجع", "ارجاع", "فلوس", "استرداد",
+    "الغي", "الغاء", "إلغاء", "كنسل", "مشكلة", "شكوى", "متأخر", "اتأخر", "مكلمنيش",
+    "المندوب", "الكابتن", "كذب", "مغلق", "مقاس غلط", "عيب", "تالف", "تغيير العنوان",
+    "غير العنوان", "عدل العنوان", "تأجيل", "أجل", "ميعاد", "تذكرة", "حماية المستهلك",
+    "نصب", "محامي", "محفظة", "كاش باك", "كوبون", "exchange", "refund", "return",
+    "cancel", "complaint", "courier", "damaged",
+)
+
+_DEEP_OPS_THINKING_MARKERS: tuple[str, ...] = (
+    "افحص", "تلاعب", "مراجعة المرتجع", "تدقيق", "تقرير", "قارن", "حلل", "audit",
+    "discrepancy", "fraud", "analyze", "report",
+)
+
+_DEEPSEEK_V4_FLASH_MODELS: frozenset[str] = frozenset({
+    "deepseek-v4.1-flash",
+    "deepseek-v4-flash",
+    "deepseek-flash",
+    "deepseek-v4.1-flash-free",
 })
 
 
-def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
-    """Resolve explicit reasoning effort, defaulting DeepSeek Flash customer replies to 'none'.
+def _is_deepseek_v4_flash(client: Any) -> bool:
+    model_lower = str(getattr(client, "model", "") or "").strip().lower()
+    return model_lower in _DEEPSEEK_V4_FLASH_MODELS
 
-    DeepSeek V4.1 Flash bills thinking/output tokens at ~200x its cached input rate
-    ($1.20/MTok vs $0.006/MTok). Customer-facing turns without an explicit thinking
-    override disable hidden reasoning (matching Gemini 2's thinking_budget=0 default)
-    to eliminate unnecessary latency and thinking-token cost.
+
+def _resolve_adaptive_reasoning_effort(ctx: PipelineContext) -> str:
+    """Adaptive thinking tier for DeepSeek V4.1 Flash (1017/1214).
+
+    - Staff/dashboard runs get 'low' by default and 'medium' for multi-source audits.
+    - Customer runs stay 'none' on simple/fast messages (zero latency/cost overhead)
+      and automatically step up to 'low' on complaints, returns, cancellations,
+      address/order edits, multi-step follow-up rounds, or long detailed messages.
+    """
+    msg = str(getattr(ctx, "message", "") or "").strip().lower()
+    if not _is_customer_run(ctx):
+        if any(m in msg for m in _DEEP_OPS_THINKING_MARKERS) or int(getattr(ctx, "rounds", 0) or 0) >= 2:
+            return "medium"
+        return "low"
+
+    if int(getattr(ctx, "rounds", 0) or 0) >= 1:
+        return "low"
+    if len(msg) >= 90 or any(m in msg for m in _COMPLEX_CUSTOMER_THINKING_MARKERS):
+        return "low"
+    return "none"
+
+
+def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
+    """Resolve explicit or channel-aware adaptive reasoning effort for DeepSeek V4.1 Flash.
+
+    Single source of truth: explicit ``config.reasoning_effort`` or ``model_policy.thinking``
+    always wins. When unspecified on DeepSeek V4.1 Flash, defaults uniformly to adaptive
+    channel-aware thinking for every role (no hidden per-role fast-list drift).
     """
     explicit = _resolve_reasoning_effort(ctx)
+    if explicit == "adaptive":
+        if _is_deepseek_v4_flash(client):
+            return _resolve_adaptive_reasoning_effort(ctx)
+        return None
     if explicit is not None:
         return explicit
-    model_lower = str(getattr(client, "model", "") or "").strip().lower()
-    if model_lower not in ("deepseek-v4.1-flash", "deepseek-v4-flash", "deepseek-flash", "deepseek-v4.1-flash-free"):
+    if not _is_deepseek_v4_flash(client):
         return None
-    role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
-    if role_upper in _CUSTOMER_FACING_FAST_ROLES:
-        return "none"
-    return None
+    return _resolve_adaptive_reasoning_effort(ctx)
 
 
 def _inject_dynamic_tail_into_messages(
@@ -2699,6 +2766,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
         "temperature": temperature,
         "tool_choice": tool_choice,
     }
+    if tool_dicts and _is_deepseek_v4_flash(client):
+        gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
@@ -2807,6 +2876,8 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
         "temperature": temperature,
         "tool_choice": effective_tool_choice,
     }
+    if tool_dicts and effective_tool_choice != "none" and _is_deepseek_v4_flash(client):
+        gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
@@ -2976,21 +3047,21 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     tools_tokens = tools_chars // 4
     ctx.tools_budget_tokens = tools_tokens  # exposed for logging/metrics
     _role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
-    if _role_upper in _CUSTOMER_FACING_FAST_ROLES and (len(tool_dicts) > 15 or tools_tokens > 4_000):
+    if _is_customer_run(ctx) and (len(tool_dicts) > 28 or tools_tokens > 10_500):
         logger.warning(
             "customer_tool_schema_budget_exceeded",
             role=_role_upper,
             tools=len(tool_dicts),
             approx_tokens=tools_tokens,
-            recommended_max_tools=15,
-            hint="keep customer-facing DeepSeek Flash agents <= 15 tools to preserve tool-call accuracy",
+            recommended_max_tools=28,
+            hint="keep customer-facing DeepSeek V4.1 Flash agents <= 28 focused tools to preserve tool-call precision",
         )
-    elif tools_tokens > 8_000:
+    elif tools_tokens > 12_000:
         logger.warning(
             "tool_schema_budget_exceeded",
             tools=len(tool_dicts),
             approx_tokens=tools_tokens,
-            hint="reduce role tool grants or rely on the store_capability index tool",
+            hint="reduce role tool grants or rely on on_demand search_tools progressive loading",
         )
 
     return tool_dicts
@@ -2998,7 +3069,12 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
 
 def _offered_tools(ctx: PipelineContext) -> list[dict]:
     """Of the tools this run may call, the ones the model is shown now."""
-    return on_demand.offered(ctx, ctx.tool_specs, on_demand.starting_tools(ctx, staff_run=not _is_customer_or_preview(ctx)))
+    staff_run = not _is_customer_or_preview(ctx)
+    return on_demand.offered(
+        ctx,
+        ctx.tool_specs,
+        on_demand.starting_tools(ctx, staff_run=staff_run, total_tools=len(ctx.tool_specs)),
+    )
 
 
 def _with_platform_wording(spec: dict) -> dict:

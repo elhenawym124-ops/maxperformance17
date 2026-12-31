@@ -23,9 +23,9 @@ export const BUILTIN_AGENTS: ExtensionAgent[] = [
     ],
   },
   {
-    id: 'support-agent',
-    slug: 'support-agent',
-    name: 'مساعد الدعم والاستفسارات',
+    id: 'whatsapp-support-agent',
+    slug: 'whatsapp-support-agent',
+    name: 'ياسمين — الدعم والعمليات',
     role: 'SUPPORT',
     badge: 'خدمة ودعم',
     description: 'الإجابة على استفسارات المنصة، حل المشاكل، وشرح الخطوات.',

@@ -49,7 +49,7 @@ ROLE_DEFAULT_TEMPLATES: dict[str, tuple[str, str]] = {
     "COMPETITOR": ("competitor-analysis", "محلل المنافسين والأسعار"),
     "CONTENT_ANALYST": ("content-analytics-agent", "ليلى — محللة نتائج المحتوى والنشر"),
     "STORE_DESIGNER": ("store-designer-agent", "تالا — مصممة المتاجر"),
-    "SUPPORT": ("support-agent", "خدمة العملاء والدعم الفني"),
+    "SUPPORT": ("whatsapp-support-agent", "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء"),
     "PRODUCT_CREATOR": ("product-creator-agent", "أكرم — اختصاصي إدارة وإدراج المنتجات"),
     "HR_ASSISTANT": ("hr-assistant-agent", "مستشارة شؤون الموظفين"),
 }

@@ -7,6 +7,7 @@
  */
 
 const ROLE_CATEGORY = {
+  SUPER_ORCHESTRATOR: 'executive',
   EXECUTIVE_ASSISTANT: 'executive',
   BROWSER_COPILOT: 'executive',
   STORE_MANAGER: 'executive',

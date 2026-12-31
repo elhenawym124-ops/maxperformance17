@@ -35,6 +35,7 @@ export interface AgentWorkspaceProps {
   companies?: CompanyOption[];
   currentCompanyId?: string;
   onAgentSkillsUpdated?: (agentId: string, nextSkills: string[]) => void;
+  onAgentUpdated?: (agentId: string, patch: Partial<AgentRecord>) => void;
   onOpenSchedules: () => void;
   onOpenSettings?: (section: 'connections' | 'local-servers') => void;
   serverUrl?: string;
@@ -66,6 +67,7 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   companies,
   currentCompanyId,
   onAgentSkillsUpdated,
+  onAgentUpdated,
   onOpenSchedules,
   onOpenSettings,
   serverUrl,
@@ -184,6 +186,7 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
         companies={companies}
         currentCompanyId={currentCompanyId}
         onAgentSkillsUpdated={onAgentSkillsUpdated}
+        onAgentUpdated={onAgentUpdated}
         onOpenSchedules={onOpenSchedules}
         onOpenSettings={onOpenSettings}
         grace={grace}

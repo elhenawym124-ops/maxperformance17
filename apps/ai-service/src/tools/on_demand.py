@@ -70,7 +70,37 @@ STARTING_TOOLS: dict[str, frozenset[str]] = {
         "product_search",
         "web_search",
     },
+    "SUPPORT": _EVERY_ROLE
+    | {
+        "order_lookup",
+        "order_lookup_by_phone",
+        "order_summary",
+        "order_recent_list",
+        "order_confirm",
+        "order_update_details",
+        "order_postpone",
+        "order_cancel",
+        "shipment_track",
+        "shipping_customer_answer",
+        "courier_status",
+        "delayed_orders_check",
+        "shipping_ticket_list",
+        "shipping_ticket_create",
+        "return_requests_list",
+        "return_courier_audit",
+        "customer_info",
+        "customer_chat_history",
+        "product_search",
+        "inventory_check",
+        "escalate_to_human",
+    },
 }
+
+# Anti-drift threshold: any staff run carrying more than this many tools automatically
+# activates on-demand loading even if its role wasn't manually listed in STARTING_TOOLS.
+AUTO_ON_DEMAND_THRESHOLD = 20
+_AUTO_DOMAIN_STARTER_CAP = 15
+_AUTO_DEFAULT_STARTERS: frozenset[str] = _EVERY_ROLE | _STORE_BASICS
 
 # In memory: the service runs one process, and after a restart the agent only has to look a tool up again.
 _MAX_CONVERSATIONS = 500
@@ -87,9 +117,27 @@ def _conversation(ctx: Any) -> str:
     return f"{ctx.company_id}:{getattr(ctx.agent, 'id', '')}:{thread}"
 
 
-def starting_tools(ctx: Any, *, staff_run: bool) -> frozenset[str] | None:
-    """What this run starts with, or None when it gets every tool at once."""
-    return STARTING_TOOLS.get(str(getattr(ctx.agent, "role", "") or "").upper()) if staff_run and ctx.agent else None
+def starting_tools(
+    ctx: Any,
+    *,
+    staff_run: bool,
+    total_tools: int = 0,
+) -> frozenset[str] | None:
+    """What this run starts with, or None when it gets every tool at once.
+
+    Explicitly curated roles always start lean in staff chats; any other staff
+    agent whose tool count grows past ``AUTO_ON_DEMAND_THRESHOLD`` automatically
+    opts in so newly expanded roles never silently bloat prompt tokens.
+    """
+    if not (staff_run and ctx.agent):
+        return None
+    role = str(getattr(ctx.agent, "role", "") or "").upper()
+    explicit = STARTING_TOOLS.get(role)
+    if explicit is not None:
+        return explicit
+    if total_tools > AUTO_ON_DEMAND_THRESHOLD:
+        return _AUTO_DEFAULT_STARTERS
+    return None
 
 
 def load(ctx: Any, tool_names: Iterable[Any]) -> None:
@@ -110,11 +158,28 @@ def offered(ctx: Any, specs: list[dict[str, Any]], start: frozenset[str] | None)
     if start is None or "search_tools" not in {_name(spec) for spec in specs}:
         return specs
     by_name = {_name(spec): spec for spec in specs}
-    loaded = [name for name in _loaded.get(_conversation(ctx), ()) if name in by_name and name not in start]
-    waiting = sorted(by_name.keys() - start - set(loaded))
+    effective_start: set[str] = {name for name in by_name if name in start}
+    # Non-store roles (e.g. AGENCY_MANAGER, HR, CLINIC) auto-opted into on-demand
+    # have domain tools outside `_STORE_BASICS`. Derive their starter set from their
+    # own tool list (Single Source of Truth) instead of hiding their core tools.
+    if start is _AUTO_DEFAULT_STARTERS:
+        domain_matched = [name for name in effective_start if name not in _EVERY_ROLE]
+        if len(domain_matched) < 5:
+            own_domain = [
+                _name(spec)
+                for spec in specs
+                if _name(spec) not in _EVERY_ROLE
+            ][:_AUTO_DOMAIN_STARTER_CAP]
+            effective_start.update(own_domain)
+    loaded = [name for name in _loaded.get(_conversation(ctx), ()) if name in by_name and name not in effective_start]
+    waiting = sorted(by_name.keys() - effective_start - set(loaded))
     if not waiting:
         return specs
-    first = [_listing(spec, waiting) if _name(spec) == "search_tools" else spec for spec in specs if _name(spec) in start]
+    first = [
+        _listing(spec, waiting) if _name(spec) == "search_tools" else spec
+        for spec in specs
+        if _name(spec) in effective_start
+    ]
     return [*first, *(by_name[name] for name in loaded)]
 
 

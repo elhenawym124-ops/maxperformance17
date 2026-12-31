@@ -61,6 +61,16 @@ describe("Sidebar Routing Guard (Regression Prevention)", () => {
     expect(appRoutes.has("/settings/post-purchase-offer")).toBe(true);
   });
 
+  it("ensures Team Room (/admin/team-room) is explicitly mounted in App.tsx and exposed in ai-operator sidebar", () => {
+    expect(appRoutes.has("/admin/team-room")).toBe(true);
+    const sectionsWithAi = getSidebarConfig((k) => k, {
+      role: "OWNER",
+      company: { isCurrent: true, activeApps: ["ai-chat-basic"] },
+    });
+    const aiSection = sectionsWithAi.find((s) => s.id === "ai-operator");
+    expect(aiSection?.items.some((i) => i.to === "/admin/team-room")).toBe(true);
+  });
+
   it("guards Storefront Design & Store Management sidebar items from route mismatches or /settings/:tab trap", () => {
     const storefrontSection = allSections.find(
       (s) => s.id === "storefront-design",

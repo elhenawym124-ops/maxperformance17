@@ -1054,6 +1054,168 @@ return_courier_audit_tool = FunctionTool(
     format_result=_format_return_courier_audit,
 )
 
+class ReturnExchangeRequestCreateInput(BaseModel):
+    order_number: str = Field(
+        description="Order number (e.g. 'ORD-417662-747') for the exchange or return request",
+    )
+    customer_phone: str = Field(
+        description="Customer's phone number to verify order ownership before opening the request",
+    )
+    request_type: Literal["EXCHANGE", "RETURN"] = Field(
+        default="EXCHANGE",
+        description="'EXCHANGE' for size/color/model exchange, or 'RETURN' for product return",
+    )
+    reason: str = Field(
+        description="Clear reason stated by the customer (e.g. 'المقاس ضيق ومحتاج تبديل لـ 41', 'عيب مصنعية')",
+    )
+    requested_size_or_variant: str | None = Field(
+        default=None,
+        description="For EXCHANGE: the requested new size/color/model if specified by the customer",
+    )
+    customer_notes: str | None = Field(
+        default=None,
+        description="Optional additional details or defect description from the customer",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+def _phone_tail10(phone: Any) -> str:
+    digits = re.sub(r"\D+", "", str(phone or "").translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))
+    return digits[-10:] if len(digits) >= 10 else digits
+
+
+async def return_exchange_request_create(input_data: ReturnExchangeRequestCreateInput) -> dict[str, Any]:
+    """Customer-safe self-service exchange/return intake.
+
+    Verifies that ``order_number`` belongs to ``company_id`` and matches
+    ``customer_phone`` before submitting a PENDING ReturnRequest on /returns.
+    Never issues refunds or financial settlements.
+    """
+    company_id = input_data.company_id or ""
+    order_num = str(input_data.order_number or "").strip()
+    phone_tail = _phone_tail10(input_data.customer_phone)
+    if not company_id or not order_num or len(phone_tail) < 9:
+        return {
+            "success": False,
+            "code": "MISSING_REQUIRED_FIELDS",
+            "error": "محتاجين رقم الأوردر ورقم الموبايل المسجّل على الطلب عشان نسجل طلب الاستبدال/المرتجع.",
+        }
+
+    from src.tools.backend_client import get_backend_client
+
+    client = get_backend_client()
+    try:
+        order = await client.get_order_by_number(company_id, order_num)
+    except Exception as exc:
+        return {"success": False, "code": "ORDER_LOOKUP_FAILED", "error": f"تعذر التحقق من الأوردر حالياً: {exc}"}
+
+    if not isinstance(order, dict) or not (order.get("id") or order.get("orderNumber")):
+        return {
+            "success": False,
+            "code": "ORDER_NOT_FOUND",
+            "error": f"الأوردر رقم {order_num} غير موجود في المتجر.",
+        }
+
+    order_phones = {
+        _phone_tail10(p)
+        for p in (
+            order.get("customerPhone"),
+            order.get("guestPhone"),
+            (order.get("customer") or {}).get("phone") if isinstance(order.get("customer"), dict) else None,
+        )
+        if p
+    }
+    order_phones.discard("")
+    if order_phones and phone_tail not in order_phones:
+        return {
+            "success": False,
+            "code": "PHONE_VERIFICATION_FAILED",
+            "error": "رقم الموبايل المدخل لا يطابق الرقم المسجل على هذا الأوردر — يرجى التأكد من الرقم المسجّل على الطلب.",
+        }
+
+    matched_reason_id: str | None = None
+    try:
+        reasons = await _fetch_return_reasons(client, company_id)
+        wanted = _norm_ar(input_data.reason)
+        for r in reasons:
+            r_norm = _norm_ar(r.get("reason"))
+            if r_norm and (r_norm == wanted or r_norm in wanted or wanted in r_norm):
+                matched_reason_id = r["id"]
+                break
+        if not matched_reason_id and reasons:
+            # Prefer size/exchange keyword match when available
+            kw = "مقاس" if input_data.request_type == "EXCHANGE" else "عيب"
+            for r in reasons:
+                if kw in _norm_ar(r.get("reason")):
+                    matched_reason_id = r["id"]
+                    break
+    except Exception:
+        matched_reason_id = None
+
+    type_label = "طلب استبدال" if input_data.request_type == "EXCHANGE" else "طلب مرتجع"
+    notes_parts = [f"[{type_label}] السبب: {input_data.reason.strip()}"]
+    if input_data.requested_size_or_variant:
+        notes_parts.append(f"المطلوب: {input_data.requested_size_or_variant.strip()}")
+    if input_data.customer_notes:
+        notes_parts.append(f"ملاحظات العميل: {input_data.customer_notes.strip()}")
+    composed_notes = " | ".join(notes_parts)
+
+    payload: dict[str, Any] = {
+        "orderNumber": order.get("orderNumber") or order_num,
+        "customerNotes": composed_notes,
+    }
+    if matched_reason_id:
+        payload["reasonId"] = matched_reason_id
+
+    try:
+        res = await client.request_capability(
+            "POST",
+            "/api/v1/returns/requests",
+            params={"companyId": company_id},
+            json=payload,
+        )
+        req_obj = (res.get("request") or res.get("data") or res) if isinstance(res, dict) else {}
+        return {
+            "success": True,
+            "requestId": req_obj.get("id") if isinstance(req_obj, dict) else None,
+            "orderNumber": order.get("orderNumber") or order_num,
+            "requestType": input_data.request_type,
+            "status": (req_obj.get("status") if isinstance(req_obj, dict) else None) or "PENDING",
+            "notes": composed_notes,
+        }
+    except Exception as exc:
+        err_text = str(exc)
+        if "409" in err_text or "مسبق" in err_text:
+            return {
+                "success": False,
+                "code": "ALREADY_EXISTS",
+                "error": f"يوجد طلب استبدال أو مرتجع مسجل بالفعل للأوردر {order_num} والفريق يتابعه.",
+            }
+        return {"success": False, "code": "RETURN_CREATE_FAILED", "error": f"تعذر تسجيل الطلب حالياً: {err_text[:180]}"}
+
+
+def _format_return_exchange_request_create(result: dict[str, Any]) -> str:
+    if not result.get("success"):
+        return result.get("error") or "تعذر تسجيل طلب الاستبدال/المرتجع."
+    kind = "استبدال" if result.get("requestType") == "EXCHANGE" else "مرتجع"
+    return (
+        f"تم تسجيل طلب {kind} للأوردر {result.get('orderNumber')} بنجاح "
+        f"(الحالة: قيد المراجعة من الفريق)."
+    )
+
+
+return_exchange_request_create_tool = FunctionTool(
+    name="return_exchange_request_create",
+    description=(
+        "Create a PENDING self-service exchange (size/color/model) or return request for a customer's "
+        "verified order on /returns after checking phone ownership. Never processes monetary refunds — "
+        "explicit money-refund demands still escalate to a human."
+    ),
+    func=return_exchange_request_create,
+    input_model=ReturnExchangeRequestCreateInput,
+    format_result=_format_return_exchange_request_create,
+)
+
 __all_tools__ = [
     return_requests_list_tool,
     return_request_get_tool,
@@ -1061,4 +1223,5 @@ __all_tools__ = [
     return_request_update_tool,
     return_contact_record_tool,
     return_courier_audit_tool,
+    return_exchange_request_create_tool,
 ]

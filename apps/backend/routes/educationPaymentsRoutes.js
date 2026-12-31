@@ -3,6 +3,7 @@ const router = express.Router();
 const controller = require('../controller/educationPaymentsController');
 const shiftsController = require('../controller/educationCashierShiftsController');
 const closingController = require('../controller/educationDailyClosingController');
+const promisesController = require('../controller/educationPaymentPromisesController');
 const verifyToken = require('../utils/verifyToken');
 const requireEducationAppInstalled = require('../middleware/requireEducationAppInstalled');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
@@ -18,6 +19,10 @@ router.get('/payments/summary', requireDbPermission(CAN_VIEW), controller.getSum
 router.get('/reports', requireDbPermission(CAN_VIEW), controller.getReports);
 router.get('/insights', requireDbPermission(CAN_VIEW), controller.getInsights);
 router.get('/dues', requireDbPermission(CAN_VIEW), controller.getDues);
+// Payment promises (وعود السداد)
+router.get('/promises', requireDbPermission(CAN_VIEW), promisesController.listPromises);
+router.post('/promises', requireDbPermission(['education.financials.collect', 'education.financials.manage']), promisesController.createPromise);
+router.patch('/promises/:id', requireDbPermission(['education.financials.collect', 'education.financials.manage']), promisesController.updatePromiseStatus);
 router.get('/discounts', requireDbPermission(CAN_VIEW), controller.getDiscountReport);
 router.get('/collections', requireDbPermission(CAN_VIEW), controller.getCollectionReport);
 router.get('/methods', requireDbPermission(CAN_VIEW), controller.getMethodReport);

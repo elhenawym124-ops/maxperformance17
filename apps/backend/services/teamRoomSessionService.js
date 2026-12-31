@@ -1,0 +1,621 @@
+/**
+ * @module teamRoomSessionService
+ * @description Cloud PostgreSQL persistence for Multi-Agent Team Room sessions & runs.
+ * Self-initializing tables (matching agentStudioSessionService) with strict companyId tenant scoping.
+ */
+
+const crypto = require('crypto');
+const { getSharedPrismaClient } = require('./sharedDatabase');
+
+let _tablesEnsured = false;
+let _ensuringPromise = null;
+
+function parseJsonValue(val, fallback) {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') {
+    try {
+      return JSON.parse(val);
+    } catch (_) {
+      return fallback;
+    }
+  }
+  return val;
+}
+
+function makeRoomTitle(goal) {
+  const clean = String(goal || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'غرفة فريق جديدة';
+  return clean.length > 72 ? `${clean.slice(0, 71)}…` : clean;
+}
+
+class TeamRoomSessionService {
+  constructor() {
+    this._prisma = null;
+  }
+
+  get prisma() {
+    if (!this._prisma) {
+      this._prisma = getSharedPrismaClient();
+    }
+    return this._prisma;
+  }
+
+  /** Test hook for injecting a mock Prisma client cleanly. */
+  setPrismaClient(client) {
+    this._prisma = client;
+    _tablesEnsured = false;
+    _ensuringPromise = null;
+  }
+
+  async _executeWithRetry(operation) {
+    await this.ensureTables();
+    try {
+      return await operation();
+    } catch (err) {
+      const isRelationMissing =
+        err?.code === '42P01' ||
+        err?.meta?.code === '42P01' ||
+        (typeof err?.message === 'string' && (err.message.includes('does not exist') || err.message.includes('42P01')));
+
+      if (isRelationMissing) {
+        _tablesEnsured = false;
+        await this.ensureTables();
+        return await operation();
+      }
+      throw err;
+    }
+  }
+
+  async ensureTables() {
+    if (_tablesEnsured) return;
+    if (_ensuringPromise) return _ensuringPromise;
+
+    _ensuringPromise = (async () => {
+      try {
+        await this.prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS public.agent_team_rooms (
+              id TEXT NOT NULL PRIMARY KEY,
+              "companyId" TEXT NOT NULL,
+              "userId" TEXT,
+              title TEXT NOT NULL DEFAULT 'غرفة فريق جديدة',
+              "selectedAgentIds" JSONB NOT NULL DEFAULT '[]'::jsonb,
+              status TEXT NOT NULL DEFAULT 'ACTIVE',
+              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+        `);
+
+        await this.prisma.$executeRawUnsafe(`
+          CREATE INDEX IF NOT EXISTS agent_team_rooms_company_updated_idx
+              ON public.agent_team_rooms ("companyId", "updatedAt" DESC);
+        `);
+
+        await this.prisma.$executeRawUnsafe(`
+          CREATE TABLE IF NOT EXISTS public.agent_team_room_runs (
+              id TEXT NOT NULL PRIMARY KEY,
+              "roomId" TEXT NOT NULL,
+              "companyId" TEXT NOT NULL,
+              "userId" TEXT,
+              goal TEXT NOT NULL,
+              mode TEXT NOT NULL DEFAULT 'execute',
+              status TEXT NOT NULL DEFAULT 'running',
+              rationale TEXT,
+              plan JSONB NOT NULL DEFAULT '[]'::jsonb,
+              contributions JSONB NOT NULL DEFAULT '[]'::jsonb,
+              synthesis TEXT,
+              conflicts JSONB NOT NULL DEFAULT '[]'::jsonb,
+              "nextSteps" JSONB NOT NULL DEFAULT '[]'::jsonb,
+              drafts JSONB NOT NULL DEFAULT '[]'::jsonb,
+              error TEXT,
+              "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+          );
+        `);
+
+        await this.prisma.$executeRawUnsafe(`
+          CREATE INDEX IF NOT EXISTS agent_team_room_runs_room_created_idx
+              ON public.agent_team_room_runs ("companyId", "roomId", "createdAt" ASC);
+        `);
+
+        _tablesEnsured = true;
+      } catch (err) {
+        if (err?.message && (err.message.includes('already exists') || err.message.includes('23505'))) {
+          _tablesEnsured = true;
+        } else {
+          _tablesEnsured = false;
+          throw err;
+        }
+      } finally {
+        _ensuringPromise = null;
+      }
+    })();
+
+    return _ensuringPromise;
+  }
+
+  _mapRoom(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      companyId: row.companyId,
+      userId: row.userId || null,
+      title: row.title || 'غرفة فريق جديدة',
+      selectedAgentIds: parseJsonValue(row.selectedAgentIds, []),
+      status: row.status || 'ACTIVE',
+      createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+      updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    };
+  }
+
+  _mapRun(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      roomId: row.roomId,
+      companyId: row.companyId,
+      userId: row.userId || null,
+      goal: row.goal || '',
+      mode: row.mode || 'execute',
+      status: row.status || 'running',
+      rationale: row.rationale || '',
+      plan: parseJsonValue(row.plan, []),
+      contributions: parseJsonValue(row.contributions, []),
+      synthesis: row.synthesis || '',
+      conflicts: parseJsonValue(row.conflicts, []),
+      nextSteps: parseJsonValue(row.nextSteps, []),
+      drafts: parseJsonValue(row.drafts, []),
+      error: row.error || null,
+      createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+      updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    };
+  }
+
+  async listRooms(companyId, { limit = 30 } = {}) {
+    if (!companyId) return [];
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 30));
+
+    return this._executeWithRetry(async () => {
+      const rooms = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, "companyId", "userId", title, "selectedAgentIds", status, "createdAt", "updatedAt"
+        FROM public.agent_team_rooms
+        WHERE "companyId" = $1 AND status != 'DELETED'
+        ORDER BY "updatedAt" DESC
+        LIMIT $2
+      `,
+        companyId,
+        safeLimit,
+      );
+
+      if (!rooms || rooms.length === 0) return [];
+      const roomIds = rooms.map((r) => r.id);
+
+      const runs = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, "roomId", goal, status, drafts, "createdAt", "updatedAt"
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1 AND "roomId" = ANY($2::text[])
+        ORDER BY "createdAt" DESC
+      `,
+        companyId,
+        roomIds,
+      );
+
+      const statsByRoom = new Map();
+      for (const run of runs || []) {
+        const entry = statsByRoom.get(run.roomId) || {
+          runCount: 0,
+          lastGoal: null,
+          lastStatus: null,
+          pendingDraftsCount: 0,
+        };
+        entry.runCount += 1;
+        if (!entry.lastGoal) {
+          entry.lastGoal = run.goal;
+          entry.lastStatus = run.status;
+        }
+        const drafts = parseJsonValue(run.drafts, []);
+        if (Array.isArray(drafts)) {
+          entry.pendingDraftsCount += drafts.filter((d) => !d.status || d.status === 'pending').length;
+        }
+        statsByRoom.set(run.roomId, entry);
+      }
+
+      return rooms.map((row) => {
+        const base = this._mapRoom(row);
+        const stats = statsByRoom.get(row.id) || {
+          runCount: 0,
+          lastGoal: null,
+          lastStatus: null,
+          pendingDraftsCount: 0,
+        };
+        return { ...base, ...stats };
+      });
+    });
+  }
+
+  async getRoom(companyId, roomId) {
+    if (!companyId || !roomId) return null;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, "companyId", "userId", title, "selectedAgentIds", status, "createdAt", "updatedAt"
+        FROM public.agent_team_rooms
+        WHERE id = $1 AND "companyId" = $2 AND status != 'DELETED'
+        LIMIT 1
+      `,
+        roomId,
+        companyId,
+      );
+      if (!rows || rows.length === 0) return null;
+      const room = this._mapRoom(rows[0]);
+
+      const runs = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        FROM public.agent_team_room_runs
+        WHERE "companyId" = $1 AND "roomId" = $2
+        ORDER BY "createdAt" ASC
+      `,
+        companyId,
+        roomId,
+      );
+
+      return {
+        ...room,
+        runs: (runs || []).map((r) => this._mapRun(r)),
+      };
+    });
+  }
+
+  async createRoom({ companyId, userId = null, title, selectedAgentIds = [] }) {
+    if (!companyId) throw new Error('companyId is required');
+    const id = `room_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const safeTitle = makeRoomTitle(title);
+    const agentIdsJson = JSON.stringify(Array.isArray(selectedAgentIds) ? selectedAgentIds.map(String) : []);
+
+    return this._executeWithRetry(async () => {
+      await this.prisma.$executeRawUnsafe(
+        `
+        INSERT INTO public.agent_team_rooms (id, "companyId", "userId", title, "selectedAgentIds", status, "createdAt", "updatedAt")
+        VALUES ($1, $2, $3, $4, $5::jsonb, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `,
+        id,
+        companyId,
+        userId,
+        safeTitle,
+        agentIdsJson,
+      );
+
+      return {
+        id,
+        companyId,
+        userId,
+        title: safeTitle,
+        selectedAgentIds: Array.isArray(selectedAgentIds) ? selectedAgentIds.map(String) : [],
+        status: 'ACTIVE',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        runs: [],
+      };
+    });
+  }
+
+  async renameRoom(companyId, roomId, title) {
+    if (!companyId || !roomId) return null;
+    const clean = String(title || '').trim();
+    if (!clean) throw new Error('العنوان مطلوب');
+    const safeTitle = clean.slice(0, 120);
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_rooms
+        SET title = $3, "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status != 'DELETED'
+        RETURNING id, "companyId", "userId", title, "selectedAgentIds", status, "createdAt", "updatedAt"
+      `,
+        roomId,
+        companyId,
+        safeTitle,
+      );
+      return rows && rows[0] ? this._mapRoom(rows[0]) : null;
+    });
+  }
+
+  async deleteRoom(companyId, roomId) {
+    if (!companyId || !roomId) return { deleted: false };
+    return this._executeWithRetry(async () => {
+      const count = await this.prisma.$executeRawUnsafe(
+        `
+        UPDATE public.agent_team_rooms
+        SET status = 'DELETED', "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2 AND status != 'DELETED'
+      `,
+        roomId,
+        companyId,
+      );
+      return { deleted: Number(count) > 0 };
+    });
+  }
+
+  async createRun({
+    id,
+    roomId,
+    companyId,
+    userId = null,
+    goal,
+    mode = 'execute',
+    status = 'planning',
+    rationale = '',
+    plan = [],
+    selectedAgentIds = null,
+  }) {
+    const runId = id || `run_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    return this._executeWithRetry(async () => {
+      await this.prisma.$executeRawUnsafe(
+        `
+        INSERT INTO public.agent_team_room_runs
+          (id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions, synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt")
+        VALUES
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, '[]'::jsonb, '', '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `,
+        runId,
+        roomId,
+        companyId,
+        userId,
+        String(goal || ''),
+        String(mode || 'execute'),
+        String(status || 'planning'),
+        String(rationale || ''),
+        JSON.stringify(Array.isArray(plan) ? plan : []),
+      );
+
+      if (Array.isArray(selectedAgentIds)) {
+        await this.prisma.$executeRawUnsafe(
+          `
+          UPDATE public.agent_team_rooms
+          SET "selectedAgentIds" = $3::jsonb, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE id = $1 AND "companyId" = $2
+        `,
+          roomId,
+          companyId,
+          JSON.stringify(selectedAgentIds.map(String)),
+        );
+      } else {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE public.agent_team_rooms SET "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+          roomId,
+          companyId,
+        );
+      }
+
+      return {
+        id: runId,
+        roomId,
+        companyId,
+        userId,
+        goal: String(goal || ''),
+        mode,
+        status,
+        rationale,
+        plan: Array.isArray(plan) ? plan : [],
+        contributions: [],
+        synthesis: '',
+        conflicts: [],
+        nextSteps: [],
+        drafts: [],
+        error: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  }
+
+  async getRun(companyId, runId) {
+    if (!companyId || !runId) return null;
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        SELECT id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
+               synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+        FROM public.agent_team_room_runs
+        WHERE id = $1 AND "companyId" = $2
+        LIMIT 1
+      `,
+        runId,
+        companyId,
+      );
+      return rows && rows[0] ? this._mapRun(rows[0]) : null;
+    });
+  }
+
+  async updateRun(companyId, runId, patch = {}) {
+    if (!companyId || !runId) return null;
+    const sets = [];
+    const params = [runId, companyId];
+    let idx = 3;
+
+    const addScalar = (col, val) => {
+      sets.push(`${col} = $${idx}`);
+      params.push(val);
+      idx += 1;
+    };
+    const addJson = (col, val) => {
+      sets.push(`${col} = $${idx}::jsonb`);
+      params.push(JSON.stringify(val));
+      idx += 1;
+    };
+
+    if (patch.status !== undefined) addScalar('status', String(patch.status));
+    if (patch.mode !== undefined) addScalar('mode', String(patch.mode));
+    if (patch.rationale !== undefined) addScalar('rationale', String(patch.rationale || ''));
+    if (patch.plan !== undefined) addJson('plan', Array.isArray(patch.plan) ? patch.plan : []);
+    if (patch.contributions !== undefined) addJson('contributions', Array.isArray(patch.contributions) ? patch.contributions : []);
+    if (patch.synthesis !== undefined) addScalar('synthesis', String(patch.synthesis || ''));
+    if (patch.conflicts !== undefined) addJson('conflicts', Array.isArray(patch.conflicts) ? patch.conflicts : []);
+    if (patch.nextSteps !== undefined) addJson('"nextSteps"', Array.isArray(patch.nextSteps) ? patch.nextSteps : []);
+    if (patch.drafts !== undefined) addJson('drafts', Array.isArray(patch.drafts) ? patch.drafts : []);
+    if (patch.error !== undefined) addScalar('error', patch.error === null ? null : String(patch.error));
+
+    if (sets.length === 0) return this.getRun(companyId, runId);
+    sets.push('"updatedAt" = CURRENT_TIMESTAMP');
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET ${sets.join(', ')}
+        WHERE id = $1 AND "companyId" = $2
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+      `,
+        ...params,
+      );
+      const updated = rows && rows[0] ? this._mapRun(rows[0]) : null;
+      if (updated?.roomId) {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE public.agent_team_rooms SET "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+          updated.roomId,
+          companyId,
+        );
+      }
+      return updated;
+    });
+  }
+
+  async updateDraftDecision(companyId, runId, draftId, { status, note = null, decidedBy = null }) {
+    if (!companyId || !runId || !draftId) return null;
+    const targetId = String(draftId);
+    const decidedAt = new Date().toISOString();
+    const patchObj = JSON.stringify({
+      status: status || 'pending',
+      ...(note ? { decisionNote: note } : {}),
+      ...(decidedBy ? { decidedBy } : {}),
+      decidedAt,
+    });
+
+    return this._executeWithRetry(async () => {
+      const rows = await this.prisma.$queryRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET drafts = COALESCE((
+              SELECT jsonb_agg(
+                CASE
+                  WHEN COALESCE(elem->>'id', elem->>'draftId') = $3
+                  THEN elem || $4::jsonb
+                  ELSE elem
+                END
+              )
+              FROM jsonb_array_elements(drafts) AS elem
+            ), drafts),
+            "updatedAt" = CURRENT_TIMESTAMP
+        WHERE id = $1 AND "companyId" = $2
+        RETURNING id, "roomId", "companyId", "userId", goal, mode, status, rationale, plan, contributions,
+                  synthesis, conflicts, "nextSteps", drafts, error, "createdAt", "updatedAt"
+      `,
+        runId,
+        companyId,
+        targetId,
+        patchObj,
+      );
+      const updated = rows && rows[0] ? this._mapRun(rows[0]) : null;
+      if (updated?.roomId) {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE public.agent_team_rooms SET "updatedAt" = CURRENT_TIMESTAMP WHERE id = $1 AND "companyId" = $2`,
+          updated.roomId,
+          companyId,
+        );
+      }
+      return updated;
+    });
+  }
+
+  /** Sync a draft decision made from Approvals Center across any matching Team Room runs in this company. */
+  async syncDraftDecisionByDraftId(companyId, draftId, { status, note = null, decidedBy = null }) {
+    if (!companyId || !draftId) return 0;
+    const targetId = String(draftId);
+    const decidedAt = new Date().toISOString();
+    const patchObj = JSON.stringify({
+      status: status || 'pending',
+      ...(note ? { decisionNote: note } : {}),
+      ...(decidedBy ? { decidedBy } : {}),
+      decidedAt,
+    });
+
+    return this._executeWithRetry(async () => {
+      const count = await this.prisma.$executeRawUnsafe(
+        `
+        UPDATE public.agent_team_room_runs
+        SET drafts = COALESCE((
+              SELECT jsonb_agg(
+                CASE
+                  WHEN COALESCE(elem->>'id', elem->>'draftId') = $2
+                  THEN elem || $3::jsonb
+                  ELSE elem
+                END
+              )
+              FROM jsonb_array_elements(drafts) AS elem
+            ), drafts),
+            "updatedAt" = CURRENT_TIMESTAMP
+        WHERE "companyId" = $1
+          AND EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(drafts) AS elem
+            WHERE COALESCE(elem->>'id', elem->>'draftId') = $2
+          )
+      `,
+        companyId,
+        targetId,
+        patchObj,
+      );
+      return Number(count) || 0;
+    });
+  }
+
+  /** Cancel a draft `awaiting_plan` run (deletes draft run so it never reappears on reload). */
+  async cancelPlannedRun(companyId, runId) {
+    if (!companyId || !runId) return { cancelled: false };
+    return this._executeWithRetry(async () => {
+      const deleted = await this.prisma.$executeRawUnsafe(
+        `
+        DELETE FROM public.agent_team_room_runs
+        WHERE id = $1 AND "companyId" = $2 AND status IN ('awaiting_plan', 'planning')
+      `,
+        runId,
+        companyId,
+      );
+      return { cancelled: Number(deleted) > 0 };
+    });
+  }
+
+  /** Build concise context from prior completed runs in a room for multi-turn follow-ups. */
+  buildPreviousContext(room, { maxRuns = 2 } = {}) {
+    if (!room || !Array.isArray(room.runs) || room.runs.length === 0) return '';
+    const relevant = room.runs
+      .filter((r) => r.status === 'completed' || r.status === 'stopped')
+      .slice(-maxRuns);
+    if (relevant.length === 0) return '';
+
+    return relevant
+      .map((run, idx) => {
+        const lines = [`### جولة سابقة #${idx + 1} — الهدف: ${run.goal}`];
+        if (run.synthesis) {
+          lines.push(`الملخص التنفيذي:\n${String(run.synthesis).slice(0, 1200)}`);
+        } else if (Array.isArray(run.contributions) && run.contributions.length > 0) {
+          for (const c of run.contributions.slice(0, 4)) {
+            lines.push(`- ${c.agentName}: ${String(c.summary || '').slice(0, 350)}`);
+          }
+        }
+        return lines.join('\n');
+      })
+      .join('\n\n')
+      .slice(0, 3000);
+  }
+}
+
+const instance = new TeamRoomSessionService();
+module.exports = instance;
+module.exports.TeamRoomSessionService = TeamRoomSessionService;
+module.exports.makeRoomTitle = makeRoomTitle;

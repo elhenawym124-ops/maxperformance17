@@ -1,1 +1,17 @@
-{"slug": "blank", "role": "CUSTOM", "name": "Blank Agent", "version": "1.0.0", "allowedTools": [], "allowedSkills": [], "channels": [], "guardrails": {}, "budget": {}}
+{
+  "slug": "blank",
+  "role": "CUSTOM",
+  "name": "Blank Agent",
+  "version": "1.0.0",
+  "allowedTools": [],
+  "allowedSkills": [],
+  "channels": [],
+  "guardrails": {},
+  "budget": {},
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
+  }
+}

@@ -335,6 +335,55 @@ async function evaluateSandboxResponse({ companyId, message, response, toolCalls
   });
 }
 
+async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5 }) {
+  return request('POST', '/admin/team/plan', {
+    company_id: companyId,
+    goal,
+    agents: Array.isArray(agents) ? agents : [],
+    requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
+    previous_context: previousContext || null,
+    max_agents: maxAgents,
+  });
+}
+
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false }) {
+  return request('POST', '/admin/team/synthesize', {
+    company_id: companyId,
+    goal,
+    contributions: Array.isArray(contributions) ? contributions : [],
+    drafts: Array.isArray(drafts) ? drafts : [],
+    previous_context: previousContext || null,
+    peer_review: Boolean(peerReview),
+  });
+}
+
+async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, signal }) {
+  const url = `${getBaseUrl()}/admin/team/synthesize/stream`;
+  const timeoutSignal = AbortSignal.timeout(180_000);
+  const combinedSignal =
+    signal && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, timeoutSignal])
+      : signal || timeoutSignal;
+
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${getToken()}`,
+      'Content-Type': 'application/json',
+      'Accept': 'text/event-stream',
+    },
+    body: JSON.stringify({
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      drafts: Array.isArray(drafts) ? drafts : [],
+      previous_context: previousContext || null,
+      peer_review: Boolean(peerReview),
+    }),
+    signal: combinedSignal,
+  });
+}
+
 async function updateGlobalConfig(config) {
   return request('PATCH', '/admin/config', config);
 }
@@ -729,6 +778,9 @@ module.exports = {
   streamChatWithAgent,
   stopAgentChat,
   evaluateSandboxResponse,
+  planTeamGoal,
+  synthesizeTeamResults,
+  streamSynthesizeTeamResults,
   updateGlobalConfig,
   setProviderPriority,
   createKey,

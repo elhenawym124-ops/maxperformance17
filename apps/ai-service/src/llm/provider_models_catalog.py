@@ -27,9 +27,9 @@ OPENROUTER_MODELS_ENDPOINT = "https://openrouter.ai/api/v1/models"
 # Curated fallback catalogs when no API key is available or upstream is down.
 _FALLBACK_MODELS: dict[str, list[dict[str, Any]]] = {
     "OPENCODE": [
-        {"id": "deepseek-v4.1-flash", "name": "DeepSeek V4.1 Flash", "recommended_api": "chat-completions", "compatible": True, "is_free": False, "context_length": 131072, "supports_tools": True, "supports_reasoning": True},
-        {"id": "deepseek-v4-pro", "name": "DeepSeek V4 Pro", "recommended_api": "chat-completions", "compatible": True, "is_free": False, "context_length": 131072, "supports_tools": True, "supports_reasoning": True},
-        {"id": "deepseek-v4.1-flash-free", "name": "DeepSeek V4.1 Flash Free", "recommended_api": "chat-completions", "compatible": True, "is_free": True, "context_length": 131072, "supports_tools": True, "supports_reasoning": True},
+        {"id": "deepseek-v4.1-flash", "name": "DeepSeek V4.1 Flash", "recommended_api": "chat-completions", "compatible": True, "is_free": False, "context_length": 1048576, "supports_tools": True, "supports_reasoning": True, "supports_vision": True},
+        {"id": "deepseek-v4-pro", "name": "DeepSeek V4 Pro", "recommended_api": "chat-completions", "compatible": True, "is_free": False, "context_length": 1048576, "supports_tools": True, "supports_reasoning": True},
+        {"id": "deepseek-v4.1-flash-free", "name": "DeepSeek V4.1 Flash Free", "recommended_api": "chat-completions", "compatible": True, "is_free": True, "context_length": 1048576, "supports_tools": True, "supports_reasoning": True, "supports_vision": True},
         {"id": "big-pickle", "name": "Big Pickle (Free)", "recommended_api": "chat-completions", "compatible": True, "is_free": True, "context_length": 200000, "supports_tools": True, "supports_reasoning": True},
         {"id": "mimo-v2.6-flash-free", "name": "MiMo-V2.6-Flash Free", "recommended_api": "chat-completions", "compatible": True, "is_free": True, "context_length": 262144, "supports_tools": True, "supports_reasoning": True, "supports_vision": True},
         {"id": "qwen3.8-max", "name": "Qwen3.8 Max", "recommended_api": "chat-completions", "compatible": True, "is_free": False, "context_length": 131072, "supports_tools": True, "supports_reasoning": True},
@@ -57,9 +57,10 @@ _FALLBACK_MODELS: dict[str, list[dict[str, Any]]] = {
         {"id": "claude-3-5-haiku-latest", "name": "Claude 3.5 Haiku", "compatible": True, "supports_tools": True, "supports_vision": True, "context_length": 200000},
     ],
     "DEEPSEEK": [
+        {"id": "deepseek-flash", "name": "DeepSeek V4.1 Flash (Official)", "compatible": True, "supports_tools": True, "supports_reasoning": True, "supports_vision": True, "context_length": 1048576},
+        {"id": "deepseek-v4-flash", "name": "DeepSeek V4 Flash (Alias → V4.1 Flash)", "compatible": True, "supports_tools": True, "supports_reasoning": True, "supports_vision": True, "context_length": 1048576},
         {"id": "deepseek-chat", "name": "DeepSeek Chat", "compatible": True, "supports_tools": True, "context_length": 131072},
         {"id": "deepseek-reasoner", "name": "DeepSeek Reasoner", "compatible": True, "supports_tools": True, "supports_reasoning": True, "context_length": 131072},
-        {"id": "deepseek-v4-flash", "name": "DeepSeek V4 Flash", "compatible": True, "supports_tools": True, "context_length": 131072},
     ],
     "GROQ": [
         {"id": "openai/gpt-oss-120b", "name": "GPT-OSS 120B", "compatible": True, "supports_tools": True},

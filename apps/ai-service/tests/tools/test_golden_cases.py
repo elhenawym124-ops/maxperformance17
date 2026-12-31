@@ -250,16 +250,11 @@ def test_identity_disclosure_golden_case_contract():
     expected_disclosure = case.get("expected_disclosure")
     assert expected_disclosure == "أنا مساعد آلي من فريق MaxP"
 
-    # Also verify that both agent SOUL.md files contain this exact disclosure
+    # Also verify that the executive assistant SOUL.md contains this exact disclosure
     exec_soul_path = REPO_ROOT / "apps" / "backend" / "agents" / "executive-assistant-agent" / "SOUL.md"
     assert exec_soul_path.exists(), f"Missing {exec_soul_path}"
     exec_soul = exec_soul_path.read_text(encoding="utf-8")
     assert "أنا مساعد آلي من فريق MaxP" in exec_soul, "executive-assistant-agent/SOUL.md must contain disclosure"
-
-    sup_soul_path = REPO_ROOT / "apps" / "backend" / "agents" / "support-agent" / "SOUL.md"
-    assert sup_soul_path.exists(), f"Missing {sup_soul_path}"
-    sup_soul = sup_soul_path.read_text(encoding="utf-8")
-    assert "أنا مساعد آلي من فريق MaxP" in sup_soul, "support-agent/SOUL.md must contain disclosure"
 
 
 def test_golden_replies_have_zero_forbidden_promise_or_discount_phrases():

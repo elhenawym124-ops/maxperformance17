@@ -660,7 +660,7 @@ async def handle_whatsapp_message(job: dict[str, Any]) -> None:
                 logger.info("no agent routed to whatsapp, skipping reply", company_id=company_id)
                 return
             agent = await BaseAgent.from_template(
-                template_slug="sales-agent",
+                template_slug="sales-rep-v2-agent",
                 company_id=company_id,
                 overrides={
                     "id": f"wa_agent_{phone_number_id[:8]}",
@@ -771,7 +771,7 @@ async def handle_telegram_message(job: dict[str, Any]) -> None:
                 logger.info("no agent routed to telegram, skipping reply", company_id=company_id)
                 return
             agent = await BaseAgent.from_template(
-                template_slug="sales-agent",
+                template_slug="sales-rep-v2-agent",
                 company_id=company_id,
                 overrides={
                     "id": f"tg_agent_{company_id[:8]}",
@@ -1128,7 +1128,7 @@ async def handle_scheduled_agent_task(job: dict[str, Any]) -> None:
                 select(AgentTemplate).where(AgentTemplate.role == role).limit(1)
             )
             tpl = trow.scalar_one_or_none()
-            slug = tpl.slug if tpl else "sales-agent"
+            slug = tpl.slug if tpl else "sales-rep-v2-agent"
 
         effective_role = db_agent.role if db_agent else role
         raw_tools = payload.get("tools", []) or (db_agent.allowed_tools if db_agent else [])

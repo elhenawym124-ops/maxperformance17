@@ -89,6 +89,55 @@ async def test_desktop_browser_act_and_local_mcp_tools():
 
 
 @pytest.mark.asyncio
+async def test_desktop_browser_act_batch_serializes_multi_step_form_sequence():
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(
+        return_value={"success": True, "ok": True, "data": {"completedSteps": 3, "totalSteps": 3}}
+    )
+
+    from src.tools.definitions.desktop_browser import DesktopBrowserBatchStep
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        res = await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                user_id="user_owner",
+                profile_id="swan",
+                action="batch",
+                steps=[
+                    DesktopBrowserBatchStep(action="type", selector="#email", text="owner@swan.eg"),
+                    DesktopBrowserBatchStep(action="type", selector="#password", text="secret", clear=True),
+                    DesktopBrowserBatchStep(action="click", selector="button[type=submit]"),
+                ],
+                final_snapshot=True,
+            )
+        )
+
+    assert res["ok"] is True
+    assert res["untrusted"] is True
+    call = mock_client._request.await_args
+    body = call.kwargs["json_body"]
+    assert body["kind"] == "browser"
+    assert body["action"] == "batch"
+    assert body["payload"]["profileId"] == "swan"
+    assert body["payload"]["finalSnapshot"] is True
+    assert body["payload"]["steps"] == [
+        {"action": "type", "selector": "#email", "text": "owner@swan.eg", "clear": True, "pressEnter": False},
+        {"action": "type", "selector": "#password", "text": "secret", "clear": True, "pressEnter": False},
+        {"action": "click", "selector": "button[type=submit]"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_act_batch_rejects_empty_steps():
+    res = await desktop_browser_act(
+        DesktopBrowserActInput(company_id="comp_1", action="batch", steps=[])
+    )
+    assert res["success"] is False
+    assert "steps" in res["error"]
+
+
+@pytest.mark.asyncio
 async def test_desktop_commands_name_whoever_is_asking():
     mock_client = AsyncMock()
     mock_client._request = AsyncMock(return_value={"success": True, "ok": True, "data": {}})

@@ -4,8 +4,12 @@ import type {
   AgentConflictItem,
   AgentGuardrailRule,
   AgentInstructions,
+  AgentModelOption,
   AgentPauseState,
+  AgentProfileMeta,
   AgentRecord,
+  AgentSaveFilesPayload,
+  AgentToolCatalogItem,
   AiCreditsSummary,
   AppSettings,
   ApprovalDecision,
@@ -58,6 +62,8 @@ import type {
   ScreenRegion,
   SkillCatalogItem,
   SkillImportReport,
+  TeamRoomDetail,
+  TeamRoomSummary,
   TeamStreamEndEnvelope,
   TeamStreamEventEnvelope,
   TeamStreamRequest,
@@ -117,10 +123,10 @@ export interface ElectronAPI {
   agents: {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
     instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
-    saveFiles(
-      agentId: string,
-      payload: { files?: Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>; allowedSkills?: string[]; allowedTools?: string[]; name?: string; role?: string },
-    ): Promise<Result<Record<string, never>>>;
+    profile?(agentId: string): Promise<Result<{ profile: AgentProfileMeta }>>;
+    listModels?(): Promise<Result<{ models: AgentModelOption[] }>>;
+    listToolsCatalog?(): Promise<Result<{ tools: AgentToolCatalogItem[] }>>;
+    saveFiles(agentId: string, payload: AgentSaveFilesPayload): Promise<Result<Record<string, never>>>;
     listGuardrails(agentId: string): Promise<Result<{ rules: AgentGuardrailRule[] }>>;
     toggleGuardrail(agentId: string, ruleId: string, enabled: boolean): Promise<Result<Record<string, never>>>;
     deleteGuardrail(agentId: string, ruleId: string): Promise<Result<Record<string, never>>>;
@@ -174,6 +180,14 @@ export interface ElectronAPI {
   };
   team: {
     streamStart(request: TeamStreamRequest): Promise<Result<{ requestId: string }>>;
+    streamReconnect?(runId: string): Promise<Result<{ requestId: string }>>;
+    streamStop(requestId: string, runId?: string | null): Promise<Result<{ stopped: boolean }>>;
+    cancelRun(runId: string): Promise<Result<{ cancelled: boolean }>>;
+    listRooms(): Promise<Result<{ rooms: TeamRoomSummary[] }>>;
+    getRoom(roomId: string): Promise<Result<{ room: TeamRoomDetail }>>;
+    renameRoom(roomId: string, title: string): Promise<Result<{ room: TeamRoomSummary }>>;
+    deleteRoom(roomId: string): Promise<Result<Record<string, never>>>;
+    syncDraftDecision(runId: string, draftId: string, status: 'approved' | 'rejected' | 'failed', note?: string): Promise<Result<Record<string, never>>>;
     onEvent(callback: (envelope: TeamStreamEventEnvelope) => void): Unsubscribe;
     onEnd(callback: (envelope: TeamStreamEndEnvelope) => void): Unsubscribe;
   };

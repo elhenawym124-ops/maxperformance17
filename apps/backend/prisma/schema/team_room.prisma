@@ -1,0 +1,39 @@
+/// Raw tables created at runtime by services/teamRoomSessionService.js (ensureTables).
+/// Declared here so Prisma db push / schema guard does not see them as drift and drop them.
+
+model AgentTeamRoom {
+  id               String   @id
+  companyId        String
+  userId           String?
+  title            String   @default("غرفة فريق جديدة")
+  selectedAgentIds Json     @default("[]")
+  status           String   @default("ACTIVE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now())
+
+  @@index([companyId, updatedAt(sort: Desc)], map: "agent_team_rooms_company_updated_idx")
+  @@map("agent_team_rooms")
+}
+
+model AgentTeamRoomRun {
+  id            String   @id
+  roomId        String
+  companyId     String
+  userId        String?
+  goal          String
+  mode          String   @default("execute")
+  status        String   @default("running")
+  rationale     String?
+  plan          Json     @default("[]")
+  contributions Json     @default("[]")
+  synthesis     String?
+  conflicts     Json     @default("[]")
+  nextSteps     Json     @default("[]")
+  drafts        Json     @default("[]")
+  error         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+
+  @@index([companyId, roomId, createdAt], map: "agent_team_room_runs_room_created_idx")
+  @@map("agent_team_room_runs")
+}

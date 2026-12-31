@@ -51,7 +51,7 @@ const agentManagerService = {
   chat: async (companyId, { message, userId }) => {
     try {
       const result = await aiServiceAdminClient.chatWithAgent({
-        companyId, agentId: 'manager-ceo', customerId: userId || undefined, message, threadId: `manager_${companyId}`,
+        companyId, agentId: 'executive-assistant-agent', customerId: userId || undefined, message, threadId: `manager_${companyId}`,
       });
       return result || { success: false, reply: '', context: null };
     } catch (_) {

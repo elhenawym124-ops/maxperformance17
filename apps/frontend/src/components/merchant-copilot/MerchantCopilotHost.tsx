@@ -208,15 +208,22 @@ export const MerchantCopilotHost: React.FC = () => {
     return null;
   }
 
+  // Hide the bottom-end floating trigger on full-screen agent chat workspaces so it never
+  // overlaps the composer submit button (still accessible via Ctrl+J and the top header button).
+  const isFullChatWorkspaceRoute =
+    location.pathname.startsWith('/admin/team-room') ||
+    location.pathname.startsWith('/super-admin/team-room') ||
+    location.pathname.startsWith('/admin/agent-profiles');
+
   return (
     <>
       {/*
         Floating Trigger Container:
         1. pointer-events-none on transparent wrapper ensures clicks pass through to background elements.
         2. Placed on the inline-end side (left in RTL, right in LTR), clear of the merchant sidebar.
-        3. When drawer is open (!isOpen check) or hidden by user, nothing renders.
+        3. When drawer is open (!isOpen check), hidden by user, or on a full-screen agent chat route, nothing renders.
       */}
-      {!isOpen && triggerMode !== 'hidden' && (
+      {!isOpen && triggerMode !== 'hidden' && !isFullChatWorkspaceRoute && (
         <aside
           aria-label="المساعد التنفيذي للمتجر"
           data-slot="merchant-copilot-floating-container"

@@ -360,6 +360,18 @@ export function registerIpcHandlers(): void {
     success: true,
     files: await api.getInstructions(String(agentId)),
   }));
+  handle(IPC.AGENTS_PROFILE, async (agentId: string) => ({
+    success: true,
+    profile: await api.getAgentProfileMeta(String(agentId)),
+  }));
+  handle(IPC.AGENTS_MODELS, async () => ({
+    success: true,
+    models: await api.listModels(),
+  }));
+  handle(IPC.AGENTS_TOOLS_CATALOG, async () => ({
+    success: true,
+    tools: await api.listToolsCatalog(),
+  }));
   handle(IPC.AGENTS_SAVE_FILES, async (agentId: string, payload: Record<string, unknown>) => {
     await api.saveAgentFiles(String(agentId), payload as Parameters<typeof api.saveAgentFiles>[1]);
     return { success: true };
@@ -507,8 +519,63 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   return { success: true, requestId };
 }
 
+  function startTeamReconnectStream(runId: string, sender: WebContents): { success: boolean; requestId: string } {
+    const requestId = randomUUID();
+    const controller = new AbortController();
+    activeStreams.set(requestId, controller);
+    const send = (channel: string, payload: unknown) => {
+      if (!sender.isDestroyed()) sender.send(channel, payload);
+    };
+    void (async () => {
+      try {
+        await api.streamTeamRunReconnect(
+          String(runId),
+          (event: TeamStreamEvent) => {
+            send(IPC_EVENTS.TEAM_STREAM_EVENT, { requestId, event });
+            if (event.type === 'approval_bundle_created') kickApprovalWatcher();
+          },
+          controller.signal,
+        );
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
+      } catch (err) {
+        send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
+      } finally {
+        activeStreams.delete(requestId);
+      }
+    })();
+    return { success: true, requestId };
+  }
+
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
+  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string) => startTeamReconnectStream(runId, event.sender));
+  handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
+    const controller = activeStreams.get(String(requestId || ''));
+    if (controller) {
+      controller.abort();
+      activeStreams.delete(String(requestId || ''));
+    }
+    const serverStopped = runId ? await api.stopTeamRun(String(runId)).catch(() => false) : false;
+    return { success: true, stopped: Boolean(controller || serverStopped) };
+  });
+  handle(IPC.TEAM_RUN_CANCEL, async (runId: string) => ({
+    success: true,
+    cancelled: await api.cancelPlannedTeamRun(String(runId)),
+  }));
+  handle(IPC.TEAM_ROOMS_LIST, async () => ({ success: true, rooms: await api.listTeamRooms() }));
+  handle(IPC.TEAM_ROOMS_GET, async (roomId: string) => ({ success: true, room: await api.getTeamRoom(String(roomId)) }));
+  handle(IPC.TEAM_ROOMS_RENAME, async (roomId: string, title: string) => ({
+    success: true,
+    room: await api.renameTeamRoom(String(roomId), String(title)),
+  }));
+  handle(IPC.TEAM_ROOMS_DELETE, async (roomId: string) => {
+    await api.deleteTeamRoom(String(roomId));
+    return { success: true };
+  });
+  handle(IPC.TEAM_DRAFT_SYNC, async (runId: string, draftId: string, status: 'approved' | 'rejected' | 'failed', note?: string) => {
+    await api.syncTeamDraftDecision(String(runId), String(draftId), status, note);
+    return { success: true };
+  });
   handle(IPC.CHAT_STOP, async (agentId: string, sessionId: string) => ({
     success: true,
     stopped: await api.stopChat(String(agentId), String(sessionId)),

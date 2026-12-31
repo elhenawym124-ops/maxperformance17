@@ -2,11 +2,12 @@
   "slug": "agency-manager-agent",
   "name": "ريم — مديرة الوكالة",
   "role": "AGENCY_MANAGER",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/openai/gpt-oss-120b",
-    "allowModelFallback": true
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -20,7 +21,11 @@
     "tone": "warm_professional",
     "formality": "polite"
   },
-  "channels": ["dashboard", "telegram_admin", "whatsapp_admin"],
+  "channels": [
+    "dashboard",
+    "telegram_admin",
+    "whatsapp_admin"
+  ],
   "allowedTools": [
     "agency.overview",
     "my.companies.read",
@@ -93,8 +98,26 @@
     "requiredAppSlug": "marketing-agency-pro",
     "allowedCompanyIds": []
   },
+  "handoffs": [
+    {
+      "role": "MEDIA_BUYER",
+      "description": "إدارة وتشغيل حملات إعلانات Meta/TikTok/Google والاستهداف وتعديل الميزانيات للعملاء"
+    },
+    {
+      "role": "CONTENT_ANALYST",
+      "description": "تحليل أداء المحتوى والمنشورات والتفاعل عبر منصات السوشيال ميديا"
+    },
+    {
+      "role": "COMPETITOR",
+      "description": "رصد إعلانات وأسعار وعروض المنافسين في السوق"
+    },
+    {
+      "role": "SUPPORT",
+      "description": "متابعة شكاوى وطلبات وشحنات العملاء النهائيين لمتاجر الشركاء"
+    }
+  ],
   "budget": {
-    "dailyUsd": 3,
-    "maxToolCallsPerRun": 8
+    "dailyUsd": 5,
+    "maxToolCallsPerRun": 20
   }
 }

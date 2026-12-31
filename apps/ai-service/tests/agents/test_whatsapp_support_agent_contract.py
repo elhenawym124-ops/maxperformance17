@@ -55,8 +55,9 @@ def test_allowed_and_forbidden_do_not_overlap():
 
 
 def test_agent_grants_only_the_approved_write():
-    """Shipping & operations writes that require merchant approval must match
-    the contract's explicit ON_WRITE list; financial/refund mutations stay excluded."""
+    """Shipping, operations, desktop, and remote-MCP writes that require merchant
+    approval must match the contract's explicit ON_WRITE list; financial/refund
+    mutations stay excluded."""
     manifest = _manifest()
     granted = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     gated = granted & WRITE_TOOL_NAMES
@@ -66,16 +67,23 @@ def test_agent_grants_only_the_approved_write():
         "shipping_thread_reply",
         "order_set_preparation_hold",
         "returns_settings_manage",
+        "remote_mcp_call_tool",
+        "desktop_browser_act",
+        "desktop_local_mcp_call",
     }, sorted(gated)
     for ops_tool in (
         "order_confirm",
         "order_update_details",
         "order_postpone",
+        "order_payment_link",
         "shipping_zone_set",
         "search_area_by_text",
         "shipping_company_governorates",
         "shipping_company_areas",
         "delayed_orders_check",
+        "customer_wallet_loyalty_read",
+        "product_find_alternatives",
+        "return_exchange_request_create",
     ):
         assert ops_tool in granted, ops_tool
     for channel in ("whatsapp", "messenger", "store_chat", "dashboard"):
@@ -232,12 +240,14 @@ def test_customer_channel_tool_profile_enforced_under_budget():
     manifest = _manifest()
     profiles = manifest.get("channelToolProfiles") or {}
     customer_profile = profiles.get("customer") or []
-    assert 1 <= len(customer_profile) <= 15, f"customer profile must be <= 15 tools, got {len(customer_profile)}"
+    assert 1 <= len(customer_profile) <= 28, f"customer profile must be <= 28 tools, got {len(customer_profile)}"
     allowed = {canonical_tool_name(n) for n in manifest["allowedTools"]}
     assert {canonical_tool_name(n) for n in customer_profile}.issubset(allowed)
     assert "whatsapp_send" not in customer_profile
     assert "shipping_ticket_reply" not in customer_profile
     assert "return_request_update" not in customer_profile
+    assert "desktop_browser_act" not in customer_profile
+    assert "remote_mcp_call_tool" not in customer_profile
 
     registry = get_skill_registry()
     agent = SimpleNamespace(
@@ -251,7 +261,7 @@ def test_customer_channel_tool_profile_enforced_under_budget():
         channel_tool_profiles=profiles,
     )
 
-    # Customer channel (WhatsApp): <= 15 focused tools, no whatsapp_send / carrier replies / returns
+    # Customer channel (WhatsApp): <= 28 focused DeepSeek V4.1 Flash tools, no whatsapp_send / ops / desktop tools
     wa_ctx = PipelineContext(
         message="فين الأوردر بتاعي؟",
         thread_id="t_wa_1",
@@ -264,11 +274,25 @@ def test_customer_channel_tool_profile_enforced_under_budget():
     wa_skills = _filter_skills_for_agent(wa_ctx, registry)
     wa_dicts = _build_skill_tool_dicts(wa_skills, wa_ctx)
     wa_names = {((t.get("function") or {}).get("name") or t.get("name")) for t in wa_dicts}
-    assert len(wa_names) <= 15, f"expected <= 15 customer tools, got {len(wa_names)}: {sorted(wa_names)}"
+    assert len(wa_names) <= 28, f"expected <= 28 customer tools, got {len(wa_names)}: {sorted(wa_names)}"
     assert "whatsapp_send" not in wa_names
     assert "shipping_ticket_reply" not in wa_names
     assert "return_request_update" not in wa_names
-    assert {"product_search", "order_lookup", "shipping_customer_answer", "escalate_to_human", "knowledge_ask_merchant"}.issubset(wa_names)
+    assert "desktop_browser_open" not in wa_names
+    assert {
+        "product_search",
+        "product_find_alternatives",
+        "customer_wallet_loyalty_read",
+        "order_lookup",
+        "order_update_details",
+        "order_confirm",
+        "order_postpone",
+        "return_exchange_request_create",
+        "shipping_customer_answer",
+        "shipping_ticket_get",
+        "escalate_to_human",
+        "knowledge_ask_merchant",
+    }.issubset(wa_names)
 
     # Execution defense-in-depth: hallucinating whatsapp_send on live WhatsApp customer chat is blocked
     blocked = asyncio.run(

@@ -499,6 +499,20 @@ class BaseAgent:
             if not isinstance(model_policy, dict):
                 model_policy = {}
 
+            raw_allow_fb = model_policy.get("allowModelFallback")
+            if raw_allow_fb is None:
+                raw_allow_fb = model_policy.get("allow_model_fallback")
+            if raw_allow_fb is False:
+                logger.warning(
+                    "primary_model_failed_fallback_disabled",
+                    agent_id=self.id,
+                    primary_model=resolved_model,
+                )
+                raise RuntimeError(
+                    f"No LLM client available for model '{resolved_model}' (cross-model fallback disabled by modelPolicy). "
+                    f"Check active API keys in ai_keys table for agent {self.id}."
+                )
+
             raw_fallbacks = model_policy.get("fallback", [])
             if isinstance(raw_fallbacks, (str, dict)):
                 raw_fallbacks = [raw_fallbacks]
@@ -707,41 +721,11 @@ class BaseAgent:
 
         # Hermes Self-Learning & Asset Visibility: derive internal merchant roles from
         # the Single Source of Truth (roles.manifest.yaml via role_registry) so newly
-        # registered internal roles (e.g. STOCK_TARGET_MONITOR, GROWTH_DIRECTOR) inherit
+        # registered internal roles (e.g. AGENCY_MANAGER, GROWTH_DIRECTOR) inherit
         # learning tools automatically without hardcode drift.
         _role_upper = str(self.role or "").upper()
-        _INTERNAL_MERCHANT_DOMAINS = {
-            "EXECUTIVE",
-            "STORE_OPS",
-            "MEDIA_BUYER",
-            "MARKETING",
-            "INVENTORY",
-            "HR",
-            "COMPETITOR",
-            "AOV",
-            "PRODUCT",
-            "GROWTH",
-            "ANALYTICS",
-            "RETENTION",
-            "AGENCY",
-        }
-        _LEGACY_INTERNAL_ROLES = {
-            "MANAGER",
-            "STOCK_MONITOR",
-            "SOCIAL_MEDIA_IMAGE",
-            "MEDICAL_CENTER_MANAGER",
-        }
-        _is_internal_merchant = _role_upper in _LEGACY_INTERNAL_ROLES
-        if not _is_internal_merchant and _role_upper:
-            try:
-                from src.agents.role_registry import get_role as _get_role_spec
-                _spec = _get_role_spec(_role_upper)
-                _is_internal_merchant = (
-                    _spec.domain.upper() in _INTERNAL_MERCHANT_DOMAINS
-                    and bool(_spec.capabilities.get("learning", True))
-                )
-            except Exception:
-                _is_internal_merchant = False
+        from src.agents.role_registry import is_internal_operator_role
+        _is_internal_merchant = is_internal_operator_role(_role_upper)
         if _is_internal_merchant or _role_upper in SELF_SERVICE_SKILL_ROLES:
             allowed.add("record_learned_rule")
             allowed.add("manage_agent_skill")
@@ -804,8 +788,9 @@ class BaseAgent:
         # caching stays byte-identical across turns and restarts.
         scoped.sort(key=lambda t: _tool_name(t).lower())
 
-        # Surface tool-bloat early (lightweight models like DeepSeek Flash degrade past ~15 customer tools)
-        _tool_warn_cap = 30 if _is_internal_merchant else 15
+        # Surface tool-bloat early (DeepSeek V4.1 Flash handles up to ~28 customer tools reliably;
+        # staff runs use on_demand progressive loading past 28 tools).
+        _tool_warn_cap = 35 if _is_internal_merchant else 28
         if len(scoped) > _tool_warn_cap:
             logger.warning(
                 "agent_tool_budget_exceeded",

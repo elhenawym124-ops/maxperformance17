@@ -2,10 +2,12 @@
   "slug": "whatsapp-support-agent",
   "name": "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء",
   "role": "SUPPORT",
-  "version": "1.16.1",
+  "version": "2.0.0",
   "modelPolicy": {
     "default": "deepseek-flash",
-    "fallback": "groq/openai/gpt-oss-120b"
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
   },
   "instructions": {
     "agents": "AGENTS.md",
@@ -27,28 +29,51 @@
     "visible": true,
     "requiredAppSlug": null,
     "allowedCompanyIds": [],
-    "channels": ["whatsapp", "facebook", "store_chat", "dashboard"],
+    "channels": [
+      "whatsapp",
+      "facebook",
+      "store_chat",
+      "dashboard"
+    ],
     "department": "operations",
     "position": "مسؤولة الشحن والعمليات وخدمة العملاء",
     "summary": "تدير خدمة العملاء وعمليات الطلبات والشحن والمرتجعات لأي متجر عبر القنوات المفعّلة (واتساب، ماسنجر، شات المتجر، ولوحة التاجر): استفسارات المنتجات، متابعة الشحنات عبر شركات الشحن المربوطة، تعديل وتأكيد الطلبات، إدارة تذاكر الشحن المدعومة، ومراجعة المرتجعات بصلاحيات محمية.",
     "sortOrder": 60
   },
-  "channels": ["whatsapp", "messenger", "store_chat", "dashboard"],
+  "channels": [
+    "whatsapp",
+    "messenger",
+    "store_chat",
+    "dashboard"
+  ],
   "channelToolProfiles": {
     "customer": [
       "product_search",
       "inventory_check",
+      "product_find_alternatives",
+      "product_top_selling",
+      "offers_list_active",
+      "coupon_validate",
+      "customer_wallet_loyalty_read",
       "order_lookup",
       "order_lookup_by_phone",
       "order_create_pending",
+      "order_confirm",
+      "order_update_details",
+      "order_postpone",
       "order_cancel",
+      "return_exchange_request_create",
       "shipping_customer_answer",
       "shipment_track",
       "courier_status",
       "shipping_rates",
+      "search_area_by_text",
       "shipping_ticket_create",
+      "shipping_ticket_list",
+      "shipping_ticket_get",
+      "shipment_conversation_get",
       "knowledge_search",
-      "offers_list_active",
+      "schedule_followup",
       "knowledge_ask_merchant",
       "escalate_to_human"
     ]
@@ -68,15 +93,23 @@
       "shipping_update",
       "shipping_thread_reply",
       "order_set_preparation_hold",
-      "returns_settings_manage"
+      "returns_settings_manage",
+      "remote_mcp_call_tool",
+      "desktop_browser_act",
+      "desktop_local_mcp_call"
     ],
     "approvalCode": false,
-    "merchantChannels": ["DASHBOARD", "WHATSAPP"]
+    "merchantChannels": [
+      "DASHBOARD",
+      "WHATSAPP"
+    ]
   },
   "allowedTools": [
     "product_search",
     "category_list",
     "inventory_check",
+    "product_find_alternatives",
+    "product_top_selling",
     "order_lookup",
     "order_lookup_by_phone",
     "order_summary",
@@ -87,6 +120,7 @@
     "order_postpone",
     "order_cancel",
     "order_set_preparation_hold",
+    "order_payment_link",
     "shipment_track",
     "shipping_customer_answer",
     "shipping_rates",
@@ -116,7 +150,9 @@
     "return_request_update",
     "return_contact_record",
     "return_courier_audit",
+    "return_exchange_request_create",
     "customer_info",
+    "customer_wallet_loyalty_read",
     "customer_upsert_by_phone",
     "customer_chat_history",
     "knowledge_search",
@@ -127,7 +163,21 @@
     "schedule_followup",
     "handoff_to_agent",
     "escalate_to_human",
-    "knowledge_ask_merchant"
+    "knowledge_ask_merchant",
+    "save_owner_knowledge",
+    "export_report_visual",
+    "company_connections_list",
+    "google_sheets_read",
+    "inbound_email_list",
+    "remote_mcp_tools_list",
+    "remote_mcp_call_tool",
+    "desktop_bridge_status",
+    "desktop_browser_open",
+    "desktop_browser_snapshot",
+    "desktop_browser_screenshot",
+    "desktop_browser_act",
+    "desktop_local_mcp_list",
+    "desktop_local_mcp_call"
   ],
   "allowedSkills": [
     "escalation-policy",
@@ -152,6 +202,7 @@
   ],
   "budget": {
     "dailyUsd": 5,
-    "maxToolCallsPerRun": 8
+    "maxToolCallsPerRun": 12,
+    "maxRounds": 6
   }
 }

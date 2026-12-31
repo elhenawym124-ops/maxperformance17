@@ -22,7 +22,7 @@ async function getDefaultAgentTemplateSlug() {
   } catch (e) {
     console.warn('[DefaultAgentTemplate] Failed to read setting:', e.message);
   }
-  return 'support-agent';
+  return 'whatsapp-support-agent';
 }
 
 async function buildDefaultAgentConfig() {

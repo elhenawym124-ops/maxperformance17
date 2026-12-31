@@ -55,6 +55,11 @@ from src.api.admin.agents_schemas import (
     SandboxEvaluateResponse,
     TeamMapNode,
     TeamMapResponse,
+    TeamPlanRequest,
+    TeamPlanResponse,
+    TeamPlannedTask,
+    TeamSynthesizeRequest,
+    TeamSynthesizeResponse,
     ToolSummary,
 )
 from src.api.chat import sanitize_model_reply
@@ -63,7 +68,8 @@ from src.db.models.agent import AgentDepartment, AgentTemplate
 from src.db.models.provider import AiKey, AiModelConfig
 from src.db.models.thread import Thread
 from src.db.session import fresh_session, get_session
-from src.llm.agent_client_factory import build_provider_client_async
+from src.config import get_settings
+from src.llm.agent_client_factory import build_agent_client_async, build_provider_client_async
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL
 from src.pipeline.agent_scope import agent_scope
 from src.pipeline.live_events import live_listener
@@ -71,7 +77,7 @@ from src.tools.controls import ALL_COMPANIES, refresh_controls, set_control, too
 from src.tools.names import canonical_tool_name
 from src.tools.registry import get_all_tools
 from src.services import agent_run_registry as run_registry
-from src.services.model_resolver import resolver as model_resolver
+from src.services.model_resolver import resolve_db_default_model, resolver as model_resolver
 from src.workflows.approval import create_approval_draft
 
 logger = structlog.get_logger(__name__)
@@ -283,6 +289,14 @@ def _agent_config_from_record(agent: AgentModel) -> dict[str, Any]:
     # contains the merged values, so we skip the old merge logic.
     config = dict(getattr(agent, "config", None) or {})
 
+    raw_model_policy = dict(getattr(agent, "model_policy", None) or {})
+    policies: dict[str, Any] = {
+        "guardrails": agent.guardrails or {},
+        "budget": agent.budget or {},
+    }
+    if raw_model_policy:
+        policies["model_policy"] = raw_model_policy
+
     return {
         "id": agent.id,
         "name": agent.name,
@@ -296,10 +310,7 @@ def _agent_config_from_record(agent: AgentModel) -> dict[str, Any]:
         "keyId": _first_present(config, "keyId", "key_id"),
         "config": config,
         "persona": dict(agent.persona or {}),
-        "policies": {
-            "guardrails": agent.guardrails or {},
-            "budget": agent.budget or {},
-        },
+        "policies": policies,
         "allowed_tools": agent.allowed_tools or [],
         "allowed_skills": agent.allowed_skills or [],
         "allowed_channels": _safe_list(agent.channels),
@@ -380,7 +391,7 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
 
     target_id = str(body.agent_id or "").strip()
     if not target_id:
-        target_id = "manager-ceo"
+        target_id = "executive-assistant-agent"
 
     # Try Python-managed agents table first (by exact ID)
     result = await session.execute(
@@ -899,6 +910,7 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         template_slug=template_slug,
         status="INACTIVE" if body.paused else "ACTIVE",
         model=model,
+        model_policy=dict(template.model_policy or {}) if template else {},
         soul=body.soul or (template.soul if template else None),
         rules=body.rules,
         persona=(
@@ -1508,12 +1520,24 @@ def _clamp_score(value: Any, fallback: int) -> int:
 def _extract_json_object(text: str) -> dict[str, Any] | None:
     if not text:
         return None
+    # Strip <think>...</think> reasoning tags so braces inside chain-of-thought never corrupt JSON extraction
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    if not cleaned:
+        cleaned = text.strip()
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(cleaned)
         return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         pass
-    match = re.search(r"\{[\s\S]*\}", text)
+    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", cleaned, flags=re.IGNORECASE)
+    if fence:
+        try:
+            parsed = json.loads(fence.group(1))
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+    match = re.search(r"\{[\s\S]*\}", cleaned)
     if not match:
         return None
     try:
@@ -1577,6 +1601,441 @@ async def evaluate_sandbox_response(body: SandboxEvaluateRequest) -> SandboxEval
         overall=overall,
         comment=str(parsed.get("comment") or "Evaluation complete")[:1000],
     )
+
+
+async def _resolve_team_llm_client(company_id: str):
+    """Resolve primary Team Room LLM client using the same DB-first routing as runtime agents."""
+    # 1. DB-first default model (company ai_settings -> global default -> active provider priority)
+    try:
+        default_model = await resolve_db_default_model(company_id)
+        if default_model:
+            client = await build_agent_client_async(
+                get_settings(),
+                model=str(default_model),
+                company_id=company_id,
+            )
+            if client is not None:
+                return client
+    except Exception as exc:
+        logger.debug("team_llm_db_default_fallback", company_id=company_id, error=str(exc))
+
+    # 2. Company-scoped active key fallback
+    try:
+        resolved = await model_resolver.resolve_for_company(company_id)
+        if resolved and getattr(resolved, "model_name", None):
+            provider = str(getattr(resolved, "provider", None) or "GOOGLE")
+            client = await build_provider_client_async(
+                provider,
+                model=str(resolved.model_name),
+                company_id=company_id,
+            )
+            if client is not None:
+                return client
+    except Exception as exc:
+        logger.debug("team_llm_company_resolve_fallback", company_id=company_id, error=str(exc))
+
+    # 3. Last-resort Google Gemini Flash
+    return await build_provider_client_async("GOOGLE", model="gemini-2.5-flash", company_id=company_id)
+
+
+async def _invoke_team_llm_json(
+    company_id: str,
+    prompt: str,
+    *,
+    temperature: float = 0.15,
+    max_tokens: int = 2800,
+    log_event: str = "team_llm_unavailable",
+) -> dict[str, Any] | None:
+    """Call the primary Team Room LLM client and automatically fail over if the first call errors or returns invalid JSON."""
+    tried_keys: set[tuple[str, str]] = set()
+    options = {"temperature": temperature, "max_tokens": max_tokens, "tools_enabled": False}
+
+    async def _try_client(client: Any) -> dict[str, Any] | None:
+        if client is None:
+            return None
+        key = (str(getattr(client, "provider", "") or ""), str(getattr(client, "model", "") or ""))
+        if key != ("", "") and key in tried_keys:
+            return None
+        if key != ("", ""):
+            tried_keys.add(key)
+        response = await client.get_response([{"role": "user", "content": prompt}], options)
+        return _extract_json_object(str(getattr(response, "text", "") or ""))
+
+    # Attempt 1: primary client via _resolve_team_llm_client
+    try:
+        primary = await _resolve_team_llm_client(company_id)
+        parsed = await _try_client(primary)
+        if parsed is not None:
+            return parsed
+    except Exception as exc:
+        logger.warning(log_event, company_id=company_id, attempt="primary", error=str(exc)[:240])
+
+    # Attempt 2: alternate company key (if different from primary)
+    try:
+        resolved = await model_resolver.resolve_for_company(company_id)
+        if resolved and getattr(resolved, "model_name", None):
+            provider = str(getattr(resolved, "provider", None) or "GOOGLE")
+            if (provider, str(resolved.model_name)) not in tried_keys:
+                alt = await build_provider_client_async(
+                    provider,
+                    model=str(resolved.model_name),
+                    company_id=company_id,
+                )
+                parsed = await _try_client(alt)
+                if parsed is not None:
+                    return parsed
+    except Exception as exc:
+        logger.debug(log_event, company_id=company_id, attempt="company_fallback", error=str(exc)[:240])
+
+    # Attempt 3: Google Gemini Flash (if not already tried)
+    if ("GOOGLE", "gemini-2.5-flash") not in tried_keys:
+        try:
+            gclient = await build_provider_client_async("GOOGLE", model="gemini-2.5-flash", company_id=company_id)
+            parsed = await _try_client(gclient)
+            if parsed is not None:
+                return parsed
+        except Exception as exc:
+            logger.debug(log_event, company_id=company_id, attempt="google_fallback", error=str(exc)[:240])
+
+    return None
+
+
+@router.post("/team/plan", response_model=TeamPlanResponse)
+async def plan_team_goal(body: TeamPlanRequest) -> TeamPlanResponse:
+    """Decompose a merchant business goal into a DAG of focused agent subtasks."""
+    candidates = body.agents or []
+    if not candidates:
+        return TeamPlanResponse(rationale="", tasks=[], source="fallback")
+
+    valid_by_id = {c.id: c for c in candidates}
+    requested_set = {aid for aid in (body.requested_agent_ids or []) if aid in valid_by_id}
+
+    roster_lines = [
+        f"- id={c.id} | name={c.name} | role={c.role or 'GENERAL'} | tools={', '.join(c.tools[:12]) or 'standard'}"
+        + (f" | desc={c.description[:140]}" if c.description else "")
+        for c in candidates
+    ]
+    prior_block = (
+        f"\nسياق الجولة السابقة في نفس غرفة الفريق:\n{body.previous_context[:2500]}\n"
+        if body.previous_context
+        else ""
+    )
+    requested_block = (
+        f"\nالوكلاء الذين اختارهم المدير صراحةً (التزم بهم): {', '.join(sorted(requested_set))}\n"
+        if requested_set
+        else f"\nاختر فقط الوكلاء ذوي الصلة الفعلية بالهدف (بحد أقصى {body.max_agents} وكلاء، وتجنّب إشراك وكلاء غير مرتبطين).\n"
+    )
+
+    prompt = (
+        "أنت منسّق فريق وكلاء ذكاء اصطناعي لمتجر/شركة على منصة MaxP.\n"
+        "المطلوب: تحليل هدف المدير وتقسيمه إلى مهام فرعية واضحة وغير متكررة بين الوكلاء المختارين.\n"
+        "قواعد إلزامية:\n"
+        "1. استخدم فقط معرّفات agent_id الموجودة حرفيًا في القائمة أدناه.\n"
+        "2. أعطِ كل وكيل مهمة فرعية محددة (`subtask`) بالعربية تقع ضمن تخصصه وأدواته، لا تكرر نفس المهمة لوكيلين.\n"
+        "3. ضع `depends_on` (قائمة agent_id لوكلاء يجب أن ينتهوا قبل هذا الوكيل) فقط عند الحاجة الحقيقية لبياناتهم "
+        "(مثلاً التسويق أو التسعير يعتمد على المخزون أو المنافسين). المهام المستقلة اجعل `depends_on: []` لتعمل بالتوازي.\n"
+        "4. ممنوع الدورات (Cycles) وممنوع أن يعتمد الوكيل على نفسه.\n"
+        "5. أرجع JSON صالح فقط بهذا الشكل الدقيق دون أي نص خارجه:\n"
+        "{\"rationale\":\"سبب اختيار هذا التشكيل في جملة واحدة بالعربية\","
+        "\"tasks\":[{\"agent_id\":\"...\",\"title\":\"عنوان مختصر للخطوة بالعربية\",\"subtask\":\"تعليمات دقيقة للوكيل بالعربية\",\"depends_on\":[]}]}\n\n"
+        f"هدف المدير:\n{body.goal[:3000]}\n"
+        f"{prior_block}"
+        f"{requested_block}\n"
+        "الوكلاء المتاحون:\n"
+        + "\n".join(roster_lines)
+    )
+
+    parsed = await _invoke_team_llm_json(
+        body.company_id,
+        prompt,
+        temperature=0.15,
+        max_tokens=2800,
+        log_event="team_plan_llm_unavailable",
+    )
+
+    raw_tasks = parsed.get("tasks") if isinstance(parsed, dict) and isinstance(parsed.get("tasks"), list) else []
+    cleaned: list[TeamPlannedTask] = []
+    seen: set[str] = set()
+    for item in raw_tasks:
+        if not isinstance(item, dict):
+            continue
+        aid = str(item.get("agent_id") or "").strip()
+        if aid not in valid_by_id or aid in seen:
+            continue
+        if requested_set and aid not in requested_set:
+            continue
+        agent = valid_by_id[aid]
+        title = str(item.get("title") or f"مهمة {agent.name}").strip()[:140]
+        subtask = str(item.get("subtask") or body.goal).strip()[:1200]
+        deps = [
+            str(d).strip()
+            for d in (item.get("depends_on") if isinstance(item.get("depends_on"), list) else [])
+            if str(d).strip() in valid_by_id and str(d).strip() != aid
+        ]
+        cleaned.append(TeamPlannedTask(agent_id=aid, title=title, subtask=subtask, depends_on=deps))
+        seen.add(aid)
+        if not requested_set and len(cleaned) >= body.max_agents:
+            break
+
+    # If the LLM failed or returned no valid tasks, return fallback so Node's deterministic
+    # DAG planner supplies role-specific subtasks & Stage 1 -> Stage 2 dependencies.
+    if not parsed or not cleaned:
+        return TeamPlanResponse(rationale="", tasks=[], source="fallback")
+
+    if requested_set:
+        for c in candidates:
+            if c.id in requested_set and c.id not in seen:
+                cleaned.append(
+                    TeamPlannedTask(
+                        agent_id=c.id,
+                        title=f"مساهمة {c.name}",
+                        subtask=body.goal[:1200],
+                        depends_on=[],
+                    )
+                )
+                seen.add(c.id)
+
+    included_ids = {t.agent_id for t in cleaned}
+    for task in cleaned:
+        task.depends_on = [d for d in task.depends_on if d in included_ids and d != task.agent_id]
+
+    rationale = str((parsed or {}).get("rationale") or "").strip()[:400]
+    return TeamPlanResponse(rationale=rationale, tasks=cleaned, source="llm")
+
+
+def _build_team_synthesize_blocks(body: TeamSynthesizeRequest) -> tuple[str, str, str]:
+    contrib_blocks = []
+    for c in body.contributions:
+        status_note = "فشل في الإكمال" if c.failed else "مكتمل"
+        tools_note = f" | أدوات: {', '.join(c.tools_used[:8])}" if c.tools_used else ""
+        contrib_blocks.append(
+            f"### {c.agent_name} ({c.role or 'AGENT'}) [{status_note}{tools_note}]\n"
+            f"المهمة: {c.subtask[:300]}\n"
+            f"المخرج:\n{c.summary[:2500]}"
+        )
+
+    drafts_block = ""
+    if body.drafts:
+        draft_lines = [
+            f"- {d.action_type or 'إجراء'} (بواسطة {d.agent_name or 'وكيل'}): {json.dumps(d.action_args, ensure_ascii=False, default=str)[:240]}"
+            for d in body.drafts[:15]
+        ]
+        drafts_block = "\nإجراءات بانتظار اعتماد المدير:\n" + "\n".join(draft_lines) + "\n"
+
+    prior_block = (
+        f"\nسياق الجولة السابقة:\n{body.previous_context[:1500]}\n"
+        if body.previous_context
+        else ""
+    )
+    return "\n\n".join(contrib_blocks), drafts_block, prior_block
+
+
+def _parse_streamed_synthesis(raw_text: str) -> tuple[str, list[str], list[str]]:
+    """Strip any <think> block and extract trailing <!--TEAM_META {...} --> JSON."""
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_text or "", flags=re.IGNORECASE).strip()
+    conflicts: list[str] = []
+    next_steps: list[str] = []
+    meta_match = re.search(r"<!--\s*TEAM_META\s*(\{[\s\S]*?\})\s*-->", cleaned)
+    if meta_match:
+        try:
+            meta = json.loads(meta_match.group(1))
+            if isinstance(meta, dict):
+                conflicts = [
+                    str(x).strip()[:400]
+                    for x in (meta.get("conflicts") if isinstance(meta.get("conflicts"), list) else [])
+                    if str(x).strip()
+                ][:8]
+                next_steps = [
+                    str(x).strip()[:300]
+                    for x in (meta.get("next_steps") if isinstance(meta.get("next_steps"), list) else [])
+                    if str(x).strip()
+                ][:6]
+        except Exception:
+            pass
+        cleaned = cleaned[: meta_match.start()].strip()
+    return cleaned[:8000], conflicts, next_steps
+
+
+@router.post("/team/synthesize", response_model=TeamSynthesizeResponse)
+async def synthesize_team_results(body: TeamSynthesizeRequest) -> TeamSynthesizeResponse:
+    """Synthesize multi-agent outputs into one executive plan, highlighting conflicts and next steps."""
+    if not body.contributions:
+        return TeamSynthesizeResponse(summary="", conflicts=[], next_steps=[], source="fallback")
+
+    contrib_text, drafts_block, prior_block = _build_team_synthesize_blocks(body)
+    peer_review_rule = (
+        "3. (مراجعة متبادلة مفعّلة): قارن أرقام وتوصيات كل وكيل مقابل الآخرين بدقة؛ استخرج كل تناقض رقمي أو مخاطرة مخزون/ميزانية/تعارض أولويات بوضوح في `conflicts` واقترح حسمًا عمليًا في الملخص.\n"
+        if body.peer_review
+        else "3. إذا وجد تعارض أو فجوة أو مخاطرة بين تقريري وكيلين (مثلاً نقص مخزون يمنع الإعلان، أو وكيل فشل)، اذكرها بوضوح في `conflicts`.\n"
+    )
+
+    prompt = (
+        "أنت المدير التنفيذي الذي يجمع تقارير فريق الوكلاء في خطة قرار واحدة موجزة وعملية بالعربية للمدير.\n"
+        "قواعد إلزامية:\n"
+        "1. لا تخترع أي رقم أو منتج أو سعر غير موجود صراحةً في تقارير الوكلاء أدناه.\n"
+        "2. اكتب `summary` بصيغة Markdown منظمة ومختصرة: (الخلاصة والتوصية، الأرقام والنتائج الأساسية، خطة التنفيذ المرتبة).\n"
+        f"{peer_review_rule}"
+        "4. اكتب `next_steps` كقائمة خطوات عملية قصيرة (2 إلى 5 نقاط).\n"
+        "5. أرجع JSON صالح فقط بهذا الشكل الدقيق:\n"
+        "{\"summary\":\"...\",\"conflicts\":[\"...\"],\"next_steps\":[\"...\"]}\n\n"
+        f"هدف المدير:\n{body.goal[:2000]}\n"
+        f"{prior_block}"
+        f"{drafts_block}\n"
+        "تقارير الوكلاء:\n"
+        + contrib_text
+    )
+
+    parsed = await _invoke_team_llm_json(
+        body.company_id,
+        prompt,
+        temperature=0.2,
+        max_tokens=3200,
+        log_event="team_synthesize_llm_unavailable",
+    )
+
+    if not parsed or not str(parsed.get("summary") or "").strip():
+        return TeamSynthesizeResponse(summary="", conflicts=[], next_steps=[], source="fallback")
+
+    summary = str(parsed.get("summary") or "").strip()[:8000]
+    conflicts = [
+        str(x).strip()[:400]
+        for x in (parsed.get("conflicts") if isinstance(parsed.get("conflicts"), list) else [])
+        if str(x).strip()
+    ][:8]
+    next_steps = [
+        str(x).strip()[:300]
+        for x in (parsed.get("next_steps") if isinstance(parsed.get("next_steps"), list) else [])
+        if str(x).strip()
+    ][:6]
+
+    return TeamSynthesizeResponse(
+        summary=summary,
+        conflicts=conflicts,
+        next_steps=next_steps,
+        source="llm",
+    )
+
+
+@router.post("/team/synthesize/stream")
+async def stream_synthesize_team_results(body: TeamSynthesizeRequest):
+    """Stream executive Markdown synthesis live as SSE frames, ending with parsed conflicts & next_steps."""
+    from fastapi.responses import StreamingResponse
+
+    sse_headers = {
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no",
+    }
+
+    async def _gen():
+        if not body.contributions:
+            yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': '', 'conflicts': [], 'next_steps': [], 'source': 'fallback'}, ensure_ascii=False)}\n\n"
+            return
+
+        contrib_text, drafts_block, prior_block = _build_team_synthesize_blocks(body)
+        peer_rule = (
+            "3. (مراجعة متبادلة مفعّلة): قارن أرقام وتوصيات كل وكيل مقابل الآخرين بدقة؛ استخرج أي تعارض رقمي أو مخاطرة مخزون/ميزانية أو فجوة تنفيذ، وحسمها بوضوح.\n"
+            if body.peer_review
+            else "3. أبرِز أي تعارض أو فجوة بين تقارير الوكلاء إن وُجدت.\n"
+        )
+        prompt = (
+            "أنت المدير التنفيذي الذي يجمع تقارير فريق الوكلاء في خطة قرار واحدة موجزة وعملية بالعربية للمدير.\n"
+            "قواعد إلزامية:\n"
+            "1. لا تخترع أي رقم أو منتج أو سعر غير موجود صراحةً في تقارير الوكلاء أدناه.\n"
+            "2. اكتب الخطة مباشرة بصيغة Markdown منظمة ومختصرة بالعربية (الخلاصة والتوصية، الأرقام الأساسية، خطة التنفيذ المرتبة) — بدون تغليفها في JSON.\n"
+            f"{peer_rule}"
+            "4. في السطر الأخير فقط بعد انتهاء الخطة، أضف تعليق HTML واحد بهذا الشكل الدقيق:\n"
+            "<!--TEAM_META {\"conflicts\":[\"...\"],\"next_steps\":[\"...\"]} -->\n"
+            "حيث `conflicts` قائمة قصيرة بالتعارضات/المخاطر (أو [] إن لم توجد) و`next_steps` من 2 إلى 5 خطوات عملية قصيرة.\n\n"
+            f"هدف المدير:\n{body.goal[:2000]}\n"
+            f"{prior_block}"
+            f"{drafts_block}\n"
+            "تقارير الوكلاء:\n"
+            + contrib_text
+        )
+
+        emitted_any = False
+        raw_acc = ""
+        in_think = False
+        in_meta = False
+        pending = ""
+
+        try:
+            client = await _resolve_team_llm_client(body.company_id)
+            if client is not None and callable(getattr(client, "generate_stream", None)):
+                async for chunk in client.generate_stream(
+                    [{"role": "user", "content": prompt}],
+                    tools=None,
+                    temperature=0.2,
+                    max_tokens=3200,
+                ):
+                    if not isinstance(chunk, dict) or chunk.get("type") != "text_delta":
+                        continue
+                    delta = str(chunk.get("delta") or "")
+                    if not delta:
+                        continue
+                    raw_acc += delta
+                    if in_meta:
+                        continue
+                    pending += delta
+
+                    # Filter out <think>...</think> blocks and stop emitting once <!--TEAM_META starts
+                    while pending:
+                        if in_think:
+                            end_idx = pending.lower().find("</think>")
+                            if end_idx == -1:
+                                pending = pending[-10:] if len(pending) > 10 else pending
+                                break
+                            pending = pending[end_idx + 8 :]
+                            in_think = False
+                            continue
+
+                        think_idx = pending.lower().find("<think>")
+                        meta_idx = pending.find("<!--")
+                        cut_candidates = [idx for idx in (think_idx, meta_idx) if idx != -1]
+
+                        if cut_candidates:
+                            first_idx = min(cut_candidates)
+                            if first_idx > 0:
+                                safe = pending[:first_idx]
+                                emitted_any = True
+                                yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': safe}, ensure_ascii=False)}\n\n"
+                                pending = pending[first_idx:]
+                            if pending.lower().startswith("<think>"):
+                                in_think = True
+                                pending = pending[7:]
+                                continue
+                            if pending.startswith("<!--"):
+                                in_meta = True
+                                pending = ""
+                                break
+                        else:
+                            # Keep last 8 chars buffered in case a tag boundary splits across chunks
+                            if len(pending) > 8:
+                                safe = pending[:-8]
+                                pending = pending[-8:]
+                                emitted_any = True
+                                yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': safe}, ensure_ascii=False)}\n\n"
+                            break
+
+                if pending and not in_think and not in_meta:
+                    emitted_any = True
+                    yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': pending}, ensure_ascii=False)}\n\n"
+
+                summary, conflicts, next_steps = _parse_streamed_synthesis(raw_acc)
+                if summary:
+                    yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': summary, 'conflicts': conflicts, 'next_steps': next_steps, 'source': 'llm'}, ensure_ascii=False)}\n\n"
+                    return
+        except Exception as exc:
+            logger.warning("team_synthesize_stream_fallback", company_id=body.company_id, error=str(exc)[:240])
+
+        # Fallback to non-streaming JSON synthesis (only if streaming produced no final summary)
+        fallback = await synthesize_team_results(body)
+        if fallback.summary and not emitted_any:
+            yield f"data: {json.dumps({'type': 'synthesis_delta', 'delta': fallback.summary, 'replace': True}, ensure_ascii=False)}\n\n"
+        yield f"data: {json.dumps({'type': 'synthesis_result', 'summary': fallback.summary, 'conflicts': fallback.conflicts, 'next_steps': fallback.next_steps, 'source': fallback.source}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(_gen(), media_type="text/event-stream", headers=sse_headers)
 
 
 async def _ensure_agent_in_db(agent_id: str, session: AsyncSession, company_id: str | None = None) -> AgentModel | None:

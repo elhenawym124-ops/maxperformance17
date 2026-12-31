@@ -470,8 +470,8 @@ async def run_orchestration(
         # Internal channels only (e.g. dashboard). Customer channels never
         # reach this line — the assigned-agent-only policy above returns an
         # escalation instead of substituting a generic template.
-        # Non-merchant fallback uses customer-ceo rather than admin manager-ceo.
-        _fallback_slug = "manager-ceo" if is_merchant else "customer-ceo"
+        # Non-merchant fallback uses customer-ceo rather than admin executive-assistant-agent.
+        _fallback_slug = "executive-assistant-agent" if is_merchant else "customer-ceo"
         _channel_agent = await BaseAgent.from_template(_fallback_slug, company_id, session=session)
 
     if previous_state:

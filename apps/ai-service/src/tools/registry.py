@@ -139,6 +139,8 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "browser_read_page",
     "browser_extract_table",
     "desktop_local_mcp_list",
+    "desktop_workspace_list",
+    "desktop_workspace_read",
     # Multi-Client Agency Ad Hub (reads)
     "agency_client_ad_profile_get",
     "agency_client_ad_drafts_list",
@@ -225,6 +227,9 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "return_options_list",
     "return_courier_audit",
     "customer_chat_history",
+    # Customer commerce intelligence (wallet/loyalty/size alternatives)
+    "customer_wallet_loyalty_read",
+    "product_find_alternatives",
     # Voice order confirmation postpone
     "order_postpone",
 }
@@ -234,21 +239,37 @@ GATED_CORE_TOOL_NAMES: set[str] = {
 }
 
 # Self-editing a skill grants the agent whatever tools that skill declares.
-# That is a privilege change, not learning: only roles that own the agent
-# configuration keep the tool. Every other role must propose the skill and let
-# the merchant/owner approve it (OWASP ASI03 / LLM03).
-SELF_SERVICE_SKILL_ROLES: set[str] = {
-    "EXECUTIVE_ASSISTANT",
-    "STORE_MANAGER",
-    "MEDIA_BUYER",
-    "AOV_SPECIALIST",
-    "CEO",
-}
+# Derived from roles.manifest.yaml (Single Source of Truth) so internal operator
+# roles (SUPER_ORCHESTRATOR, EXECUTIVE_ASSISTANT, STORE_MANAGER, MEDIA_BUYER,
+# AGENCY_MANAGER, GROWTH_DIRECTOR, etc.) inherit this consistently without drift,
+# while customer-facing roles stay approval-gated (OWASP ASI03 / LLM03).
+def _load_self_service_skill_roles() -> set[str]:
+    try:
+        from src.agents.role_registry import internal_operator_roles
+
+        roles = set(internal_operator_roles())
+        if roles:
+            return roles
+    except Exception:
+        pass
+    return {
+        "SUPER_ORCHESTRATOR",
+        "EXECUTIVE_ASSISTANT",
+        "STORE_MANAGER",
+        "MEDIA_BUYER",
+        "AGENCY_MANAGER",
+        "GROWTH_DIRECTOR",
+        "AOV_SPECIALIST",
+        "CEO",
+    }
+
+
+SELF_SERVICE_SKILL_ROLES: set[str] = _load_self_service_skill_roles()
 
 # Editing your own instruction files / capability list is a behaviour and
 # privilege change too, but it stays self-scoped (the verified running agent
 # only) and owner-approved. Education front desks run their own knowledge and
-# need it; the store roles above already own their configuration.
+# need it; the internal operator roles above already own their configuration.
 SELF_EDIT_ROLES: set[str] = SELF_SERVICE_SKILL_ROLES | {"EDUCATION_CENTER"}
 
 READ_TOOL_NAMES: set[str] = (CORE_TOOL_NAMES | ADVANCED_TOOL_NAMES | {
@@ -451,6 +472,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # Returns management & contact logging (merchant/admin gated via MERCHANT_OPS_ONLY_TOOLS)
     "return_request_update",
     "return_contact_record",
+    # Customer self-service exchange/return intake: creates a PENDING reviewable
+    # ReturnRequest after verifying customer phone ownership (never executes a refund).
+    "return_exchange_request_create",
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",
