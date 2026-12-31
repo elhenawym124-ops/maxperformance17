@@ -801,3 +801,238 @@ async def test_hr_requests_status_includes_advances():
         formatted = _format_hr_requests_status(res)
         assert "طلبات السلف الأخيرة" in formatted
         assert "1,000" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_inferred_absence_leaves_holidays_and_incomplete_day():
+    """Verify inferred absences, approved leave/permission exclusion, hireDate, no-records distinction, and incomplete today."""
+    from datetime import datetime as _dt
+
+    # Dec 2026: Sat-Thu working ([0,1,2,3,4,6]), Fri off (4, 11, 18, 25).
+    # Test custom range 2026-12-26..2026-12-30 with today_local = 2026-12-30:
+    #   2026-12-26 (Sat, work)
+    #   2026-12-27 (Sun, work) -> public holiday
+    #   2026-12-28 (Mon, work)
+    #   2026-12-29 (Tue, work)
+    #   2026-12-30 (Wed, work, today_local)
+    raw = {
+        "settings": {
+            "workDays": "[0,1,2,3,4,6]",
+            "publicHolidays": '["2026-12-27"]',
+        },
+        "employees": [
+            {
+                "id": "emp_1",
+                "userId": "usr_1",
+                "firstName": "أسامة",
+                "lastName": "فرحات",
+                "employeeNumber": "EMP00002",
+                "departmentName": "المبيعات",
+                "status": "ACTIVE",
+                "hireDate": "2026-01-01T00:00:00Z",
+            },
+            {
+                "id": "user:usr_no_hr",
+                "userId": "usr_no_hr",
+                "firstName": "mokh",
+                "lastName": "mokh",
+                "employeeNumber": "EMP00008",
+                "departmentName": "بدون قسم",
+                "status": "ACTIVE",
+                "hireDate": "2026-12-28T00:00:00Z",
+            },
+        ],
+        "records": [
+            {
+                "userId": "usr_1",
+                "date": "2026-12-26",
+                "checkIn": "2026-12-26T08:00:00Z",
+                "checkOut": "2026-12-26T16:00:00Z",
+                "workHours": 8.0,
+                "lateMinutes": 0,
+                "status": "PRESENT",
+            },
+            {
+                "userId": "usr_1",
+                "date": "2026-12-30",
+                "checkIn": "2026-12-30T08:20:00Z",
+                "checkOut": None,
+                "workHours": 0,
+                "lateMinutes": 20,
+                "status": "LATE",
+            },
+        ],
+        # usr_1 had approved leave on 2026-12-28; 2026-12-29 is missing => 1 inferred absence!
+        "leaves": [
+            {"userId": "usr_1", "employeeId": "emp_1", "startDate": "2026-12-28", "endDate": "2026-12-28"}
+        ],
+        "permissions": [],
+        "exceptions": [],
+    }
+    fake_now = _dt(2026, 12, 30, 12, 0, tzinfo=timezone(timedelta(hours=2)))
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as mock_repo,
+        patch("src.tools.definitions.hr.resolve_tz", return_value=timezone(timedelta(hours=2))),
+        patch("src.tools.definitions.hr.now_in", return_value=fake_now),
+    ):
+        mock_instance = mock_repo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_instance.get_company_monthly_attendance = AsyncMock(return_value=raw)
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(
+                company_id="comp_1",
+                user_id="usr_admin",
+                start_date="2026-12-26",
+                end_date="2026-12-30",
+            )
+        )
+        assert res["total_employees"] == 2
+        assert res["employees_without_records_count"] == 1
+        assert res["total_incomplete_days"] == 1
+
+        emp1 = res["employees"][0]
+        assert emp1["attended_days"] == 2
+        assert emp1["completed_days"] == 1
+        assert emp1["incomplete_days"] == 1
+        assert emp1["incomplete_dates"] == ["2026-12-30"]
+        assert emp1["on_leave_days"] == 1
+        assert emp1["inferred_absent_days"] == 1
+        assert emp1["absent_days"] == 1
+        assert emp1["absent_dates"] == ["2026-12-29"]
+        assert emp1["daily_records"][1]["incomplete"] is True
+        assert emp1["daily_records"][1]["incomplete_reason"] == "اليوم الجاري — لم ينصرف بعد"
+
+        # usr_no_hr hired 2026-12-28: 26/27 skipped, 28 & 29 absent (2 days), today (30) not counted absent yet
+        emp2 = res["employees"][1]
+        assert emp2["employee_number"] == "EMP00008"
+        assert emp2["record_status"] == "NO_RECORDS"
+        assert emp2["has_attendance_records"] is False
+        assert emp2["absent_days"] == 2
+        assert emp2["absent_dates"] == ["2026-12-28", "2026-12-29"]
+
+        formatted = _format_hr_monthly_attendance_report(res)
+        assert "لا توجد سجلات بصمة" in formatted
+        assert "لم ينصرف بعد" in formatted
+        assert "2026-12-29" in formatted
+        assert "EMP00008" in formatted
+
+
+@pytest.mark.asyncio
+async def test_hr_monthly_attendance_report_excludes_approved_permissions_and_exceptions():
+    from datetime import datetime as _dt
+
+    raw = {
+        "settings": {"workDays": "[0,1,2,3,4,6]", "publicHolidays": "[]"},
+        "employees": [
+            {
+                "id": "emp_1",
+                "userId": "usr_1",
+                "firstName": "حبيبة",
+                "lastName": "صبحي",
+                "employeeNumber": "EMP00010",
+                "departmentName": "HR",
+                "status": "ACTIVE",
+                "hireDate": "2026-01-01T00:00:00Z",
+            }
+        ],
+        "records": [],
+        "leaves": [],
+        "permissions": [{"employeeId": "emp_1", "date": "2026-12-28"}],
+        "exceptions": [{"userId": "usr_1", "date": "2026-12-29"}],
+    }
+    fake_now = _dt(2026, 12, 31, 10, 0, tzinfo=timezone(timedelta(hours=2)))
+    with (
+        patch("src.tools.definitions.hr.HrRepository") as mock_repo,
+        patch("src.tools.definitions.hr.resolve_tz", return_value=timezone(timedelta(hours=2))),
+        patch("src.tools.definitions.hr.now_in", return_value=fake_now),
+    ):
+        mock_instance = mock_repo.return_value
+        mock_instance.is_company_attendance_admin = AsyncMock(return_value=True)
+        mock_instance.get_company_timezone = AsyncMock(return_value="Africa/Cairo")
+        mock_instance.get_company_monthly_attendance = AsyncMock(return_value=raw)
+
+        res = await hr_monthly_attendance_report(
+            HrMonthlyAttendanceReportInput(
+                company_id="comp_1",
+                user_id="usr_admin",
+                start_date="2026-12-28",
+                end_date="2026-12-29",
+            )
+        )
+        emp = res["employees"][0]
+        assert emp["excused_days"] == 2
+        assert emp["absent_days"] == 0
+
+
+@pytest.mark.asyncio
+async def test_hr_repository_monthly_attendance_includes_users_without_hr_employee_row():
+    """Ensure users with employeeNumber who lack an hr_employees row (e.g. EMP00008) are included."""
+    from datetime import date
+
+    from src.tools.repositories.hr_repository import HrRepository
+
+    class _FakeResult:
+        def __init__(self, rows):
+            self._rows = rows
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self._rows
+
+        def first(self):
+            return self._rows[0] if self._rows else None
+
+    executed_sql: list[str] = []
+
+    class _FakeSession:
+        async def execute(self, stmt, params=None):
+            sql = str(stmt)
+            executed_sql.append(sql)
+            if "FROM public.users u" in sql and "CONCAT('user:', u.id)" in sql:
+                return _FakeResult([
+                    {
+                        "id": "user:usr_8",
+                        "userId": "usr_8",
+                        "firstName": "mokh",
+                        "lastName": "mokh",
+                        "employeeNumber": "EMP00008",
+                        "status": "ACTIVE",
+                        "hireDate": None,
+                        "terminationDate": None,
+                        "departmentName": None,
+                        "userIsActive": True,
+                        "membershipIsActive": True,
+                    }
+                ])
+            if "FROM hr_employees e" in sql:
+                return _FakeResult([
+                    {
+                        "id": "emp_1",
+                        "userId": "usr_1",
+                        "firstName": "A",
+                        "lastName": "One",
+                        "employeeNumber": "EMP00001",
+                        "status": "ACTIVE",
+                        "hireDate": None,
+                        "terminationDate": None,
+                        "departmentName": "Sales",
+                        "userIsActive": True,
+                        "membershipIsActive": True,
+                    }
+                ])
+            if "FROM hr_settings" in sql:
+                return _FakeResult([{"workDays": "[0,1,2,3,4,6]", "publicHolidays": None}])
+            return _FakeResult([])
+
+    repo = HrRepository(_FakeSession())
+    res = await repo.get_company_monthly_attendance("comp_1", date(2026, 12, 1), date(2026, 12, 31))
+    assert len(res["employees"]) == 2
+    assert {e["employeeNumber"] for e in res["employees"]} == {"EMP00001", "EMP00008"}
+    assert res["settings"]["workDays"] == "[0,1,2,3,4,6]"
+    assert any("hr_leave_requests" in s for s in executed_sql)
+    assert any("hr_permission_requests" in s for s in executed_sql)
+    assert any("hr_attendance_exception_requests" in s for s in executed_sql)
