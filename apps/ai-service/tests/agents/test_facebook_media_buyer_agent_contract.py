@@ -83,11 +83,14 @@ def test_every_allowed_tool_resolves_in_registry():
     # image_generation.py imports the optional `openai` client; when the local
     # interpreter lacks it the auto-discovery skips the module. Verify the
     # definition exists in source instead of failing on the environment.
-    optional_env_tools = {"generate_social_image"}
+    optional_env_tools = {"generate_social_image", "edit_social_image"}
     assert set(unresolved) <= optional_env_tools, unresolved
     if "generate_social_image" in unresolved:
         src = (Path(__file__).resolve().parents[2] / "src" / "tools" / "definitions" / "image_generation.py").read_text(encoding="utf-8")
         assert 'name="generate_social_image"' in src
+    if "edit_social_image" in unresolved:
+        src = (Path(__file__).resolve().parents[2] / "src" / "tools" / "definitions" / "image_generation.py").read_text(encoding="utf-8")
+        assert 'name="edit_social_image"' in src
 
 
 def test_soul_referenced_tools_are_allowed():
@@ -123,6 +126,7 @@ def test_ads_write_tools_are_declared_write_tools():
     for name in (
         "facebook_ad_create_full_draft",
         "facebook_ad_publish_draft",
+        "facebook_ad_delete_draft",
         "facebook_ad_update_status",
         "facebook_ad_update_budget",
         "facebook_ad_record_learned_rule",
@@ -200,6 +204,8 @@ def test_resolved_tools_include_ads_stack():
     for expected in (
         "facebook_ad_create_full_draft",
         "facebook_ad_publish_draft",
+        "facebook_ad_drafts_list",
+        "facebook_ad_delete_draft",
         "facebook_ad_get_decision",
         "facebook_ad_daily_insights",
         "facebook_ad_update_status",

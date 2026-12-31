@@ -87,7 +87,7 @@ def _rrf_merge(
 
 def _clean_image_url(value: Any) -> str:
     url = str(value or "").strip()
-    return url if url.startswith(("http://", "https://")) else ""
+    return url if url.startswith(("http://", "https://", "/uploads/")) else ""
 
 
 def _row_status(row: dict[str, Any]) -> str:
@@ -437,11 +437,16 @@ async def vector_product_search(
             company_id, q_emb, limit=limit, min_score=min_score, image_bytes=image_bytes,
         )
 
+    if not results and image_bytes:
+        results = await _fallback_catalog_visual_candidates(company_id, limit=max(limit, 8))
+
     # Ponytail: keep relative image URLs for reranker to resolve later
 
     # Ponytail: visual rerank via Gemini Vision when query image exists.
     if image_bytes and results:
         results = await _rerank_visual(image_bytes, mime_type, results, limit)
+        if any(r.get("rerank") for r in results):
+            results = [r for r in results if float(r.get("score") or 0) >= min_score][:limit]
 
     _latency = int((time.monotonic() - _start) * 1000)
     logger.info("vector_search results", query=query, company=company_id, count=len(results),
@@ -509,19 +514,68 @@ Return ONLY a JSON object with keys being product numbers and values the similar
 Example: {"1": 0.95, "2": 0.72, "3": 0.31}"""
 
 
+async def _fallback_catalog_visual_candidates(
+    company_id: str,
+    limit: int = 12,
+) -> list[dict[str, Any]]:
+    """When vector embeddings are missing for a tenant, pull recent products with images for Vision rerank."""
+    import src.db.session as _db_mod
+    from sqlalchemy import text
+
+    try:
+        sf = _db_mod.async_session
+        if sf is None:
+            return []
+        async with sf() as sess:
+            rows = await sess.execute(
+                text("""
+                    SELECT id, name, sku, price, "mainImage" AS main_image,
+                           stock, "trackInventory" AS track_inventory
+                    FROM products
+                    WHERE "companyId" = :cid
+                      AND "deletedAt" IS NULL
+                      AND "mainImage" IS NOT NULL
+                      AND "mainImage" <> ''
+                    ORDER BY "updatedAt" DESC
+                    LIMIT :lim
+                """),
+                {"cid": company_id, "lim": min(max(limit, 4), 16)},
+            )
+            candidates: list[dict[str, Any]] = []
+            for row in rows:
+                r = dict(row._mapping)
+                img = _clean_image_url(r.get("main_image"))
+                if not img:
+                    continue
+                candidates.append({
+                    "id": r.get("id"),
+                    "name": r.get("name"),
+                    "sku": r.get("sku"),
+                    "price": float(r.get("price") or 0),
+                    "status": _row_status(r),
+                    "image_url": img,
+                    "mainImage": img,
+                    "score": 0.0,
+                    "_needs_vision_score": True,
+                })
+            return candidates
+    except Exception as exc:
+        logger.warning("vector_search: catalog visual fallback failed", error=str(exc))
+        return []
+
+
 async def _rerank_visual(
     query_image_bytes: bytes,
     mime_type: str | None,
     results: list[dict[str, Any]],
     limit: int,
 ) -> list[dict[str, Any]]:
-    import sys as _sys
     rerank_k = min(max(limit * 2, 8), 16)
     candidates = results[:rerank_k]
     # Skip if no product images available to compare
     if not any(p.get("image_url") for p in candidates):
         return results
-    if len(candidates) < 2:
+    if len(candidates) < 2 and not any(p.get("_needs_vision_score") for p in candidates):
         return results
 
     from src.config import get_settings
@@ -598,16 +652,21 @@ async def _rerank_visual(
         if not match:
             return results
         scores = _json.loads(match.group())
-        _logging.warning("rerank_vision: scores=%s", scores)
+        logger.warning("rerank_vision_scores", scores=scores)
 
         for i, prod in enumerate(candidates):
+            prod.pop("_needs_vision_score", None)
             s = scores.get(str(i + 1))
             if s is not None:
                 prod["score"] = round(float(s), 4)
                 prod["rerank"] = True
-        candidates.sort(key=lambda x: -x["score"])
-        _logging.warning("rerank_vision: top=%s score=%s", candidates[0]["name"], candidates[0]["score"])
+        candidates.sort(key=lambda x: -float(x.get("score") or 0))
+        logger.warning(
+            "rerank_vision_top",
+            name=candidates[0].get("name"),
+            score=candidates[0].get("score"),
+        )
         return candidates + results[rerank_k:]
     except Exception as exc:
-        _logging.warning("rerank_vision: exception=%s", exc)
+        logger.warning("rerank_vision_exception", error=str(exc))
         return results

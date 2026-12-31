@@ -28,21 +28,46 @@ async def match_product_by_image(ctx: PipelineContext) -> PipelineContext:
     if not ctx.attachments:
         return ctx
 
-    image_urls = _all_image_urls(ctx.attachments)
-    if not image_urls:
+    sources = _extract_image_sources(ctx.attachments)
+    if not sources:
         return ctx
 
     try:
+        import base64
         import httpx
+        from src.config import get_settings
+
+        maxp_base = (get_settings().maxp_api_url or "").rstrip("/")
         all_results: list[dict[str, Any]] = []
 
-        for img_url in image_urls:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.get(img_url)
-                if resp.status_code != 200:
+        for src in sources:
+            img_bytes: bytes | None = None
+            ct = src.get("mime_type") or "image/jpeg"
+            if src.get("raw_bytes"):
+                img_bytes = src["raw_bytes"]
+            elif src.get("data_url"):
+                header, _, b64_part = str(src["data_url"]).partition(",")
+                if b64_part:
+                    if ";" in header and header.lower().startswith("data:"):
+                        ct = header[5:].split(";", 1)[0].strip() or ct
+                    img_bytes = base64.b64decode(b64_part)
+            elif src.get("base64_data"):
+                img_bytes = base64.b64decode(str(src["base64_data"]))
+            elif src.get("url"):
+                img_url = str(src["url"]).strip()
+                if img_url.startswith("/") and maxp_base:
+                    img_url = f"{maxp_base}{img_url}"
+                if not img_url.startswith(("http://", "https://")):
                     continue
-                img_bytes = resp.content
-                ct = resp.headers.get("content-type", "image/jpeg")
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    resp = await client.get(img_url)
+                    if resp.status_code != 200:
+                        continue
+                    img_bytes = resp.content
+                    ct = resp.headers.get("content-type", ct)
+
+            if not img_bytes:
+                continue
 
             results = await vector_product_search(
                 company_id=ctx.company_id,
@@ -154,13 +179,35 @@ def _attach_candidate_images(ctx: PipelineContext, results: list[dict[str, Any]]
     return added
 
 
+def _extract_image_sources(attachments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    sources: list[dict[str, Any]] = []
+    for a in attachments or []:
+        if not isinstance(a, dict) or a.get("visual_match_candidate"):
+            continue
+        kind = str(a.get("type") or a.get("kind") or "").strip().lower()
+        mime = str(a.get("mime_type") or a.get("mimeType") or "").strip().lower()
+        if kind not in ("image", "photo", "picture") and not mime.startswith("image/"):
+            continue
+        url = str(a.get("persisted_url") or a.get("url") or "").strip()
+        data_url = str(a.get("data_url") or a.get("dataUrl") or "").strip()
+        b64 = str(a.get("base64_data") or a.get("base64Data") or "").strip()
+        if url or data_url.startswith("data:image/") or b64:
+            sources.append({
+                "url": url,
+                "data_url": data_url if data_url.startswith("data:image/") else "",
+                "base64_data": b64,
+                "mime_type": mime or "image/jpeg",
+            })
+    return sources
+
+
 def _all_image_urls(attachments: list[dict[str, Any]]) -> list[str]:
     urls = []
     for a in attachments or []:
         if a.get("visual_match_candidate"):
             continue
         if a.get("type") in ("image", "photo"):
-            url = a.get("url", "")
+            url = a.get("persisted_url") or a.get("url", "")
             if url:
                 urls.append(url)
     return urls

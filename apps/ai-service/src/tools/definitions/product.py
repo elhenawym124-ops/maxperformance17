@@ -121,15 +121,51 @@ async def _host_resolves_to_public_ips(hostname: str) -> bool:
 
 
 async def _download_image_url(url: str, max_bytes: int = 5 * 1024 * 1024) -> tuple[bytes, str] | None:
-    if not _is_public_image_url(url):
+    raw = str(url or "").strip()
+    if not raw:
+        return None
+
+    # Support inline data:image/...;base64,... URLs directly
+    if raw.lower().startswith("data:image/") and ";base64," in raw:
+        header, _, b64_payload = raw.partition(",")
+        mime = header[5:].split(";", 1)[0].strip().lower() or "image/jpeg"
+        try:
+            decoded = base64.b64decode(b64_payload, validate=True)
+        except (ValueError, TypeError):
+            return None
+        if not decoded or len(decoded) > max_bytes:
+            return None
+        return decoded, mime
+
+    # Resolve internal /uploads/... paths (from chat attachment persistence) via trusted backend URL
+    trusted_internal = False
+    if raw.startswith("/uploads/") or raw.startswith("uploads/"):
+        from src.config import get_settings
+        base = (get_settings().maxp_api_url or "").rstrip("/")
+        if not base:
+            return None
+        raw = f"{base}/{raw.lstrip('/')}"
+        trusted_internal = True
+    else:
+        try:
+            from src.config import get_settings
+            base = (get_settings().maxp_api_url or "").rstrip("/")
+            if base and raw.startswith(base + "/uploads/"):
+                trusted_internal = True
+        except Exception:
+            pass
+
+    if not trusted_internal and not _is_public_image_url(raw):
         return None
 
     try:
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=False, trust_env=False) as client:
-            current_url = url
+            current_url = raw
             for _ in range(3):
                 parsed = urlparse(current_url)
-                if not parsed.hostname or not await _host_resolves_to_public_ips(parsed.hostname):
+                if not parsed.hostname:
+                    return None
+                if not trusted_internal and not await _host_resolves_to_public_ips(parsed.hostname):
                     return None
                 async with client.stream("GET", current_url, headers={"Accept": "image/*"}) as response:
                     if 300 <= response.status_code < 400:
@@ -137,6 +173,7 @@ async def _download_image_url(url: str, max_bytes: int = 5 * 1024 * 1024) -> tup
                         if not redirect_url:
                             return None
                         current_url = str(httpx.URL(current_url).join(redirect_url))
+                        trusted_internal = False
                         if not _is_public_image_url(current_url):
                             return None
                         continue
@@ -162,7 +199,7 @@ class ProductSearchInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
     use_vector: bool = Field(default=True, description="Enable semantic/vector search fallback when text search returns no results")
     image_bytes: str | None = Field(default=None, description="Optional base64-encoded product image for visual product matching.")
-    image_url: str | None = Field(default=None, description="Optional public product image URL for visual product matching.")
+    image_url: str | None = Field(default=None, description="Optional product image URL for visual matching (supports public https:// URLs, /uploads/... chat image paths, or data:image/... URLs).")
     mime_type: str | None = Field(default=None, description="MIME type for image_bytes, e.g. image/jpeg or image/png.")
     product_size: str | None = Field(default=None, description="Optional requested size to filter by.")
     product_color: str | None = Field(default=None, description="Optional requested color to filter by.")
@@ -307,7 +344,9 @@ async def product_search(input_data: ProductSearchInput) -> dict[str, Any]:
             vec_results = await product_tools.enrich_vector_results(
                 input_data.company_id or "", vec_results
             )
-            return {"results": vec_results, "count": len(vec_results), "listAll": False, "searchType": "image_semantic"}
+            if vec_results or not query.strip():
+                await _attach_storefront_urls(input_data.company_id or "", vec_results)
+                return {"results": vec_results, "count": len(vec_results), "listAll": False, "searchType": "image_semantic"}
 
     result = await product_tools.search_products(
         input_data.company_id or "",

@@ -47,6 +47,7 @@ const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'S
 const AD_TOOLS = new Set([
   'facebook_ad_create_full_draft',
   'facebook_ad_publish_draft',
+  'facebook_ad_delete_draft',
   'facebook_ad_update_status',
   'facebook_ad_update_budget',
   'facebook_ad_bulk_action',
@@ -699,6 +700,7 @@ const APPROVAL_ACTION_LABELS = {
   store_design_restore: 'الرجوع لتصميم سابق',
   facebook_ad_create_full_draft: 'تجهيز مسودات إعلان',
   facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
+  facebook_ad_delete_draft: 'حذف أو أرشفة مسودة إعلان',
   facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
   facebook_ad_update_budget: 'تعديل ميزانية حملة',
   facebook_ad_bulk_action: 'إجراء جماعي على الإعلانات',

@@ -87,6 +87,7 @@ function normalizeImageUrl(imgUrl) {
   // If it's a relative path starting with / or uploads/
   const cleanPath = trimmed.startsWith("/") ? trimmed.slice(1) : trimmed;
   const localCandidates = [
+    path.resolve(process.cwd(), cleanPath),
     path.join(__dirname, "..", cleanPath),
     path.join(__dirname, "..", "uploads", cleanPath.replace(/^uploads\//, "")),
     path.join("/var/www/backend2", cleanPath),
@@ -115,10 +116,11 @@ exports.generateImage = async (req, res) => {
   let startTime = 0;
   let key = {};
   try {
-    let { prompt, model, aspectRatio = "1:1", style, negativePrompt, size, quality, productImage, referenceImage, productImageUrl, referenceImageUrl, n } = req.body;
+    let { prompt, model, aspectRatio = "1:1", style, negativePrompt, size, quality, productImage, referenceImage, productImageUrl, referenceImageUrl, sourceImage, sourceImageUrl, editMode, n } = req.body;
 
-    productImage = normalizeImageUrl(productImage || productImageUrl);
+    productImage = normalizeImageUrl(productImage || productImageUrl || sourceImage || sourceImageUrl);
     referenceImage = normalizeImageUrl(referenceImage || referenceImageUrl);
+    const isEditMode = Boolean(editMode) && Boolean(productImage || referenceImage);
 
     if (!prompt || !prompt.trim()) {
       return res.status(400).json({ success: false, message: "الصورة مطلوب" });
@@ -151,16 +153,24 @@ exports.generateImage = async (req, res) => {
     const { apiKey, keyId, keyName } = key;
     startTime = Date.now();
 
-    const systemPrompt = [
-      "You are a professional social media image designer. Your ONLY output MUST be a valid image. NEVER return text descriptions.",
-      "Generate a high-quality commercial advertising scene based on the user's brief below.",
-      productImage ? "The user has provided a reference product image. It is critical that you maintain the visual identity, colors, shape, and key details of the product from this reference image. Integrate it naturally into the scene with physically realistic lighting and contact shadows." : "",
-      referenceImage ? "The user has provided a style reference image. Follow its stylistic approach — colors, composition, lighting, mood, typography choices, and overall aesthetic — while incorporating the brand's product, copy, and colors specified below." : "",
-      style ? `Style: ${style}.` : "",
-      negativePrompt ? `Avoid: ${negativePrompt}.` : "",
-      "The image must be in 1:1 square format suitable for Instagram. Use the brand colors and typography specified. Ensure text is readable and well-positioned over the background.",
-      "Return ONLY the generated image — no introductory text, no explanation, no markdown formatting around the image.",
-    ].filter(Boolean).join(" ");
+    const systemPrompt = isEditMode
+      ? [
+          "You are a professional commercial product photo and ad creative editor. Your ONLY output MUST be a valid edited image. NEVER return text descriptions.",
+          "Edit the provided source image strictly according to the user's instructions (such as removing third-party brand logos, watermarks, unwanted text, or adjusting the background) while preserving the product's exact shape, material, colors, proportions, and photographic quality.",
+          style ? `Style: ${style}.` : "",
+          negativePrompt ? `Avoid: ${negativePrompt}.` : "",
+          `Keep the output in ${aspectRatio} aspect ratio. Return ONLY the edited image — no introductory text, no explanation.`,
+        ].filter(Boolean).join(" ")
+      : [
+          "You are a professional social media image designer. Your ONLY output MUST be a valid image. NEVER return text descriptions.",
+          "Generate a high-quality commercial advertising scene based on the user's brief below.",
+          productImage ? "The user has provided a reference product image. It is critical that you maintain the visual identity, colors, shape, and key details of the product from this reference image. Integrate it naturally into the scene with physically realistic lighting and contact shadows." : "",
+          referenceImage ? "The user has provided a style reference image. Follow its stylistic approach — colors, composition, lighting, mood, typography choices, and overall aesthetic — while incorporating the brand's product, copy, and colors specified below." : "",
+          style ? `Style: ${style}.` : "",
+          negativePrompt ? `Avoid: ${negativePrompt}.` : "",
+          `The image must be in ${aspectRatio} aspect ratio suitable for social media ads. Use the brand colors and typography specified. Ensure text is readable and well-positioned over the background.`,
+          "Return ONLY the generated image — no introductory text, no explanation, no markdown formatting around the image.",
+        ].filter(Boolean).join(" ");
 
     const supportedAspectRatios = {
       "1:1": { width: 1024, height: 1024 },

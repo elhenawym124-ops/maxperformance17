@@ -584,6 +584,13 @@ router.post('/ai/drafts', (req, res) => facebookAdsAiController.createDraftRun(r
 router.get('/ai/drafts', (req, res) => facebookAdsAiController.listDraftRuns(req, res));
 // GET /api/v1/facebook-ads/ai/drafts/:runId - تفاصيل مسودة محددة
 router.get('/ai/drafts/:runId', (req, res) => facebookAdsAiController.getDraftRun(req, res));
+// DELETE /api/v1/facebook-ads/ai/drafts/:draftId - حذف أو أرشفة مسودة إعلانية
+router.delete('/ai/drafts/:draftId', (req, res) => facebookAdsAiController.deleteDraft(req, res));
+// POST /api/v1/facebook-ads/ai/drafts/:draftId/archive - أرشفة مسودة إعلانية
+router.post('/ai/drafts/:draftId/archive', (req, res) => {
+  req.body = { ...(req.body || {}), mode: 'archive' };
+  return facebookAdsAiController.deleteDraft(req, res);
+});
 // POST /api/v1/facebook-ads/ai/drafts/:draftId/publish - نشر المسودة المعتمدة إلى فيسبوك
 router.post('/ai/drafts/:draftId/publish', (req, res) => facebookAdsAiController.publishDraft(req, res));
 

@@ -1628,6 +1628,21 @@ class BackendClient:
             headers={"X-Company-Id": company_id},
         )
 
+    async def delete_facebook_ad_draft(
+        self,
+        company_id: str,
+        draft_id: str,
+        *,
+        mode: str = "delete",
+    ) -> dict[str, Any]:
+        """Delete an unpublished Facebook ad draft or archive a draft via Node.js backend."""
+        return await self._request(
+            "DELETE",
+            f"/api/v1/facebook-ads/ai/drafts/{draft_id}",
+            params={"mode": mode},
+            headers={"X-Company-Id": company_id},
+        )
+
     async def update_facebook_campaign_status(
         self,
         company_id: str,
