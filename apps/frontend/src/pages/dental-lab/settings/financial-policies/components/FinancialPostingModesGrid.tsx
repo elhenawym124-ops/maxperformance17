@@ -1,23 +1,12 @@
-import type { Dispatch, SetStateAction } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import type { FinancialPoliciesState } from '../types';
+import type { FinancePolicy } from '../types';
 
 interface FinancialPostingModesGridProps {
-  postings: FinancialPoliciesState['postings'];
-  setFinancialPolicies: Dispatch<SetStateAction<FinancialPoliciesState>>;
+  finance: FinancePolicy;
+  onChange: (patch: Partial<FinancePolicy>) => void;
 }
 
-export function FinancialPostingModesGrid({
-  postings,
-  setFinancialPolicies,
-}: FinancialPostingModesGridProps) {
-  const updatePosting = (key: keyof FinancialPoliciesState['postings'], value: string) => {
-    setFinancialPolicies((prev) => ({
-      ...prev,
-      postings: { ...prev.postings, [key]: value },
-    }));
-  };
-
+export function FinancialPostingModesGrid({ finance, onChange }: FinancialPostingModesGridProps) {
   return (
     <div className="rounded-xl border border-border/60 bg-card p-4 space-y-4">
       <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -31,8 +20,8 @@ export function FinancialPostingModesGrid({
           <span className="font-semibold text-xs block">فواتير الحالات (Case Invoices)</span>
           <select
             className="w-full text-xs rounded border border-input bg-background px-2.5 py-1.5"
-            value={postings.caseInvoice}
-            onChange={(e) => updatePosting('caseInvoice', e.target.value)}
+            value={finance.caseInvoicePosting}
+            onChange={(e) => onChange({ caseInvoicePosting: e.target.value })}
           >
             <option value="AUTO">ترحيل تلقائي فوري (AUTO)</option>
             <option value="CONFIRM">يتطلب تأكيد المشرف (CONFIRM)</option>
@@ -46,8 +35,8 @@ export function FinancialPostingModesGrid({
           <span className="font-semibold text-xs block">سداد دفعات الموردين (Suppliers)</span>
           <select
             className="w-full text-xs rounded border border-input bg-background px-2.5 py-1.5"
-            value={postings.supplierPayment}
-            onChange={(e) => updatePosting('supplierPayment', e.target.value)}
+            value={finance.supplierPaymentPosting}
+            onChange={(e) => onChange({ supplierPaymentPosting: e.target.value })}
           >
             <option value="AUTO">ترحيل تلقائي فوري (AUTO)</option>
             <option value="CONFIRM">يتطلب تأكيد المشرف (CONFIRM)</option>
@@ -61,8 +50,8 @@ export function FinancialPostingModesGrid({
           <span className="font-semibold text-xs block">صرف أجور الفنيين (Technician Payouts)</span>
           <select
             className="w-full text-xs rounded border border-input bg-background px-2.5 py-1.5"
-            value={postings.technicianPayout}
-            onChange={(e) => updatePosting('technicianPayout', e.target.value)}
+            value={finance.technicianPayoutPosting}
+            onChange={(e) => onChange({ technicianPayoutPosting: e.target.value })}
           >
             <option value="AUTO">ترحيل تلقائي فوري (AUTO)</option>
             <option value="CONFIRM">يتطلب تأكيد المشرف (CONFIRM)</option>
@@ -76,8 +65,8 @@ export function FinancialPostingModesGrid({
           <span className="font-semibold text-xs block">خصم مخزون الوصفة الفنية (BOM)</span>
           <select
             className="w-full text-xs rounded border border-input bg-background px-2.5 py-1.5"
-            value={postings.caseBomConsumption}
-            onChange={(e) => updatePosting('caseBomConsumption', e.target.value)}
+            value={finance.bomStockConsumption}
+            onChange={(e) => onChange({ bomStockConsumption: e.target.value })}
           >
             <option value="AUTO">ترحيل تلقائي فوري (AUTO)</option>
             <option value="CONFIRM">يتطلب تأكيد المشرف (CONFIRM)</option>
@@ -91,8 +80,8 @@ export function FinancialPostingModesGrid({
           <span className="font-semibold text-xs block">تكلفة التشغيل الخارجي (Outsource)</span>
           <select
             className="w-full text-xs rounded border border-input bg-background px-2.5 py-1.5"
-            value={postings.outsourceExpense}
-            onChange={(e) => updatePosting('outsourceExpense', e.target.value)}
+            value={finance.outsourcePosting}
+            onChange={(e) => onChange({ outsourcePosting: e.target.value })}
           >
             <option value="AUTO">ترحيل تلقائي فوري (AUTO)</option>
             <option value="CONFIRM">يتطلب تأكيد المشرف (CONFIRM)</option>

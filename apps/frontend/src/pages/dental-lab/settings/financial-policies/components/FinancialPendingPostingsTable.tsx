@@ -1,13 +1,35 @@
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Building2, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { fmtMoney } from '../../../shared';
 import type { FinancialPostingItem } from '../types';
+
+const SOURCE_LABELS: Record<string, string> = {
+  CASE_INVOICE: 'تحصيل فاتورة',
+  SUPPLIER_PAYMENT: 'سداد مورد',
+  TECHNICIAN_PAYOUT: 'أجر فني',
+  CASE_BOM_CONSUMPTION: 'خامات حالة',
+  OUTSOURCE_EXPENSE: 'تشغيل خارجي',
+  CAPITAL_DEPOSIT: 'إيداع رأس مال',
+  EXPENSE: 'مصروف',
+};
 
 interface FinancialPendingPostingsTableProps {
   pendingPostings: FinancialPostingItem[];
   actionBusyId: string | null;
-  onConfirm: (id: string) => void;
-  onVoid: (id: string) => void;
+  onConfirm: (posting: FinancialPostingItem) => void;
+  onVoid: (posting: FinancialPostingItem) => void;
 }
 
 export function FinancialPendingPostingsTable({
@@ -16,6 +38,8 @@ export function FinancialPendingPostingsTable({
   onConfirm,
   onVoid,
 }: FinancialPendingPostingsTableProps) {
+  const [toVoid, setToVoid] = useState<FinancialPostingItem | null>(null);
+
   return (
     <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
       <div className="flex items-center justify-between">
@@ -34,32 +58,32 @@ export function FinancialPendingPostingsTable({
         </p>
       ) : (
         <div className="border border-border/40 rounded-lg overflow-x-auto">
-          <table className="w-full text-xs text-right">
-            <thead className="bg-muted/30 text-muted-foreground border-b border-border/30">
+          <table className="block sm:table w-full text-xs text-start">
+            <thead className="hidden sm:table-header-group bg-muted/30 text-muted-foreground border-b border-border/30">
               <tr>
-                <th className="p-2.5">التاريخ</th>
-                <th className="p-2.5">نوع الحركة</th>
-                <th className="p-2.5">الجهة / الطرف</th>
-                <th className="p-2.5">الاتجاه</th>
-                <th className="p-2.5">المبلغ</th>
-                <th className="p-2.5">البيان</th>
+                <th className="p-2.5 text-start">التاريخ</th>
+                <th className="p-2.5 text-start">نوع الحركة</th>
+                <th className="p-2.5 text-start">الجهة / الطرف</th>
+                <th className="p-2.5 text-start">الاتجاه</th>
+                <th className="p-2.5 text-start">المبلغ</th>
+                <th className="p-2.5 text-start">البيان</th>
                 <th className="p-2.5 text-center">الإجراء</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/20">
+            <tbody className="block sm:table-row-group divide-y divide-border/20">
               {pendingPostings.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/10">
-                  <td className="p-2.5 tabular-nums font-mono">
+                <tr key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 sm:table-row sm:p-0 hover:bg-muted/10">
+                  <td className="sm:p-2.5 tabular-nums whitespace-nowrap">
                     {new Date(p.createdAt).toLocaleDateString('ar-EG')}
                   </td>
-                  <td className="p-2.5">
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      {p.sourceType}
+                  <td className="sm:p-2.5">
+                    <Badge variant="outline" className="text-[10px] whitespace-nowrap">
+                      {SOURCE_LABELS[p.sourceType] || p.sourceType}
                     </Badge>
                   </td>
-                  <td className="p-2.5 font-medium">{p.partyName || '…'}</td>
-                  <td className="p-2.5">
-                    {p.direction === 'INCOME' ? (
+                  <td className="sm:p-2.5 font-medium">{p.partyName || '…'}</td>
+                  <td className="sm:p-2.5">
+                    {p.direction === 'IN' ? (
                       <span className="text-success inline-flex items-center gap-1 font-bold">
                         <ArrowDownLeft className="size-3" /> وارد
                       </span>
@@ -69,18 +93,25 @@ export function FinancialPendingPostingsTable({
                       </span>
                     )}
                   </td>
-                  <td className="p-2.5 font-bold tabular-nums font-mono">
-                    {Number(p.amount || 0).toLocaleString()} ج.م
+                  <td className="sm:p-2.5 font-bold tabular-nums whitespace-nowrap">
+                    {fmtMoney(Number(p.amount))} ج.م
                   </td>
-                  <td className="p-2.5 max-w-xs truncate text-muted-foreground">{p.notes || '…'}</td>
-                  <td className="p-2.5">
-                    <div className="flex items-center justify-center gap-1.5">
+                  <td className="w-full sm:w-auto sm:p-2.5 text-muted-foreground" title={p.notes || undefined}>
+                    {p.reference || p.notes || '…'}
+                    {p.treasuryAccount && (
+                      <span className="mt-0.5 flex items-center gap-1 text-foreground">
+                        <Building2 className="size-3 shrink-0" /> {p.treasuryAccount.name}
+                      </span>
+                    )}
+                  </td>
+                  <td className="w-full sm:w-auto sm:p-2.5">
+                    <div className="flex items-center sm:justify-center gap-1.5">
                       <Button
                         size="sm"
                         variant="default"
                         className="h-7 text-[11px] px-2.5 bg-success hover:bg-success gap-1"
-                        disabled={actionBusyId === p.id}
-                        onClick={() => onConfirm(p.id)}
+                        disabled={actionBusyId !== null}
+                        onClick={() => onConfirm(p)}
                       >
                         <CheckCircle2 className="size-3" /> تأكيد الترحيل
                       </Button>
@@ -88,8 +119,8 @@ export function FinancialPendingPostingsTable({
                         size="sm"
                         variant="ghost"
                         className="h-7 text-[11px] px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        disabled={actionBusyId === p.id}
-                        onClick={() => onVoid(p.id)}
+                        disabled={actionBusyId !== null}
+                        onClick={() => setToVoid(p)}
                       >
                         <XCircle className="size-3" /> إلغاء
                       </Button>
@@ -100,6 +131,34 @@ export function FinancialPendingPostingsTable({
             </tbody>
           </table>
         </div>
+      )}
+
+      {toVoid && (
+        <AlertDialog open onOpenChange={(open) => !open && setToVoid(null)}>
+          <AlertDialogContent dir="rtl">
+            <AlertDialogHeader className="place-items-start text-start sm:group-data-[size=default]/alert-dialog-content:text-start">
+              <AlertDialogTitle>إلغاء ترحيل {fmtMoney(Number(toVoid.amount))} ج.م؟</AlertDialogTitle>
+              <AlertDialogDescription>
+                {[toVoid.reference || toVoid.notes, toVoid.partyName].filter(Boolean).join(' - ')}
+                {toVoid.sourceType === 'CASE_INVOICE' && (
+                  <span className="block">المبلغ لن يدخل الخزينة، والفاتورة تظل مسددة.</span>
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>رجوع</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={() => {
+                  onVoid(toVoid);
+                  setToVoid(null);
+                }}
+              >
+                إلغاء الترحيل
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );

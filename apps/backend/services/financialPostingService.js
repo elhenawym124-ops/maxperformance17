@@ -277,6 +277,19 @@ async function confirmFinancialPosting(
   const numAmount = Number(posting.amount) || 0;
 
   return prisma.$transaction(async (tx) => {
+    // Claim the entry first, so two people confirming it together can't add the amount twice
+    const claimed = await tx.financialPosting.updateMany({
+      where: { id: postingId, companyId, status: POSTING_STATUS.PENDING_CONFIRM },
+      data: { status: POSTING_STATUS.POSTED },
+    });
+    if (claimed.count === 0) {
+      const current = await tx.financialPosting.findFirst({ where: { id: postingId, companyId } });
+      if (current?.status === POSTING_STATUS.POSTED) return { posting: current, alreadyPosted: true };
+      const err = new Error('لا يمكن ترحيل حركة مالية ملغاة');
+      err.code = 'ALREADY_VOID';
+      throw err;
+    }
+
     // Lock treasury account
     if (typeof tx.$queryRawUnsafe === 'function') {
       try {
@@ -345,7 +358,8 @@ async function voidFinancialPosting(companyId, postingId, { reason = null, userI
   }
 
   const updated = await prisma.financialPosting.update({
-    where: { id: postingId },
+    // the status just read, so an entry confirmed in between is not voided with its money left in the treasury
+    where: { id: postingId, status: posting.status },
     data: {
       status: POSTING_STATUS.VOID,
       notes: reason ? `${posting.notes ? posting.notes + ' | ' : ''}سبب الرفض: ${reason}` : posting.notes,

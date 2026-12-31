@@ -74,10 +74,24 @@ const getPendingPostings = async (req, res) => {
 
     const totalAmount = round2(items.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
 
+    // whose money it is: the invoice's doctor, the supplier, or the technician
+    const invoiceIds = items.map((p) => p.metadata?.invoiceId).filter(Boolean);
+    const invoices = invoiceIds.length
+      ? await prisma.dentalInvoice.findMany({
+          where: { companyId, id: { in: invoiceIds } },
+          select: { id: true, doctorName: true },
+        })
+      : [];
+    const doctorByInvoice = new Map(invoices.map((inv) => [inv.id, inv.doctorName]));
+
     res.json({
       success: true,
       data: {
-        items,
+        items: items.map((p) => ({
+          ...p,
+          partyName:
+            doctorByInvoice.get(p.metadata?.invoiceId) || p.metadata?.supplierName || p.metadata?.technicianName || null,
+        })),
         totalCount: items.length,
         totalAmount,
       },
