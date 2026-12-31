@@ -2297,12 +2297,15 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
                                 result_content = res_val
                             else:
                                 result_content = {"error": res_item.get("error", "Failed")}
-                        # Hermes Duplicate Result Stubbing
+                        # Hermes Duplicate Result Stubbing & Oversized Tool-Result Spill to Disk
                         tc_name = tc.get("function", {}).get("name", "")
                         tc_args = tc.get("function", {}).get("arguments", {})
                         result_content = loop_guard.stub_if_duplicate(tc_name, tc_args, result_content)
                         if status == "success":
                             result_content = _compact_for_llm(result_content, tool_name=tc_name)
+                            from src.tools.output_spill import spill_large_tool_output
+
+                            result_content = spill_large_tool_output(tc_name, result_content)
 
                         followup_messages.append({
                             "role": "tool",

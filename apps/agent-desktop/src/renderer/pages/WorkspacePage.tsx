@@ -26,6 +26,7 @@ import { CrashRecoveryBanner } from '@/components/shell/CrashRecoveryBanner';
 import { NavigationRail } from '@/components/shell/NavigationRail';
 import type { RailScreen } from '@/components/shell/NavigationRail';
 import { NotificationsTray } from '@/components/shell/NotificationsTray';
+import { SessionImportDialog } from '@/components/shell/SessionImportDialog';
 import { SplitPane } from '@/components/shell/SplitPane';
 import { SettingsView } from '@/components/settings/SettingsView';
 import type { SettingsSection } from '@/components/settings/SettingsView';
@@ -182,6 +183,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setView('settings');
   }, []);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [approvalsOpen, setApprovalsOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [serverUp, setServerUp] = useState(true);
@@ -588,6 +590,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:memory', group: 'أوامر', label: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory context profile forget ذاكرة سياق نسيان', run: () => openSettings('memory') },
+      { id: 'command:vault', group: 'أوامر', label: 'خزنة الدخول الآمن ورموز 2FA', keywords: 'vault password login totp 2fa autofill خزنة دخول كلمات مرور', run: () => openSettings('vault') },
+      { id: 'command:import', group: 'أوامر', label: 'استيراد محادثة (ChatGPT / Claude / Markdown)', keywords: 'import chatgpt claude markdown json session استيراد محادثة', run: () => setImportOpen(true) },
       { id: 'command:voice', group: 'أوامر', label: 'إعدادات الصوت وقاموس الإملاء', keywords: 'voice stt tts dictation vocabulary صوت إملاء قاموس', run: () => openSettings('voice') },
       { id: 'command:doctor', group: 'أوامر', label: 'تشخيص النظام وفحص الصحة', keywords: 'doctor health diagnostics cdp ping تشخيص صحة فحص', run: () => openSettings('doctor') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
@@ -1159,6 +1163,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
       <CreateAgentDialog open={createOpen} onClose={closeCreateAgent} onCreated={onAgentCreated} />
+      <SessionImportDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        agents={agents}
+        defaultAgentId={activeAgent?.id}
+        onContinueInChat={(id, prompt) => {
+          openAgent(id);
+          setWanted({ agentId: id, ask: prompt });
+        }}
+      />
     </div>
   );
 };

@@ -44,6 +44,7 @@ import {
 import {
   activateEmbeddedTab,
   attachEmbeddedBrowser,
+  autofillVaultInEmbeddedBrowser,
   captureEmbeddedBrowser,
   closeEmbeddedTab,
   controlEmbeddedBrowser,
@@ -58,6 +59,7 @@ import { registerDesktopBridge, unregisterDesktopBridge } from './desktopBridge'
 import { clearOfflineCache } from './offlineCache';
 import { refreshTrayLabel } from './tray';
 import { showLogFile } from './log';
+import { deleteVaultItem, listVaultItems, resolveVaultSecretForUrl, saveVaultItem } from './vault';
 import type { NotifyPayload } from '../shared/bridge';
 import { IPC, IPC_EVENTS } from '../shared/contract';
 import type {
@@ -81,6 +83,7 @@ import type {
   SystemDiagnosticReport,
   TeamStreamEvent,
   TeamStreamRequest,
+  VaultItemInput,
 } from '../shared/contract';
 
 type Failure = { success: false; error: string; code?: string };
@@ -784,6 +787,39 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       checks,
     };
     return { success: true, report };
+  });
+
+  handle(IPC.VAULT_LIST, () => {
+    const activeScope = scopeOf(session.user?.companyId);
+    return { success: true, items: activeScope ? listVaultItems(activeScope) : [] };
+  });
+  handle(IPC.VAULT_SAVE, (input: VaultItemInput) => {
+    const activeScope = scopeOf(session.user?.companyId);
+    if (!activeScope) throw new Error('سجّل الدخول أولًا لحفظ بيانات في الخزنة');
+    return { success: true, item: saveVaultItem(activeScope, input) };
+  });
+  handle(IPC.VAULT_DELETE, (id: string) => {
+    const activeScope = scopeOf(session.user?.companyId);
+    if (!activeScope) throw new Error('سجّل الدخول أولًا');
+    deleteVaultItem(activeScope, String(id));
+    return { success: true, id: String(id) };
+  });
+  handle(IPC.VAULT_AUTOFILL, async (itemId: string) => {
+    const activeScope = scopeOf(session.user?.companyId);
+    if (!activeScope) throw new Error('سجّل الدخول أولًا');
+    const filled = await autofillVaultInEmbeddedBrowser(activeScope, String(itemId));
+    return { success: true, ...filled };
+  });
+  handle(IPC.VAULT_COPY_TOTP, (itemId: string) => {
+    const activeScope = scopeOf(session.user?.companyId);
+    if (!activeScope) throw new Error('سجّل الدخول أولًا');
+    const item = listVaultItems(activeScope).find((i) => i.id === String(itemId));
+    if (!item || !item.hasTotp) throw new Error('هذا الحساب لا يحتوي على مفتاح تحقق ثنائي (TOTP)');
+    const secret = resolveVaultSecretForUrl(activeScope, String(itemId), item.origin);
+    if (!secret.totpCode) throw new Error('تعذر توليد رمز التحقق');
+    clipboard.writeText(secret.totpCode);
+    const expiresInSeconds = 30 - (Math.floor(Date.now() / 1000) % 30);
+    return { success: true, copied: true, expiresInSeconds };
   });
 
   handle(IPC.QUICK_DISMISS, (working: boolean) => dismissQuickWindow(Boolean(working)));

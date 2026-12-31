@@ -20,6 +20,7 @@ import {
   snapshotAccessibilityTree,
 } from './browserCdp';
 import { browserProfileProxies, settings } from './store';
+import { resolveVaultSecretForUrl } from './vault';
 import { getMainWindow, sendToRenderer } from './window';
 import {
   IPC_EVENTS,
@@ -532,6 +533,72 @@ export async function snapshotEmbeddedBrowser(
     throw new Error('لا توجد صفحة مفتوحة في المتصفح المدمج');
   }
   return snapshotAccessibilityTree(scope, group.profileId, `${group.key}::${tab.id}`, tab.view.webContents, opts);
+}
+
+/**
+ * Private main-process credential autofill into the active WebContentsView tab.
+ * Passwords and TOTP codes stay inside the main process and are injected directly into DOM inputs
+ * only after verifying the active page's hostname matches the saved vault item's origin.
+ */
+export async function autofillVaultInEmbeddedBrowser(
+  scope: string,
+  itemId: string,
+): Promise<{ label: string; filledIdentifier: boolean; filledPassword: boolean; filledTotp: boolean }> {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!group || !tab || tab.view.webContents.isDestroyed()) {
+    throw new Error('افتح صفحة تسجيل الدخول في المتصفح المدمج أولًا');
+  }
+  const wc = tab.view.webContents;
+  const currentUrl = wc.getURL() || tab.url;
+  const secret = resolveVaultSecretForUrl(scope, itemId, currentUrl);
+
+  const script = `(() => {
+    const idVal = ${JSON.stringify(secret.identifier)};
+    const pwVal = ${JSON.stringify(secret.password)};
+    const otpVal = ${JSON.stringify(secret.totpCode ?? '')};
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+    const fill = (el, val) => {
+      if (!el || !val) return false;
+      el.focus();
+      if (setter) setter.call(el, val);
+      else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    };
+    const visible = (el) => {
+      if (!el || el.disabled || el.readOnly) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const inputs = Array.from(document.querySelectorAll('input')).filter(visible);
+    const pwEl = inputs.find((i) => i.type === 'password');
+    const idEl = inputs.find((i) => {
+      if (i === pwEl) return false;
+      const t = (i.type || 'text').toLowerCase();
+      if (!['email', 'text', 'tel', 'username'].includes(t)) return false;
+      const hint = ((i.name || '') + ' ' + (i.id || '') + ' ' + (i.autocomplete || '') + ' ' + (i.placeholder || '')).toLowerCase();
+      return t === 'email' || /email|user|login|phone|mobile|account|id/.test(hint);
+    }) || inputs.find((i) => i !== pwEl && ['text', 'email', 'tel'].includes((i.type || 'text').toLowerCase()));
+    const otpEl = otpVal ? inputs.find((i) => {
+      if (i === pwEl || i === idEl) return false;
+      const hint = ((i.name || '') + ' ' + (i.id || '') + ' ' + (i.autocomplete || '') + ' ' + (i.placeholder || '')).toLowerCase();
+      return i.autocomplete === 'one-time-code' || /otp|totp|2fa|mfa|code|verify|token/.test(hint);
+    }) : null;
+    return {
+      filledIdentifier: fill(idEl, idVal),
+      filledPassword: fill(pwEl, pwVal),
+      filledTotp: fill(otpEl, otpVal),
+    };
+  })()`;
+
+  const res = (await wc.executeJavaScript(script, true)) as {
+    filledIdentifier: boolean;
+    filledPassword: boolean;
+    filledTotp: boolean;
+  };
+  return { label: secret.label, ...res };
 }
 
 /** Shared Human+Agent surface: lets `browserEngine.ts` drive the active visible `WebContentsView` tab directly. */

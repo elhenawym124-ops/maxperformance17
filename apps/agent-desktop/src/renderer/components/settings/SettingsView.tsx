@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Brain, Download, FolderOpen, Info, Mic, Palette, Plug, RefreshCw, Search, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
+import { Bell, Brain, Download, FolderOpen, Info, KeyRound, Mic, Palette, Plug, RefreshCw, Search, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppSettings } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
@@ -17,12 +17,14 @@ import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSection
 import { MemoryContextSection } from './MemoryContextSection';
 import { ShortcutRecorder } from './ShortcutRecorder';
 import { SystemDoctorSection } from './SystemDoctorSection';
+import { VaultSettingsSection } from './VaultSettingsSection';
 import { VoiceSettingsSection } from './VoiceSettingsSection';
 
 export type SettingsSection =
   | 'account'
   | 'appearance'
   | 'memory'
+  | 'vault'
   | 'voice'
   | 'general'
   | 'workspace'
@@ -45,6 +47,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementT
   { id: 'account', label: 'الحساب', icon: User },
   { id: 'appearance', label: 'المظهر', icon: Palette },
   { id: 'memory', label: 'الذاكرة والسياق', icon: Brain },
+  { id: 'vault', label: 'خزنة الدخول الآمن', icon: KeyRound },
   { id: 'voice', label: 'الصوت والإملاء', icon: Mic },
   { id: 'general', label: 'الإشعارات والنافذة', icon: Bell },
   { id: 'workspace', label: 'مجلد العمل', icon: FolderOpen },
@@ -59,6 +62,7 @@ const SETTINGS_SEARCH_INDEX: Array<{ section: SettingsSection; title: string; ke
   { section: 'account', title: 'الحساب وتسجيل الخروج', keywords: 'account email company logout حساب بريد شركة خروج' },
   { section: 'appearance', title: 'الثيم والمظهر ولون التمييز', keywords: 'theme dark light accent glass grain font scale ثيم داكن فاتح خط لون شفافية' },
   { section: 'memory', title: 'الذاكرة والسياق وبروفايل التاجر', keywords: 'memory profile forget recall snapshot nudge cache ذاكرة سياق بروفايل نسيان تذكر' },
+  { section: 'vault', title: 'خزنة الدخول الآمن للمتصفح (Vault & 2FA)', keywords: 'vault password login credentials totp 2fa browser autofill خزنة دخول باسورد كلمة مرور تحقق' },
   { section: 'voice', title: 'الصوت والإملاء وقاموس المصطلحات', keywords: 'voice stt tts dictation vocabulary speed microphone صوت إملاء ميكروفون قاموس نطق سرعة' },
   { section: 'general', title: 'الإشعارات والاختصار العام والتشغيل التلقائي', keywords: 'notifications shortcut tray startup sound suggestions إشعارات اختصار صوت اقتراحات' },
   { section: 'workspace', title: 'مجلد العمل المحلي والمراقب التلقائي', keywords: 'workspace folder watcher csv files مجلد عمل محلي مراقب ملفات' },
@@ -461,6 +465,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
 
             {section === 'memory' && <MemoryContextSection app={app} />}
+
+            {section === 'vault' && <VaultSettingsSection />}
 
             {section === 'voice' && <VoiceSettingsSection app={app} />}
 

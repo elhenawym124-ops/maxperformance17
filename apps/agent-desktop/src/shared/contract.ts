@@ -274,6 +274,32 @@ export interface SystemDiagnosticReport {
   checks: SystemDiagnosticCheck[];
 }
 
+export interface VaultItemSummary {
+  id: string;
+  label: string;
+  origin: string;
+  identifier: string;
+  hasPassword: boolean;
+  hasTotp: boolean;
+  updatedAt: string;
+}
+
+export interface VaultItemInput {
+  id?: string;
+  label: string;
+  origin: string;
+  identifier: string;
+  password?: string;
+  totpSecret?: string;
+}
+
+export interface VaultAutofillResult {
+  label: string;
+  filledIdentifier: boolean;
+  filledPassword: boolean;
+  filledTotp: boolean;
+}
+
 export interface AgentConflictItem {
   id: string;
   title?: string;
@@ -1205,6 +1231,11 @@ export const IPC = {
   MEMORY_UPDATE: 'memory:update',
   MEMORY_DELETE: 'memory:delete',
   DIAGNOSTICS_RUN: 'diagnostics:run',
+  VAULT_LIST: 'vault:list',
+  VAULT_SAVE: 'vault:save',
+  VAULT_DELETE: 'vault:delete',
+  VAULT_AUTOFILL: 'vault:autofill',
+  VAULT_COPY_TOTP: 'vault:copy-totp',
 
   CHAT_STREAM_START: 'chat:stream:start',
   TEAM_STREAM_START: 'team:stream:start',
@@ -1419,6 +1450,8 @@ export interface AppSettings {
   voiceMaxRecordingSeconds?: number;
   /** Comma-separated custom Arabic/English terms (brands, carriers, products) for STT accuracy. */
   voiceCustomVocabulary?: string;
+  /** Whether missed scheduled routines should run on catch-up after downtime. */
+  schedulesCatchUpMissed?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1455,4 +1488,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceConciseReplies: false,
   voiceMaxRecordingSeconds: 180,
   voiceCustomVocabulary: '',
+  schedulesCatchUpMissed: true,
 };

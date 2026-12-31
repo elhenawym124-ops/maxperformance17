@@ -146,6 +146,13 @@ const electronAPI: ElectronAPI = {
   diagnostics: {
     run: () => invoke(IPC.DIAGNOSTICS_RUN),
   },
+  vault: {
+    list: () => invoke(IPC.VAULT_LIST),
+    save: (input) => invoke(IPC.VAULT_SAVE, input),
+    remove: (id) => invoke(IPC.VAULT_DELETE, id),
+    autofillEmbedded: (itemId) => invoke(IPC.VAULT_AUTOFILL, itemId),
+    copyTotp: (itemId) => invoke(IPC.VAULT_COPY_TOTP, itemId),
+  },
   quick: {
     dismiss: (working) => invoke(IPC.QUICK_DISMISS, working),
     continueInMain: (payload) => invoke(IPC.QUICK_CONTINUE, payload),

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Globe,
   Hand,
+  KeyRound,
   Loader2,
   MapPin,
   Network,
@@ -20,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { BrowserAgentActivityPayload, EmbeddedBrowserState, EmbeddedBrowserTabSummary } from '@shared/contract';
+import type { BrowserAgentActivityPayload, EmbeddedBrowserState, EmbeddedBrowserTabSummary, VaultItemSummary } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
@@ -119,6 +120,67 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [pinDraft, setPinDraft] = useState<PinDraft | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [modalOverlayOpen, setModalOverlayOpen] = useState(false);
+  const [vaultItems, setVaultItems] = useState<VaultItemSummary[]>([]);
+  const [fillingVault, setFillingVault] = useState(false);
+
+  useEffect(() => {
+    const vaultApi = window.electronAPI?.vault;
+    if (!vaultApi?.list) return;
+    let alive = true;
+    void vaultApi
+      .list()
+      .then((res) => {
+        if (alive && res?.success) setVaultItems(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [visible]);
+
+  const matchedVaultItem = useMemo(() => {
+    if (!address || vaultItems.length === 0) return null;
+    try {
+      const curHost = new URL(address).hostname.toLowerCase().replace(/^www\./, '');
+      return (
+        vaultItems.find((item) => {
+          try {
+            const savedHost = new URL(item.origin).hostname.toLowerCase().replace(/^www\./, '');
+            return curHost === savedHost || curHost.endsWith(`.${savedHost}`) || savedHost.endsWith(`.${curHost}`);
+          } catch {
+            return false;
+          }
+        }) ?? null
+      );
+    } catch {
+      return null;
+    }
+  }, [address, vaultItems]);
+
+  const handleVaultAutofill = async () => {
+    const api = window.electronAPI?.vault;
+    if (!matchedVaultItem || !api) return;
+    setFillingVault(true);
+    try {
+      const res = await api.autofillEmbedded(matchedVaultItem.id);
+      if (!res.success) {
+        toast.error(res.error || 'تعذر الملء التلقائي من الخزنة');
+        return;
+      }
+      const parts = [
+        res.filledIdentifier && 'الحساب',
+        res.filledPassword && 'كلمة المرور',
+        res.filledTotp && 'رمز 2FA',
+      ].filter(Boolean);
+      toast.success(
+        parts.length
+          ? `تم ملء ${parts.join(' و')} لحساب «${res.label}» بأمان`
+          : `لم نجد حقول دخول ظاهرة في الصفحة لحساب «${res.label}»`,
+      );
+    } finally {
+      setFillingVault(false);
+    }
+  };
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
@@ -550,6 +612,20 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         )}
 
         <div className="ms-auto flex items-center gap-1">
+          {matchedVaultItem && (
+            <Tip label={`ملء بيانات الدخول مشفّرًا لحساب «${matchedVaultItem.label}» بدون كشف كلمة المرور للوكيل`} side="bottom">
+              <button
+                type="button"
+                disabled={!ready || fillingVault}
+                onClick={() => void handleVaultAutofill()}
+                data-testid="browser-vault-autofill"
+                className="instant-hover inline-flex h-7 items-center gap-1 rounded-lg border border-petrol/40 bg-petrol-tint/60 px-2 text-[11px] font-medium text-petrol hover:bg-petrol-tint cursor-pointer disabled:opacity-40"
+              >
+                {fillingVault ? <Loader2 className="size-3 animate-spin" /> : <KeyRound className="size-3" />}
+                <span className="max-w-[110px] truncate">{matchedVaultItem.label}</span>
+              </button>
+            </Tip>
+          )}
           <Tip label="التقاط شجرة وصول دلالية (@ref) خفيفة للوكيل عبر CDP" side="bottom">
             <button
               type="button"

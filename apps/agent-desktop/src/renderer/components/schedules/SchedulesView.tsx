@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { Inbox, Loader2, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Inbox, Loader2, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
@@ -13,6 +13,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { EditScheduleDialog } from './EditScheduleDialog';
+import { RoutineBlueprintsCatalog, type RoutineBlueprint } from './RoutineBlueprintsCatalog';
 import { countUnreadRoutines, RoutinesInbox } from './RoutinesInbox';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
@@ -35,7 +36,7 @@ export const SchedulesView: React.FC<{
   onInboxChanged?: () => void;
 }> = ({ agents, onAsk, scope = 'default', onInboxChanged }) => {
   const { schedules, problem, load, saving, startedKeys, setEnabled, run, update, remove } = useSchedules();
-  const [subTab, setSubTab] = useState<'list' | 'inbox'>('list');
+  const [subTab, setSubTab] = useState<'list' | 'blueprints' | 'inbox'>('list');
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
@@ -46,9 +47,35 @@ export const SchedulesView: React.FC<{
   const [targetTime, setTargetTime] = useState('09:00');
   const [instruction, setInstruction] = useState(PRICE_CHANGED.sample);
   const [savePaused, setSavePaused] = useState(false);
+  const [catchUpMissed, setCatchUpMissed] = useState(true);
   const [creating, setCreating] = useState(false);
   const closeEditor = useCallback(() => setEditingKey(null), []);
   const unreadInbox = countUnreadRoutines(schedules, scope);
+
+  useEffect(() => {
+    void bridge()
+      .settings?.get?.()
+      .then((s) => {
+        if (typeof s?.schedulesCatchUpMissed === 'boolean') setCatchUpMissed(s.schedulesCatchUpMissed);
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleCatchUp = (next: boolean) => {
+    setCatchUpMissed(next);
+    void bridge().settings?.set?.({ schedulesCatchUpMissed: next });
+  };
+
+  const applyBlueprint = (bp: RoutineBlueprint) => {
+    setMode(bp.mode);
+    if (bp.targetTime) setTargetTime(bp.targetTime);
+    if (bp.threshold) setThreshold(bp.threshold);
+    setInstruction(bp.instruction);
+    const matched = agents.find((a) => bp.preferredRoles.includes((a.role || '').toUpperCase())) ?? agents[0];
+    if (matched) setAgentId(matched.id);
+    setSavePaused(false);
+    setBuilderOpen(true);
+  };
 
   const createAutomation = async () => {
     if (!instruction.trim()) {
@@ -117,6 +144,19 @@ export const SchedulesView: React.FC<{
           <button
             type="button"
             role="tab"
+            aria-selected={subTab === 'blueprints'}
+            onClick={() => setSubTab('blueprints')}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+              subTab === 'blueprints' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Sparkles className="size-3.5" />
+            قوالب جاهزة
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={subTab === 'inbox'}
             onClick={() => setSubTab('inbox')}
             className={cn(
@@ -139,7 +179,9 @@ export const SchedulesView: React.FC<{
         </Button>
       </PageHeader>
 
-      {subTab === 'inbox' ? (
+      {subTab === 'blueprints' ? (
+        <RoutineBlueprintsCatalog onPick={applyBlueprint} />
+      ) : subTab === 'inbox' ? (
         <RoutinesInbox
           scope={scope}
           schedules={schedules ?? []}
@@ -369,6 +411,15 @@ export const SchedulesView: React.FC<{
               ariaLabel="حفظ متوقفًا مؤقتًا"
               checked={savePaused}
               onCheckedChange={setSavePaused}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-subtle px-3 py-2">
+            <span className="text-[13px] text-foreground">تعويض المهام الفائتة تلقائيًا بعد انقطاع الجهاز (catch-up)</span>
+            <Switch
+              ariaLabel="تعويض المهام الفائتة تلقائيًا"
+              checked={catchUpMissed}
+              onCheckedChange={toggleCatchUp}
             />
           </div>
 

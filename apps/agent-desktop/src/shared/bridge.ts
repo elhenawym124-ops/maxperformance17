@@ -76,6 +76,9 @@ import type {
   AutomaticOverview,
   TrustPolicyItem,
   UpdateStatusPayload,
+  VaultAutofillResult,
+  VaultItemInput,
+  VaultItemSummary,
   WorkspaceFileDetectedPayload,
   AgentTemplate,
   CreateAgentInput,
@@ -241,6 +244,13 @@ export interface ElectronAPI {
   };
   diagnostics?: {
     run(): Promise<Result<{ report: SystemDiagnosticReport }>>;
+  };
+  vault?: {
+    list(): Promise<Result<{ items: VaultItemSummary[] }>>;
+    save(input: VaultItemInput): Promise<Result<{ item: VaultItemSummary }>>;
+    remove(id: string): Promise<Result<{ id: string }>>;
+    autofillEmbedded(itemId: string): Promise<Result<VaultAutofillResult>>;
+    copyTotp(itemId: string): Promise<Result<{ copied: boolean; expiresInSeconds: number }>>;
   };
   /** The small window opened by the global shortcut. */
   quick: {
