@@ -1,18 +1,17 @@
-import type { Dispatch, SetStateAction } from 'react';
 import { Building2 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
-import type { TreasuryAccount, FinancialPoliciesState } from '../types';
+import type { TreasuryAccount } from '../types';
 
 interface FinancialDefaultTreasuryCardProps {
   treasuries: TreasuryAccount[];
   defaultTreasuryId: string;
-  setFinancialPolicies: Dispatch<SetStateAction<FinancialPoliciesState>>;
+  onChange: (treasuryId: string) => void;
 }
 
 export function FinancialDefaultTreasuryCard({
   treasuries,
   defaultTreasuryId,
-  setFinancialPolicies,
+  onChange,
 }: FinancialDefaultTreasuryCardProps) {
   return (
     <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
@@ -23,11 +22,9 @@ export function FinancialDefaultTreasuryCard({
       <div className="max-w-md">
         <Label className="text-xs">اختر الخزينة / الحساب البنكي الافتراضي</Label>
         <select
-          className="w-full mt-1 text-sm rounded-md border border-input bg-background px-3 py-2 font-mono"
+          className="w-full mt-1 text-sm rounded-md border border-input bg-background px-3 py-2 tabular-nums"
           value={defaultTreasuryId}
-          onChange={(e) =>
-            setFinancialPolicies((prev) => ({ ...prev, defaultTreasuryId: e.target.value }))
-          }
+          onChange={(e) => onChange(e.target.value)}
         >
           <option value="">خزينة المعمل الافتراضية</option>
           {treasuries.map((acc) => (
