@@ -53,9 +53,16 @@ const MUTATING_ACTIONS = new Set([
 
 const REDIS_BRIDGE_PREFIX = 'maxp:desktop:bridges:';
 const REDIS_POLICY_PREFIX = 'maxp:desktop:policy:';
+const REDIS_LOCK_PREFIX = 'maxp:desktop:lock:';
 const REDIS_CMD_PREFIX = 'maxp:desktop:cmd:';
 const REDIS_RESULT_CHANNEL = 'maxp:desktop:cmd_result';
 const POLICY_REDIS_TTL_SEC = 30 * 24 * 60 * 60;
+const VALID_CONNECT_REASONS = new Set(['startup', 'heartbeat', 'explicit_toggle']);
+
+function normalizeConnectReason(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  return VALID_CONNECT_REASONS.has(clean) ? clean : 'heartbeat';
+}
 
 /** Map<companyId, Map<deviceId, BridgeRecord>> */
 const activeBridges = new Map();
@@ -180,13 +187,98 @@ function releaseDeviceLock(companyId, deviceId, commandId) {
   }
 }
 
+async function acquireDeviceLockAsync(companyId, deviceId, commandId, action, ttlMs) {
+  const localAttempt = acquireDeviceLock(companyId, deviceId, commandId, action, ttlMs);
+  if (!localAttempt.ok) return localAttempt;
+
+  ensureRedis();
+  if (!isRedisReady() || typeof redisClient.set !== 'function') {
+    return { ok: true };
+  }
+
+  const rKey = `${REDIS_LOCK_PREFIX}${deviceLockKey(companyId, deviceId)}`;
+  const payload = JSON.stringify({ commandId, action, startedAt: Date.now() });
+  const boundedTtl = Math.max(Number(ttlMs) || DEFAULT_COMMAND_TIMEOUT_MS, 2_000);
+  try {
+    const res = await redisClient.set(rKey, payload, 'PX', boundedTtl, 'NX');
+    if (res === null || res === false) {
+      releaseDeviceLock(companyId, deviceId, commandId);
+      let holder = { commandId: 'remote', action: 'busy', startedAt: Date.now() };
+      try {
+        const raw = typeof redisClient.get === 'function' ? await redisClient.get(rKey) : null;
+        if (raw) holder = JSON.parse(raw);
+      } catch {
+        // ignore parse errors
+      }
+      return { ok: false, holder };
+    }
+  } catch {
+    // Non-fatal: keep local lock if Redis temporarily fails
+  }
+  return { ok: true };
+}
+
+function releaseDeviceLockAsync(companyId, deviceId, commandId) {
+  releaseDeviceLock(companyId, deviceId, commandId);
+  ensureRedis();
+  if (!isRedisReady() || !companyId || !deviceId) return Promise.resolve();
+  const rKey = `${REDIS_LOCK_PREFIX}${deviceLockKey(companyId, deviceId)}`;
+  return Promise.resolve()
+    .then(async () => {
+      if (typeof redisClient.eval === 'function') {
+        const script =
+          "local v = redis.call('get', KEYS[1]); if v and string.find(v, ARGV[1], 1, true) then return redis.call('del', KEYS[1]) else return 0 end";
+        await redisClient.eval(script, 1, rKey, `"commandId":"${String(commandId)}"`);
+        return;
+      }
+      if (typeof redisClient.get === 'function' && typeof redisClient.del === 'function') {
+        const raw = await redisClient.get(rKey);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed?.commandId === commandId) await redisClient.del(rKey);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    })
+    .catch(() => {});
+}
+
+async function isDeviceLockedClusterAsync(companyId, deviceId) {
+  if (getActiveDeviceLock(companyId, deviceId)) return true;
+  ensureRedis();
+  if (!isRedisReady() || typeof redisClient.get !== 'function') return false;
+  try {
+    const raw = await redisClient.get(`${REDIS_LOCK_PREFIX}${deviceLockKey(companyId, deviceId)}`);
+    return Boolean(raw);
+  } catch {
+    return false;
+  }
+}
+
+async function enrichBridgesWithPolicyAsync(bridges, policy, companyId) {
+  const enriched = enrichBridgesWithPolicy(bridges, policy, companyId);
+  ensureRedis();
+  if (!isRedisReady() || typeof redisClient.get !== 'function') return enriched;
+  return Promise.all(
+    enriched.map(async (b) => ({
+      ...b,
+      isBusy: b.isBusy || (await isDeviceLockedClusterAsync(companyId, b.deviceId)),
+    })),
+  );
+}
+
 function enrichBridgesWithPolicy(bridges, policy, companyId) {
   const pol = policy || defaultUserPolicy();
   const pausedSet = new Set(Array.isArray(pol.pausedDevices) ? pol.pausedDevices : []);
   const mode = normalizeMultiDeviceMode(pol.multiDeviceMode);
   const list = Array.isArray(bridges) ? bridges : [];
   return list.map((b) => {
-    let remoteControlEnabled = b.remoteControlEnabled !== false && !pausedSet.has(b.deviceId);
+    let remoteControlEnabled = b.userId
+      ? !pausedSet.has(b.deviceId)
+      : b.remoteControlEnabled !== false && !pausedSet.has(b.deviceId);
     if (mode === 'exclusive' && pol.activeDeviceId && b.deviceId !== pol.activeDeviceId) {
       remoteControlEnabled = false;
     }
@@ -347,36 +439,62 @@ function persistBridgeInRedis(record) {
     .catch(() => {});
 }
 
-function registerBridge(opts) {
+function registerBridge(opts, { clusterAlreadyAlive = null } = {}) {
   const cid = String(opts?.companyId || '').trim();
   const did = String(opts?.deviceId || '').trim();
+  const reason = normalizeConnectReason(opts?.connectReason);
   const prevBucket = activeBridges.get(cid);
   const prevRec = prevBucket?.get(did) || null;
-  const isFreshConnect = !prevRec || Boolean(prevRec.signedOut);
+  const localAlive = Boolean(prevRec && !prevRec.signedOut && Date.now() - Number(prevRec.lastSeenAt || 0) <= BRIDGE_TTL_MS);
+  const alreadyAlive = clusterAlreadyAlive !== null ? Boolean(clusterAlreadyAlive) : localAlive;
+  const isFreshStartup = reason === 'startup' && !alreadyAlive;
 
   const record = buildBridgeRecord({
     ...opts,
     deviceName: opts?.deviceName !== undefined ? opts.deviceName : prevRec?.deviceName || null,
+    // Record itself never hard-overrides server policy during routine heartbeats
+    remoteControlEnabled:
+      reason === 'explicit_toggle' && typeof opts?.remoteControlEnabled === 'boolean'
+        ? opts.remoteControlEnabled
+        : prevRec?.remoteControlEnabled !== false,
   });
 
   if (record.userId && !record.signedOut) {
     const pol = getLocalUserPolicy(record.companyId, record.userId);
     let policyChanged = false;
 
-    if (typeof opts?.remoteControlEnabled === 'boolean') {
+    // 1. Only explicit user toggles (or explicit local OFF on startup) mutate pausedDevices.
+    // Routine 45s heartbeats MUST NEVER re-enable a device that was paused remotely from another PC.
+    if (reason === 'explicit_toggle' && typeof opts?.remoteControlEnabled === 'boolean') {
       const paused = new Set(pol.pausedDevices);
       if (opts.remoteControlEnabled) {
         if (paused.delete(record.deviceId)) policyChanged = true;
+        if (pol.multiDeviceMode === 'exclusive') {
+          pol.activeDeviceId = record.deviceId;
+          policyChanged = true;
+        }
       } else {
         if (!paused.has(record.deviceId)) {
           paused.add(record.deviceId);
           policyChanged = true;
         }
+        if (pol.activeDeviceId === record.deviceId) {
+          pol.activeDeviceId = null;
+          policyChanged = true;
+        }
       }
       pol.pausedDevices = [...paused];
+    } else if (reason === 'startup' && opts?.remoteControlEnabled === false) {
+      const paused = new Set(pol.pausedDevices);
+      if (!paused.has(record.deviceId)) {
+        paused.add(record.deviceId);
+        pol.pausedDevices = [...paused];
+        policyChanged = true;
+      }
     }
 
-    if (pol.multiDeviceMode === 'exclusive' && isFreshConnect && opts?.remoteControlEnabled !== false) {
+    // 2. In exclusive mode, ONLY a genuine fresh startup (never a cross-worker heartbeat) may claim activeDeviceId.
+    if (pol.multiDeviceMode === 'exclusive' && isFreshStartup && opts?.remoteControlEnabled !== false) {
       pol.activeDeviceId = record.deviceId;
       pol.pausedDevices = pol.pausedDevices.filter((id) => id !== record.deviceId);
       policyChanged = true;
@@ -387,6 +505,7 @@ function registerBridge(opts) {
       saveLocalUserPolicy(record.companyId, record.userId, pol);
       void persistUserPolicyInRedis(record.companyId, record.userId, pol);
     }
+    record.remoteControlEnabled = !pol.pausedDevices.includes(record.deviceId);
   }
 
   let bucket = activeBridges.get(record.companyId);
@@ -401,11 +520,38 @@ function registerBridge(opts) {
 
 async function registerBridgeAsync(opts) {
   const cid = String(opts?.companyId || '').trim();
+  const did = String(opts?.deviceId || '').trim();
   const uid = opts?.userId ? String(opts.userId) : null;
   if (cid && uid) {
     await getUserDesktopPolicyAsync(cid, uid);
   }
-  const record = registerBridge(opts);
+
+  // Check cluster-wide Redis so a heartbeat landing on Worker B is never misclassified as a fresh startup.
+  let clusterAlreadyAlive = null;
+  ensureRedis();
+  if (isRedisReady() && cid && did) {
+    try {
+      let raw = null;
+      if (typeof redisClient.hget === 'function') {
+        raw = await redisClient.hget(`${REDIS_BRIDGE_PREFIX}${cid}`, did);
+      } else if (typeof redisClient.hgetall === 'function') {
+        const all = await redisClient.hgetall(`${REDIS_BRIDGE_PREFIX}${cid}`);
+        raw = all?.[did] ?? null;
+      }
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        clusterAlreadyAlive = Boolean(
+          parsed && !parsed.signedOut && Date.now() - Number(parsed.lastSeenAt || 0) <= BRIDGE_TTL_MS,
+        );
+      } else {
+        clusterAlreadyAlive = false;
+      }
+    } catch {
+      clusterAlreadyAlive = null;
+    }
+  }
+
+  const record = registerBridge(opts, { clusterAlreadyAlive });
   await persistBridgeInRedis(record);
   if (record.userId) {
     const pol = getLocalUserPolicy(record.companyId, record.userId);
@@ -477,7 +623,7 @@ async function updateDesktopDeviceOptionsAsync({
   const saved = saveLocalUserPolicy(cid, uid, pol);
   await persistUserPolicyInRedis(cid, uid, saved);
 
-  const enriched = enrichBridgesWithPolicy(
+  const enriched = await enrichBridgesWithPolicyAsync(
     own.map(({ lastSeenAt: _ts, ...rest }) => rest),
     saved,
     cid,
@@ -518,7 +664,7 @@ async function setUserDesktopPolicyAsync({ companyId, userId, multiDeviceMode, a
   const saved = saveLocalUserPolicy(cid, uid, pol);
   await persistUserPolicyInRedis(cid, uid, saved);
 
-  const enriched = enrichBridgesWithPolicy(
+  const enriched = await enrichBridgesWithPolicyAsync(
     own.map(({ lastSeenAt: _ts, ...rest }) => rest),
     saved,
     cid,
@@ -789,23 +935,11 @@ function dispatchCommand({
     const boundedTimeout = Math.max(2_000, Math.min(Number(timeoutMs) || DEFAULT_COMMAND_TIMEOUT_MS, MAX_COMMAND_TIMEOUT_MS));
     const needsLock = MUTATING_ACTIONS.has(normalizedAction);
 
-    if (needsLock) {
-      const lockAttempt = acquireDeviceLock(cid, selected.deviceId, commandId, normalizedAction, boundedTimeout + 5_000);
-      if (!lockAttempt.ok) {
-        return Promise.reject(
-          Object.assign(
-            new Error(`الجهاز "${selected.deviceName || selected.deviceId.slice(0, 12)}" مشغول حالياً بتنفيذ إجراء آخر (${lockAttempt.holder.action}) — أعد المحاولة بعد لحظة.`),
-            { statusCode: 409, code: 'DESKTOP_DEVICE_BUSY' },
-          ),
-        );
-      }
-    }
-
     const startPending = () =>
       new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           pendingCommands.delete(commandId);
-          if (needsLock) releaseDeviceLock(cid, selected.deviceId, commandId);
+          if (needsLock) void releaseDeviceLockAsync(cid, selected.deviceId, commandId);
           if (isRedisReady()) {
             Promise.resolve(redisClient.del(`${REDIS_CMD_PREFIX}${commandId}`)).catch(() => {});
           }
@@ -843,14 +977,47 @@ function dispatchCommand({
       });
 
     if (!shouldMirrorRedis) {
+      if (needsLock) {
+        const lockAttempt = acquireDeviceLock(cid, selected.deviceId, commandId, normalizedAction, boundedTimeout + 5_000);
+        if (!lockAttempt.ok) {
+          return Promise.reject(
+            Object.assign(
+              new Error(`الجهاز "${selected.deviceName || selected.deviceId.slice(0, 12)}" مشغول حالياً بتنفيذ إجراء آخر (${lockAttempt.holder.action}) — أعد المحاولة بعد لحظة.`),
+              { statusCode: 409, code: 'DESKTOP_DEVICE_BUSY' },
+            ),
+          );
+        }
+      }
       return startPending();
     }
 
-    const metaKey = `${REDIS_CMD_PREFIX}${commandId}`;
-    const metaPayload = JSON.stringify({ companyId: cid, deviceId: selected.deviceId, createdAt: Date.now() });
-    return Promise.resolve(redisClient.set(metaKey, metaPayload, 'PX', boundedTimeout + 5_000))
-      .catch(() => {})
-      .then(() => startPending());
+    return Promise.resolve()
+      .then(async () => {
+        if (needsLock) {
+          const lockAttempt = await acquireDeviceLockAsync(
+            cid,
+            selected.deviceId,
+            commandId,
+            normalizedAction,
+            boundedTimeout + 5_000,
+          );
+          if (!lockAttempt.ok) {
+            throw Object.assign(
+              new Error(`الجهاز "${selected.deviceName || selected.deviceId.slice(0, 12)}" مشغول حالياً بتنفيذ إجراء آخر (${lockAttempt.holder.action}) — أعد المحاولة بعد لحظة.`),
+              { statusCode: 409, code: 'DESKTOP_DEVICE_BUSY' },
+            );
+          }
+        }
+        const metaKey = `${REDIS_CMD_PREFIX}${commandId}`;
+        const metaPayload = JSON.stringify({
+          companyId: cid,
+          deviceId: selected.deviceId,
+          needsLock,
+          createdAt: Date.now(),
+        });
+        await Promise.resolve(redisClient.set(metaKey, metaPayload, 'PX', boundedTimeout + 5_000)).catch(() => {});
+        return startPending();
+      });
   };
 
   ensureRedis();
@@ -887,7 +1054,7 @@ function resolveLocalPending({ companyId, commandId, deviceId = null, ok, data =
     if (serializedLen > MAX_RESULT_JSON_BYTES) {
       clearTimeout(pending.timer);
       pendingCommands.delete(cmdId);
-      if (pending.needsLock) releaseDeviceLock(cid, pending.deviceId, cmdId);
+      if (pending.needsLock) void releaseDeviceLockAsync(cid, pending.deviceId, cmdId);
       if (isRedisReady()) Promise.resolve(redisClient.del(`${REDIS_CMD_PREFIX}${cmdId}`)).catch(() => {});
       pending.reject(Object.assign(new Error('نتيجة أمر الديسكتوب تتجاوز الحد المسموح به'), { statusCode: 413 }));
       return { accepted: false, code: 'PAYLOAD_TOO_LARGE', error: 'حجم النتيجة كبير جداً' };
@@ -907,7 +1074,7 @@ function resolveLocalPending({ companyId, commandId, deviceId = null, ok, data =
 
   clearTimeout(pending.timer);
   pendingCommands.delete(cmdId);
-  if (pending.needsLock) releaseDeviceLock(cid, pending.deviceId, cmdId);
+  if (pending.needsLock) void releaseDeviceLockAsync(cid, pending.deviceId, cmdId);
   if (isRedisReady()) Promise.resolve(redisClient.del(`${REDIS_CMD_PREFIX}${cmdId}`)).catch(() => {});
 
   if (ok) {
@@ -972,6 +1139,9 @@ async function resolveCommandAsync({ companyId, commandId, deviceId = null, ok, 
   }
 
   await redisClient.del(metaKey).catch(() => {});
+  if (meta.needsLock && meta.deviceId) {
+    await releaseDeviceLockAsync(cid, meta.deviceId, cmdId);
+  }
   await redisClient.publish(
     REDIS_RESULT_CHANNEL,
     JSON.stringify({
@@ -1016,6 +1186,7 @@ module.exports = {
   getBridgeStatusAsync,
   getUserDesktopPolicyAsync,
   enrichBridgesWithPolicy,
+  enrichBridgesWithPolicyAsync,
   computeDesktopRoutingSummary,
   updateDesktopDeviceOptionsAsync,
   setUserDesktopPolicyAsync,

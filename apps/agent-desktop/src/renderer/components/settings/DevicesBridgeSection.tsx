@@ -55,6 +55,11 @@ export const DevicesBridgeSection: React.FC<{ app: AppState }> = ({ app }) => {
     desktopRouting?.multiDeviceMode || bridges[0]?.multiDeviceMode || 'multi';
   const browserPolicy: MultiDeviceMode =
     browserRouting?.multiDeviceMode || browserNodes[0]?.multiDeviceMode || 'multi';
+  const currentBridge = bridges.find((b) => b.deviceId === currentDeviceId);
+  const effectiveLocalRemote =
+    currentBridge !== undefined
+      ? currentBridge.remoteControlEnabled !== false && app.settings.remoteControlEnabled !== false
+      : app.settings.remoteControlEnabled !== false;
 
   const handleLocalRemoteToggle = async (enabled: boolean) => {
     setBusyKey('local-remote');
@@ -166,7 +171,7 @@ export const DevicesBridgeSection: React.FC<{ app: AppState }> = ({ app }) => {
       <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
         <span className="text-sm text-foreground">السماح بالتحكم عن بُعد على هذا الجهاز</span>
         <Switch
-          checked={app.settings.remoteControlEnabled !== false}
+          checked={effectiveLocalRemote}
           disabled={busyKey === 'local-remote'}
           onCheckedChange={(checked) => void handleLocalRemoteToggle(checked)}
           ariaLabel="السماح بالتحكم عن بُعد على هذا الجهاز"

@@ -2341,6 +2341,7 @@ router.post('/desktop/register', async (req, res) => {
       companyId,
       deviceId: req.body?.deviceId,
       deviceName: req.body?.deviceName,
+      connectReason: req.body?.connectReason,
       userId: req.user?.id || null,
       appVersion: req.body?.appVersion,
       platform: req.body?.platform,
@@ -2353,7 +2354,7 @@ router.post('/desktop/register', async (req, res) => {
     const policy = req.user?.id
       ? await agentDesktopBridgeService.getUserDesktopPolicyAsync(companyId, req.user.id)
       : null;
-    const [enriched] = agentDesktopBridgeService.enrichBridgesWithPolicy([record], policy, companyId);
+    const [enriched] = await agentDesktopBridgeService.enrichBridgesWithPolicyAsync([record], policy, companyId);
     return res.json({ success: true, bridge: enriched || record, policy });
   } catch (error) {
     return res.status(error.statusCode || 400).json({ success: false, error: error.message });
@@ -2381,8 +2382,7 @@ router.get('/desktop/status', async (req, res) => {
     const rawOwn = agentDesktopBridgeService.bridgesOfAsker(status.bridges, asker);
     const ownerId = asker || rawOwn[0]?.userId || null;
     const policy = ownerId ? await agentDesktopBridgeService.getUserDesktopPolicyAsync(companyId, ownerId) : null;
-    const enriched = agentDesktopBridgeService
-      .enrichBridgesWithPolicy(rawOwn, policy, companyId)
+    const enriched = (await agentDesktopBridgeService.enrichBridgesWithPolicyAsync(rawOwn, policy, companyId))
       // Whose computer it is stays here: an agent that could name a person could aim a command at them.
       .map(({ userId: _owner, ...rest }) => rest);
     const routing = agentDesktopBridgeService.computeDesktopRoutingSummary(enriched, policy);

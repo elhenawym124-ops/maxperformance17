@@ -23,6 +23,7 @@ const NAMESPACE_PATH = '/browser-bridge';
 const DEFAULT_COMMAND_TIMEOUT_MS = 25000;
 const MIN_TIMEOUT_MS = 1000;
 const MAX_TIMEOUT_MS = 60000;
+const REDIS_BROWSER_LOCK_PREFIX = 'maxp:browser:lock:';
 
 const VALID_BROWSER_TYPES = new Set(['chrome', 'edge', 'brave', 'opera', 'arc', 'firefox', 'chromium', 'other']);
 const VALID_MULTI_DEVICE_MODES = new Set(['multi', 'exclusive']);
@@ -244,6 +245,33 @@ class BrowserBridgeService {
     this._namespace = null;
     this._prismaOverride = null;
     this._activeNodeLocks = new Map();
+    this._redisClient = null;
+    this._redisInitAttempted = false;
+  }
+
+  setRedisClient(client) {
+    this._redisInitAttempted = true;
+    this._redisClient = client || null;
+  }
+
+  _getRedisClient() {
+    if (!this._redisInitAttempted && process.env.NODE_ENV !== 'test') {
+      this._redisInitAttempted = true;
+      try {
+        const redisConfig = require('../config/redis');
+        if (redisConfig) {
+          const Redis = require('ioredis');
+          const client = redisConfig.url ? new Redis(redisConfig.url, redisConfig) : new Redis(redisConfig);
+          client.on('error', () => {});
+          this._redisClient = client;
+        }
+      } catch {
+        this._redisClient = null;
+      }
+    }
+    if (!this._redisClient) return null;
+    if (typeof this._redisClient.status === 'string' && this._redisClient.status !== 'ready') return null;
+    return this._redisClient;
   }
 
   _getActiveLock(nodeId) {
@@ -273,6 +301,70 @@ class BrowserBridgeService {
     const current = this._activeNodeLocks.get(nodeId);
     if (current && current.commandId === commandId) {
       this._activeNodeLocks.delete(nodeId);
+    }
+  }
+
+  async _acquireNodeLockAsync(nodeId, commandId, actionType, ttlMs) {
+    const localAttempt = this._acquireNodeLock(nodeId, commandId, actionType, ttlMs);
+    if (!localAttempt.ok) return localAttempt;
+
+    const redis = this._getRedisClient();
+    if (!redis || typeof redis.set !== 'function') return { ok: true };
+
+    const key = `${REDIS_BROWSER_LOCK_PREFIX}${nodeId}`;
+    const payload = JSON.stringify({ commandId, actionType, startedAt: Date.now() });
+    const boundedTtl = Math.max(Number(ttlMs) || DEFAULT_COMMAND_TIMEOUT_MS, MIN_TIMEOUT_MS);
+    try {
+      const res = await redis.set(key, payload, 'PX', boundedTtl, 'NX');
+      if (res === null || res === false) {
+        this._releaseNodeLock(nodeId, commandId);
+        let holder = { commandId: 'remote', actionType: 'busy', startedAt: Date.now() };
+        try {
+          const raw = typeof redis.get === 'function' ? await redis.get(key) : null;
+          if (raw) holder = JSON.parse(raw);
+        } catch {
+          // ignore
+        }
+        return { ok: false, holder };
+      }
+    } catch {
+      // keep local lock fallback
+    }
+    return { ok: true };
+  }
+
+  async _releaseNodeLockAsync(nodeId, commandId) {
+    this._releaseNodeLock(nodeId, commandId);
+    const redis = this._getRedisClient();
+    if (!redis) return;
+    const key = `${REDIS_BROWSER_LOCK_PREFIX}${nodeId}`;
+    try {
+      if (typeof redis.eval === 'function') {
+        const script =
+          "local v = redis.call('get', KEYS[1]); if v and string.find(v, ARGV[1], 1, true) then return redis.call('del', KEYS[1]) else return 0 end";
+        await redis.eval(script, 1, key, `"commandId":"${String(commandId)}"`);
+        return;
+      }
+      if (typeof redis.get === 'function' && typeof redis.del === 'function') {
+        const raw = await redis.get(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.commandId === commandId) await redis.del(key);
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async _isNodeBusyAsync(nodeId) {
+    if (this._getActiveLock(nodeId)) return true;
+    const redis = this._getRedisClient();
+    if (!redis || typeof redis.get !== 'function') return false;
+    try {
+      return Boolean(await redis.get(`${REDIS_BROWSER_LOCK_PREFIX}${nodeId}`));
+    } catch {
+      return false;
     }
   }
 
@@ -704,13 +796,15 @@ class BrowserBridgeService {
     });
 
     const liveSet = await this._getLiveConnectedNodeIds(nodes.map((n) => n.id));
-    const sanitized = nodes.map((n) => {
-      const clean = sanitizeNode(n, {
-        isSocketConnected: liveSet ? liveSet.has(n.id) : null,
-        isBusy: Boolean(this._getActiveLock(n.id)),
-      });
-      return n.userId === userId ? clean : { ...clean, activeTabsSummary: [] };
-    });
+    const sanitized = await Promise.all(
+      nodes.map(async (n) => {
+        const clean = sanitizeNode(n, {
+          isSocketConnected: liveSet ? liveSet.has(n.id) : null,
+          isBusy: await this._isNodeBusyAsync(n.id),
+        });
+        return n.userId === userId ? clean : { ...clean, activeTabsSummary: [] };
+      })
+    );
 
     const statusRank = { ONLINE: 0, OFFLINE: 1, REVOKED: 2 };
     sanitized.sort((a, b) => {
@@ -1095,8 +1189,8 @@ class BrowserBridgeService {
       }
     }
 
-    // Per-Node Concurrency Lock: prevents interleaved commands on the same browser
-    const lockAttempt = this._acquireNodeLock(node.id, commandId, actionType, safeTimeout + 5000);
+    // Per-Node Concurrency Lock (cluster-safe via Redis NX): prevents interleaved commands on the same browser
+    const lockAttempt = await this._acquireNodeLockAsync(node.id, commandId, actionType, safeTimeout + 5000);
     if (!lockAttempt.ok) {
       await this._writeAuditLog({
         companyId,
@@ -1212,7 +1306,7 @@ class BrowserBridgeService {
         durationMs,
       };
     } finally {
-      this._releaseNodeLock(node.id, commandId);
+      await this._releaseNodeLockAsync(node.id, commandId);
     }
   }
 }

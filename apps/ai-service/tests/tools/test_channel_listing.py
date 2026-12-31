@@ -727,3 +727,11 @@ def test_every_tool_runs_with_the_fields_the_chat_adds():
         sent = {**(client.calls[0]["params"] or {}), **(client.calls[0]["json_body"] or {})}
         assert sent["companyId"] == "comp1"
         assert not {"user_id", "conversation_id"} & set(sent), name
+
+
+def test_products_check_says_when_more_products_exist():
+    from src.tools.definitions.channel_listing import _format_products_check
+
+    product = {"productId": "p1", "name": "A", "sku": "S1"}
+    assert "المعروض 1 من 340" in _format_products_check({"success": True, "products": [product], "total": 340})
+    assert "المعروض" not in _format_products_check({"success": True, "products": [product], "total": 1})

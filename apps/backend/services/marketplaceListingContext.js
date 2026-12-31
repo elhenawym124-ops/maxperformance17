@@ -62,21 +62,16 @@ async function listProducts(companyId, { platform, country, search, limit } = {}
   const take = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
   if (!client?.product?.findMany) return { products: [] };
   const needle = String(search || '').trim();
+  const where = {
+    companyId: String(companyId || ''),
+    deletedAt: null,
+    ...(needle
+      ? { OR: ['name', 'nameEn', 'sku', 'barcode'].map((key) => ({ [key]: { contains: needle, mode: 'insensitive' } })) }
+      : {}),
+  };
+  const total = client.product.count ? await client.product.count({ where }) : null;
   const rows = await client.product.findMany({
-    where: {
-      companyId: String(companyId || ''),
-      deletedAt: null,
-      ...(needle
-        ? {
-            OR: [
-              { name: { contains: needle, mode: 'insensitive' } },
-              { nameEn: { contains: needle, mode: 'insensitive' } },
-              { sku: { contains: needle, mode: 'insensitive' } },
-              { barcode: { contains: needle, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    },
+    where,
     include: { productVariants: true },
     orderBy: { updatedAt: 'desc' },
     take,
@@ -117,7 +112,7 @@ async function listProducts(companyId, { platform, country, search, limit } = {}
       listing: listingMap.get(`${product.id}:`) || null,
     };
   });
-  return { products };
+  return { products, total };
 }
 
 module.exports = {

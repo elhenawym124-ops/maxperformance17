@@ -28,9 +28,6 @@
     "priceMonthly": 0,
     "visible": true,
     "requiredAppSlug": "marketplace-hub",
-    "allowedCompanyIds": [
-      "cmvgsn2wg01mfjux20yv27uqv"
-    ],
     "channels": [
       "dashboard"
     ],

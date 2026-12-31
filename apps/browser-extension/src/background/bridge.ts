@@ -11,6 +11,7 @@ import {
 const STORAGE_KEY_PAIRED = 'maxp_paired_node';
 const STORAGE_KEY_KILL = 'maxp_kill_switch';
 const STORAGE_KEY_FEED = 'maxp_command_feed';
+const STORAGE_KEY_REPLACED = 'maxp_session_replaced';
 const WATCHDOG_ALARM_NAME = 'maxp_bridge_watchdog';
 const HEARTBEAT_INTERVAL_MS = 20000; // < 30s MV3 SW idle termination window
 
@@ -24,9 +25,15 @@ let lastError: string | null = null;
 let commandFeed: CommandFeedItem[] = [];
 
 async function loadStateFromStorage() {
-  const data = await chrome.storage.local.get([STORAGE_KEY_PAIRED, STORAGE_KEY_KILL, STORAGE_KEY_FEED]);
+  const data = await chrome.storage.local.get([
+    STORAGE_KEY_PAIRED,
+    STORAGE_KEY_KILL,
+    STORAGE_KEY_FEED,
+    STORAGE_KEY_REPLACED,
+  ]);
   pairedNode = data[STORAGE_KEY_PAIRED] || null;
   killSwitchActive = Boolean(data[STORAGE_KEY_KILL]);
+  sessionReplaced = Boolean(data[STORAGE_KEY_REPLACED]);
   commandFeed = Array.isArray(data[STORAGE_KEY_FEED]) ? data[STORAGE_KEY_FEED] : [];
 }
 
@@ -94,11 +101,21 @@ export async function ensureWatchdogAlarm() {
   }
 }
 
-export async function connectBridge(explicitPaired?: PairedNodeState | null) {
+export async function connectBridge(
+  explicitPaired?: PairedNodeState | null,
+  opts?: { forceReconnect?: boolean },
+) {
   await loadStateFromStorage();
   if (explicitPaired) {
     pairedNode = explicitPaired;
+    sessionReplaced = false;
     await chrome.storage.local.set({ [STORAGE_KEY_PAIRED]: explicitPaired });
+    await chrome.storage.local.remove([STORAGE_KEY_REPLACED]);
+  } else if (opts?.forceReconnect) {
+    sessionReplaced = false;
+    await chrome.storage.local.remove([STORAGE_KEY_REPLACED]);
+  } else if (sessionReplaced) {
+    return getBridgeState();
   }
   if (!pairedNode || !pairedNode.nodeToken || !pairedNode.serverUrl) {
     return getBridgeState();
@@ -157,6 +174,7 @@ export async function connectBridge(explicitPaired?: PairedNodeState | null) {
   socket.on('browser:session_replaced', () => {
     sessionReplaced = true;
     lastError = 'SESSION_REPLACED';
+    void chrome.storage.local.set({ [STORAGE_KEY_REPLACED]: true });
     stopHeartbeat();
     if (socket) {
       try {
@@ -294,7 +312,7 @@ export async function disconnectBridge(clearPairedNode = false) {
   if (clearPairedNode) {
     pairedNode = null;
     sessionReplaced = false;
-    await chrome.storage.local.remove([STORAGE_KEY_PAIRED]);
+    await chrome.storage.local.remove([STORAGE_KEY_PAIRED, STORAGE_KEY_REPLACED]);
   }
   broadcastState();
   return getBridgeState();
@@ -334,6 +352,7 @@ export async function handleWatchdogAlarm(alarmName: string) {
 export async function initBridgeOnWake() {
   await loadStateFromStorage();
   await ensureWatchdogAlarm();
+  if (sessionReplaced) return;
   if (pairedNode) {
     await connectBridge();
   }

@@ -247,7 +247,7 @@ export const BridgePanel: React.FC<BridgePanelProps> = ({
     setBusy(true);
     setErrorMsg(null);
     try {
-      const nextState = await bridgeRuntime.connect();
+      const nextState = await bridgeRuntime.connect(null, true);
       onBridgeStateChange(nextState);
       await loadRemoteNodes();
     } finally {
