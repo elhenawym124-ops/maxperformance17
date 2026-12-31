@@ -151,12 +151,24 @@ const DEFAULT_EDUCATION_TABS = [
     iconName: "CalendarDays"
   },
   {
+    id: "confirmation",
+    key: "/admin/education/confirmation",
+    defaultLabelAr: "التأكيد والمتابعة",
+    defaultLabelEn: "Confirmation & Follow-up",
+    labelAr: "التأكيد والمتابعة",
+    labelEn: "Confirmation & Follow-up",
+    order: 9.2,
+    visible: true,
+    locked: false,
+    iconName: "PhoneCall"
+  },
+  {
     id: "demo-day",
     key: "/admin/education/demo-day",
-    defaultLabelAr: "الديمو داي",
-    defaultLabelEn: "Demo Day",
-    labelAr: "الديمو داي",
-    labelEn: "Demo Day",
+    defaultLabelAr: "الفعالية",
+    defaultLabelEn: "Events",
+    labelAr: "الفعالية",
+    labelEn: "Events",
     order: 9.5,
     visible: false,
     locked: false,

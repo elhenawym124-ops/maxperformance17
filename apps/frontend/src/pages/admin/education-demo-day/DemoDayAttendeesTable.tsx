@@ -241,7 +241,7 @@ export function DemoDayAttendeesTable({
           <Users className="w-5 h-5" />
         </div>
         <p className="text-xs text-muted-foreground font-medium">
-          {isEn ? "No attendees registered for this Demo Day yet" : "لا يوجد مسجلين في هذا اليوم التجريبي حتى الآن"}
+          {isEn ? "No attendees registered for this event yet" : "لا يوجد مسجلين في هذه الفعالية حتى الآن"}
         </p>
       </div>
     );
@@ -252,8 +252,8 @@ export function DemoDayAttendeesTable({
     if (clean.startsWith("01")) clean = "20" + clean.slice(1);
     const msg = encodeURIComponent(
       isEn
-        ? `Hello, regarding the Demo Day reservation for student ${studentName}…`
-        : `أهلاً بك، بخصوص حجز اليوم التجريبي (الديمو داي) للطالب ${studentName}…`
+        ? `Hello, regarding the event reservation for student ${studentName}…`
+        : `أهلاً بك، بخصوص حجز الفعالية للطالب ${studentName}…`
     );
     window.open(`https://wa.me/${clean}?text=${msg}`, "_blank");
   };
@@ -320,7 +320,7 @@ export function DemoDayAttendeesTable({
       ? isEn ? "Open conversation" : "فتح المحادثة"
       : isEn ? "Open customer file" : "فتح ملف العميل";
 
-  // تغيير الديمو من الإجراءات: نقل العميل لفعالية ديمو داي أخرى
+  // تغيير الفعالية من الإجراءات: نقل العميل لفعالية أخرى
   const demoDayMenu = (att: DemoDayAttendee, full = false) => {
     const now = Date.now();
     const targets = demoDays.filter(
@@ -333,14 +333,14 @@ export function DemoDayAttendeesTable({
           <button
             type="button"
             disabled={!onMoveDemoDay || demoDays.length < 2}
-            title={isEn ? "Change Demo Day" : "تغيير الديمو"}
-            aria-label={isEn ? `Change demo day of ${att.studentName}` : `تغيير ديمو ${att.studentName}`}
+            title={isEn ? "Change event" : "تغيير الفعالية"}
+            aria-label={isEn ? `Change event of ${att.studentName}` : `تغيير فعالية ${att.studentName}`}
             className={`inline-flex items-center justify-center gap-1 rounded-lg text-[11px] font-semibold bg-primary/5 text-primary border border-primary/20 hover:bg-primary/10 active:scale-[0.97] transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed ${
               full ? "w-full px-2 py-1.5" : "px-2 py-1"
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
-            <span>{isEn ? "Change demo" : "تغيير الديمو"}</span>
+            <span>{isEn ? "Change event" : "تغيير الفعالية"}</span>
             <ChevronDown className="w-3 h-3" />
           </button>
         </DropdownMenuTrigger>
@@ -351,7 +351,7 @@ export function DemoDayAttendeesTable({
           <DropdownMenuSeparator />
           {targets.length === 0 ? (
             <DropdownMenuItem disabled>
-              {isEn ? "No other demo days" : "لا يوجد ديمو آخر"}
+              {isEn ? "No other events" : "لا توجد فعالية أخرى"}
             </DropdownMenuItem>
           ) : (
             targets.map((day) => (
@@ -1036,8 +1036,8 @@ export function DemoDayAttendeesTable({
         title={isEn ? "Delete attendee?" : "حذف الحاضر؟"}
         content={
           isEn
-            ? `Remove ${pendingDelete?.studentName || ""} from this Demo Day attendance list?`
-            : `سيتم حذف ${pendingDelete?.studentName || ""} من قائمة حضور هذا اليوم التجريبي.`
+            ? `Remove ${pendingDelete?.studentName || ""} from this event attendance list?`
+            : `سيتم حذف ${pendingDelete?.studentName || ""} من قائمة حضور هذه الفعالية.`
         }
         confirmLabel={isEn ? "Delete" : "حذف"}
         cancelLabel={isEn ? "Cancel" : "إلغاء"}

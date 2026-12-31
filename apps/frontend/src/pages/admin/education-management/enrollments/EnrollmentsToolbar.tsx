@@ -33,7 +33,7 @@ export const EnrollmentsHeader: React.FC<EnrollmentsHeaderProps> = ({ enrollment
           </button>
           <Link to="/admin/education/demo-day?tab=registrations" className={secondary}>
             <Calendar className="h-3.5 w-3.5" />
-            {isEn ? "Demo Day bookings" : "حجوزات الديمو داي"}
+            {isEn ? "Event bookings" : "حجوزات الفعالية"}
           </Link>
           <Link to="/admin/education/payments" className={secondary}>
             <CreditCard className="h-3.5 w-3.5" />

@@ -35,7 +35,7 @@ describe("DemoDayModal", () => {
     expect(screen.getByText("قوالب جاهزة")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "أونلاين — زووم" }));
 
-    expect(screen.getByLabelText(/العنوان/)).toHaveValue("ديمو داي أونلاين — زووم");
+    expect(screen.getByLabelText(/العنوان/)).toHaveValue("فعالية أونلاين — زووم");
     expect(screen.getByLabelText("المدة (دقيقة)")).toHaveValue(45);
     expect(screen.getByLabelText("المقاعد")).toHaveValue(25);
   });

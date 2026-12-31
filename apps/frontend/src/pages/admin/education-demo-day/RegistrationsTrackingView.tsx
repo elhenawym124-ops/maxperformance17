@@ -301,7 +301,7 @@ export function RegistrationsTrackingView({
       const type = resolveEventType(demoDays.find((day) => day.id === demoDayId)?.eventType);
       if (type === "CAMP") return isEn ? "Camp Booking" : "حجز كامب";
       if (type === "WEBINAR") return isEn ? "Webinar Booking" : "حجز ويبنار";
-      return isEn ? "Demo Booking" : "حجز ديمو داي";
+      return isEn ? "Event Booking" : "حجز فعالية";
     }
     return isEn ? "Package / Camp" : "تسجيل باقة / معسكر";
   };
@@ -324,7 +324,7 @@ export function RegistrationsTrackingView({
       {counts.upcomingDemoDaysCount === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/10 px-3.5 py-2.5">
           <span className="text-xs font-semibold text-foreground">
-            {isEn ? "No upcoming Demo Day scheduled right now" : "لا توجد فعاليات ديمو داي قادمة حالياً"}
+            {isEn ? "No upcoming events scheduled right now" : "لا توجد فعاليات قادمة حالياً"}
           </span>
           <button
             type="button"

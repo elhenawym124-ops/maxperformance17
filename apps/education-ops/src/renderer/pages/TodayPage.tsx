@@ -169,7 +169,7 @@ export function TodayPage({
   if (demoPendingCount > 0) {
     tasks.push({
       key: 'demo',
-      title: 'متابعة الديمو داي',
+      title: 'متابعة الفعالية',
       meta: `${fmtNum(demoPendingCount)} مهتم حضروا ولم يتحولوا`,
       action: 'عرض',
       run: () => setDemoOpen(true),
