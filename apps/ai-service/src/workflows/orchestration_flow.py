@@ -57,6 +57,19 @@ async def _sync_agent_config_from_db(agent: Any, db_agent: AgentModel, session: 
         resolved = await _resolve_agent_model(db_agent, session)
         if resolved:
             config.model = resolved
+        if db_agent.template_slug:
+            try:
+                from src.agents.loader import resolve_effective_model_policy
+
+                tmpl = await get_template(db_agent.template_slug, session)
+                effective_mp = resolve_effective_model_policy(
+                    getattr(db_agent, "model_policy", None),
+                    getattr(tmpl, "model_policy", None),
+                )
+                if isinstance(getattr(config, "policies", None), dict):
+                    config.policies["model_policy"] = effective_mp
+            except Exception:
+                pass
     elif db_agent.model:
         config.model = db_agent.model
 
@@ -83,7 +96,11 @@ async def _sync_agent_config_from_db(agent: Any, db_agent: AgentModel, session: 
 
 
 def _build_runtime_agent_from_db(
-    db_agent: AgentModel, *, model: str | None = None, template_instructions: dict[str, str] | None = None
+    db_agent: AgentModel,
+    *,
+    model: str | None = None,
+    template_instructions: dict[str, str] | None = None,
+    template_model_policy: dict[str, Any] | None = None,
 ) -> tuple[BaseAgent, list[str]]:
     tool_names: list[str] = []
     # 2026 Primary: allowed_tools JSONB/list
@@ -125,11 +142,17 @@ def _build_runtime_agent_from_db(
     db_config = db_agent.config or {}
 
     # 2026-11-13: thinking level → model adjustment (deepseek deep → reasoner)
+    from src.agents.loader import resolve_effective_model_policy
     from src.services.thinking_level import resolve_agent_model
+
+    effective_model_policy = resolve_effective_model_policy(
+        getattr(db_agent, "model_policy", None),
+        template_model_policy,
+    )
     resolved_model = resolve_agent_model(
         model or getattr(db_agent, "model", "deepseek-flash"),
         db_config,
-        getattr(db_agent, "model_policy", None) or {},
+        effective_model_policy,
     )
 
     config = BaseAgentConfig(
@@ -155,7 +178,7 @@ def _build_runtime_agent_from_db(
         config=dict(db_config),
         hooks=agent_hooks,
         policies={
-            "model_policy": getattr(db_agent, "model_policy", {}) or {},
+            "model_policy": effective_model_policy,
             "guardrails": getattr(db_agent, "guardrails", {}) or {},
         },
     )
@@ -176,6 +199,7 @@ async def _load_runtime_agent(
     """Build (or refresh) the runtime agent for a DB agent row."""
     resolved_model = await _resolve_agent_model(db_agent, session)
     tmpl_instr = None
+    tmpl_model_policy = None
     if db_agent.template_slug:
         try:
             tmpl = await get_template(db_agent.template_slug, session)
@@ -186,6 +210,7 @@ async def _load_runtime_agent(
                     "agents": tmpl.instructions_agents or "",
                     "tools": tmpl.instructions_tools or "",
                 }
+                tmpl_model_policy = getattr(tmpl, "model_policy", None) or None
         except Exception:
             logger.warning("template_instructions_fetch_failed", template_slug=db_agent.template_slug)
     runtime_agent = registry.get(company_id, db_agent.id)
@@ -193,7 +218,10 @@ async def _load_runtime_agent(
         await _sync_agent_config_from_db(runtime_agent, db_agent, session)
         return db_agent.id, runtime_agent
     runtime_agent, tool_names = _build_runtime_agent_from_db(
-        db_agent, model=resolved_model, template_instructions=tmpl_instr
+        db_agent,
+        model=resolved_model,
+        template_instructions=tmpl_instr,
+        template_model_policy=tmpl_model_policy,
     )
     registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)
     logger.info(
