@@ -9,6 +9,7 @@ import {
   type DentalMonthlySettlement,
   type MonthlySettlementSummary,
 } from "../../../../shared";
+import { labToday } from "../../../../cairoDate";
 
 interface UseMonthlySettlementOptions {
   initialDoctorId?: string;
@@ -20,7 +21,7 @@ export function useMonthlySettlement({
   onUpdated,
 }: UseMonthlySettlementOptions) {
   const currentMonthStr = useMemo(() => {
-    const d = new Date();
+    const d = labToday();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     return `${d.getFullYear()}-${m}`;
   }, []);

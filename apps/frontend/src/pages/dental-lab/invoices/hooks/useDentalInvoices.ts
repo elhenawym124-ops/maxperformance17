@@ -14,6 +14,7 @@ import {
   fetchUninvoicedSummary,
   voidInvoice,
 } from "../../shared";
+import { labToday } from "../../cairoDate";
 import { useDateRangeParams } from "../../hooks/useDateRangeParams";
 import type { InvoicesDatePreset } from "../components/filter-bar/types";
 import { chooseRows, type DeliveryChoice } from "../utils/deliveryChoice";
@@ -22,7 +23,7 @@ import { fetchUninvoicedCases } from "../utils/uninvoicedCases";
 
 /** First and last day of a month, counted from this one (0 = this month, -1 = the previous) */
 const monthRange = (offset: number): [string, string] => {
-  const now = new Date();
+  const now = labToday();
   const day = (d: Date) => d.toLocaleDateString("en-CA");
   return [
     day(new Date(now.getFullYear(), now.getMonth() + offset, 1)),

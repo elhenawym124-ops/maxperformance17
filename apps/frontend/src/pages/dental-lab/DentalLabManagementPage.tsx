@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Loader2, AlertTriangle, ShieldAlert } from "lucide-react";
-import { TabId, TABS, fetchMyInfo, DentalSubscriptionInfo } from "./shared";
+import { TabId, TABS, fetchMyInfo, fmtDate, DentalSubscriptionInfo } from "./shared";
 import DentalTechKioskTab from "./technician/DentalTechKioskTab";
 import DentalLabDashboardTab from "./DentalLabDashboardTab";
 import DentalCasesTab from "./DentalCasesTab";
@@ -141,7 +141,7 @@ export default function DentalLabManagementPage() {
           </div>
           {subscriptionInfo.nextBillingDate && (
             <span className="shrink-0 text-xs tabular-nums opacity-80 px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 border border-border/40">
-              {new Date(subscriptionInfo.nextBillingDate).toLocaleDateString("ar-EG")}
+              {fmtDate(subscriptionInfo.nextBillingDate)}
             </span>
           )}
         </div>

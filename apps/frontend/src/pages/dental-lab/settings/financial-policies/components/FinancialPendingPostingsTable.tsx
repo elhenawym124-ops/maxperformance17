@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { fmtMoney } from '../../../shared';
+import { fmtDate, fmtMoney } from '../../../shared';
 import type { FinancialPostingItem } from '../types';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -74,7 +74,7 @@ export function FinancialPendingPostingsTable({
               {pendingPostings.map((p) => (
                 <tr key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 @2xl:table-row @2xl:p-0 hover:bg-muted/10">
                   <td className="@2xl:p-2.5 tabular-nums whitespace-nowrap">
-                    {new Date(p.createdAt).toLocaleDateString('ar-EG')}
+                    {fmtDate(p.createdAt)}
                   </td>
                   <td className="@2xl:p-2.5">
                     <Badge variant="outline" className="text-[10px] whitespace-nowrap">

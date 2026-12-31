@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api";
 import { config } from "@/config";
+import { LAB_TIME_ZONE } from "./cairoDate";
 import type { AxiosResponse } from "axios";
 import { LayoutDashboard, ListChecks, Users, CreditCard, Settings, Wrench, Bell, BarChart3, Package } from "lucide-react";
 
@@ -1403,9 +1404,9 @@ export const fetchCaseFileBlob = async (storedName?: string): Promise<Blob> => {
 
 export const fmtMoney = (n?: number): string => (typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }).replace(/[\u061C\u200E\u200F]/g, "") : "0");
 
-export const fmtDate = (iso?: string): string => (iso ? new Date(iso).toLocaleDateString("ar-EG") : "…");
+export const fmtDate = (iso?: string): string => (iso ? new Date(iso).toLocaleDateString("ar-EG", { timeZone: LAB_TIME_ZONE }) : "…");
 
-export const fmtDateTime = (iso?: string): string => (iso ? new Date(iso).toLocaleString("ar-EG") : "…");
+export const fmtDateTime = (iso?: string): string => (iso ? new Date(iso).toLocaleString("ar-EG", { timeZone: LAB_TIME_ZONE }) : "…");
 
 /** i18next strict typing only accepts literal keys; this helper allows dynamic keys (e.g. from TABS arrays). */
 export const tKey = (t: (key: never) => unknown, key: string): string => String(t(key as never));

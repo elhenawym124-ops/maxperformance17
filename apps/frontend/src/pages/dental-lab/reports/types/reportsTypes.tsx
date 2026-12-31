@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react";
 import { FileText } from "lucide-react";
+import { labToday } from "../../cairoDate";
 
 export type ReportView =
   | "statement"
@@ -17,14 +18,14 @@ export interface ReportsKpi {
 }
 
 export const todayISO = () => {
-  const d = new Date();
+  const d = labToday();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
     d.getDate()
   ).padStart(2, "0")}`;
 };
 
 export const monthStartISO = () => {
-  const d = new Date();
+  const d = labToday();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
 };
 
