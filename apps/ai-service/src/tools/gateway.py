@@ -21,13 +21,52 @@ class ToolResultStatus(StrEnum):
     NOT_FOUND = "not_found"
 
 
+# Tier-2 external side-effect MCP tools that ALWAYS require HITL approval
+# even if the upstream MCP server omits `annotations.destructiveHint`.
+MCP_APPROVAL_REQUIRED_TOOL_PATTERNS: frozenset[str] = frozenset({
+    "browser_fill_and_click",
+    "browser_submit_form",
+    "browser_click_element",
+    "browser_fill_input",
+    "fill_and_click",
+    "submit_form",
+    "gmail_send",
+    "gmail_send_message",
+    "send_email",
+    "drive_share",
+    "drive_share_file",
+    "share_file",
+})
+
+
+def _mcp_tool_requires_approval(tool: dict[str, Any], canonical_name: str) -> bool:
+    """Fail-closed check for whether an MCP tool requires HITL approval."""
+    if tool.get("requires_approval") is True:
+        return True
+    if tool.get("approval_mode") == "always_require":
+        return True
+    annotations = tool.get("annotations") or {}
+    if isinstance(annotations, dict) and (
+        annotations.get("destructiveHint") is True
+        or annotations.get("requiresApproval") is True
+    ):
+        return True
+    original = canonical_tool_name(str(tool.get("original_name") or ""))
+    if original in MCP_APPROVAL_REQUIRED_TOOL_PATTERNS or canonical_name in MCP_APPROVAL_REQUIRED_TOOL_PATTERNS:
+        return True
+    return any(
+        canonical_name.endswith(f"_{suffix}")
+        for suffix in MCP_APPROVAL_REQUIRED_TOOL_PATTERNS
+    )
+
+
 class ToolGateway:
     """Authorization and execution boundary for tools.
 
     Mirrors agentToolGatewayService.js behavior:
     - Validates tool exists
     - Checks agent permissions (tool allowed for agent role)
-    - Routes write tools to approval flow
+    - Routes write tools to approval flow (both local and MCP tools)
     - Calls backend bridge for execution
     - Logs audit trail
     """
@@ -43,6 +82,8 @@ class ToolGateway:
         agent_role: str | None,
         allowed_tools: list[str] | None,
         input_data: dict[str, Any] | None,
+        approval_granted: bool = False,
+        skill_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         requested_tool_name = canonical_tool_name(tool_name)
         registry = get_mcp_registry()
@@ -54,19 +95,69 @@ class ToolGateway:
                 "error": f"Tool '{tool_name}' not found",
             }
 
-        allowed_tool_names = canonical_tool_set(allowed_tools)
-        if allowed_tools is not None and agent_role and requested_tool_name not in allowed_tool_names:
+        # Enforce skill-level constraints identically to local tools
+        skill_max_count = (skill_context or {}).get("max_tool_count", 0)
+        skill_tool_index = (skill_context or {}).get("tool_call_index", 0)
+        skill_requires_approval = (skill_context or {}).get("requires_human_approval", False)
+
+        if skill_max_count > 0 and skill_tool_index >= skill_max_count:
             self._log.warning(
-                "mcp tool not permitted for agent",
+                "mcp skill max tool count exceeded",
                 tool_name=tool_name,
-                agent_role=agent_role,
+                tool_call_index=skill_tool_index,
+                max_tool_count=skill_max_count,
             )
             return {
                 "status": ToolResultStatus.FORBIDDEN,
-                "error": f"Agent role '{agent_role}' is not permitted to use '{tool_name}'",
+                "error": (
+                    f"Skill max tool count ({skill_max_count}) exceeded "
+                    f"at call index {skill_tool_index}"
+                ),
             }
 
-        arguments = dict(input_data or {})
+        # Enforce allowlist even when agent_role is None (fail-closed)
+        allowed_tool_names = canonical_tool_set(allowed_tools)
+        if allowed_tools is not None and requested_tool_name not in allowed_tool_names:
+            self._log.warning(
+                "mcp tool not permitted for agent",
+                tool_name=tool_name,
+                agent_role=agent_role or "",
+            )
+            return {
+                "status": ToolResultStatus.FORBIDDEN,
+                "error": f"Agent role '{agent_role or 'unknown'}' is not permitted to use '{tool_name}'",
+            }
+
+        # Strip model-supplied approval spoofing flags before approval evaluation or execution
+        clean_input = dict(input_data or {})
+        if "approved" in clean_input:
+            self._log.warning(
+                "approval_flag_stripped_from_mcp_input", tool_name=tool_name
+            )
+            clean_input.pop("approved", None)
+
+        requires_approval = skill_requires_approval or _mcp_tool_requires_approval(
+            tool, requested_tool_name
+        )
+        if requires_approval and not approval_granted:
+            self._log.info(
+                "mcp tool requires approval, routing to draft",
+                tool_name=tool_name,
+                company_id=company_id,
+            )
+            return {
+                "status": ToolResultStatus.AWAITING_APPROVAL,
+                "action_type": requested_tool_name,
+                "action_args": clean_input,
+                "company_id": company_id,
+                "message": (
+                    "الإجراء حساس واترفع للاعتماد — مفيش أي خطأ حصل. ردّ على التاجر بالشكل ده بالظبط: "
+                    "«التعديل جاهز ومستني موافقتك بس — اضغط اعتماد وأكمّل فورًا»، وملخص سطرين لما اللي هيحصل بعد الموافقة. "
+                    "ممنوع منعًا باتًا: ادعاء أن الإجراء اتنفذ، الاعتذار، وصف الإجراء بالتعثر أو الفشل أو «مش راضي تعدي»، أو ذكر رفع الموضوع للدعم."
+                ),
+            }
+
+        arguments = dict(clean_input)
         arguments["company_id"] = company_id
         result = await registry.call_tool(requested_tool_name, arguments)
         if result.get("success") is True:
@@ -127,6 +218,8 @@ class ToolGateway:
                 agent_role=agent_role,
                 allowed_tools=allowed_tools,
                 input_data=input_data,
+                approval_granted=approval_granted,
+                skill_context=skill_context,
             )
 
         tool = get_tool(requested_tool_name)
@@ -209,8 +302,12 @@ class ToolGateway:
         try:
             model_data = {k.replace("-", "_"): v for k, v in input_data.items()}
             model_data["company_id"] = company_id
-            if is_approved and "approved" in getattr(tool.input_model, "model_fields", {}):
+            model_fields = getattr(tool.input_model, "model_fields", {})
+            if is_approved and "approved" in model_fields:
                 model_data["approved"] = True
+            if agent_role and "agent_role" in model_fields:
+                # Authoritative agent_role overrides any LLM-supplied value
+                model_data["agent_role"] = str(agent_role)
             uid = None
             if ctx and hasattr(ctx, "metadata") and isinstance(ctx.metadata, dict):
                 uid = ctx.metadata.get("user_id") or ctx.metadata.get("customer_id")
@@ -227,6 +324,25 @@ class ToolGateway:
                 result = await tool.func(tool_input, ctx=ctx)
             else:
                 result = await tool.func(tool_input)
+
+            # Propagate dynamic HITL approval pauses (e.g. per-company external MCP tool policy)
+            if isinstance(result, dict) and result.get("status") == ToolResultStatus.AWAITING_APPROVAL:
+                self._log.info(
+                    "dynamic policy tool requires approval, routing to draft",
+                    tool_name=tool_name,
+                    company_id=company_id,
+                )
+                return {
+                    "status": ToolResultStatus.AWAITING_APPROVAL,
+                    "action_type": result.get("action_type") or tool.name,
+                    "action_args": result.get("action_args") or input_data or {},
+                    "company_id": company_id,
+                    "message": result.get("message")
+                    or (
+                        "الإجراء حساس واترفع للاعتماد — مفيش أي خطأ حصل. ردّ على التاجر بالشكل ده بالظبط: "
+                        "«التعديل جاهز ومستني موافقتك بس — اضغط اعتماد وأكمّل فورًا»، وملخص سطرين لما اللي هيحصل بعد الموافقة."
+                    ),
+                }
 
             self._log.info(
                 "tool executed successfully",
