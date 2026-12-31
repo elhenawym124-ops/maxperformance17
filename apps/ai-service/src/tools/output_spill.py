@@ -16,7 +16,9 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-DEFAULT_SPILL_THRESHOLD_CHARS = 16_000
+# Same limit as ToolResultCompactor (8,000 tokens x 4). Lower would drop the middle of results
+# the model reads today: read_spilled_output is not registered as a tool yet.
+DEFAULT_SPILL_THRESHOLD_CHARS = 32_000
 DEFAULT_HEAD_CHARS = 4_500
 DEFAULT_TAIL_CHARS = 2_500
 DEFAULT_SPILL_TTL_SECONDS = 2 * 60 * 60  # 2 hours
