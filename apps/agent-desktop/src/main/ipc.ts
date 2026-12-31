@@ -24,7 +24,7 @@ import { notify } from './notifier';
 import { continueInMainWindow, dismissQuickWindow, setQuickWindowPinned } from './quickWindow';
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
-import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
+import { listWorkspaceFiles, readWorkspaceFileForAgent, resolveAuthorizedWorkspaceFile } from './localWorkspace';
 import { stopWorkspaceWatcher, syncWorkspaceWatcher } from './localWorkspaceWatcher';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
@@ -953,6 +953,18 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     const root = settings.get().localWorkspacePath;
     if (!root) throw new Error('لم يتم اختيار مجلد عمل محلي في الإعدادات');
     return { success: true, ...(await readWorkspaceFileForAgent(root, String(relativePath))) };
+  });
+  handle(IPC.LOCAL_WORKSPACE_OPEN, async (relativePath: string, mode: 'open' | 'folder' = 'open') => {
+    const root = settings.get().localWorkspacePath;
+    if (!root) throw new Error('لم يتم اختيار مجلد عمل محلي في الإعدادات');
+    const full = await resolveAuthorizedWorkspaceFile(root, String(relativePath));
+    if (mode === 'folder') {
+      shell.showItemInFolder(full);
+      return { success: true, opened: true };
+    }
+    const errMsg = await shell.openPath(full);
+    if (errMsg) throw new Error(`تعذر فتح الملف في النظام: ${errMsg}`);
+    return { success: true, opened: true };
   });
   handle(IPC.LOCAL_MCP_PING, async (server: LocalMcpServerConfig) => ({
     success: true,

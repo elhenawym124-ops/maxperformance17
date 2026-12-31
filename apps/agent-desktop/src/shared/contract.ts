@@ -1346,6 +1346,7 @@ export const IPC = {
   LOCAL_WORKSPACE_PICK: 'local-workspace:pick',
   LOCAL_WORKSPACE_LIST: 'local-workspace:list',
   LOCAL_WORKSPACE_READ: 'local-workspace:read',
+  LOCAL_WORKSPACE_OPEN: 'local-workspace:open',
   LOCAL_MCP_PING: 'local-mcp:ping',
   LOCAL_MCP_LIST_TOOLS: 'local-mcp:list-tools',
   LOCAL_MCP_CALL_TOOL: 'local-mcp:call-tool',

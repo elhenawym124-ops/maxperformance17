@@ -294,7 +294,8 @@ export interface ElectronAPI {
   localWorkspace: {
     pickFolder(): Promise<Result<{ folderPath: string | null }>>;
     listFiles(): Promise<Result<{ files: LocalWorkspaceFile[] }>>;
-    readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }>>;
+    readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean; sheetNames?: string[]; activeSheet?: string }>>;
+    openFile?(relativePath: string, mode?: 'open' | 'folder'): Promise<Result<{ opened: boolean }>>;
     onFileAdded?(callback: (file: WorkspaceFileDetectedPayload) => void): Unsubscribe;
   };
   localMcp: {

@@ -1,12 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Brain, Columns2, FileText, History, MessageSquare, Shield, Sparkles } from 'lucide-react';
+import { AlertTriangle, Brain, Code2, Columns2, FileText, History, MessageSquare, Plus, Shield, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentChatSession, AgentGuardrailRule, AgentInstructions, AgentRecord } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import { relativeAr } from '@/components/chat';
+import {
+  ADVANCED_INSTRUCTION_TABS,
+  GUIDED_INSTRUCTION_SECTIONS,
+  type AdvancedFileKey,
+  type GuidedSectionKey,
+} from '@/components/chat/AgentInstructionsDialog';
+import { AgentPowerDialog } from '@/components/chat/AgentPowerDialog';
+import { AgentToolsDialog } from '@/components/chat/AgentToolsDialog';
 import { getStartersForAgent } from '@/components/chat/roleStarters';
 import { MemoryContextSection } from '@/components/settings/MemoryContextSection';
 import { PageHeader } from '@/components/shell/ShellHeader';
+import { ExecutivePlaybooks } from '@/components/today/ExecutivePlaybooks';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { agentTitle } from '@/lib/agentPresentation';
@@ -20,11 +29,10 @@ export interface AgentHubViewProps {
   onOpenSplit?: () => void;
   onOpenApprovals?: () => void;
   onOpenSchedules?: () => void;
+  onAgentUpdated?: (agentId: string, patch: Partial<AgentRecord>) => void;
 }
 
 type HubTab = 'overview' | 'memory' | 'history' | 'instructions' | 'guardrails';
-type FileKey = 'SOUL' | 'AGENTS' | 'TOOLS' | 'PERSONA';
-const FILE_KEYS: FileKey[] = ['SOUL', 'AGENTS', 'TOOLS', 'PERSONA'];
 
 interface AttentionItem {
   id: string;
@@ -42,14 +50,18 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
   onOpenSplit,
   onOpenApprovals,
   onOpenSchedules,
+  onAgentUpdated,
 }) => {
   const { name, job } = agentTitle(agent);
   const [tab, setTab] = useState<HubTab>('overview');
   const [sessions, setSessions] = useState<AgentChatSession[]>([]);
   const [instructions, setInstructions] = useState<AgentInstructions | null>(null);
-  const [activeFile, setActiveFile] = useState<FileKey>('SOUL');
-  const [draftText, setDraftText] = useState('');
+  const [instructionsMode, setInstructionsMode] = useState<'guided' | 'advanced'>('guided');
+  const [guidedTab, setGuidedTab] = useState<GuidedSectionKey>('SOUL');
+  const [advancedTab, setAdvancedTab] = useState<AdvancedFileKey>('SOUL');
   const [savingFile, setSavingFile] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [guardrails, setGuardrails] = useState<AgentGuardrailRule[]>([]);
   const [pausedSchedules, setPausedSchedules] = useState(0);
   const [pendingLearnedCount, setPendingLearnedCount] = useState(0);
@@ -69,8 +81,13 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
       if (!alive) return;
       if (sRes.status === 'fulfilled' && sRes.value.success) setSessions(sRes.value.sessions);
       if (iRes.status === 'fulfilled' && iRes.value.success) {
-        setInstructions(iRes.value.files);
-        setDraftText(iRes.value.files.SOUL ?? '');
+        setInstructions({
+          SOUL: iRes.value.files.SOUL ?? '',
+          AGENTS: iRes.value.files.AGENTS ?? '',
+          TOOLS: iRes.value.files.TOOLS ?? '',
+          PERSONA: iRes.value.files.PERSONA ?? '',
+          MERCHANT_RULES: iRes.value.files.MERCHANT_RULES ?? '',
+        });
       }
       if (gRes.status === 'fulfilled' && gRes.value.success) setGuardrails(gRes.value.rules);
       if (schRes.status === 'fulfilled' && schRes.value.success) {
@@ -122,9 +139,15 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
     return items;
   }, [agent.id, agent.status, onOpenApprovals, onOpenSchedules, onStartChat, pausedSchedules, pendingLearnedCount]);
 
-  const selectFile = (key: FileKey) => {
-    setActiveFile(key);
-    setDraftText(instructions?.[key] ?? '');
+  const activeGuided = GUIDED_INSTRUCTION_SECTIONS.find((s) => s.key === guidedTab) ?? GUIDED_INSTRUCTION_SECTIONS[0];
+
+  const appendChip = (key: GuidedSectionKey, text: string) => {
+    if (!instructions) return;
+    const current = (instructions[key] ?? '').trim();
+    if (current.includes(text)) return;
+    const prefix = key === 'MERCHANT_RULES' ? '- ' : '';
+    const nextValue = current ? `${current}\n${prefix}${text}` : `${prefix}${text}`;
+    setInstructions({ ...instructions, [key]: nextValue });
   };
 
   const saveInstruction = async () => {
@@ -132,14 +155,23 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
     setSavingFile(true);
     try {
       const res = await bridge().agents.saveFiles(agent.id, {
-        files: { [`${activeFile}.md`]: draftText } as Partial<Record<'SOUL.md' | 'AGENTS.md' | 'TOOLS.md' | 'PERSONA.md', string>>,
+        name: agent.name,
+        role: agent.role,
+        allowedTools: agent.allowedTools ?? [],
+        allowedSkills: agent.skills ?? [],
+        files: {
+          'SOUL.md': instructions.SOUL,
+          'AGENTS.md': instructions.AGENTS,
+          'TOOLS.md': instructions.TOOLS,
+          'PERSONA.md': instructions.PERSONA,
+          ...(instructions.MERCHANT_RULES !== undefined ? { 'MERCHANT_RULES.md': instructions.MERCHANT_RULES } : {}),
+        },
       });
       if (!res.success) {
         toast.error(res.error || 'تعذر حفظ التعليمات');
         return;
       }
-      setInstructions({ ...instructions, [activeFile]: draftText });
-      toast.success(`تم حفظ ${activeFile}.md`);
+      toast.success('تم حفظ تعليمات الوكيل بنجاح');
     } finally {
       setSavingFile(false);
     }
@@ -167,6 +199,14 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
           </div>
         </div>
         <div className="app-no-drag flex items-center gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => setPowerOpen(true)}>
+            <SlidersHorizontal className="size-3.5" />
+            الذكاء والتفكير
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setToolsOpen(true)}>
+            <Wrench className="size-3.5" />
+            حزم القدرات
+          </Button>
           {onOpenSplit && (
             <Button size="sm" variant="outline" onClick={onOpenSplit}>
               <Columns2 className="size-3.5" />
@@ -260,6 +300,10 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
                 </section>
               )}
 
+              {String(agent.role || '').toUpperCase() === 'SUPER_ORCHESTRATOR' && (
+                <ExecutivePlaybooks agent={agent} onRun={(id, prompt) => onStartChat(id, prompt)} />
+              )}
+
               <section className="space-y-2">
                 <h2 className="text-[13px] font-medium text-muted-foreground">ابدأ مهمة سريعة</h2>
                 <div className="flex flex-wrap gap-2">
@@ -332,34 +376,125 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
 
           {tab === 'instructions' && (
             <section className="space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {FILE_KEYS.map((key) => (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
+                <div role="tablist" aria-label="وضع تحرير التعليمات" className="inline-flex rounded-lg border border-border/70 bg-surface-subtle p-0.5">
                   <button
-                    key={key}
                     type="button"
-                    onClick={() => selectFile(key)}
+                    role="tab"
+                    aria-selected={instructionsMode === 'guided'}
+                    onClick={() => setInstructionsMode('guided')}
                     className={cn(
-                      'rounded-lg border px-3 py-1 font-mono text-[12px] transition-colors cursor-pointer',
-                      activeFile === key
-                        ? 'border-petrol bg-petrol-tint font-semibold text-petrol'
-                        : 'border-border/70 text-muted-foreground hover:text-foreground',
+                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] transition-colors cursor-pointer',
+                      instructionsMode === 'guided' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    {key}.md
+                    <Sparkles className="size-3.5" />
+                    تعديل مبسّط
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={instructionsMode === 'advanced'}
+                    onClick={() => setInstructionsMode('advanced')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] transition-colors cursor-pointer',
+                      instructionsMode === 'advanced' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <Code2 className="size-3.5" />
+                    وضع متقدم (Markdown)
+                  </button>
+                </div>
+                {instructionsMode === 'guided' && activeGuided.badge && (
+                  <span className="rounded-full bg-petrol-tint px-2.5 py-0.5 text-[11px] font-medium text-petrol">
+                    {activeGuided.badge}
+                  </span>
+                )}
               </div>
-              <textarea
-                value={draftText}
-                onChange={(e) => setDraftText(e.target.value)}
-                rows={14}
-                disabled={!instructions}
-                aria-label={`محتوى ${activeFile}.md`}
-                className="w-full rounded-xl border border-border/70 bg-surface-subtle p-3.5 text-sm leading-relaxed text-foreground focus:border-ring focus:outline-none"
-              />
+
+              {instructionsMode === 'guided' ? (
+                <div className="space-y-3">
+                  <div role="tablist" aria-label="أقسام التعليمات" className="flex flex-wrap gap-1.5">
+                    {GUIDED_INSTRUCTION_SECTIONS.map((sec) => (
+                      <button
+                        key={sec.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={guidedTab === sec.key}
+                        onClick={() => setGuidedTab(sec.key)}
+                        className={cn(
+                          'rounded-lg border px-2.5 py-1.5 text-[12.5px] transition-colors cursor-pointer',
+                          guidedTab === sec.key
+                            ? 'border-petrol bg-petrol-tint font-medium text-petrol'
+                            : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {sec.label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={instructions?.[activeGuided.key] ?? ''}
+                    onChange={(e) => instructions && setInstructions({ ...instructions, [activeGuided.key]: e.target.value })}
+                    placeholder={activeGuided.placeholder}
+                    rows={12}
+                    dir="auto"
+                    disabled={!instructions}
+                    aria-label={activeGuided.label}
+                    className="w-full rounded-xl border border-border/70 bg-surface-subtle p-3.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-petrol focus:outline-none"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11.5px] text-muted-foreground">إضافة سريعة:</span>
+                    {activeGuided.chips.map((chip) => (
+                      <button
+                        key={chip}
+                        type="button"
+                        disabled={!instructions}
+                        onClick={() => appendChip(activeGuided.key, chip)}
+                        className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-surface-subtle px-2.5 py-1 text-[11.5px] text-foreground/90 transition-colors cursor-pointer hover:border-petrol/40 hover:bg-petrol-tint/50 hover:text-petrol disabled:opacity-50"
+                      >
+                        <Plus className="size-3" />
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div role="tablist" aria-label="ملفات التعليمات" className="flex flex-wrap gap-1.5">
+                    {ADVANCED_INSTRUCTION_TABS.map((t) => (
+                      <button
+                        key={t.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={advancedTab === t.key}
+                        onClick={() => setAdvancedTab(t.key)}
+                        className={cn(
+                          'rounded-lg border px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+                          advancedTab === t.key
+                            ? 'border-petrol bg-petrol-tint font-semibold text-petrol'
+                            : 'border-border/70 text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={instructions?.[advancedTab] ?? ''}
+                    onChange={(e) => instructions && setInstructions({ ...instructions, [advancedTab]: e.target.value })}
+                    rows={14}
+                    dir="auto"
+                    disabled={!instructions}
+                    aria-label={ADVANCED_INSTRUCTION_TABS.find((t) => t.key === advancedTab)?.label}
+                    className="w-full rounded-xl border border-border/70 bg-surface-subtle p-3.5 text-sm leading-relaxed text-foreground focus:border-petrol focus:outline-none"
+                  />
+                </div>
+              )}
+
               <div className="flex justify-end">
                 <Button size="md" disabled={!instructions || savingFile} onClick={() => void saveInstruction()}>
-                  {savingFile ? 'جارٍ الحفظ…' : `حفظ ${activeFile}.md`}
+                  {savingFile ? 'جارٍ الحفظ…' : 'حفظ التعليمات'}
                 </Button>
               </div>
             </section>
@@ -390,6 +525,21 @@ export const AgentHubView: React.FC<AgentHubViewProps> = ({
           )}
         </div>
       </div>
+
+      <AgentPowerDialog
+        open={powerOpen}
+        onClose={() => setPowerOpen(false)}
+        agent={agent}
+        agentName={name}
+        onSaved={(patch) => onAgentUpdated?.(agent.id, patch)}
+      />
+      <AgentToolsDialog
+        open={toolsOpen}
+        onClose={() => setToolsOpen(false)}
+        agent={agent}
+        agentName={name}
+        onToolsUpdated={(nextTools) => onAgentUpdated?.(agent.id, { allowedTools: nextTools })}
+      />
     </div>
   );
 };

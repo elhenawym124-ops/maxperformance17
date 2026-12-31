@@ -183,6 +183,7 @@ const electronAPI: ElectronAPI = {
     pickFolder: () => invoke(IPC.LOCAL_WORKSPACE_PICK),
     listFiles: () => invoke(IPC.LOCAL_WORKSPACE_LIST),
     readFile: (relativePath) => invoke(IPC.LOCAL_WORKSPACE_READ, relativePath),
+    openFile: (relativePath, mode) => invoke(IPC.LOCAL_WORKSPACE_OPEN, relativePath, mode ?? 'open'),
     onFileAdded: (callback) => subscribe(IPC_EVENTS.LOCAL_WORKSPACE_FILE_ADDED, callback),
   },
   localMcp: {
