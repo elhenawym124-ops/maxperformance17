@@ -1402,6 +1402,9 @@ model HrAttendanceAttempt {
   clientIp                String?
   userAgent               String?
   deviceType              String?
+  deviceFingerprint       String?
+  deviceId                String?
+  deviceName              String?
   method                  String?
   workMode                String?
   result                  HrAttendanceAttemptResult
@@ -1412,6 +1415,7 @@ model HrAttendanceAttempt {
   @@index([userId, attemptedAt])
   @@index([result])
   @@index([companyId, attendanceDate])
+  @@index([companyId, deviceFingerprint])
   @@map("hr_attendance_attempts")
 }
 
