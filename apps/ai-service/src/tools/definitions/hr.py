@@ -952,7 +952,7 @@ def _evaluate_employee_attendance(
     hired_on = _to_local_date(emp.get("hireDate"), tz_name)
     emp_status = str(emp.get("status") or "ACTIVE").upper()
     has_left = (
-        emp_status in ("TERMINATED", "RESIGNED")
+        emp_status in ("TERMINATED", "RESIGNED", "SUSPENDED", "CANCELLED")
         or emp.get("userIsActive") is False
         or emp.get("membershipIsActive") is False
     )
@@ -1704,6 +1704,242 @@ hr_attendance_attempts_report_tool = FunctionTool(
 )
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# 11. Employee Status Update (Terminate / Resign / Suspend / Reactivate)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+_VALID_EMPLOYEE_STATUSES = {"TERMINATED", "RESIGNED", "SUSPENDED", "ACTIVE"}
+_STATUS_LABELS_AR = {
+    "TERMINATED": "إنهاء خدمة (TERMINATED)",
+    "RESIGNED": "استقالة (RESIGNED)",
+    "SUSPENDED": "إيقاف / تجميد حساب (SUSPENDED)",
+    "ACTIVE": "إعادة تفعيل (ACTIVE)",
+}
+
+
+class HrEmployeeStatusUpdateInput(BaseModel):
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+    user_id: str | None = Field(default=None, description="Acting admin/HR user ID (auto-injected)")
+    employee_identifier: str | None = Field(
+        default=None,
+        description="معرف الموظف أو الرقم الوظيفي (مثل EMP00008) أو الاسم الكامل أو البريد الإلكتروني",
+    )
+    employee_id: str | None = Field(default=None, description="معرف الموظف المباشر إذا كان معروفاً")
+    employee_number: str | None = Field(default=None, description="الرقم الوظيفي مثل EMP00008")
+    employee_name: str | None = Field(default=None, description="اسم الموظف إذا لم يُمرر المعرف")
+    status: str = Field(
+        ...,
+        description="الحالة الجديدة المطلوبة: TERMINATED (إنهاء خدمة) أو RESIGNED (استقالة) أو SUSPENDED (إيقاف/تجميد) أو ACTIVE (إعادة تفعيل)",
+    )
+    reason: str | None = Field(default=None, description="سبب إنهاء الخدمة أو الإيقاف")
+    last_working_day: str | None = Field(
+        default=None,
+        description="آخر يوم عمل بصيغة YYYY-MM-DD (اختياري، الافتراضي تاريخ اليوم)",
+    )
+
+
+def _pick_employee_identifier(args: dict[str, Any]) -> str:
+    for key in ("employee_identifier", "employee_id", "employee_number", "employee_name"):
+        val = str(args.get(key) or "").strip()
+        if val:
+            return val
+    return ""
+
+
+async def prepare_hr_employee_status_update(
+    arguments: dict[str, Any],
+    asker_user_id: str | None = None,
+) -> dict[str, Any]:
+    """Validate permissions, status, date, and resolve target employee before emitting approval card."""
+    company_id = str(arguments.get("company_id") or "").strip()
+    if not company_id:
+        return {"success": False, "error": "معرف الشركة غير متوفر"}
+
+    actor_id = str(asker_user_id or arguments.get("user_id") or "").strip()
+    if not actor_id:
+        return {"success": False, "error": "غير مصرح — تعديل حالة الموظف متاح للمسؤول المسجل فقط"}
+
+    status = str(arguments.get("status") or "").strip().upper()
+    if status not in _VALID_EMPLOYEE_STATUSES:
+        return {
+            "success": False,
+            "error": "الحالة المطلوبة غير صالحة. القيم المسموحة: TERMINATED, RESIGNED, SUSPENDED, ACTIVE",
+        }
+
+    last_day = str(arguments.get("last_working_day") or "").strip() or None
+    if last_day:
+        try:
+            datetime.strptime(last_day, "%Y-%m-%d")
+        except ValueError:
+            return {"success": False, "error": "صيغة آخر يوم عمل غير صحيحة — المطلوب YYYY-MM-DD"}
+
+    identifier = _pick_employee_identifier(arguments)
+    if not identifier:
+        return {"success": False, "error": "يرجى تحديد اسم الموظف أو رقمه الوظيفي أو معرفه"}
+
+    sf = _db_mod.async_session
+    async with sf() as sess:
+        repo = HrRepository(sess)
+        if not await repo.is_company_hr_employees_admin(company_id, actor_id):
+            return {"success": False, "error": "غير مصرح — تعديل حالة الموظف متاح لإدارة الشركة ومسؤولي الموارد البشرية فقط"}
+        candidates = await repo.find_employee_candidates(company_id, identifier)
+
+    if not candidates:
+        return {"success": False, "error": f"لم يتم العثور على موظف مطابق لـ '{identifier}' في هذه الشركة"}
+
+    if len(candidates) > 1:
+        preview = "، ".join(
+            f"{(c.get('firstName') or '')} {(c.get('lastName') or '')}".strip()
+            + (f" ({c['employeeNumber']})" if c.get("employeeNumber") else "")
+            for c in candidates[:5]
+        )
+        return {
+            "success": False,
+            "error": f"تم العثور على أكثر من موظف مطابق ({preview}). يرجى التحديد بالرقم الوظيفي أو الاسم الكامل.",
+        }
+
+    target = candidates[0]
+    target_uid = str(target.get("userId") or "").strip()
+    if target_uid and target_uid == actor_id and status != "ACTIVE":
+        return {"success": False, "error": "لا يمكنك إيقاف أو إنهاء خدمة حسابك الشخصي من هنا"}
+
+    target_name = f"{target.get('firstName') or ''} {target.get('lastName') or ''}".strip() or identifier
+    emp_num = target.get("employeeNumber") or ""
+    label = _STATUS_LABELS_AR.get(status, status)
+    action_desc = (
+        f"تغيير حالة الموظف {target_name}"
+        + (f" ({emp_num})" if emp_num else "")
+        + f" إلى {label}"
+        + (" — مع تعطيل حساب المستخدم وإيقاف الرسائل والمهام اليومية واحتساب الغياب" if status != "ACTIVE" else "")
+    )
+    enriched_args = {
+        **arguments,
+        "employee_id": str(target.get("id") or target_uid),
+        "employee_identifier": str(target.get("id") or target_uid),
+        "status": status,
+        "user_id": actor_id,
+        **({"last_working_day": last_day} if last_day else {}),
+    }
+    return {
+        "success": True,
+        "summary": action_desc,
+        "action_args": enriched_args,
+    }
+
+
+async def hr_employee_status_update(input_data: HrEmployeeStatusUpdateInput) -> dict[str, Any]:
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"error": "معرف الشركة غير متوفر"}
+
+    from src.pipeline.agent_scope import asking_user
+
+    asker = asking_user()
+    actor_id = (
+        (asker[0] if asker and asker[1] == company_id else "")
+        or (input_data.user_id or "").strip()
+    )
+    if not actor_id:
+        return {"error": "غير مصرح — معرف المستخدم المسؤول غير متوفر"}
+
+    status = str(input_data.status or "").strip().upper()
+    if status not in _VALID_EMPLOYEE_STATUSES:
+        return {"error": "الحالة المطلوبة غير صالحة. القيم المسموحة: TERMINATED, RESIGNED, SUSPENDED, ACTIVE"}
+
+    if input_data.last_working_day:
+        try:
+            datetime.strptime(input_data.last_working_day.strip(), "%Y-%m-%d")
+        except ValueError:
+            return {"error": "صيغة آخر يوم عمل غير صحيحة — المطلوب YYYY-MM-DD"}
+
+    identifier = _pick_employee_identifier(input_data.model_dump())
+    if not identifier:
+        return {"error": "يرجى تحديد معرف الموظف أو رقمه الوظيفي أو اسمه"}
+
+    sf = _db_mod.async_session
+    async with sf() as sess:
+        repo = HrRepository(sess)
+        if not await repo.is_company_hr_employees_admin(company_id, actor_id):
+            return {"error": "غير مصرح — تعديل حالة الموظف متاح لإدارة الشركة ومسؤولي الموارد البشرية فقط"}
+        candidates = await repo.find_employee_candidates(company_id, identifier)
+
+    if not candidates:
+        return {"error": f"لم يتم العثور على موظف مطابق لـ '{identifier}'"}
+    if len(candidates) > 1:
+        return {"error": "تم العثور على أكثر من موظف مطابق، يرجى التحديد بالرقم الوظيفي"}
+
+    target = candidates[0]
+    target_id = str(target.get("id") or target.get("userId") or identifier)
+    target_uid = str(target.get("userId") or "").strip()
+    if target_uid and target_uid == actor_id and status != "ACTIVE":
+        return {"error": "لا يمكنك إيقاف أو إنهاء خدمة حسابك الشخصي من هنا"}
+
+    payload: dict[str, Any] = {
+        "companyId": company_id,
+        "status": status,
+    }
+    if input_data.reason:
+        payload["reason"] = input_data.reason.strip()
+    if input_data.last_working_day:
+        payload["terminationDate"] = input_data.last_working_day.strip()
+
+    client = get_backend_client()
+    try:
+        res = await client.request_capability(
+            "POST",
+            f"/api/v1/hr/employees/{target_id}/status",
+            json_body=payload,
+            as_user=actor_id,
+        )
+    except BackendAPIError as exc:
+        return {"error": exc.message, "code": exc.error_code}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+    emp_obj = res.get("employee") or res.get("data") or {}
+    target_name = (
+        f"{emp_obj.get('firstName') or target.get('firstName') or ''} "
+        f"{emp_obj.get('lastName') or target.get('lastName') or ''}"
+    ).strip() or identifier
+    emp_num = emp_obj.get("employeeNumber") or target.get("employeeNumber") or ""
+
+    return {
+        "success": True,
+        "employee_id": target_id,
+        "employee_number": emp_num,
+        "name": target_name,
+        "status": emp_obj.get("status") or status,
+        "user_active": status == "ACTIVE",
+        "reason": input_data.reason or "",
+    }
+
+
+def _format_hr_employee_status_update(res: dict[str, Any]) -> str:
+    if res.get("error"):
+        return f"تعذر تحديث حالة الموظف: {res['error']}"
+    status = str(res.get("status") or "").upper()
+    label = _STATUS_LABELS_AR.get(status, status)
+    num = f" ({res['employee_number']})" if res.get("employee_number") else ""
+    extra = (
+        " وتم تعطيل حساب الدخول وإيقاف الرسائل والمهام اليومية واستبعاده من احتساب الغياب تلقائياً."
+        if status != "ACTIVE"
+        else " وتمت إعادة تفعيل حساب الدخول بنجاح."
+    )
+    return f"تم تحديث حالة الموظف {res.get('name', '')}{num} إلى {label}.{extra}"
+
+
+hr_employee_status_update_tool = FunctionTool(
+    name="hr_employee_status_update",
+    description=(
+        "تعديل حالة الموظف وحساب المستخدم المرتبط به (TERMINATED لإنهاء الخدمة، RESIGNED للاستقالة، "
+        "SUSPENDED للإيقاف/التجميد، ACTIVE لإعادة التفعيل) — يتطلب موافقة الإدارة ويوقف تلقائياً الرسائل والمهام اليومية واحتساب الغياب."
+    ),
+    func=hr_employee_status_update,
+    input_model=HrEmployeeStatusUpdateInput,
+    format_result=_format_hr_employee_status_update,
+)
+
+
 __all_tools__ = [
     hr_my_profile_tool,
     hr_my_attendance_tool,
@@ -1718,4 +1954,5 @@ __all_tools__ = [
     hr_attendance_attempts_report_tool,
     hr_my_advances_tool,
     hr_advance_request_create_tool,
+    hr_employee_status_update_tool,
 ]

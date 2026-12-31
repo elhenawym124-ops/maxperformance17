@@ -2065,10 +2065,14 @@ async function toggleEmployeeUserStatus(req, res) {
     const employeeId = req.params.id;
     const { isActive } = req.body;
     const prisma = getSharedPrismaClient();
+    const { cleanupDeactivatedStaffSideEffects } = require('../utils/activeStaffFilter');
 
     let targetUserId = employeeId;
     const emp = await prisma.employee.findFirst({
-      where: { id: employeeId, companyId }
+      where: {
+        companyId,
+        OR: [{ id: employeeId }, { userId: employeeId }]
+      }
     });
     if (emp?.userId) targetUserId = emp.userId;
 
@@ -2085,16 +2089,36 @@ async function toggleEmployeeUserStatus(req, res) {
       });
     }
 
-    // تعطيل/تفعيل الحساب نفسه — بدونه كان الحساب المجمّد يستطيع الدخول
-    await prisma.user.updateMany({
-      where: { id: targetUserId, companyId },
-      data: { isActive: newActiveState }
-    });
+    if (newActiveState) {
+      await prisma.user.updateMany({
+        where: { id: targetUserId },
+        data: { isActive: true }
+      });
+    } else {
+      const otherActiveMemberships = await prisma.userCompany.count({
+        where: {
+          userId: targetUserId,
+          companyId: { not: companyId },
+          isActive: true
+        }
+      });
+      if (otherActiveMemberships === 0) {
+        await prisma.user.updateMany({
+          where: { id: targetUserId },
+          data: { isActive: false, sessionsValidAfter: new Date() }
+        });
+      }
+      await cleanupDeactivatedStaffSideEffects(prisma, companyId, targetUserId);
+    }
 
     // EmployeeStatus لا يحتوي INACTIVE — نستخدم SUSPENDED للتجميد
     await prisma.employee.updateMany({
       where: { companyId, OR: [{ userId: targetUserId }, { id: employeeId }] },
-      data: { status: newActiveState ? 'ACTIVE' : 'SUSPENDED', updatedAt: new Date() }
+      data: {
+        status: newActiveState ? 'ACTIVE' : 'SUSPENDED',
+        ...(newActiveState ? { terminationDate: null, terminationReason: null } : {}),
+        updatedAt: new Date()
+      }
     });
 
     res.json({
@@ -2105,6 +2129,27 @@ async function toggleEmployeeUserStatus(req, res) {
   } catch (error) {
     console.error('❌ Error toggling employee user status:', error);
     res.status(500).json({ success: false, error: error.message || 'حدث خطأ أثناء تعديل حالة الحساب' });
+  }
+}
+
+/**
+ * تحديث حالة الموظف الوظيفية وحسابه (إنهاء خدمة / استقالة / إيقاف / تفعيل)
+ * POST /api/hr/employees/:id/status
+ */
+async function updateEmployeeStatus(req, res) {
+  try {
+    const { companyId } = req.user;
+    const employee = await employeeService.updateEmployeeStatus(
+      companyId,
+      req.params.id,
+      req.body || {}
+    );
+    res.json({ success: true, employee });
+  } catch (error) {
+    console.error('❌ Error updating employee status:', error);
+    res
+      .status(error.statusCode || 500)
+      .json({ success: false, error: error.message || 'حدث خطأ أثناء تحديث حالة الموظف' });
   }
 }
 
@@ -8674,6 +8719,7 @@ module.exports = {
   updateEmployee,
   deleteEmployee,
   terminateEmployee,
+  updateEmployeeStatus,
   resetEmployeePassword,
   toggleEmployeeUserStatus,
   linkEmployeeToUser,

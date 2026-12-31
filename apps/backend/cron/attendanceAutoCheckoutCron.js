@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const { getEffectiveShiftAssignmentForDate } = require('../services/hr/shiftAssignmentResolver');
 const socketService = require('../services/socketService');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 const {
   normalizeDateForDb,
   getNowInTimezone,
@@ -69,6 +70,11 @@ class AttendanceAutoCheckoutCron {
     const now = getNowInTimezone(timezone);
 
     if (attendance.autoCloseAudit?.reminderSentAt || attendance.autoCloseAudit?.autoClosedAt) {
+      return;
+    }
+
+    const active = await isUserActiveInCompany(prisma, attendance.companyId, attendance.userId);
+    if (!active) {
       return;
     }
 

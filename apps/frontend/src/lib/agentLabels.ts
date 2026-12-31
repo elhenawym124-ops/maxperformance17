@@ -165,6 +165,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "تقرير محاولات البصمة والأجهزة",
     description: "تستعرض محاولات البصمة الفاشلة والناجحة وأسبابها ومواقعها وأجهزة الموظفين.",
   },
+  hr_employee_status_update: {
+    label: "تعديل حالة موظف",
+    description: "تنهي خدمة موظف أو توقف حسابه أو تعيد تفعيله بموافقة الإدارة.",
+  },
   hr_leave_balance: {
     label: "رصيد الإجازات",
     description: "تفحص أرصدة الإجازات والطلبات.",

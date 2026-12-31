@@ -359,6 +359,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "hotel_cancel_reservation",
     "hr_leave_request_create",
     "hr_permission_request_create",
+    "hr_employee_status_update",
     "hr_advance_request_create",
     # Storefront management
     "conversion_tool_toggle",
@@ -639,6 +640,7 @@ hr_team_attendance_tool = _registry.resolve("hr_team_attendance")
 hr_monthly_attendance_report_tool = _registry.resolve("hr_monthly_attendance_report")
 hr_attendance_attempts_report_tool = _registry.resolve("hr_attendance_attempts_report")
 hr_my_advances_tool = _registry.resolve("hr_my_advances")
+hr_employee_status_update_tool = _registry.resolve("hr_employee_status_update")
 hr_advance_request_create_tool = _registry.resolve("hr_advance_request_create")
 unlock_advanced_tools_tool = _registry.resolve("unlock_advanced_tools")
 # Promotion / Offer tools

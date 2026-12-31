@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const socketService = require('../services/socketService');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 /**
  * 🆕 Wave 1 — Lead CRM follow-up reminder cron.
@@ -60,7 +61,7 @@ async function processDueLeadFollowUps() {
     const name = `${lead.firstName || ''} ${lead.lastName || ''}`.trim() || 'عميل محتمل';
 
     let recipients = [];
-    if (lead.assignedToId) {
+    if (lead.assignedToId && await isUserActiveInCompany(prisma, lead.companyId, lead.assignedToId)) {
       recipients = [lead.assignedToId];
     } else {
       if (!adminsByCompany.has(lead.companyId)) {
