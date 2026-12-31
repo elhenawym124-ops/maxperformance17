@@ -330,6 +330,7 @@ WRITE_TOOL_NAMES: set[str] = {
     "browser_fill_and_click",
     "browser_submit_form",
     "desktop_local_mcp_call",
+    "desktop_workspace_write",
     # Multi-platform Ads writes & Official Ad MCP
     "tiktok_ads_update_status",
     "tiktok_ads_update_budget",

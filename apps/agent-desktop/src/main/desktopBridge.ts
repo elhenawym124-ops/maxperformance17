@@ -15,7 +15,8 @@ import { getAppVersion } from './version';
 import { companiesCache, scopeOf, session, settings } from './store';
 import { executeBrowserCommand, listBrowserProfiles } from './browserEngine';
 import { callLocalMcpTool, listAllLocalMcpTools, listLocalMcpTools } from './localMcp';
-import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
+import { listWorkspaceFiles, readWorkspaceFileForAgent, writeWorkspaceFileForAgent } from './localWorkspace';
+import { markAgentWrittenFile } from './localWorkspaceWatcher';
 import { localServersOf } from './settingsGuard';
 import { recordActivity } from './activity';
 import type { LocalMcpServerConfig } from '../shared/contract';
@@ -138,6 +139,14 @@ async function runWorkspaceCommand(action: string, payload: Record<string, unkno
     const relativePath = String(payload.relativePath || payload.path || '').trim();
     if (!relativePath) throw new Error('اسم الملف المطلوب قراءته غير محدد');
     return readWorkspaceFileForAgent(root, relativePath);
+  }
+  if (normalized === 'write_file') {
+    const relativePath = String(payload.relativePath || payload.path || '').trim();
+    if (!relativePath) throw new Error('اسم الملف المطلوب حفظه غير محدد');
+    const content = typeof payload.content === 'string' ? payload.content : String(payload.content ?? '');
+    const overwrite = Boolean(payload.overwrite);
+    markAgentWrittenFile(relativePath);
+    return writeWorkspaceFileForAgent(root, relativePath, content, { overwrite });
   }
   throw new Error(`إجراء مجلد العمل غير مدعوم: ${action}`);
 }

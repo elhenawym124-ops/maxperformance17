@@ -6,6 +6,7 @@ import type { AgentRecord } from '@shared/contract';
 import { AgentPowerDialog } from './AgentPowerDialog';
 import { AgentToolsDialog } from './AgentToolsDialog';
 import { AgentRow } from '@/components/shell/AgentRow';
+import { Sidebar } from '@/components/shell/Sidebar';
 
 const saveFiles = vi.fn(async (_agentId: string, _payload: Record<string, unknown>) => ({ success: true }));
 const listToolsCatalog = vi.fn(async () => ({
@@ -115,4 +116,49 @@ it('renders AgentRow cleanly without nested duplicate conversation list under th
   expect(screen.getByText('القائد التنفيذي الشامل')).toBeInTheDocument();
   expect(screen.queryByText('محادثة مكررة لا يجب عرضها هنا')).toBeNull();
   expect(screen.queryByRole('button', { name: /طي محادثات/ })).toBeNull();
+});
+
+it('floats pinned agents to the top of the Team sidebar list and fires onTogglePinAgent', async () => {
+  const onTogglePinAgent = vi.fn();
+  const agents: AgentRecord[] = [
+    { id: 'a1', name: 'ندى', role: 'SUPPORT', status: 'ACTIVE' },
+    { id: 'a2', name: 'عمر', role: 'SUPER_ORCHESTRATOR', status: 'ACTIVE' },
+    { id: 'a3', name: 'مدحت', role: 'FINANCIAL_ANALYST', status: 'ACTIVE' },
+  ];
+  render(
+    <Sidebar
+      view="today"
+      user={{ id: 'u1', name: 'مختار', email: 'm@x.com', role: 'OWNER', companyId: 'c1', companyName: 'Swan' }}
+      branding={null}
+      companies={[]}
+      onSwitchCompany={vi.fn()}
+      serverUrl="https://maxp.online"
+      collapsed={false}
+      connectionProblem={null}
+      onInstallUpdate={vi.fn()}
+      agents={agents}
+      agentsError={null}
+      agentsLoading={false}
+      activeAgentId={null}
+      pinnedAgentIds={['a2']}
+      onTogglePinAgent={onTogglePinAgent}
+      running={[]}
+      waitingIds={[]}
+      unreadIds={[]}
+      pins={[]}
+      recent={[]}
+      activeSessionId={null}
+      onSelectAgent={vi.fn()}
+      onOpenChat={vi.fn()}
+      onNewSession={vi.fn()}
+      onOpenSearch={vi.fn()}
+    />,
+  );
+
+  const listItems = screen.getAllByRole('listitem');
+  expect(listItems[0]).toHaveTextContent('عمر');
+  expect(listItems[1]).toHaveTextContent('ندى');
+
+  await userEvent.click(screen.getByRole('button', { name: 'تثبيت مدحت' }));
+  expect(onTogglePinAgent).toHaveBeenCalledWith('a3');
 });

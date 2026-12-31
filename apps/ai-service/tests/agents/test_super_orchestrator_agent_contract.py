@@ -94,6 +94,7 @@ def test_desktop_workspace_and_super_tools_present():
         "desktop_local_mcp_call",
         "desktop_workspace_list",
         "desktop_workspace_read",
+        "desktop_workspace_write",
         "remote_mcp_tools_list",
         "remote_mcp_call_tool",
         "agent_spawn",
@@ -132,7 +133,8 @@ def test_deep_thinking_levels_resolve_cleanly():
     assert resolve_thinking_level({"reasoning_effort": "xhigh"}, None) == "deep"
     assert resolve_thinking_level({"reasoning_effort": "max"}, None) == "deep"
     assert resolve_thinking_level({"reasoning_effort": "medium"}, None) == "low"
-    assert apply_thinking_level("deepseek-v4.1-flash", "deep") == "deepseek-reasoner"
+    assert apply_thinking_level("deepseek-v4.1-flash", "deep") == "deepseek-v4.1-flash"
+    assert apply_thinking_level("deepseek-chat", "deep") == "deepseek-reasoner"
 
 
 def test_evals_and_soul_compliance():

@@ -14,6 +14,7 @@ describe("FacebookAdsModuleNav", () => {
 
     expect(screen.getByRole("link", { name: /مركز التحكم/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /إعلانات AI/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /استوديو التصاميم|Creative Studio/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /الأدوات/i }));
 

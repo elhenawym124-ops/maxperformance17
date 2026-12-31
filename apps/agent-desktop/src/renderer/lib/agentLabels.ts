@@ -492,6 +492,10 @@ export const AGENT_TOOL_CATALOG: Record<string, { label: string; description: st
     label: "قراءة ملف من مجلد العمل المحلي",
     description: "تقرأ معاينة آمنة من ملف CSV/TXT أو صورة في مجلد العمل المحلي.",
   },
+  desktop_workspace_write: {
+    label: "حفظ تقرير أو ملف في مجلد العمل المحلي",
+    description: "تحفظ ملفات CSV أو تقارير نصية/Markdown مباشرة داخل مجلد العمل المصرح به بعد موافقتك.",
+  },
   remote_mcp_tools_list: {
     label: "استكشاف خوادم MCP السحابية",
     description: "تستعرض أدوات خوادم MCP السحابية المربوطة بالشركة.",

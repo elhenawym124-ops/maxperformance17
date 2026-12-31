@@ -12,11 +12,29 @@ import { resolveSafeWorkspacePath } from './localWorkspace';
 import type { WorkspaceFileDetectedPayload } from '../shared/contract';
 
 const DEBOUNCE_MS = 650;
+const AGENT_WRITE_SUPPRESS_MS = 15_000;
 
 let activeWatcher: fs.FSWatcher | null = null;
 let watchedDir: string | null = null;
 const knownFiles = new Map<string, number>();
 const pendingTimers = new Map<string, NodeJS.Timeout>();
+const agentWrittenFiles = new Map<string, number>();
+
+/** Suppresses watcher notifications briefly for files just written by an agent via desktop_workspace_write. */
+export function markAgentWrittenFile(relativePath: string): void {
+  const key = path.basename(String(relativePath || '').trim()).toLowerCase();
+  if (!key) return;
+  agentWrittenFiles.set(key, Date.now() + AGENT_WRITE_SUPPRESS_MS);
+}
+
+function isSuppressedAgentWrite(filename: string): boolean {
+  const key = path.basename(filename).toLowerCase();
+  const expiresAt = agentWrittenFiles.get(key);
+  if (!expiresAt) return false;
+  if (Date.now() <= expiresAt) return true;
+  agentWrittenFiles.delete(key);
+  return false;
+}
 
 function clearPendingTimers(): void {
   for (const timer of pendingTimers.values()) clearTimeout(timer);
@@ -102,6 +120,7 @@ export async function syncWorkspaceWatcher(rootDir: string | null | undefined, e
 }
 
 async function inspectAndEmit(rootDir: string, filename: string): Promise<void> {
+  if (isSuppressedAgentWrite(filename)) return;
   let safePath: string;
   try {
     safePath = resolveSafeWorkspacePath(rootDir, filename);

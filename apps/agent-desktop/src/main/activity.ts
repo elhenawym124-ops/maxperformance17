@@ -12,7 +12,7 @@ const MAX_FIELD = 200;
 const MAX_LABEL = 60;
 const BROWSER_ACTIONS = new Set(['open', 'snapshot', 'click', 'type', 'screenshot', 'close_profile']);
 const MCP_ACTIONS = new Set(['call_tool']);
-const WORKSPACE_ACTIONS = new Set(['list_files', 'read_file']);
+const WORKSPACE_ACTIONS = new Set(['list_files', 'read_file', 'write_file']);
 
 interface StoredActivityEntry extends ActivityEntry {
   scope: string;

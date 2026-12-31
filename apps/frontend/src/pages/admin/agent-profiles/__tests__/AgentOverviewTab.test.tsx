@@ -74,9 +74,11 @@ describe("AgentOverviewTab — anatomy sheet", () => {
       </MemoryRouter>,
     );
 
-    for (const label of ["الهوية", "العقل", "القدرات", "قواعد الرد", "الحدود", "القنوات", "التصعيد"]) {
+    for (const label of ["الهوية", "مستوى التفكير", "القدرات", "قواعد الرد", "الحدود", "القنوات", "التصعيد"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+    expect(screen.queryByText(/deepseek/i)).not.toBeInTheDocument();
+    expect(screen.getByText("سريع وموجز")).toBeInTheDocument();
 
     // Instance truth: 3 tools · 1 skill — not the template's 4. The approval
     // word comes from the agent's own policy, not from skill flags.

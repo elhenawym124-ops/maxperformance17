@@ -767,9 +767,6 @@ const FacebookAdsDashboard = React.lazy(
 const TikTokAdsDashboard = React.lazy(
   () => import("./pages/advertising/tiktok/TikTokAdsDashboard"),
 );
-const CreativeAiStudioPage = React.lazy(
-  () => import("./pages/advertising/creative-studio/CreativeAiStudioPage"),
-);
 const VideoStudioPage = React.lazy(
   () => import("./pages/advertising/video-studio/VideoStudioPage"),
 );
@@ -2247,8 +2244,6 @@ if (typeof window !== "undefined") {
   p["/pos"] = () => import("./pages/pos/PosPage");
   p["/tickets"] = () => import("./pages/tickets/TurboTickets");
   p["/advertising"] = () => import("./pages/advertising/FacebookAdsDashboard");
-  p["/advertising/marketing-studio"] = () => import("./pages/advertising/creative-studio/CreativeAiStudioPage");
-  p["/advertising/creative-studio"] = () => import("./pages/advertising/creative-studio/CreativeAiStudioPage");
   p["/advertising/video-studio"] = () => import("./pages/advertising/video-studio/VideoStudioPage");
   p["/affiliates"] = () => import("./pages/affiliates/AffiliateDashboard");
   p["/hr"] = () => import("./pages/hr/HRDashboard");
@@ -5088,18 +5083,6 @@ const AppContent = () => {
                   }
                 />
                 <Route
-                  path="/advertising/marketing-studio"
-                  element={<Navigate to="/advertising/creative-studio" replace />}
-                />
-                <Route
-                  path="/advertising/creative-studio"
-                  element={
-                    <Layout fullWidth>
-                      <CreativeAiStudioPage />
-                    </Layout>
-                  }
-                />
-                <Route
                   path="/advertising/video-studio"
                   element={
                     <Layout fullWidth>
@@ -7685,18 +7668,6 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <TikTokAdsDashboard />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/advertising/marketing-studio"
-                  element={<Navigate to="/advertising/creative-studio" replace />}
-                />
-                <Route
-                  path="/advertising/creative-studio"
-                  element={
-                    <Layout fullWidth>
-                      <CreativeAiStudioPage />
                     </Layout>
                   }
                 />
@@ -10598,10 +10569,6 @@ const AppContent = () => {
                       <HotelManagementPage />
                     </Layout>
                   }
-                />
-                <Route
-                  path="/admin/ai-image-generator"
-                  element={<Navigate to="/advertising/creative-studio" replace />}
                 />
                 <Route
                   path="/admin/brand-identity"

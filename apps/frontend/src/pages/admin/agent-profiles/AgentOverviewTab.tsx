@@ -18,7 +18,6 @@ import { AgentProfilesTab } from "./types";
 import { type AgentProfileResponse } from "../ai-agent-sandbox/services/sandboxApi";
 import { getAgentRoleLabel } from "@/lib/agentCategories";
 import {
-  formatAgentModel,
   formatEscalationTarget,
   getAgentChannelLabel,
 } from "@/lib/agentLabels";
@@ -32,13 +31,14 @@ interface AgentOverviewTabProps {
 }
 
 const REASONING_LABELS: Record<string, string> = {
+  adaptive: "تلقائي ذكي",
   none: "فوري",
   minimal: "تدقيق خاطف",
-  low: "تفكير خفيف",
-  medium: "تفكير متزن",
-  high: "استدلال عميق",
-  xhigh: "استدلال فائق",
-  max: "أقصى استدلال",
+  low: "سريع وموجز",
+  medium: "تفكير متوازن",
+  high: "تفكير عميق",
+  xhigh: "تفكير فائق",
+  max: "أقصى عمق تحليلي",
 };
 
 const TONE_LABELS: Record<string, string> = {
@@ -70,8 +70,12 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     boundaries.push(String(config["soul_boundaries"]));
   }
 
-  const model = formatAgentModel(profile.agent.model || profile.modelPolicy?.default || null);
-  const reasoning = REASONING_LABELS[config["reasoning_effort"] || "none"] || null;
+  const effortKey =
+    config["manager_reasoning_effort"] ||
+    config["customer_reasoning_effort"] ||
+    config["reasoning_effort"] ||
+    "adaptive";
+  const reasoning = REASONING_LABELS[effortKey] || "تفكير متوازن";
   const tone = TONE_LABELS[config["soul_tone"] || "friendly"] || null;
 
   // Each chip states the current truth: the label must switch with the state,
@@ -124,8 +128,8 @@ export default function AgentOverviewTab({ profile, onNavigate, onEdit }: AgentO
     {
       key: "mind",
       icon: <Brain className="size-4 stroke-[1.5]" />,
-      label: t("agentProfiles.overview.mind", "العقل"),
-      value: [model, reasoning].filter(Boolean).join(" · ") || "—",
+      label: t("agentProfiles.overview.mind", "مستوى التفكير"),
+      value: reasoning,
       tab: "settings",
       edit: true,
     },

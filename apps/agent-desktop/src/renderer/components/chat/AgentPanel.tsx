@@ -14,10 +14,11 @@ import { scheduleKey, useSchedules } from "@/components/schedules/useSchedules";
 import { getAgentChannelLabel, getAgentToolLabel, isKnownAgentChannel } from "@/lib/agentLabels";
 import { bridge } from "@/lib/desktopTransport";
 import { cn } from "@/lib/cn";
+import { AgentInstructionsDialog } from "./AgentInstructionsDialog";
 import { AgentToolsDialog } from "./AgentToolsDialog";
 import { plainLine, relativeAr } from "./relativeTime";
 
-const NO_FILES: AgentInstructions = { SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "" };
+const NO_FILES: AgentInstructions = { SOUL: "", AGENTS: "", TOOLS: "", PERSONA: "", MERCHANT_RULES: "" };
 
 export interface AgentPanelProps {
   agent: AgentRecord;
@@ -33,22 +34,15 @@ export interface AgentPanelProps {
   onOpenSchedules: () => void;
 }
 
-const FILE_TABS: Array<{ key: keyof AgentInstructions; file: "SOUL.md" | "AGENTS.md" | "TOOLS.md" | "PERSONA.md"; label: string }> = [
-  { key: "SOUL", file: "SOUL.md", label: "الهوية (SOUL)" },
-  { key: "PERSONA", file: "PERSONA.md", label: "المتجر (PERSONA)" },
-  { key: "AGENTS", file: "AGENTS.md", label: "التنسيق (AGENTS)" },
-  { key: "TOOLS", file: "TOOLS.md", label: "الأدوات (TOOLS)" },
-];
-
 const EFFORT_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "adaptive", label: "ذكي تلقائي (Adaptive)" },
-  { value: "none", label: "فوري (بدون تفكير — 0 توكن)" },
-  { value: "minimal", label: "تدقيق خاطف (~1K توكن)" },
-  { value: "low", label: "تفكير سريع وموجز (~2K توكن)" },
-  { value: "medium", label: "تفكير متزن (~4K توكن)" },
-  { value: "high", label: "استدلال عميق (~8K توكن)" },
-  { value: "xhigh", label: "استدلال فائق (~16K توكن)" },
-  { value: "max", label: "أقصى استدلال منطقي (~32K+ توكن)" },
+  { value: "adaptive", label: "تلقائي ذكي (حسب صعوبة المهمة)" },
+  { value: "none", label: "فوري (أسرع رد)" },
+  { value: "minimal", label: "تدقيق خاطف" },
+  { value: "low", label: "سريع وموجز" },
+  { value: "medium", label: "متوازن (موصى به)" },
+  { value: "high", label: "تفكير عميق" },
+  { value: "xhigh", label: "تفكير فائق" },
+  { value: "max", label: "أقصى عمق تحليلي" },
 ];
 
 function parseBoolOpt(val: unknown, fallback: boolean): boolean {
@@ -158,7 +152,6 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [filesOf, setFilesOf] = useState<string | null>(null);
   const filesRequest = useRef(0);
   const [filesSaving, setFilesSaving] = useState(false);
-  const [activeFileTab, setActiveFileTab] = useState<keyof AgentInstructions>("SOUL");
   const [filesDraft, setFilesDraft] = useState<AgentInstructions>(NO_FILES);
 
   // Runtime AI & performance settings dialog (thinking levels, parallel tools, vision, promise guard)
@@ -174,6 +167,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [visualMatchVision, setVisualMatchVision] = useState(true);
   const [autoFlagUnbacked, setAutoFlagUnbacked] = useState(true);
   const [tokenBudget, setTokenBudget] = useState("");
+  const [aiAdvancedOpen, setAiAdvancedOpen] = useState(false);
   const aiCfgRequest = useRef(0);
 
   const [copyOpen, setCopyOpen] = useState(false);
@@ -292,6 +286,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
     setAiCfgOpen(true);
     setAiCfgLoading(true);
     setAiCfgReady(false);
+    setAiAdvancedOpen(false);
     const loader = bridge().agents.runtimeConfig;
     if (!loader) {
       setAiCfgLoading(false);
@@ -399,6 +394,7 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
           "AGENTS.md": filesDraft.AGENTS,
           "TOOLS.md": filesDraft.TOOLS,
           "PERSONA.md": filesDraft.PERSONA,
+          ...(filesDraft.MERCHANT_RULES !== undefined ? { "MERCHANT_RULES.md": filesDraft.MERCHANT_RULES } : {}),
         },
       });
       if (!res.success) {
@@ -765,61 +761,76 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="desktop-tool-mode" className="mb-1 block text-[12px] font-medium text-foreground">
-                    وضع تحميل الأدوات
-                  </label>
-                  <select
-                    id="desktop-tool-mode"
-                    value={toolLoadingMode}
-                    onChange={(e) => setToolLoadingMode(e.target.value)}
-                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none"
-                  >
-                    <option value="auto">تلقائي (on-demand فوق 30 أداة)</option>
-                    <option value="on_demand">عند الطلب دائماً (أدق وأوفر)</option>
-                    <option value="eager">تحميل كل الأدوات دفعة واحدة</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="desktop-token-budget" className="mb-1 block text-[12px] font-medium text-foreground">
-                    ميزانية السياق (اختياري)
-                  </label>
-                  <input
-                    id="desktop-token-budget"
-                    type="number"
-                    min={4000}
-                    step={4000}
-                    value={tokenBudget}
-                    onChange={(e) => setTokenBudget(e.target.value)}
-                    placeholder="تلقائي (حسب سياسة المنصة)"
-                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-[13px] text-foreground focus:border-petrol focus:outline-none"
-                  />
-                </div>
-              </div>
+              <div className="rounded-lg border border-border/70 bg-surface-subtle">
+                <button
+                  type="button"
+                  onClick={() => setAiAdvancedOpen((v) => !v)}
+                  aria-expanded={aiAdvancedOpen}
+                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[12.5px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <span>إعدادات الأداء المتقدمة</span>
+                  <ChevronDown className={cn("size-3.5 transition-transform", aiAdvancedOpen && "rotate-180")} />
+                </button>
+                {aiAdvancedOpen && (
+                  <div className="space-y-3 border-t border-border/60 p-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="desktop-tool-mode" className="mb-1 block text-[12px] font-medium text-foreground">
+                          وضع تحميل الأدوات
+                        </label>
+                        <select
+                          id="desktop-tool-mode"
+                          value={toolLoadingMode}
+                          onChange={(e) => setToolLoadingMode(e.target.value)}
+                          className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                        >
+                          <option value="auto">تلقائي عند الحاجة</option>
+                          <option value="on_demand">عند الطلب دائماً (أدق وأوفر)</option>
+                          <option value="eager">تحميل كل الأدوات دفعة واحدة</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="desktop-token-budget" className="mb-1 block text-[12px] font-medium text-foreground">
+                          الحد الأقصى لحجم السياق (اختياري)
+                        </label>
+                        <input
+                          id="desktop-token-budget"
+                          type="number"
+                          min={4000}
+                          step={4000}
+                          value={tokenBudget}
+                          onChange={(e) => setTokenBudget(e.target.value)}
+                          placeholder="تلقائي (حسب سياسة المنصة)"
+                          className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                        />
+                      </div>
+                    </div>
 
-              <div className="space-y-2 rounded-lg border border-border/70 bg-surface-subtle p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-[13px] font-medium text-foreground">أدوات متوازية (Parallel Tools)</p>
-                    <p className="text-[11px] text-muted-foreground">ينفذ أكثر من أداة في نفس اللفة لتقليل زمن الرد</p>
+                    <div className="space-y-2 rounded-lg border border-border/60 bg-card p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-[13px] font-medium text-foreground">تشغيل الأدوات بالتوازي</p>
+                          <p className="text-[11px] text-muted-foreground">ينفذ أكثر من خطوة في نفس اللحظة لتسريع الرد</p>
+                        </div>
+                        <Switch ariaLabel="تفعيل الأدوات المتوازية" checked={parallelTools} onCheckedChange={setParallelTools} />
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+                        <div>
+                          <p className="text-[13px] font-medium text-foreground">المقارنة البصرية لصور المنتجات</p>
+                          <p className="text-[11px] text-muted-foreground">يفحص صور المنتجات المرشحة للتأكد من مطابقتها لطلب العميل</p>
+                        </div>
+                        <Switch ariaLabel="تفعيل المقارنة البصرية للصور" checked={visualMatchVision} onCheckedChange={setVisualMatchVision} />
+                      </div>
+                      <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+                        <div>
+                          <p className="text-[13px] font-medium text-foreground">حماية الوعود البشرية</p>
+                          <p className="text-[11px] text-muted-foreground">تنبيه تلقائي لو وعد الوكيل بمتابعة بشرية بدون تصعيد</p>
+                        </div>
+                        <Switch ariaLabel="تفعيل حماية الوعود البشرية" checked={autoFlagUnbacked} onCheckedChange={setAutoFlagUnbacked} />
+                      </div>
+                    </div>
                   </div>
-                  <Switch ariaLabel="تفعيل الأدوات المتوازية" checked={parallelTools} onCheckedChange={setParallelTools} />
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
-                  <div>
-                    <p className="text-[13px] font-medium text-foreground">المقارنة البصرية للصور (Vision)</p>
-                    <p className="text-[11px] text-muted-foreground">يرفق صور المنتجات المرشحة ليقارنها الموديل بصرياً</p>
-                  </div>
-                  <Switch ariaLabel="تفعيل المقارنة البصرية للصور" checked={visualMatchVision} onCheckedChange={setVisualMatchVision} />
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
-                  <div>
-                    <p className="text-[13px] font-medium text-foreground">حماية الوعود البشرية</p>
-                    <p className="text-[11px] text-muted-foreground">تنبيه تلقائي لو وعد الوكيل بمتابعة بشرية بدون تصعيد</p>
-                  </div>
-                  <Switch ariaLabel="تفعيل حماية الوعود البشرية" checked={autoFlagUnbacked} onCheckedChange={setAutoFlagUnbacked} />
-                </div>
+                )}
               </div>
             </>
           )}
@@ -834,57 +845,19 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         </div>
       </Dialog>
 
-      {/* Instruction files editor */}
-      <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} title={`ملفات تعليمات ${name}`} className="max-w-2xl">
-        <div className="space-y-3 p-4">
-          <div role="tablist" className="flex flex-wrap gap-1 border-b border-border/70 pb-2">
-            {FILE_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={activeFileTab === tab.key}
-                onClick={() => setActiveFileTab(tab.key)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-[13px] transition-colors cursor-pointer",
-                  activeFileTab === tab.key ? "bg-petrol-tint font-medium text-petrol" : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          {filesLoading ? (
-            <p className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              جارٍ تحميل الملفات…
-            </p>
-          ) : !filesReady ? (
-            <div role="alert" className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-              تعذر تحميل ملفات التعليمات
-              <Button size="md" variant="outline" onClick={openFilesEditor}>
-                إعادة المحاولة
-              </Button>
-            </div>
-          ) : (
-            <textarea
-              value={filesDraft[activeFileTab]}
-              onChange={(e) => setFilesDraft((prev) => ({ ...prev, [activeFileTab]: e.target.value }))}
-              rows={12}
-              dir="auto"
-              className="w-full rounded-lg border border-border/70 bg-surface p-3 font-mono text-[13px] leading-relaxed text-foreground focus:border-petrol focus:outline-none"
-            />
-          )}
-          <div className="flex items-center justify-end gap-2">
-            <Button size="md" variant="ghost" onClick={() => setFilesOpen(false)}>
-              إلغاء
-            </Button>
-            <Button size="md" disabled={!filesReady || filesSaving} onClick={() => void saveFiles()}>
-              {filesSaving ? "جارٍ الحفظ…" : "حفظ التعليمات"}
-            </Button>
-          </div>
-        </div>
-      </Dialog>
+      {/* Guided + Advanced Instruction Files Editor */}
+      <AgentInstructionsDialog
+        open={filesOpen}
+        onClose={() => setFilesOpen(false)}
+        agentName={name}
+        loading={filesLoading}
+        ready={filesReady}
+        saving={filesSaving}
+        draft={filesDraft}
+        onChange={setFilesDraft}
+        onRetry={openFilesEditor}
+        onSave={() => void saveFiles()}
+      />
 
       {/* Copy agent to another company */}
       <Dialog open={copyOpen} onClose={() => setCopyOpen(false)} title={`نسخ «${name}» لشركة أخرى`} className="max-w-md">

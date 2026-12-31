@@ -72,7 +72,7 @@ router.post(
         validate: true,
       });
 
-      const status = await getSystemUserTokenStatus(companyId);
+      const status = await getSystemUserTokenStatus(req.user?.companyId || null);
       return res.json({ success: true, saved, ...status });
     } catch (error) {
       const knownFailures = new Set([
@@ -110,7 +110,7 @@ router.delete(
       }
 
       const result = await clearSystemUserToken({ companyId, scope });
-      const status = await getSystemUserTokenStatus(companyId);
+      const status = await getSystemUserTokenStatus(req.user?.companyId || null);
       return res.json({ success: true, ...result, ...status });
     } catch (error) {
       console.error("❌ [FB-SYSTEM-USER] clear error:", error.message);
@@ -157,7 +157,12 @@ router.get("/pages", verifyToken.authenticateToken, async (req, res) => {
   try {
     const companyId = req.user?.companyId || null;
     const result = await listPagesForSystemUserToken(companyId);
-    return res.json({ success: true, ...result });
+    const { token, ...safeResult } = result || {};
+    return res.json({
+      success: true,
+      ...safeResult,
+      token: token ? { scope: token.scope, mode: token.mode } : null,
+    });
   } catch (error) {
     console.error("❌ [FB-SYSTEM-USER] pages error:", error.message);
     return res.status(500).json({ success: false, error: "FAILED_TO_LIST_PAGES" });
