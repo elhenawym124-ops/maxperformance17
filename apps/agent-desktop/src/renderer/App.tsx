@@ -5,10 +5,11 @@ import { useAppState } from '@/hooks/useAppState';
 import { useUpdater } from '@/hooks/useUpdater';
 import { bridge } from '@/lib/desktopTransport';
 import { shouldShowWhatsNew } from '@/lib/releaseNotes';
-import { applyAccentAndTint, applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
+import { applyAccentAndTint, applyChatTextScale, applySurfacePrefs, applyTheme, resolveTheme, watchSystemTheme } from '@/lib/theme';
 import type { ThemeMode } from '@/lib/theme';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkspacePage } from '@/pages/WorkspacePage';
+import { MakeItYoursModal } from '@/components/shell/MakeItYoursModal';
 import { OtpPromptDialog } from '@/components/shell/OtpPromptDialog';
 import { ShellHeader } from '@/components/shell/ShellHeader';
 import { WhatsNewDialog } from '@/components/shell/WhatsNewDialog';
@@ -22,8 +23,10 @@ export default function App() {
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [personalizeOpen, setPersonalizeOpen] = useState(false);
   const [otpRequest, setOtpRequest] = useState<BrowserOtpRequest | null>(null);
   const autoShownVersionRef = useRef<string | null>(null);
+  const autoShownOnboardRef = useRef(false);
 
   useEffect(() => {
     const off = bridge().browser?.onOtpRequested?.((req) => setOtpRequest(req));
@@ -32,12 +35,19 @@ export default function App() {
 
   useEffect(() => {
     if (app.status !== 'loggedIn' || !app.version) return;
+    // Brand-new installation: offer the 2-step "Make It Yours" personalizer once instead of a release changelog.
+    if (!app.settings.lastSeenVersion && app.settings.onboardingCompleted === false && !autoShownOnboardRef.current) {
+      autoShownOnboardRef.current = true;
+      setPersonalizeOpen(true);
+      void app.updateSettings({ lastSeenVersion: app.version });
+      return;
+    }
     if (autoShownVersionRef.current === app.version) return;
     if (shouldShowWhatsNew(app.version, app.settings.lastSeenVersion)) {
       autoShownVersionRef.current = app.version;
       setWhatsNewOpen(true);
     }
-  }, [app.status, app.version, app.settings.lastSeenVersion]);
+  }, [app.status, app.version, app.settings.lastSeenVersion, app.settings.onboardingCompleted]);
 
   const handleCloseWhatsNew = () => {
     setWhatsNewOpen(false);
@@ -65,7 +75,20 @@ export default function App() {
       companyPrimary: app.branding?.primaryColor,
       tintedCanvas: app.settings.tintedCanvas,
     });
-  }, [app.status, app.settings.accentColor, app.settings.tintedCanvas, app.branding?.primaryColor]);
+    applyChatTextScale(app.settings.chatTextScale);
+    applySurfacePrefs({
+      windowGlass: app.settings.windowGlass,
+      surfaceGrain: app.settings.surfaceGrain,
+    });
+  }, [
+    app.status,
+    app.settings.accentColor,
+    app.settings.tintedCanvas,
+    app.settings.chatTextScale,
+    app.settings.windowGlass,
+    app.settings.surfaceGrain,
+    app.branding?.primaryColor,
+  ]);
 
   useEffect(() => {
     document.title = app.branding?.name ? `${app.branding.name} — MaxP Agent Studio` : 'MaxP Agent Studio';
@@ -98,10 +121,17 @@ export default function App() {
             onPaletteOpenChange={setPaletteOpen}
             updater={updater}
             onOpenWhatsNew={() => setWhatsNewOpen(true)}
+            onOpenPersonalize={() => setPersonalizeOpen(true)}
           />
         </div>
       )}
 
+      <MakeItYoursModal
+        open={personalizeOpen}
+        settings={app.settings}
+        onUpdateSettings={app.updateSettings}
+        onClose={() => setPersonalizeOpen(false)}
+      />
       <WhatsNewDialog open={whatsNewOpen} version={app.version} onClose={handleCloseWhatsNew} />
       <OtpPromptDialog
         request={otpRequest}

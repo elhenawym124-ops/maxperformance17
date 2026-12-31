@@ -1,15 +1,26 @@
 # 🎯 Agentic AI Implementation Tracker
 
-> آخر تحديث: 2026-05-21 — آخر فحص tests: ✅ 2026-05-21 (تم)
-> هذا الملف هو المصدر الوحيد للحقيقة — راقب الملفات الفعلية، لا النوايا.
-> 
-> **🟢 ملفات مراحل runtime من 1 إلى 20 مكتوبة ومختبرة.**
+> **آخر تحديث: 2026-12-31 — هذا الملف اتصلّح بعد doc rot مؤكد.**
 >
-> **🟢 Agent File System Layer — Phase A تم تنفيذه:** قوالب `AGENTS.md` / `SOUL.md` / `TOOLS.md` / `agent.json`، سجل أدوات مركزي، مهارات مشتركة، loaders، وربط provisioning بالقوالب.
+> ## ⚠️ اقرأ ده قبل أي جدول تحت
 >
-> **🟢 Agent Manager Runtime Layer — تم تنفيذه:** `toolOrchestratorService`, `agentManagerService`, `agentInboxService`, و `/api/v1/agent-manager/*`.
+> الجداول التاريخية تحت بتوصف طبقة Node (`backend/services/aiAgent/*`) بـ ~80 علامة ✅ — **طبقة Node دي محذوفة من الشجرة نهائيًا** (اتنقلت كاملة لـ Python). كل سطر "✅ موجود" تحت لملف `backend/services/aiAgent/*` أو `backend/agents/_shared/*` **غير صحيح اليوم** — الجداول محفوظة كتاريخ للخطة فقط، مش كحالة حالية.
 >
-> **⚠️ المتبقي الآن:** persistence دائمة مخصصة للـ agent profiles/artifacts/tasks/runs، UI لإدارة المدير/الملفات/المهارات، وربط كل tool handlers بتنفيذ تجاري حقيقي.
+> ## ✅ الحالة الفعلية (متحقق منها في الكود — 2026-12-30/31 على main `a4a2efa939`)
+>
+> **الـ runtime الحقيقي = Python `apps/ai-service`** (FastAPI على Microsoft Agent Framework 1.8.1) + Node `apps/backend` (قنوات/قوالب/cron/control-plane):
+> - **320 أداة مسجلة** في `tools/definitions/*.py` (66 موديول) · **40 دور** في `roles.manifest.yaml` · **1,015 ربط دور→أداة** في `role_tools.yaml` · **47 مهارة** في `skills/` · **42 قالب وكيل** في `backend/agents/*/agent.json` · **14 LLM provider** (default: GOOGLE→GROQ→OPENROUTER→DEEPSEEK) · مفاتيح من `public.ai_keys` فقط.
+> - **الذاكرة**: working (Redis) + episodic (embeddings مع pseudo-fallback + pgvector اختياري) + حقائق مهيكلة بحياة كاملة (expiry `validTo`، سقف 20 حقيقة/عميل، حواجز PII) + dreamer + conversation auditor + `eval_memory_recall.py`.
+> - **الموافقات**: deterministic في `tools/gateway.py` (strips approval flags، company_id force-injected) + trust policies داخل الـ turn + سقف المالك + `pending→approved→executing→completed` ذري + `/resume` + Postgres checkpoints.
+> - **الـ streams مرنة (جديد ديسمبر 2026)**: `/admin/agents/chat/stream` و `/chat/stream` ينفذوا runs detached عبر `agent_run_registry` (Redis Streams mirror، 2h TTL) — `run_id` + `id:` seq + heartbeat 15s + resume بـ `resume_run_id`/`last_event_id` (ويب + ديسكتوب v3.6.19 + Copilot drawer كلهم بيعملوا auto-resume).
+> - **Evals**: 139 golden case + evals blocking في CI (`ai-service-tests.yml`) + WhatsApp support eval + template eval contract.
+> - **قنوات الوكيل**: WhatsApp (Baileys 7 + Cloud API)، Messenger/Page، Telegram، ويب/داشبورد، مكالمات صوت TTS queued + STT صوت العميل (Whisper مصرية)، inbound email (قراءة بأداة + غلاف injection)، تحكم المالك من واتسابه (`assistant_whatsapp_links`). **ناقص**: Instagram worker مخصص، realtime voice، email→trigger تلقائي.
+> - **المتبقي الفعلي (خريطة النواقص الكاملة في تقرير 2026-12-30)**: طبقة background runs للويب خارج التاب المفتوح، i18n للـ Copilot drawer (شغالة عليها)، MCP OAuth/stdio خارجي، learning loop لكل الوكلاء، event-condition-action عام، LLM trace UI.
+>
+> ## 🔎 حكم سريع لأي سطر تحت
+> - ملفات `apps/ai-service/src/...` → اتحقق منها في الكود قبل الاعتماد.
+> - ملفات `backend/services/aiAgent/*` → **مش موجودة** (مهاجرت Python).
+> - التواريخ أقدم من 2026-12 → تعامل معها كتاريخ، مش حالة.
 
 ---
 

@@ -11,6 +11,7 @@ import type {
 import { APPROVAL_NOTE, approvalBelongsTo, toDraft } from "./approvalRows";
 import { settleDecision } from "./decide";
 import { savePromptToHistory } from "./promptSuggestions";
+import type { QueuedPrompt } from "./PromptQueuePanel";
 import type {
   UnifiedApprovalDraft,
   UnifiedAttachment,
@@ -25,8 +26,42 @@ const approvalNoteRole = (text: string): "note" | "error" => (text.includes("ل�
 /** Sent after an approval succeeds so the agent resumes the paused task automatically. */
 const RESUME_AFTER_APPROVAL_TEXT = "كمّل بعد الاعتماد";
 
-/** Unsent text and files, kept per conversation until the app closes. */
+/** Unsent text and files, kept in memory + text persisted on disk so drafts survive app restarts. */
 const drafts = new Map<string, { input: string; attachments: UnifiedAttachment[] }>();
+const DISK_DRAFTS_KEY = "maxp-agent-studio:disk-drafts:v1";
+const MAX_DISK_DRAFTS = 30;
+
+function readDiskDraft(key: string): string {
+  try {
+    const raw = localStorage.getItem(DISK_DRAFTS_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    return typeof parsed?.[key] === "string" ? parsed[key] : "";
+  } catch {
+    return "";
+  }
+}
+
+function writeDiskDraft(key: string, text: string): void {
+  try {
+    const raw = localStorage.getItem(DISK_DRAFTS_KEY);
+    const parsed: Record<string, string> = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    if (text.trim()) {
+      delete parsed[key];
+      parsed[key] = text.slice(0, 12_000);
+      const keys = Object.keys(parsed);
+      while (keys.length > MAX_DISK_DRAFTS) {
+        const oldest = keys.shift();
+        if (oldest) delete parsed[oldest];
+      }
+    } else {
+      delete parsed[key];
+    }
+    localStorage.setItem(DISK_DRAFTS_KEY, JSON.stringify(parsed));
+  } catch {
+    // storage quota or unavailable
+  }
+}
 /** Instant in-memory session cache so switching between recent agents never flashes blank. */
 const sessionsCache = new Map<string, UnifiedChatSession[]>();
 
@@ -138,6 +173,8 @@ export function useAgentChat({
   const [reloadKey, setReloadKey] = useState(0);
 
   const [stopping, setStopping] = useState(false);
+  const [queuedPrompts, setQueuedPrompts] = useState<QueuedPrompt[]>([]);
+  const pendingSteerRef = useRef<string | null>(null);
   /** True between auto-resume attempts after a dropped connection. */
   const [reconnecting, setReconnecting] = useState(false);
   /** True when auto-resume is waiting for device internet connectivity to come back. */
@@ -173,8 +210,10 @@ export function useAgentChat({
 
   useEffect(() => {
     if (!historyReady) return;
-    if (input || attachments.length) drafts.set(draftKey(activeId), { input, attachments });
-    else drafts.delete(draftKey(activeId));
+    const key = draftKey(activeId);
+    if (input || attachments.length) drafts.set(key, { input, attachments });
+    else drafts.delete(key);
+    writeDiskDraft(key, input);
   }, [activeId, attachments, draftKey, historyReady, input]);
 
   const notifySessionId = useCallback((sessionId: string | null) => {
@@ -186,9 +225,10 @@ export function useAgentChat({
       viewRef.current += 1;
       setFailedText(null);
       setInterrupted(null);
-      // An unsent draft or file belongs to the conversation it was written in.
-      const draft = drafts.get(draftKey(session?.id ?? null));
-      setInput(draft?.input ?? "");
+      // An unsent draft or file belongs to the conversation it was written in (restored from memory or disk).
+      const key = draftKey(session?.id ?? null);
+      const draft = drafts.get(key);
+      setInput(draft?.input ?? readDiskDraft(key));
       setAttachments(draft?.attachments ?? []);
       setActiveId(session?.id ?? null);
       setMessages(
@@ -772,6 +812,50 @@ export function useAgentChat({
   // Stable identities: the desktop shell mirrors these in effects keyed on them.
   const newSession = useCallback(() => applySession(null), [applySession]);
 
+  const enqueuePrompt = useCallback((text: string) => {
+    const clean = text.trim();
+    if (!clean) return;
+    setQueuedPrompts((prev) => [...prev, { id: uid(), text: clean }]);
+    setInput("");
+  }, []);
+
+  const removeQueuedPrompt = useCallback((id: string) => {
+    setQueuedPrompts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const clearQueue = useCallback(() => setQueuedPrompts([]), []);
+
+  const steerNow = useCallback(
+    (text: string, removeQueueId?: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      if (removeQueueId) setQueuedPrompts((prev) => prev.filter((item) => item.id !== removeQueueId));
+      else setInput("");
+      if (sendingRef.current) {
+        pendingSteerRef.current = clean;
+        void stopGeneration();
+      } else {
+        void sendMessage(clean, { keepDraft: false });
+      }
+    },
+    [sendMessage, stopGeneration],
+  );
+
+  // Automatically dispatch a pending steer (highest priority) or the next queued prompt when the current turn ends.
+  useEffect(() => {
+    if (sending) return;
+    if (pendingSteerRef.current) {
+      const nextSteer = pendingSteerRef.current;
+      pendingSteerRef.current = null;
+      void sendMessage(nextSteer, { keepDraft: false });
+      return;
+    }
+    if (failedText || interrupted || queuedPrompts.length === 0) return;
+    const [head, ...rest] = queuedPrompts;
+    setQueuedPrompts(rest);
+    void sendMessage(head.text, { keepDraft: false });
+  }, [failedText, interrupted, queuedPrompts, sendMessage, sending]);
+
   return {
     sessions,
     activeId,
@@ -796,6 +880,11 @@ export function useAgentChat({
     failedText,
     elapsed,
     linkProblem,
+    queuedPrompts,
+    enqueuePrompt,
+    removeQueuedPrompt,
+    clearQueue,
+    steerNow,
     retryLink: () => setReloadKey((key) => key + 1),
     applySession,
     sendMessage,

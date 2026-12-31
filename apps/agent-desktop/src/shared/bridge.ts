@@ -16,6 +16,7 @@ import type {
   AuditFindingItem,
   AuthState,
   AuthUser,
+  BrowserAgentActivityPayload,
   BrowserOtpRequest,
   ChannelReplyMap,
   ChatFeedback,
@@ -217,6 +218,7 @@ export interface ElectronAPI {
     dismiss(working: boolean): Promise<void>;
     /** Carries on in the main window, as clicking a notification with this payload would. */
     continueInMain(payload: Record<string, unknown>): Promise<void>;
+    setPinned?(pinned: boolean): Promise<Result<{ pinned: boolean }>>;
     onDismiss(callback: () => void): Unsubscribe;
   };
   os: {
@@ -254,6 +256,14 @@ export interface ElectronAPI {
     closeProfile(profileId: string): Promise<Result<{ closed: boolean }>>;
     submitOtp?(requestId: string, code: string | null): Promise<Result<Record<string, never>>>;
     onOtpRequested?(callback: (request: BrowserOtpRequest) => void): Unsubscribe;
+    getEmbedPartition?(profileId: string): Promise<Result<{ profileId: string; partition: string }>>;
+    captureGuest?(
+      guestWebContentsId: number,
+      rect?: { x: number; y: number; width: number; height: number },
+    ): Promise<Result<{ dataUrl: string }>>;
+    registerEmbedGuest?(profileId: string, guestWebContentsId: number | null): Promise<Result<{ registered: boolean }>>;
+    setTakeover?(profileId: string, paused: boolean): Promise<Result<{ paused: boolean }>>;
+    onAgentActivity?(callback: (payload: BrowserAgentActivityPayload) => void): Unsubscribe;
   };
   activity: {
     list(): Promise<Result<{ entries: ActivityEntry[] }>>;

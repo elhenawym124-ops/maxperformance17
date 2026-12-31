@@ -134,6 +134,7 @@ const electronAPI: ElectronAPI = {
   quick: {
     dismiss: (working) => invoke(IPC.QUICK_DISMISS, working),
     continueInMain: (payload) => invoke(IPC.QUICK_CONTINUE, payload),
+    setPinned: (pinned) => invoke(IPC.QUICK_SET_PINNED, pinned),
     onDismiss: (callback) => subscribe(IPC_EVENTS.QUICK_DISMISS, callback),
   },
   os: {
@@ -167,6 +168,11 @@ const electronAPI: ElectronAPI = {
     closeProfile: (profileId) => invoke(IPC.BROWSER_CLOSE_PROFILE, profileId),
     submitOtp: (requestId, code) => invoke(IPC.BROWSER_SUBMIT_OTP, requestId, code),
     onOtpRequested: (callback) => subscribe(IPC_EVENTS.BROWSER_OTP_REQUESTED, callback),
+    getEmbedPartition: (profileId) => invoke(IPC.BROWSER_GET_EMBED_PARTITION, profileId),
+    captureGuest: (guestWebContentsId, rect) => invoke(IPC.BROWSER_CAPTURE_GUEST, guestWebContentsId, rect),
+    registerEmbedGuest: (profileId, guestWebContentsId) => invoke(IPC.BROWSER_REGISTER_EMBED_GUEST, profileId, guestWebContentsId),
+    setTakeover: (profileId, paused) => invoke(IPC.BROWSER_SET_TAKEOVER, profileId, paused),
+    onAgentActivity: (callback) => subscribe(IPC_EVENTS.BROWSER_AGENT_ACTIVITY, callback),
   },
   activity: {
     list: () => invoke(IPC.ACTIVITY_LIST),

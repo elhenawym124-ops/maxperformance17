@@ -661,6 +661,13 @@ export interface BrowserOtpRequest {
   label?: string;
 }
 
+export interface BrowserAgentActivityPayload {
+  profileId: string;
+  action: string;
+  url?: string;
+  state: 'driving' | 'paused_for_user' | 'idle';
+}
+
 export interface BrowserBatchStep {
   action: 'open' | 'click' | 'type' | 'scroll' | 'wait' | 'snapshot' | 'screenshot';
   url?: string;
@@ -868,6 +875,7 @@ export const IPC = {
 
   QUICK_DISMISS: 'quick:dismiss',
   QUICK_CONTINUE: 'quick:continue',
+  QUICK_SET_PINNED: 'quick:set-pinned',
 
   OS_LIST_SCREENS: 'os:list-screens',
   OS_LIST_WINDOWS: 'os:list-windows',
@@ -892,6 +900,10 @@ export const IPC = {
   BROWSER_LIST_PROFILES: 'browser:list-profiles',
   BROWSER_CLOSE_PROFILE: 'browser:close-profile',
   BROWSER_SUBMIT_OTP: 'browser:submit-otp',
+  BROWSER_GET_EMBED_PARTITION: 'browser:get-embed-partition',
+  BROWSER_CAPTURE_GUEST: 'browser:capture-guest',
+  BROWSER_REGISTER_EMBED_GUEST: 'browser:register-embed-guest',
+  BROWSER_SET_TAKEOVER: 'browser:set-takeover',
 
   ACTIVITY_LIST: 'activity:list',
 
@@ -919,6 +931,7 @@ export const IPC_EVENTS = {
   ACTIVITY_CHANGED: 'activity:changed',
   QUICK_DISMISS: 'quick:dismissed',
   BROWSER_OTP_REQUESTED: 'browser:otp-requested',
+  BROWSER_AGENT_ACTIVITY: 'browser:agent-activity',
   CRASH_DETECTED: 'app:crash-detected',
 } as const;
 
@@ -986,6 +999,18 @@ export interface AppSettings {
   promptSuggestions?: boolean;
   /** Offer a dismissible schedule card after a repeatable task finishes. */
   repeatTaskOffers?: boolean;
+  /** Independent chat text scale percentage (90–125, default 100). */
+  chatTextScale?: number;
+  /** Translucent Windows 11 Acrylic/Mica outer frame canvas (opt-in). */
+  windowGlass?: boolean;
+  /** Subtle tactile surface grain over the outer canvas and sidebar. */
+  surfaceGrain?: boolean;
+  /** Global navigation rail expanded with labels vs icon-only compact rail. */
+  railExpanded?: boolean;
+  /** Agent IDs hidden from the primary sidebar list into the bottom disclosure. */
+  hiddenAgentIds?: string[];
+  /** Whether the user completed or dismissed the "Make It Yours" appearance onboarding. */
+  onboardingCompleted?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -1005,4 +1030,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundVolume: 40,
   promptSuggestions: true,
   repeatTaskOffers: true,
+  chatTextScale: 100,
+  windowGlass: false,
+  surfaceGrain: true,
+  railExpanded: false,
+  hiddenAgentIds: [],
+  onboardingCompleted: false,
 };

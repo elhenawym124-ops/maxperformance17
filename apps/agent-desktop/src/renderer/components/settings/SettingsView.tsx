@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, Download, FolderOpen, Info, Palette, Plug, RefreshCw, Sparkles, Terminal, User, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { LayoutMode, SidebarDensity } from '@shared/contract';
+import type { AppSettings } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -11,8 +11,10 @@ import { cn } from '@/lib/cn';
 import { bridge } from '@/lib/desktopTransport';
 import { playCompletionChime } from '@/lib/sound';
 import { ACCENT_PRESETS } from '@/lib/theme';
+import { LayoutModeThumbnails, SidebarDensityThumbnails, ThemeThumbnails } from './AppearanceThumbnails';
 import { ConnectionsPanel } from './ConnectionsPanel';
 import { LocalServersSection, WorkspaceFolderSection } from './LocalToolsSections';
+import { ShortcutRecorder } from './ShortcutRecorder';
 
 export type SettingsSection = 'account' | 'appearance' | 'general' | 'workspace' | 'local-servers' | 'connections' | 'updates' | 'about';
 
@@ -22,6 +24,7 @@ export interface SettingsViewProps {
   section: SettingsSection;
   onSectionChange(section: SettingsSection): void;
   onOpenWhatsNew(): void;
+  onOpenPersonalize?: () => void;
 }
 
 const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementType }> = [
@@ -35,23 +38,6 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementT
   { id: 'about', label: 'حول', icon: Info },
 ];
 
-const THEMES: Array<{ value: 'light' | 'dark' | 'system'; label: string }> = [
-  { value: 'light', label: 'فاتح' },
-  { value: 'dark', label: 'داكن' },
-  { value: 'system', label: 'حسب النظام' },
-];
-
-const DENSITIES: Array<{ value: SidebarDensity; label: string }> = [
-  { value: 'default', label: 'افتراضي' },
-  { value: 'compact', label: 'مدمج' },
-  { value: 'extra-compact', label: 'فائق الصغر' },
-];
-
-const LAYOUT_MODES: Array<{ value: LayoutMode; label: string }> = [
-  { value: 'pro', label: 'متقدم' },
-  { value: 'simple', label: 'بسيط' },
-];
-
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3 last:border-b-0">
     <span className="text-sm text-foreground">{label}</span>
@@ -59,7 +45,14 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
   </div>
 );
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, section, onSectionChange, onOpenWhatsNew }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  app,
+  updater,
+  section,
+  onSectionChange,
+  onOpenWhatsNew,
+  onOpenPersonalize,
+}) => {
   const [platform, setPlatform] = useState('');
   const [shortcut, setShortcut] = useState(app.settings.globalShortcut);
 
@@ -141,70 +134,47 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
             )}
 
             {section === 'appearance' && (
-              <div>
-                <Row label="الثيم">
-                  <div role="group" aria-label="الثيم" className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-                    {THEMES.map((theme) => (
-                      <button
-                        key={theme.value}
-                        type="button"
-                        aria-pressed={app.settings.theme === theme.value}
-                        onClick={() => void app.updateSettings({ theme: theme.value })}
-                        className={cn(
-                          'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
-                          app.settings.theme === theme.value
-                            ? 'bg-card text-foreground shadow-2xs'
-                            : 'text-muted-foreground hover:text-foreground',
-                        )}
-                      >
-                        {theme.label}
-                      </button>
-                    ))}
-                  </div>
-                </Row>
+              <div className="space-y-1">
+                <div className="space-y-2 border-b border-border/60 py-3">
+                  <span className="block text-sm font-medium text-foreground">الثيم</span>
+                  <ThemeThumbnails
+                    value={app.settings.theme}
+                    onChange={(next) => void app.updateSettings({ theme: next })}
+                  />
+                </div>
 
-                <Row label="كثافة القائمة الجانبية">
-                  <div role="group" aria-label="كثافة القائمة الجانبية" className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-                    {DENSITIES.map((d) => {
-                      const active = (app.settings.sidebarDensity ?? 'default') === d.value;
-                      return (
-                        <button
-                          key={d.value}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => void app.updateSettings({ sidebarDensity: d.value })}
-                          className={cn(
-                            'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
-                            active ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {d.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Row>
+                <div className="space-y-2 border-b border-border/60 py-3">
+                  <span className="block text-sm font-medium text-foreground">كثافة القائمة الجانبية</span>
+                  <SidebarDensityThumbnails
+                    value={app.settings.sidebarDensity ?? 'default'}
+                    onChange={(next) => void app.updateSettings({ sidebarDensity: next })}
+                  />
+                </div>
 
-                <Row label="وضع الواجهة">
-                  <div role="group" aria-label="وضع الواجهة" className="inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5">
-                    {LAYOUT_MODES.map((m) => {
-                      const active = (app.settings.layoutMode ?? 'pro') === m.value;
-                      return (
-                        <button
-                          key={m.value}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => void app.updateSettings({ layoutMode: m.value })}
-                          className={cn(
-                            'rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer',
-                            active ? 'bg-card text-foreground shadow-2xs' : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {m.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="space-y-2 border-b border-border/60 py-3">
+                  <span className="block text-sm font-medium text-foreground">وضع الواجهة</span>
+                  <LayoutModeThumbnails
+                    value={app.settings.layoutMode ?? 'pro'}
+                    onChange={(next) => void app.updateSettings({ layoutMode: next })}
+                  />
+                </div>
+
+                <Row label="حجم خط المحادثة">
+                  <span className="flex items-center gap-2.5">
+                    <input
+                      type="range"
+                      min={90}
+                      max={125}
+                      step={5}
+                      aria-label="حجم خط المحادثة"
+                      value={app.settings.chatTextScale ?? 100}
+                      onChange={(e) => void app.updateSettings({ chatTextScale: Number(e.target.value) })}
+                      className="w-32 accent-petrol cursor-pointer"
+                    />
+                    <span className="w-10 text-end font-mono text-[12px] tabular-nums text-muted-foreground">
+                      {app.settings.chatTextScale ?? 100}%
+                    </span>
+                  </span>
                 </Row>
 
                 <Row label="لون التمييز">
@@ -219,10 +189,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                           aria-pressed={active}
                           onClick={() => void app.updateSettings({ accentColor: preset.id === 'default' ? null : preset.id })}
                           className={cn(
-                            'inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[12px] transition-colors cursor-pointer',
+                            'instant-hover inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[12px] cursor-pointer',
                             active
                               ? 'border-petrol bg-petrol-tint font-medium text-foreground'
-                              : 'border-border/70 bg-surface text-muted-foreground hover:text-foreground',
+                              : 'border-border/70 bg-frame-stage text-muted-foreground hover:text-foreground',
                           )}
                         >
                           <span
@@ -245,6 +215,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                   />
                 </Row>
 
+                <Row label="إضاءة ناعمة على إطار النافذة">
+                  <Switch
+                    ariaLabel="إضاءة ناعمة على إطار النافذة"
+                    checked={app.settings.surfaceGrain !== false}
+                    onCheckedChange={(checked) => void app.updateSettings({ surfaceGrain: checked })}
+                  />
+                </Row>
+
+                <Row label="شفافية زجاج ويندوز 11 (Acrylic)">
+                  <Switch
+                    ariaLabel="شفافية زجاج ويندوز 11"
+                    checked={Boolean(app.settings.windowGlass)}
+                    onCheckedChange={(checked) => void app.updateSettings({ windowGlass: checked })}
+                  />
+                </Row>
+
                 <Row label="اقتراحات الكتابة التلقائية (Tab)">
                   <Switch
                     ariaLabel="اقتراحات الكتابة التلقائية"
@@ -260,6 +246,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     onCheckedChange={(checked) => void app.updateSettings({ repeatTaskOffers: checked })}
                   />
                 </Row>
+
+                {onOpenPersonalize && (
+                  <Row label="معالج التخصيص والجولة السريعة">
+                    <Button size="sm" variant="outline" onClick={onOpenPersonalize}>
+                      <Sparkles className="size-3.5" />
+                      اجعله بطريقتك
+                    </Button>
+                  </Row>
+                )}
               </div>
             )}
 
@@ -308,8 +303,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                     onCheckedChange={(checked) => void app.updateSettings({ launchAtLogin: checked })}
                   />
                 </Row>
-                <Row label="اختصار السؤال السريع">
-                  <span className="flex items-center gap-1.5">
+                <Row label="اختصار النافذة العائمة">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <ShortcutRecorder
+                      value={app.settings.globalShortcut}
+                      onSave={(acc) => {
+                        setShortcut(acc);
+                        void app.updateSettings({ globalShortcut: acc });
+                      }}
+                    />
                     <input
                       type="text"
                       value={shortcut}
@@ -321,12 +323,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ app, updater, sectio
                       }}
                       aria-label="اختصار السؤال السريع"
                       dir="ltr"
-                      className="h-8 w-44 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[13px] text-foreground focus:border-ring focus:outline-none"
+                      className="h-8 w-36 rounded-md border border-border/70 bg-surface-subtle px-2 font-mono text-[12px] text-foreground focus:border-ring focus:outline-none"
                     />
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 px-3 text-[13px]"
+                      className="h-8 px-2.5 text-[12.5px]"
                       disabled={!shortcut.trim() || shortcut.trim() === app.settings.globalShortcut}
                       onClick={() => void app.updateSettings({ globalShortcut: shortcut.trim() })}
                     >

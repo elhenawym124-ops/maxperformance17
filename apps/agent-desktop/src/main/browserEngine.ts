@@ -13,13 +13,14 @@
  * - Sandboxed renderer (`sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`).
  * - Bounded text extraction, element list size, and wait timeouts.
  */
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session as electronSession, webContents } from 'electron';
+import type { WebContents } from 'electron';
 import { randomUUID } from 'crypto';
 import { readdir, rm } from 'fs/promises';
 import path from 'path';
 import { bus } from './bus';
 import { guardBrowserSession, validateBrowserUrl } from './browserGuard';
-import type { BrowserBatchStep, BrowserOtpRequest, DesktopBrowserProfileInfo } from '../shared/contract';
+import type { BrowserAgentActivityPayload, BrowserBatchStep, BrowserOtpRequest, DesktopBrowserProfileInfo } from '../shared/contract';
 
 const MAX_PROFILES = 12;
 const NAV_TIMEOUT_MS = 25_000;
@@ -61,8 +62,89 @@ interface ManagedBrowserProfile {
 }
 
 const profiles = new Map<string, ManagedBrowserProfile>();
+const embeddedGuests = new Map<string, number>();
+const takeoverMap = new Map<string, { paused: boolean; waiters: Array<() => void> }>();
 const keyOf = (scope: string, profileId: string, tabId?: string) =>
   tabId ? `${scope}:${profileId}::${sanitizeProfileId(tabId).slice(0, 24)}` : `${scope}:${profileId}`;
+
+function emitAgentActivity(payload: BrowserAgentActivityPayload): void {
+  bus.emit('browser:agent-activity', payload);
+}
+
+/** Registers (or unregisters when null) a live embedded `<webview>` guest so agent actions drive it directly beside the chat. */
+export function registerEmbeddedGuest(scope: string, rawProfileId: string, guestId: number | null): boolean {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const k = keyOf(scope, profileId);
+  if (guestId === null) {
+    embeddedGuests.delete(k);
+    setBrowserTakeover(scope, profileId, false);
+    return false;
+  }
+  const guest = webContents.fromId(guestId);
+  if (!guest || guest.isDestroyed() || guest.getType() !== 'webview') return false;
+  embeddedGuests.set(k, guestId);
+  guest.once('destroyed', () => {
+    if (embeddedGuests.get(k) === guestId) embeddedGuests.delete(k);
+    setBrowserTakeover(scope, profileId, false);
+  });
+  return true;
+}
+
+/** Pauses or resumes agent automation on a profile so the user can take over live and hand back cleanly. */
+export function setBrowserTakeover(scope: string, rawProfileId: string, paused: boolean): boolean {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const k = keyOf(scope, profileId);
+  const existing = takeoverMap.get(k);
+  if (paused) {
+    takeoverMap.set(k, { paused: true, waiters: existing?.waiters ?? [] });
+    emitAgentActivity({ profileId, action: 'takeover', state: 'paused_for_user' });
+    return true;
+  }
+  if (existing) {
+    existing.paused = false;
+    const list = existing.waiters.splice(0);
+    takeoverMap.delete(k);
+    for (const resume of list) resume();
+  }
+  emitAgentActivity({ profileId, action: 'handback', state: 'idle' });
+  return false;
+}
+
+async function waitIfUserTookOver(scope: string, profileId: string): Promise<void> {
+  const k = keyOf(scope, profileId);
+  const entry = takeoverMap.get(k);
+  if (!entry?.paused) return;
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, OTP_TIMEOUT_MS);
+    entry.waiters.push(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+function getLiveEmbeddedWebContents(scope: string, profileId: string): WebContents | null {
+  const k = keyOf(scope, profileId);
+  const guestId = embeddedGuests.get(k);
+  if (!guestId) return null;
+  const guest = webContents.fromId(guestId);
+  if (!guest || guest.isDestroyed()) {
+    embeddedGuests.delete(k);
+    return null;
+  }
+  return guest;
+}
+
+function requireActiveWebContents(scope: string, profileId: string, tabId?: string): WebContents {
+  const embedded = getLiveEmbeddedWebContents(scope, profileId);
+  if (embedded) return embedded;
+  const profile = profiles.get(keyOf(scope, profileId, tabId));
+  if (!profile || profile.window.isDestroyed()) {
+    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
+  }
+  profile.lastUsedAt = Date.now();
+  return profile.window.webContents;
+}
 
 /** Sanitizes a client/profile identifier into a safe Electron partition suffix. */
 export function sanitizeProfileId(raw: unknown): string {
@@ -73,6 +155,17 @@ export function sanitizeProfileId(raw: unknown): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   return cleaned || 'default';
+}
+
+/**
+ * Returns the guarded persistent Electron partition for an embedded `<webview>` client profile.
+ * Shares exact cookie isolation & SSRF/device lockdown with `openBrowserUrl`.
+ */
+export function getEmbedPartition(scope: string, rawProfileId?: string): { profileId: string; partition: string } {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  guardBrowserSession(electronSession.fromPartition(partition));
+  return { profileId, partition };
 }
 
 function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, rawTabId?: string): ManagedBrowserProfile {
@@ -147,9 +240,9 @@ function getOrCreateProfile(scope: string, rawProfileId?: string, show = true, r
   return entry;
 }
 
-async function loadUrlWithTimeout(win: BrowserWindow, url: string): Promise<void> {
+async function loadUrlWithTimeout(contents: WebContents, url: string): Promise<void> {
   await Promise.race([
-    win.loadURL(url).catch((err: { code?: string }) => {
+    contents.loadURL(url).catch((err: { code?: string }) => {
       throw err.code === 'ERR_BLOCKED_BY_CLIENT' ? new Error('الرابط غير موجود أو يؤدي إلى عنوان داخلي، ولا يُفتح في متصفح الوكيل') : err;
     }),
     new Promise<void>((_res, rej) =>
@@ -168,13 +261,21 @@ export async function openBrowserUrl(opts: {
   show?: boolean;
 }): Promise<{ profileId: string; url: string; title: string }> {
   const safeUrl = validateBrowserUrl(opts.url);
-  const profile = getOrCreateProfile(opts.scope, opts.profileId, opts.show !== false, opts.tabId);
-  await loadUrlWithTimeout(profile.window, safeUrl);
-  return {
-    profileId: profile.profileId,
-    url: profile.window.webContents.getURL(),
-    title: profile.window.webContents.getTitle(),
-  };
+  const profileId = sanitizeProfileId(opts.profileId);
+  await waitIfUserTookOver(opts.scope, profileId);
+  emitAgentActivity({ profileId, action: 'فتح صفحة', url: safeUrl, state: 'driving' });
+  const embedded = getLiveEmbeddedWebContents(opts.scope, profileId);
+  const contents = embedded ?? getOrCreateProfile(opts.scope, profileId, opts.show !== false, opts.tabId).window.webContents;
+  try {
+    await loadUrlWithTimeout(contents, safeUrl);
+    return {
+      profileId,
+      url: contents.getURL(),
+      title: contents.getTitle(),
+    };
+  } finally {
+    emitAgentActivity({ profileId, action: 'فتح صفحة', url: contents.isDestroyed() ? safeUrl : contents.getURL(), state: 'idle' });
+  }
 }
 
 export async function snapshotBrowserPage(opts: {
@@ -200,15 +301,14 @@ export async function snapshotBrowserPage(opts: {
   }>;
 }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}» — افتح رابطاً أولاً.`);
-  }
-  profile.lastUsedAt = Date.now();
+  await waitIfUserTookOver(opts.scope, profileId);
+  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
+  emitAgentActivity({ profileId, action: 'قراءة الصفحة', url: contents.getURL(), state: 'driving' });
   const maxText = Math.max(500, Math.min(Number(opts.maxTextChars) || 4000, 12_000));
   const maxEls = Math.max(10, Math.min(Number(opts.maxElements) || 60, 120));
 
-  const data = await profile.window.webContents.executeJavaScript(
+  try {
+    const data = await contents.executeJavaScript(
     `(() => {
       const clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);
       const isVisible = (el) => {
@@ -255,7 +355,10 @@ export async function snapshotBrowserPage(opts: {
     true,
   );
 
-  return { profileId: profile.profileId, ...data };
+    return { profileId, ...data };
+  } finally {
+    emitAgentActivity({ profileId, action: 'قراءة الصفحة', state: 'idle' });
+  }
 }
 
 export async function clickBrowserElement(opts: {
@@ -267,16 +370,15 @@ export async function clickBrowserElement(opts: {
   index?: number;
 }): Promise<{ profileId: string; clicked: boolean; target: string; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
-  }
-  profile.lastUsedAt = Date.now();
+  await waitIfUserTookOver(opts.scope, profileId);
+  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
+  emitAgentActivity({ profileId, action: 'نقر عنصر', url: contents.getURL(), state: 'driving' });
   const selectorJson = JSON.stringify(opts.selector || '');
   const textJson = JSON.stringify(opts.text || '');
   const indexNum = Number.isInteger(opts.index) ? Number(opts.index) : 0;
 
-  const res = await profile.window.webContents.executeJavaScript(
+  try {
+    const res = await contents.executeJavaScript(
     `(() => {
       const sel = ${selectorJson};
       const txt = ${textJson}.trim().toLowerCase();
@@ -315,13 +417,16 @@ export async function clickBrowserElement(opts: {
     true,
   );
 
-  await new Promise((r) => setTimeout(r, 400));
-  return {
-    profileId: profile.profileId,
-    clicked: Boolean(res?.clicked),
-    target: String(res?.target || ''),
-    url: profile.window.webContents.getURL(),
-  };
+    await new Promise((r) => setTimeout(r, 400));
+    return {
+      profileId,
+      clicked: Boolean(res?.clicked),
+      target: String(res?.target || ''),
+      url: contents.getURL(),
+    };
+  } finally {
+    emitAgentActivity({ profileId, action: 'نقر عنصر', state: 'idle' });
+  }
 }
 
 export async function typeBrowserText(opts: {
@@ -334,21 +439,20 @@ export async function typeBrowserText(opts: {
   pressEnter?: boolean;
 }): Promise<{ profileId: string; typed: boolean; length: number; url: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
-  }
+  await waitIfUserTookOver(opts.scope, profileId);
+  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
   if (!String(opts.selector || '').trim()) {
     throw new Error('المحدد (selector) مطلوب للكتابة');
   }
-  profile.lastUsedAt = Date.now();
+  emitAgentActivity({ profileId, action: 'كتابة نص', url: contents.getURL(), state: 'driving' });
 
   const selJson = JSON.stringify(opts.selector);
   const valJson = JSON.stringify(String(opts.text ?? ''));
   const shouldClear = opts.clear !== false;
   const pressEnter = Boolean(opts.pressEnter);
 
-  const res = await profile.window.webContents.executeJavaScript(
+  try {
+    const res = await contents.executeJavaScript(
     `(() => {
       const el = document.querySelector(${selJson});
       if (!el) return { typed: false, length: 0 };
@@ -377,12 +481,15 @@ export async function typeBrowserText(opts: {
     true,
   );
 
-  return {
-    profileId: profile.profileId,
-    typed: Boolean(res?.typed),
-    length: Number(res?.length || 0),
-    url: profile.window.webContents.getURL(),
-  };
+    return {
+      profileId,
+      typed: Boolean(res?.typed),
+      length: Number(res?.length || 0),
+      url: contents.getURL(),
+    };
+  } finally {
+    emitAgentActivity({ profileId, action: 'كتابة نص', state: 'idle' });
+  }
 }
 
 export async function scrollBrowserPage(opts: {
@@ -392,17 +499,14 @@ export async function scrollBrowserPage(opts: {
   deltaY?: number;
 }): Promise<{ profileId: string; scrollY: number; scrollHeight: number }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
-  }
-  profile.lastUsedAt = Date.now();
+  await waitIfUserTookOver(opts.scope, profileId);
+  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
   const delta = Math.max(-5000, Math.min(Number(opts.deltaY) || 700, 5000));
-  const res = await profile.window.webContents.executeJavaScript(
+  const res = await contents.executeJavaScript(
     `(() => { window.scrollBy(0, ${delta}); return { scrollY: Math.round(window.scrollY), scrollHeight: document.body.scrollHeight }; })()`,
     true,
   );
-  return { profileId: profile.profileId, scrollY: Number(res?.scrollY || 0), scrollHeight: Number(res?.scrollHeight || 0) };
+  return { profileId, scrollY: Number(res?.scrollY || 0), scrollHeight: Number(res?.scrollHeight || 0) };
 }
 
 export async function waitBrowser(opts: { profileId?: string; ms?: number }): Promise<{ profileId: string; waitedMs: number }> {
@@ -418,18 +522,15 @@ export async function captureBrowserScreenshot(opts: {
   tabId?: string;
 }): Promise<{ profileId: string; url: string; title: string; dataUrl: string }> {
   const profileId = sanitizeProfileId(opts.profileId);
-  const profile = profiles.get(keyOf(opts.scope, profileId, opts.tabId));
-  if (!profile || profile.window.isDestroyed()) {
-    throw new Error(`لا توجد نافذة متصفح مفتوحة للبروفايل «${profileId}»`);
-  }
-  profile.lastUsedAt = Date.now();
-  const image = await profile.window.webContents.capturePage();
+  await waitIfUserTookOver(opts.scope, profileId);
+  const contents = requireActiveWebContents(opts.scope, profileId, opts.tabId);
+  const image = await contents.capturePage();
   const resized = image.getSize().width > 1280 ? image.resize({ width: 1280 }) : image;
   const dataUrl = `data:image/jpeg;base64,${resized.toJPEG(75).toString('base64')}`;
   return {
-    profileId: profile.profileId,
-    url: profile.window.webContents.getURL(),
-    title: profile.window.webContents.getTitle(),
+    profileId,
+    url: contents.getURL(),
+    title: contents.getTitle(),
     dataUrl,
   };
 }

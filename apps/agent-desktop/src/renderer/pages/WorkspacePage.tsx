@@ -9,6 +9,7 @@ import type { DecisionSection } from '@/components/approvals/ApprovalsCenter';
 import { useDecisionExtras } from '@/components/approvals/DecisionQueues';
 import { useApprovalsInbox } from '@/components/approvals/useApprovalsInbox';
 import { relativeAr, SessionList } from '@/components/chat';
+import { KnowledgeMapView } from '@/components/knowledge/KnowledgeMapView';
 import { LibraryView } from '@/components/library/LibraryView';
 import { ReportsView } from '@/components/reports/ReportsView';
 import { countUnreadRoutines } from '@/components/schedules/RoutinesInbox';
@@ -58,6 +59,7 @@ const SPLIT_LABELS: Record<RailScreen, string> = {
   reports: 'التقارير',
   team: 'غرفة الفريق',
   library: 'المكتبة',
+  knowledge: 'خريطة المعرفة',
   activity: 'النشاط',
 };
 
@@ -72,6 +74,7 @@ export interface WorkspacePageProps {
   onPaletteOpenChange: (open: boolean) => void;
   updater: UpdaterState;
   onOpenWhatsNew: () => void;
+  onOpenPersonalize?: () => void;
 }
 
 export const WorkspacePage: React.FC<WorkspacePageProps> = ({
@@ -80,6 +83,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   onPaletteOpenChange,
   updater,
   onOpenWhatsNew,
+  onOpenPersonalize,
 }) => {
   const updateVersion = updater.stage === 'downloaded' ? updater.version : undefined;
   const user = app.user as AuthUser;
@@ -104,6 +108,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const scopeKey = `${user.id}:${user.companyId}`;
   const layoutMode = app.settings?.layoutMode ?? 'pro';
   const sidebarDensity = app.settings?.sidebarDensity ?? 'default';
+  const railExpanded = Boolean(app.settings?.railExpanded);
+  const hiddenAgentIds = app.settings?.hiddenAgentIds ?? [];
+  const toggleHiddenAgent = useCallback(
+    (agentId: string) => {
+      const next = hiddenAgentIds.includes(agentId)
+        ? hiddenAgentIds.filter((id) => id !== agentId)
+        : [...hiddenAgentIds, agentId];
+      void app.updateSettings?.({ hiddenAgentIds: next });
+    },
+    [app, hiddenAgentIds],
+  );
   const notifications = useNotifications(scopeKey);
   const [libraryCount, setLibraryCount] = useState(() => listLibraryArtifacts(scopeKey).length);
   const [unreadRoutines, setUnreadRoutines] = useState(0);
@@ -417,11 +432,20 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     },
     [api, openChat],
   );
-  const newChat = useCallback(() => {
-    closedKeyRef.current = null;
-    setView('chat');
-    snapshot?.newSession();
-  }, [snapshot]);
+  const newChat = useCallback(
+    (agentId?: string) => {
+      closedKeyRef.current = null;
+      if (agentId && agentId !== activeAgent?.id) {
+        setActiveAgentId(agentId);
+        setView('chat');
+        setWanted({ agentId, id: null });
+        return;
+      }
+      setView('chat');
+      snapshot?.newSession();
+    },
+    [activeAgent?.id, snapshot],
+  );
 
   useEffect(
     () =>
@@ -447,6 +471,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     Digit5: () => setView('team'),
     Digit6: () => setView('activity'),
     Digit7: () => setView('library'),
+    Digit8: () => setView('knowledge'),
     KeyB: () => setCollapsed((value) => !value),
     KeyI: () => setAboutOpen((value) => !value),
     KeyW: () => current && closeTab(current),
@@ -466,6 +491,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:reports', group: 'أوامر', label: 'التقارير', hint: 'Ctrl 4', keywords: 'reports', run: () => setView('reports') },
       { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
       { id: 'command:library', group: 'أوامر', label: 'المكتبة (المخرجات والملفات)', hint: 'Ctrl 7', keywords: 'library artifacts files tables video', run: () => setView('library') },
+      { id: 'command:knowledge', group: 'أوامر', label: 'خريطة المعرفة والذاكرة', hint: 'Ctrl 8', keywords: 'knowledge memory starmap graph rules', run: () => setView('knowledge') },
       { id: 'command:split', group: 'أوامر', label: splitView ? 'إغلاق العرض المقسّم' : 'فتح العرض المقسّم', keywords: 'split view side by side', run: () => setSplitView((prev) => (prev ? null : 'approvals')) },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
@@ -553,6 +579,16 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const renderSecondaryScreen = (screen: RailScreen) => {
     if (screen === 'activity') return <ActivityView companies={companies} />;
     if (screen === 'library') return <LibraryView scope={scopeKey} serverUrl={app.serverUrl} onOpenChat={openChat} />;
+    if (screen === 'knowledge') {
+      return (
+        <KnowledgeMapView
+          companyName={app.branding?.name || user.companyName || 'MaxP'}
+          agents={agents}
+          onOpenAgent={openAgent}
+          onOpenAgentHub={openAgentHub}
+        />
+      );
+    }
     if (screen === 'reports') return <ReportsView agents={agents} serverUrl={app.serverUrl} />;
     if (screen === 'schedules') {
       return <SchedulesView agents={agents} onAsk={askAgent} scope={scopeKey} onInboxChanged={refreshUnreadRoutines} />;
@@ -627,6 +663,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     <>
       {view === 'activity' && <ActivityView companies={companies} />}
       {view === 'library' && <LibraryView scope={scopeKey} serverUrl={app.serverUrl} onOpenChat={openChat} />}
+      {view === 'knowledge' && (
+        <KnowledgeMapView
+          companyName={app.branding?.name || user.companyName || 'MaxP'}
+          agents={agents}
+          onOpenAgent={openAgent}
+          onOpenAgentHub={openAgentHub}
+        />
+      )}
       {view === 'settings' && (
         <SettingsView
           app={app}
@@ -634,6 +678,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           section={settingsSection}
           onSectionChange={setSettingsSection}
           onOpenWhatsNew={onOpenWhatsNew}
+          onOpenPersonalize={onOpenPersonalize}
         />
       )}
       {view === 'agent-hub' && hubAgent && (
@@ -780,7 +825,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               </ErrorBoundary>
             ))}
         </>
-      ) : view === 'activity' || view === 'settings' || view === 'library' || view === 'agent-hub' || view === 'team' ? null : (
+      ) : view === 'activity' || view === 'settings' || view === 'library' || view === 'knowledge' || view === 'agent-hub' || view === 'team' ? null : (
         <div role="status" className="mx-auto w-full max-w-[740px] flex-1 px-5 pt-[14vh]">
           {agentsLoading ? (
             <p className="text-[15px] text-muted-foreground">جارٍ تحميل وكلاء شركتك…</p>
@@ -807,16 +852,19 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   );
 
   return (
-    <div className="flex h-full">
+    <div className="workspace-shell-canvas flex h-full">
       <NavigationRail
         view={view}
         layoutMode={layoutMode}
         sidebarCollapsed={collapsed}
         onToggleSidebar={() => setCollapsed((value) => !value)}
+        expanded={railExpanded}
+        onToggleExpanded={() => void app.updateSettings?.({ railExpanded: !railExpanded })}
         pendingApprovals={inbox.cases.length + extras.questions.length}
         unreadRoutines={unreadRoutines}
         libraryCount={libraryCount}
         teamRunning={teamRunning}
+        knowledgeCount={extras.pendingLearned.length + extras.questions.length + extras.conflicts.length}
         splitActive={splitView !== null}
         connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
         updateVersion={updateVersion}
@@ -826,103 +874,110 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         onOpenSettings={() => openSettings()}
       />
 
-      <Sidebar
-        view={view}
-        user={user}
-        branding={app.branding}
-        companies={companies}
-        onSwitchCompany={goToCompany}
-        serverUrl={app.serverUrl}
-        collapsed={collapsed}
-        density={sidebarDensity}
-        width={sidebarWidth}
-        onWidthChange={(next) => {
-          setSidebarWidth(next);
-          void app.updateSettings?.({ sidebarWidth: next });
-        }}
-        connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
-        agents={agents}
-        agentsError={agentsError}
-        agentsLoading={agentsLoading}
-        activeAgentId={activeAgent?.id ?? null}
-        running={runs.running}
-        unreadIds={runs.finished.map((run) => run.agentId)}
-        waitingIds={inbox.waitingIds}
-        pins={shownPins}
-        recent={recent}
-        updateVersion={updateVersion}
-        onInstallUpdate={updater.install}
-        activeSessionId={snapshot?.activeId ?? null}
-        onSelectAgent={(agent) => openAgent(agent.id)}
-        onOpenAgentHub={openAgentHub}
-        onOpenChat={openChat}
-        onNewSession={newChat}
-        onOpenSearch={() => onPaletteOpenChange(true)}
-        onAddAgent={openCreateAgent}
-        onRefreshAgents={refreshAgents}
-      />
-
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-        <ShellHeader
-          trailing={
-            <NotificationsTray
-              items={notifications.items}
-              unreadCount={notifications.unreadCount}
-              onSelect={(item) => {
-                notifications.markRead(item.id);
-                const p = item.clickPayload;
-                if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
-                else if (p?.open === 'approvals') openApprovals();
-                else if (p?.open === 'schedules') setView('schedules');
-                else if (p?.open === 'team') setView('team');
-              }}
-              onMarkAllRead={notifications.markAllRead}
-              onClear={notifications.clear}
-            />
-          }
-        >
-          {shownTabs.length > 0 && (
-            <ChatTabs
-              tabs={shownTabs}
-              agents={agents}
-              current={current}
-              runningIds={runs.running.map((run) => run.agentId)}
-              unreadIds={runs.finished.map((run) => run.agentId)}
-              onOpen={openChat}
-              onClose={closeTab}
-              onNew={newChat}
-            />
-          )}
-        </ShellHeader>
-
-        {crashInfo?.hadCrash && (
-          <CrashRecoveryBanner
-            crash={crashInfo}
-            onOpenLog={() => void api.app.showLog?.().then((r) => r && !r.success && toast.error(r.error))}
-            onDismiss={() => {
-              setCrashInfo(null);
-              void api.app.dismissCrash?.();
+      <div className="flex min-h-0 min-w-0 flex-1 py-1.5 pe-1.5">
+        <div className="workspace-frame flex min-h-0 min-w-0 flex-1">
+          <Sidebar
+            view={view}
+            user={user}
+            branding={app.branding}
+            companies={companies}
+            onSwitchCompany={goToCompany}
+            serverUrl={app.serverUrl}
+            collapsed={collapsed}
+            onCollapse={() => setCollapsed(true)}
+            density={sidebarDensity}
+            width={sidebarWidth}
+            onWidthChange={(next) => {
+              setSidebarWidth(next);
+              void app.updateSettings?.({ sidebarWidth: next });
             }}
+            connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
+            agents={agents}
+            agentsError={agentsError}
+            agentsLoading={agentsLoading}
+            activeAgentId={activeAgent?.id ?? null}
+            hiddenAgentIds={hiddenAgentIds}
+            onToggleHiddenAgent={toggleHiddenAgent}
+            running={runs.running}
+            unreadIds={runs.finished.map((run) => run.agentId)}
+            waitingIds={inbox.waitingIds}
+            pins={shownPins}
+            recent={recent}
+            updateVersion={updateVersion}
+            onInstallUpdate={updater.install}
+            activeSessionId={snapshot?.activeId ?? null}
+            onSelectAgent={(agent) => openAgent(agent.id)}
+            onOpenAgentHub={openAgentHub}
+            onOpenChat={openChat}
+            onNewSession={newChat}
+            onOpenSearch={() => onPaletteOpenChange(true)}
+            onAddAgent={openCreateAgent}
+            onRefreshAgents={refreshAgents}
           />
-        )}
-        {splitView ? (
-          <SplitPane
-            primary={primaryContent}
-            secondary={renderSecondaryScreen(splitView)}
-            secondaryTitle={SPLIT_LABELS[splitView]}
-            onSwap={() => {
-              if (view !== 'chat' && view !== 'settings' && view !== 'agent-hub') {
-                const prev = view;
-                setView(splitView);
-                setSplitView(prev);
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-frame-stage">
+            <ShellHeader
+              trailing={
+                <NotificationsTray
+                  items={notifications.items}
+                  unreadCount={notifications.unreadCount}
+                  onSelect={(item) => {
+                    notifications.markRead(item.id);
+                    const p = item.clickPayload;
+                    if (p?.open === 'chat' && typeof p.agentId === 'string') openAgent(p.agentId);
+                    else if (p?.open === 'approvals') openApprovals();
+                    else if (p?.open === 'schedules') setView('schedules');
+                    else if (p?.open === 'team') setView('team');
+                  }}
+                  onMarkAllRead={notifications.markAllRead}
+                  onClear={notifications.clear}
+                />
               }
-            }}
-            onClose={() => setSplitView(null)}
-          />
-        ) : (
-          primaryContent
-        )}
-      </main>
+            >
+              {shownTabs.length > 0 && (
+                <ChatTabs
+                  tabs={shownTabs}
+                  agents={agents}
+                  current={current}
+                  runningIds={runs.running.map((run) => run.agentId)}
+                  unreadIds={runs.finished.map((run) => run.agentId)}
+                  onOpen={openChat}
+                  onClose={closeTab}
+                  onNew={() => newChat()}
+                />
+              )}
+            </ShellHeader>
+
+            {crashInfo?.hadCrash && (
+              <CrashRecoveryBanner
+                crash={crashInfo}
+                onOpenLog={() => void api.app.showLog?.().then((r) => r && !r.success && toast.error(r.error))}
+                onDismiss={() => {
+                  setCrashInfo(null);
+                  void api.app.dismissCrash?.();
+                }}
+              />
+            )}
+
+            {splitView ? (
+              <SplitPane
+                primary={primaryContent}
+                secondary={renderSecondaryScreen(splitView)}
+                secondaryTitle={SPLIT_LABELS[splitView]}
+                onSwap={() => {
+                  if (view !== 'chat' && view !== 'settings' && view !== 'agent-hub') {
+                    const prev = view;
+                    setView(splitView);
+                    setSplitView(prev);
+                  }
+                }}
+                onClose={() => setSplitView(null)}
+              />
+            ) : (
+              primaryContent
+            )}
+          </main>
+        </div>
+      </div>
 
       <CommandPalette open={paletteOpen} onClose={() => onPaletteOpenChange(false)} items={paletteItems} onSearchRemote={searchRemote} />
       <CreateAgentDialog open={createOpen} onClose={closeCreateAgent} onCreated={onAgentCreated} />

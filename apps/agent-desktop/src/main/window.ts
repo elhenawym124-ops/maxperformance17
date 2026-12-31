@@ -2,6 +2,7 @@ import { app, BrowserWindow, globalShortcut, Menu, nativeTheme, screen, shell } 
 import type { BrowserWindowConstructorOptions } from 'electron';
 import path from 'path';
 import fs from 'fs';
+import { guardBrowserSession } from './browserGuard';
 import { bus } from './bus';
 import { logWindowErrors } from './log';
 import { session, settings, windowPlace } from './store';
@@ -58,6 +59,18 @@ export function loadInterface(windowRef: BrowserWindow, view = 'main'): Promise<
   return windowRef.loadURL(`http://localhost:5175/?${new URLSearchParams(query)}`).catch(built);
 }
 
+/** Applies Windows 11 DWM background material cleanly when opted in, degrading silently on older OSes. */
+export function applyWindowMaterial(windowRef: BrowserWindow | null, enabled: boolean): void {
+  if (!windowRef || windowRef.isDestroyed()) return;
+  try {
+    if (process.platform === 'win32' && typeof windowRef.setBackgroundMaterial === 'function') {
+      windowRef.setBackgroundMaterial(enabled ? 'acrylic' : 'none');
+    }
+  } catch {
+    // Windows 10 or non-DWM environments safely keep solid opaque canvas.
+  }
+}
+
 /** The interface is our own bundled code: it may not open windows, navigate away or use the device, except to record a dictation. */
 export function lockDown(windowRef: BrowserWindow): void {
   const { webContents } = windowRef;
@@ -72,6 +85,27 @@ export function lockDown(windowRef: BrowserWindow): void {
     event.preventDefault();
     if (isAllowedExternalUrl(url)) void shell.openExternal(url);
   });
+  // Strict lockdown for embedded in-app browser <webview> guests (Hermes-grade guest isolation).
+  webContents.on('will-attach-webview', (event, webPreferences, params) => {
+    const partition = String(params.partition || '');
+    if (!partition.startsWith('persist:maxp-')) {
+      event.preventDefault();
+      return;
+    }
+    delete webPreferences.preload;
+    webPreferences.nodeIntegration = false;
+    webPreferences.contextIsolation = true;
+    webPreferences.sandbox = true;
+    webPreferences.webSecurity = true;
+    webPreferences.allowRunningInsecureContent = false;
+  });
+  webContents.on('did-attach-webview', (_event, guestContents) => {
+    guardBrowserSession(guestContents.session);
+    guestContents.setWindowOpenHandler(({ url }) => {
+      if (isAllowedExternalUrl(url)) void guestContents.loadURL(url).catch(() => {});
+      return { action: 'deny' };
+    });
+  });
   webContents.session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     const kinds = (permission === 'media' && 'mediaTypes' in details && details.mediaTypes) || [];
     callback(kinds.length === 1 && kinds[0] === 'audio');
@@ -79,10 +113,15 @@ export function lockDown(windowRef: BrowserWindow): void {
 }
 
 export function createMainWindow(): BrowserWindow {
+  const look = windowLook();
   mainWindow = new BrowserWindow({
-    ...windowLook(),
-    width: 1240,
-    height: 820,
+    ...look,
+    webPreferences: {
+      ...look.webPreferences,
+      webviewTag: true,
+    },
+    width: 1280,
+    height: 840,
     ...savedPlace(),
     minWidth: 960,
     minHeight: 640,
@@ -92,6 +131,7 @@ export function createMainWindow(): BrowserWindow {
   });
 
   const windowRef = mainWindow;
+  if (settings.get().windowGlass) applyWindowMaterial(windowRef, true);
   if (windowPlace.get()?.maximized) windowRef.maximize();
   const rememberPlace = () =>
     windowPlace.set({ ...windowRef.getNormalBounds(), maximized: windowRef.isMaximized() });

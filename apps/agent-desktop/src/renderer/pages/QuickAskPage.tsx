@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppWindow, Building2, Clipboard, ExternalLink, Loader2, Plus, X } from 'lucide-react';
+import { AppWindow, Building2, Clipboard, ExternalLink, Loader2, Pin, PinOff, Plus, X } from 'lucide-react';
 import { toast, Toaster } from 'sonner';
 import type { AgentRecord, CompanyOption } from '@shared/contract';
 import { UnifiedApprovalCard, useAgentChat } from '@/components/chat';
 import { FileDrop } from '@/components/chat/FileDrop';
+import { PromptQueuePanel } from '@/components/chat/PromptQueuePanel';
 import { UnifiedChatComposer } from '@/components/chat/UnifiedChatComposer';
 import { UnifiedMessageBubble } from '@/components/chat/UnifiedMessageBubble';
 import { WindowPickerPopover } from '@/components/chat/WindowPickerPopover';
@@ -11,6 +12,8 @@ import type { UnifiedAttachment } from '@/components/chat/types';
 import { useAttachments } from '@/components/chat/useAttachments';
 import { AgentRow } from '@/components/shell/AgentRow';
 import { Button } from '@/components/ui/button';
+import { Tip } from '@/components/ui/tooltip';
+import { cn } from '@/lib/cn';
 import { setTeam } from '@/lib/agentFace';
 import { agentTitle } from '@/lib/agentPresentation';
 import { bridge, desktopTransport } from '@/lib/desktopTransport';
@@ -170,6 +173,14 @@ const Question: React.FC<{
   const endRef = useRef<HTMLDivElement>(null);
   const [clipText, setClipText] = useState<string | null>(null);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+
+  const togglePinned = async () => {
+    const next = !pinned;
+    setPinned(next);
+    await bridge().quick.setPinned?.(next);
+    toast.info(next ? 'تم تثبيت النافذة العائمة فوق كل البرامج' : 'تم إلغاء التثبيت العائم');
+  };
 
   useEffect(() => {
     const api = bridge();
@@ -193,13 +204,13 @@ const Question: React.FC<{
   useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [messages]);
 
   const continueWith = { open: 'chat', agentId: agent.id, sessionId: activeId };
-  const latest = useRef({ sending, continueWith, messages });
-  latest.current = { sending, continueWith, messages };
+  const latest = useRef({ sending, pinned, continueWith, messages });
+  latest.current = { sending, pinned, continueWith, messages };
 
   useEffect(() => {
     const dismiss = () => void bridge().quick.dismiss(latest.current.sending);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+      if (event.key === 'Escape' && !event.defaultPrevented && !latest.current.pinned) dismiss();
     };
     window.addEventListener('keydown', onKeyDown);
     const off = bridge().quick.onDismiss(dismiss);
@@ -238,18 +249,31 @@ const Question: React.FC<{
 
   return (
     <>
-      <Bar title={messages.length ? name : 'سؤال سريع'} onClose={() => void bridge().quick.dismiss(sending)}>
+      <Bar title={messages.length ? name : 'النافذة العائمة'} onClose={() => void bridge().quick.dismiss(sending)}>
         {companyPicker}
-        {Boolean(window.electronAPI?.os?.listWindows) && (
+        <Tip label={pinned ? 'إلغاء التثبيت فوق النوافذ' : 'تثبيت فوق كل البرامج (Always on Top)'} side="bottom">
           <Button
             variant="ghost"
             size="sm"
-            aria-label="التقاط نافذة مفتوحة"
-            title="إرفاق لقطة نافذة برنامج مفتوح"
-            onClick={() => setWindowPickerOpen((v) => !v)}
+            aria-label={pinned ? 'إلغاء التثبيت' : 'تثبيت فوق النوافذ'}
+            aria-pressed={pinned}
+            className={cn(pinned && 'bg-petrol-tint text-petrol')}
+            onClick={() => void togglePinned()}
           >
-            <AppWindow className="size-4" />
+            {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
           </Button>
+        </Tip>
+        {Boolean(window.electronAPI?.os?.listWindows) && (
+          <Tip label="التقاط نافذة مفتوحة" side="bottom">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="التقاط نافذة مفتوحة"
+              onClick={() => setWindowPickerOpen((v) => !v)}
+            >
+              <AppWindow className="size-4" />
+            </Button>
+          </Tip>
         )}
         {messages.length > 0 && !sending && (
           <>
@@ -346,6 +370,12 @@ const Question: React.FC<{
               </button>
             </div>
           )}
+          <PromptQueuePanel
+            items={chat.queuedPrompts}
+            onSteer={(item) => chat.steerNow(item.text, item.id)}
+            onRemove={chat.removeQueuedPrompt}
+            onClear={chat.clearQueue}
+          />
           <UnifiedChatComposer
             agentName={name}
             mode={chat.mode}
@@ -358,6 +388,8 @@ const Question: React.FC<{
             stopping={stopping}
             onSend={() => void chat.sendMessage()}
             onStop={() => void chat.stopGeneration()}
+            onEnqueue={chat.enqueuePrompt}
+            onSteer={(text) => chat.steerNow(text)}
             inputRef={inputRef}
           />
         </div>
