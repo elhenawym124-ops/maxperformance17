@@ -1,24 +1,18 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { AgentRecord } from '@shared/contract';
 import { AgentPowerDialog } from './AgentPowerDialog';
 import { AgentToolsDialog } from './AgentToolsDialog';
-import { CreateAgentDialog } from '@/components/team/CreateAgentDialog';
+import { AgentRow } from '@/components/shell/AgentRow';
 
 const saveFiles = vi.fn(async (_agentId: string, _payload: Record<string, unknown>) => ({ success: true }));
-const listModels = vi.fn(async () => ({
-  success: true,
-  models: [
-    { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', provider: 'DEEPSEEK', providerLabel: 'DeepSeek', isPreferred: true },
-    { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner', provider: 'DEEPSEEK', providerLabel: 'DeepSeek' },
-  ],
-}));
 const listToolsCatalog = vi.fn(async () => ({
   success: true,
   tools: [
     { name: 'company_snapshot', description: 'Snapshot', group: 'analytics' },
+    { name: 'sales_revenue', description: 'Revenue', group: 'analytics' },
     { name: 'desktop_workspace_list', description: 'List workspace files', group: 'desktop' },
     { name: 'desktop_workspace_read', description: 'Read workspace file', group: 'desktop' },
     { name: 'desktop_local_mcp_call', description: 'Call local MCP', group: 'desktop' },
@@ -34,14 +28,6 @@ const profile = vi.fn(async () => ({
     runtimeTools: ['company_snapshot'],
   },
 }));
-const templates = vi.fn(async () => ({
-  success: true,
-  templates: [{ slug: 'super-orchestrator-agent', name: 'عمر — القائد التنفيذي الشامل', role: 'SUPER_ORCHESTRATOR' }],
-}));
-const create = vi.fn(async () => ({
-  success: true,
-  agent: { id: 'a-super', name: 'عمر — القائد التنفيذي الشامل', role: 'SUPER_ORCHESTRATOR', model: 'deepseek-reasoner' },
-}));
 
 const sampleAgent: AgentRecord = {
   id: 'agent-1',
@@ -56,49 +42,49 @@ beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(window, {
     electronAPI: {
-      agents: { saveFiles, listModels, listToolsCatalog, profile, templates, create },
+      agents: { saveFiles, listToolsCatalog, profile },
     },
   });
 });
 
-it('updates model and reasoning_effort via AgentPowerDialog while preserving existing config', async () => {
+it('updates reasoning_effort via AgentPowerDialog without exposing raw LLM model dropdown', async () => {
   const onSaved = vi.fn();
   const onClose = vi.fn();
   render(<AgentPowerDialog open onClose={onClose} agent={sampleAgent} agentName="عمر" onSaved={onSaved} />);
 
-  const modelSelect = await screen.findByLabelText('النموذج الذكي');
-  await waitFor(() => expect(modelSelect.querySelectorAll('option').length).toBeGreaterThanOrEqual(3));
+  const deepOption = await screen.findByRole('radio', { name: /استدلال عميق/ });
+  expect(screen.queryByLabelText(/النموذج الذكي/)).toBeNull();
 
-  fireEvent.change(modelSelect, { target: { value: 'deepseek-reasoner' } });
-  await userEvent.click(screen.getByRole('radio', { name: /استدلال عميق/ }));
+  await userEvent.click(deepOption);
   await userEvent.click(screen.getByRole('button', { name: 'حفظ الإعدادات' }));
 
   await waitFor(() =>
     expect(saveFiles).toHaveBeenCalledWith(
       'agent-1',
       expect.objectContaining({
-        model: 'deepseek-reasoner',
         config: { soul_tone: 'formal', reasoning_effort: 'high' },
         allowedTools: ['company_snapshot'],
       }),
     ),
   );
   expect(onSaved).toHaveBeenCalledWith({
-    model: 'deepseek-reasoner',
     config: { soul_tone: 'formal', reasoning_effort: 'high' },
   });
   expect(onClose).toHaveBeenCalled();
 });
 
-it('filters and enables the desktop + MCP bundle in AgentToolsDialog', async () => {
+it('defaults AgentToolsDialog to Arabic capability bundles and supports advanced per-tool mode', async () => {
   const onToolsUpdated = vi.fn();
   const onClose = vi.fn();
   render(<AgentToolsDialog open onClose={onClose} agent={sampleAgent} agentName="عمر" onToolsUpdated={onToolsUpdated} />);
 
-  await screen.findByText('لقطة أداء الشركة');
-  await userEvent.click(screen.getByRole('tab', { name: 'الديسكتوب و MCP' }));
-  await userEvent.click(screen.getByRole('button', { name: 'تفعيل الكل' }));
-  await userEvent.click(screen.getByRole('button', { name: 'حفظ الأدوات' }));
+  const desktopSwitch = await screen.findByRole('switch', { name: /تفعيل حزمة أدوات الديسكتوب/ });
+  await userEvent.click(desktopSwitch);
+
+  await userEvent.click(screen.getByRole('tab', { name: /وضع متقدم/ }));
+  expect(await screen.findByText('لقطة أداء الشركة')).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: 'حفظ القدرات' }));
 
   await waitFor(() => expect(saveFiles).toHaveBeenCalledOnce());
   const savedArgs = saveFiles.mock.calls[0]?.[1] as { allowedTools: string[] };
@@ -109,31 +95,24 @@ it('filters and enables the desktop + MCP bundle in AgentToolsDialog', async () 
   expect(onClose).toHaveBeenCalled();
 });
 
-it('creates a Super Orchestrator with explicit model and deep reasoning from CreateAgentDialog', async () => {
-  const onCreated = vi.fn();
-  const onClose = vi.fn();
-  render(<CreateAgentDialog open onClose={onClose} onCreated={onCreated} />);
-
-  const templateSelect = await screen.findByRole('combobox', { name: 'قالب الوكيل' });
-  await waitFor(() => expect(templateSelect.querySelectorAll('option')).toHaveLength(2));
-  fireEvent.change(templateSelect, { target: { value: 'super-orchestrator-agent' } });
-
-  const modelSelect = screen.getByLabelText('النموذج الذكي (اختياري)');
-  await waitFor(() => expect(modelSelect.querySelectorAll('option').length).toBeGreaterThanOrEqual(3));
-  fireEvent.change(modelSelect, { target: { value: 'deepseek-reasoner' } });
-  fireEvent.change(screen.getByLabelText('مستوى التفكير'), { target: { value: 'high' } });
-
-  fireEvent.click(screen.getByRole('button', { name: 'إضافة الوكيل' }));
-
-  await waitFor(() =>
-    expect(create).toHaveBeenCalledWith({
-      name: 'عمر — القائد التنفيذي الشامل',
-      templateSlug: 'super-orchestrator-agent',
-      role: 'SUPER_ORCHESTRATOR',
-      description: null,
-      model: 'deepseek-reasoner',
-      config: { reasoning_effort: 'high' },
-    }),
+it('renders AgentRow cleanly without nested duplicate conversation list under the agent card', () => {
+  render(
+    <AgentRow
+      agent={sampleAgent}
+      collapsed={false}
+      active
+      waiting={false}
+      unread={false}
+      onSelect={vi.fn()}
+      onOpenChat={vi.fn()}
+      chats={[
+        { id: 's1', agentId: 'agent-1', title: 'محادثة مكررة لا يجب عرضها هنا', updatedAt: new Date().toISOString(), preview: 'هلا' },
+      ]}
+    />,
   );
-  expect(onCreated).toHaveBeenCalled();
+
+  expect(screen.getByText('عمر')).toBeInTheDocument();
+  expect(screen.getByText('القائد التنفيذي الشامل')).toBeInTheDocument();
+  expect(screen.queryByText('محادثة مكررة لا يجب عرضها هنا')).toBeNull();
+  expect(screen.queryByRole('button', { name: /طي محادثات/ })).toBeNull();
 });

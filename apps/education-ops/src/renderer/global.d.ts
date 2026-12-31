@@ -28,6 +28,12 @@ declare global {
         path?: string;
         error?: string;
       }>;
+      savePdf(payload: { filename?: string }): Promise<{
+        success: boolean;
+        canceled?: boolean;
+        path?: string;
+        error?: string;
+      }>;
     };
   }
 }

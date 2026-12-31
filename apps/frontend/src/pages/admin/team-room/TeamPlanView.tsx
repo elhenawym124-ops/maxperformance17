@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getAgentToolLabel } from "@/lib/agentLabels";
 import { cn } from "@/lib/utils";
+import { formatTeamRoleAr } from "./roleLabels";
 import type { TeamAgent, TeamPlanStep } from "./types";
 
 interface TeamPlanViewProps {
@@ -296,18 +297,32 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
                           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
                         ) : step.status === "stopped" ? (
                           <Square className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                        ) : step.status === "skipped" ? (
+                          <X className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                         ) : (
                           <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground/40" />
                         )}
 
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs font-semibold text-foreground">
+                            <span
+                              className={cn(
+                                "text-xs font-semibold",
+                                step.status === "skipped"
+                                  ? "line-through text-muted-foreground"
+                                  : "text-foreground",
+                              )}
+                            >
                               {step.agentName || step.title}
                             </span>
+                            {step.status === "skipped" && (
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-muted-foreground">
+                                متخطى
+                              </Badge>
+                            )}
                             {step.role && (
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                                {step.role}
+                                {formatTeamRoleAr(step.role)}
                               </Badge>
                             )}
                             {duration && (
@@ -399,7 +414,7 @@ export const TeamPlanView: React.FC<TeamPlanViewProps> = ({
             <option value="">+ إضافة وكيل آخر للخطة…</option>
             {addableAgents.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} ({a.role})
+                {a.name} ({formatTeamRoleAr(a.role)})
               </option>
             ))}
           </select>

@@ -553,3 +553,298 @@ describe('teamRoomOrchestratorService — full streaming orchestration', () => {
     expect(reconnectedEvents.some((e) => e.type === 'team_finished')).toBe(true);
   });
 });
+
+describe('teamRoomOrchestratorService — v4 SOTA Multi-Agent upgrades (9 fixes)', () => {
+  test('v4 #2 & #4: Shared Typed Blackboard hands off structured JSON to Wave 2 and wave-review halts early on zero stock', async () => {
+    const store = makeMemoryStore();
+    const events = [];
+    const agents = [
+      { id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' },
+      { id: 'ads', name: 'عباس', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+    ];
+
+    const aiClient = {
+      listAgents: jest.fn(async () => agents),
+      planTeamGoal: jest.fn(async () => ({
+        rationale: 'فحص المخزون ثم الحملة',
+        tasks: [
+          { agent_id: 'inv', title: 'فحص المخزون', subtask: 'افحص SKU-900', depends_on: [] },
+          { agent_id: 'ads', title: 'إطلاق الحملة', subtask: 'اعمل حملة SKU-900', depends_on: ['inv'] },
+        ],
+        usage: { prompt_tokens: 200, completion_tokens: 60, total_tokens: 260, model: 'deepseek-flash' },
+      })),
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([
+          {
+            type: 'run_finished',
+            status: 'ok',
+            reply: 'SKU-900: الكمية: 0 (نفد بالكامل من المخزون)',
+            tool_calls: [{ tool: 'inventory_check', status: 'ok', result: { sku: 'SKU-900', stock: 0 } }],
+            telemetry: { promptTokens: 300, completionTokens: 80, totalTokens: 380 },
+          },
+        ]),
+      ),
+      reviewTeamWave: jest.fn(async ({ blackboard }) => {
+        expect(blackboard.signals.zeroStockDetected).toBe(true);
+        expect(blackboard.entities).toContain('SKU-900');
+        return {
+          action: 'halt_early',
+          reason: 'المنتج SKU-900 نفد بالكامل (0 قطع) — تم إلغاء حملة الإعلانات.',
+          skip_agent_ids: ['ads'],
+          usage: { prompt_tokens: 150, completion_tokens: 40, total_tokens: 190 },
+        };
+      }),
+      synthesizeTeamResults: jest.fn(async () => ({
+        summary: 'لا يمكن إطلاق الحملة لأن SKU-900 نفد.',
+        conflicts: [],
+        next_steps: ['إعادة التوريد أولاً'],
+        usage: { prompt_tokens: 200, completion_tokens: 50, total_tokens: 250 },
+      })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'اعمل حملة إعلانية على SKU-900',
+      emit: (type, data) => events.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    // Ads agent in Wave 2 must NEVER be invoked because wave-review halted early
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(1);
+    expect(aiClient.streamChatWithAgent.mock.calls[0][0].agentId).toBe('inv');
+    expect(aiClient.streamChatWithAgent.mock.calls[0][0].traceId).toMatch(/^tr_team_/);
+
+    const waveDec = events.find((e) => e.type === 'wave_decision');
+    expect(waveDec.action).toBe('halt_early');
+
+    const bbEvt = events.find((e) => e.type === 'blackboard_updated');
+    expect(bbEvt.blackboard.signals.zeroStockDetected).toBe(true);
+
+    const finished = events.find((e) => e.type === 'team_finished');
+    expect(finished.telemetry.totalTokens).toBeGreaterThanOrEqual(1080);
+    expect(finished.telemetry.traceId).toMatch(/^tr_team_/);
+    expect(finished.plan.find((s) => s.agentId === 'ads').status).toBe('skipped');
+  });
+
+  test('v4 #3: Mid-run HITL checkpoint pauses after Wave 1 drafts and resumes ONLY Wave 2 with approved decisions in Blackboard', async () => {
+    const store = makeMemoryStore();
+    const pauseEvents = [];
+    const resumeEvents = [];
+    const agents = [
+      { id: 'price', name: 'التسعير', role: 'PRICING', status: 'ACTIVE' },
+      { id: 'ads', name: 'عباس', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+    ];
+
+    const aiClient = {
+      listAgents: jest.fn(async () => agents),
+      planTeamGoal: jest.fn(async () => ({
+        rationale: 'التسعير ثم الإعلان',
+        tasks: [
+          { agent_id: 'price', title: 'تحديد الخصم', subtask: 'جهّز كوبون 15%', depends_on: [] },
+          { agent_id: 'ads', title: 'إطلاق الإعلان', subtask: 'أطلق حملة للكوبون', depends_on: ['price'] },
+        ],
+      })),
+      streamChatWithAgent: jest.fn(async ({ agentId }) => {
+        if (agentId === 'price') {
+          return makeSseResponse([
+            { type: 'approval_required', draft_id: 'draft_cp_1', action_type: 'discount_create', action_args: { sku: 'SKU-1', discount: 15 } },
+            { type: 'run_finished', status: 'ok', reply: 'جهزت مسودة خصم 15% على SKU-1.', tool_calls: [] },
+          ]);
+        }
+        return makeSseResponse([
+          { type: 'run_finished', status: 'ok', reply: 'تم تجهيز الحملة للكوبون المعتمد.', tool_calls: [] },
+        ]);
+      }),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'اكتملت الجولتان بعد الاعتماد.', conflicts: [], next_steps: [] })),
+    };
+
+    // Part 1: Run pauses at checkpoint after Wave 1 generates draft_cp_1
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'جهز خصم ثم أعلن عنه',
+      pauseForApprovals: true,
+      emit: (type, data) => pauseEvents.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    const paused = pauseEvents.find((e) => e.type === 'checkpoint_paused');
+    expect(paused).toBeDefined();
+    expect(paused.pendingDraftCount).toBe(1);
+    expect(paused.remainingTasksCount).toBe(1);
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(1); // Only price ran
+    const savedRun = store.runs.get(paused.runId);
+    expect(savedRun.status).toBe('awaiting_approval');
+
+    // Simulate merchant approving draft_cp_1
+    savedRun.drafts[0].status = 'approved';
+    savedRun.drafts[0].decisionNote = 'موافق على خصم 15%';
+
+    // Part 2: Resume from checkpoint -> ONLY Wave 2 (ads) executes and receives approvedDecisions in Blackboard JSON
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      resumeCheckpointRunId: paused.runId,
+      emit: (type, data) => resumeEvents.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(2);
+    const wave2Call = aiClient.streamChatWithAgent.mock.calls[1][0];
+    expect(wave2Call.agentId).toBe('ads');
+    expect(wave2Call.message).toContain('Blackboard JSON');
+    expect(wave2Call.message).toContain('draft_cp_1');
+    expect(wave2Call.message).toContain('approved');
+    expect(resumeEvents.some((e) => e.type === 'team_finished')).toBe(true);
+    expect(store.runs.get(paused.runId).status).toBe('completed');
+  });
+
+  test('v4 #5 & #7: Bounded 1-round peer verification runs verifier with tools AND conflicting sibling drafts get conflictGroupId', async () => {
+    const store = makeMemoryStore();
+    const events = [];
+    const agents = [
+      { id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' },
+      { id: 'price', name: 'التسعير', role: 'PRICING', status: 'ACTIVE' },
+    ];
+
+    const aiClient = {
+      listAgents: jest.fn(async () => agents),
+      planTeamGoal: jest.fn(async () => ({
+        tasks: [
+          { agent_id: 'inv', title: 'خصم المخزون', subtask: 'اقترح خصم SKU-7', depends_on: [] },
+          { agent_id: 'price', title: 'خصم التسعير', subtask: 'اقترح خصم SKU-7', depends_on: [] },
+        ],
+      })),
+      streamChatWithAgent: jest.fn(async ({ agentId, threadId }) => {
+        if (threadId.endsWith('_verify')) {
+          return makeSseResponse([
+            { type: 'run_finished', status: 'ok', reply: 'بعد التحقق الحي: رصيد SKU-7 هو 18 قطعة وخصم 15% هو الآمن.', tool_calls: [{ tool: 'inventory_check', status: 'ok' }] },
+          ]);
+        }
+        if (agentId === 'inv') {
+          return makeSseResponse([
+            { type: 'approval_required', draft_id: 'd_15', action_type: 'discount_create', action_args: { sku: 'SKU-7', discount_value: 15 } },
+            { type: 'run_finished', status: 'ok', reply: 'أقترح خصم 15% على SKU-7.', tool_calls: [] },
+          ]);
+        }
+        return makeSseResponse([
+          { type: 'approval_required', draft_id: 'd_30', action_type: 'discount_create', action_args: { sku: 'SKU-7', discount_value: 30 } },
+          { type: 'run_finished', status: 'ok', reply: 'أقترح خصم 30% على SKU-7.', tool_calls: [] },
+        ]);
+      }),
+      checkTeamPeerConflicts: jest.fn(async () => ({
+        has_conflict: true,
+        verifier_agent_id: 'inv',
+        conflict_summary: 'تضارب بين خصم 15% وخصم 30% على نفس المنتج SKU-7',
+        verification_prompt: 'تحقق من الكمية والهامش لـ SKU-7 لحسم نسبة الخصم',
+      })),
+      synthesizeTeamResults: jest.fn(async () => ({
+        summary: 'بعد التحقق تم حسم الخصم عند 15%.',
+        conflicts: [],
+        next_steps: ['اعتماد مسودة واحدة فقط'],
+      })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'عرض على SKU-7',
+      peerReview: true,
+      emit: (type, data) => events.push({ type, ...data }),
+      deps: { aiClient, store },
+    });
+
+    // 2 initial agents + 1 bounded verifier turn = 3 calls total
+    expect(aiClient.streamChatWithAgent).toHaveBeenCalledTimes(3);
+    expect(aiClient.checkTeamPeerConflicts).toHaveBeenCalledTimes(1);
+
+    const finished = events.find((e) => e.type === 'team_finished');
+    expect(finished.telemetry.verificationRounds).toBe(1);
+    expect(finished.summaries.some((s) => s.isVerification === true)).toBe(true);
+    // Both competing discount drafts on SKU-7 must share the same conflictGroupId
+    expect(finished.drafts).toHaveLength(2);
+    expect(finished.drafts[0].conflictGroupId).toBeTruthy();
+    expect(finished.drafts[0].conflictGroupId).toBe(finished.drafts[1].conflictGroupId);
+    expect(finished.conflicts.some((c) => c.includes('تعارض في حزمة الاعتمادات'))).toBe(true);
+  });
+
+  test('v4 #6 & #8: Multi-vertical fallback matches Dental Lab/Education AND fast effort skips redundant single-agent synthesis AND budget guard halts Wave 2', async () => {
+    // 1. Multi-vertical Node fallback
+    const verticalAgents = [
+      { id: 'dental', name: 'منسق المعمل', role: 'DENTAL_LAB', status: 'ACTIVE' },
+      { id: 'edu', name: 'الأكاديمية', role: 'EDUCATION_CENTER', status: 'ACTIVE' },
+      { id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' },
+    ];
+    const dentalPlan = buildDeterministicPlan('افحص حالات تركيبات الزيركون المتأخرة في معمل الأسنان', verticalAgents, [], 3);
+    expect(dentalPlan.tasks[0].agentId).toBe('dental');
+
+    // 2. Fast effort single-agent synthesis skip
+    const store = makeMemoryStore();
+    const fastEvents = [];
+    const fastClient = {
+      listAgents: jest.fn(async () => [{ id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' }]),
+      planTeamGoal: jest.fn(async () => ({ tasks: [{ agent_id: 'inv', title: 'فحص', subtask: 'افحص', depends_on: [] }] })),
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([{ type: 'run_finished', status: 'ok', reply: 'رصيد المنتج 40 قطعة.', tool_calls: [] }]),
+      ),
+      synthesizeTeamResults: jest.fn(async () => {
+        throw new Error('Should NOT call LLM synthesizer in fast single-agent mode');
+      }),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'كام قطعة في المخزون؟',
+      agentIds: ['inv'],
+      effort: 'fast',
+      emit: (type, data) => fastEvents.push({ type, ...data }),
+      deps: { aiClient: fastClient, store },
+    });
+
+    expect(fastClient.synthesizeTeamResults).not.toHaveBeenCalled();
+    expect(fastEvents.find((e) => e.type === 'team_finished').synthesis).toContain('40 قطعة');
+
+    // 3. Token budget guard halts Wave 2 when Wave 1 exceeds budgetTokens
+    const budgetEvents = [];
+    const budgetClient = {
+      listAgents: jest.fn(async () => [
+        { id: 'inv', name: 'المخزون', role: 'INVENTORY', status: 'ACTIVE' },
+        { id: 'ads', name: 'عباس', role: 'MEDIA_BUYER', status: 'ACTIVE' },
+      ]),
+      planTeamGoal: jest.fn(async () => ({
+        tasks: [
+          { agent_id: 'inv', title: 'فحص', subtask: 'افحص', depends_on: [] },
+          { agent_id: 'ads', title: 'إعلان', subtask: 'أعلن', depends_on: ['inv'] },
+        ],
+      })),
+      streamChatWithAgent: jest.fn(async () =>
+        makeSseResponse([
+          {
+            type: 'run_finished',
+            status: 'ok',
+            reply: 'تقرير طويل.',
+            tool_calls: [],
+            telemetry: { promptTokens: 4500, completionTokens: 1500, totalTokens: 6000 },
+          },
+        ]),
+      ),
+      synthesizeTeamResults: jest.fn(async () => ({ summary: 'ملخص ضمن الميزانية.', conflicts: [], next_steps: [] })),
+    };
+
+    await runTeamOrchestration({
+      companyId: 'c1',
+      userId: 'u1',
+      goal: 'فحص وإعلان',
+      budgetTokens: 5000,
+      emit: (type, data) => budgetEvents.push({ type, ...data }),
+      deps: { aiClient: budgetClient, store },
+    });
+
+    expect(budgetClient.streamChatWithAgent).toHaveBeenCalledTimes(1);
+    const fin = budgetEvents.find((e) => e.type === 'team_finished');
+    expect(fin.telemetry.budgetExceeded).toBe(true);
+    expect(fin.plan.find((s) => s.agentId === 'ads').status).toBe('skipped');
+  });
+});

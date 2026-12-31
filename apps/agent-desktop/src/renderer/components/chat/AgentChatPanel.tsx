@@ -13,7 +13,6 @@ import { AgentPanel } from "./AgentPanel";
 import { ApprovalCardStack } from "./ApprovalCardStack";
 import { ApprovalsPanel } from "./ApprovalsPanel";
 import { extractArtifacts } from "./ArtifactsPane";
-import { CreditsPopover } from "./CreditsPopover";
 import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
 import { PromptQueuePanel } from "./PromptQueuePanel";
@@ -337,7 +336,6 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
         <FileDrop onFiles={(files) => void addFiles(files)} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {!panelOpen && (
             <div className="absolute end-3 top-2.5 z-20 flex items-center gap-1 rounded-xl border border-border/60 bg-frame-stage/90 p-1 shadow-2xs max-[1180px]:hidden">
-              {layoutMode === "pro" && <CreditsPopover serverUrl={serverUrl} />}
               <Tip label="المتصفح الحي المدمج والتأشير" side="bottom">
                 <button
                   type="button"

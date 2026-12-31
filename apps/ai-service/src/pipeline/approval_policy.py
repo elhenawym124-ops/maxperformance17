@@ -21,7 +21,18 @@ CONDITIONAL_READ_ACTIONS: dict[str, frozenset[str]] = {
         "GET_FLOW_STEPS",
         "LIST_SCHEDULES",
     }),
-    "desktop_browser_act": frozenset({"SCROLL", "WAIT"}),
+    "desktop_browser_act": frozenset({
+        "SCROLL",
+        "WAIT",
+        "GOTO",
+        "BACK",
+        "FORWARD",
+        "RELOAD",
+        "EXTRACT_TABLE",
+        "LIST_TABS",
+        "FOCUS_TAB",
+        "LIST_PROFILES",
+    }),
 }
 
 _MCP_DELEGATED_TOOLS: frozenset[str] = frozenset({

@@ -154,7 +154,7 @@ function buildAgentChatRequestBody({ companyId, agentId, message, threadId, conv
   return body;
 }
 
-async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId }) {
+async function chatWithAgent({ companyId, agentId, message, threadId, conversationId, customerId, channel, agentConfig, memoryContext, memory_context, attachments, requestId, traceId }) {
   const incomingMemoryContext = memoryContext || memory_context || null;
   const { enrichMemoryContextWithPostProduct } = require('../utils/postProductMappingHelper');
   const enrichedContext = await enrichMemoryContextWithPostProduct(companyId, threadId || conversationId, incomingMemoryContext);
@@ -162,7 +162,11 @@ async function chatWithAgent({ companyId, agentId, message, threadId, conversati
     companyId, agentId, message, threadId, conversationId, customerId,
     channel, agentConfig, memoryContext: enrichedContext, attachments, requestId,
   });
-  return request('POST', '/admin/agents/chat', body, requestId ? { 'X-Request-Id': requestId } : undefined);
+  const headers = {
+    ...(requestId ? { 'X-Request-Id': requestId } : {}),
+    ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
+  };
+  return request('POST', '/admin/agents/chat', body, Object.keys(headers).length ? headers : undefined);
 }
 
 /**
@@ -181,6 +185,7 @@ async function streamChatWithAgent({
   memory_context,
   attachments,
   requestId,
+  traceId,
   signal,
   resumeRunId,
   lastEventId,
@@ -210,6 +215,7 @@ async function streamChatWithAgent({
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
       ...(requestId ? { 'X-Request-Id': requestId } : {}),
+      ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
     },
     body: JSON.stringify(body),
     signal: combinedSignal,
@@ -335,29 +341,80 @@ async function evaluateSandboxResponse({ companyId, message, response, toolCalls
   });
 }
 
-async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5 }) {
-  return request('POST', '/admin/team/plan', {
-    company_id: companyId,
-    goal,
-    agents: Array.isArray(agents) ? agents : [],
-    requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
-    previous_context: previousContext || null,
-    max_agents: maxAgents,
-  });
+async function planTeamGoal({ companyId, goal, agents, requestedAgentIds, previousContext, maxAgents = 5, includeManifestFallback = true, traceId = null }) {
+  return request(
+    'POST',
+    '/admin/team/plan',
+    {
+      company_id: companyId,
+      goal,
+      agents: Array.isArray(agents) ? agents : [],
+      requested_agent_ids: Array.isArray(requestedAgentIds) ? requestedAgentIds : [],
+      previous_context: previousContext || null,
+      max_agents: maxAgents,
+      include_manifest_fallback: Boolean(includeManifestFallback),
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+  );
 }
 
-async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false }) {
-  return request('POST', '/admin/team/synthesize', {
-    company_id: companyId,
-    goal,
-    contributions: Array.isArray(contributions) ? contributions : [],
-    drafts: Array.isArray(drafts) ? drafts : [],
-    previous_context: previousContext || null,
-    peer_review: Boolean(peerReview),
-  });
+async function reviewTeamWave({
+  companyId,
+  goal,
+  waveIndex = 0,
+  completedContributions = [],
+  remainingTasks = [],
+  availableAgents = [],
+  blackboard = {},
+  traceId = null,
+}) {
+  return request(
+    'POST',
+    '/admin/team/wave-review',
+    {
+      company_id: companyId,
+      goal,
+      wave_index: Number(waveIndex) || 0,
+      completed_contributions: Array.isArray(completedContributions) ? completedContributions : [],
+      remaining_tasks: Array.isArray(remainingTasks) ? remainingTasks : [],
+      available_agents: Array.isArray(availableAgents) ? availableAgents : [],
+      blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+  );
 }
 
-async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, signal }) {
+async function checkTeamPeerConflicts({ companyId, goal, contributions = [], blackboard = {}, traceId = null }) {
+  return request(
+    'POST',
+    '/admin/team/peer-check',
+    {
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      blackboard: blackboard && typeof blackboard === 'object' ? blackboard : {},
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+  );
+}
+
+async function synthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null }) {
+  return request(
+    'POST',
+    '/admin/team/synthesize',
+    {
+      company_id: companyId,
+      goal,
+      contributions: Array.isArray(contributions) ? contributions : [],
+      drafts: Array.isArray(drafts) ? drafts : [],
+      previous_context: previousContext || null,
+      peer_review: Boolean(peerReview),
+    },
+    traceId ? { 'X-Trace-Id': String(traceId) } : undefined,
+  );
+}
+
+async function streamSynthesizeTeamResults({ companyId, goal, contributions, drafts, previousContext, peerReview = false, traceId = null, signal }) {
   const url = `${getBaseUrl()}/admin/team/synthesize/stream`;
   const timeoutSignal = AbortSignal.timeout(180_000);
   const combinedSignal =
@@ -371,6 +428,7 @@ async function streamSynthesizeTeamResults({ companyId, goal, contributions, dra
       'Authorization': `Bearer ${getToken()}`,
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
+      ...(traceId ? { 'X-Trace-Id': String(traceId) } : {}),
     },
     body: JSON.stringify({
       company_id: companyId,
@@ -779,6 +837,8 @@ module.exports = {
   stopAgentChat,
   evaluateSandboxResponse,
   planTeamGoal,
+  reviewTeamWave,
+  checkTeamPeerConflicts,
   synthesizeTeamResults,
   streamSynthesizeTeamResults,
   updateGlobalConfig,

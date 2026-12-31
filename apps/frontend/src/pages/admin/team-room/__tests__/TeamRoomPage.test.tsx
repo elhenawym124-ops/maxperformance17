@@ -262,4 +262,141 @@ describe("TeamRoomPage (Web Platform)", () => {
     fireEvent.click(screen.getByRole("button", { name: /اعتماد الخطة وبدء التنفيذ \(2\)/ }));
     await waitFor(() => expect(screen.getByText("اكتملت الخطة المعدّلة بموجتين")).toBeTruthy());
   });
+
+  it("v4: renders telemetry, wave decisions, Blackboard, mutually-exclusive conflicting drafts, and mid-run checkpoint resume", async () => {
+    mockApi.fetchActiveTeamAgents.mockResolvedValue(AGENTS);
+    mockApi.listTeamRooms.mockResolvedValue([]);
+    mockApi.decideTeamDraft.mockResolvedValue({ status: "approved", note: "معتمد" });
+
+    let callNum = 0;
+    mockApi.streamTeamOrchestration.mockImplementation(
+      async (payload: any, onEvent: (e: TeamStreamEvent) => void) => {
+        callNum += 1;
+        if (callNum === 1) {
+          expect(payload.effort).toBe("deep");
+          expect(payload.pauseForApprovals).toBe(true);
+          onEvent({ type: "room_created", roomId: "room_v4", runId: "run_v4", bundleId: "run_v4", title: "جولة v4", traceId: "tr_team_abcd1234" });
+          onEvent({
+            type: "budget_updated",
+            bundleId: "run_v4",
+            runId: "run_v4",
+            telemetry: {
+              traceId: "tr_team_abcd1234",
+              effort: "deep",
+              budgetTokens: 120000,
+              totalTokens: 2400,
+              estimatedCostUsd: 0.0012,
+            },
+          });
+          onEvent({
+            type: "blackboard_updated",
+            bundleId: "run_v4",
+            runId: "run_v4",
+            blackboard: {
+              version: 1,
+              signals: { zeroStockDetected: true, blockers: ["SKU-900 نفد"] },
+              entities: ["SKU-900"],
+              entries: [{ agentId: "inv", agentName: "خبير المخزون", wave: 1, metrics: { "الكمية": "0" } }],
+            },
+          });
+          onEvent({
+            type: "wave_decision",
+            bundleId: "run_v4",
+            runId: "run_v4",
+            action: "adjust",
+            reason: "تم تعديل مهمة الموجة الثانية للتركيز على البدائل.",
+          });
+          onEvent({
+            type: "checkpoint_paused",
+            bundleId: "run_v4",
+            runId: "run_v4",
+            roomId: "room_v4",
+            pendingDraftCount: 2,
+            remainingTasksCount: 1,
+            plan: [
+              { id: "analyze", title: "تحليل", status: "done" },
+              { id: "agent_inv", agentId: "inv", agentName: "خبير المخزون", title: "فحص", wave: 1, status: "done" },
+              { id: "agent_ads", agentId: "ads", agentName: "عباس الميديا باير", title: "إعلان", wave: 2, status: "pending" },
+              { id: "synthesize", title: "تجميع", status: "pending" },
+            ],
+            drafts: [
+              {
+                id: "d_15",
+                tool: "discount_create",
+                action_type: "discount_create",
+                action_args: { product_name: "كوتشي X", discount_value: 15 },
+                agentId: "inv",
+                agentName: "خبير المخزون",
+                status: "pending",
+                conflictGroupId: "cg_1",
+                conflictWarning: "تعارض",
+              },
+              {
+                id: "d_25",
+                tool: "discount_create",
+                action_type: "discount_create",
+                action_args: { product_name: "كوتشي X", discount_value: 25 },
+                agentId: "ads",
+                agentName: "عباس الميديا باير",
+                status: "pending",
+                conflictGroupId: "cg_1",
+                conflictWarning: "تعارض",
+              },
+            ],
+          });
+        } else {
+          expect(payload.resumeCheckpointRunId).toBe("run_v4");
+          onEvent({
+            type: "team_finished",
+            bundleId: "run_v4",
+            runId: "run_v4",
+            summaries: [],
+            synthesis: "اكتملت الموجة الثانية بنجاح بعد الاعتماد.",
+            drafts: [],
+            stopped: false,
+          });
+        }
+      },
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/team-room"]}>
+        <TeamRoomPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByText("خبير المخزون")).toBeTruthy());
+
+    // Select deep effort and enable pause between waves
+    fireEvent.click(screen.getByRole("button", { name: "عميق" }));
+    fireEvent.click(screen.getByLabelText(/إيقاف للاعتماد بين الموجات/));
+    fireEvent.change(screen.getByPlaceholderText(/اكتب هدفًا تجاريًا مركّبًا/), { target: { value: "خطة متقدمة" } });
+    fireEvent.click(screen.getByRole("button", { name: /توجيه الفريق/ }));
+
+    // Telemetry, wave decision, checkpoint banner, and mutually-exclusive radio conflict drafts
+    await waitFor(() => expect(screen.getByText(/2,400 \/ 120,000/)).toBeTruthy());
+    expect(screen.getByText(/tr_team_abcd1234/)).toBeTruthy();
+    expect(screen.getByText(/تم تعديل مهمة الموجة الثانية/)).toBeTruthy();
+    expect(screen.getByText(/توقّف التنفيذ مؤقتًا لاعتماد مسودات الموجة الحالية/)).toBeTruthy();
+
+    // Conflicting drafts render as mutually exclusive radios -> only 1 selected in bulk button
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    expect((radios[0] as HTMLInputElement).checked).toBe(true);
+    expect((radios[1] as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("button", { name: /اعتماد الحزمة المحددة \(1\)/ })).toBeTruthy();
+
+    // Switching radio deselects sibling automatically
+    fireEvent.click(radios[1]);
+    expect((radios[0] as HTMLInputElement).checked).toBe(false);
+    expect((radios[1] as HTMLInputElement).checked).toBe(true);
+
+    // Open Shared Blackboard panel and verify structured SKU entity
+    fireEvent.click(screen.getByRole("button", { name: /البيانات المشتركة \(Blackboard\)/ }));
+    await waitFor(() => expect(screen.getByText("SKU-900")).toBeTruthy());
+
+    // Resume checkpoint
+    fireEvent.click(screen.getByRole("button", { name: /استكمال الموجات المتبقية/ }));
+    await waitFor(() => expect(screen.getByText("اكتملت الموجة الثانية بنجاح بعد الاعتماد.")).toBeTruthy());
+  });
 });

@@ -3,6 +3,8 @@ import { brandingCache, companiesCache, session } from '../store';
 import { describeDevice } from '../device';
 import { loadOfflineSnapshot, saveOfflineSnapshot } from '../offlineCache';
 import type {
+  AgentCatalogEntry,
+  AgentCatalogOverview,
   AgentChatSession,
   AgentConflictItem,
   AgentGuardrailRule,
@@ -373,6 +375,39 @@ export const api = {
       if (!slug || !name) return [];
       return [{ slug, name, role: String(row.role ?? ''), description: row.description ? String(row.description) : null }];
     });
+  },
+
+  async getAgentCatalog(): Promise<AgentCatalogOverview> {
+    const data = await client.request<Json>('GET', '/api/v1/agent-manager/catalog', { timeout: 20_000 });
+    const rows = Array.isArray(data?.agents) ? (data.agents as Json[]) : [];
+    const agents: AgentCatalogEntry[] = rows.flatMap((row): AgentCatalogEntry[] => {
+      const slug = String(row?.slug ?? '').trim();
+      const name = String(row?.name ?? '').trim();
+      if (!slug || !name) return [];
+      return [
+        {
+          slug,
+          name,
+          role: String(row.role ?? 'CUSTOM'),
+          category: String(row.category ?? 'executive'),
+          position: row.position ? String(row.position) : null,
+          summary: row.summary ? String(row.summary) : null,
+          description: row.description ? String(row.description) : null,
+          capabilities: Array.isArray(row.capabilities) ? row.capabilities.map(String).filter(Boolean) : [],
+          tier: row.tier === 'pro' ? 'pro' : 'free',
+          priceMonthly: Number(row.priceMonthly || 0) || 0,
+          isHired: Boolean(row.isHired),
+          featured: Boolean(row.featured),
+        },
+      ];
+    });
+    const categories = Array.isArray(data?.categories)
+      ? (data.categories as Json[])
+          .filter((c) => c?.id && c?.label)
+          .map((c) => ({ id: String(c.id), label: String(c.label) }))
+      : [];
+    const walletBalance = typeof data?.walletBalance === 'number' && Number.isFinite(data.walletBalance) ? data.walletBalance : null;
+    return { agents, categories, walletBalance };
   },
 
   async createAgent(input: CreateAgentInput): Promise<AgentRecord> {
@@ -777,14 +812,16 @@ export const api = {
     return client.streamJson<TeamStreamEvent>('/api/v1/agent/agents/orchestrate/stream', request, onEvent, signal);
   },
 
-  /** Reconnects to an active or persisted Team Room run SSE stream. */
+  /** Reconnects to an active or persisted Team Room run SSE stream (with optional Last-Event-ID replay). */
   streamTeamRunReconnect(
     runId: string,
     onEvent: (event: TeamStreamEvent) => void,
     signal: AbortSignal,
+    lastEventId?: number,
   ): Promise<void> {
+    const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : '';
     return client.streamJson<TeamStreamEvent>(
-      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`,
+      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`,
       undefined,
       onEvent,
       signal,

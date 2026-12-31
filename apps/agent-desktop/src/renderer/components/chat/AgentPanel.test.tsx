@@ -143,3 +143,49 @@ it("loads and saves split customer/manager reasoning and DeepSeek V4 performance
     ),
   );
 });
+
+it("collapses known auto-reply channels, hides unknown channel keys, and omits raw model & duplicate credits", async () => {
+  const getChannels = vi.fn().mockResolvedValue({
+    success: true,
+    channels: {
+      whatsapp: true,
+      messenger: false,
+      instagram: true,
+      internal_unmapped_channel: true,
+    },
+  });
+  Object.assign(window, {
+    electronAPI: {
+      agents: { instructions, saveFiles },
+      control: { getChannels },
+    },
+  });
+
+  render(
+    <AgentPanel
+      agent={{ id: "a-omar", name: "عمر", model: "deepseek-v4.1-flash" } as AgentRecord}
+      name="عمر"
+      job="القائد التنفيذي الشامل"
+      mood="ready"
+      onOpenSchedules={() => {}}
+    >
+      <span />
+    </AgentPanel>,
+  );
+
+  // Raw model slug and duplicate credits card are removed
+  expect(screen.queryByText(/deepseek-v4\.1-flash/i)).toBeNull();
+  expect(screen.queryByText("رصيد الذكاء الاصطناعي")).toBeNull();
+
+  // Known channels collapsed behind a single row showing 2/3 (unknown key excluded)
+  const channelsToggle = await screen.findByRole("button", { name: /قنوات الرد الآلي/ });
+  expect(channelsToggle).toHaveAttribute("aria-expanded", "false");
+  expect(channelsToggle).toHaveTextContent("2/3");
+  expect(screen.queryByText("واتساب")).toBeNull();
+
+  await userEvent.click(channelsToggle);
+  expect(screen.getByText("واتساب")).toBeInTheDocument();
+  expect(screen.getByText("ماسنجر")).toBeInTheDocument();
+  expect(screen.getByText("إنستجرام")).toBeInTheDocument();
+  expect(screen.queryByText("قناة أخرى")).toBeNull();
+});
