@@ -10,24 +10,41 @@ import type { TeamOrgNode } from "./types";
 const ROLE_LABELS_AR: Record<string, string> = {
   CEO: "المدير التنفيذي",
   MANAGER: "مدير",
+  SUPER_ORCHESTRATOR: "المنسّق العام",
   STORE_MANAGER: "مدير المتجر",
+  STORE_DESIGNER: "مصمم المتجر",
   EXECUTIVE_ASSISTANT: "مساعد تنفيذي",
+  GROWTH_DIRECTOR: "مدير النمو والولاء",
   MEDIA_BUYER: "خبير إعلانات",
   MARKETING: "التسويق",
   SALES: "المبيعات",
   SALES_REP: "مندوب مبيعات",
   SUPPORT: "خدمة العملاء",
   CUSTOMER_SUPPORT: "خدمة العملاء",
+  WHATSAPP_SUPPORT: "دعم واتساب",
+  FACEBOOK_SUPPORT: "دعم فيسبوك",
+  VOICE_ORDER_CONFIRMATION: "تأكيد الطلبات الهاتفي",
+  ORDER_CONFIRMATION: "تأكيد الطلبات",
   INVENTORY: "المخزون",
   PRICING: "التسعير والعروض",
   SHIPPING: "الشحن واللوجستيات",
   FINANCE: "المالية والحسابات",
+  ACCOUNTING: "المحاسبة",
+  PROCUREMENT: "المشتريات",
   HR: "الموارد البشرية",
+  HR_ASSISTANT: "مساعد موارد بشرية",
   OPERATIONS: "التشغيل",
   PRODUCT_CREATOR: "إدارة المنتجات",
   CONTENT_ANALYST: "محلل المحتوى",
+  COMPETITOR: "محلل المنافسين",
   COURSE_COACH: "كوتش الأكاديمية",
+  AESTHETIC: "استشاري تجميل",
+  RETENTION: "الاحتفاظ والولاء",
   ANALYTICS: "التحليلات",
+  DENTAL_LAB: "معمل الأسنان",
+  CLINIC: "العيادة",
+  HOTEL: "الفندق",
+  REALESTATE: "العقارات",
   CUSTOM: "وكيل مخصص",
   GENERAL: "وكيل عام",
 };
@@ -75,10 +92,10 @@ function AgentOrgCard({ node, fluid = false }: { node: TeamOrgNode; fluid?: bool
           </span>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
-          <Badge variant={node.role === "CEO" ? "default" : "outline"} className="text-[11px]">
+          <Badge variant={node.role === "CEO" ? "default" : "outline"} className="max-w-full truncate text-[11px]">
             {formatRoleAr(node.role)}
           </Badge>
-          <Badge variant="outline" className={`text-[11px] ${statusInfo.tone}`}>
+          <Badge variant="outline" className={`shrink-0 text-[11px] ${statusInfo.tone}`}>
             {statusInfo.label}
           </Badge>
         </div>
@@ -197,7 +214,7 @@ export const TeamOrgMapPanel: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {tree.map((node) => (
               <AgentOrgCard key={node.id} node={node} fluid />
             ))}
