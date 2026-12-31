@@ -1,23 +1,55 @@
-import { fmtNum, personName } from '../lib/format';
+import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { apiRequest } from '../api';
+import { fmtDate, fmtNum, personName } from '../lib/format';
+import { ISSUE_CATEGORY_LABELS, ISSUE_STATUS } from '../lib/issueLabels';
 import { PAYMENT_STATUS } from '../lib/labels';
+import { toast } from '../lib/toast';
 import { Drawer } from './Drawer';
+import { NewIssueDialog } from './NewIssueDialog';
 import { StatusChip } from './StatusChip';
 
 export function StudentDrawer({
   student,
   canCollect,
+  canManageIssues = false,
   onClose,
   onCollect,
 }: {
   student: any;
   canCollect: boolean;
+  canManageIssues?: boolean;
   onClose: () => void;
   onCollect: (enrollment: any, remaining: number) => void;
 }) {
   const guardian = student.customer || {};
   const enrollments: any[] = Array.isArray(student.enrollments) ? student.enrollments : [];
+  const [issues, setIssues] = useState<any[]>([]);
+  const [issuesLoading, setIssuesLoading] = useState(true);
+  const [issuesError, setIssuesError] = useState('');
+  const [newIssueOpen, setNewIssueOpen] = useState(false);
+
+  const loadIssues = useCallback(async () => {
+    const res = await apiRequest('GET', '/api/v1/education/groups/ops-issues', {
+      studentId: student.id,
+      status: 'ALL',
+    });
+    if (res.ok) {
+      setIssues(Array.isArray(res.body?.data) ? res.body.data.slice(0, 30) : []);
+      setIssuesError('');
+    } else {
+      setIssuesError(res.error || 'تعذر جلب الملاحظات');
+    }
+    setIssuesLoading(false);
+  }, [student.id]);
+
+  useEffect(() => {
+    setIssuesLoading(true);
+    void loadIssues();
+  }, [loadIssues]);
 
   return (
+    <>
     <Drawer
       title={personName(student.firstName, student.lastName) || 'طالب'}
       subtitle={`كود ${student.code || '—'}${student.isActive === false ? ' · غير نشط' : ''}`}
@@ -71,6 +103,43 @@ export function StudentDrawer({
         )}
       </div>
 
+      <div className="border-t border-line-subdued px-4 py-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 className="text-[13px] font-bold">ملاحظات الأوبريشن</h3>
+          {canManageIssues && (
+            <button type="button" className="btn btn-outline !py-1" onClick={() => setNewIssueOpen(true)}>
+              <Plus size={13} />
+              ملاحظة جديدة
+            </button>
+          )}
+        </div>
+        {issuesError ? (
+          <p className="text-[11px] text-danger">{issuesError}</p>
+        ) : issuesLoading ? (
+          <p className="text-[11px] text-muted">جارٍ التحميل…</p>
+        ) : issues.length === 0 ? (
+          <p className="text-[11px] text-muted">لا توجد ملاحظات مرتبطة</p>
+        ) : (
+          issues.map((issue: any) => {
+            const status = ISSUE_STATUS[String(issue.status || '').toUpperCase()] || ISSUE_STATUS.OPEN;
+            return (
+              <div key={issue.id} className="mb-2 rounded-lg border border-line-subdued p-2.5 last:mb-0">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold">{issue.title || '—'}</p>
+                  <StatusChip label={status.label} tone={status.tone} />
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {ISSUE_CATEGORY_LABELS[issue.category] || issue.category || '—'} · {fmtDate(issue.createdAt)}
+                </p>
+                {issue.description && (
+                  <p className="mt-1 text-[11px] leading-5 text-muted">{issue.description}</p>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
       {student.notes && (
         <div className="border-t border-line-subdued px-4 py-3">
           <h3 className="mb-1 text-[13px] font-bold">ملاحظات</h3>
@@ -78,6 +147,26 @@ export function StudentDrawer({
         </div>
       )}
     </Drawer>
+    {newIssueOpen && (
+      <NewIssueDialog
+        defaultStudent={{
+          id: student.id,
+          firstName: student.firstName,
+          lastName: student.lastName,
+          code: student.code,
+          phone: student.phone,
+          customer: student.customer,
+        }}
+        onClose={() => setNewIssueOpen(false)}
+        onDone={(message) => {
+          setNewIssueOpen(false);
+          toast(message);
+          setIssuesLoading(true);
+          void loadIssues();
+        }}
+      />
+    )}
+    </>
   );
 }
 

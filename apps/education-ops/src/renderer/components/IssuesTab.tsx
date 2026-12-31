@@ -2,25 +2,13 @@ import { useState } from 'react';
 import { ClipboardList, Plus } from 'lucide-react';
 import { apiRequest } from '../api';
 import { fmtDate } from '../lib/format';
-import type { Tone } from '../lib/labels';
+import { ISSUE_CATEGORY_LABELS, ISSUE_SEVERITY } from '../lib/issueLabels';
 import { toast } from '../lib/toast';
 import { Banner } from './Banner';
 import { Empty } from './Empty';
 import { NewIssueDialog } from './NewIssueDialog';
 import { SkeletonRows } from './Skeleton';
 import { StatusChip } from './StatusChip';
-
-const CATEGORY_LABELS: Record<string, string> = {
-  COMPLAINT: 'شكوى',
-  NOTE: 'ملاحظة',
-  MAINTENANCE: 'صيانة',
-  OTHER: 'أخرى',
-};
-const SEVERITY: Record<string, { label: string; tone: Tone }> = {
-  HIGH: { label: 'عالية', tone: 'danger' },
-  MEDIUM: { label: 'متوسطة', tone: 'warn' },
-  LOW: { label: 'منخفضة', tone: 'neutral' },
-};
 
 export function IssuesTab({
   issues,
@@ -81,7 +69,7 @@ export function IssuesTab({
           </thead>
           <tbody>
             {issues.map((issue: any) => {
-              const sev = SEVERITY[issue.severity] || SEVERITY.MEDIUM;
+              const sev = ISSUE_SEVERITY[issue.severity] || ISSUE_SEVERITY.MEDIUM;
               return (
                 <tr key={issue.id} className="border-t border-line-subdued transition-colors hover:bg-subtle">
                   <td className="td">
@@ -93,7 +81,7 @@ export function IssuesTab({
                       </p>
                     )}
                   </td>
-                  <td className="td text-muted">{CATEGORY_LABELS[issue.category] || issue.category || '—'}</td>
+                  <td className="td text-muted">{ISSUE_CATEGORY_LABELS[issue.category] || issue.category || '—'}</td>
                   <td className="td"><StatusChip label={sev.label} tone={sev.tone} /></td>
                   <td className="td max-w-[240px] truncate text-muted" title={issue.description || ''}>{issue.description || '—'}</td>
                   <td className="td text-muted">{fmtDate(issue.createdAt)}</td>

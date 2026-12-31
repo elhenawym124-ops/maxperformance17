@@ -88,6 +88,35 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('text=مدفوعات اليوم');
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(SHOTS, '02c-daily-report.png') });
+  await page.emulateMedia({ media: 'print' });
+  const printState = await page.evaluate(() => {
+    const root = document.querySelector('.print-root');
+    const overlay = document.querySelector('.print-overlay');
+    if (!root || !overlay) return { ok: false, reason: 'missing report root' };
+    const box = root.getBoundingClientRect();
+    const style = getComputedStyle(root);
+    return {
+      ok: true,
+      inRoot: Boolean(document.querySelector('#root .print-root')),
+      directChild: overlay.parentElement === document.body,
+      display: style.display,
+      visibility: style.visibility,
+      height: Math.round(box.height),
+    };
+  });
+  if (
+    !printState.ok ||
+    printState.inRoot ||
+    !printState.directChild ||
+    printState.display === 'none' ||
+    printState.visibility !== 'visible' ||
+    printState.height < 100
+  ) {
+    errors.push(`print media layout is wrong: ${JSON.stringify(printState)}`);
+  }
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(SHOTS, '02c1-report-print.png'), fullPage: true });
+  await page.emulateMedia({ media: 'screen' });
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),
     page.getByRole('button', { name: 'تصدير Excel (CSV)' }).click(),
@@ -97,6 +126,14 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   }
   await page.waitForSelector('text=تم حفظ التقرير');
   await page.waitForTimeout(250);
+  await page.getByRole('button', { name: 'تصدير PDF', exact: true }).click();
+  await page.waitForFunction(
+    () => /education-ops-report-\d{4}-\d{2}-\d{2}\.pdf/.test(document.body.innerText),
+    null,
+    { timeout: 15000 }
+  );
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(SHOTS, '02c2-daily-report-pdf.png') });
   await page.locator('.print-root').getByRole('button', { name: 'إغلاق', exact: true }).click();
   await page.waitForTimeout(300);
 
@@ -175,6 +212,17 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('text=الاشتراكات النشطة');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(SHOTS, '06-student-drawer.png') });
+  const studentDrawer = page.locator('aside').last();
+  await studentDrawer.getByRole('button', { name: 'ملاحظة جديدة' }).click();
+  await page.waitForSelector('#issue-title');
+  await page.fill('#issue-title', 'متابعة من ملف الطالب');
+  await page.fill('#issue-description', 'ملاحظة مرتبطة تلقائيًا');
+  await page.screenshot({ path: path.join(SHOTS, '06b-student-linked-note-dialog.png') });
+  await page.getByRole('button', { name: 'حفظ الملاحظة' }).click();
+  await page.waitForSelector('text=تم تسجيل الملاحظة');
+  await studentDrawer.getByText('متابعة من ملف الطالب').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(SHOTS, '06c-student-linked-note.png') });
   await page.getByRole('button', { name: 'تحصيل دفعة' }).first().click();
   await page.waitForSelector('#pay-amount');
   await page.screenshot({ path: path.join(SHOTS, '07-payment-dialog.png') });
@@ -250,9 +298,17 @@ const step = (name) => console.log(`\n[STEP] ${name}`);
   await page.waitForSelector('#issue-title');
   await page.fill('#issue-title', 'متابعة اختبار');
   await page.fill('#issue-description', 'ملاحظة تجريبية');
+  await page.fill('#issue-student-search', 'سلمى');
+  await page.waitForSelector('button:has-text("سلمى خالد")');
+  await page.getByRole('button', { name: /سلمى خالد/ }).first().click();
   await page.getByRole('button', { name: 'حفظ الملاحظة' }).click();
   await page.waitForSelector('text=تم تسجيل الملاحظة');
   await page.waitForSelector('text=متابعة اختبار');
+  await page
+    .locator('tbody tr')
+    .filter({ hasText: 'متابعة اختبار' })
+    .getByText('سلمى خالد')
+    .waitFor({ timeout: 15000 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(SHOTS, '10d-issue-created.png') });
   await page.getByRole('button', { name: 'تم الحل' }).first().click();
