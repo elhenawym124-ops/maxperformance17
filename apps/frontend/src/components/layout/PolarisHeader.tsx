@@ -381,11 +381,11 @@ export const PolarisHeader: React.FC<PolarisHeaderProps> = ({
           <button
             type="button"
             onClick={() => navigate("/super-admin/dashboard")}
-            className="inline-flex items-center gap-1.5 h-8 px-2 text-xs font-semibold rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-colors shrink-0 active:scale-[0.97]"
+            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2 text-xs font-semibold rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-colors shrink-0 active:scale-[0.97]"
             title="التبديل إلى إدارة المنصة المركزية"
           >
             <ShieldCheckIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">إدارة المنصة</span>
+            <span>إدارة المنصة</span>
           </button>
         )}
 

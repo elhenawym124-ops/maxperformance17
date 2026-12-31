@@ -218,6 +218,28 @@ describe("Sidebar & Header UX improvements", () => {
     expect(screen.getByText("AgencyBadge").parentElement).toHaveClass("hidden", "lg:block");
   });
 
+  it("PolarisHeader hides platform admin switch on mobile for super admin", () => {
+    render(
+      <MemoryRouter initialEntries={["/company-dashboard"]}>
+        <PolarisHeader
+          isMobile={true}
+          handleMobileToggle={vi.fn()}
+          currentCompany={{ name: "Swan Store" }}
+          user={{ role: "SUPER_ADMIN" }}
+          isSuperAdmin={true}
+          isExternalPortalUser={false}
+          hasStore={true}
+          hasEcommerce={true}
+          storeUrl="https://swan.maxp.online"
+          profileMenu={<div>Profile</div>}
+          menuSections={sampleSections}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTitle("التبديل إلى إدارة المنصة المركزية")).toHaveClass("hidden", "sm:inline-flex");
+  });
+
   it("AdminBottomNav renders live notification count badge when passed", () => {
     render(
       <MemoryRouter initialEntries={["/company-dashboard"]}>
