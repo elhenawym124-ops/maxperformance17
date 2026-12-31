@@ -443,8 +443,10 @@ class AutonomousSkillLearner:
         if not merged:
             updated_blocks.append({"title": new_title_clean, "text": clean_new})
 
+        from src.skills.integration import dedupe_playbook_instructions
+
         assembled_body = "\n\n".join(b["text"] for b in updated_blocks)
-        return f"{header_part}\n\n{assembled_body}\n"
+        return dedupe_playbook_instructions(f"{header_part}\n\n{assembled_body}\n")
 
     async def _do_upsert(
         self,

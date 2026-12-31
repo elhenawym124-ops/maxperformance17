@@ -265,7 +265,7 @@ def _agent_to_read(agent: AgentModel) -> AgentRead:
         allowed_tools=effective_allowed_tools,
         allowed_skills=getattr(agent, 'allowed_skills', None) or [],
         allowed_channels=_safe_list(getattr(agent, 'channels', None)),
-        model_policy=getattr(agent, 'model_policy', None) or {},
+        model_policy={k: v for k, v in (getattr(agent, 'model_policy', None) or {}).items() if k != '_override'},
         guardrails=getattr(agent, 'guardrails', None) or {},
         budget=getattr(agent, 'budget', None) or {},
         parent_id=agent.parent_id,
@@ -591,6 +591,8 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     # never overwrite merchant-customized soul/tools/agents.
     if template_slug and template_slug != "default":
         try:
+            from src.agents.loader import resolve_effective_model_policy
+
             tpl = await get_template(str(template_slug), session)
             if tpl and tpl.instructions_soul:
                 if "instructions" not in overrides:
@@ -607,6 +609,12 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
                     if tpl_tool not in allowed_tools:
                         allowed_tools.append(tpl_tool)
                 overrides["allowed_tools"] = allowed_tools if is_training else strip_self_edit_tools(allowed_tools)
+            if tpl and getattr(tpl, "model_policy", None):
+                effective_mp = resolve_effective_model_policy(
+                    getattr(db_agent, "model_policy", None),
+                    getattr(tpl, "model_policy", None),
+                )
+                overrides.setdefault("policies", {})["model_policy"] = effective_mp
         except Exception as exc:
             logger.warning("template_instructions_sync_failed", error=str(exc))
 
@@ -931,7 +939,9 @@ async def spawn_agent(body: AgentCreate, session: SessionDep) -> AgentRead:
         template_slug=template_slug,
         status="INACTIVE" if body.paused else "ACTIVE",
         model=model,
-        model_policy=dict(template.model_policy or {}) if template else {},
+        # Leave model_policy empty on spawn so the agent live-inherits from its
+        # template (Single Source of Truth) until explicitly overridden via PUT.
+        model_policy={},
         soul=body.soul or (template.soul if template else None),
         rules=body.rules,
         persona=(
@@ -3073,7 +3083,8 @@ async def update_agent(
     if body.allowed_skills is not None:
         agent.allowed_skills = body.allowed_skills
     if body.model_policy is not None:
-        agent.model_policy = body.model_policy
+        cleaned_mp = {k: v for k, v in dict(body.model_policy).items() if k != "_override"}
+        agent.model_policy = {**cleaned_mp, "_override": True} if cleaned_mp else {}
     if body.allowed_channels is not None:
         agent.channels = body.allowed_channels
         if agent.status == "ACTIVE":
