@@ -111,6 +111,17 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   store_design_publish: "نشر التصميم على المتجر",
   store_design_restore: "الرجوع لتصميم سابق",
 
+  // Channel listing
+  channel_products_check: "فحص منتجات المتجر للنشر",
+  channel_category_search: "البحث في تصنيفات منصة البيع",
+  channel_category_fields: "حقول تصنيف منصة البيع",
+  channel_listing_read: "قراءة إعلان على منصة البيع",
+  channel_listing_draft_save: "حفظ مسودة الإعلان",
+  channel_listing_validate: "التحقق من مسودة الإعلان",
+  channel_listing_status_refresh: "تحديث حالة الإعلان",
+  channel_listing_draft_delete: "حذف مسودة الإعلان",
+  channel_listing_publish: "نشر المنتج على منصة البيع",
+
   // Content & ads
   content_analytics_overview: "ملخص نتائج المحتوى",
   content_automation_performance: "أداء الرد على التعليقات",

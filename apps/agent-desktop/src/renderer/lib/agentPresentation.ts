@@ -29,6 +29,7 @@ export const ROLE_LABELS: Record<string, string> = {
   COMPETITOR: 'تحليل المنافسين',
   CONTENT_ANALYST: 'تحليل المحتوى',
   STORE_DESIGNER: 'تصميم المتاجر',
+  CHANNEL_LISTER: 'قنوات البيع',
   AOV_SPECIALIST: 'رفع متوسط الطلب',
   HR_ASSISTANT: 'شؤون الموظفين',
   EDUCATION: 'التعليم والأكاديمية',

@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const listingRules = require('./marketplaceListingRules');
 
 let sharedDbModule = null;
 function safeGetPrisma() {
@@ -151,6 +152,7 @@ const CSV_FIELD_ALIASES = {
   title: ['title', 'name', 'product-name', 'item-name'],
   price: ['price', 'item-price', 'sale_price'],
   stock: ['quantity', 'stock', 'qty'],
+  barcode: ['barcode', 'ean', 'gtin', 'upc'],
 };
 const CSV_MAX_ROWS = 500;
 
@@ -261,6 +263,7 @@ function parseMarketplaceCsv({ platform = 'amazon', csvText = '' }) {
       title: readField('title'),
       price: fieldIndex.price >= 0 ? parseCsvNumber(cols[fieldIndex.price]) : null,
       stock: fieldIndex.stock >= 0 ? parseCsvNumber(cols[fieldIndex.stock]) : null,
+      barcode: readField('barcode'),
       raw: record,
     };
   });
@@ -914,12 +917,16 @@ async function pushCsvRowsToMaxpCatalog(companyId, rows = [], prisma = safeGetPr
         skip(sku, 'السعر مطلوب لمنتج جديد ويجب أن يكون أكبر من صفر');
         continue;
       }
+      const rawBarcode = item.barcode === undefined || item.barcode === null
+        ? ''
+        : String(item.barcode).trim();
+      const barcode = listingRules.isValidSkuBarcode(rawBarcode, sku) ? rawBarcode : null;
       await prisma.product.create({
         data: {
           companyId: key,
           name: title,
           sku: sku || null,
-          barcode: sku || null,
+          barcode,
           price,
           stock: stock !== null ? Math.floor(stock) : 0,
           source: 'marketplace-hub-csv',

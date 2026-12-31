@@ -25,7 +25,7 @@ DEPARTMENT_ROLE_MAP: dict[str, list[str]] = {
     "executive": ["CEO", "MANAGER"],
     "sales": ["SALES", "SAS_SALES"],
     "support": ["SUPPORT"],
-    "inventory": ["INVENTORY", "PRICING"],
+    "inventory": ["INVENTORY", "PRICING", "CHANNEL_LISTER"],
     "marketing": ["MARKETING", "MEDIA_BUYER", "CONTENT_ANALYST", "STORE_DESIGNER"],
     "operations": ["SHIPPING"],
     "hr": ["HR_ASSISTANT"],
@@ -49,6 +49,7 @@ ROLE_DEFAULT_TEMPLATES: dict[str, tuple[str, str]] = {
     "COMPETITOR": ("competitor-analysis", "محلل المنافسين والأسعار"),
     "CONTENT_ANALYST": ("content-analytics-agent", "ليلى — محللة نتائج المحتوى والنشر"),
     "STORE_DESIGNER": ("store-designer-agent", "تالا — مصممة المتاجر"),
+    "CHANNEL_LISTER": ("channel-listing-agent", "نادر — مسؤول قنوات البيع"),
     "SUPPORT": ("whatsapp-support-agent", "ياسمين — مسؤولة الشحن والعمليات وخدمة العملاء"),
     "PRODUCT_CREATOR": ("product-creator-agent", "أكرم — اختصاصي إدارة وإدراج المنتجات"),
     "HR_ASSISTANT": ("hr-assistant-agent", "مستشارة شؤون الموظفين"),
@@ -68,6 +69,9 @@ ROLE_ALIASES: dict[str, str] = {
     "تحليل المحتوى": "CONTENT_ANALYST",
     "تالا": "STORE_DESIGNER",
     "تصميم المتجر": "STORE_DESIGNER",
+    "نادر": "CHANNEL_LISTER",
+    "قنوات البيع": "CHANNEL_LISTER",
+    "أمازون ونون": "CHANNEL_LISTER",
 }
 
 

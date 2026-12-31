@@ -214,6 +214,11 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "store_design_read",
     "store_theme_search",
     "store_section_catalog",
+    # Channel listing (channel-listing-agent)
+    "channel_products_check",
+    "channel_category_search",
+    "channel_category_fields",
+    "channel_listing_read",
     "platform_tools_catalog",
     # Carrier ticket threads & customer answering (shipping-agent T26)
     "shipping_thread_list",
@@ -429,6 +434,8 @@ WRITE_TOOL_NAMES: set[str] = {
     # Storefront design publish/restore — live store changes always need merchant approval.
     "store_design_publish",
     "store_design_restore",
+    # Publishing a product to a sales channel goes live on Amazon/noon/Jumia after approval.
+    "channel_listing_publish",
 }
 
 DIRECT_WRITE_TOOL_NAMES: set[str] = {
@@ -491,6 +498,11 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # reversible/merchant-owned in Company.settings.themeDraft until publish.
     "store_design_draft_save",
     "store_design_draft_discard",
+    # Channel listing drafts and validation never publish to the platform.
+    "channel_listing_draft_save",
+    "channel_listing_draft_delete",
+    "channel_listing_validate",
+    "channel_listing_status_refresh",
 }
 
 
@@ -676,6 +688,15 @@ store_design_draft_save_tool = _registry.resolve("store_design_draft_save")
 store_design_draft_discard_tool = _registry.resolve("store_design_draft_discard")
 store_design_publish_tool = _registry.resolve("store_design_publish")
 store_design_restore_tool = _registry.resolve("store_design_restore")
+channel_products_check_tool = _registry.resolve("channel_products_check")
+channel_category_search_tool = _registry.resolve("channel_category_search")
+channel_category_fields_tool = _registry.resolve("channel_category_fields")
+channel_listing_read_tool = _registry.resolve("channel_listing_read")
+channel_listing_draft_save_tool = _registry.resolve("channel_listing_draft_save")
+channel_listing_validate_tool = _registry.resolve("channel_listing_validate")
+channel_listing_status_refresh_tool = _registry.resolve("channel_listing_status_refresh")
+channel_listing_draft_delete_tool = _registry.resolve("channel_listing_draft_delete")
+channel_listing_publish_tool = _registry.resolve("channel_listing_publish")
 
 # Backward-compatible re-exports of Input models from definitions modules.
 from src.tools.definitions.web import (  # noqa: E402 F401

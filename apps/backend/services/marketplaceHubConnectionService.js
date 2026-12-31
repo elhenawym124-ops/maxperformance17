@@ -1,7 +1,17 @@
-const crypto = require('crypto');
-const jwt = require('jsonwebtoken');
 const opsService = require('./marketplaceHubOpsService');
 const { assertSafeOutboundUrl } = require('../utils/safeOutboundUrl');
+const {
+  platformFetch,
+  isRetryableStatus,
+  withConnectionLock,
+  exchangeAmazonToken,
+  loginNoon,
+  exchangeJumiaToken,
+  openPlatformSession,
+  httpError,
+  retryError,
+  rejectedError,
+} = require('./marketplaceListingSession');
 
 const PLATFORM_FIELDS = {
   amazon: ['apiKey', 'apiSecret', 'refreshToken'],
@@ -14,24 +24,7 @@ const PLATFORM_FIELDS = {
   shein: ['apiKey', 'apiSecret'],
 };
 
-const NOON_USER_AGENT = 'MaxP-OmniSeller/1.0';
 const NOON_BASE = 'https://noon-api-gateway.noon.partners';
-
-const connectionLocks = new Map();
-
-function httpError(statusCode, message) {
-  const err = new Error(message);
-  err.statusCode = statusCode;
-  return err;
-}
-
-function retryError(label) {
-  return httpError(424, `تعذر الاتصال بمنصة ${label} مؤقتًا. حاول مرة أخرى.`);
-}
-
-function rejectedError(label) {
-  return httpError(400, `بيانات اعتماد ${label} غير صحيحة أو منتهية الصلاحية.`);
-}
 
 function normalizePlatform(platform) {
   const plat = String(platform || '').trim().toLowerCase();
@@ -73,44 +66,12 @@ function normalizeCredentials(platform, credentials) {
   return out;
 }
 
-async function platformFetch(label, url, options = {}) {
-  try {
-    return await fetch(url, {
-      ...options,
-      signal: AbortSignal.timeout(15000),
-      redirect: 'error',
-    });
-  } catch {
-    throw retryError(label);
-  }
-}
-
-function isRetryableStatus(status) {
-  return status === 429 || status >= 500;
-}
-
 async function verifyAmazon(country, creds) {
-  const params = new URLSearchParams({
-    grant_type: 'refresh_token',
-    refresh_token: creds.refreshToken,
-    client_id: creds.apiKey,
-    client_secret: creds.apiSecret,
-  });
-  const tokenRes = await platformFetch('Amazon', 'https://api.amazon.com/auth/o2/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', Accept: 'application/json' },
-    body: params.toString(),
-  });
-  const tokenJson = await tokenRes.json().catch(() => ({}));
-  if (!tokenRes.ok || !tokenJson.access_token) {
-    if (isRetryableStatus(tokenRes.status)) throw retryError('Amazon');
-    throw rejectedError('Amazon');
-  }
-
+  const token = await exchangeAmazonToken(creds);
   const resolved = opsService.resolveAmazonMarketplace({ country, mode: 'production' });
   const res = await platformFetch('Amazon', 'https://sellingpartnerapi-eu.amazon.com/sellers/v1/marketplaceParticipations', {
     method: 'GET',
-    headers: { 'x-amz-access-token': tokenJson.access_token, Accept: 'application/json' },
+    headers: { 'x-amz-access-token': token.accessToken, Accept: 'application/json' },
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -118,16 +79,11 @@ async function verifyAmazon(country, creds) {
     if (res.status === 403) throw httpError(400, 'أمازون رفضت الوصول. راجع صلاحيات تطبيق SP-API وموافقة حساب البائع عليه.');
     throw rejectedError('Amazon');
   }
-
   const items = Array.isArray(json?.payload) ? json.payload : [];
   const participation = items.find(
-    (item) =>
-      item?.marketplace?.id === resolved.marketplaceId &&
-      item?.participation?.isParticipating === true,
+    (item) => item?.marketplace?.id === resolved.marketplaceId && item?.participation?.isParticipating === true,
   );
-  if (!participation) {
-    throw httpError(400, 'حساب أمازون هذا لا يبيع في البلد المحدد.');
-  }
+  if (!participation) throw httpError(400, 'حساب أمازون هذا لا يبيع في البلد المحدد.');
   return {
     verified: true,
     accountName: participation.marketplace?.name || country,
@@ -136,45 +92,11 @@ async function verifyAmazon(country, creds) {
 }
 
 async function verifyNoon(creds) {
-  let token;
-  try {
-    token = jwt.sign(
-      { sub: creds.keyId, iat: Math.floor(Date.now() / 1000), jti: crypto.randomUUID() },
-      creds.privateKey,
-      { algorithm: 'RS256' },
-    );
-  } catch {
-    throw httpError(400, 'المفتاح الخاص (privateKey) لمنصة Noon غير صالح.');
-  }
-
-  const loginRes = await platformFetch('Noon', `${NOON_BASE}/identity/public/v1/api/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'User-Agent': NOON_USER_AGENT,
-    },
-    body: JSON.stringify({ token, default_project_code: creds.projectCode }),
+  const login = await loginNoon(creds);
+  const whoRes = await platformFetch('Noon', `${NOON_BASE}/identity/v1/whoami`, {
+    method: 'GET',
+    headers: login.headers,
   });
-  const loginJson = await loginRes.json().catch(() => ({}));
-  if (!loginRes.ok) {
-    if (isRetryableStatus(loginRes.status)) throw retryError('Noon');
-    throw rejectedError('Noon');
-  }
-
-  const rawCookies = typeof loginRes.headers.getSetCookie === 'function'
-    ? loginRes.headers.getSetCookie()
-    : (loginRes.headers.get('set-cookie') ? [loginRes.headers.get('set-cookie')] : []);
-  const cookie = rawCookies
-    .map((entry) => String(entry).split(';')[0].trim())
-    .filter(Boolean)
-    .join('; ');
-
-  const headers = { Accept: 'application/json', 'User-Agent': NOON_USER_AGENT };
-  if (cookie) headers.Cookie = cookie;
-  if (loginJson?.access_token) headers.Authorization = `Bearer ${loginJson.access_token}`;
-
-  const whoRes = await platformFetch('Noon', `${NOON_BASE}/identity/v1/whoami`, { method: 'GET', headers });
   const whoJson = await whoRes.json().catch(() => ({}));
   if (!whoRes.ok) {
     if (isRetryableStatus(whoRes.status)) throw retryError('Noon');
@@ -192,26 +114,9 @@ async function verifyJumia(country, creds) {
   if (normalizeCountry(country) !== 'EGY') {
     throw httpError(400, 'منصة Jumia متاحة حاليًا في مصر فقط.');
   }
-
-  const tokenRes = await platformFetch('Jumia', 'https://vendor-api.jumia.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      client_id: creds.clientId,
-      refresh_token: creds.refreshToken,
-    }).toString(),
-  });
-  const tokenJson = await tokenRes.json().catch(() => ({}));
-  if (!tokenRes.ok || !(tokenJson.access_token || tokenJson.data?.access_token)) {
-    if (isRetryableStatus(tokenRes.status)) throw retryError('Jumia');
-    throw rejectedError('Jumia');
-  }
-
-  const tokenData = tokenJson.data && typeof tokenJson.data === 'object' ? tokenJson.data : tokenJson;
-  const accessToken = tokenData.access_token || tokenJson.access_token;
-  const nextRefresh = tokenData.refresh_token || tokenJson.refresh_token || creds.refreshToken;
-  const rotated = { ...creds, refreshToken: nextRefresh };
+  const token = await exchangeJumiaToken(creds);
+  const accessToken = token.accessToken;
+  const rotated = { ...creds, refreshToken: token.refreshToken };
 
   try {
     const shopsRes = await platformFetch('Jumia', 'https://vendor-api.jumia.com/shops', {
@@ -351,15 +256,6 @@ function toPublicData(row, accountName = null, message = null) {
   };
 }
 
-function withConnectionLock(key, fn) {
-  const previous = connectionLocks.get(key) || Promise.resolve();
-  const run = previous.catch(() => {}).then(fn);
-  connectionLocks.set(key, run);
-  return run.finally(() => {
-    if (connectionLocks.get(key) === run) connectionLocks.delete(key);
-  });
-}
-
 async function saveVerifiedConnection({
   companyId,
   platform,
@@ -446,4 +342,5 @@ module.exports = {
   verifyCredentials,
   saveVerifiedConnection,
   verifySavedConnection,
+  openPlatformSession,
 };

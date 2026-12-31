@@ -1,0 +1,168 @@
+// Controller for /api/v1/marketplace-hub/listings
+const listingService = require('../services/marketplaceListingService');
+
+function getCompanyId(req) {
+  return req.user?.effectiveCompanyId || req.user?.companyId || null;
+}
+
+function requireCompanyId(req) {
+  const companyId = getCompanyId(req);
+  if (!companyId) {
+    const err = new Error('تعذر تحديد الشركة الحالية');
+    err.code = 'INVALID_INPUT';
+    err.statusCode = 401;
+    throw err;
+  }
+  return companyId;
+}
+
+function handleError(res, error, context = '') {
+  const rawStatus = Number(error?.statusCode);
+  if (!error?.code) {
+    if (rawStatus >= 400 && rawStatus < 500) {
+      console.error(`[marketplace-listings] ${context} client-error ${rawStatus} ${error?.message || ''}`);
+      return res.status(rawStatus).json({
+        success: false,
+        code: 'INVALID_INPUT',
+        message: error?.message || 'بيانات غير صالحة',
+      });
+    }
+    console.error(`[marketplace-listings] ${context} INTERNAL_ERROR ${error?.message || 'unknown error'}`);
+    return res.status(500).json({
+      success: false,
+      code: 'INTERNAL_ERROR',
+      message: 'حدث خطأ غير متوقع أثناء تنفيذ الطلب',
+    });
+  }
+  const statusCode = rawStatus >= 400 && rawStatus < 600 ? rawStatus : 400;
+  if (statusCode >= 500) {
+    console.error(`[marketplace-listings] ${context} ${error.code} ${error.message || ''}`);
+  }
+  const payload = {
+    success: false,
+    code: error.code,
+    message: error.message || 'تعذر تنفيذ الطلب',
+  };
+  if (Array.isArray(error.errors) && error.errors.length) payload.errors = error.errors;
+  return res.status(statusCode).json(payload);
+}
+
+exports.listProducts = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await listingService.listProducts(companyId, {
+      platform: req.query?.platform,
+      country: req.query?.country,
+      search: req.query?.search,
+      limit: req.query?.limit,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'products');
+  }
+};
+
+exports.listCategories = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await listingService.searchCategories(companyId, {
+      platform: req.query?.platform,
+      country: req.query?.country,
+      query: req.query?.query,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'categories');
+  }
+};
+
+exports.categoryFields = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await listingService.getCategoryFields(companyId, {
+      platform: req.query?.platform,
+      country: req.query?.country,
+      category: req.query?.category,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'category-fields');
+  }
+};
+
+exports.listListings = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listings = await listingService.listListings(companyId, {
+      platform: req.query?.platform ? String(req.query.platform).toLowerCase() : undefined,
+      country: req.query?.country ? String(req.query.country).toUpperCase() : undefined,
+      status: req.query?.status ? String(req.query.status).toUpperCase() : undefined,
+    });
+    return res.json({ success: true, data: { listings } });
+  } catch (error) {
+    return handleError(res, error, 'list');
+  }
+};
+
+exports.getListing = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.getListing(companyId, req.params?.id);
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'get');
+  }
+};
+
+exports.saveDraft = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.saveDraft(companyId, req.body || {});
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'save-draft');
+  }
+};
+
+exports.validateListing = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.validateListingById(companyId, req.params?.id);
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'validate');
+  }
+};
+
+exports.publishListing = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.publishListing(companyId, req.params?.id, {
+      draftUpdatedAt: req.body?.draftUpdatedAt,
+      price: req.body?.price,
+    });
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'publish');
+  }
+};
+
+exports.refreshListing = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const listing = await listingService.refreshListing(companyId, req.params?.id);
+    return res.json({ success: true, data: listing });
+  } catch (error) {
+    return handleError(res, error, 'refresh');
+  }
+};
+
+exports.deleteListing = async (req, res) => {
+  try {
+    const companyId = requireCompanyId(req);
+    const data = await listingService.deleteListing(companyId, req.params?.id);
+    return res.json({ success: true, data });
+  } catch (error) {
+    return handleError(res, error, 'delete');
+  }
+};

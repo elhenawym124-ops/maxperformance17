@@ -4,6 +4,7 @@ const verifyToken = require('../utils/verifyToken');
 const { checkAppAccess } = require('../middleware/checkAppAccess');
 const { requireDbPermission } = require('../middleware/rbacMiddleware');
 const controller = require('../controller/marketplaceHubController');
+const listingController = require('../controller/marketplaceListingController');
 
 // Isolated Marketplace Hub routes — authenticated, company-scoped & app-gated
 router.use(verifyToken.authenticateToken);
@@ -73,5 +74,17 @@ router.get('/inventory/tickets', controller.listStockTickets);
 router.post('/inventory/tickets/scan', canManageConnections, controller.scanStockDiscrepancies);
 router.post('/inventory/tickets/:id/resolve', canManageConnections, controller.resolveStockTicket);
 router.post('/inventory/tickets/resolve-all', canManageConnections, controller.resolveAllStockTickets);
+
+// Channel Listings (/api/v1/marketplace-hub/listings) — static paths before /:id
+router.get('/listings/products', listingController.listProducts);
+router.get('/listings/categories', listingController.listCategories);
+router.get('/listings/category-fields', listingController.categoryFields);
+router.get('/listings', listingController.listListings);
+router.put('/listings/draft', canManageConnections, listingController.saveDraft);
+router.get('/listings/:id', listingController.getListing);
+router.post('/listings/:id/validate', canManageConnections, listingController.validateListing);
+router.post('/listings/:id/publish', canManageConnections, listingController.publishListing);
+router.post('/listings/:id/refresh', canManageConnections, listingController.refreshListing);
+router.delete('/listings/:id', canManageConnections, listingController.deleteListing);
 
 module.exports = router;

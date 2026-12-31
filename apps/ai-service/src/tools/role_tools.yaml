@@ -1154,6 +1154,30 @@ roles:
     - desktop_local_mcp_list
     - desktop_local_mcp_call
 
+  CHANNEL_LISTER:
+    - channel_products_check
+    - channel_category_search
+    - channel_category_fields
+    - channel_listing_read
+    - channel_listing_draft_save
+    - channel_listing_validate
+    - channel_listing_status_refresh
+    - channel_listing_draft_delete
+    - channel_listing_publish
+    - product_search
+    - category_list
+    - session_search
+    - knowledge_search
+    - search_tools
+    - platform_tools_catalog
+    - handoff_to_agent
+    - record_learned_rule
+    - company_connections_list
+    - remote_mcp_tools_list
+    - remote_mcp_call_tool
+    - desktop_local_mcp_list
+    - desktop_local_mcp_call
+
   SUPER_ORCHESTRATOR:
     # Executive & Cross-Company Telemetry
     - company_snapshot

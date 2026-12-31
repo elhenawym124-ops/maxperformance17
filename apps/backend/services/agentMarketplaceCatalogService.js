@@ -44,6 +44,7 @@ const CHANNEL_LABELS = {
 };
 
 const TOOL_CAPABILITY_MAP = [
+  { prefix: 'channel_', label: 'إدراج المنتجات ونشرها على أمازون ونون وجوميا مع متابعة حالة المراجعة' },
   { prefix: 'store_design', label: 'تصميم واجهة المتجر: الألوان والخطوط والأقسام والنصوص' },
   { prefix: 'store_theme', label: 'اقتراح القالب الأنسب لنشاط المتجر' },
   { prefix: 'company.snapshot', label: 'قراءة مؤشرات أداء الشركة والملخص التنفيذي' },
@@ -263,6 +264,19 @@ const BUILTIN_AGENT_META = {
     visible: true,
     position: 'مصممة واجهة المتجر وتجربة الشراء',
     summary: 'قراءة المتجر واقتراح اتجاه تصميم واحد، حفظه كمسودة لمعاينته من المحرر، ونشره بعد موافقة التاجر مع إمكانية التراجع.',
+  },
+  'channel-listing-agent': {
+    category: 'operations',
+    kind: 'solo',
+    tier: 'free',
+    priceMonthly: 0,
+    channels: ['dashboard'],
+    department: 'operations',
+    requiredAppSlug: 'marketplace-hub',
+    sortOrder: 114,
+    visible: true,
+    position: 'مسؤول إدراج ونشر المنتجات على قنوات البيع',
+    summary: 'يجهّز منتجات المتجر للنشر على أمازون ونون وجوميا: يفحص المنتجات والتصنيفات والحقول المطلوبة، يحفظ المسودة، يتحقق منها، يعرض السعر والربح التقديري، وينشر بعد موافقة التاجر ثم يتابع حالة المراجعة.',
   },
   'browser-copilot-agent': {
     category: 'executive',

@@ -319,7 +319,7 @@ export const ChannelConnectForm: React.FC<ChannelConnectFormProps> = ({
       {platform === 'amazon' && (
         <div>
           <label htmlFor="channel-selling-partner-id" className="mb-1 block text-xs font-medium text-muted-foreground">
-            Seller ID (اختياري)
+            Seller ID (لازم للنشر)
           </label>
           <input
             id="channel-selling-partner-id"

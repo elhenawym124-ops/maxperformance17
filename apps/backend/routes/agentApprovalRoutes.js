@@ -602,6 +602,7 @@ const APPROVAL_ACTION_LABELS = {
   growth_automation_manage: 'أتمتة واتساب وقوالب ميتا',
   store_design_publish: 'نشر التصميم على المتجر',
   store_design_restore: 'الرجوع لتصميم سابق',
+  channel_listing_publish: 'نشر المنتج على منصة البيع',
   facebook_ad_create_full_draft: 'تجهيز مسودات إعلان',
   facebook_ad_publish_draft: 'نشر إعلان على فيسبوك',
   facebook_ad_update_status: 'تشغيل أو إيقاف حملة',
@@ -631,6 +632,9 @@ function summarizeApprovalArgs(actionType, args = {}) {
     return `${args.enable ? 'تفعيل' : 'إيقاف'} «${args.tool_key || args.toolKey || ''}»`;
   }
   if (actionType === 'store_design_publish' || actionType === 'store_design_restore') {
+    return String(args.summary || '').trim().slice(0, 300);
+  }
+  if (actionType === 'channel_listing_publish') {
     return String(args.summary || '').trim().slice(0, 300);
   }
   if (actionType === 'product_create') return args.name ? `«${args.name}»` : '';

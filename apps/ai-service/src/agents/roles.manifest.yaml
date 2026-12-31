@@ -732,6 +732,24 @@ roles:
       retain_days: 90
       auto_embed: true
 
+  CHANNEL_LISTER:
+    label: "نادر — مسؤول قنوات البيع"
+    domain: "CATALOG"
+    playbook_id: "channel_lister_playbook"
+    playbook_title: "كتيب نشر المنتجات على قنوات البيع: أمازون ونون وجوميا"
+    judge_profile: "merchant_ops"
+    capabilities:
+      episodic_memory: true
+      knowledge_retrieval: true
+      learning: true
+      approvals: true
+    approval_policy:
+      allowed_scopes: ["CATALOG", "STORE_OPS"]
+      forbidden_prefixes: ["hr_", "payroll_", "internal_"]
+    memory_policy:
+      retain_days: 90
+      auto_embed: true
+
   SUPER_ORCHESTRATOR:
     label: "عمر — القائد التنفيذي الشامل"
     domain: "EXECUTIVE"

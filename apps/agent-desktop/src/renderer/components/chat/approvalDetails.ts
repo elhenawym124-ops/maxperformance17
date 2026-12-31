@@ -91,6 +91,7 @@ const ARG_LABELS: Record<string, string> = {
   restored_from: "النسخة المستعادة",
   revision_id: "رقم النسخة",
   draft_updated_at: "وقت حفظ المسودة",
+  listing_id: "رقم الإعلان",
   role: "الدور",
   carrier: "شركة الشحن",
   username: "اسم المستخدم",

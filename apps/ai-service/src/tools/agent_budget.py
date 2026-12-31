@@ -55,6 +55,7 @@ def _load_operator_roles() -> frozenset[str]:
         "COMPETITOR",
         "AOV_SPECIALIST",
         "STORE_DESIGNER",
+        "CHANNEL_LISTER",
     })
 
 

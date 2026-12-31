@@ -1,0 +1,729 @@
+"""Unit tests for channel listing tools (`channel_listing.py`).
+
+Mock backend client and cover request shapes, bridge identity, approvals,
+error propagation (code + message + every error detail), formatting of
+blockers/pricing/status/id/updatedAt and missing company id.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from unittest.mock import patch
+
+from src.tools.backend_client import BackendAPIError, _strict_capability_identity
+from src.tools.definitions.channel_listing import (
+    ChannelCategoryFieldsInput,
+    ChannelCategorySearchInput,
+    ChannelListingDraftDeleteInput,
+    ChannelListingDraftSaveInput,
+    ChannelListingPublishInput,
+    ChannelListingReadInput,
+    ChannelListingStatusRefreshInput,
+    ChannelListingValidateInput,
+    ChannelProductsCheckInput,
+    channel_category_fields,
+    channel_category_fields_tool,
+    channel_category_search,
+    channel_category_search_tool,
+    channel_listing_draft_delete,
+    channel_listing_draft_delete_tool,
+    channel_listing_draft_save,
+    channel_listing_draft_save_tool,
+    channel_listing_publish,
+    channel_listing_publish_tool,
+    channel_listing_read,
+    channel_listing_read_tool,
+    channel_listing_status_refresh,
+    channel_listing_status_refresh_tool,
+    channel_listing_validate,
+    channel_listing_validate_tool,
+    channel_products_check,
+    channel_products_check_tool,
+)
+
+
+class _RecordingClient:
+    def __init__(self, responses: list[dict] | None = None, error: Exception | None = None):
+        self.calls: list[dict] = []
+        self.responses = list(responses or [])
+        self.error = error
+
+    async def request_capability(self, method, path, params=None, json_body=None):
+        assert _strict_capability_identity.get() is True, "must run inside strict_capability_identity()"
+        self.calls.append(
+            {"method": method, "path": path, "params": params, "json_body": json_body}
+        )
+        if self.error is not None:
+            raise self.error
+        return self.responses.pop(0) if self.responses else {"success": True, "data": {}}
+
+
+def _run(coro):
+    return asyncio.run(coro)
+
+
+def _patched(client):
+    return patch("src.tools.definitions.channel_listing.get_backend_client", return_value=client)
+
+
+_LISTING = {
+    "id": "lst_1",
+    "platform": "amazon",
+    "country": "EGY",
+    "productId": "pr_1",
+    "variantId": None,
+    "productName": "حذاء رياضي",
+    "sku": "SKU-1",
+    "status": "READY",
+    "draft": {
+        "category": "shoes",
+        "brand": "Generic",
+        "titleEn": "Running Shoes",
+        "descriptionEn": "Light running shoes",
+        "price": 500,
+        "stock": 10,
+        "barcode": "6221234567890",
+    },
+    "images": ["https://cdn.example.com/1.jpg"],
+    "blockers": [{"field": "category", "message": "التصنيف مش موجود"}],
+    "warnings": [{"field": "stock", "message": "المخزون قليل"}],
+    "pricing": {
+        "price": 500,
+        "currency": "EGP",
+        "breakEven": 420,
+        "estimatedNet": 78,
+        "estimated": True,
+    },
+    "remote": {"id": "amz_1", "status": "IN_REVIEW", "messages": ["في انتظار المراجعة"]},
+    "updatedAt": "2026-12-28T12:00:00Z",
+    "publishedAt": None,
+}
+
+
+def test_products_check_sends_get_params_and_formats_missing_and_listing():
+    client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "products": [
+                        {
+                            "productId": "pr_1",
+                            "name": "حذاء رياضي",
+                            "nameEn": "Running Shoes",
+                            "sku": "SKU-1",
+                            "barcode": None,
+                            "price": 500,
+                            "cost": 300,
+                            "stock": 10,
+                            "imageCount": 3,
+                            "variants": [
+                                {"variantId": "v_1", "name": "أحمر", "sku": "SKU-1-R", "barcode": "6221", "price": 520, "stock": 4}
+                            ],
+                            "missing": [{"field": "barcode", "message": "الباركود ناقص"}],
+                            "listing": {"id": "lst_1", "status": "DRAFT"},
+                        }
+                    ]
+                },
+            }
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_products_check(
+                ChannelProductsCheckInput(
+                    platform="amazon", country="EGY", search="حذاء", limit=10, company_id="comp_1"
+                )
+            )
+        )
+    assert result["success"] is True
+    assert result["products"][0]["productId"] == "pr_1"
+    assert client.calls == [
+        {
+            "method": "GET",
+            "path": "/api/v1/marketplace-hub/listings/products",
+            "params": {
+                "platform": "amazon",
+                "country": "EGY",
+                "limit": 10,
+                "search": "حذاء",
+                "companyId": "comp_1",
+            },
+            "json_body": None,
+        }
+    ]
+    formatted = channel_products_check_tool.format_result(result)
+    assert "pr_1" in formatted and "الباركود ناقص" in formatted
+    assert "lst_1" in formatted and "DRAFT" in formatted and "v_1" in formatted
+
+
+def test_category_search_and_fields_send_params_and_format_options():
+    search_client = _RecordingClient(
+        responses=[{"success": True, "data": {"categories": [{"code": "shoes", "name": "أحذية"}]}}]
+    )
+    with _patched(search_client):
+        search_result = _run(
+            channel_category_search(
+                ChannelCategorySearchInput(
+                    platform="noon", country="KSA", query="حذاء", company_id="comp_1"
+                )
+            )
+        )
+    assert search_client.calls[0]["method"] == "GET"
+    assert search_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/categories"
+    assert search_client.calls[0]["params"] == {
+        "platform": "noon",
+        "country": "KSA",
+        "query": "حذاء",
+        "companyId": "comp_1",
+    }
+    assert "shoes" in channel_category_search_tool.format_result(search_result)
+
+    fields_client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "category": "shoes",
+                    "fields": [
+                        {
+                            "key": "color",
+                            "label": "اللون",
+                            "type": "select",
+                            "required": True,
+                            "options": ["أحمر", "أزرق"],
+                        },
+                        {
+                            "key": "material",
+                            "label": "الخامة",
+                            "type": "text",
+                            "required": False,
+                        },
+                    ],
+                },
+            }
+        ]
+    )
+    with _patched(fields_client):
+        fields_result = _run(
+            channel_category_fields(
+                ChannelCategoryFieldsInput(
+                    platform="amazon", country="EGY", category="shoes", company_id="comp_1"
+                )
+            )
+        )
+    assert fields_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/category-fields"
+    assert fields_client.calls[0]["params"] == {
+        "platform": "amazon",
+        "country": "EGY",
+        "category": "shoes",
+        "companyId": "comp_1",
+    }
+    formatted = channel_category_fields_tool.format_result(fields_result)
+    assert "color" in formatted and "select" in formatted and "مطلوب" in formatted
+    assert "أحمر" in formatted and "أزرق" in formatted
+    assert "material" in formatted and "اختياري" in formatted
+
+
+def test_listing_read_supports_list_and_single_with_quoted_id():
+    list_client = _RecordingClient(
+        responses=[
+            {
+                "success": True,
+                "data": {
+                    "listings": [
+                        {
+                            "id": "lst_1",
+                            "platform": "amazon",
+                            "country": "EGY",
+                            "productName": "حذاء",
+                            "status": "DRAFT",
+                            "updatedAt": "2026-12-28T12:00:00Z",
+                        }
+                    ]
+                },
+            }
+        ]
+    )
+    with _patched(list_client):
+        list_result = _run(
+            channel_listing_read(
+                ChannelListingReadInput(
+                    platform="amazon", country="EGY", status="DRAFT", company_id="comp_1"
+                )
+            )
+        )
+    assert list_client.calls[0] == {
+        "method": "GET",
+        "path": "/api/v1/marketplace-hub/listings",
+        "params": {
+            "platform": "amazon",
+            "country": "EGY",
+            "status": "DRAFT",
+            "companyId": "comp_1",
+        },
+        "json_body": None,
+    }
+    assert "lst_1" in channel_listing_read_tool.format_result(list_result)
+
+    single_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(single_client):
+        single_result = _run(
+            channel_listing_read(
+                ChannelListingReadInput(listing_id="lst/1 x", company_id="comp_1")
+            )
+        )
+    assert single_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/lst%2F1%20x"
+    assert single_client.calls[0]["params"] == {"companyId": "comp_1"}
+    formatted = channel_listing_read_tool.format_result(single_result)
+    assert "lst_1" in formatted
+    assert "READY" in formatted
+    assert "2026-12-28T12:00:00Z" in formatted
+    assert "التصنيف مش موجود" in formatted
+    assert "المخزون قليل" in formatted
+    assert "تقديري" in formatted and "500" in formatted and "78" in formatted
+
+
+def test_draft_save_maps_snake_case_to_camel_and_sends_only_given_keys():
+    client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(client):
+        result = _run(
+            channel_listing_draft_save(
+                ChannelListingDraftSaveInput(
+                    platform="amazon",
+                    country="EGY",
+                    product_id="pr_1",
+                    variant_id="v_1",
+                    category="shoes",
+                    brand="Generic",
+                    title_en="Running Shoes",
+                    title_ar="حذاء رياضي",
+                    description_en="Light shoes",
+                    description_ar="حذاء خفيف",
+                    bullets_en=["خفيف", "متين"],
+                    bullets_ar=["خفيف"],
+                    attributes={"color": "red"},
+                    price=500,
+                    stock=10,
+                    barcode="6221234567890",
+                    barcode_exempt=True,
+                    accept_loss=False,
+                    warehouse_code="WH-1",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert result["success"] is True
+    assert client.calls[0]["method"] == "PUT"
+    assert client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/draft"
+    assert client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "platform": "amazon",
+        "country": "EGY",
+        "productId": "pr_1",
+        "variantId": "v_1",
+        "category": "shoes",
+        "brand": "Generic",
+        "titleEn": "Running Shoes",
+        "titleAr": "حذاء رياضي",
+        "descriptionEn": "Light shoes",
+        "descriptionAr": "حذاء خفيف",
+        "bulletsEn": ["خفيف", "متين"],
+        "bulletsAr": ["خفيف"],
+        "attributes": {"color": "red"},
+        "price": 500,
+        "stock": 10,
+        "barcode": "6221234567890",
+        "barcodeExempt": True,
+        "acceptLoss": False,
+        "warehouseCode": "WH-1",
+    }
+    formatted = channel_listing_draft_save_tool.format_result(result)
+    assert "lst_1" in formatted and "READY" in formatted
+
+    partial_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(partial_client):
+        _run(
+            channel_listing_draft_save(
+                ChannelListingDraftSaveInput(title_en="Updated", barcode_exempt=False, company_id="comp_1")
+            )
+        )
+    assert partial_client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "titleEn": "Updated",
+        "barcodeExempt": False,
+    }
+
+
+def test_validate_refresh_delete_and_publish_request_shapes():
+    validate_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(validate_client):
+        validate_result = _run(
+            channel_listing_validate(
+                ChannelListingValidateInput(listing_id="lst/1", company_id="comp_1")
+            )
+        )
+    assert validate_client.calls[0]["method"] == "POST"
+    assert validate_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/lst%2F1/validate"
+    assert validate_client.calls[0]["json_body"] == {"companyId": "comp_1"}
+    assert "READY" in channel_listing_validate_tool.format_result(validate_result)
+
+    refresh_client = _RecordingClient(responses=[{"success": True, "data": _LISTING}])
+    with _patched(refresh_client):
+        refresh_result = _run(
+            channel_listing_status_refresh(
+                ChannelListingStatusRefreshInput(listing_id="lst_1", company_id="comp_1")
+            )
+        )
+    assert refresh_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/lst_1/refresh"
+    assert refresh_client.calls[0]["json_body"] == {"companyId": "comp_1"}
+    assert "IN_REVIEW" in channel_listing_status_refresh_tool.format_result(refresh_result)
+
+    delete_client = _RecordingClient(responses=[{"success": True, "data": {"deleted": True}}])
+    with _patched(delete_client):
+        delete_result = _run(
+            channel_listing_draft_delete(
+                ChannelListingDraftDeleteInput(listing_id="lst_1", company_id="comp_1")
+            )
+        )
+    assert delete_client.calls[0] == {
+        "method": "DELETE",
+        "path": "/api/v1/marketplace-hub/listings/lst_1",
+        "params": {"companyId": "comp_1"},
+        "json_body": None,
+    }
+    assert delete_result["success"] is True and delete_result["deleted"] is True
+    assert "lst_1" in channel_listing_draft_delete_tool.format_result(delete_result)
+
+    in_review = {**_LISTING, "status": "IN_REVIEW"}
+    publish_client = _RecordingClient(responses=[{"success": True, "data": in_review}])
+    with _patched(publish_client):
+        publish_result = _run(
+            channel_listing_publish(
+                ChannelListingPublishInput(
+                    listing_id="lst_1",
+                    draft_updated_at="2026-12-28T12:00:00Z",
+                    price=500,
+                    summary="نشر حذاء رياضي على أمازون مصر بسعر 500 جنيه",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert publish_client.calls[0]["method"] == "POST"
+    assert publish_client.calls[0]["path"] == "/api/v1/marketplace-hub/listings/lst_1/publish"
+    assert publish_client.calls[0]["json_body"] == {
+        "companyId": "comp_1",
+        "draftUpdatedAt": "2026-12-28T12:00:00Z",
+        "price": 500,
+    }
+    formatted = channel_listing_publish_tool.format_result(publish_result)
+    assert "lst_1" in formatted and "تحت المراجعة" in formatted
+    failed = channel_listing_publish_tool.format_result(
+        {"success": True, "listing": {**_LISTING, "status": "FAILED"}}
+    )
+    assert "ما اتنشرش" in failed and "تحت المراجعة عند المنصة" not in failed
+
+
+def test_publish_rejects_blank_draft_updated_at_before_calling_backend():
+    class _NeverClient:
+        async def request_capability(self, *args, **kwargs):
+            raise AssertionError("backend must not be called without draft_updated_at")
+
+    with _patched(_NeverClient()):
+        result = _run(
+            channel_listing_publish(
+                ChannelListingPublishInput(
+                    listing_id="lst_1",
+                    draft_updated_at="  ",
+                    price=500,
+                    summary="نشر منتج على المنصة",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert result["success"] is False
+    assert result["code"] == "DRAFT_UPDATED_AT_REQUIRED"
+
+
+def test_errors_keep_code_message_and_every_error_fully():
+    error = BackendAPIError(
+        message="في مشكلة في الإعلان",
+        status_code=422,
+        error_code=None,
+        details={
+            "success": False,
+            "code": "HAS_BLOCKERS",
+            "message": "الإعلان فيه عوائق",
+            "errors": [
+                {"field": "category", "message": "التصنيف المطلوب مش موجود في المنصة"},
+                {"field": "price", "message": "السعر أقل من نقطة التعادل"},
+                "اختار تصنيف صحيح",
+            ],
+        },
+    )
+    with _patched(_RecordingClient(error=error)):
+        result = _run(
+            channel_listing_publish(
+                ChannelListingPublishInput(
+                    listing_id="lst_1",
+                    draft_updated_at="2026-12-28T12:00:00Z",
+                    price=500,
+                    summary="نشر حذاء رياضي على أمازون مصر بسعر 500 جنيه",
+                    company_id="comp_1",
+                )
+            )
+        )
+    assert result["success"] is False
+    assert result["code"] == "HAS_BLOCKERS"
+    assert result["message"] == "الإعلان فيه عوائق"
+    assert len(result["errors"]) == 3
+    formatted = channel_listing_publish_tool.format_result(result)
+    for text in (
+        "HAS_BLOCKERS",
+        "الإعلان فيه عوائق",
+        "category",
+        "التصنيف المطلوب مش موجود في المنصة",
+        "price",
+        "السعر أقل من نقطة التعادل",
+        "اختار تصنيف صحيح",
+    ):
+        assert text in formatted, text
+
+
+def test_error_codes_from_details_reach_each_formatted_result():
+    cases = [
+        (
+            "DRAFT_CHANGED",
+            ChannelListingDraftSaveInput(title_en="x", company_id="comp_1"),
+            channel_listing_draft_save,
+            channel_listing_draft_save_tool,
+        ),
+        (
+            "LISTING_NOT_FOUND",
+            ChannelListingValidateInput(listing_id="lst_1", company_id="comp_1"),
+            channel_listing_validate,
+            channel_listing_validate_tool,
+        ),
+        (
+            "NOT_CONNECTED",
+            ChannelListingStatusRefreshInput(listing_id="lst_1", company_id="comp_1"),
+            channel_listing_status_refresh,
+            channel_listing_status_refresh_tool,
+        ),
+        (
+            "LISTING_NOT_FOUND",
+            ChannelListingDraftDeleteInput(listing_id="lst_1", company_id="comp_1"),
+            channel_listing_draft_delete,
+            channel_listing_draft_delete_tool,
+        ),
+        (
+            "SKU_EXISTS",
+            ChannelListingPublishInput(
+                listing_id="lst_1",
+                draft_updated_at="2026-12-28T12:00:00Z",
+                price=500,
+                summary="نشر منتج على المنصة",
+                company_id="comp_1",
+            ),
+            channel_listing_publish,
+            channel_listing_publish_tool,
+        ),
+    ]
+    for code, payload, func, tool in cases:
+        error = BackendAPIError(
+            message="رسالة من السيرفر",
+            status_code=409,
+            details={
+                "success": False,
+                "code": code,
+                "message": "رسالة عربية للتاجر",
+                "errors": ["تفصيل أول", "تفصيل تاني"],
+            },
+        )
+        with _patched(_RecordingClient(error=error)):
+            result = _run(func(payload))
+        assert result["success"] is False
+        assert result["code"] == code, code
+        formatted = tool.format_result(result)
+        assert code in formatted
+        assert "رسالة عربية للتاجر" in formatted
+        assert "تفصيل أول" in formatted and "تفصيل تاني" in formatted
+
+
+def test_success_false_payload_is_returned_with_details():
+    client = _RecordingClient(
+        responses=[
+            {
+                "success": False,
+                "code": "NOT_CONNECTED",
+                "message": "المنصة مش مربوطة",
+                "errors": [{"field": "connection", "message": "اربط المنصة من OmniSeller"}],
+            }
+        ]
+    )
+    with _patched(client):
+        result = _run(
+            channel_products_check(
+                ChannelProductsCheckInput(platform="noon", country="EGY", company_id="comp_1")
+            )
+        )
+    assert result["success"] is False
+    assert result["code"] == "NOT_CONNECTED"
+    formatted = channel_products_check_tool.format_result(result)
+    assert "NOT_CONNECTED" in formatted
+    assert "اربط المنصة من OmniSeller" in formatted
+
+
+def test_listing_format_never_truncates_blockers_and_shows_pricing_as_estimate():
+    long_message = "عائق طويل جداً " * 80
+    listing = {
+        **_LISTING,
+        "blockers": [{"field": "attributes.color", "message": long_message}],
+        "pricing": {
+            "price": 1200,
+            "currency": "KSA",
+            "breakEven": 900,
+            "estimatedNet": 180,
+            "estimated": True,
+        },
+    }
+    formatted = channel_listing_read_tool.format_result({"success": True, "listing": listing})
+    assert long_message in formatted
+    assert "attributes.color" in formatted
+    assert "تقديري" in formatted
+    assert "1200" in formatted and "900" in formatted and "180" in formatted
+    assert "lst_1" in formatted and "2026-12-28T12:00:00Z" in formatted
+    assert "READY" in formatted
+
+
+def test_all_tools_require_company_id_and_do_not_call_backend():
+    class _NeverClient:
+        async def request_capability(self, *args, **kwargs):
+            raise AssertionError("backend must not be called without company_id")
+
+    calls = [
+        (channel_products_check, ChannelProductsCheckInput(platform="amazon", country="EGY")),
+        (channel_category_search, ChannelCategorySearchInput(platform="amazon", country="EGY")),
+        (channel_category_fields, ChannelCategoryFieldsInput(platform="amazon", country="EGY", category="shoes")),
+        (channel_listing_read, ChannelListingReadInput()),
+        (channel_listing_draft_save, ChannelListingDraftSaveInput(title_en="x")),
+        (channel_listing_validate, ChannelListingValidateInput(listing_id="lst_1")),
+        (channel_listing_status_refresh, ChannelListingStatusRefreshInput(listing_id="lst_1")),
+        (channel_listing_draft_delete, ChannelListingDraftDeleteInput(listing_id="lst_1")),
+        (
+            channel_listing_publish,
+            ChannelListingPublishInput(
+                listing_id="lst_1",
+                draft_updated_at="2026-12-28T12:00:00Z",
+                price=500,
+                summary="نشر منتج على المنصة",
+            ),
+        ),
+    ]
+    with _patched(_NeverClient()):
+        for func, payload in calls:
+            result = _run(func(payload))
+            assert result["success"] is False
+            assert result["code"] == "COMPANY_ID_REQUIRED"
+
+
+def test_tool_classification_and_input_models():
+    from src.tools.registry import get_tool
+
+    assert get_tool("channel_listing_publish").approval_mode == "always_require"
+    for name in (
+        "channel_products_check",
+        "channel_category_search",
+        "channel_category_fields",
+        "channel_listing_read",
+        "channel_listing_draft_save",
+        "channel_listing_validate",
+        "channel_listing_status_refresh",
+        "channel_listing_draft_delete",
+    ):
+        assert get_tool(name).approval_mode == "never_require", name
+    for name in (
+        "channel_products_check",
+        "channel_category_search",
+        "channel_category_fields",
+        "channel_listing_read",
+        "channel_listing_draft_save",
+        "channel_listing_validate",
+        "channel_listing_status_refresh",
+        "channel_listing_draft_delete",
+        "channel_listing_publish",
+    ):
+        tool = get_tool(name)
+        assert tool is not None, name
+        assert tool.input_model is not None, name
+        assert "company_id" in tool.input_model.model_fields, name
+
+
+# ── The real chat path ────────────────────────────────────────────────────────
+_CHAT_CALLS = {
+    "channel_products_check": {"platform": "amazon", "country": "EGY"},
+    "channel_category_search": {"platform": "noon", "country": "KSA", "query": "حذاء"},
+    "channel_category_fields": {"platform": "jumia", "country": "EGY", "category": "shoes"},
+    "channel_listing_read": {"platform": "amazon", "country": "EGY"},
+    "channel_listing_draft_save": {
+        "platform": "amazon",
+        "country": "EGY",
+        "product_id": "pr_1",
+        "title_en": "Running Shoes",
+    },
+    "channel_listing_validate": {"listing_id": "lst_1"},
+    "channel_listing_status_refresh": {"listing_id": "lst_1"},
+    "channel_listing_draft_delete": {"listing_id": "lst_1"},
+    "channel_listing_publish": {
+        "listing_id": "lst_1",
+        "draft_updated_at": "2026-12-28T12:00:00Z",
+        "price": 500,
+        "summary": "نشر حذاء رياضي على أمازون مصر بسعر 500 جنيه",
+    },
+}
+
+
+def test_every_tool_runs_with_the_fields_the_chat_adds():
+    """The chat adds user_id and conversation_id to every call; the tools must tolerate them."""
+    import json
+
+    from src.pipeline.context import PipelineContext
+    import src.tools.registry  # noqa: F401  (registers every tool)
+    from src.pipeline.stages.skills_pipeline import _execute_one_tool
+    from src.skills.registry import get_skill_registry
+    from src.tools.gateway import gateway
+
+    registry = get_skill_registry()
+
+    async def run(name: str, args: dict) -> dict:
+        ctx = PipelineContext(
+            message="انشر منتجاتي على أمازون", thread_id="t1", conversation_id="c1", company_id="comp1", customer_id="merchant"
+        )
+        call = {"function": {"name": name, "arguments": json.dumps(args)}}
+        result = await _execute_one_tool(ctx, registry, call)
+        if result["status"] == "awaiting_approval":
+            return await gateway.execute(name, "comp1", input_data=result["action_args"], approval_granted=True)
+        return result
+
+    # A call that could only fail after the merchant approves it must not become an approval card.
+    refused = _run(
+        run(
+            "channel_listing_publish",
+            {
+                "listing_id": "lst_1",
+                "draft_updated_at": "2026-12-28T12:00:00Z",
+                "price": 500,
+                "summary": "x",
+            },
+        )
+    )
+    assert refused["status"] == "failed"
+
+    for name, args in _CHAT_CALLS.items():
+        client = _RecordingClient()
+        with patch("src.tools.definitions.channel_listing.get_backend_client", return_value=client):
+            result = _run(run(name, args))
+        assert client.calls, f"{name} never reached the store: {result}"
+        sent = {**(client.calls[0]["params"] or {}), **(client.calls[0]["json_body"] or {})}
+        assert sent["companyId"] == "comp1"
+        assert not {"user_id", "conversation_id"} & set(sent), name

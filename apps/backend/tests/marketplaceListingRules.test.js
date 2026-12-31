@@ -1,0 +1,117 @@
+const rules = require('../services/marketplaceListingRules');
+const { calculateMarketplaceProfit } = require('../services/marketplaceHubCalculatorService');
+
+const baseProduct = {
+  id: 'p1', name: 'Test Product', nameEn: 'Test Product', sku: 'SKU-1',
+  barcode: '4006381333931', price: 500, cost: 100, stock: 10, weight: 0.5,
+  images: JSON.stringify(['https://cdn.example.com/a.jpg']),
+};
+
+function listing(overrides = {}, draftOverrides = {}) {
+  return {
+    platform: 'amazon', country: 'EGY', sku: 'SKU-1',
+    ...overrides,
+    draft: {
+      category: 'home', brand: 'Acme', titleEn: 'Useful English Product Title',
+      descriptionEn: 'Useful English description', barcode: '4006381333931',
+      ...draftOverrides,
+    },
+  };
+}
+
+describe('marketplaceListingRules GTIN and barcode', () => {
+  test('validates GTIN check digits and lengths', () => {
+    expect(rules.isValidGtin('4006381333931')).toBe(true);
+    expect(rules.isValidGtin('036000291452')).toBe(true);
+    expect(rules.isValidGtin('96385074')).toBe(true);
+    expect(rules.isValidGtin('4006381333932')).toBe(false);
+    expect(rules.isValidGtin('12345')).toBe(false);
+    expect(rules.isValidGtin('abc')).toBe(false);
+  });
+
+  test('barcode equal to SKU counts as missing', () => {
+    const res = rules.validateListing({
+      listing: listing({ sku: '4006381333931' }, { barcode: '4006381333931' }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(res.resolved.barcode).toBeNull();
+    expect(res.blockers.some((b) => b.field === 'barcode')).toBe(true);
+  });
+
+  test('missing barcode blocks amazon unless exempt and warns on noon', () => {
+    const product = { ...baseProduct, barcode: null };
+    const amazon = rules.validateListing({
+      listing: listing({}, { barcode: null }), product, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(amazon.blockers.some((b) => b.field === 'barcode')).toBe(true);
+
+    const exempt = rules.validateListing({
+      listing: listing({}, { barcode: null, barcodeExempt: true }), product, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(exempt.blockers.some((b) => b.field === 'barcode')).toBe(false);
+
+    const noon = rules.validateListing({
+      listing: listing({ platform: 'noon' }, { barcode: null }), product, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(noon.blockers.some((b) => b.field === 'barcode')).toBe(false);
+    expect(noon.warnings.some((w) => w.field === 'barcode')).toBe(true);
+  });
+});
+
+describe('marketplaceListingRules pricing and fields', () => {
+  test('price below breakEven blocks unless acceptLoss, missing cost warns', () => {
+    const calc = calculateMarketplaceProfit({ platform: 'amazon', country: 'EGY', productCost: 100, weightKg: 0.5, profitMarginPct: 0 });
+    const below = calc.finalSellingPrice - 1;
+    const blocked = rules.validateListing({
+      listing: listing({}, { price: below }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(blocked.blockers.some((b) => b.field === 'price')).toBe(true);
+
+    const accepted = rules.validateListing({
+      listing: listing({}, { price: below, acceptLoss: true }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(accepted.blockers.some((b) => b.field === 'price')).toBe(false);
+
+    const noCost = rules.validateListing({
+      listing: listing({}, { price: 500 }),
+      product: { ...baseProduct, cost: null }, images: ['https://cdn.example.com/a.jpg'], fields: [],
+    });
+    expect(noCost.warnings.some((w) => w.field === 'cost')).toBe(true);
+    expect(noCost.pricing.breakEven).toBeNull();
+  });
+
+  test('required fields and option values are enforced', () => {
+    const fields = [
+      { key: 'color', label: 'Color', type: 'select', required: true, options: ['Red', 'Blue'] },
+      { key: 'note', label: 'Note', type: 'text', required: false },
+    ];
+    const missing = rules.validateListing({
+      listing: listing({}, { price: 500, attributes: {} }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields,
+    });
+    expect(missing.blockers.some((b) => b.field === 'attributes.color')).toBe(true);
+
+    const badOption = rules.validateListing({
+      listing: listing({}, { price: 500, attributes: { color: 'Green' } }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields,
+    });
+    expect(badOption.blockers.some((b) => b.field === 'attributes.color')).toBe(true);
+
+    const ok = rules.validateListing({
+      listing: listing({}, { price: 500, attributes: { color: 'Red' } }),
+      product: baseProduct, images: ['https://cdn.example.com/a.jpg'], fields,
+    });
+    expect(ok.blockers.some((b) => b.field === 'attributes.color')).toBe(false);
+  });
+
+  test('jumia title length and public https image are blockers', () => {
+    const res = rules.validateListing({
+      listing: listing({ platform: 'jumia' }, { price: 500, titleEn: 'Short' }),
+      product: baseProduct, images: ['http://localhost/a.jpg'], fields: [],
+    });
+    expect(res.blockers.some((b) => b.field === 'titleEn')).toBe(true);
+    expect(res.blockers.some((b) => b.field === 'images')).toBe(true);
+  });
+});

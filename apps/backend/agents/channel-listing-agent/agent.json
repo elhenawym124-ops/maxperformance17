@@ -1,0 +1,80 @@
+{
+  "slug": "channel-listing-agent",
+  "name": "نادر — مسؤول قنوات البيع",
+  "role": "CHANNEL_LISTER",
+  "version": "1.0.0",
+  "modelPolicy": {
+    "default": "deepseek-flash",
+    "thinking": "adaptive",
+    "allowModelFallback": false,
+    "fallback": []
+  },
+  "instructions": {
+    "agents": "AGENTS.md",
+    "soul": "SOUL.md",
+    "tools": "TOOLS.md",
+    "persona": "PERSONA.md"
+  },
+  "personaMeta": {
+    "language": "arabic",
+    "dialect": "egyptian",
+    "tone": "practical_clear",
+    "formality": "semi-formal"
+  },
+  "marketplace": {
+    "category": "operations",
+    "kind": "solo",
+    "tier": "free",
+    "priceMonthly": 0,
+    "visible": true,
+    "requiredAppSlug": "marketplace-hub",
+    "allowedCompanyIds": [
+      "cmvgsn2wg01mfjux20yv27uqv"
+    ],
+    "channels": [
+      "dashboard"
+    ],
+    "department": "operations",
+    "position": "مسؤول إدراج ونشر المنتجات على قنوات البيع",
+    "summary": "يجهّز منتجات المتجر للنشر على أمازون ونون وجوميا: يفحص المنتجات والتصنيفات والحقول المطلوبة، يحفظ المسودة، يتحقق منها، يعرض السعر والربح التقديري، وينشر بعد موافقة التاجر ثم يتابع حالة المراجعة.",
+    "sortOrder": 114
+  },
+  "guardrails": {
+    "requireDraftOrders": false,
+    "singleQuestionPerTurn": true
+  },
+  "allowedTools": [
+    "channel_products_check",
+    "channel_category_search",
+    "channel_category_fields",
+    "channel_listing_read",
+    "channel_listing_draft_save",
+    "channel_listing_validate",
+    "channel_listing_status_refresh",
+    "channel_listing_draft_delete",
+    "channel_listing_publish",
+    "product_search",
+    "category_list",
+    "session_search",
+    "knowledge_search",
+    "search_tools",
+    "platform_tools_catalog",
+    "handoff_to_agent",
+    "record_learned_rule",
+    "company_connections_list",
+    "remote_mcp_tools_list",
+    "remote_mcp_call_tool",
+    "desktop_local_mcp_list",
+    "desktop_local_mcp_call"
+  ],
+  "allowedSkills": [
+    "channel-listing"
+  ],
+  "channels": [
+    "dashboard"
+  ],
+  "budget": {
+    "dailyUsd": 3,
+    "maxToolCallsPerRun": 12
+  }
+}

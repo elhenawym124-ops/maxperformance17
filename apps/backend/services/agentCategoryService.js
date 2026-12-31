@@ -28,6 +28,7 @@ const ROLE_CATEGORY = {
   SHIPPING: 'operations',
   INVENTORY: 'operations',
   PRODUCT_CREATOR: 'operations',
+  CHANNEL_LISTER: 'operations',
   STOCK_TARGET_MONITOR: 'operations',
 
   MARKETING: 'marketing',
