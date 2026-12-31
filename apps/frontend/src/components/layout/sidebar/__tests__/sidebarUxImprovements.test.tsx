@@ -58,7 +58,7 @@ vi.mock("../../../common/CompanySwitcher", () => ({
 }));
 
 vi.mock("../../../common/ManagedByAgencyBadge", () => ({
-  default: () => null,
+  default: () => <span>AgencyBadge</span>,
 }));
 
 vi.mock("../../../wallet/HeaderWalletShortcut", () => ({
@@ -173,6 +173,49 @@ describe("Sidebar & Header UX improvements", () => {
     expect(option).toBeInTheDocument();
     fireEvent.click(option);
     expect(mockNavigate).toHaveBeenCalledWith("/settings/appearance");
+  });
+
+  it("PolarisHeader hides AgencyBadge wrapper on mobile", () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/company-dashboard"]}>
+        <PolarisHeader
+          isMobile={true}
+          handleMobileToggle={vi.fn()}
+          currentCompany={{ name: "Swan Store" }}
+          user={{ role: "OWNER" }}
+          isSuperAdmin={false}
+          isExternalPortalUser={false}
+          hasStore={true}
+          hasEcommerce={true}
+          storeUrl="https://swan.maxp.online"
+          profileMenu={<div>Profile</div>}
+          menuSections={sampleSections}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("AgencyBadge").parentElement).toHaveClass("hidden", "lg:block");
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/company-dashboard"]}>
+        <PolarisHeader
+          isMobile={true}
+          handleMobileToggle={vi.fn()}
+          currentCompany={{ name: "Swan Store" }}
+          user={{ role: "OWNER", hasMultipleCompanies: true }}
+          isSuperAdmin={false}
+          isExternalPortalUser={false}
+          hasStore={true}
+          hasEcommerce={true}
+          storeUrl="https://swan.maxp.online"
+          profileMenu={<div>Profile</div>}
+          menuSections={sampleSections}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("AgencyBadge").parentElement).toHaveClass("hidden", "lg:block");
   });
 
   it("AdminBottomNav renders live notification count badge when passed", () => {

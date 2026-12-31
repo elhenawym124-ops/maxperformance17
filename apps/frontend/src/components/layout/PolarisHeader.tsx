@@ -224,7 +224,9 @@ export const PolarisHeader: React.FC<PolarisHeaderProps> = ({
         {(user?.hasMultipleCompanies || isSuperAdmin) && !isExternalPortalUser ? (
           <div className="flex items-center gap-2">
             <CompanySwitcher collapsed={isMobile} />
-            <ManagedByAgencyBadge />
+            <div className="hidden lg:block shrink-0">
+              <ManagedByAgencyBadge />
+            </div>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0">
@@ -234,7 +236,9 @@ export const PolarisHeader: React.FC<PolarisHeaderProps> = ({
             <span className="font-bold text-xs sm:text-sm tracking-tight text-foreground truncate max-w-[120px] sm:max-w-[180px]">
               {currentCompany?.name || "MaxP"}
             </span>
-            <ManagedByAgencyBadge />
+            <div className="hidden lg:block shrink-0">
+              <ManagedByAgencyBadge />
+            </div>
           </div>
         )}
       </div>
