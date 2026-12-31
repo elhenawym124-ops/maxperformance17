@@ -104,7 +104,7 @@ export function Shell({ user, onLogout }: { user: SessionUser; onLogout: () => v
         )}
         {page === 'reception' && <ReceptionPage user={user} />}
         {page === 'sessions' && <SessionsPage user={user} />}
-        {page === 'payments' && <PaymentsPage />}
+        {page === 'payments' && <PaymentsPage user={user} />}
         {page === 'followups' && <FollowUpsPage user={user} initialTab={followupsTab} />}
       </main>
     </div>

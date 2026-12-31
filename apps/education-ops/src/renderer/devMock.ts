@@ -527,6 +527,7 @@ export function installDevMock(): void {
     },
   ];
 
+  let cashierShift: any = null;
   let currentUser: SessionUser | null = null;
   let loggedIn = false;
 
@@ -660,6 +661,15 @@ export function installDevMock(): void {
       if (body.resolutionNote !== undefined) target.resolutionNote = body.resolutionNote;
       target.updatedAt = new Date().toISOString();
       return ok({ success: true, data: target, message: 'تم تحديث الملاحظة' });
+    }
+
+    const remindGroupMatch = p.match(/^\/api\/v1\/education\/groups\/([^/]+)\/remind-due$/);
+    if (m === 'POST' && remindGroupMatch) {
+      return ok({
+        success: true,
+        message: 'تم إرسال 1 تذكير',
+        data: { requested: 1, sent: 1, skippedNoPhone: 0, skippedRecent: 0, failures: [] },
+      });
     }
 
     const groupGet = p.match(/^\/api\/v1\/education\/groups\/([^/]+)$/);
@@ -864,6 +874,83 @@ export function installDevMock(): void {
       target.status = status;
       return ok({ success: true, data: target, message: 'تم تحديث وعد السداد' });
     }
+    if (m === 'GET' && p === '/api/v1/education/finance/shifts/current') {
+      if (!cashierShift || cashierShift.status !== 'OPEN') {
+        return ok({ success: true, data: { shift: null, live: null } });
+      }
+      const todayCash = payments
+        .filter((x) => x.status === 'COMPLETED' && x.method === 'CASH' && new Date(x.paidAt).toDateString() === new Date().toDateString())
+        .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+      return ok({
+        success: true,
+        data: {
+          shift: cashierShift,
+          live: { collected: todayCash, reversed: 0, net: todayCash, expected: (Number(cashierShift.openingBalance) || 0) + todayCash },
+        },
+      });
+    }
+    if (m === 'POST' && p === '/api/v1/education/finance/shifts/open') {
+      if (cashierShift && cashierShift.status === 'OPEN') return fail(409, 'يوجد شيفت مفتوح بالفعل لهذا الكاشير');
+      const openingBalance = Number(body.openingBalance) || 0;
+      if (openingBalance < 0) return fail(400, 'رصيد الافتتاح غير صالح');
+      cashierShift = {
+        id: `shift_${Date.now()}`,
+        companyId: 'c_mock_codetreps',
+        cashierId: 'u_mock_1',
+        cashierName: 'سارة عادل',
+        status: 'OPEN',
+        openedAt: new Date().toISOString(),
+        openingBalance,
+      };
+      return ok({ success: true, data: cashierShift });
+    }
+    const shiftClose = p.match(/^\/api\/v1\/education\/finance\/shifts\/([^/]+)\/close$/);
+    if (m === 'POST' && shiftClose) {
+      if (!cashierShift || cashierShift.id !== shiftClose[1]) return fail(404, 'الشيفت غير موجود');
+      if (cashierShift.status === 'CLOSED') return fail(409, 'الشيفت مغلق بالفعل');
+      const todayCash = payments
+        .filter((x) => x.status === 'COMPLETED' && x.method === 'CASH' && new Date(x.paidAt).toDateString() === new Date().toDateString())
+        .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+      const expectedCash = (Number(cashierShift.openingBalance) || 0) + todayCash;
+      const closingBalance = Number(body.closingBalance) || 0;
+      if (closingBalance < 0) return fail(400, 'رصيد الإغلاق غير صالح');
+      const difference = Math.round((closingBalance - expectedCash) * 100) / 100;
+      cashierShift = {
+        ...cashierShift,
+        status: 'CLOSED',
+        closedAt: new Date().toISOString(),
+        closingBalance,
+        expectedCash,
+        difference,
+        notes: body.notes || null,
+      };
+      return ok({ success: true, data: cashierShift, reconciliation: null });
+    }
+    if (m === 'POST' && p === '/api/v1/education/finance/statement-due/notify') {
+      const studentId = String(body.studentId || '');
+      const dueRow = dues.enrollments.find((e: any) => e.studentId === studentId);
+      if (!dueRow) return fail(404, 'لا يوجد مبلغ متبقي على هذا الطالب');
+      return ok({ success: true, data: { detected: 1, sent: 1, skipped: 0, failed: 0, items: [] } });
+    }
+    if (m === 'GET' && p === '/api/v1/education/finance/absence-alerts') {
+      return ok({
+        success: true,
+        data: [
+          {
+            studentId: 's2',
+            studentName: 'ملك أحمد',
+            studentPhone: '01102345678',
+            parentName: 'أحمد الأب',
+            parentPhone: '01102345678',
+            groupName: 'Group 50 — Level 1',
+            streak: 3,
+            lastSessionAt: at(-3, 17),
+            threshold: 3,
+            windowDays: 45,
+          },
+        ],
+      });
+    }
     if (m === 'GET' && p === '/api/v1/education/enrollments/renewals-report') {
       return ok({ success: true, data: renewalsReport });
     }
@@ -896,7 +983,7 @@ export function installDevMock(): void {
       if (!loggedIn) return fail(401, 'انتهت الجلسة، سجّل الدخول مرة أخرى');
       return handleRequest(req);
     },
-    getVersion: async () => '1.7.0-dev',
+    getVersion: async () => '1.8.0-dev',
     windowMinimize: async () => true,
     windowToggleMaximize: async () => false,
     windowClose: async () => true,

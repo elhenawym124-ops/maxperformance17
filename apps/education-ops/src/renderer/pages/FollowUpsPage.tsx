@@ -42,7 +42,9 @@ export function FollowUpsPage({
   user: SessionUser;
   initialTab?: Tab;
 }) {
-  const canCollect = hasPerm(user, 'education.financials.collect');
+  const canCollect =
+    hasPerm(user, 'education.financials.collect') || hasPerm(user, 'education.financials.manage');
+  const canRemindGroups = hasPerm(user, 'education.financials.manage');
   const canManageIssues =
     hasPerm(user, 'education.groups.manage') || hasPerm(user, 'education.sessions.manage');
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -85,6 +87,36 @@ export function FollowUpsPage({
     } else {
       toast(res.error || 'تعذر تحديث وعد السداد', 'danger');
     }
+  };
+
+  const remindEnrollment = async (d: any) => {
+    if (!d.studentId) return;
+    const res = await apiRequest('POST', '/api/v1/education/finance/statement-due/notify', undefined, {
+      studentId: d.studentId,
+    });
+    if (!res.ok) {
+      toast(res.error || 'تعذر إرسال التذكير', 'danger');
+      return;
+    }
+    const data = res.body?.data || {};
+    const sent = Number(data.sent ?? 0);
+    const skipped = Number(data.skipped ?? 0);
+    const failed = Number(data.failed ?? 0);
+    if (sent > 0) toast('تم إرسال تذكير السداد عبر واتساب');
+    else if (skipped > 0) toast('تم تخطي التذكير — أُرسل تذكير لهذا الطالب مؤخرًا', 'danger');
+    else if (failed > 0) toast('تعذر إرسال التذكير — راجع قالب واتساب', 'danger');
+    else toast(res.body?.message || 'تم تنفيذ التذكير');
+  };
+
+  const remindGroup = async (g: any) => {
+    const res = await apiRequest('POST', `/api/v1/education/groups/${g.groupId}/remind-due`);
+    if (!res.ok) {
+      toast(res.error || 'تعذر إرسال التذكير', 'danger');
+      return;
+    }
+    const sent = Number(res.body?.data?.sent ?? 0);
+    if (sent > 0) toast(res.body?.message || 'تم إرسال التذكير');
+    else toast(res.body?.message || 'لا يوجد أعضاء مستحقون حاليًا', 'danger');
   };
 
   const todayStr = toDateInput(new Date());
@@ -255,6 +287,13 @@ export function FollowUpsPage({
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
+                              className="btn btn-ghost !px-2 !py-1"
+                              onClick={() => void remindEnrollment(d)}
+                            >
+                              تذكير
+                            </button>
+                            <button
+                              type="button"
                               className="btn btn-ghost !py-1"
                               onClick={() =>
                                 setPromiseTarget({
@@ -318,6 +357,15 @@ export function FollowUpsPage({
                     <td className="td text-end">
                       {Number(g.remaining) > 0 && (
                         <div className="flex items-center justify-end gap-1">
+                          {canRemindGroups && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost !px-2 !py-1"
+                              onClick={() => void remindGroup(g)}
+                            >
+                              تذكير
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-ghost !py-1"

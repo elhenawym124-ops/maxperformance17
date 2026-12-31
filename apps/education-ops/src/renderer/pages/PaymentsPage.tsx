@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CalendarRange, HandCoins, Receipt, RefreshCw, Search, Wallet } from 'lucide-react';
+import type { SessionUser } from '../../shared/types';
 import { useApi } from '../hooks/useApi';
 import { fmtDate, fmtNum, fmtTime } from '../lib/format';
 import { PAYMENT_METHODS, PAYMENT_SOURCES, PAYMENT_STATUS } from '../lib/labels';
@@ -9,8 +10,9 @@ import { Kpi, MonoNumber } from '../components/Kpi';
 import { Money } from '../components/Money';
 import { StatusChip } from '../components/StatusChip';
 import { SkeletonRows } from '../components/Skeleton';
+import { CashierShiftCard } from '../components/CashierShiftCard';
 
-export function PaymentsPage() {
+export function PaymentsPage({ user }: { user: SessionUser }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -51,6 +53,8 @@ export function PaymentsPage() {
           <Banner tone="danger">{error}</Banner>
         </div>
       )}
+
+      <CashierShiftCard user={user} onChanged={refresh} />
 
       <section className="rounded-xl border border-line bg-surface">
         <div className="grid grid-cols-4 divide-x divide-x-reverse divide-line-subdued border-b border-line">

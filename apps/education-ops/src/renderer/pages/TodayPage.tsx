@@ -14,6 +14,7 @@ import { Empty } from '../components/Empty';
 import { SkeletonRows } from '../components/Skeleton';
 import { DailyReportDialog } from '../components/DailyReportDialog';
 import { DemoFollowUpDialog } from '../components/DemoFollowUpDialog';
+import { AbsenceAlertsDialog } from '../components/AbsenceAlertsDialog';
 
 export function TodayPage({
   user,
@@ -30,12 +31,14 @@ export function TodayPage({
   const [promises, setPromises] = useState<any[]>([]);
   const [demoEvents, setDemoEvents] = useState<any[]>([]);
   const [openIssues, setOpenIssues] = useState<any[]>([]);
+  const [absenceAlerts, setAbsenceAlerts] = useState<any[]>([]);
   const [overdueGroups, setOverdueGroups] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attendance, setAttendance] = useState<any>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [absenceOpen, setAbsenceOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,7 +46,7 @@ export function TodayPage({
     const range = dayRange(todayStr());
     const now = new Date();
     const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
-    const [s, r, p, past, d, rep, pr, dm, oi] = await Promise.all([
+    const [s, r, p, past, d, rep, pr, dm, oi, ab] = await Promise.all([
       apiRequest('GET', '/api/v1/education/sessions', range),
       apiRequest('GET', '/api/v1/education/groups/rooms/live'),
       apiRequest('GET', '/api/v1/education/finance/payments/summary'),
@@ -53,6 +56,7 @@ export function TodayPage({
       apiRequest('GET', '/api/v1/education/finance/promises', { status: 'OPEN' }),
       apiRequest('GET', '/api/v1/education/demo-day'),
       apiRequest('GET', '/api/v1/education/groups/ops-issues', { status: 'OPEN' }),
+      apiRequest('GET', '/api/v1/education/finance/absence-alerts'),
     ]);
     if (!s.ok && s.status !== 401) setError(s.error || 'تعذر تحميل حصص اليوم');
     setSessions(
@@ -72,6 +76,8 @@ export function TodayPage({
     else setDemoEvents([]);
     if (oi.ok && Array.isArray(oi.body?.data)) setOpenIssues(oi.body.data);
     else setOpenIssues([]);
+    if (ab.ok && Array.isArray(ab.body?.data)) setAbsenceAlerts(ab.body.data);
+    else setAbsenceAlerts([]);
 
     const nowMs = Date.now();
     const pastSessions: any[] = past.ok && Array.isArray(past.body?.data) ? past.body.data : [];
@@ -176,6 +182,15 @@ export function TodayPage({
       meta: `${fmtNum(openIssues.length)} بانتظار الحل`,
       action: 'متابعة',
       run: () => onNavigate?.('followups', 'issues'),
+    });
+  }
+  if (absenceAlerts.length > 0) {
+    tasks.push({
+      key: 'absence',
+      title: 'غياب متكرر يحتاج متابعة',
+      meta: `${fmtNum(absenceAlerts.length)} طالب`,
+      action: 'مراجعة',
+      run: () => setAbsenceOpen(true),
     });
   }
 
@@ -354,6 +369,7 @@ export function TodayPage({
         />
       )}
       {demoOpen && <DemoFollowUpDialog events={demoEvents} onClose={() => setDemoOpen(false)} />}
+      {absenceOpen && <AbsenceAlertsDialog alerts={absenceAlerts} onClose={() => setAbsenceOpen(false)} />}
     </div>
   );
 }
