@@ -302,6 +302,9 @@ export interface ElectronAPI {
     embedStop?(): Promise<Result<Record<string, never>>>;
     embedCapture?(rect?: { x: number; y: number; width: number; height: number }): Promise<Result<{ dataUrl: string; url: string; title: string }>>;
     embedSnapshot?(opts?: { maxChars?: number; interactiveOnly?: boolean }): Promise<Result<{ snapshot: BrowserA11ySnapshot }>>;
+    embedNewTab?(url?: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
+    embedActivateTab?(tabId: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
+    embedCloseTab?(tabId: string): Promise<Result<{ state: EmbeddedBrowserState }>>;
     embedDetach?(): Promise<Result<Record<string, never>>>;
     onEmbedState?(callback: (state: EmbeddedBrowserState) => void): Unsubscribe;
     setProfileProxy?(profileId: string, proxyRules: string | null): Promise<Result<{ profileId: string; proxyRules: string | null }>>;

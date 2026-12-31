@@ -3,11 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebContents } from 'electron';
 import {
   actByCoordinatesCdp,
+  attachPageDiagnostics,
+  buildAutoVerify,
+  captureScreenshotWithSomCdp,
   clearCdpCache,
   clickCdp,
   setScopeKillSwitch,
   snapshotAccessibilityTree,
   typeCdp,
+  uploadFilesCdp,
+  waitForNetworkIdleCdp,
 } from './browserCdp';
 
 function createMockWebContents() {
@@ -144,5 +149,122 @@ describe('browserCdp — Direct CDP Accessibility Tree & Input Engine', () => {
 
     setScopeKillSwitch('scope-test', true);
     await expect(snapshotAccessibilityTree('scope-test', 'meta', 'scope-test:meta', wc)).rejects.toThrow(/Kill Switch/);
+  });
+
+  it('captures console and network errors via Auto-Verify telemetry and tracks URL changes', () => {
+    const handlers = new Map<string, (...args: any[]) => void>();
+    let currentUrl = 'https://adsmanager.facebook.com/step-1';
+    const diagWc = {
+      isDestroyed: () => false,
+      getURL: () => currentUrl,
+      getTitle: () => 'Step 2',
+      on: (event: string, fn: (...args: any[]) => void) => handlers.set(event, fn),
+    } as unknown as WebContents;
+
+    attachPageDiagnostics(diagWc);
+    const startedAt = Date.now();
+    // Warning (level 2) should be ignored; error (level 3) should be recorded
+    handlers.get('console-message')?.({}, 2, 'just a warning');
+    handlers.get('console-message')?.({}, 3, 'ValidationError: budget must be >= 100');
+    // ERR_ABORTED (-3) should be ignored; real failure (-105) should be recorded
+    handlers.get('did-fail-load')?.({}, -3, 'ERR_ABORTED', 'https://adsmanager.facebook.com/x');
+    handlers.get('did-fail-load')?.({}, -105, 'ERR_NAME_NOT_RESOLVED', 'https://broken.example');
+    currentUrl = 'https://adsmanager.facebook.com/step-2';
+
+    const verify = buildAutoVerify(diagWc, 'https://adsmanager.facebook.com/step-1', startedAt);
+    expect(verify.urlChanged).toBe(true);
+    expect(verify.urlAfter).toBe('https://adsmanager.facebook.com/step-2');
+    expect(verify.recentConsoleErrors).toEqual(['ValidationError: budget must be >= 100']);
+    expect(verify.recentNetworkErrors).toEqual(['ERR_NAME_NOT_RESOLVED (-105) https://broken.example']);
+  });
+
+  it('draws temporary Set-of-Mark @eN badges before capturing screenshot and cleans up in finally', async () => {
+    const { wc, calls } = createMockWebContents();
+    (wc as unknown as { capturePage: () => Promise<any> }).capturePage = vi.fn(async () => ({
+      getSize: () => ({ width: 1000, height: 700 }),
+      toJPEG: () => Buffer.from('fake-jpeg'),
+    }));
+
+    const som = await captureScreenshotWithSomCdp('scope-test', 'meta', 'scope-test:meta', wc);
+    expect(som.markedCount).toBe(3);
+    expect(som.dataUrl).toMatch(/^data:image\/jpeg;base64,/);
+
+    const evalCalls = calls.filter((c) => c.method === 'Runtime.evaluate').map((c) => String(c.params.expression || ''));
+    expect(evalCalls.some((e) => e.includes('__maxp_som_overlay__') && e.includes('appendChild'))).toBe(true);
+    expect(evalCalls[evalCalls.length - 1]).toContain("getElementById('__maxp_som_overlay__')?.remove()");
+  });
+
+  it('uploads validated local files via CDP DOM.setFileInputFiles and falls back to input[type="file"]', async () => {
+    const calls: Array<{ method: string; params: Record<string, unknown> }> = [];
+    let attached = false;
+    const uploadWc = {
+      isDestroyed: () => false,
+      getURL: () => 'https://adsmanager.facebook.com/upload',
+      getTitle: () => 'Upload',
+      debugger: {
+        isAttached: () => attached,
+        attach: vi.fn(() => {
+          attached = true;
+        }),
+        sendCommand: vi.fn(async (method: string, params: Record<string, unknown> = {}) => {
+          calls.push({ method, params });
+          if (method === 'DOM.getDocument') return { root: { nodeId: 1 } };
+          if (method === 'DOM.querySelector') return { nodeId: 42 };
+          if (method === 'DOM.describeNode') return { node: { backendNodeId: 777, nodeName: 'INPUT', attributes: ['type', 'file'] } };
+          return {};
+        }),
+      },
+    } as unknown as WebContents;
+
+    const res = await uploadFilesCdp('scope-test', 'scope-test:meta', uploadWc, {
+      files: ['C:/workspace/creative-1.png', 'C:/workspace/catalog.csv'],
+    });
+    expect(res).toEqual({ uploaded: true, count: 2, files: ['creative-1.png', 'catalog.csv'] });
+    expect(
+      calls.some(
+        (c) =>
+          c.method === 'DOM.setFileInputFiles' &&
+          c.params.backendNodeId === 777 &&
+          Array.isArray(c.params.files) &&
+          (c.params.files as string[]).length === 2,
+      ),
+    ).toBe(true);
+  });
+
+  it('waits for XHR/Fetch network idle via CDP while ignoring persistent WebSocket and EventSource streams', async () => {
+    const listeners = new Set<(...args: any[]) => void>();
+    let attached = false;
+    const netWc = {
+      isDestroyed: () => false,
+      isLoading: () => false,
+      getURL: () => 'https://sellercentral.amazon.eg/inventory',
+      debugger: {
+        isAttached: () => attached,
+        attach: vi.fn(() => {
+          attached = true;
+        }),
+        sendCommand: vi.fn(async () => ({})),
+        on: (_ev: string, fn: (...args: any[]) => void) => listeners.add(fn),
+        removeListener: (_ev: string, fn: (...args: any[]) => void) => listeners.delete(fn),
+      },
+    } as unknown as WebContents;
+
+    const emit = (method: string, params: Record<string, unknown>) => {
+      for (const fn of listeners) fn({}, method, params);
+    };
+
+    const waitPromise = waitForNetworkIdleCdp('scope-test', netWc, { idleMs: 220, timeoutMs: 2500 });
+    await new Promise((r) => setTimeout(r, 30));
+    // Persistent WebSocket must NOT block idle
+    emit('Network.requestWillBeSent', { requestId: 'ws-1', type: 'WebSocket' });
+    // Real XHR starts, then finishes 80ms later
+    emit('Network.requestWillBeSent', { requestId: 'xhr-1', type: 'XHR' });
+    setTimeout(() => emit('Network.loadingFinished', { requestId: 'xhr-1' }), 80);
+
+    const res = await waitPromise;
+    expect(res.idle).toBe(true);
+    expect(res.inflightRemaining).toBe(0);
+    expect(res.waitedMs).toBeGreaterThanOrEqual(250);
+    expect(listeners.size).toBe(0);
   });
 });

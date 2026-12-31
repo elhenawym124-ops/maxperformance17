@@ -1,18 +1,25 @@
 /**
- * Native Electron `WebContentsView` manager for the in-app Embedded Browser Pane (v4.1.0).
+ * Native Electron `WebContentsView` manager for the in-app Embedded Browser Pane (v4.4.0).
  *
- * Replaces `<webview>` (deprecated/high-risk surface such as CVE-2026-102676) with Chromium's
- * first-class `WebContentsView` composed by the main process:
- * - One persistent `WebContentsView` per `(scope, profileId)` using `persist:maxp-<scope>-<profileId>`.
+ * Replaces `<webview>` with Chromium's first-class `WebContentsView` composed by the main process:
+ * - Multi-Session Profiles: persistent `persist:maxp-<scope>-<profileId>` per client/workspace.
+ * - Multi-Tab per Profile: up to 6 live tabs inside each isolated profile sharing that profile's cookies & proxy.
  * - Zero preload script, strict `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webviewTag: false`.
  * - Shared live surface: when an AI agent acts on `(scope, profileId)`, `browserEngine.ts` drives
- *   this exact visible `WebContentsView` via Direct CDP (`webContents.debugger`).
+ *   the active visible `WebContentsView` tab directly via Direct CDP (`webContents.debugger`).
  */
 import { session as electronSession, WebContentsView } from 'electron';
 import type { WebContents } from 'electron';
-import { applySessionProxy, guardBrowserSession, validateBrowserUrl } from './browserGuard';
-import { clearCdpCache, detachCdpDebugger, isScopeKillSwitchActive, snapshotAccessibilityTree } from './browserCdp';
-import { browserProfileProxies } from './store';
+import { randomBytes } from 'crypto';
+import { applySessionProxy, guardBrowserSession, trackSessionDownloads, validateBrowserUrl } from './browserGuard';
+import {
+  attachPageDiagnostics,
+  clearCdpCache,
+  detachCdpDebugger,
+  isScopeKillSwitchActive,
+  snapshotAccessibilityTree,
+} from './browserCdp';
+import { browserProfileProxies, settings } from './store';
 import { getMainWindow, sendToRenderer } from './window';
 import {
   IPC_EVENTS,
@@ -20,24 +27,32 @@ import {
   type DesktopBrowserProfileInfo,
   type EmbeddedBrowserBounds,
   type EmbeddedBrowserState,
+  type EmbeddedBrowserTabSummary,
 } from '../shared/contract';
 
-interface EmbeddedViewEntry {
-  key: string;
-  scope: string;
-  profileId: string;
-  partition: string;
+interface EmbeddedTabEntry {
+  id: string;
   view: WebContentsView;
   url: string;
   title: string;
   loading: boolean;
   canBack: boolean;
   canForward: boolean;
+}
+
+interface EmbeddedProfileGroup {
+  key: string;
+  scope: string;
+  profileId: string;
+  partition: string;
+  tabs: EmbeddedTabEntry[];
+  activeTabId: string;
   agentBusy: boolean;
   lastUsedAt: number;
 }
 
-const MAX_EMBEDDED_VIEWS = 8;
+const MAX_EMBEDDED_PROFILES = 8;
+const MAX_TABS_PER_PROFILE = 6;
 
 const OAUTH_POPUP_HOSTS = [
   'accounts.google.com',
@@ -48,8 +63,8 @@ const OAUTH_POPUP_HOSTS = [
   'appleid.apple.com',
 ];
 
-const views = new Map<string, EmbeddedViewEntry>();
-let activeKey: string | null = null;
+const profileGroups = new Map<string, EmbeddedProfileGroup>();
+let activeProfileKey: string | null = null;
 let mountedView: WebContentsView | null = null;
 let overlayHidden = false;
 let currentBounds: EmbeddedBrowserBounds = { x: 0, y: 0, width: 0, height: 0, visible: false };
@@ -100,24 +115,38 @@ function navGoForward(wc: WebContents): void {
   (wc as unknown as { goForward?: () => void }).goForward?.();
 }
 
-function toState(entry: EmbeddedViewEntry): EmbeddedBrowserState {
+function getActiveTab(group: EmbeddedProfileGroup): EmbeddedTabEntry | null {
+  return group.tabs.find((t) => t.id === group.activeTabId) || group.tabs[0] || null;
+}
+
+function toState(group: EmbeddedProfileGroup): EmbeddedBrowserState {
+  const active = getActiveTab(group);
+  const tabs: EmbeddedBrowserTabSummary[] = group.tabs.map((t) => ({
+    id: t.id,
+    title: t.title || 'تبويب جديد',
+    url: t.url || '',
+    loading: t.loading,
+    active: t.id === active?.id,
+  }));
   return {
-    profileId: entry.profileId,
-    partition: entry.partition,
-    url: entry.url,
-    title: entry.title,
-    loading: entry.loading,
-    canBack: entry.canBack,
-    canForward: entry.canForward,
-    proxyRules: browserProfileProxies.get(entry.scope, entry.profileId),
-    killSwitchActive: isScopeKillSwitchActive(entry.scope),
-    agentBusy: entry.agentBusy,
+    profileId: group.profileId,
+    partition: group.partition,
+    url: active?.url || 'https://maxp.online/',
+    title: active?.title || 'المتصفح الحي',
+    loading: Boolean(active?.loading),
+    canBack: Boolean(active?.canBack),
+    canForward: Boolean(active?.canForward),
+    proxyRules: browserProfileProxies.get(group.scope, group.profileId),
+    killSwitchActive: isScopeKillSwitchActive(group.scope),
+    agentBusy: group.agentBusy,
+    activeTabId: active?.id,
+    tabs,
   };
 }
 
-function emitState(entry: EmbeddedViewEntry | null): void {
-  if (!entry || activeKey !== entry.key) return;
-  sendToRenderer(IPC_EVENTS.BROWSER_EMBED_STATE, toState(entry));
+function emitState(group: EmbeddedProfileGroup | null): void {
+  if (!group || activeProfileKey !== group.key) return;
+  sendToRenderer(IPC_EVENTS.BROWSER_EMBED_STATE, toState(group));
 }
 
 function unmountCurrentView(): void {
@@ -139,15 +168,16 @@ function syncMountedView(): void {
     return;
   }
 
-  const entry = activeKey ? views.get(activeKey) || null : null;
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) || null : null;
+  const activeTab = group ? getActiveTab(group) : null;
   const shouldShow =
-    Boolean(entry) &&
+    Boolean(activeTab) &&
     currentBounds.visible &&
     !overlayHidden &&
     currentBounds.width > 32 &&
     currentBounds.height > 32;
 
-  const targetView = shouldShow && entry && !entry.view.webContents.isDestroyed() ? entry.view : null;
+  const targetView = shouldShow && activeTab && !activeTab.view.webContents.isDestroyed() ? activeTab.view : null;
 
   if (mountedView && mountedView !== targetView) {
     unmountCurrentView();
@@ -170,57 +200,52 @@ function syncMountedView(): void {
   }
 }
 
-function destroyViewEntry(key: string): void {
-  const entry = views.get(key);
-  if (!entry) return;
-  if (mountedView === entry.view) unmountCurrentView();
-  views.delete(key);
-  if (activeKey === key) activeKey = null;
-  clearCdpCache(key);
-  if (!entry.view.webContents.isDestroyed()) {
-    detachCdpDebugger(entry.view.webContents);
+function destroyTab(group: EmbeddedProfileGroup, tab: EmbeddedTabEntry): void {
+  if (mountedView === tab.view) unmountCurrentView();
+  clearCdpCache(`${group.key}::${tab.id}`);
+  if (!tab.view.webContents.isDestroyed()) {
+    detachCdpDebugger(tab.view.webContents);
     try {
-      (entry.view.webContents as unknown as { close?: () => void }).close?.();
+      (tab.view.webContents as unknown as { close?: () => void }).close?.();
     } catch {
       // ignore
     }
   }
 }
 
-function evictIfNeeded(): void {
-  if (views.size < MAX_EMBEDDED_VIEWS) return;
+function destroyProfileGroup(key: string): void {
+  const group = profileGroups.get(key);
+  if (!group) return;
+  for (const tab of group.tabs) destroyTab(group, tab);
+  profileGroups.delete(key);
+  if (activeProfileKey === key) activeProfileKey = null;
+  clearCdpCache(key);
+}
+
+function evictProfileIfNeeded(): void {
+  if (profileGroups.size < MAX_EMBEDDED_PROFILES) return;
   let oldestKey: string | null = null;
   let oldestTime = Infinity;
-  for (const [k, v] of views.entries()) {
-    if (k === activeKey) continue;
-    if (v.lastUsedAt < oldestTime) {
-      oldestTime = v.lastUsedAt;
+  for (const [k, g] of profileGroups.entries()) {
+    if (k === activeProfileKey) continue;
+    if (g.lastUsedAt < oldestTime) {
+      oldestTime = g.lastUsedAt;
       oldestKey = k;
     }
   }
-  if (oldestKey) destroyViewEntry(oldestKey);
+  if (oldestKey) destroyProfileGroup(oldestKey);
 }
 
-function getOrCreateEmbeddedEntry(scope: string, rawProfileId?: string, initialUrl?: string): EmbeddedViewEntry {
-  const profileId = sanitizeId(rawProfileId);
-  const key = keyOf(scope, profileId);
-  const existing = views.get(key);
-  if (existing && !existing.view.webContents.isDestroyed()) {
-    existing.lastUsedAt = Date.now();
-    return existing;
-  }
-
-  evictIfNeeded();
-
-  const partition = `persist:maxp-${scope}-${profileId}`;
-  const ses = electronSession.fromPartition(partition);
+function createTabInGroup(group: EmbeddedProfileGroup, rawUrl?: string, activate = true): EmbeddedTabEntry {
+  const ses = electronSession.fromPartition(group.partition);
   guardBrowserSession(ses);
-  const savedProxy = browserProfileProxies.get(scope, profileId);
+  trackSessionDownloads(ses, group.partition, () => settings?.get?.()?.localWorkspacePath);
+  const savedProxy = browserProfileProxies.get(group.scope, group.profileId);
   void applySessionProxy(ses, savedProxy).catch(() => {});
 
-  const safeStartUrl = (() => {
+  const safeUrl = (() => {
     try {
-      return validateBrowserUrl(initialUrl || 'https://maxp.online');
+      return validateBrowserUrl(rawUrl || 'https://maxp.online');
     } catch {
       return 'https://maxp.online/';
     }
@@ -240,43 +265,40 @@ function getOrCreateEmbeddedEntry(scope: string, rawProfileId?: string, initialU
   });
 
   const wc = view.webContents;
-  const entry: EmbeddedViewEntry = {
-    key,
-    scope,
-    profileId,
-    partition,
+  attachPageDiagnostics(wc);
+
+  const tab: EmbeddedTabEntry = {
+    id: `tab_${randomBytes(4).toString('hex')}`,
     view,
-    url: safeStartUrl,
-    title: 'المتصفح الحي',
+    url: safeUrl,
+    title: 'جاري التحميل…',
     loading: true,
     canBack: false,
     canForward: false,
-    agentBusy: false,
-    lastUsedAt: Date.now(),
   };
 
   const syncMeta = () => {
     if (wc.isDestroyed()) return;
-    entry.url = wc.getURL() || entry.url;
-    entry.title = wc.getTitle() || entry.url || 'المتصفح الحي';
-    entry.canBack = navCanBack(wc);
-    entry.canForward = navCanForward(wc);
-    emitState(entry);
+    tab.url = wc.getURL() || tab.url;
+    tab.title = wc.getTitle() || tab.url || 'تبويب جديد';
+    tab.canBack = navCanBack(wc);
+    tab.canForward = navCanForward(wc);
+    emitState(group);
   };
 
   wc.on('did-start-loading', () => {
-    entry.loading = true;
-    emitState(entry);
+    tab.loading = true;
+    emitState(group);
   });
   wc.on('did-stop-loading', () => {
-    entry.loading = false;
+    tab.loading = false;
     syncMeta();
   });
   wc.on('did-navigate', syncMeta);
   wc.on('did-navigate-in-page', syncMeta);
   wc.on('page-title-updated', (_e, title) => {
-    entry.title = title;
-    emitState(entry);
+    tab.title = title;
+    emitState(group);
   });
 
   wc.setWindowOpenHandler(({ url: popupUrl }) => {
@@ -292,7 +314,6 @@ function getOrCreateEmbeddedEntry(scope: string, rawProfileId?: string, initialU
     } catch {
       return { action: 'deny' };
     }
-    // Allow OAuth popups in a guarded child window sharing the EXACT SAME isolated profile session
     if (OAUTH_POPUP_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) {
       return {
         action: 'allow',
@@ -311,21 +332,115 @@ function getOrCreateEmbeddedEntry(scope: string, rawProfileId?: string, initialU
         },
       };
     }
-    void wc.loadURL(safePopup).catch(() => {});
+    // Open external target=_blank links as a new tab inside the SAME isolated profile when room allows
+    if (group.tabs.length < MAX_TABS_PER_PROFILE) {
+      createTabInGroup(group, safePopup, true);
+      syncMountedView();
+      emitState(group);
+    } else {
+      void wc.loadURL(safePopup).catch(() => {});
+    }
     return { action: 'deny' };
   });
 
-  views.set(key, entry);
-  void wc.loadURL(safeStartUrl).catch(() => {});
-  return entry;
+  group.tabs.push(tab);
+  if (activate || !group.activeTabId) {
+    group.activeTabId = tab.id;
+  }
+  void wc.loadURL(safeUrl).catch(() => {});
+  return tab;
+}
+
+function getOrCreateProfileGroup(scope: string, rawProfileId?: string, initialUrl?: string): EmbeddedProfileGroup {
+  const profileId = sanitizeId(rawProfileId);
+  const key = keyOf(scope, profileId);
+  const existing = profileGroups.get(key);
+  if (existing) {
+    existing.tabs = existing.tabs.filter((t) => !t.view.webContents.isDestroyed());
+    if (existing.tabs.length === 0) {
+      createTabInGroup(existing, initialUrl, true);
+    }
+    existing.lastUsedAt = Date.now();
+    return existing;
+  }
+
+  evictProfileIfNeeded();
+  const partition = `persist:maxp-${scope}-${profileId}`;
+  const group: EmbeddedProfileGroup = {
+    key,
+    scope,
+    profileId,
+    partition,
+    tabs: [],
+    activeTabId: '',
+    agentBusy: false,
+    lastUsedAt: Date.now(),
+  };
+  createTabInGroup(group, initialUrl, true);
+  profileGroups.set(key, group);
+  return group;
 }
 
 export function attachEmbeddedBrowser(scope: string, rawProfileId?: string, initialUrl?: string): EmbeddedBrowserState {
-  const entry = getOrCreateEmbeddedEntry(scope, rawProfileId, initialUrl);
-  activeKey = entry.key;
+  const group = getOrCreateProfileGroup(scope, rawProfileId, initialUrl);
+  activeProfileKey = group.key;
   syncMountedView();
-  emitState(entry);
-  return toState(entry);
+  emitState(group);
+  return toState(group);
+}
+
+export function newEmbeddedTab(scope: string, rawUrl?: string): EmbeddedBrowserState {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  if (!group || group.scope !== scope) {
+    throw new Error('لا توجد جلسة متصفح مدمجة نشطة');
+  }
+  if (group.tabs.length >= MAX_TABS_PER_PROFILE) {
+    throw new Error(`الحد الأقصى للتبويبات في الجلسة الواحدة هو ${MAX_TABS_PER_PROFILE} تبويبات`);
+  }
+  group.lastUsedAt = Date.now();
+  createTabInGroup(group, rawUrl || 'https://maxp.online', true);
+  syncMountedView();
+  emitState(group);
+  return toState(group);
+}
+
+export function activateEmbeddedTab(scope: string, tabId: string): EmbeddedBrowserState {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  if (!group || group.scope !== scope) {
+    throw new Error('لا توجد جلسة متصفح مدمجة نشطة');
+  }
+  const found = group.tabs.find((t) => t.id === tabId && !t.view.webContents.isDestroyed());
+  if (!found) {
+    throw new Error('التبويب المطلوب غير موجود');
+  }
+  group.activeTabId = found.id;
+  group.lastUsedAt = Date.now();
+  syncMountedView();
+  emitState(group);
+  return toState(group);
+}
+
+export function closeEmbeddedTab(scope: string, tabId: string): EmbeddedBrowserState {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  if (!group || group.scope !== scope) {
+    throw new Error('لا توجد جلسة متصفح مدمجة نشطة');
+  }
+  const idx = group.tabs.findIndex((t) => t.id === tabId);
+  if (idx === -1) return toState(group);
+
+  const [removed] = group.tabs.splice(idx, 1);
+  destroyTab(group, removed);
+
+  if (group.tabs.length === 0) {
+    createTabInGroup(group, 'https://maxp.online', true);
+  } else if (group.activeTabId === tabId) {
+    const nextIdx = Math.min(idx, group.tabs.length - 1);
+    group.activeTabId = group.tabs[nextIdx].id;
+  }
+
+  syncMountedView();
+  emitState(group);
+  return toState(group);
 }
 
 export function setEmbeddedBrowserBounds(bounds: EmbeddedBrowserBounds): void {
@@ -351,27 +466,29 @@ export function detachEmbeddedBrowser(): void {
 
 export async function navigateEmbeddedBrowser(scope: string, rawUrl: string): Promise<string> {
   const safeUrl = validateBrowserUrl(rawUrl);
-  const entry = activeKey ? views.get(activeKey) : null;
-  if (!entry || entry.scope !== scope || entry.view.webContents.isDestroyed()) {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!group || !tab || tab.view.webContents.isDestroyed()) {
     throw new Error('لا توجد جلسة متصفح مدمجة نشطة');
   }
-  entry.lastUsedAt = Date.now();
-  entry.url = safeUrl;
-  emitState(entry);
-  await entry.view.webContents.loadURL(safeUrl).catch((err: { code?: string }) => {
+  group.lastUsedAt = Date.now();
+  tab.url = safeUrl;
+  emitState(group);
+  await tab.view.webContents.loadURL(safeUrl).catch((err: { code?: string }) => {
     if (err?.code === 'ERR_ABORTED') return;
     if (err?.code === 'ERR_BLOCKED_BY_CLIENT') {
       throw new Error('الرابط يؤدي إلى عنوان داخلي ولا يُفتح في متصفح الوكيل');
     }
     throw err;
   });
-  return entry.view.webContents.getURL() || safeUrl;
+  return tab.view.webContents.getURL() || safeUrl;
 }
 
 export function controlEmbeddedBrowser(scope: string, action: 'back' | 'forward' | 'reload' | 'stop'): void {
-  const entry = activeKey ? views.get(activeKey) : null;
-  if (!entry || entry.scope !== scope || entry.view.webContents.isDestroyed()) return;
-  const wc = entry.view.webContents;
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!tab || tab.view.webContents.isDestroyed()) return;
+  const wc = tab.view.webContents;
   if (action === 'back' && navCanBack(wc)) navGoBack(wc);
   else if (action === 'forward' && navCanForward(wc)) navGoForward(wc);
   else if (action === 'reload') wc.reload();
@@ -382,11 +499,12 @@ export async function captureEmbeddedBrowser(
   scope: string,
   rect?: { x: number; y: number; width: number; height: number },
 ): Promise<{ dataUrl: string; url: string; title: string }> {
-  const entry = activeKey ? views.get(activeKey) : null;
-  if (!entry || entry.scope !== scope || entry.view.webContents.isDestroyed()) {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!tab || tab.view.webContents.isDestroyed()) {
     throw new Error('لا توجد صفحة مفتوحة في المتصفح المدمج');
   }
-  const wc = entry.view.webContents;
+  const wc = tab.view.webContents;
   const captureRect =
     rect && rect.width > 8 && rect.height > 8
       ? {
@@ -399,8 +517,8 @@ export async function captureEmbeddedBrowser(
   const img = await wc.capturePage(captureRect);
   return {
     dataUrl: `data:image/jpeg;base64,${img.toJPEG(85).toString('base64')}`,
-    url: wc.getURL() || entry.url,
-    title: wc.getTitle() || entry.title,
+    url: wc.getURL() || tab.url,
+    title: wc.getTitle() || tab.title,
   };
 }
 
@@ -408,82 +526,199 @@ export async function snapshotEmbeddedBrowser(
   scope: string,
   opts: { maxChars?: number; interactiveOnly?: boolean } = {},
 ): Promise<BrowserA11ySnapshot> {
-  const entry = activeKey ? views.get(activeKey) : null;
-  if (!entry || entry.scope !== scope || entry.view.webContents.isDestroyed()) {
+  const group = activeProfileKey ? profileGroups.get(activeProfileKey) : null;
+  const tab = group && group.scope === scope ? getActiveTab(group) : null;
+  if (!group || !tab || tab.view.webContents.isDestroyed()) {
     throw new Error('لا توجد صفحة مفتوحة في المتصفح المدمج');
   }
-  return snapshotAccessibilityTree(scope, entry.profileId, entry.key, entry.view.webContents, opts);
+  return snapshotAccessibilityTree(scope, group.profileId, `${group.key}::${tab.id}`, tab.view.webContents, opts);
 }
 
-/** Shared Human+Agent surface: lets `browserEngine.ts` drive the active visible `WebContentsView` directly! */
-export function getEmbeddedWebContents(scope: string, rawProfileId?: string): { wc: WebContents; profileId: string; key: string } | null {
-  const key = keyOf(scope, sanitizeId(rawProfileId));
-  const entry = views.get(key);
-  if (!entry || entry.view.webContents.isDestroyed()) return null;
-  entry.lastUsedAt = Date.now();
-  return { wc: entry.view.webContents, profileId: entry.profileId, key: entry.key };
+/** Shared Human+Agent surface: lets `browserEngine.ts` drive the active visible `WebContentsView` tab directly. */
+export function getEmbeddedWebContents(
+  scope: string,
+  rawProfileId?: string,
+  rawTabId?: string,
+): { wc: WebContents; profileId: string; key: string } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  const tab = rawTabId ? group.tabs.find((t) => t.id === rawTabId) || getActiveTab(group) : getActiveTab(group);
+  if (!tab || tab.view.webContents.isDestroyed()) return null;
+  group.lastUsedAt = Date.now();
+  return { wc: tab.view.webContents, profileId: group.profileId, key: `${group.key}::${tab.id}` };
 }
 
 export function setEmbeddedAgentBusy(scope: string, rawProfileId: string | undefined, busy: boolean): void {
-  const entry = views.get(keyOf(scope, sanitizeId(rawProfileId)));
-  if (!entry) return;
-  entry.agentBusy = busy;
-  emitState(entry);
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return;
+  group.agentBusy = busy;
+  emitState(group);
 }
 
 export function notifyEmbeddedScopeState(scope: string): void {
-  if (!activeKey) return;
-  const entry = views.get(activeKey);
-  if (entry && entry.scope === scope) emitState(entry);
+  if (!activeProfileKey) return;
+  const group = profileGroups.get(activeProfileKey);
+  if (group && group.scope === scope) emitState(group);
 }
 
 export function reloadEmbeddedProfile(scope: string, rawProfileId: string): void {
-  const entry = views.get(keyOf(scope, sanitizeId(rawProfileId)));
-  if (entry && !entry.view.webContents.isDestroyed()) {
-    entry.view.webContents.reload();
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return;
+  for (const tab of group.tabs) {
+    if (!tab.view.webContents.isDestroyed()) tab.view.webContents.reload();
   }
 }
 
 export function listEmbeddedProfiles(scope: string): DesktopBrowserProfileInfo[] {
   const items: DesktopBrowserProfileInfo[] = [];
-  for (const [key, entry] of views.entries()) {
-    if (entry.view.webContents.isDestroyed()) {
-      views.delete(key);
+  for (const [key, group] of profileGroups.entries()) {
+    group.tabs = group.tabs.filter((t) => !t.view.webContents.isDestroyed());
+    if (group.tabs.length === 0) {
+      profileGroups.delete(key);
       continue;
     }
-    if (entry.scope !== scope) continue;
+    if (group.scope !== scope) continue;
+    const active = getActiveTab(group);
     items.push({
-      profileId: entry.profileId,
-      partition: entry.partition,
-      url: entry.view.webContents.getURL() || entry.url,
-      title: entry.view.webContents.getTitle() || entry.title,
-      proxyRules: browserProfileProxies.get(scope, entry.profileId),
+      profileId: group.profileId,
+      partition: group.partition,
+      url: active?.view.webContents.getURL() || active?.url || '',
+      title: active?.view.webContents.getTitle() || active?.title || '',
+      proxyRules: browserProfileProxies.get(scope, group.profileId),
       embedded: true,
     });
   }
   return items;
 }
 
+/** Lists tabs inside an embedded profile group (used by AI agents for multi-tab inspection). */
+export function listProfileTabs(
+  scope: string,
+  rawProfileId?: string,
+): { profileId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  group.tabs = group.tabs.filter((t) => !t.view.webContents.isDestroyed());
+  if (!group.tabs.length) return null;
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    activeTabId: st.activeTabId || group.tabs[0].id,
+    tabs: st.tabs || [],
+    embedded: true,
+  };
+}
+
+/** Opens and activates a new tab inside an already-open embedded profile group (up to 6 tabs). */
+export function openProfileTab(
+  scope: string,
+  rawProfileId?: string,
+  rawUrl?: string,
+): { profileId: string; tabId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; url: string; title: string; wc: WebContents; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  group.tabs = group.tabs.filter((t) => !t.view.webContents.isDestroyed());
+  if (group.tabs.length >= MAX_TABS_PER_PROFILE) {
+    throw new Error(`الحد الأقصى للتبويبات في الجلسة الواحدة هو ${MAX_TABS_PER_PROFILE} تبويبات`);
+  }
+  group.lastUsedAt = Date.now();
+  const tab = createTabInGroup(group, rawUrl || 'https://maxp.online', true);
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    tabId: tab.id,
+    activeTabId: tab.id,
+    tabs: st.tabs || [],
+    url: tab.url,
+    title: tab.title,
+    wc: tab.view.webContents,
+    embedded: true,
+  };
+}
+
+/** Switches the active tab inside an embedded profile group and updates the live UI strip. */
+export function switchProfileTab(
+  scope: string,
+  rawProfileId: string | undefined,
+  tabId: string,
+): { profileId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; url: string; title: string; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  const found = group.tabs.find((t) => t.id === tabId && !t.view.webContents.isDestroyed());
+  if (!found) {
+    throw new Error(`التبويب «${tabId}» غير موجود في الجلسة «${group.profileId}»`);
+  }
+  group.activeTabId = found.id;
+  group.lastUsedAt = Date.now();
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    activeTabId: found.id,
+    tabs: st.tabs || [],
+    url: found.view.webContents.getURL() || found.url,
+    title: found.view.webContents.getTitle() || found.title,
+    embedded: true,
+  };
+}
+
+/** Closes a tab inside an embedded profile group and updates the live UI strip. */
+export function closeProfileTab(
+  scope: string,
+  rawProfileId: string | undefined,
+  tabId: string,
+): { profileId: string; closed: boolean; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  const idx = group.tabs.findIndex((t) => t.id === tabId);
+  if (idx === -1) {
+    const st = toState(group);
+    return { profileId: group.profileId, closed: false, activeTabId: st.activeTabId || '', tabs: st.tabs || [], embedded: true };
+  }
+  const [removed] = group.tabs.splice(idx, 1);
+  destroyTab(group, removed);
+  if (group.tabs.length === 0) {
+    createTabInGroup(group, 'https://maxp.online', true);
+  } else if (group.activeTabId === tabId) {
+    const nextIdx = Math.min(idx, group.tabs.length - 1);
+    group.activeTabId = group.tabs[nextIdx].id;
+  }
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    closed: true,
+    activeTabId: st.activeTabId || '',
+    tabs: st.tabs || [],
+    embedded: true,
+  };
+}
+
 export function detachScopeDebuggers(scope: string): void {
-  for (const entry of views.values()) {
-    if (entry.scope === scope && !entry.view.webContents.isDestroyed()) {
-      entry.agentBusy = false;
-      detachCdpDebugger(entry.view.webContents);
+  for (const group of profileGroups.values()) {
+    if (group.scope !== scope) continue;
+    group.agentBusy = false;
+    for (const tab of group.tabs) {
+      if (!tab.view.webContents.isDestroyed()) detachCdpDebugger(tab.view.webContents);
     }
   }
   notifyEmbeddedScopeState(scope);
 }
 
 export function destroyEmbeddedViewsForScope(scope: string): void {
-  for (const [key, entry] of [...views.entries()]) {
-    if (entry.scope === scope) destroyViewEntry(key);
+  for (const [key, group] of [...profileGroups.entries()]) {
+    if (group.scope === scope) destroyProfileGroup(key);
   }
 }
 
 export function destroyAllEmbeddedViews(): void {
-  for (const key of [...views.keys()]) {
-    destroyViewEntry(key);
+  for (const key of [...profileGroups.keys()]) {
+    destroyProfileGroup(key);
   }
-  activeKey = null;
+  activeProfileKey = null;
   unmountCurrentView();
 }

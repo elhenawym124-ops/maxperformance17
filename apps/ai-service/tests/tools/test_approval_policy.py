@@ -190,6 +190,16 @@ def test_pipeline_gate_order_cancel_always_requires_approval():
     assert _evaluate_write_approval("order_cancel", {"action": "READ"}) is True
 
 
+def test_desktop_browser_act_v450_read_vs_write_actions():
+    """Read-only browser inspection/wait actions bypass approval; mutating actions stay gated."""
+    for read_act in ("scroll", "wait", "wait_network_idle", "list_tabs", "list_downloads"):
+        assert is_read_action("desktop_browser_act", {"action": read_act}) is True
+        assert _evaluate_write_approval("desktop_browser_act", {"action": read_act}, "always_require") is False
+    for write_act in ("click", "type", "upload_file", "new_tab", "switch_tab", "close_tab", "batch"):
+        assert is_read_action("desktop_browser_act", {"action": write_act}) is False
+        assert _evaluate_write_approval("desktop_browser_act", {"action": write_act}, "always_require") is True
+
+
 def test_skills_pipeline_source_contains_gate_hook():
     """Verify that skills_pipeline.py source code actually invokes is_read_action."""
     pipe_path = os.path.join(_AI_SERVICE_DIR, "src", "pipeline", "stages", "skills_pipeline.py")

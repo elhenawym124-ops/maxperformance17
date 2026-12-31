@@ -763,6 +763,23 @@ export interface EmbeddedBrowserBounds {
   visible: boolean;
 }
 
+export interface EmbeddedBrowserTabSummary {
+  id: string;
+  title: string;
+  url: string;
+  loading: boolean;
+  active: boolean;
+}
+
+export interface BrowserActionVerify {
+  urlChanged: boolean;
+  urlBefore: string;
+  urlAfter: string;
+  titleAfter: string;
+  recentConsoleErrors: string[];
+  recentNetworkErrors: string[];
+}
+
 export interface EmbeddedBrowserState {
   profileId: string;
   partition: string;
@@ -774,6 +791,8 @@ export interface EmbeddedBrowserState {
   proxyRules: string | null;
   killSwitchActive: boolean;
   agentBusy: boolean;
+  activeTabId?: string;
+  tabs?: EmbeddedBrowserTabSummary[];
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -862,8 +881,34 @@ export interface BrowserAgentActivityPayload {
   state: 'driving' | 'paused_for_user' | 'idle';
 }
 
+export interface BrowserDownloadRecord {
+  id: string;
+  filename: string;
+  relativePath: string | null;
+  url: string;
+  totalBytes: number;
+  receivedBytes: number;
+  state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  savedToWorkspace: boolean;
+  updatedAt: string;
+}
+
 export interface BrowserBatchStep {
-  action: 'open' | 'click' | 'type' | 'select' | 'press' | 'scroll' | 'wait' | 'snapshot' | 'a11y_snapshot' | 'screenshot' | 'act_coords';
+  action:
+    | 'open'
+    | 'click'
+    | 'type'
+    | 'select'
+    | 'press'
+    | 'scroll'
+    | 'wait'
+    | 'wait_network_idle'
+    | 'upload_file'
+    | 'otp_prompt'
+    | 'snapshot'
+    | 'a11y_snapshot'
+    | 'screenshot'
+    | 'act_coords';
   url?: string;
   ref?: string;
   selector?: string;
@@ -879,6 +924,11 @@ export interface BrowserBatchStep {
   y?: number;
   coordAction?: 'click' | 'double_click' | 'type' | 'scroll';
   ms?: number;
+  idleMs?: number;
+  timeoutMs?: number;
+  relativePath?: string;
+  relativePaths?: string[];
+  label?: string;
   maxTextChars?: number;
   maxElements?: number;
 }
@@ -1125,6 +1175,9 @@ export const IPC = {
   BROWSER_EMBED_STOP: 'browser:embed:stop',
   BROWSER_EMBED_CAPTURE: 'browser:embed:capture',
   BROWSER_EMBED_SNAPSHOT: 'browser:embed:snapshot',
+  BROWSER_EMBED_NEW_TAB: 'browser:embed:new-tab',
+  BROWSER_EMBED_ACTIVATE_TAB: 'browser:embed:activate-tab',
+  BROWSER_EMBED_CLOSE_TAB: 'browser:embed:close-tab',
   BROWSER_EMBED_DETACH: 'browser:embed:detach',
   BROWSER_PROFILE_SET_PROXY: 'browser:profile:set-proxy',
   BROWSER_PROFILE_CLEAR_DATA: 'browser:profile:clear-data',
