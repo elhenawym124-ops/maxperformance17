@@ -408,9 +408,6 @@ const InstagramSettings = React.lazy(
 const CompanySettingsPage = React.lazy(
   () => import("./pages/settings/CompanySettings"),
 );
-const SidebarSettings = React.lazy(
-  () => import("./pages/settings/SidebarSettings"),
-);
 const PageEngagementStats = React.lazy(
   () => import("./pages/PageEngagementStats"),
 );
@@ -5488,26 +5485,10 @@ const AppContent = () => {
                   }
                 />
                 <Route
-                  path="/settings/sidebar"
-                  element={
-                    <Layout>
-                      <SidebarSettings />
-                    </Layout>
-                  }
-                />
-                <Route
                   path="/settings/company"
                   element={
                     <Layout>
                       <CompanySettingsPage />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/settings/sidebar"
-                  element={
-                    <Layout>
-                      <SidebarSettings />
                     </Layout>
                   }
                 />
@@ -8056,14 +8037,6 @@ const AppContent = () => {
                   element={
                     <Layout>
                       <ReportsPage />
-                    </Layout>
-                  }
-                />
-                <Route
-                  path="/settings/sidebar"
-                  element={
-                    <Layout>
-                      <SidebarSettings />
                     </Layout>
                   }
                 />

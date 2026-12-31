@@ -2,6 +2,11 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { PaintBrushIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import type { SidebarLayoutType } from "../../../types/layout";
+import {
+  UNIFIED_SIDEBAR_LAYOUT_OPTIONS,
+  resolveLayoutDescription,
+  resolveLayoutLabel,
+} from "../../../config/sidebarLayoutOptions";
 
 export interface SidebarLayoutPickerProps {
   userLayout: SidebarLayoutType | null;
@@ -12,92 +17,66 @@ export function SidebarLayoutPicker({
   userLayout,
   onSelectLayout,
 }: SidebarLayoutPickerProps) {
-  const { t } = useTranslation();
-
-  const options: Array<{
-    id: SidebarLayoutType;
-    label: string;
-    desc: string;
-  }> = [
-    {
-      id: "polaris",
-      label: "Shopify Polaris (الموصى به - أحدث قالب)",
-      desc: "نمط شوبيفاي بولاريس فائق السرعة، فواصل شعرية وتصفية سريعة للأعمال",
-    },
-    {
-      id: "classic",
-      label: t("sidebar.sidebarLayoutClassic"),
-      desc: t("sidebar.sidebarLayoutClassicDesc"),
-    },
-    {
-      id: "three-tier",
-      label: t("sidebar.sidebarLayoutThreeTier"),
-      desc: t("sidebar.sidebarLayoutThreeTierDesc"),
-    },
-    {
-      id: "horizontal",
-      label: t("sidebar.sidebarLayoutHorizontal"),
-      desc: t("sidebar.sidebarLayoutHorizontalDesc"),
-    },
-    {
-      id: "floating",
-      label: t("sidebar.sidebarLayoutFloating"),
-      desc: t("sidebar.sidebarLayoutFloatingDesc"),
-    },
-    {
-      id: "minimal",
-      label: t("sidebar.sidebarLayoutMinimal"),
-      desc: t("sidebar.sidebarLayoutMinimalDesc"),
-    },
-  ];
+  const { t, i18n } = useTranslation();
+  const isEn = i18n?.language?.startsWith("en") ?? false;
 
   return (
-    <div className="mb-6 rounded-xl border border-border bg-white p-4 shadow-xs dark:border-border dark:bg-muted">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <PaintBrushIcon className="h-4 w-4 text-primary" />
-        {t("sidebar.sidebarLayout")}
-      </h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        {options.map((opt) => {
+    <div className="mb-6 rounded-xl border border-border/70 bg-card p-4 shadow-xs">
+      <div className="mb-3 flex items-center justify-between gap-2 flex-wrap">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <PaintBrushIcon className="h-4 w-4 text-primary shrink-0" />
+          <span>{t("sidebar.sidebarLayout", isEn ? "Sidebar Layout" : "نمط القائمة الجانبية")}</span>
+        </h3>
+        {userLayout && (
+          <button
+            type="button"
+            onClick={() => onSelectLayout(null)}
+            className="text-xs font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline transition-colors cursor-pointer"
+          >
+            {t("sidebar.sidebarResetLayout", isEn ? "Use company default" : "استعادة افتراضي الشركة")}
+          </button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {UNIFIED_SIDEBAR_LAYOUT_OPTIONS.map((opt) => {
           const isSelected = userLayout === opt.id;
+          const label = resolveLayoutLabel(opt, t, isEn);
+          const desc = resolveLayoutDescription(opt, t, isEn);
+
           return (
             <button
               key={opt.id}
               type="button"
               onClick={() => onSelectLayout(isSelected ? null : opt.id)}
-              className={`relative rounded-xl border p-3 text-right transition-all duration-150 ${
+              aria-pressed={isSelected}
+              className={`relative rounded-xl border p-3.5 text-start transition-all duration-150 cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isSelected
-                  ? "border-primary bg-primary/10 shadow-xs dark:border-primary dark:bg-primary/15"
-                  : "border-border bg-white hover:border-border dark:border-border dark:bg-muted dark:hover:border-border"
+                  ? "border-primary bg-primary/10 ring-1 ring-primary/30 shadow-2xs"
+                  : "border-border/70 bg-background/40 hover:bg-muted/50 hover:border-border"
               }`}
             >
-              <div
-                className={`text-xs font-semibold ${
-                  isSelected
-                    ? "text-primary dark:text-primary"
-                    : "text-foreground"
-                }`}
-              >
-                {opt.label}
+              <div className="flex items-start justify-between gap-2 pe-5">
+                <div
+                  className={`text-xs font-semibold leading-snug ${
+                    isSelected ? "text-primary" : "text-foreground"
+                  }`}
+                >
+                  {label}
+                </div>
               </div>
-              <div className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
-                {opt.desc}
+              <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                {desc}
               </div>
               {isSelected && (
-                <CheckCircleIcon className="absolute left-1.5 top-1.5 h-3.5 w-3.5 text-primary" />
+                <CheckCircleIcon
+                  aria-hidden="true"
+                  className="absolute end-2.5 top-2.5 h-4 w-4 text-primary"
+                />
               )}
             </button>
           );
         })}
-        {userLayout && (
-          <button
-            type="button"
-            onClick={() => onSelectLayout(null)}
-            className="col-span-full mt-1 text-xs text-muted-foreground transition hover:text-foreground dark:hover:text-muted-foreground"
-          >
-            {t("sidebar.sidebarResetLayout")}
-          </button>
-        )}
       </div>
     </div>
   );

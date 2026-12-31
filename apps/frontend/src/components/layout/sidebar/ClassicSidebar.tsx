@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Bars3Icon,
@@ -64,21 +64,27 @@ const NavLink: React.FC<NavLinkProps> = ({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 group text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50"
+        className={`flex items-center ${
+          isCollapsed ? "justify-center px-2" : "px-3"
+        } py-2 rounded-lg transition-all duration-150 group text-foreground/80 hover:bg-muted/70 hover:text-foreground active:scale-[0.98] no-underline`}
         title={isCollapsed ? (children as string) : undefined}
         onClick={onClick}
       >
-        <span className="text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors me-3">
+        <span
+          className={`text-muted-foreground group-hover:text-foreground transition-colors shrink-0 ${
+            isCollapsed ? "me-0" : "me-2.5"
+          }`}
+        >
           {React.isValidElement(icon) &&
-            React.cloneElement(icon as React.ReactElement, {
-              className: "h-5 w-5",
+            React.cloneElement(icon as React.ReactElement<{ className?: string }>, {
+              className: "h-4.5 w-4.5",
             })}
         </span>
         {!isCollapsed && (
-          <span className="text-sm font-medium truncate flex items-center gap-2">
-            {children}
+          <span className="text-[13px] font-medium truncate flex items-center gap-2 flex-1 min-w-0">
+            <span className="truncate">{children}</span>
             {badge && (
-              <span className="px-2 py-0.5 text-xs bg-green-100 text-green-700 rounded-full">
+              <span className="ms-auto px-1.5 py-0.5 text-[10px] font-mono tabular-nums bg-primary/10 text-primary rounded-full">
                 {badge}
               </span>
             )}
@@ -92,29 +98,44 @@ const NavLink: React.FC<NavLinkProps> = ({
     <Link
       to={to}
       aria-current={isActive ? "page" : undefined}
-      className={`flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+      className={`flex items-center ${
+        isCollapsed ? "justify-center px-2" : "px-3"
+      } py-2 rounded-lg transition-all duration-150 group active:scale-[0.98] no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         isActive
-          ? "bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-md"
-          : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50"
-      } `}
+          ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+          : "text-foreground/80 hover:bg-muted/70 hover:text-foreground"
+      }`}
       title={isCollapsed ? (children as string) : undefined}
       onMouseEnter={() => prefetch(to)}
       onClick={onClick}
     >
       <span
-        className={`${
+        className={`shrink-0 transition-colors ${
           isActive
-            ? "text-white"
-            : "text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300"
-        } transition-colors ${isCollapsed ? "me-0" : "me-3"} `}
+            ? "text-primary-foreground"
+            : "text-muted-foreground group-hover:text-foreground"
+        } ${isCollapsed ? "me-0" : "me-2.5"}`}
       >
         {React.isValidElement(icon) &&
-          React.cloneElement(icon as React.ReactElement, {
-            className: "h-5 w-5",
+          React.cloneElement(icon as React.ReactElement<{ className?: string }>, {
+            className: "h-4.5 w-4.5",
           })}
       </span>
       {!isCollapsed && (
-        <span className="text-sm font-medium truncate">{children}</span>
+        <span className="text-[13px] font-medium truncate flex items-center gap-2 flex-1 min-w-0">
+          <span className="truncate">{children}</span>
+          {badge && (
+            <span
+              className={`ms-auto px-1.5 py-0.5 text-[10px] font-mono tabular-nums rounded-full ${
+                isActive
+                  ? "bg-primary-foreground/20 text-primary-foreground"
+                  : "bg-primary/10 text-primary"
+              }`}
+            >
+              {badge}
+            </span>
+          )}
+        </span>
       )}
     </Link>
   );
@@ -141,8 +162,10 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
   const searchInputId = useId();
   const prefetch = useRoutePrefetch();
 
-  // تفضيلات القائمة الجانبية تُدار مركزياً عبر SidebarSettingsContext ومدمجة بالفعل في sections
-  const processedSections = sections;
+  const processedSections = useMemo(
+    () => sections.filter((s) => !s.hidden && s.items.some((i) => !i.hidden)),
+    [sections],
+  );
 
   const activeSectionIds = useMemo(() => {
     const set = new Set<string>();
@@ -162,8 +185,6 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
     return set;
   }, [processedSections, currentPath]);
 
-
-
   // Close mobile on Escape
   useEffect(() => {
     if (!mobileMode) return;
@@ -174,39 +195,76 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileMode, toggleSidebar]);
 
+  const isSearching = searchQuery.trim().length > 0;
+
   // Mobile accordion rendering
   if (mobileMode) {
     return (
       <div className="business-sidebar-shell" data-mobile="true">
-        <div className="business-sidebar-panel" style={{ width: '100%', border: 'none', background: 'transparent', backdropFilter: 'none' }}>
+        <div
+          className="business-sidebar-panel"
+          style={{ width: "100%", border: "none", background: "transparent", backdropFilter: "none" }}
+        >
           <div className="business-sidebar-panel-header">
             <div className="business-sidebar-company">
               <div className="business-brand-glyph business-brand-glyph--small">
-                {user?.company?.name?.charAt(0) || "M"}
+                {currentCompany?.name?.charAt(0) || "M"}
               </div>
               <div className="business-sidebar-company-copy">
-                <h2>{t("sidebar.navigation") || "Navigation"}</h2>
+                <h2>{currentCompany?.name || t("sidebar.navigation") || "القائمة"}</h2>
               </div>
             </div>
             <button
               type="button"
               onClick={toggleSidebar}
               className="business-sidebar-mobile-close"
-              aria-label={t("sidebar.close") || "Close"}
+              aria-label={t("sidebar.close") || "إغلاق"}
             >
               <XMarkIcon className="h-5 w-5" />
             </button>
           </div>
+
+          <div className="px-3 pt-2.5 pb-1">
+            <div className="relative">
+              <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <input
+                id={searchInputId}
+                type="text"
+                autoComplete="off"
+                aria-label={t("sidebar.search")}
+                placeholder={t("sidebar.search")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full ps-9 pe-8 py-2 bg-muted/40 border border-border/70 rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              />
+              {isSearching && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={t("sidebar.clearSearch")}
+                  className="absolute end-2 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground"
+                >
+                  <XMarkIcon className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="business-sidebar-mobile-groups">
-            {processedSections
-              .filter((s) => !s.hidden)
-              .map((section) => {
+            {processedSections.length === 0 ? (
+              <div className="py-10 text-center text-xs text-muted-foreground">
+                {t("sidebar.noSearchResults") !== "sidebar.noSearchResults"
+                  ? t("sidebar.noSearchResults")
+                  : "لا توجد عناصر مطابقة للبحث"}
+              </div>
+            ) : (
+              processedSections.map((section) => {
                 const hasActiveItem = activeSectionIds.has(section.id);
-                const isExpanded = searchQuery.trim().length > 0
+                const isExpanded = isSearching
                   ? true
                   : collapsedSections[section.id] !== undefined
                     ? !collapsedSections[section.id]
-                    : false;
+                    : hasActiveItem;
 
                 return (
                   <section
@@ -217,27 +275,33 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                   >
                     <button
                       type="button"
-                      className={`business-sidebar-mobile-group-trigger ${hasActiveItem ? "bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/30" : "bg-white dark:bg-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 border border-gray-100 dark:border-gray-700/50"} `}
+                      className={`business-sidebar-mobile-group-trigger ${
+                        hasActiveItem
+                          ? "bg-primary/10 border border-primary/20"
+                          : "bg-card hover:bg-muted/50 border border-border/70"
+                      }`}
                       aria-expanded={isExpanded}
                       onClick={() => toggleSection(section.id)}
                     >
                       <span className="business-sidebar-mobile-group-copy">
                         <span className="business-sidebar-mobile-group-icon">
                           {React.isValidElement(section.icon) &&
-                            React.cloneElement(section.icon as React.ReactElement, {
-                              className: "h-5 w-5",
+                            React.cloneElement(section.icon as React.ReactElement<{ className?: string }>, {
+                              className: "h-4.5 w-4.5",
                             })}
                         </span>
                         <span className="business-sidebar-mobile-group-text">
-                          <strong className="text-sm font-semibold text-gray-900 dark:text-white">{section.title}</strong>
-                          <small className="text-xs text-gray-500 dark:text-gray-400 ml-2">{section.items.filter((i) => !i.hidden).length}</small>
+                          <strong className="text-sm font-semibold text-foreground">{section.title}</strong>
+                          <small className="text-xs text-muted-foreground ms-2 font-mono tabular-nums">
+                            {section.items.filter((i) => !i.hidden).length}
+                          </small>
                         </span>
                       </span>
-                      <ChevronRightIcon className="business-sidebar-mobile-group-chevron h-5 w-5 text-gray-400" />
+                      <ChevronRightIcon className="business-sidebar-mobile-group-chevron h-4 w-4 text-muted-foreground rtl:rotate-180" />
                     </button>
                     {isExpanded ? (
                       <div className="business-sidebar-mobile-group-items mt-2 space-y-1">
-                          {section.items
+                        {section.items
                           .filter((i) => !i.hidden)
                           .map((item) => (
                             <div key={item.to} className="space-y-1">
@@ -245,16 +309,16 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                                 to={item.to}
                                 icon={item.icon}
                                 external={!!item.external}
-                                isCollapsed={isCollapsed}
+                                isCollapsed={false}
                                 currentPath={currentPath}
                                 user={user}
-                                onClick={mobileMode ? toggleSidebar : undefined}
+                                onClick={toggleSidebar}
                                 {...(item.badge ? { badge: item.badge } : {})}
                               >
                                 {item.label}
                               </NavLink>
                               {item.children ? (
-                                <div className="ms-8 mt-1.5 space-y-0.5 ps-3 border-s border-border/60 bg-muted/30 rounded-e-lg">
+                                <div className="ms-7 mt-1 space-y-0.5 ps-3 border-s border-border/70">
                                   {item.children
                                     .filter((c) => !c.hidden)
                                     .map((child) => (
@@ -262,10 +326,12 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                                         key={child.to}
                                         to={child.to}
                                         onMouseEnter={() => prefetch(child.to)}
-                                        className={`block px-2.5 py-1.5 text-xs font-medium rounded-md transition-all duration-200 ${isSidebarPathActive(currentPath, child.to)
-                                          ? "text-primary-600 bg-primary-50 dark:bg-primary-900/20"
-                                          : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50"
-                                        } `}
+                                        onClick={toggleSidebar}
+                                        className={`block px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors no-underline ${
+                                          isSidebarPathActive(currentPath, child.to)
+                                            ? "text-primary bg-primary/10 font-semibold"
+                                            : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                        }`}
                                       >
                                         {child.label}
                                       </Link>
@@ -278,7 +344,8 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                     ) : null}
                   </section>
                 );
-              })}
+              })
+            )}
 
             {/* Mobile Profile */}
             <div className="business-sidebar-mobile-profile">
@@ -300,7 +367,7 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                   to="/profile"
                   className="business-sidebar-mobile-profile-link"
                   onMouseEnter={() => prefetch("/profile")}
-                  onClick={() => toggleSidebar()}
+                  onClick={toggleSidebar}
                 >
                   {t("sidebar.profile")}
                 </Link>
@@ -308,13 +375,16 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                   to="/settings"
                   className="business-sidebar-mobile-profile-link"
                   onMouseEnter={() => prefetch("/settings")}
-                  onClick={() => toggleSidebar()}
+                  onClick={toggleSidebar}
                 >
                   {t("sidebar.settings")}
                 </Link>
                 <button
                   type="button"
-                  onClick={() => { logout(); navigate("/auth/login"); }}
+                  onClick={() => {
+                    logout();
+                    navigate("/auth/login");
+                  }}
                   className="business-sidebar-mobile-profile-link"
                   data-variant="danger"
                 >
@@ -331,63 +401,75 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
 
   // Desktop rendering
   return (
-    <div
-      className={`${isCollapsed ? "w-20" : "w-72"
-        } h-full bg-white dark:bg-gray-800 shadow-xl flex flex-col overflow-hidden transition-all duration-300 ease-in-out border-s border-gray-200 dark:border-gray-700`}
+    <aside
+      className={`${
+        isCollapsed ? "w-[72px]" : "w-68"
+      } h-full bg-card text-card-foreground flex flex-col overflow-hidden transition-all duration-200 ease-out border-inline-end border-border/70 select-none`}
     >
       {/* Header */}
-      <div className="flex-shrink-0 p-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center justify-between">
+      <div className="flex-shrink-0 px-3.5 py-3 border-b border-border/70">
+        <div className="flex items-center justify-between gap-2">
           {!isCollapsed && (
-            <Link to="/company-dashboard" className="flex items-center flex-1 no-underline" onMouseEnter={() => prefetch("/company-dashboard")}>
+            <Link
+              to="/company-dashboard"
+              className="flex items-center gap-2.5 flex-1 min-w-0 no-underline"
+              onMouseEnter={() => prefetch("/company-dashboard")}
+            >
               <CompanyLogo
                 src={currentCompany?.logo}
                 alt={currentCompany?.name}
-                className="h-12 w-12 rounded-xl object-cover me-3 shadow-lg border-2 border-gray-200 dark:border-gray-600"
+                className="h-9 w-9 rounded-lg object-cover shrink-0 border border-border/70"
                 companyName={currentCompany?.name}
               >
-                <div className="h-12 w-12 bg-gradient-to-r from-primary-500 to-violet-600 rounded-xl me-3 shadow-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">
+                <div className="h-9 w-9 bg-primary text-primary-foreground rounded-lg shrink-0 flex items-center justify-center shadow-xs">
+                  <span className="font-bold text-base">
                     {currentCompany?.name?.charAt(0) || "M"}
                   </span>
                 </div>
               </CompanyLogo>
-              <div>
-                <h1 className="text-lg font-extrabold text-gray-900 dark:text-white leading-tight">
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-foreground leading-tight truncate">
                   {currentCompany?.name || t("sidebar.platformName")}
-                </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                </div>
+                <p className="text-[11px] text-muted-foreground truncate">
                   {t("sidebar.platformName")}
                 </p>
               </div>
             </Link>
           )}
           <button
+            type="button"
             onClick={toggleSidebar}
             aria-label={isCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            className={`p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-95 shrink-0 ${
+              isCollapsed ? "mx-auto" : ""
+            }`}
             title={isCollapsed ? t("sidebar.expand") : t("sidebar.collapse")}
           >
             {isCollapsed ? (
-              <Bars3Icon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+              <Bars3Icon className="h-5 w-5" />
             ) : (
-              <XMarkIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+              <XMarkIcon className="h-5 w-5" />
             )}
           </button>
         </div>
         {isCollapsed && (
-          <Link to="/company-dashboard" className="mt-4 flex justify-center" onMouseEnter={() => prefetch("/company-dashboard")}>
+          <Link
+            to="/company-dashboard"
+            className="mt-3 flex justify-center"
+            onMouseEnter={() => prefetch("/company-dashboard")}
+          >
             <CompanyLogo
               src={currentCompany?.logo}
               alt={currentCompany?.name}
-              className="h-10 w-10 rounded-xl object-cover shadow-lg border-2 border-gray-200 dark:border-gray-600"
+              className="h-9 w-9 rounded-lg object-cover border border-border/70"
               companyName={currentCompany?.name}
             >
               <div
-                className="h-10 w-10 bg-gradient-to-r from-primary-500 to-violet-600 rounded-xl shadow-lg flex items-center justify-center"
+                className="h-9 w-9 bg-primary text-primary-foreground rounded-lg flex items-center justify-center shadow-xs"
                 title={currentCompany?.name}
               >
-                <span className="text-white font-bold text-lg">
+                <span className="font-bold text-base">
                   {currentCompany?.name?.charAt(0) || "M"}
                 </span>
               </div>
@@ -395,75 +477,109 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
           </Link>
         )}
       </div>
+
       {!isCollapsed && (
-        <div className="px-4 mt-2 relative">
-          <MagnifyingGlassIcon className="absolute end-7 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <input
-            id={searchInputId}
-            name="sidebarSearch"
-            type="text"
-            aria-label={t("sidebar.search")}
-            placeholder={t("sidebar.search")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pe-10 ps-3 py-2 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              aria-label={t("sidebar.clearSearch")}
-              className="absolute start-6 top-1/2 transform -translate-y-1/2 p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded"
-            >
-              <XMarkIcon className="h-3 w-3 text-gray-400" />
-            </button>
-          )}
+        <div className="px-3 py-2.5 border-b border-border/60 shrink-0">
+          <div className="relative">
+            <MagnifyingGlassIcon className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input
+              id={searchInputId}
+              name="sidebarSearch"
+              type="text"
+              autoComplete="off"
+              aria-label={t("sidebar.search")}
+              placeholder={t("sidebar.search")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full ps-9 pe-8 py-1.5 bg-muted/40 border border-border/70 rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+            />
+            {isSearching && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label={t("sidebar.clearSearch")}
+                className="absolute end-2 top-1/2 -translate-y-1/2 p-0.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground"
+              >
+                <XMarkIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
       )}
+
       {/* Main Navigation */}
-      <nav aria-label={t("sidebar.navigation") || "Navigation"} className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        {processedSections
-          .filter((s) => !s.hidden)
-          .map((section) => {
-            const isSearching = searchQuery.trim().length > 0;
+      <nav
+        aria-label={t("sidebar.navigation") || "Navigation"}
+        className="flex-1 overflow-y-auto py-3 px-2.5 space-y-2 scrollbar-thin"
+      >
+        {processedSections.length === 0 ? (
+          !isCollapsed ? (
+            <div className="py-10 px-3 text-center space-y-2">
+              <p className="text-xs text-muted-foreground">
+                {t("sidebar.noSearchResults") !== "sidebar.noSearchResults"
+                  ? t("sidebar.noSearchResults")
+                  : "لا توجد عناصر مطابقة للبحث"}
+              </p>
+              {isSearching && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  {t("sidebar.clearSearch") !== "sidebar.clearSearch"
+                    ? t("sidebar.clearSearch")
+                    : "مسح البحث"}
+                </button>
+              )}
+            </div>
+          ) : null
+        ) : (
+          processedSections.map((section) => {
             const isSectionCollapsed = collapsedSections[section.id] !== false;
             const hasActiveItem = activeSectionIds.has(section.id);
+            const showItems = !isSectionCollapsed || isCollapsed || isSearching;
             return (
-              <div key={section.id} className="mb-4">
-                <button
-                  onClick={() => toggleSection(section.id)}
-                  aria-expanded={isCollapsed ? true : isSearching ? true : !isSectionCollapsed}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-200 group ${hasActiveItem && !isCollapsed
-                      ? "bg-primary-50 dark:bg-primary-900/20 border border-primary-100 dark:border-primary-900/30"
-                      : "bg-white dark:bg-gray-800/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 border border-gray-100 dark:border-gray-700/50"
-                    } `}
-                  title={isCollapsed ? section.title : undefined}
-                >
-                  <div className="flex items-center">
-                    <span className="text-lg me-3 flex-shrink-0">
-                      {React.isValidElement(section.icon) &&
-                        React.cloneElement(section.icon as React.ReactElement, {
-                          className: "h-6 w-6",
-                        })}
-                    </span>
-                    {!isCollapsed && (
-                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+              <div key={section.id} className="space-y-1">
+                {!isCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(section.id)}
+                    aria-expanded={showItems}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg transition-all duration-150 group active:scale-[0.99] ${
+                      hasActiveItem
+                        ? "bg-primary/10 text-primary border border-primary/20"
+                        : "bg-transparent hover:bg-muted/60 border border-transparent text-foreground"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`shrink-0 ${
+                          hasActiveItem ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        {React.isValidElement(section.icon) &&
+                          React.cloneElement(section.icon as React.ReactElement<{ className?: string }>, {
+                            className: "h-4.5 w-4.5",
+                          })}
+                      </span>
+                      <span className="text-[13px] font-semibold truncate">
                         {section.title}
-                      </h3>
-                    )}
-                  </div>
-                  {!isCollapsed && (
+                      </span>
+                    </div>
                     <ChevronRightIcon
-                      className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${isSectionCollapsed ? "" : "rotate-90"
-                        } `}
+                      className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-150 ${
+                        showItems ? "rotate-90" : "rtl:rotate-180"
+                      }`}
                     />
-                  )}
-                </button>
-                {(!isSectionCollapsed || isCollapsed || isSearching) && (
-                  <div className="mt-2 space-y-1">
+                  </button>
+                )}
+
+                {showItems && (
+                  <div className={`${isCollapsed ? "space-y-1" : "space-y-0.5 ps-1"}`}>
                     {section.items
                       .filter((i) => !i.hidden)
                       .map((item) => (
-                        <div key={item.to} className="space-y-1">
+                        <div key={item.to} className="space-y-0.5">
                           <NavLink
                             to={item.to}
                             icon={item.icon}
@@ -476,7 +592,7 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                             {item.label}
                           </NavLink>
                           {!isCollapsed && item.children ? (
-                            <div className="ms-10 mt-1.5 space-y-0.5 ps-3 border-s border-border/60 bg-muted/30 rounded-e-lg">
+                            <div className="ms-8 mt-1 space-y-0.5 ps-2.5 border-s border-border/70">
                               {item.children
                                 .filter((c) => !c.hidden)
                                 .map((child) => {
@@ -485,11 +601,13 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                                     <Link
                                       key={child.to}
                                       to={child.to}
+                                      aria-current={isChildActive ? "page" : undefined}
                                       onMouseEnter={() => prefetch(child.to)}
-                                      className={`block px-2.5 py-1.5 text-xs font-medium rounded-md transition-all duration-200 ${isChildActive
-                                          ? "text-primary-600 bg-primary-50 dark:bg-primary-900/20"
-                                          : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700/50"
-                                        } `}
+                                      className={`block px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors no-underline ${
+                                        isChildActive
+                                          ? "text-primary bg-primary/10 font-semibold"
+                                          : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                                      }`}
                                     >
                                       {child.label}
                                     </Link>
@@ -503,9 +621,10 @@ const ClassicSidebar: React.FC<ClassicSidebarProps> = ({
                 )}
               </div>
             );
-          })}
+          })
+        )}
       </nav>
-    </div>
+    </aside>
   );
 };
 

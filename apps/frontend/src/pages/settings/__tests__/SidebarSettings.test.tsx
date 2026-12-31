@@ -24,10 +24,12 @@ vi.mock("sonner", () => ({
 vi.mock("../../../contexts/SidebarSettingsContext", () => ({
   useSidebarSettings: () => ({
     refreshSettings: vi.fn(),
+    userLayout: null,
+    setUserLayout: vi.fn(),
   }),
 }));
 
-describe("SidebarSettings Page (Task 83c205dc)", () => {
+describe("SidebarSettings Page (Unified Single-List UX)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (apiClient.get as any).mockResolvedValue({
@@ -54,26 +56,18 @@ describe("SidebarSettings Page (Task 83c205dc)", () => {
     cleanup();
   });
 
-  it("renders the three sections and live preview column", async () => {
+  it("renders unified control list, layout picker without horizontal, and live preview", async () => {
     render(<SidebarSettings />);
 
     await waitFor(() => {
-      // Top header
       expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
     });
 
-    // Section 1: الترتيب
-    expect(screen.getByText("ترتيب عناصر القائمة الجانبية")).toBeTruthy();
-
-    // Section 2: الإخفاء والإظهار
-    expect(screen.getByText("إخفاء وإظهار عناصر القائمة")).toBeTruthy();
-
-    // Section 3: الأسماء
-    expect(screen.getByText("تخصيص الأسماء والمسميات")).toBeTruthy();
-
-    // Right Column: المعاينة المباشرة
     expect(screen.getByText("المعاينة المباشرة")).toBeTruthy();
-    expect(screen.getByText("MaxPerformance Menu")).toBeTruthy();
+    expect(screen.getByText("MaxP Menu")).toBeTruthy();
+    expect(screen.getByText(/Polaris/i)).toBeTruthy();
+    expect(screen.getByText(/Launchpad|لوحة التطبيقات/i)).toBeTruthy();
+    expect(screen.queryByText(/horizontal/i)).toBeNull();
   });
 
   it("moves an item up and down using keyboard fallback buttons", async () => {
@@ -83,17 +77,13 @@ describe("SidebarSettings Page (Task 83c205dc)", () => {
       expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
     });
 
-    // Find up/down buttons
     const downButtons = screen.getAllByRole("button", { name: "تحريك لأسفل" });
     expect(downButtons.length).toBeGreaterThan(0);
 
-    // Click 'move down' on the first item (dashboard)
-    fireEvent.click(downButtons[0]);
+    fireEvent.click(downButtons[0]!);
 
-    // Top item should now be inbox (key: inbox)
     const moveUpButtons = screen.getAllByRole("button", { name: "تحريك لأعلى" });
-    // Click 'move up' on the second item to restore position
-    fireEvent.click(moveUpButtons[1]);
+    fireEvent.click(moveUpButtons[1]!);
   });
 
   it("toggles item visibility and prevents hiding locked items", async () => {
@@ -103,61 +93,66 @@ describe("SidebarSettings Page (Task 83c205dc)", () => {
       expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
     });
 
-    // Locked items (dashboard, settings) show "محمي" badge and cannot be toggled
     const lockedBadges = screen.getAllByText("محمي");
     expect(lockedBadges.length).toBeGreaterThanOrEqual(2);
 
-    // Find toggle buttons for unlocked items (e.g. "ظاهر")
-    const visibleButtons = screen.getAllByRole("button", { name: /ظاهر/i });
+    const visibleButtons = screen.getAllByRole("button", { name: "ظاهر" });
     expect(visibleButtons.length).toBeGreaterThan(0);
 
-    // Toggle the first unlocked visible item to hidden
-    fireEvent.click(visibleButtons[0]);
+    fireEvent.click(visibleButtons[0]!);
 
-    // Verify toggle changed to "مخفي"
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /مخفي/i })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "مخفي" })).toBeTruthy();
     });
   });
 
-  it("renames an item in Arabic and English, and resets to default", async () => {
+  it("renames an item inline in Arabic/English and resets to default", async () => {
     render(<SidebarSettings />);
 
     await waitFor(() => {
       expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
     });
 
-    // Find Arabic input for Orders
-    const arInputs = screen.getAllByPlaceholderText("الطلبات");
-    expect(arInputs.length).toBeGreaterThan(0);
+    // Open inline rename editor for Orders
+    const editBtn = screen.getByRole("button", { name: "تعديل اسم الطلبات" });
+    fireEvent.click(editBtn);
 
-    // Rename Orders to "طلبات المتجر"
-    fireEvent.change(arInputs[0], { target: { value: "طلبات المتجر" } });
-    expect(arInputs[0]).toHaveProperty("value", "طلبات المتجر");
+    const arInput = screen.getByPlaceholderText("الطلبات");
+    fireEvent.change(arInput, { target: { value: "طلبات المتجر" } });
+    expect(arInput).toHaveProperty("value", "طلبات المتجر");
 
-    // Live preview should show updated name
+    // Live preview reflects updated name
     expect(screen.getAllByText("طلبات المتجر").length).toBeGreaterThan(0);
 
-    // Click reset to default for that specific item
-    const ordersCard = arInputs[0].closest(".space-y-3");
-    const itemResetBtn = ordersCard?.querySelector("button");
-    expect(itemResetBtn).toBeTruthy();
-    if (itemResetBtn) {
-      fireEvent.click(itemResetBtn);
-    }
-
-    // Label should be restored to default
-    expect(arInputs[0]).toHaveProperty("value", "الطلبات");
+    // Reset item label
+    fireEvent.click(screen.getByRole("button", { name: /استعادة الاسم الافتراضي/i }));
+    expect(arInput).toHaveProperty("value", "الطلبات");
   });
 
-  it("calls PUT /settings/sidebar with expected payload on save and toasts success in Arabic", async () => {
+  it("filters items by search query and includes vertical sections like dental-lab & education", async () => {
     render(<SidebarSettings />);
 
     await waitFor(() => {
       expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
     });
 
-    // Click save changes button
+    expect(screen.getByText("education")).toBeTruthy();
+    expect(screen.getByText("dental-lab")).toBeTruthy();
+
+    const searchInput = screen.getByLabelText("بحث في عناصر القائمة");
+    fireEvent.change(searchInput, { target: { value: "dental-lab" } });
+
+    expect(screen.getByText("dental-lab")).toBeTruthy();
+    expect(screen.queryByText("education")).toBeNull();
+  });
+
+  it("calls PUT /settings/sidebar with expected payload on save and toasts success", async () => {
+    render(<SidebarSettings />);
+
+    await waitFor(() => {
+      expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
+    });
+
     const saveButton = screen.getByRole("button", { name: /حفظ التغييرات/i });
     fireEvent.click(saveButton);
 
@@ -170,28 +165,9 @@ describe("SidebarSettings Page (Task 83c205dc)", () => {
             order: 0,
             visible: true,
           }),
-        ])
+        ]),
       );
       expect(toast.success).toHaveBeenCalledWith("تم حفظ إعدادات القائمة الجانبية بنجاح");
     });
-  });
-
-  it("renders educational system option with key 'education' and allows customizing it", async () => {
-    render(<SidebarSettings />);
-
-    await waitFor(() => {
-      expect(screen.getByText("إعدادات القائمة الجانبية")).toBeTruthy();
-    });
-
-    // Check that 'النظام التعليمي' is present in the list
-    const educationItems = screen.getAllByText("النظام التعليمي");
-    expect(educationItems.length).toBeGreaterThan(0);
-
-    // Verify key 'education' is rendered
-    expect(screen.getByText("education")).toBeTruthy();
-
-    // Verify it is also visible in live preview
-    const previewMatches = screen.getAllByText(/النظام التعليمي/);
-    expect(previewMatches.length).toBeGreaterThanOrEqual(2);
   });
 });
