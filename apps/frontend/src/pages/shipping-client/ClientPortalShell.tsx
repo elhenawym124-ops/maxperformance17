@@ -6,6 +6,8 @@
 import React, { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { PortalPushToggle } from '../../components/common/PortalPushToggle';
+import { pushNotificationService } from '../../services/pushNotificationService';
+import { stopPortalPushOnLogout } from '../../services/portalPushService';
 import { tokenManager } from '../../utils/tokenManager';
 
 const NAV_ITEMS = [
@@ -30,6 +32,8 @@ export default function ClientPortalShell() {
   }, [pathname]);
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout('client');
+    void pushNotificationService.unregisterOnLogout();
     try {
       tokenManager.clearTokens();
     } catch {}

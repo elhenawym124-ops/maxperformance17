@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PortalAppShell, type PortalNavItem } from "./PortalAppShell";
 import { PortalPushToggle } from "../common/PortalPushToggle";
+import { stopPortalPushOnLogout } from "../../services/portalPushService";
 import { useCompanyBranding } from "../../hooks/useCompanyBranding";
 import {
   clearPortalSession,
@@ -54,6 +55,7 @@ export const ParentLayout: React.FC<ParentLayoutProps> = ({ children }) => {
     : parent["name"] || "ولي الأمر";
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout("parent");
     clearPortalSession("parent");
     navigate("/parent/login", { replace: true });
   };

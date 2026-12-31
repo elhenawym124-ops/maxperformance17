@@ -9,6 +9,8 @@ import {
 } from '../utils/sessionRefresh';
 import { repairMojibakeText } from '../utils/textEncoding';
 import socketService from '../services/socketService';
+import { pushNotificationService } from '../services/pushNotificationService';
+import { stopPortalPushOnLogout } from '../services/portalPushService';
 import { clearAllSWCaches } from '../utils/swCacheFlush';
 import { queryClient } from '../config/queryClient';
 import { clearInvoiceSettingsCache } from './useInvoiceSettings';
@@ -806,8 +808,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const logout = async () => {
+    const token = tokenManager.getAccessToken();
+    const pushCleanup = Promise.allSettled([
+      stopPortalPushOnLogout("customer"),
+      pushNotificationService.unregisterOnLogout(),
+    ]);
+    // Clear tokens before awaiting the API so a late FCM registration event
+    // cannot bind this device again after logout.
+    tokenManager.clearTokens();
     try {
-      const token = tokenManager.getAccessToken();
       if (token) {
         // Call logout API
         await fetch(`${getApiUrl()}/auth/logout`, {
@@ -822,9 +831,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch (error) {
       errorLog('Logout error:', error);
     } finally {
+      await pushCleanup;
       // Always clear storage and user state
       bumpAuthStateVersion();
-      tokenManager.clearTokens();
       try {
         queryClient.clear();
       } catch (qcError) {

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { PortalAppShell, type PortalNavItem } from "./PortalAppShell";
 import { PortalPushToggle } from "../common/PortalPushToggle";
+import { stopPortalPushOnLogout } from "../../services/portalPushService";
 import { useCompanyBranding } from "../../hooks/useCompanyBranding";
 import {
   clearPortalSession,
@@ -50,6 +51,7 @@ const PatientLayout: React.FC<PatientLayoutProps> = ({ children }) => {
     : patient["name"] || "ملف المريض";
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout("patient");
     clearPortalSession("patient");
     navigate("/patient/login", { replace: true });
   };

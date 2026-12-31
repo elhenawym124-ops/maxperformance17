@@ -2390,7 +2390,7 @@ const AppContent = () => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      pushNotificationService.syncTokenWithBackend();
+      pushNotificationService.syncForCurrentUser();
       telephonyClientService.initMobileTelephonyAgent(user);
     }
   }, [isAuthenticated, user]);

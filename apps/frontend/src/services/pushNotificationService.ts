@@ -8,9 +8,10 @@ const isNativePlatform = (): boolean =>
   Boolean(getCapacitor()?.isNativePlatform?.());
 const getPushPlugin = () => getCapacitor()?.Plugins?.PushNotifications;
 
-class PushNotificationService {
+export class PushNotificationService {
   private isInitialized = false;
   private currentDeviceToken: string | null = null;
+  private registerPromise: Promise<boolean> | null = null;
 
   /**
    * تهيئة خدمة الإشعارات النيتيف على الهاتف (أندرويد / آيفون)
@@ -42,7 +43,15 @@ class PushNotificationService {
     if (!isNativePlatform()) return false;
     const pushPlugin = getPushPlugin();
     if (!pushPlugin) return false;
+    if (!this.registerPromise) {
+      this.registerPromise = this.registerWithPlugin(pushPlugin).finally(() => {
+        this.registerPromise = null;
+      });
+    }
+    return this.registerPromise;
+  }
 
+  private async registerWithPlugin(pushPlugin: any): Promise<boolean> {
     try {
       let permStatus = await pushPlugin.checkPermissions();
 
@@ -124,8 +133,12 @@ class PushNotificationService {
 
     // 1. استلام توكن الـ FCM من جوجل
     pushPlugin.addListener("registration", async (token: any) => {
-      this.currentDeviceToken = token.value;
-      await this.syncTokenWithBackend(token.value);
+      const deviceToken = typeof token?.value === "string" ? token.value.trim() : "";
+      if (!deviceToken) return;
+      // بعد تسجيل الخروج مفيش حساب يتربط بالتوكن؛ أول تسجيل دخول جديد بيعيد التسجيل.
+      if (!tokenManager.hasAccessToken()) return;
+      this.currentDeviceToken = deviceToken;
+      await this.syncTokenWithBackend(deviceToken);
     });
 
     // 2. خطأ في التسجيل لدى FCM
@@ -228,6 +241,49 @@ class PushNotificationService {
       });
     } catch (error) {
       console.error("⚠️ [PUSH] Failed to sync device token with backend:", error);
+    }
+  }
+
+  /**
+   * Called while a session is active: binds this device again after logout unregistered it.
+   */
+  async syncForCurrentUser(): Promise<void> {
+    if (!isNativePlatform() || !tokenManager.hasAccessToken()) return;
+    if (this.currentDeviceToken) {
+      await this.syncTokenWithBackend(this.currentDeviceToken);
+      return;
+    }
+    await this.requestPermissionsAndRegister();
+  }
+
+  /**
+   * Logout: drop this device's FCM token locally and on the backend so the ended
+   * account can no longer reach it. Local removal happens even if the API fails.
+   */
+  async unregisterOnLogout(): Promise<void> {
+    const accessToken = tokenManager.getAccessToken();
+    if (!isNativePlatform()) return;
+    const pushPlugin = getPushPlugin();
+    const deviceToken = this.currentDeviceToken;
+    this.currentDeviceToken = null;
+
+    try {
+      await pushPlugin?.unregister?.();
+    } catch (error) {
+      console.warn("⚠️ [PUSH] Failed to unregister device from push provider:", error);
+    }
+
+    if (!deviceToken || !accessToken) return;
+    try {
+      await apiClient.delete("/notifications/device-token", {
+        data: { token: deviceToken },
+        headers: { Authorization: `Bearer ${accessToken}` },
+        _skipAuthHeader: true,
+        _skipErrorToast: true,
+        timeout: 5000,
+      });
+    } catch (error) {
+      console.warn("⚠️ [PUSH] Failed to remove device token from backend:", error);
     }
   }
 }

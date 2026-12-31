@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { PortalAppShell, type PortalNavItem } from "./PortalAppShell";
 import { PortalPushToggle } from "../common/PortalPushToggle";
+import { stopPortalPushOnLogout } from "../../services/portalPushService";
 import { useCompanyBranding } from "../../hooks/useCompanyBranding";
 import {
   clearPortalSession,
@@ -46,6 +47,7 @@ const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
   }
 
   const handleLogout = () => {
+    void stopPortalPushOnLogout("teacher");
     clearPortalSession("teacher");
     navigate("/teacher/login", { replace: true });
   };
