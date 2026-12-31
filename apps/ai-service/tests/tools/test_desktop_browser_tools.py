@@ -261,3 +261,103 @@ async def test_desktop_browser_act_coords_requires_xy():
     )
     assert res["success"] is False
     assert "x and y" in res["error"]
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_v450_tabs_upload_downloads_and_network_idle():
+    from src.tools.definitions.desktop_browser import DesktopBrowserBatchStep
+
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(return_value={"success": True, "ok": True, "data": {}})
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        await desktop_browser_snapshot(
+            DesktopBrowserSnapshotInput(company_id="comp_1", profile_id="meta", tab_id="tab_2")
+        )
+        await desktop_browser_screenshot(
+            DesktopBrowserScreenshotInput(company_id="comp_1", profile_id="meta", tab_id="tab_2", som_overlay=True)
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="meta", action="list_tabs")
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1", profile_id="meta", action="new_tab", url="https://sellercentral.amazon.eg"
+            )
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="meta", action="switch_tab", tab_id="tab_2")
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="meta", action="close_tab", tab_id="tab_2")
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                profile_id="meta",
+                action="upload_file",
+                ref="@e5",
+                relative_path="product-hero.png",
+            )
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                profile_id="meta",
+                action="wait_network_idle",
+                idle_ms=600,
+                timeout_ms=9000,
+            )
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="meta", action="list_downloads")
+        )
+        await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                profile_id="meta",
+                action="batch",
+                steps=[
+                    DesktopBrowserBatchStep(action="upload_file", ref="@e5", relative_path="catalog.csv"),
+                    DesktopBrowserBatchStep(action="wait_network_idle", idle_ms=400, timeout_ms=6000),
+                ],
+            )
+        )
+
+    calls = mock_client._request.await_args_list
+    assert calls[0].kwargs["json_body"]["payload"]["tabId"] == "tab_2"
+    assert calls[1].kwargs["json_body"]["payload"] == {"profileId": "meta", "tabId": "tab_2", "somOverlay": True}
+    assert calls[2].kwargs["json_body"]["action"] == "list_tabs"
+    assert calls[3].kwargs["json_body"]["action"] == "new_tab"
+    assert calls[3].kwargs["json_body"]["payload"] == {"profileId": "meta", "url": "https://sellercentral.amazon.eg"}
+    assert calls[4].kwargs["json_body"]["action"] == "switch_tab"
+    assert calls[4].kwargs["json_body"]["payload"] == {"profileId": "meta", "tabId": "tab_2"}
+    assert calls[5].kwargs["json_body"]["action"] == "close_tab"
+    assert calls[6].kwargs["json_body"]["action"] == "upload_file"
+    assert calls[6].kwargs["json_body"]["payload"] == {
+        "profileId": "meta",
+        "ref": "@e5",
+        "relativePaths": ["product-hero.png"],
+    }
+    assert calls[7].kwargs["json_body"]["action"] == "wait_network_idle"
+    assert calls[7].kwargs["json_body"]["payload"] == {"profileId": "meta", "idleMs": 600, "timeoutMs": 9000}
+    assert calls[8].kwargs["json_body"]["action"] == "list_downloads"
+    assert calls[9].kwargs["json_body"]["payload"]["steps"] == [
+        {"action": "upload_file", "ref": "@e5", "relativePaths": ["catalog.csv"]},
+        {"action": "wait_network_idle", "idleMs": 400, "timeoutMs": 6000},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_v450_validation_errors():
+    r1 = await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="upload_file"))
+    assert r1["success"] is False
+    assert "relative_path" in r1["error"]
+
+    r2 = await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="switch_tab"))
+    assert r2["success"] is False
+    assert "tab_id" in r2["error"]
+
+    r3 = await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="close_tab"))
+    assert r3["success"] is False
+    assert "tab_id" in r3["error"]

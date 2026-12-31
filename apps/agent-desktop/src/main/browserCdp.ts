@@ -12,6 +12,7 @@
  */
 import type { WebContents } from 'electron';
 import { randomBytes } from 'crypto';
+import path from 'path';
 import type { BrowserA11yRef, BrowserA11ySnapshot, BrowserActionVerify } from '../shared/contract';
 
 const SENSITIVE_FIELD_REGEX =
@@ -752,4 +753,197 @@ export async function captureScreenshotWithSomCdp(
       }).catch(() => {});
     }
   }
+}
+
+/**
+ * Attaches pre-validated local files to an `<input type="file">` via CDP `DOM.setFileInputFiles`
+ * without blocking on native OS file dialogs.
+ */
+export async function uploadFilesCdp(
+  scope: string,
+  cacheKey: string,
+  wc: WebContents,
+  opts: { ref?: string; selector?: string; files: string[] },
+): Promise<{ uploaded: boolean; count: number; files: string[] }> {
+  assertScopeNotAborted(scope);
+  const files = Array.isArray(opts.files) ? opts.files.filter(Boolean) : [];
+  if (!files.length) throw new Error('قائمة الملفات المطلوب رفعها فارغة');
+
+  await sendCdp(scope, wc, 'DOM.enable');
+  let backendNodeId: number | null = null;
+  if (opts.ref) {
+    backendNodeId = lookupRef(cacheKey, opts.ref).backendDOMNodeId;
+  } else if (opts.selector) {
+    backendNodeId = await resolveSelectorToBackendNodeId(scope, wc, opts.selector);
+  }
+
+  // Verify the resolved node is an actual `<input type="file">`; otherwise fall back to querying one
+  if (backendNodeId) {
+    try {
+      const desc = await sendCdp(scope, wc, 'DOM.describeNode', { backendNodeId });
+      const nodeName = String(desc?.node?.nodeName || '').toUpperCase();
+      const attrs: string[] = Array.isArray(desc?.node?.attributes) ? desc.node.attributes : [];
+      let isFileInput = false;
+      if (nodeName === 'INPUT') {
+        for (let i = 0; i < attrs.length - 1; i += 2) {
+          if (attrs[i]?.toLowerCase() === 'type' && attrs[i + 1]?.toLowerCase() === 'file') {
+            isFileInput = true;
+            break;
+          }
+        }
+      }
+      if (!isFileInput) {
+        backendNodeId = await resolveSelectorToBackendNodeId(scope, wc, 'input[type="file"]');
+      }
+    } catch {
+      // keep resolved backendNodeId if describeNode is unavailable in a stub/mock
+    }
+  } else {
+    backendNodeId = await resolveSelectorToBackendNodeId(scope, wc, 'input[type="file"]');
+  }
+
+  if (!backendNodeId) {
+    throw new Error('لم يتم العثور على حقل رفع ملفات (input[type="file"]) في الصفحة الحالية');
+  }
+
+  await sendCdp(scope, wc, 'DOM.setFileInputFiles', { backendNodeId, files });
+  return {
+    uploaded: true,
+    count: files.length,
+    files: files.map((f) => path.basename(f)),
+  };
+}
+
+const STREAMING_RESOURCE_TYPES = new Set(['WebSocket', 'EventSource']);
+
+/**
+ * Waits until active XHR/Fetch/Document network requests settle for `idleMs` (default 500ms),
+ * ignoring persistent WebSocket / SSE streams so SPA dashboards (Meta Ads, Seller Central) never hang.
+ */
+export async function waitForNetworkIdleCdp(
+  scope: string,
+  wc: WebContents,
+  opts: { idleMs?: number; timeoutMs?: number } = {},
+): Promise<{ idle: boolean; waitedMs: number; inflightRemaining: number; url: string }> {
+  assertScopeNotAborted(scope);
+  const idleMs = Math.max(200, Math.min(Number(opts.idleMs) || 500, 3_000));
+  const timeoutMs = Math.max(500, Math.min(Number(opts.timeoutMs) || 8_000, 15_000));
+  const startedAt = Date.now();
+  const isPageLoading = () => Boolean(!wc.isDestroyed() && typeof wc.isLoading === 'function' && wc.isLoading());
+
+  // Fallback when CDP debugger event hooks aren't available: wait for WebContents loading state to settle
+  if (!hasCdpDebugger(wc) || typeof wc.debugger.on !== 'function') {
+    let quietSince: number | null = null;
+    while (Date.now() - startedAt < timeoutMs) {
+      assertScopeNotAborted(scope);
+      if (wc.isDestroyed()) break;
+      if (!isPageLoading()) {
+        if (quietSince === null) quietSince = Date.now();
+        if (Date.now() - quietSince >= idleMs) {
+          return {
+            idle: true,
+            waitedMs: Date.now() - startedAt,
+            inflightRemaining: 0,
+            url: wc.isDestroyed() ? '' : wc.getURL(),
+          };
+        }
+      } else {
+        quietSince = null;
+      }
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    return {
+      idle: false,
+      waitedMs: Date.now() - startedAt,
+      inflightRemaining: isPageLoading() ? 1 : 0,
+      url: wc.isDestroyed() ? '' : wc.getURL(),
+    };
+  }
+
+  await sendCdp(scope, wc, 'Network.enable');
+
+  return new Promise((resolve, reject) => {
+    const inflight = new Set<string>();
+    let idleTimer: NodeJS.Timeout | null = null;
+    let settled = false;
+
+    const cleanup = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      clearTimeout(hardTimer);
+      clearInterval(abortCheck);
+      if (typeof wc.debugger.removeListener === 'function') {
+        wc.debugger.removeListener('message', onCdpMessage);
+      } else if (typeof wc.debugger.off === 'function') {
+        wc.debugger.off('message', onCdpMessage);
+      }
+    };
+
+    const finish = (idle: boolean) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({
+        idle,
+        waitedMs: Date.now() - startedAt,
+        inflightRemaining: inflight.size,
+        url: wc.isDestroyed() ? '' : wc.getURL(),
+      });
+    };
+
+    const scheduleIdleCheck = () => {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      if (inflight.size === 0 && !isPageLoading()) {
+        idleTimer = setTimeout(() => {
+          if (inflight.size === 0 && !isPageLoading()) {
+            finish(true);
+          } else {
+            scheduleIdleCheck();
+          }
+        }, idleMs);
+      }
+    };
+
+    const onCdpMessage = (_event: unknown, method: string, params: Record<string, unknown> = {}) => {
+      if (settled) return;
+      const requestId = params?.requestId ? String(params.requestId) : '';
+      if (!requestId) return;
+      if (method === 'Network.requestWillBeSent') {
+        const resourceType = String(params?.type || '');
+        if (!STREAMING_RESOURCE_TYPES.has(resourceType)) {
+          inflight.add(requestId);
+          if (idleTimer) {
+            clearTimeout(idleTimer);
+            idleTimer = null;
+          }
+        }
+      } else if (
+        method === 'Network.loadingFinished' ||
+        method === 'Network.loadingFailed' ||
+        method === 'Network.requestServedFromCache'
+      ) {
+        inflight.delete(requestId);
+        scheduleIdleCheck();
+      }
+    };
+
+    const hardTimer = setTimeout(() => finish(false), timeoutMs);
+    const abortCheck = setInterval(() => {
+      if (isScopeKillSwitchActive(scope)) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        const err = new Error('تم إيقاف أوامر المتصفح فوراً (Kill Switch مفعل)') as Error & { code?: string };
+        err.code = 'ABORTED_BY_USER';
+        reject(err);
+      } else if (inflight.size === 0 && !idleTimer && !isPageLoading()) {
+        scheduleIdleCheck();
+      }
+    }, 150);
+
+    wc.debugger.on('message', onCdpMessage);
+    scheduleIdleCheck();
+  });
 }

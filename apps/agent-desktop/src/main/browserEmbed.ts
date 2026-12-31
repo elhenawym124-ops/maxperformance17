@@ -11,7 +11,7 @@
 import { session as electronSession, WebContentsView } from 'electron';
 import type { WebContents } from 'electron';
 import { randomBytes } from 'crypto';
-import { applySessionProxy, guardBrowserSession, validateBrowserUrl } from './browserGuard';
+import { applySessionProxy, guardBrowserSession, trackSessionDownloads, validateBrowserUrl } from './browserGuard';
 import {
   attachPageDiagnostics,
   clearCdpCache,
@@ -19,7 +19,7 @@ import {
   isScopeKillSwitchActive,
   snapshotAccessibilityTree,
 } from './browserCdp';
-import { browserProfileProxies } from './store';
+import { browserProfileProxies, settings } from './store';
 import { getMainWindow, sendToRenderer } from './window';
 import {
   IPC_EVENTS,
@@ -239,6 +239,7 @@ function evictProfileIfNeeded(): void {
 function createTabInGroup(group: EmbeddedProfileGroup, rawUrl?: string, activate = true): EmbeddedTabEntry {
   const ses = electronSession.fromPartition(group.partition);
   guardBrowserSession(ses);
+  trackSessionDownloads(ses, group.partition, () => settings?.get?.()?.localWorkspacePath);
   const savedProxy = browserProfileProxies.get(group.scope, group.profileId);
   void applySessionProxy(ses, savedProxy).catch(() => {});
 
@@ -588,6 +589,113 @@ export function listEmbeddedProfiles(scope: string): DesktopBrowserProfileInfo[]
     });
   }
   return items;
+}
+
+/** Lists tabs inside an embedded profile group (used by AI agents for multi-tab inspection). */
+export function listProfileTabs(
+  scope: string,
+  rawProfileId?: string,
+): { profileId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  group.tabs = group.tabs.filter((t) => !t.view.webContents.isDestroyed());
+  if (!group.tabs.length) return null;
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    activeTabId: st.activeTabId || group.tabs[0].id,
+    tabs: st.tabs || [],
+    embedded: true,
+  };
+}
+
+/** Opens and activates a new tab inside an already-open embedded profile group (up to 6 tabs). */
+export function openProfileTab(
+  scope: string,
+  rawProfileId?: string,
+  rawUrl?: string,
+): { profileId: string; tabId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; url: string; title: string; wc: WebContents; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  group.tabs = group.tabs.filter((t) => !t.view.webContents.isDestroyed());
+  if (group.tabs.length >= MAX_TABS_PER_PROFILE) {
+    throw new Error(`الحد الأقصى للتبويبات في الجلسة الواحدة هو ${MAX_TABS_PER_PROFILE} تبويبات`);
+  }
+  group.lastUsedAt = Date.now();
+  const tab = createTabInGroup(group, rawUrl || 'https://maxp.online', true);
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    tabId: tab.id,
+    activeTabId: tab.id,
+    tabs: st.tabs || [],
+    url: tab.url,
+    title: tab.title,
+    wc: tab.view.webContents,
+    embedded: true,
+  };
+}
+
+/** Switches the active tab inside an embedded profile group and updates the live UI strip. */
+export function switchProfileTab(
+  scope: string,
+  rawProfileId: string | undefined,
+  tabId: string,
+): { profileId: string; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; url: string; title: string; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  const found = group.tabs.find((t) => t.id === tabId && !t.view.webContents.isDestroyed());
+  if (!found) {
+    throw new Error(`التبويب «${tabId}» غير موجود في الجلسة «${group.profileId}»`);
+  }
+  group.activeTabId = found.id;
+  group.lastUsedAt = Date.now();
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    activeTabId: found.id,
+    tabs: st.tabs || [],
+    url: found.view.webContents.getURL() || found.url,
+    title: found.view.webContents.getTitle() || found.title,
+    embedded: true,
+  };
+}
+
+/** Closes a tab inside an embedded profile group and updates the live UI strip. */
+export function closeProfileTab(
+  scope: string,
+  rawProfileId: string | undefined,
+  tabId: string,
+): { profileId: string; closed: boolean; activeTabId: string; tabs: EmbeddedBrowserTabSummary[]; embedded: true } | null {
+  const group = profileGroups.get(keyOf(scope, sanitizeId(rawProfileId)));
+  if (!group) return null;
+  const idx = group.tabs.findIndex((t) => t.id === tabId);
+  if (idx === -1) {
+    const st = toState(group);
+    return { profileId: group.profileId, closed: false, activeTabId: st.activeTabId || '', tabs: st.tabs || [], embedded: true };
+  }
+  const [removed] = group.tabs.splice(idx, 1);
+  destroyTab(group, removed);
+  if (group.tabs.length === 0) {
+    createTabInGroup(group, 'https://maxp.online', true);
+  } else if (group.activeTabId === tabId) {
+    const nextIdx = Math.min(idx, group.tabs.length - 1);
+    group.activeTabId = group.tabs[nextIdx].id;
+  }
+  syncMountedView();
+  emitState(group);
+  const st = toState(group);
+  return {
+    profileId: group.profileId,
+    closed: true,
+    activeTabId: st.activeTabId || '',
+    tabs: st.tabs || [],
+    embedded: true,
+  };
 }
 
 export function detachScopeDebuggers(scope: string): void {

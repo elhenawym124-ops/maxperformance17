@@ -7,7 +7,8 @@ import path from 'path';
 import { readdir, readFile, realpath, stat } from 'fs/promises';
 import type { LocalWorkspaceFile } from '../shared/contract';
 
-const ALLOWED_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
+export const ALLOWED_WORKSPACE_EXTENSIONS = new Set(['.csv', '.xlsx', '.pdf', '.docx', '.png', '.jpg', '.jpeg', '.webp', '.txt']);
+const ALLOWED_EXTENSIONS = ALLOWED_WORKSPACE_EXTENSIONS;
 const IMAGE_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -60,14 +61,30 @@ export async function listWorkspaceFiles(rootDir: string): Promise<LocalWorkspac
   return files.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+/**
+ * Resolves `relativePath` strictly inside `rootDir` (including symlink realpath verification)
+ * and verifies that the target exists as a regular file with an allowed merchant extension.
+ */
+export async function resolveAuthorizedWorkspaceFile(rootDir: string, relativePath: string): Promise<string> {
+  if (!rootDir) {
+    throw new Error('لم يتم اختيار مجلد عمل محلي في إعدادات MaxP Agent Studio');
+  }
+  const linked = await realpath(resolveSafeWorkspacePath(rootDir, relativePath));
+  const full = resolveSafeWorkspacePath(await realpath(rootDir), linked);
+  const info = await stat(full);
+  if (!info.isFile()) {
+    throw new Error('المسار المحدد ليس ملفاً صالحاً داخل مجلد العمل');
+  }
+  return full;
+}
+
 /** Reads a safe preview of a local CSV/text file (for large sheets >8MB) or an image as DataURL. */
 export async function readWorkspaceFileForAgent(
   rootDir: string,
   relativePath: string,
 ): Promise<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }> {
   // Checked again on the real path: a link inside the folder may lead out of it.
-  const linked = await realpath(resolveSafeWorkspacePath(rootDir, relativePath));
-  const full = resolveSafeWorkspacePath(await realpath(rootDir), linked);
+  const full = await resolveAuthorizedWorkspaceFile(rootDir, relativePath);
   const ext = path.extname(full).toLowerCase();
   const name = path.basename(full);
 

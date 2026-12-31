@@ -806,8 +806,34 @@ export interface BrowserAgentActivityPayload {
   state: 'driving' | 'paused_for_user' | 'idle';
 }
 
+export interface BrowserDownloadRecord {
+  id: string;
+  filename: string;
+  relativePath: string | null;
+  url: string;
+  totalBytes: number;
+  receivedBytes: number;
+  state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  savedToWorkspace: boolean;
+  updatedAt: string;
+}
+
 export interface BrowserBatchStep {
-  action: 'open' | 'click' | 'type' | 'select' | 'press' | 'scroll' | 'wait' | 'snapshot' | 'a11y_snapshot' | 'screenshot' | 'act_coords';
+  action:
+    | 'open'
+    | 'click'
+    | 'type'
+    | 'select'
+    | 'press'
+    | 'scroll'
+    | 'wait'
+    | 'wait_network_idle'
+    | 'upload_file'
+    | 'otp_prompt'
+    | 'snapshot'
+    | 'a11y_snapshot'
+    | 'screenshot'
+    | 'act_coords';
   url?: string;
   ref?: string;
   selector?: string;
@@ -823,6 +849,11 @@ export interface BrowserBatchStep {
   y?: number;
   coordAction?: 'click' | 'double_click' | 'type' | 'scroll';
   ms?: number;
+  idleMs?: number;
+  timeoutMs?: number;
+  relativePath?: string;
+  relativePaths?: string[];
+  label?: string;
   maxTextChars?: number;
   maxElements?: number;
 }
