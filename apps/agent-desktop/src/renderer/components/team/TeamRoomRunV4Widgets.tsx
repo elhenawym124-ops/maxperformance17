@@ -11,9 +11,11 @@ import {
   PauseCircle,
   Play,
   Scale,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { TeamBlackboard, TeamTelemetry, TeamWaveDecision } from '@shared/contract';
+import { approvalToolLabel } from '@/components/chat';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -24,12 +26,19 @@ const EFFORT_LABELS: Record<string, string> = {
 };
 
 const WAVE_ACTION_LABELS: Record<TeamWaveDecision['action'], string> = {
-  continue: 'متابعة',
+  continue: 'استكمال',
   adjust: 'تعديل الموجة',
   spawn_agent: 'إضافة وكيل',
   halt_early: 'إيقاف مبكر',
   peer_verify: 'تحقق من تعارض',
   checkpoint_pause: 'توقف للاعتماد',
+};
+
+const DRAFT_STATUS_LABELS: Record<string, string> = {
+  approved: 'تم الاعتماد',
+  rejected: 'مرفوض',
+  failed: 'فشل التنفيذ',
+  pending: 'بانتظار الاعتماد',
 };
 
 export const DesktopTelemetryStrip: React.FC<{
@@ -117,26 +126,36 @@ export const DesktopCheckpointBanner: React.FC<{
   remainingTasksCount: number;
   busy?: boolean;
   onResume?: (runId: string) => void;
-}> = ({ runId, pendingDraftCount, remainingTasksCount, busy, onResume }) => (
+  onCancelCheckpoint?: (runId: string) => void;
+}> = ({ runId, pendingDraftCount, remainingTasksCount, busy, onResume, onCancelCheckpoint }) => (
   <section
     aria-label="توقّف التنفيذ مؤقتًا لاعتماد مسودات الموجة الحالية"
     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
   >
     <div className="min-w-0 flex-1 space-y-1">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-        <PauseCircle className="size-4 text-amber-600 shrink-0" />
+        <PauseCircle className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
         <span>توقّف التنفيذ مؤقتًا لاعتماد مسودات الموجة الحالية</span>
       </p>
       <p className="text-[11px] text-muted-foreground">
-        اعتمد أو ارفض الإجراءات أدناه ثم اضغط «استكمال الموجات المتبقية» ({pendingDraftCount} / {remainingTasksCount}).
+        اعتمد أو ارفض الإجراءات أدناه ثم اضغط «استكمال الموجات المتبقية» ({pendingDraftCount} إجراء بانتظار الاعتماد ·{' '}
+        {remainingTasksCount} مهمة متبقية).
       </p>
     </div>
-    {onResume && (
-      <Button size="sm" disabled={busy} onClick={() => onResume(runId)}>
-        <Play className="size-3.5" />
-        استكمال الموجات المتبقية
-      </Button>
-    )}
+    <div className="flex items-center gap-1.5 shrink-0">
+      {onCancelCheckpoint && (
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => onCancelCheckpoint(runId)}>
+          <X className="size-3.5" />
+          إلغاء المتبقي
+        </Button>
+      )}
+      {onResume && (
+        <Button size="sm" disabled={busy} onClick={() => onResume(runId)}>
+          <Play className="size-3.5" />
+          استكمال الموجات المتبقية
+        </Button>
+      )}
+    </div>
   </section>
 );
 
@@ -159,7 +178,7 @@ export const DesktopWaveDecisionsList: React.FC<{ decisions?: TeamWaveDecision[]
           {d.action === 'peer_verify' ? (
             <Scale className="size-3.5 text-petrol shrink-0 mt-0.5" />
           ) : d.action === 'halt_early' ? (
-            <AlertTriangle className="size-3.5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           ) : (
             <GitBranch className="size-3.5 text-petrol shrink-0 mt-0.5" />
           )}
@@ -178,7 +197,8 @@ export const DesktopBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> =
   const entries = blackboard?.entries || [];
   const entities = blackboard?.entities || [];
   const decisions = blackboard?.approvedDecisions || [];
-  if (entries.length === 0 && entities.length === 0 && decisions.length === 0) return null;
+  const blockers = blackboard?.signals?.blockers || [];
+  if (entries.length === 0 && entities.length === 0 && decisions.length === 0 && blockers.length === 0) return null;
 
   return (
     <section aria-label="البيانات المشتركة (Blackboard)" className="rounded-xl border border-border/70 bg-surface overflow-hidden">
@@ -204,29 +224,50 @@ export const DesktopBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> =
 
       {open && (
         <div className="border-t border-border/60 p-3.5 space-y-3 text-xs">
+          {blockers.length > 0 && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                <span>عوائق مرصودة</span>
+              </p>
+              <ul className="list-disc ps-5 space-y-0.5 text-[11px] text-foreground">
+                {blockers.map((blocker, bIdx) => (
+                  <li key={`${blocker}_${bIdx}`}>{blocker}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {entities.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {entities.map((ent) => (
-                <span key={ent} className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[10px] text-foreground">
-                  {ent}
-                </span>
-              ))}
+            <div className="space-y-1">
+              <p className="text-[11px] font-medium text-muted-foreground">الكيانات المرصودة</p>
+              <div className="flex flex-wrap gap-1.5">
+                {entities.map((ent) => (
+                  <span key={ent} className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[10px] text-foreground">
+                    {ent}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
           {decisions.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {decisions.map((dec) => (
-                <span key={dec.draftId} className="rounded border border-border/70 px-2 py-0.5 text-[10px] text-muted-foreground">
-                  {dec.actionType || dec.draftId}: {dec.status}
-                </span>
-              ))}
+            <div className="space-y-1">
+              <p className="text-[11px] font-medium text-muted-foreground">قرارات الاعتماد المُمرَّرة</p>
+              <div className="flex flex-wrap gap-1.5">
+                {decisions.map((dec) => (
+                  <span key={dec.draftId} className="rounded border border-border/70 px-2 py-0.5 text-[10px] text-muted-foreground">
+                    {dec.actionType ? approvalToolLabel(dec.actionType, {}) : dec.draftId}:{' '}
+                    {DRAFT_STATUS_LABELS[String(dec.status || '').toLowerCase()] || dec.status}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
-            {entries.map((entry) => (
-              <div key={entry.agentId} className="rounded-lg border border-border/60 bg-card p-2.5 space-y-1">
+            {entries.map((entry, idx) => (
+              <div key={`${entry.agentId}_${idx}`} className="rounded-lg border border-border/60 bg-card p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-foreground">{entry.agentName}</span>
                   {entry.wave && <span className="font-mono text-[10px] tabular-nums text-muted-foreground">W{entry.wave}</span>}
@@ -240,6 +281,16 @@ export const DesktopBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> =
                       </div>
                     ))}
                   </dl>
+                )}
+                {entry.keyFacts && entry.keyFacts.length > 0 && (
+                  <div className="pt-1 border-t border-border/40 space-y-0.5">
+                    <p className="text-[10px] font-medium text-muted-foreground">حقائق رئيسية</p>
+                    <ul className="list-disc ps-4 space-y-0.5 text-[11px] text-foreground">
+                      {entry.keyFacts.slice(0, 5).map((fact, fIdx) => (
+                        <li key={fIdx}>{fact}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             ))}

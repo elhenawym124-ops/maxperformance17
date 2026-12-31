@@ -11,10 +11,12 @@ import {
   PauseCircle,
   Play,
   Scale,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { approvalToolLabel } from "@/components/unified-agent-chat/approvalDetails";
 import { cn } from "@/lib/utils";
 import { useTeamRoomI18n } from "./teamRoomI18n";
 import type { TeamBlackboard, TeamTelemetry, TeamWaveDecision } from "./types";
@@ -111,7 +113,8 @@ export const TeamCheckpointBanner: React.FC<{
   remainingTasksCount: number;
   busy?: boolean;
   onResume?: (runId: string) => void;
-}> = ({ runId, pendingDraftCount, remainingTasksCount, busy, onResume }) => {
+  onCancelCheckpoint?: (runId: string) => void;
+}> = ({ runId, pendingDraftCount, remainingTasksCount, busy, onResume, onCancelCheckpoint }) => {
   const { t } = useTeamRoomI18n();
   return (
     <section
@@ -124,21 +127,36 @@ export const TeamCheckpointBanner: React.FC<{
           <span>{t("checkpointTitle")}</span>
         </p>
         <p className="text-[11px] text-muted-foreground">
-          {t("checkpointHint")} ({pendingDraftCount} / {remainingTasksCount})
+          {t("checkpointHint")} ({pendingDraftCount} {t("pendingApprovalsUnit")} · {remainingTasksCount} {t("remainingTasksUnit")})
         </p>
       </div>
-      {onResume && (
-        <Button
-          type="button"
-          size="sm"
-          disabled={busy}
-          onClick={() => onResume(runId)}
-          className="gap-1.5 shrink-0"
-        >
-          <Play className="size-3.5" />
-          <span>{t("resumeCheckpointBtn")}</span>
-        </Button>
-      )}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {onCancelCheckpoint && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => onCancelCheckpoint(runId)}
+            className="gap-1.5 shrink-0"
+          >
+            <X className="size-3.5" />
+            <span>{t("cancelCheckpointBtn")}</span>
+          </Button>
+        )}
+        {onResume && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={busy}
+            onClick={() => onResume(runId)}
+            className="gap-1.5 shrink-0"
+          >
+            <Play className="size-3.5" />
+            <span>{t("resumeCheckpointBtn")}</span>
+          </Button>
+        )}
+      </div>
     </section>
   );
 };
@@ -148,6 +166,7 @@ export const TeamWaveDecisionsList: React.FC<{ decisions?: TeamWaveDecision[] }>
   if (!decisions || decisions.length === 0) return null;
 
   const actionLabel = (action: TeamWaveDecision["action"]) => {
+    if (action === "continue") return t("waveActionContinue");
     if (action === "halt_early") return t("waveActionHalt");
     if (action === "adjust") return t("waveActionAdjust");
     if (action === "spawn_agent") return t("waveActionSpawn");
@@ -194,7 +213,17 @@ export const TeamBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> = ({
   const entries = blackboard?.entries || [];
   const entities = blackboard?.entities || [];
   const decisions = blackboard?.approvedDecisions || [];
-  if (entries.length === 0 && entities.length === 0 && decisions.length === 0) return null;
+  const blockers = blackboard?.signals?.blockers || [];
+  if (entries.length === 0 && entities.length === 0 && decisions.length === 0 && blockers.length === 0) return null;
+
+  const statusLabel = (status: string) => {
+    const s = String(status || "").toLowerCase();
+    if (s === "approved") return t("draftStatusApproved");
+    if (s === "rejected") return t("draftStatusRejected");
+    if (s === "failed") return t("draftStatusFailed");
+    if (s === "pending") return t("draftStatusPending");
+    return status;
+  };
 
   return (
     <section aria-label={t("blackboardTitle")} className="rounded-xl border border-border/70 bg-background overflow-hidden">
@@ -220,6 +249,20 @@ export const TeamBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> = ({
 
       {open && (
         <div className="border-t border-border/60 p-3.5 space-y-3 text-xs">
+          {blockers.length > 0 && (
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 space-y-1">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="size-3.5 shrink-0" />
+                <span>{t("blackboardBlockers")}</span>
+              </p>
+              <ul className="list-disc ps-5 space-y-0.5 text-[11px] text-foreground/90">
+                {blockers.map((blocker, bIdx) => (
+                  <li key={`${blocker}_${bIdx}`}>{blocker}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {entities.length > 0 && (
             <div className="space-y-1">
               <p className="text-[11px] font-medium text-muted-foreground">{t("blackboardEntities")}</p>
@@ -239,7 +282,7 @@ export const TeamBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> = ({
               <div className="flex flex-wrap gap-1.5">
                 {decisions.map((dec) => (
                   <Badge key={dec.draftId} variant="outline" className="text-[10px]">
-                    {dec.actionType || dec.draftId}: {dec.status}
+                    {dec.actionType ? approvalToolLabel(dec.actionType, {}) : dec.draftId}: {statusLabel(dec.status)}
                   </Badge>
                 ))}
               </div>
@@ -247,8 +290,8 @@ export const TeamBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> = ({
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
-            {entries.map((entry) => (
-              <div key={entry.agentId} className="rounded-lg border border-border/60 bg-card p-2.5 space-y-1.5">
+            {entries.map((entry, idx) => (
+              <div key={`${entry.agentId}_${idx}`} className="rounded-lg border border-border/60 bg-card p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-foreground">{entry.agentName}</span>
                   {entry.wave && (
@@ -264,6 +307,16 @@ export const TeamBlackboardPanel: React.FC<{ blackboard?: TeamBlackboard }> = ({
                       </div>
                     ))}
                   </dl>
+                )}
+                {entry.keyFacts && entry.keyFacts.length > 0 && (
+                  <div className="pt-1 border-t border-border/40 space-y-0.5">
+                    <p className="text-[10px] font-medium text-muted-foreground">{t("blackboardKeyFacts")}</p>
+                    <ul className="list-disc ps-4 space-y-0.5 text-[11px] text-foreground/90">
+                      {entry.keyFacts.slice(0, 5).map((fact, fIdx) => (
+                        <li key={fIdx}>{fact}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             ))}

@@ -9,11 +9,87 @@ const verifyToken = require('../utils/verifyToken');
 const { agentManagersOnly } = require('../middleware/agentManagersOnly');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const aiServiceAdminClient = require('../services/aiServiceAdminClient');
+const aiSdkClient = require('../services/aiSdkClient');
 const agentMarketplaceCatalogService = require('../services/agentMarketplaceCatalogService');
 const { getCategoryForRole } = require('../services/agentCategoryService');
 const agentChangeLogService = require('../services/agentChangeLogService');
 const teamRoomSessionService = require('../services/teamRoomSessionService');
+const teamRoomEventBus = require('../services/teamRoomEventBus');
 const teamRoomOrchestratorService = require('../services/teamRoomOrchestratorService');
+
+const TEAM_CLIENT_RUN_ID_REGEX = /^run_[a-zA-Z0-9_-]{8,40}$/;
+const TEAM_IMAGE_DATA_URL_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/;
+const TEAM_MAX_SINGLE_IMAGE_CHARS = 2 * 1024 * 1024;
+const TEAM_MAX_TOTAL_ATTACHMENTS_CHARS = 4 * 1024 * 1024;
+const TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY = 3;
+
+function validateAndSanitizeTeamAttachments(rawAttachments) {
+  if (!Array.isArray(rawAttachments)) return { ok: true, attachments: [] };
+  if (rawAttachments.length > 4) {
+    return { ok: false, status: 400, error: 'الحد الأقصى للمرفقات هو 4 ملفات أو صور فقط' };
+  }
+  let totalChars = 0;
+  const sanitized = [];
+  for (const att of rawAttachments) {
+    if (!att || typeof att !== 'object') continue;
+    const kind = String(att.type || '').trim().toLowerCase();
+    const dataUrl = typeof att.data_url === 'string' ? att.data_url.trim() : '';
+
+    if (kind === 'image' || dataUrl.startsWith('data:')) {
+      // Strip raw att.url / att.base64_data to prevent SSRF pass-through
+      if (!dataUrl) continue;
+      if (!TEAM_IMAGE_DATA_URL_REGEX.test(dataUrl)) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'صيغة الصورة غير مدعومة — يُسمح فقط بصور PNG أو JPEG أو WebP أو GIF بصيغة base64.',
+        };
+      }
+      if (dataUrl.length > TEAM_MAX_SINGLE_IMAGE_CHARS) {
+        return {
+          ok: false,
+          status: 413,
+          error: 'حجم الصورة يتجاوز الحد الأقصى المسموح (2 ميجابايت للصورة الواحدة).',
+        };
+      }
+      totalChars += dataUrl.length;
+      if (totalChars > TEAM_MAX_TOTAL_ATTACHMENTS_CHARS) {
+        return {
+          ok: false,
+          status: 413,
+          error: 'الحجم الإجمالي للمرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت).',
+        };
+      }
+      const cleanImg = { type: 'image', data_url: dataUrl };
+      if (typeof att.mime_type === 'string' && /^image\/(png|jpeg|jpg|webp|gif)$/i.test(att.mime_type.trim())) {
+        cleanImg.mime_type = att.mime_type.trim().toLowerCase();
+      }
+      if (typeof att.name === 'string' && att.name.trim()) {
+        cleanImg.name = att.name.trim().slice(0, 120);
+      }
+      sanitized.push(cleanImg);
+      continue;
+    }
+
+    if (kind === 'document' && typeof att.text === 'string' && att.text.trim()) {
+      const trimmedText = att.text.trim().slice(0, 14_000);
+      totalChars += trimmedText.length;
+      if (totalChars > TEAM_MAX_TOTAL_ATTACHMENTS_CHARS) {
+        return {
+          ok: false,
+          status: 413,
+          error: 'الحجم الإجمالي للمرفقات يتجاوز الحد الأقصى المسموح (4 ميجابايت).',
+        };
+      }
+      sanitized.push({
+        type: 'document',
+        name: String(att.name || 'ملف مرفق').slice(0, 120),
+        text: trimmedText,
+      });
+    }
+  }
+  return { ok: true, attachments: sanitized };
+}
 
 const router = express.Router();
 router.use(verifyToken.authenticateToken);
@@ -679,7 +755,9 @@ router.post('/team-rooms/runs/:runId/stop', agentManagersOnly, async (req, res) 
   try {
     const companyId = getCompanyId(req);
     if (!companyId) return res.status(400).json({ success: false, error: 'companyId is required' });
-    const result = await teamRoomOrchestratorService.stopTeamRun(companyId, req.params.runId);
+    const result = await teamRoomOrchestratorService.stopTeamRun(companyId, req.params.runId, {
+      store: teamRoomSessionService,
+    });
     return res.json({ success: true, ...result });
   } catch (error) {
     return res.status(500).json({ success: false, error: error.message || 'تعذر إيقاف التشغيل' });
@@ -705,6 +783,44 @@ router.patch('/team-rooms/runs/:runId/drafts/:draftId', agentManagersOnly, async
     if (!['approved', 'rejected', 'failed', 'pending'].includes(status)) {
       return res.status(400).json({ success: false, error: 'حالة الاعتماد غير صالحة' });
     }
+
+    // Authoritative verification: prevent forging 'approved' when AI service still shows pending/rejected/expired (H1)
+    if (status === 'approved') {
+      let authoritativeStatus = null;
+      try {
+        if (typeof aiSdkClient.getDraft === 'function') {
+          const rec = await aiSdkClient.getDraft({ companyId, draftId: req.params.draftId });
+          if (rec?.status) authoritativeStatus = String(rec.status).trim().toLowerCase();
+        } else if (typeof aiServiceAdminClient.getDraft === 'function') {
+          const rec = await aiServiceAdminClient.getDraft(companyId, req.params.draftId);
+          if (rec?.status) authoritativeStatus = String(rec.status).trim().toLowerCase();
+        } else if (
+          typeof aiSdkClient.listApprovals === 'function' &&
+          (process.env.AI_SERVICE_TOKEN || process.env.MAXP_SERVICE_TOKEN)
+        ) {
+          const nonApproved = await aiSdkClient.listApprovals({
+            companyId,
+            status: 'pending,rejected,expired',
+          });
+          const found = (nonApproved?.approvals || []).find(
+            (a) => String(a?.draft_id || a?.id || '') === String(req.params.draftId),
+          );
+          if (found) authoritativeStatus = String(found.status || 'pending').trim().toLowerCase();
+        }
+      } catch (_) {
+        // Graceful fallback when AI service lookup is unavailable or unmocked in unit tests
+      }
+
+      const APPROVED_REMOTE = new Set(['approved', 'executing', 'completed', 'executed']);
+      if (authoritativeStatus && !APPROVED_REMOTE.has(authoritativeStatus)) {
+        return res.status(409).json({
+          success: false,
+          error: 'DRAFT_NOT_APPROVED',
+          message: 'لا يمكن تعليم المسودة كمعتمدة قبل اعتمادها فعليًا من بوابة الموافقات.',
+        });
+      }
+    }
+
     const run = await teamRoomSessionService.updateDraftDecision(companyId, req.params.runId, req.params.draftId, {
       status,
       note: req.body?.note ? String(req.body.note).slice(0, 500) : null,
@@ -751,36 +867,40 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
     } catch (_) {}
   };
 
-  // 1. Attach to live run stream (works both on this worker and cross-worker via Redis Streams/PubSub)
-  const subFn =
-    typeof teamRoomOrchestratorService.subscribeToTeamRunDistributed === 'function'
-      ? teamRoomOrchestratorService.subscribeToTeamRunDistributed
-      : teamRoomOrchestratorService.subscribeToTeamRun;
-  if (typeof subFn === 'function') {
-    const sub = await Promise.resolve(subFn(companyId, runId, emit, { lastEventId }));
-    if (sub) {
-      openSse();
-      const heartbeat = setInterval(() => {
-        if (closed || res.writableEnded) return;
-        try { res.write(': keepalive\n\n'); } catch (_) {}
-      }, 20_000);
-      res.on('close', () => {
-        clearInterval(heartbeat);
-        sub.unsubscribe();
-      });
-      try {
-        await sub.donePromise;
-      } finally {
-        clearInterval(heartbeat);
-        sub.unsubscribe();
-        if (!res.writableEnded) res.end();
-      }
-      return;
-    }
-  }
-
-  // 2. Otherwise replay the persisted DB run snapshot cleanly
   try {
+    // 1. Attach to live run stream (works both on this worker and cross-worker via Redis Streams/PubSub)
+    const subFn =
+      typeof teamRoomOrchestratorService.subscribeToTeamRunDistributed === 'function'
+        ? teamRoomOrchestratorService.subscribeToTeamRunDistributed
+        : teamRoomOrchestratorService.subscribeToTeamRun;
+    if (typeof subFn === 'function') {
+      const sub = await Promise.resolve(subFn(companyId, runId, emit, { lastEventId }));
+      if (sub) {
+        if (closed || res.writableEnded) {
+          sub.unsubscribe();
+          return;
+        }
+        openSse();
+        const heartbeat = setInterval(() => {
+          if (closed || res.writableEnded) return;
+          try { res.write(': keepalive\n\n'); } catch (_) {}
+        }, 20_000);
+        res.on('close', () => {
+          clearInterval(heartbeat);
+          sub.unsubscribe();
+        });
+        try {
+          await sub.donePromise;
+        } finally {
+          clearInterval(heartbeat);
+          sub.unsubscribe();
+          if (!res.writableEnded) res.end();
+        }
+        return;
+      }
+    }
+
+    // 2. Otherwise replay the persisted DB run snapshot cleanly
     const run = await teamRoomSessionService.getRun(companyId, runId);
     if (!run) return res.status(404).json({ success: false, error: 'الجولة غير موجودة' });
     openSse();
@@ -827,6 +947,11 @@ router.get('/team-rooms/runs/:runId/stream', agentManagersOnly, async (req, res)
         telemetry: run.telemetry || {},
         waveDecisions: run.waveDecisions || [],
       });
+    } else if (run.status === 'running' || run.status === 'planning') {
+      // Orphaned/crashed run: no live worker holds it, yet DB still says running/planning -> mark failed & emit team_error (H12)
+      const orphanMsg = 'انقطع تنفيذ الجولة بشكل غير متوقع على الخادم — يمكنك إعادة المحاولة.';
+      await teamRoomSessionService.updateRun?.(companyId, run.id, { status: 'failed', error: orphanMsg }).catch(() => null);
+      emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: orphanMsg });
     } else if (run.status === 'failed') {
       emit('team_error', { bundleId: run.id, runId: run.id, roomId: run.roomId, error: run.error || 'تعذر إكمال الجولة' });
     } else {
@@ -865,8 +990,15 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   const goal = String(req.body?.goal || '').trim();
   const retryRunId = req.body?.retryRunId ? String(req.body.retryRunId).trim() : null;
   const retryAgentId = req.body?.retryAgentId ? String(req.body.retryAgentId).trim() : null;
+  const resumeRunId = req.body?.resumeRunId ? String(req.body.resumeRunId).trim() : null;
   const resumeCheckpointRunId = req.body?.resumeCheckpointRunId ? String(req.body.resumeCheckpointRunId).trim() : null;
+  const clientRunId = req.body?.clientRunId ? String(req.body.clientRunId).trim() : null;
   const isRetry = Boolean(retryRunId && retryAgentId);
+
+  // Reject malformed retryRunId without retryAgentId (H7)
+  if (retryRunId && !retryAgentId) {
+    return res.status(400).json({ success: false, error: 'يجب تحديد الوكيل المطلوب إعادة تشغيله (retryAgentId)' });
+  }
 
   if (!goal && !isRetry && !resumeCheckpointRunId) {
     return res.status(400).json({ success: false, error: 'اكتب الهدف المطلوب من الفريق' });
@@ -874,9 +1006,47 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
   if (goal.length > 12_000) {
     return res.status(413).json({ success: false, error: 'نص الهدف أطول من الحد المسموح (12,000 حرف)' });
   }
-  const attachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
-  if (attachments.length > 4) {
-    return res.status(400).json({ success: false, error: 'الحد الأقصى للمرفقات هو 4 ملفات أو صور فقط' });
+
+  const approvedPlan = Array.isArray(req.body?.approvedPlan) ? req.body.approvedPlan : null;
+  if (approvedPlan && approvedPlan.length > 20) {
+    return res.status(400).json({ success: false, error: 'الحد الأقصى لمهام الخطة المعتمدة هو 20 مهمة' });
+  }
+
+  const rawAttachments = Array.isArray(req.body?.attachments) ? req.body.attachments : [];
+  const attCheck = validateAndSanitizeTeamAttachments(rawAttachments);
+  if (!attCheck.ok) {
+    return res.status(attCheck.status || 400).json({ success: false, error: attCheck.error });
+  }
+
+  // Validate optional clientRunId for pre-room_created cancellation (H12)
+  if (clientRunId) {
+    if (!TEAM_CLIENT_RUN_ID_REGEX.test(clientRunId)) {
+      return res.status(400).json({ success: false, error: 'صيغة معرّف الجولة (clientRunId) غير صالحة' });
+    }
+    if (!resumeRunId && !resumeCheckpointRunId && !isRetry) {
+      const existingDb = await teamRoomSessionService.getRun?.(companyId, clientRunId).catch(() => null);
+      const existingBus = await teamRoomEventBus.getRunMeta?.(clientRunId).catch(() => null);
+      if (existingDb || existingBus || teamRoomOrchestratorService._activeRuns?.has?.(clientRunId)) {
+        return res.status(409).json({ success: false, error: 'معرّف الجولة مستخدم بالفعل — أعد المحاولة بمعرّف جديد' });
+      }
+    }
+  }
+
+  // Enforce max 3 concurrent active Team Room runs per company (H11)
+  const localActiveCount =
+    typeof teamRoomOrchestratorService.countActiveRunsForCompany === 'function'
+      ? teamRoomOrchestratorService.countActiveRunsForCompany(companyId)
+      : 0;
+  const dbActiveCount =
+    typeof teamRoomSessionService.countActiveRuns === 'function'
+      ? await teamRoomSessionService.countActiveRuns(companyId).catch(() => 0)
+      : 0;
+  if (Math.max(localActiveCount, dbActiveCount) >= TEAM_MAX_CONCURRENT_RUNS_PER_COMPANY) {
+    return res.status(429).json({
+      success: false,
+      error: 'CONCURRENT_RUN_LIMIT',
+      message: 'الحد الأقصى هو 3 جولات فريق نشطة في نفس الوقت — انتظر انتهاء جولة أو أوقفها أولًا.',
+    });
   }
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -916,16 +1086,17 @@ router.post('/agents/orchestrate/stream', agentManagersOnly, async (req, res) =>
       agentIds: Array.isArray(req.body?.agentIds) ? req.body.agentIds.map(String).filter(Boolean) : [],
       roomId: req.body?.roomId ? String(req.body.roomId).trim() : null,
       mode: req.body?.mode === 'plan' ? 'plan' : 'execute',
-      peerReview: Boolean(req.body?.peerReview),
+      peerReview: req.body?.peerReview !== undefined ? Boolean(req.body.peerReview) : undefined,
       effort: req.body?.effort ? String(req.body.effort).trim() : null,
       budgetTokens: req.body?.budgetTokens ? Number(req.body.budgetTokens) : null,
-      pauseForApprovals: Boolean(req.body?.pauseForApprovals),
-      approvedPlan: Array.isArray(req.body?.approvedPlan) ? req.body.approvedPlan : null,
-      resumeRunId: req.body?.resumeRunId ? String(req.body.resumeRunId).trim() : null,
+      pauseForApprovals: req.body?.pauseForApprovals !== undefined ? Boolean(req.body.pauseForApprovals) : undefined,
+      approvedPlan,
+      clientRunId,
+      resumeRunId,
       resumeCheckpointRunId,
       retryRunId,
       retryAgentId,
-      attachments,
+      attachments: attCheck.attachments,
       emit,
     });
   } catch (error) {

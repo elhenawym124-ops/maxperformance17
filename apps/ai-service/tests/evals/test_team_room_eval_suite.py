@@ -162,3 +162,77 @@ def test_eval_stream_synthesis_meta_parser_strips_think_and_extracts_json():
     assert "خصم 15%" in summary
     assert conflicts == ["المخزون يكفي 3 أيام فقط"]
     assert next_steps == ["اعتماد الخصم", "تفعيل الحملة"]
+
+
+def test_eval_h3_education_academy_routes_to_education_not_dental_lab():
+    roster = [
+        TeamAgentCandidate(id="ag_dental", name="المعمل", role="DENTAL_LAB", tools=["dental_case_list"]),
+        TeamAgentCandidate(id="ag_edu", name="المنسق", role="EDUCATION_CENTER", tools=["education_student_list"]),
+        TeamAgentCandidate(id="ag_hr", name="الموارد", role="HR_ASSISTANT", tools=["hr_attendance_report"]),
+        TeamAgentCandidate(id="ag_ads", name="الإعلانات", role="MEDIA_BUYER", tools=["facebook_ad_create_full_draft"]),
+    ]
+    # "أكاديمية" contains substring "كاد" and "three leads" contains "hr" and "ads":
+    # word-boundary matching + EDUCATION domain must route ONLY to ag_edu, NOT ag_dental/ag_hr/ag_ads.
+    plan = build_manifest_fallback_plan(
+        TeamPlanRequest(
+            company_id="c_edu_h3",
+            goal="خطة توسع أكاديمية جديدة ومتابعة three leads فقط",
+            agents=roster,
+            max_agents=2,
+            include_manifest_fallback=True,
+        )
+    )
+    selected_ids = [t.agent_id for t in plan.tasks]
+    assert selected_ids[0] == "ag_edu"
+    assert "ag_dental" not in selected_ids
+    assert "ag_hr" not in selected_ids
+    assert "ag_ads" not in selected_ids
+
+
+def test_eval_h4_deterministic_wave_review_keeps_wave3_task_while_wave2_dep_pending():
+    from src.api.admin.team_room_helpers import deterministic_wave_review
+
+    body = TeamWaveReviewRequest(
+        company_id="c_h4",
+        goal="خطة ثلاث موجات",
+        wave_index=0,
+        completed_contributions=[
+            TeamContributionInput(agent_id="task_a", agent_name="A", role="INVENTORY", failed=True, summary="timeout"),
+        ],
+        remaining_tasks=[
+            TeamWaveReviewTaskInput(agent_id="task_b", agent_name="B", role="COMPETITOR", subtask="تحليل", depends_on=[]),
+            TeamWaveReviewTaskInput(
+                agent_id="task_c",
+                agent_name="C",
+                role="MARKETING",
+                subtask="حملة",
+                depends_on=["task_a", "task_b"],
+            ),
+        ],
+    )
+    res = deterministic_wave_review(body)
+    # task_b is still pending, so task_c must NOT be skipped yet
+    assert res is None
+
+
+def test_eval_l1_read_only_analysts_stage1_and_store_product_pricing_stage2():
+    roster = [
+        TeamAgentCandidate(id="ca", name="ليلى", role="CONTENT_ANALYST", tools=[]),
+        TeamAgentCandidate(id="sm", name="مدير المتجر", role="STORE_MANAGER", tools=[]),
+        TeamAgentCandidate(id="pc", name="المنتجات", role="PRODUCT_CREATOR", tools=[]),
+        TeamAgentCandidate(id="pr", name="التسعير", role="PRICING", tools=[]),
+    ]
+    plan = build_manifest_fallback_plan(
+        TeamPlanRequest(
+            company_id="c_l1",
+            goal="تحليل محتوى وتفاعل ثم تعديل تسعير وكتالوج المنتجات في المتجر",
+            agents=roster,
+            requested_agent_ids=["ca", "sm", "pc", "pr"],
+            include_manifest_fallback=True,
+        )
+    )
+    by_id = {t.agent_id: t for t in plan.tasks}
+    assert by_id["ca"].depends_on == []
+    assert by_id["sm"].depends_on == ["ca"]
+    assert by_id["pc"].depends_on == ["ca"]
+    assert by_id["pr"].depends_on == ["ca"]

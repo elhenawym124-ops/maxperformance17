@@ -78,7 +78,7 @@ const SuperAdminTeamRoomPage: React.FC = () => {
 
       <div className="min-h-0 flex-1 overflow-hidden">
         {selectedCompanyId ? (
-          <TeamRoomPage companyIdOverride={selectedCompanyId} />
+          <TeamRoomPage key={selectedCompanyId} companyIdOverride={selectedCompanyId} />
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
             {loading ? "جاري تحميل قائمة الشركات…" : "اختر شركة لفتح غرفة الفريق"}

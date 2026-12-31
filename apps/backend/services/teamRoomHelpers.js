@@ -84,10 +84,10 @@ function createRunTelemetry({ traceId, effort = 'standard', budgetTokens = 60_00
 
 function estimateUsdFromTokens(promptTokens, completionTokens, model = '') {
   const m = String(model || '').toLowerCase();
-  const [inRate, outRate] = /pro|sonnet|opus|gpt-4o|o1|o3/.test(m)
-    ? [0.0025, 0.01]
-    : /deepseek|flash|mini|haiku|nano/.test(m)
-      ? [0.00015, 0.0006]
+  const [inRate, outRate] = /deepseek|flash|mini|haiku|nano/.test(m)
+    ? [0.00015, 0.0006]
+    : /\b(o1|o3)\b|pro|sonnet|opus|gpt-4o/.test(m)
+      ? [0.0025, 0.01]
       : [0.0005, 0.0015];
   return Number((((promptTokens / 1000) * inRate) + ((completionTokens / 1000) * outRate)).toFixed(6));
 }
@@ -269,25 +269,101 @@ function formatBlackboardForPrompt(blackboard, filterAgentIds = null) {
     ? allEntries.filter((e) => !e.failed && filterAgentIds.includes(String(e.agentId)))
     : allEntries.filter((e) => !e.failed);
 
-  const payload = {
-    signals: blackboard.signals || {},
-    entities: (blackboard.entities || []).slice(0, 20),
-    findings: relevant.map((e) => ({
+  // Strip untrusted free-text notes defensively; keep only structured decision metadata.
+  const approvedDecisions = Array.isArray(blackboard.approvedDecisions)
+    ? blackboard.approvedDecisions
+        .map((d) => ({
+          draftId: String(d?.draftId || d?.id || ''),
+          actionType: String(d?.actionType || d?.action_type || ''),
+          status: String(d?.status || ''),
+        }))
+        .filter((d) => d.draftId)
+    : [];
+
+  const signals = blackboard.signals && typeof blackboard.signals === 'object' ? blackboard.signals : {};
+  const entities = Array.isArray(blackboard.entities) ? blackboard.entities.slice(0, 20) : [];
+
+  if (relevant.length === 0 && approvedDecisions.length === 0) return '';
+
+  const MAX_CHARS = 3800;
+
+  const buildFindings = (includeArtifacts, maxFacts, maxFactLen) =>
+    relevant.map((e) => ({
       agent: e.agentName,
       role: e.role,
-      metrics: e.metrics,
-      entities: e.entities,
-      keyFacts: e.keyFacts,
-      ...(e.toolArtifacts?.length ? { toolArtifacts: e.toolArtifacts.slice(0, 4) } : {}),
-    })),
-    ...(blackboard.approvedDecisions?.length ? { approvedDecisions: blackboard.approvedDecisions } : {}),
+      metrics: e.metrics || {},
+      entities: Array.isArray(e.entities) ? e.entities.slice(0, 8) : [],
+      keyFacts: Array.isArray(e.keyFacts)
+        ? e.keyFacts.slice(0, maxFacts).map((f) => String(f).slice(0, maxFactLen))
+        : [],
+      ...(includeArtifacts && e.toolArtifacts?.length
+        ? {
+            toolArtifacts: e.toolArtifacts.slice(0, 4).map((a) => ({
+              tool: a.tool,
+              status: a.status,
+              ...(a.draftId ? { draftId: a.draftId } : {}),
+              ...(a.output ? { output: String(a.output).slice(0, 180) } : {}),
+            })),
+          }
+        : {}),
+    }));
+
+  // Place approvedDecisions and signals FIRST so critical governance state is never truncated.
+  const makePayload = (findings, entLimit = 20) => {
+    const obj = {};
+    if (approvedDecisions.length > 0) obj.approvedDecisions = approvedDecisions;
+    obj.signals = signals;
+    if (entities.length > 0 && entLimit > 0) obj.entities = entities.slice(0, entLimit);
+    obj.findings = findings;
+    return obj;
   };
 
-  if (payload.findings.length === 0 && !payload.approvedDecisions?.length) return '';
-  return JSON.stringify(payload, null, 2).slice(0, 3800);
+  let out = JSON.stringify(makePayload(buildFindings(true, 4, 220)));
+  if (out.length <= MAX_CHARS) return out;
+
+  out = JSON.stringify(makePayload(buildFindings(false, 4, 180)));
+  if (out.length <= MAX_CHARS) return out;
+
+  out = JSON.stringify(makePayload(buildFindings(false, 2, 120), 12));
+  if (out.length <= MAX_CHARS) return out;
+
+  const minimalFindings = relevant.map((e) => ({
+    agent: e.agentName,
+    role: e.role,
+    metrics: e.metrics || {},
+    keyFacts: Array.isArray(e.keyFacts) && e.keyFacts[0] ? [String(e.keyFacts[0]).slice(0, 90)] : [],
+  }));
+  while (minimalFindings.length > 0) {
+    out = JSON.stringify(makePayload(minimalFindings, 8));
+    if (out.length <= MAX_CHARS) return out;
+    minimalFindings.shift();
+  }
+
+  out = JSON.stringify(makePayload([], 5));
+  if (out.length <= MAX_CHARS) return out;
+
+  const keptDecisions = [...approvedDecisions];
+  while (keptDecisions.length > 0) {
+    const attempt = JSON.stringify({ approvedDecisions: keptDecisions, signals });
+    if (attempt.length <= MAX_CHARS) return attempt;
+    keptDecisions.pop();
+  }
+  return JSON.stringify({ signals: { zeroStockDetected: Boolean(signals.zeroStockDetected), blockers: [] } });
 }
 
 // ── Approval Draft Conflict Detection (Flaw #7) ────────────────────────────
+
+function canonicalizeJson(value) {
+  if (value === null || value === undefined) return 'null';
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalizeJson(item)).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJson(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
 
 function classifyActionFamily(actionType) {
   const t = String(actionType || '').toLowerCase();
@@ -301,27 +377,25 @@ function classifyActionFamily(actionType) {
 
 function extractTargetEntityKey(actionArgs) {
   if (!actionArgs || typeof actionArgs !== 'object') return 'global';
-  const keys = [
-    'sku',
-    'product_id',
-    'productId',
-    'product_name',
-    'productName',
-    'campaign_id',
-    'campaignId',
-    'order_id',
-    'orderId',
-    'category_id',
-    'categoryId',
-    'target_id',
-    'targetId',
-    'code',
-    'coupon_code',
+  const keyGroups = [
+    ['sku', ['sku']],
+    ['product_id', ['product_id', 'productId']],
+    ['product_name', ['product_name', 'productName']],
+    ['campaign_id', ['campaign_id', 'campaignId']],
+    ['order_id', ['order_id', 'orderId']],
+    ['category_id', ['category_id', 'categoryId']],
+    ['target_id', ['target_id', 'targetId']],
+    ['code', ['code', 'coupon_code', 'couponCode', 'discount_code', 'discountCode']],
+    ['campaign_name', ['campaign_name', 'campaignName']],
+    ['name', ['name']],
+    ['title', ['title']],
   ];
-  for (const k of keys) {
-    const val = actionArgs[k];
-    if (val !== undefined && val !== null && String(val).trim() !== '') {
-      return `${k}:${String(val).trim().toLowerCase()}`;
+  for (const [canonicalKey, aliases] of keyGroups) {
+    for (const k of aliases) {
+      const val = actionArgs[k];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        return `${canonicalKey}:${String(val).trim().toLowerCase()}`;
+      }
     }
   }
   return 'global';
@@ -355,7 +429,7 @@ function detectDraftConflicts(drafts = []) {
 
   for (const [bucketKey, items] of buckets.entries()) {
     if (items.length < 2) continue;
-    const signatures = new Set(items.map((d) => JSON.stringify(d.action_args || {})));
+    const signatures = new Set(items.map((d) => canonicalizeJson(d.action_args || {})));
     const agentNames = [...new Set(items.map((d) => d.agentName || d.agentId).filter(Boolean))];
     // Conflict when >=2 drafts target the same entity/family with differing parameters or from different agents
     if (signatures.size >= 2 || agentNames.length >= 2) {
@@ -420,6 +494,7 @@ module.exports = {
   classifyGoalEffort,
   getEffortPreset,
   createRunTelemetry,
+  estimateUsdFromTokens,
   addUsageToTelemetry,
   recordTelemetrySpan,
   normalizeUsageObject,
@@ -427,6 +502,7 @@ module.exports = {
   extractBlackboardEntry,
   mergeBlackboard,
   formatBlackboardForPrompt,
+  canonicalizeJson,
   detectDraftConflicts,
   MULTI_VERTICAL_KEYWORDS,
   MULTI_VERTICAL_STAGE_1,

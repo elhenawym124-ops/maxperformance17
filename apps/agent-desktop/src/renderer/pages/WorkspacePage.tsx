@@ -798,15 +798,19 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               const heading =
                 outcome === 'failed'
                   ? 'غرفة الفريق: تعذر الإكمال'
-                  : outcome === 'awaiting_plan'
-                    ? 'غرفة الفريق: الخطة جاهزة للمراجعة'
-                    : 'غرفة الفريق: الخطة جاهزة';
+                  : outcome === 'awaiting_approval'
+                    ? 'غرفة الفريق: بانتظار اعتماد المسودات'
+                    : outcome === 'awaiting_plan'
+                      ? 'غرفة الفريق: الخطة جاهزة للمراجعة'
+                      : 'غرفة الفريق: الخطة جاهزة';
               const body =
                 outcome === 'failed'
                   ? `تعذر إكمال جولة «${title}»`
-                  : outcome === 'awaiting_plan'
-                    ? `راجع وعدّل خطة «${title}» قبل بدء التنفيذ`
-                    : `انتهى الفريق من خطة «${title}»`;
+                  : outcome === 'awaiting_approval'
+                    ? `توقفت جولة «${title}» مؤقتًا بانتظار اعتماد مسودات الموجة الحالية`
+                    : outcome === 'awaiting_plan'
+                      ? `راجع وعدّل خطة «${title}» قبل بدء التنفيذ`
+                      : `انتهى الفريق من خطة «${title}»`;
               pushNotification({
                 title: heading,
                 body,

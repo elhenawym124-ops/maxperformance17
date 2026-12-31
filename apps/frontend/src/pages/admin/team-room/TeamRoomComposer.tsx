@@ -26,6 +26,7 @@ import type { TeamAgent, TeamAttachment, TeamEffortLevel, TeamLookupItem } from 
 
 interface TeamRoomComposerProps {
   agents: TeamAgent[];
+  companyIdOverride?: string | null;
   selectedAgentIds: string[];
   onToggleAgent: (agentId: string) => void;
   onClearAgents: () => void;
@@ -63,6 +64,7 @@ function findMentionAtCaret(text: string, caret: number): { start: number; query
 
 export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
   agents,
+  companyIdOverride = null,
   selectedAgentIds,
   onToggleAgent,
   onClearAgents,
@@ -99,7 +101,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
     let cancelled = false;
     setMentionLoading(true);
     const timer = window.setTimeout(async () => {
-      const items = await lookupTeamMentions(mention.query || " ", agents).catch(() => []);
+      const items = await lookupTeamMentions(mention.query || " ", agents, companyIdOverride).catch(() => []);
       if (!cancelled) {
         setMentionItems(items);
         setCursor(0);
@@ -110,7 +112,7 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [mention, agents]);
+  }, [mention, agents, companyIdOverride]);
 
   const insertMention = (item: TeamLookupItem) => {
     const el = textareaRef.current;
@@ -399,7 +401,10 @@ export const TeamRoomComposer: React.FC<TeamRoomComposerProps> = ({
               const next = goal.endsWith(" ") || !goal ? `${goal}@` : `${goal} @`;
               onGoalChange(next);
               setMention({ start: next.length - 1, query: "" });
-              window.requestAnimationFrame(() => el?.focus());
+              window.requestAnimationFrame(() => {
+                el?.focus();
+                el?.setSelectionRange(next.length, next.length);
+              });
             }}
             className="h-8 gap-1 text-xs text-muted-foreground shrink-0"
           >

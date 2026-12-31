@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -62,17 +62,27 @@ interface TeamRoomRunCardProps {
   onExecutePlan?: (runId: string, editedSteps: TeamPlanStep[]) => void;
   onCancelPlan?: (runId: string) => void;
   onResumeCheckpoint?: (runId: string) => void;
+  onCancelCheckpoint?: (runId: string) => void;
   onRetryAgent?: (runId: string, agentId: string) => void;
   onOpenAgent?: (agentId: string) => void;
   onOpenApprovals: () => void;
-  onDecideDraft: (runId: string, draft: TeamApprovalDraft, approved: boolean) => Promise<void>;
+  onDecideDraft: (runId: string, draft: TeamApprovalDraft, approved: boolean, silent?: boolean) => Promise<void>;
+  onBulkDecideComplete?: () => void;
 }
+
+const getDraftId = (draft: TeamApprovalDraft): string => String(draft.id || draft.draftId || '');
 
 function wouldCreateCycle(steps: TeamPlanStep[], agentId: string, candidateDepId: string): boolean {
   if (agentId === candidateDepId) return true;
+  const enabledIds = new Set(steps.filter((s) => s.agentId && s.enabled !== false).map((s) => s.agentId!));
   const depMap = new Map<string, string[]>();
   for (const s of steps) {
-    if (s.agentId) depMap.set(s.agentId, [...(s.dependsOn || [])]);
+    if (s.agentId && s.enabled !== false) {
+      depMap.set(
+        s.agentId,
+        (s.dependsOn || []).filter((d) => enabledIds.has(d)),
+      );
+    }
   }
   const visited = new Set<string>();
   const stack = [candidateDepId];
@@ -153,10 +163,12 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   onExecutePlan,
   onCancelPlan,
   onResumeCheckpoint,
+  onCancelCheckpoint,
   onRetryAgent,
   onOpenAgent,
   onOpenApprovals,
   onDecideDraft,
+  onBulkDecideComplete,
 }) => {
   const editable = run.status === 'awaiting_plan';
   const agentSteps = useMemo(() => (run.plan || []).filter((s) => Boolean(s.agentId)), [run.plan]);
@@ -167,12 +179,31 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   const [rowBusy, setRowBusy] = useState<Record<string, boolean>>({});
   const [bulkBusy, setBulkBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const initPlanKeyRef = useRef('');
+
+  const planInitKey = useMemo(
+    () =>
+      editable
+        ? `${run.id}:${agentSteps.map((s) => `${s.id}:${s.agentId || ''}:${s.subtask || ''}`).join('|')}`
+        : '',
+    [editable, run.id, agentSteps],
+  );
 
   useEffect(() => {
-    if (editable) {
-      setEditedSteps(computeDynamicWaves(agentSteps.map((s) => ({ ...s, enabled: s.enabled !== false }))));
+    if (!editable) {
+      initPlanKeyRef.current = '';
+      return;
     }
-  }, [editable, agentSteps]);
+    if (initPlanKeyRef.current === planInitKey) return;
+    initPlanKeyRef.current = planInitKey;
+    setEditedSteps(
+      agentSteps.map((s) => ({
+        ...s,
+        enabled: s.enabled !== false,
+        dependsOn: [...(s.dependsOn || [])],
+      })),
+    );
+  }, [editable, planInitKey, agentSteps]);
 
   const computedSteps = useMemo(
     () => (editable ? computeDynamicWaves(editedSteps) : agentSteps),
@@ -211,37 +242,31 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
       if (!target) return prev;
       const current = target.dependsOn || [];
       if (current.includes(depId)) {
-        return computeDynamicWaves(
-          prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s)),
-        );
+        return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: current.filter((d) => d !== depId) } : s));
       }
       if (wouldCreateCycle(prev, agentId, depId)) return prev;
-      return computeDynamicWaves(
-        prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s)),
-      );
+      return prev.map((s) => (s.agentId === agentId ? { ...s, dependsOn: [...current, depId] } : s));
     });
   };
 
   const handleAddAgentStep = () => {
     const picked = addableAgents.find((a) => a.id === addAgentId);
     if (!picked) return;
-    setEditedSteps((prev) =>
-      computeDynamicWaves([
-        ...prev,
-        {
-          id: `agent_${picked.id}`,
-          agentId: picked.id,
-          agentName: picked.name,
-          role: picked.role,
-          title: `مهمة ${picked.name}`,
-          subtask: `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${run.goal}`,
-          dependsOn: [],
-          wave: 1,
-          status: 'pending',
-          enabled: true,
-        },
-      ]),
-    );
+    setEditedSteps((prev) => [
+      ...prev,
+      {
+        id: `agent_${picked.id}`,
+        agentId: picked.id,
+        agentName: picked.name,
+        role: picked.role,
+        title: `مهمة ${picked.name}`,
+        subtask: `قدّم مساهمتك ضمن تخصصك (${picked.name}) لتحقيق الهدف: ${run.goal}`,
+        dependsOn: [],
+        wave: 1,
+        status: 'pending',
+        enabled: true,
+      },
+    ]);
     setAddAgentId('');
   };
 
@@ -250,9 +275,30 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
     [run.drafts],
   );
 
+  const conflictGroupNumbers = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const d of run.drafts || []) {
+      if (d.conflictGroupId && !map.has(d.conflictGroupId)) {
+        map.set(d.conflictGroupId, map.size + 1);
+      }
+    }
+    return map;
+  }, [run.drafts]);
+
+  const hasApprovedConflictSibling = (draft: TeamApprovalDraft): boolean => {
+    if (!draft.conflictGroupId) return false;
+    const targetId = getDraftId(draft);
+    return (run.drafts || []).some(
+      (other) =>
+        getDraftId(other) !== targetId &&
+        other.conflictGroupId === draft.conflictGroupId &&
+        other.status === 'approved',
+    );
+  };
+
   // Mutually exclusive default & toggle per conflictGroupId
   const activeSelectedIds = useMemo(() => {
-    const pendingSet = new Set(pendingDrafts.map((d) => d.id));
+    const pendingSet = new Set(pendingDrafts.map(getDraftId));
     if (selectedDraftIds === null) {
       const seenGroups = new Set<string>();
       const out: string[] = [];
@@ -261,7 +307,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
           if (seenGroups.has(d.conflictGroupId)) continue;
           seenGroups.add(d.conflictGroupId);
         }
-        out.push(d.id);
+        out.push(getDraftId(d));
       }
       return out;
     }
@@ -269,33 +315,40 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   }, [pendingDrafts, selectedDraftIds]);
 
   const toggleDraft = (draft: TeamApprovalDraft) => {
+    const id = getDraftId(draft);
     const cur = new Set(activeSelectedIds);
-    if (cur.has(draft.id)) {
-      cur.delete(draft.id);
+    if (cur.has(id)) {
+      cur.delete(id);
     } else {
       if (draft.conflictGroupId) {
         for (const sibling of pendingDrafts) {
-          if (sibling.conflictGroupId === draft.conflictGroupId) cur.delete(sibling.id);
+          if (sibling.conflictGroupId === draft.conflictGroupId) cur.delete(getDraftId(sibling));
         }
       }
-      cur.add(draft.id);
+      cur.add(id);
     }
     setSelectedDraftIds([...cur]);
   };
 
   const handleSingle = async (draft: TeamApprovalDraft, approved: boolean) => {
-    setRowBusy((prev) => ({ ...prev, [draft.id]: true }));
+    if (approved && hasApprovedConflictSibling(draft)) {
+      toast.warning('تم اعتماد إجراء بديل في نفس مجموعة التعارض بالفعل — ارفض هذا الإجراء أو راجع البديل المعتمد');
+      return;
+    }
+    const id = getDraftId(draft);
+    setRowBusy((prev) => ({ ...prev, [id]: true }));
     try {
       await onDecideDraft(run.id, draft, approved);
     } finally {
-      setRowBusy((prev) => ({ ...prev, [draft.id]: false }));
+      setRowBusy((prev) => ({ ...prev, [id]: false }));
     }
   };
 
   const handleBulk = async (approved: boolean) => {
     const seenGroups = new Set<string>();
     const targets = pendingDrafts.filter((d) => {
-      if (!activeSelectedIds.includes(d.id)) return false;
+      if (!activeSelectedIds.includes(getDraftId(d))) return false;
+      if (approved && hasApprovedConflictSibling(d)) return false;
       if (approved && d.conflictGroupId) {
         if (seenGroups.has(d.conflictGroupId)) return false;
         seenGroups.add(d.conflictGroupId);
@@ -308,7 +361,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
     try {
       for (const d of targets) {
         try {
-          await onDecideDraft(run.id, d, approved);
+          await onDecideDraft(run.id, d, approved, true);
           ok += 1;
         } catch {
           // already toasted
@@ -316,6 +369,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
       }
       if (ok > 0) {
         toast.success(approved ? `تم اعتماد ${ok} من أصل ${targets.length} إجراء` : `تم رفض ${ok} من أصل ${targets.length} إجراء`);
+        onBulkDecideComplete?.();
       }
     } finally {
       setBulkBusy(false);
@@ -349,11 +403,8 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
   const isExpanded = (agentId: string, failed?: boolean) =>
     agentId in expanded ? expanded[agentId] : Boolean(failed) || !run.synthesis;
 
-  const liveList = Object.values(liveActivities).filter((act) => {
-    const stepRunning = (run.plan || []).some((s) => s.agentId === act.agentId && s.status === 'running');
-    const alreadyDone = run.contributions.some((c) => c.agentId === act.agentId) && !stepRunning;
-    return !alreadyDone && (act.activeTool || act.streamText);
-  });
+  const liveList = Object.values(liveActivities).filter((act) => Boolean(act.activeTool || act.streamText));
+  const checkpointBusy = busy || bulkBusy || Object.values(rowBusy).some(Boolean);
 
   const enabledPlanCount = editable ? computedSteps.filter((s) => s.enabled !== false).length : agentSteps.length;
 
@@ -410,8 +461,9 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
           runId={run.id}
           pendingDraftCount={pendingDrafts.length}
           remainingTasksCount={(run.plan || []).filter((s) => Boolean(s.agentId) && s.status === 'pending').length}
-          busy={busy}
+          busy={checkpointBusy}
           onResume={onResumeCheckpoint}
+          onCancelCheckpoint={onCancelCheckpoint}
         />
       )}
 
@@ -562,10 +614,8 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                                     aria-label={`المهمة الفرعية لـ ${step.agentName || step.title}`}
                                     onChange={(e) =>
                                       setEditedSteps((prev) =>
-                                        computeDynamicWaves(
-                                          prev.map((item) =>
-                                            item.agentId === step.agentId ? { ...item, subtask: e.target.value } : item,
-                                          ),
+                                        prev.map((item) =>
+                                          item.agentId === step.agentId ? { ...item, subtask: e.target.value } : item,
                                         ),
                                       )
                                     }
@@ -753,17 +803,20 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
 
           <ul className="space-y-2">
             {run.drafts.map((d) => {
+              const draftId = getDraftId(d);
               const toolKey = d.tool || d.action_type || 'إجراء';
               const args = (d.action_args || d.args || {}) as Record<string, unknown>;
               const titleText = describeApproval(toolKey, args);
               const details = approvalDetails(toolKey, args, []).slice(0, 6);
               const isPending = !d.status || d.status === 'pending';
-              const checked = activeSelectedIds.includes(d.id);
-              const isRowBusy = Boolean(rowBusy[d.id]) || bulkBusy;
+              const checked = activeSelectedIds.includes(draftId);
+              const isRowBusy = Boolean(rowBusy[draftId]) || bulkBusy;
+              const siblingApproved = isPending && hasApprovedConflictSibling(d);
+              const groupNum = d.conflictGroupId ? conflictGroupNumbers.get(d.conflictGroupId) : undefined;
 
               return (
                 <li
-                  key={d.id}
+                  key={draftId}
                   className={cn(
                     'rounded-lg border bg-card p-3 space-y-2',
                     d.conflictGroupId && isPending ? 'border-amber-500/60' : 'border-border/70',
@@ -772,8 +825,7 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                   <div className="flex items-start gap-2.5">
                     {isPending ? (
                       <input
-                        type={d.conflictGroupId ? 'radio' : 'checkbox'}
-                        name={d.conflictGroupId ? `conflict_${run.id}_${d.conflictGroupId}` : undefined}
+                        type="checkbox"
                         checked={checked}
                         disabled={isRowBusy}
                         aria-label={`تحديد ${titleText}`}
@@ -795,12 +847,30 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
                           {approvalToolLabel(toolKey, args)}
                         </span>
                         {d.conflictGroupId && isPending && (
-                          <span className="rounded border border-amber-500/60 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                          <span className="rounded border border-amber-500/60 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
                             تعارض — اختر واحدًا فقط
+                          </span>
+                        )}
+                        {groupNum && conflictGroupNumbers.size > 1 && isPending && (
+                          <span className="rounded border border-amber-500/50 bg-amber-500/5 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                            مجموعة تعارض #{groupNum}
                           </span>
                         )}
                         {d.agentName && <span className="text-[12px] text-muted-foreground">· {d.agentName}</span>}
                       </div>
+
+                      {d.conflictWarning && isPending && (
+                        <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                          <AlertTriangle className="size-3.5 shrink-0 mt-0.5" />
+                          <span>{d.conflictWarning}</span>
+                        </p>
+                      )}
+
+                      {siblingApproved && (
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                          تم اعتماد بديل آخر ضمن نفس مجموعة التعارض — لا يمكن اعتماد هذا الإجراء بالتوازي.
+                        </p>
+                      )}
 
                       {details.length > 0 && (
                         <dl className="grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-2">
@@ -817,7 +887,12 @@ export const TeamRoomRunCard: React.FC<TeamRoomRunCardProps> = ({
 
                     {isPending ? (
                       <div className="flex items-center gap-1 shrink-0">
-                        <Button size="sm" disabled={isRowBusy} onClick={() => void handleSingle(d, true)}>
+                        <Button
+                          size="sm"
+                          disabled={isRowBusy || siblingApproved}
+                          title={siblingApproved ? 'تم اعتماد بديل متعارض بالفعل' : undefined}
+                          onClick={() => void handleSingle(d, true)}
+                        >
                           {isRowBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
                           اعتماد
                         </Button>

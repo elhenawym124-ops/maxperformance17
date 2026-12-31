@@ -104,12 +104,19 @@ function endAgentAccess(): void {
   disposeLocalMcpPool();
 }
 
-// ── Live chat streams ────────────────────────────────────────────────────────
+// ── Live chat & team streams ─────────────────────────────────────────────────
 const activeStreams = new Map<string, AbortController>();
+const activeTeamStreams = new Map<string, AbortController>();
+
+export function abortTeamStreams(): void {
+  for (const controller of activeTeamStreams.values()) controller.abort();
+  activeTeamStreams.clear();
+}
 
 export function abortAllStreams(): void {
   for (const controller of activeStreams.values()) controller.abort();
   activeStreams.clear();
+  abortTeamStreams();
 }
 
 /** Registers the stream and returns at once; frames flow back to the window that asked, over CHAT_STREAM_EVENT. */
@@ -344,6 +351,8 @@ export function registerIpcHandlers(): void {
   });
   handle(IPC.COMPANIES_SWITCH, async (companyId: string) => {
     const user = await api.switchCompany(String(companyId));
+    // Abort any active Team Room streams so events from the previous company never leak across tenants.
+    abortTeamStreams();
     // Detach any open embedded view from the previous company so its surface never leaks across tenants.
     detachEmbeddedBrowser();
     // Agents at work carry on: their replies are kept in that company's conversations.
@@ -503,7 +512,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   };
   const requestId = randomUUID();
   const controller = new AbortController();
-  activeStreams.set(requestId, controller);
+  activeTeamStreams.set(requestId, controller);
   void (async () => {
     try {
       await api.streamTeamOrchestrate(
@@ -518,7 +527,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     } catch (err) {
       send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
     } finally {
-      activeStreams.delete(requestId);
+      activeTeamStreams.delete(requestId);
     }
   })();
   return { success: true, requestId };
@@ -531,7 +540,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   ): { success: boolean; requestId: string } {
     const requestId = randomUUID();
     const controller = new AbortController();
-    activeStreams.set(requestId, controller);
+    activeTeamStreams.set(requestId, controller);
     const send = (channel: string, payload: unknown) => {
       if (!sender.isDestroyed()) sender.send(channel, payload);
     };
@@ -550,7 +559,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       } catch (err) {
         send(IPC_EVENTS.TEAM_STREAM_END, { requestId, error: toApiError(err).message });
       } finally {
-        activeStreams.delete(requestId);
+        activeTeamStreams.delete(requestId);
       }
     })();
     return { success: true, requestId };
@@ -562,10 +571,12 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     startTeamReconnectStream(runId, event.sender, lastEventId),
   );
   handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
-    const controller = activeStreams.get(String(requestId || ''));
+    const reqKey = String(requestId || '');
+    const controller = activeTeamStreams.get(reqKey) || activeStreams.get(reqKey);
     if (controller) {
       controller.abort();
-      activeStreams.delete(String(requestId || ''));
+      activeTeamStreams.delete(reqKey);
+      activeStreams.delete(reqKey);
     }
     const serverStopped = runId ? await api.stopTeamRun(String(runId)).catch(() => false) : false;
     return { success: true, stopped: Boolean(controller || serverStopped) };
