@@ -149,6 +149,7 @@ const electronAPI: ElectronAPI = {
     pickFolder: () => invoke(IPC.LOCAL_WORKSPACE_PICK),
     listFiles: () => invoke(IPC.LOCAL_WORKSPACE_LIST),
     readFile: (relativePath) => invoke(IPC.LOCAL_WORKSPACE_READ, relativePath),
+    onFileAdded: (callback) => subscribe(IPC_EVENTS.LOCAL_WORKSPACE_FILE_ADDED, callback),
   },
   localMcp: {
     ping: (server) => invoke(IPC.LOCAL_MCP_PING, server),
@@ -176,6 +177,7 @@ const electronAPI: ElectronAPI = {
     toggleMaximize: () => invoke(IPC.WINDOW_TOGGLE_MAXIMIZE),
     close: () => invoke(IPC.WINDOW_CLOSE),
     isMaximized: () => invoke(IPC.WINDOW_IS_MAXIMIZED),
+    openNew: (opts) => invoke(IPC.WINDOW_OPEN_NEW, opts),
   },
   updates: {
     check: () => invoke(IPC.UPDATE_CHECK),

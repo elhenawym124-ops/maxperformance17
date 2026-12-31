@@ -10,9 +10,11 @@ import { getAppVersion } from './version';
 import { getPlatform } from './device';
 import { checkForUpdates, quitAndInstall } from './updater';
 import {
-  applyWindowMaterial,
+  applyWindowMaterialToAll,
+  createPeerWindow,
   getMainWindow,
   isAllowedExternalUrl,
+  isAppWindowWebContents,
   isQuickShortcutActive,
   registerQuickShortcut,
   sendToRenderer,
@@ -22,6 +24,7 @@ import { continueInMainWindow, dismissQuickWindow, setQuickWindowPinned } from '
 import { kickApprovalWatcher, startApprovalWatcher, stopApprovalWatcher } from './watcher';
 import { followCompanies, restartRealtimeClient, startRealtimeClient, stopRealtimeClient } from './realtime';
 import { listWorkspaceFiles, readWorkspaceFileForAgent } from './localWorkspace';
+import { stopWorkspaceWatcher, syncWorkspaceWatcher } from './localWorkspaceWatcher';
 import { callLocalMcpTool, disposeLocalMcpPool, listLocalMcpTools, pingLocalMcpServer } from './localMcp';
 import { approveSettingsPatch, savedLocalMcpServer, shownSettings } from './settingsGuard';
 import {
@@ -53,6 +56,7 @@ import type {
   CreateTrustPolicyInput,
   LoginPayload,
   LocalMcpServerConfig,
+  OpenNewWindowOptions,
   ScheduleChanges,
   ScheduleSource,
   ScreenRegion,
@@ -262,6 +266,9 @@ export function registerIpcHandlers(): void {
     bus.on('browser:agent-activity', (payload) => {
       sendToRenderer(IPC_EVENTS.BROWSER_AGENT_ACTIVITY, payload);
     });
+    bus.on('local-workspace:file-added', (payload) => {
+      sendToRenderer(IPC_EVENTS.LOCAL_WORKSPACE_FILE_ADDED, payload);
+    });
   }
 
   ipcMain.handle(IPC.APP_GET_VERSION, () => getAppVersion());
@@ -288,7 +295,11 @@ export function registerIpcHandlers(): void {
       void registerDesktopBridge();
     }
     if (patch && 'windowGlass' in patch) {
-      applyWindowMaterial(getMainWindow(), Boolean(patch.windowGlass));
+      applyWindowMaterialToAll(Boolean(patch.windowGlass));
+    }
+    if (patch && ('localWorkspacePath' in patch || 'folderWatchEnabled' in patch)) {
+      const next = settings.get();
+      void syncWorkspaceWatcher(next.localWorkspacePath, next.folderWatchEnabled !== false);
     }
     return shownSettings();
   });
@@ -298,11 +309,14 @@ export function registerIpcHandlers(): void {
     if (result.success) {
       startApprovalWatcher();
       startRealtimeClient();
+      const s = settings.get();
+      void syncWorkspaceWatcher(s.localWorkspacePath, s.folderWatchEnabled !== false);
     }
     return result;
   });
   handle(IPC.AUTH_LOGOUT, () => {
     endAgentAccess();
+    stopWorkspaceWatcher();
     unregisterDesktopBridge();
     clearOfflineCache();
     dismissQuickWindow(false);
@@ -609,11 +623,14 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     return { success: true, text: text ? text.slice(0, 1500) : null, hasImage };
   });
   handle(IPC.LOCAL_WORKSPACE_PICK, async () => {
-    const windowRef = getMainWindow();
+    const windowRef = BrowserWindow.getFocusedWindow() ?? getMainWindow();
     const opts = { properties: ['openDirectory' as const] };
     const { canceled, filePaths } = await (windowRef ? dialog.showOpenDialog(windowRef, opts) : dialog.showOpenDialog(opts));
     const folderPath = canceled || !filePaths[0] ? null : filePaths[0];
-    if (folderPath) settings.set({ localWorkspacePath: folderPath });
+    if (folderPath) {
+      settings.set({ localWorkspacePath: folderPath });
+      void syncWorkspaceWatcher(folderPath, settings.get().folderWatchEnabled !== false);
+    }
     return { success: true, folderPath };
   });
   handle(IPC.LOCAL_WORKSPACE_LIST, async () => {
@@ -671,8 +688,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
       return { success: false, error: 'تعذر الوصول لصفحة المتصفح المدمج' };
     }
     const partition = (guest.session as unknown as { storagePath?: string }).storagePath || '';
-    const mainWin = getMainWindow();
-    if (!mainWin || guest.hostWebContents?.id !== mainWin.webContents.id) {
+    if (!guest.hostWebContents || !isAppWindowWebContents(guest.hostWebContents.id)) {
       return { success: false, error: 'غير مصرح بالتقاط هذه الصفحة' };
     }
     // Verify the guest belongs to the current company's isolated partition namespace.
@@ -754,26 +770,35 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
     return { success: true, saved: true };
   });
 
-  handle(IPC.WINDOW_MINIMIZE, () => {
-    getMainWindow()?.minimize();
+  ipcMain.handle(IPC.WINDOW_MINIMIZE, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender) ?? getMainWindow();
+    win?.minimize();
     return true;
   });
-  handle(IPC.WINDOW_TOGGLE_MAXIMIZE, () => {
-    const windowRef = getMainWindow();
-    if (!windowRef) return false;
-    if (windowRef.isMaximized()) {
-      windowRef.unmaximize();
+  ipcMain.handle(IPC.WINDOW_TOGGLE_MAXIMIZE, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender) ?? getMainWindow();
+    if (!win) return false;
+    if (win.isMaximized()) {
+      win.unmaximize();
       return false;
     }
-    windowRef.maximize();
+    win.maximize();
     return true;
   });
-  // Hides to the tray or quits: the window's own close handler follows the setting.
-  handle(IPC.WINDOW_CLOSE, () => {
-    getMainWindow()?.close();
+  // Hides to the tray or quits for main window; peer windows close directly.
+  ipcMain.handle(IPC.WINDOW_CLOSE, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender) ?? getMainWindow();
+    win?.close();
     return true;
   });
-  handle(IPC.WINDOW_IS_MAXIMIZED, () => getMainWindow()?.isMaximized() || false);
+  ipcMain.handle(IPC.WINDOW_IS_MAXIMIZED, (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender) ?? getMainWindow();
+    return win?.isMaximized() || false;
+  });
+  handle(IPC.WINDOW_OPEN_NEW, (opts?: OpenNewWindowOptions) => {
+    createPeerWindow(opts);
+    return { success: true, opened: true };
+  });
 
   handle(IPC.UPDATE_CHECK, async () => ({ success: true, ...(await checkForUpdates()) }));
   handle(IPC.UPDATE_QUIT_AND_INSTALL, () => quitAndInstall());

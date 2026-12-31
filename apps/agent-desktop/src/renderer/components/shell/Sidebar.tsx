@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ChevronDown, Eye, MessageSquarePlus, RotateCw, Search, UserPlus, X } from 'lucide-react';
+import { AppWindow, ChevronDown, Eye, MessageSquarePlus, RotateCw, Search, UserPlus, X } from 'lucide-react';
 import type { AgentRecord, AuthUser, CompanyBranding, CompanyOption, RecentChat, SidebarDensity } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
@@ -53,6 +53,9 @@ export interface SidebarProps {
   activeSessionId: string | null;
   onSelectAgent: (agent: AgentRecord) => void;
   onOpenAgentHub?: (agent: AgentRecord) => void;
+  onOpenSplitAgent?: (agent: AgentRecord) => void;
+  onOpenAgentInNewWindow?: (agent: AgentRecord) => void;
+  onOpenNewWindow?: () => void;
   onOpenChat: (chat: { agentId: string; id: string }) => void;
   onNewSession: (agentId?: string) => void;
   onOpenSearch: () => void;
@@ -105,6 +108,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeSessionId,
   onSelectAgent,
   onOpenAgentHub,
+  onOpenSplitAgent,
+  onOpenAgentInNewWindow,
+  onOpenNewWindow,
   onOpenChat,
   onNewSession,
   onOpenSearch,
@@ -285,6 +291,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </div>
         <div className="app-no-drag flex shrink-0 items-center gap-0.5">
+          {onOpenNewWindow && (
+            <Tip label="فتح نافذة مستقلة جديدة" shortcut="Ctrl Shift N" side="bottom">
+              <button
+                type="button"
+                onClick={onOpenNewWindow}
+                aria-label="فتح نافذة جديدة"
+                className={HEADER_ICON}
+              >
+                <AppWindow className="size-3.5" />
+              </button>
+            </Tip>
+          )}
           <Tip label={filterOpen ? 'إغلاق التصفية' : 'تصفية القائمة'} side="bottom">
             <button
               type="button"
@@ -449,6 +467,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelect={() => onSelectAgent(agent)}
                       onOpenChat={onOpenChat}
                       onNewChatWithAgent={() => onNewSession(agent.id)}
+                      onOpenSplitChat={onOpenSplitAgent ? () => onOpenSplitAgent(agent) : undefined}
+                      onOpenInNewWindow={onOpenAgentInNewWindow ? () => onOpenAgentInNewWindow(agent) : undefined}
                       onOpenHub={onOpenAgentHub ? () => onOpenAgentHub(agent) : undefined}
                       onHideAgent={onToggleHiddenAgent && !hiddenSet.has(agent.id) ? () => onToggleHiddenAgent(agent.id) : undefined}
                     />

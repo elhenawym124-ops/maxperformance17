@@ -15,6 +15,7 @@ import { dismissQuickWindow, toggleQuickWindow } from './quickWindow';
 import { startApprovalWatcher } from './watcher';
 import { startRealtimeClient, stopRealtimeClient } from './realtime';
 import { disposeLocalMcpPool } from './localMcp';
+import { stopWorkspaceWatcher, syncWorkspaceWatcher } from './localWorkspaceWatcher';
 import { closeAllBrowserProfiles, deleteOldProfiles } from './browserEngine';
 import { initLog } from './log';
 
@@ -43,6 +44,8 @@ if (!gotTheLock) {
     if (session.isAuthenticated) {
       startApprovalWatcher();
       startRealtimeClient();
+      const s = settings.get();
+      void syncWorkspaceWatcher(s.localWorkspacePath, s.folderWatchEnabled !== false);
     }
   });
 
@@ -65,5 +68,6 @@ app.on('will-quit', () => {
   stopRealtimeClient();
   abortAllStreams();
   disposeLocalMcpPool();
+  stopWorkspaceWatcher();
   closeAllBrowserProfiles();
 });

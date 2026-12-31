@@ -7,8 +7,10 @@ import { bus } from './bus';
 import { logWindowErrors } from './log';
 import { session, settings, windowPlace } from './store';
 import { IPC_EVENTS } from '../shared/contract';
+import type { OpenNewWindowOptions } from '../shared/contract';
 
 let mainWindow: BrowserWindow | null = null;
+const peerWindows = new Set<BrowserWindow>();
 let quitting = false;
 
 /** Web pages open in the user's browser; nothing that could start a program or open a file does. */
@@ -52,8 +54,17 @@ export function windowLook(): BrowserWindowConstructorOptions {
   };
 }
 
-export function loadInterface(windowRef: BrowserWindow, view = 'main'): Promise<void> {
-  const query = { theme: isDark() ? 'dark' : 'light', view };
+export function loadInterface(
+  windowRef: BrowserWindow,
+  view = 'main',
+  extra?: Record<string, string | undefined>,
+): Promise<void> {
+  const query: Record<string, string> = { theme: isDark() ? 'dark' : 'light', view };
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      if (v) query[k] = v;
+    }
+  }
   const built = () => windowRef.loadFile(path.resolve(__dirname, '../../renderer/index.html'), { query });
   if (process.env.NODE_ENV !== 'development') return built();
   return windowRef.loadURL(`http://localhost:5175/?${new URLSearchParams(query)}`).catch(built);
@@ -69,6 +80,11 @@ export function applyWindowMaterial(windowRef: BrowserWindow | null, enabled: bo
   } catch {
     // Windows 10 or non-DWM environments safely keep solid opaque canvas.
   }
+}
+
+export function applyWindowMaterialToAll(enabled: boolean): void {
+  applyWindowMaterial(getMainWindow(), enabled);
+  for (const win of peerWindows) applyWindowMaterial(win, enabled);
 }
 
 /** The interface is our own bundled code: it may not open windows, navigate away or use the device, except to record a dictation. */
@@ -169,6 +185,55 @@ export function createMainWindow(): BrowserWindow {
   return windowRef;
 }
 
+/** Opens an independent peer desktop window (Multi-Window for agencies / dual monitors). */
+export function createPeerWindow(opts?: OpenNewWindowOptions): BrowserWindow {
+  const look = windowLook();
+  const base = BrowserWindow.getFocusedWindow() ?? getMainWindow();
+  const bounds = base && !base.isDestroyed() ? base.getBounds() : null;
+  const peer = new BrowserWindow({
+    ...look,
+    webPreferences: {
+      ...look.webPreferences,
+      webviewTag: true,
+    },
+    width: bounds ? Math.max(980, Math.min(bounds.width, 1280)) : 1180,
+    height: bounds ? Math.max(660, Math.min(bounds.height, 840)) : 780,
+    x: bounds ? bounds.x + 34 : undefined,
+    y: bounds ? bounds.y + 28 : undefined,
+    minWidth: 960,
+    minHeight: 640,
+    frame: false,
+    titleBarStyle: 'hidden',
+    show: false,
+  });
+
+  peerWindows.add(peer);
+  if (settings.get().windowGlass) applyWindowMaterial(peer, true);
+  lockDown(peer);
+
+  peer.webContents.on('did-finish-load', () => {
+    peer.show();
+    peer.focus();
+  });
+  peer.on('closed', () => {
+    peerWindows.delete(peer);
+  });
+
+  void loadInterface(peer, 'main', {
+    agentId: opts?.agentId,
+    companyId: opts?.companyId,
+  });
+  return peer;
+}
+
+export function isAppWindowWebContents(id: number): boolean {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.id === id) return true;
+  for (const peer of peerWindows) {
+    if (!peer.isDestroyed() && peer.webContents.id === id) return true;
+  }
+  return false;
+}
+
 /** Set before `app.quit()` so the hide-on-close guard lets the window actually close. */
 export function markQuitting(): void {
   quitting = true;
@@ -237,6 +302,9 @@ export function installMenu(): void {
 export function sendToRenderer(channel: string, payload?: unknown): void {
   const windowRef = getMainWindow();
   if (windowRef) windowRef.webContents.send(channel, payload);
+  for (const peer of peerWindows) {
+    if (!peer.isDestroyed()) peer.webContents.send(channel, payload);
+  }
 }
 
 /**

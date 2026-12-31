@@ -3,6 +3,7 @@ import { FolderOpen, Plug, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { LocalMcpServerConfig } from '@shared/contract';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import type { AppState } from '@/hooks/useAppState';
 import { bridge } from '@/lib/desktopTransport';
 
@@ -34,6 +35,14 @@ export const WorkspaceFolderSection: React.FC<{ app: AppState }> = ({ app }) => 
         ) : (
           <span className="text-[13px] text-muted-foreground">غير محدد</span>
         )}
+      </div>
+      <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3">
+        <span className="text-sm text-foreground">مراقبة المجلد تلقائيًا للملفات الجديدة</span>
+        <Switch
+          ariaLabel="مراقبة المجلد تلقائيًا للملفات الجديدة"
+          checked={app.settings.folderWatchEnabled !== false}
+          onCheckedChange={(checked) => void app.updateSettings({ folderWatchEnabled: checked })}
+        />
       </div>
       <div className="flex items-center gap-2 pt-3">
         <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[13px]" onClick={() => void pickWorkspace()}>

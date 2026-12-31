@@ -43,6 +43,7 @@ import type {
   LoginPayload,
   LoginResult,
   LookupItem,
+  OpenNewWindowOptions,
   OpenWindowInfo,
   RealtimeEventPayload,
   RecentChat,
@@ -59,7 +60,10 @@ import type {
   TeamStreamRequest,
   AutomaticOverview,
   TrustPolicyItem,
-  UpdateStatusPayload, AgentTemplate, CreateAgentInput
+  UpdateStatusPayload,
+  WorkspaceFileDetectedPayload,
+  AgentTemplate,
+  CreateAgentInput,
 } from './contract';
 
 export type Unsubscribe = () => void;
@@ -235,6 +239,7 @@ export interface ElectronAPI {
     pickFolder(): Promise<Result<{ folderPath: string | null }>>;
     listFiles(): Promise<Result<{ files: LocalWorkspaceFile[] }>>;
     readFile(relativePath: string): Promise<Result<{ kind: 'text' | 'image'; name: string; content: string; totalLines?: number; truncated?: boolean }>>;
+    onFileAdded?(callback: (file: WorkspaceFileDetectedPayload) => void): Unsubscribe;
   };
   localMcp: {
     ping(server: LocalMcpServerConfig): Promise<Result<{ ok: boolean; detail: string }>>;
@@ -265,6 +270,7 @@ export interface ElectronAPI {
     toggleMaximize(): Promise<boolean>;
     close(): Promise<boolean>;
     isMaximized(): Promise<boolean>;
+    openNew?(opts?: OpenNewWindowOptions): Promise<Result<{ opened: boolean }>>;
   };
   updates: {
     check(): Promise<Result<{ updateInfo: unknown }>>;

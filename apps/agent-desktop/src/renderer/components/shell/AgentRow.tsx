@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, EyeOff, Loader2, MessageSquarePlus, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Columns2, ExternalLink, EyeOff, Loader2, MessageSquarePlus, SlidersHorizontal } from 'lucide-react';
 import type { AgentRecord, RecentChat, SidebarDensity } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
 import type { Mood } from '@/components/agents/AgentFace';
@@ -26,6 +26,8 @@ export interface AgentRowProps {
   onSelect: () => void;
   onOpenChat?: (chat: { agentId: string; id: string }) => void;
   onNewChatWithAgent?: () => void;
+  onOpenSplitChat?: () => void;
+  onOpenInNewWindow?: () => void;
   onOpenHub?: () => void;
   onHideAgent?: () => void;
 }
@@ -53,6 +55,8 @@ export const AgentRow: React.FC<AgentRowProps> = ({
   onSelect,
   onOpenChat,
   onNewChatWithAgent,
+  onOpenSplitChat,
+  onOpenInNewWindow,
   onOpenHub,
   onHideAgent,
 }) => {
@@ -154,7 +158,7 @@ export const AgentRow: React.FC<AgentRowProps> = ({
           {collapsed && mark && <span className="absolute end-0.5 top-0.5 flex rounded-full bg-frame-sidebar p-0.5">{mark}</span>}
         </button>
 
-        {!collapsed && (onOpenHub || onNewChatWithAgent || onHideAgent) && (
+        {!collapsed && (onOpenHub || onNewChatWithAgent || onOpenSplitChat || onOpenInNewWindow || onHideAgent) && (
           <div className="pointer-events-none absolute end-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-frame-sidebar/95 p-0.5 opacity-0 shadow-2xs ring-1 ring-border/70 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
             {onNewChatWithAgent && (
               <Tip label="محادثة جديدة" side="top">
@@ -168,6 +172,36 @@ export const AgentRow: React.FC<AgentRowProps> = ({
                   className="instant-hover inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
                 >
                   <MessageSquarePlus className="size-3.5" />
+                </button>
+              </Tip>
+            )}
+            {onOpenSplitChat && (
+              <Tip label="فتح جنب المحادثة (Dual Chat)" side="top">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenSplitChat();
+                  }}
+                  aria-label={`فتح ${name} في عرض مقسّم`}
+                  className="instant-hover inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                >
+                  <Columns2 className="size-3.5" />
+                </button>
+              </Tip>
+            )}
+            {onOpenInNewWindow && (
+              <Tip label="فتح في نافذة مستقلة" side="top">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenInNewWindow();
+                  }}
+                  aria-label={`فتح ${name} في نافذة جديدة`}
+                  className="instant-hover inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-petrol cursor-pointer"
+                >
+                  <ExternalLink className="size-3.5" />
                 </button>
               </Tip>
             )}

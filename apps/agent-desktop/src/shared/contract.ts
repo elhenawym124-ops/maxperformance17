@@ -488,6 +488,19 @@ export interface LocalWorkspaceFile {
   updatedAt: string;
 }
 
+export interface WorkspaceFileDetectedPayload {
+  name: string;
+  relativePath: string;
+  ext: string;
+  size: number;
+  detectedAt: string;
+}
+
+export interface OpenNewWindowOptions {
+  agentId?: string;
+  companyId?: string;
+}
+
 export interface LocalMcpToolInfo {
   name: string;
   description?: string;
@@ -823,6 +836,7 @@ export const IPC = {
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',
   WINDOW_CLOSE: 'window:close',
   WINDOW_IS_MAXIMIZED: 'window:is-maximized',
+  WINDOW_OPEN_NEW: 'window:open-new',
 
   UPDATE_CHECK: 'update:check',
   UPDATE_QUIT_AND_INSTALL: 'update:quit-and-install',
@@ -844,6 +858,7 @@ export const IPC_EVENTS = {
   QUICK_DISMISS: 'quick:dismissed',
   BROWSER_OTP_REQUESTED: 'browser:otp-requested',
   BROWSER_AGENT_ACTIVITY: 'browser:agent-activity',
+  LOCAL_WORKSPACE_FILE_ADDED: 'local-workspace:file-added',
   CRASH_DETECTED: 'app:crash-detected',
 } as const;
 
@@ -923,6 +938,8 @@ export interface AppSettings {
   hiddenAgentIds?: string[];
   /** Whether the user completed or dismissed the "Make It Yours" appearance onboarding. */
   onboardingCompleted?: boolean;
+  /** Watch the approved local workspace folder for newly dropped merchant files. */
+  folderWatchEnabled?: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -948,4 +965,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   railExpanded: false,
   hiddenAgentIds: [],
   onboardingCompleted: false,
+  folderWatchEnabled: true,
 };

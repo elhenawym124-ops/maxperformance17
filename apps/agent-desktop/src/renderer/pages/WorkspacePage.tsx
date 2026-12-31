@@ -52,6 +52,8 @@ import { isTab, useTabs } from '@/hooks/useTabs';
 import type { ChatTab } from '@/hooks/useTabs';
 import type { UpdaterState } from '@/hooks/useUpdater';
 
+type SplitTarget = { kind: 'screen'; screen: RailScreen } | { kind: 'agent'; agentId: string };
+
 const SPLIT_LABELS: Record<RailScreen, string> = {
   today: 'اليوم',
   approvals: 'الموافقات',
@@ -92,9 +94,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [agentsError, setAgentsError] = useState<string | null>(null);
   const [agentsLoading, setAgentsLoading] = useState(true);
   const [agentsLoadKey, setAgentsLoadKey] = useState(0);
-  const [activeAgentId, setActiveAgentId] = useState<string | null>(() => localStorage.getItem(lastAgentKey(user)));
-  const [view, setView] = useState<View>('today');
-  const [splitView, setSplitView] = useState<RailScreen | null>(null);
+  const initialUrlAgent = useMemo(() => new URLSearchParams(window.location.search).get('agentId'), []);
+  const [activeAgentId, setActiveAgentId] = useState<string | null>(
+    () => initialUrlAgent || localStorage.getItem(lastAgentKey(user)),
+  );
+  const [view, setView] = useState<View>(() => (initialUrlAgent ? 'chat' : 'today'));
+  const [splitTarget, setSplitTarget] = useState<SplitTarget | null>(null);
   const [hubAgentId, setHubAgentId] = useState<string | null>(null);
   const [crashInfo, setCrashInfo] = useState<CrashRecoveryInfo | null>(null);
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => app.settings?.sidebarWidth ?? 272);
@@ -322,8 +327,23 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setView('agent-hub');
   }, []);
   const toggleSplit = useCallback((screen: RailScreen) => {
-    setSplitView((prev) => (prev === screen ? null : screen));
+    setSplitTarget((prev) => (prev?.kind === 'screen' && prev.screen === screen ? null : { kind: 'screen', screen }));
   }, []);
+  const openSplitAgent = useCallback((agent: AgentRecord) => {
+    setView('chat');
+    setSplitTarget((prev) => (prev?.kind === 'agent' && prev.agentId === agent.id ? null : { kind: 'agent', agentId: agent.id }));
+  }, []);
+  const openNewWindow = useCallback(
+    (opts?: { agentId?: string; companyId?: string }) => {
+      const open = window.electronAPI?.window?.openNew;
+      if (!open) {
+        toast.info('فتح النوافذ المتعددة متاح داخل تطبيق سطح المكتب');
+        return;
+      }
+      void open(opts);
+    },
+    [],
+  );
   const refreshAgents = useCallback(() => setAgentsLoadKey((key) => key + 1), []);
   const openCreateAgent = useCallback(() => setCreateOpen(true), []);
   const closeCreateAgent = useCallback(() => setCreateOpen(false), []);
@@ -453,6 +473,48 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     [api, goToCompany, openAgent, openApprovals, openChat, openSettings],
   );
 
+  useEffect(() => {
+    const onNewWindowShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.code === 'KeyN') {
+        event.preventDefault();
+        openNewWindow({ agentId: activeAgent?.id });
+      }
+    };
+    window.addEventListener('keydown', onNewWindowShortcut);
+    return () => window.removeEventListener('keydown', onNewWindowShortcut);
+  }, [activeAgent?.id, openNewWindow]);
+
+  // Folder Auto-Watcher: notify when a new merchant file drops into the local workspace folder with 1-click send to agent.
+  useEffect(() => {
+    const off = window.electronAPI?.localWorkspace?.onFileAdded?.((file) => {
+      const sendToActiveAgent = async () => {
+        const target = activeAgent ?? agentsRef.current[0];
+        if (!target) return;
+        const res = await bridge().localWorkspace.readFile(file.relativePath);
+        if (!res.success) {
+          toast.error(res.error || 'تعذر قراءة الملف الجديد');
+          return;
+        }
+        const prompt =
+          res.kind === 'text'
+            ? `ملف جديد وصل في مجلد العمل (${file.relativePath}) — راجعه ولخّصه:\n\`\`\`\n${res.content.slice(0, 4000)}\n\`\`\``
+            : `وصلت صورة جديدة في مجلد العمل (${file.relativePath}) — أرفقها وراجعها.`;
+        askAgent(target, prompt);
+      };
+      pushNotification({
+        title: `ملف جديد في مجلد العمل: ${file.name}`,
+        body: `${Math.max(1, Math.round(file.size / 1024))} KB — جاهز للإرسال للوكيل`,
+        kind: 'system',
+        clickPayload: { open: 'chat', agentId: activeAgent?.id },
+      });
+      toast(`ملف جديد في مجلد العمل: «${file.name}»`, {
+        duration: 9000,
+        action: { label: 'إرسال للوكيل', onClick: () => void sendToActiveAgent() },
+      });
+    });
+    return () => off?.();
+  }, [activeAgent, askAgent, pushNotification]);
+
   useShortcuts({
     KeyK: () => onPaletteOpenChange(!paletteOpen),
     KeyN: newChat,
@@ -484,7 +546,35 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:team', group: 'أوامر', label: 'غرفة الفريق (المنسّق الجماعي)', hint: 'Ctrl 5', keywords: 'team orchestrate multi-agent', run: () => setView('team') },
       { id: 'command:library', group: 'أوامر', label: 'المكتبة (المخرجات والملفات)', hint: 'Ctrl 7', keywords: 'library artifacts files tables video', run: () => setView('library') },
       { id: 'command:knowledge', group: 'أوامر', label: 'خريطة المعرفة والذاكرة', hint: 'Ctrl 8', keywords: 'knowledge memory starmap graph rules', run: () => setView('knowledge') },
-      { id: 'command:split', group: 'أوامر', label: splitView ? 'إغلاق العرض المقسّم' : 'فتح العرض المقسّم', keywords: 'split view side by side', run: () => setSplitView((prev) => (prev ? null : 'approvals')) },
+      {
+        id: 'command:split',
+        group: 'أوامر',
+        label: splitTarget ? 'إغلاق العرض المقسّم' : 'فتح العرض المقسّم',
+        keywords: 'split view side by side',
+        run: () => setSplitTarget((prev) => (prev ? null : { kind: 'screen', screen: 'approvals' })),
+      },
+      ...(agents.length >= 2
+        ? [
+            {
+              id: 'command:dual-chat',
+              group: 'أوامر',
+              label: 'محادثة ثنائية لوكيلين جنبًا إلى جنب (Dual Chat)',
+              keywords: 'dual chat split agents side by side',
+              run: () => {
+                const other = agents.find((a) => a.id !== activeAgent?.id) ?? agents[0];
+                if (other) openSplitAgent(other);
+              },
+            },
+          ]
+        : []),
+      {
+        id: 'command:new-window',
+        group: 'أوامر',
+        label: 'فتح نافذة مستقلة جديدة',
+        hint: 'Ctrl Shift N',
+        keywords: 'new window multi window peer',
+        run: () => openNewWindow({ agentId: activeAgent?.id }),
+      },
       { id: 'command:activity', group: 'أوامر', label: 'نشاط الوكلاء على هذا الجهاز', hint: 'Ctrl 6', keywords: 'activity history log', run: () => setView('activity') },
       { id: 'command:connections', group: 'أوامر', label: 'الاتصالات والتكاملات (Google / MCP)', keywords: 'connections google sheets drive calendar email mcp', run: () => openSettings('connections') },
       { id: 'command:settings', group: 'أوامر', label: 'الإعدادات', hint: 'Ctrl ,', keywords: 'settings', run: () => openSettings() },
@@ -521,7 +611,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         run: () => openChat(chat),
       })),
     ],
-    [activeAgent?.id, agents, companies, goToCompany, newChat, openAgent, openApprovals, openChat, openCreateAgent, openSettings, recent, refreshAgents, snapshot, user.companyId],
+    [activeAgent?.id, agents, companies, goToCompany, newChat, openAgent, openApprovals, openChat, openCreateAgent, openNewWindow, openSettings, openSplitAgent, recent, refreshAgents, snapshot, splitTarget, user.companyId],
   );
 
   const conversations = (
@@ -672,7 +762,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             if (prompt) setWanted({ agentId: id, ask: prompt });
           }}
           onOpenSession={(id, sessionId) => openChat({ agentId: id, id: sessionId })}
-          onOpenSplit={() => setSplitView('approvals')}
+          onOpenSplit={() => setSplitTarget({ kind: 'screen', screen: 'approvals' })}
         />
       )}
       {activeAgent && !agentsLoading ? (
@@ -803,7 +893,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         unreadRoutines={unreadRoutines}
         libraryCount={libraryCount}
         knowledgeCount={extras.pendingLearned.length + extras.questions.length + extras.conflicts.length}
-        splitActive={splitView !== null}
+        splitActive={splitTarget !== null}
         connectionProblem={!online ? 'غير متصل بالإنترنت' : serverUp ? null : 'الخادم لا يستجيب'}
         updateVersion={updateVersion}
         onInstallUpdate={updater.install}
@@ -846,6 +936,9 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             activeSessionId={snapshot?.activeId ?? null}
             onSelectAgent={(agent) => openAgent(agent.id)}
             onOpenAgentHub={openAgentHub}
+            onOpenSplitAgent={openSplitAgent}
+            onOpenAgentInNewWindow={(agent) => openNewWindow({ agentId: agent.id })}
+            onOpenNewWindow={() => openNewWindow({ agentId: activeAgent?.id })}
             onOpenChat={openChat}
             onNewSession={newChat}
             onOpenSearch={() => onPaletteOpenChange(true)}
@@ -896,21 +989,92 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               />
             )}
 
-            {splitView ? (
-              <SplitPane
-                primary={primaryContent}
-                secondary={renderSecondaryScreen(splitView)}
-                secondaryTitle={SPLIT_LABELS[splitView]}
-                onSwap={() => {
-                  if (view !== 'chat' && view !== 'settings' && view !== 'agent-hub') {
-                    const prev = view;
-                    setView(splitView);
-                    setSplitView(prev);
+            {splitTarget ? (() => {
+              const splitAgent =
+                splitTarget.kind === 'agent' ? agents.find((a) => a.id === splitTarget.agentId) ?? null : null;
+              const secondaryTitle =
+                splitTarget.kind === 'agent'
+                  ? splitAgent
+                    ? `محادثة: ${agentTitle(splitAgent).name}`
+                    : 'محادثة ثنائية'
+                  : SPLIT_LABELS[splitTarget.screen];
+              const secondaryBody =
+                splitTarget.kind === 'agent' && splitAgent ? (
+                  <ErrorBoundary key={`split-${splitAgent.id}`}>
+                    <AgentWorkspace
+                      agent={splitAgent}
+                      userId={user.id}
+                      active={false}
+                      visible={true}
+                      grace={grace}
+                      approvalsOpen={false}
+                      onApprovalsOpenChange={() => {}}
+                      aboutOpen={false}
+                      onAboutOpenChange={() => {}}
+                      conversations={null}
+                      companies={companies}
+                      currentCompanyId={user.companyId}
+                      onAgentSkillsUpdated={onAgentSkillsUpdated}
+                      onOpenSchedules={() => setView('schedules')}
+                      onOpenSettings={(sec) => openSettings(sec)}
+                      serverUrl={app.serverUrl}
+                      libraryScope={scopeKey}
+                      layoutMode={layoutMode}
+                      enableSuggestions={app.settings?.promptSuggestions !== false}
+                      enableRepeatOffers={app.settings?.repeatTaskOffers !== false}
+                      onSnapshot={() => {}}
+                      onRunStart={runs.onStart}
+                      onRunStep={runs.onStep}
+                      onRunEnd={onRunEnd}
+                    />
+                  </ErrorBoundary>
+                ) : splitTarget.kind === 'screen' ? (
+                  renderSecondaryScreen(splitTarget.screen)
+                ) : null;
+
+              return (
+                <SplitPane
+                  primary={primaryContent}
+                  secondary={secondaryBody}
+                  secondaryTitle={secondaryTitle}
+                  headerExtra={
+                    splitTarget.kind === 'agent' && agents.length > 1 ? (
+                      <select
+                        aria-label="اختيار الوكيل الثاني"
+                        value={splitTarget.agentId}
+                        onChange={(e) => setSplitTarget({ kind: 'agent', agentId: e.target.value })}
+                        className="h-6 max-w-[140px] rounded-md border border-border/70 bg-frame-stage px-1.5 text-[11.5px] text-foreground outline-none cursor-pointer"
+                      >
+                        {agents.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {agentTitle(a).name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : undefined
                   }
-                }}
-                onClose={() => setSplitView(null)}
-              />
-            ) : (
+                  onSwap={() => {
+                    if (splitTarget.kind === 'agent' && activeAgent) {
+                      const prevPrimary = activeAgent.id;
+                      setActiveAgentId(splitTarget.agentId);
+                      setSplitTarget({ kind: 'agent', agentId: prevPrimary });
+                      return;
+                    }
+                    if (
+                      splitTarget.kind === 'screen' &&
+                      view !== 'chat' &&
+                      view !== 'settings' &&
+                      view !== 'agent-hub'
+                    ) {
+                      const prev = view;
+                      setView(splitTarget.screen);
+                      setSplitTarget({ kind: 'screen', screen: prev });
+                    }
+                  }}
+                  onClose={() => setSplitTarget(null)}
+                />
+              );
+            })() : (
               primaryContent
             )}
           </main>
