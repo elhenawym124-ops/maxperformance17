@@ -2371,7 +2371,9 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
             thinking = mp.get("thinking")
             if thinking:
                 t_str = str(thinking).lower()
-                if t_str in ("fast", "none", "off", "0", "disabled"):
+                if t_str == "adaptive":
+                    return "adaptive"
+                elif t_str in ("fast", "none", "off", "0", "disabled"):
                     return "none"
                 elif t_str in ("minimal", "min"):
                     return "minimal"
@@ -2394,7 +2396,9 @@ def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
             thinking = default_opts.get("thinking")
             if thinking:
                 t_str = str(thinking).lower()
-                if t_str in ("fast", "none", "off", "0", "disabled"):
+                if t_str == "adaptive":
+                    return "adaptive"
+                elif t_str in ("fast", "none", "off", "0", "disabled"):
                     return "none"
                 elif t_str in ("minimal", "min"):
                     return "minimal"
@@ -2435,22 +2439,76 @@ _CUSTOMER_FACING_FAST_ROLES: frozenset[str] = frozenset({
 })
 
 
-def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
-    """Resolve explicit reasoning effort, defaulting DeepSeek Flash customer replies to 'none'.
+_COMPLEX_CUSTOMER_THINKING_MARKERS: tuple[str, ...] = (
+    "استبدال", "تبديل", "استرجاع", "مرتجع", "رجع", "ارجاع", "فلوس", "استرداد",
+    "الغي", "الغاء", "إلغاء", "كنسل", "مشكلة", "شكوى", "متأخر", "اتأخر", "مكلمنيش",
+    "المندوب", "الكابتن", "كذب", "مغلق", "مقاس غلط", "عيب", "تالف", "تغيير العنوان",
+    "غير العنوان", "عدل العنوان", "تأجيل", "أجل", "ميعاد", "تذكرة", "حماية المستهلك",
+    "نصب", "محامي", "محفظة", "كاش باك", "كوبون", "exchange", "refund", "return",
+    "cancel", "complaint", "courier", "damaged",
+)
 
-    DeepSeek V4.1 Flash bills thinking/output tokens at ~200x its cached input rate
-    ($1.20/MTok vs $0.006/MTok). Customer-facing turns without an explicit thinking
-    override disable hidden reasoning (matching Gemini 2's thinking_budget=0 default)
-    to eliminate unnecessary latency and thinking-token cost.
+_DEEP_OPS_THINKING_MARKERS: tuple[str, ...] = (
+    "افحص", "تلاعب", "مراجعة المرتجع", "تدقيق", "تقرير", "قارن", "حلل", "audit",
+    "discrepancy", "fraud", "analyze", "report",
+)
+
+_DEEPSEEK_V4_FLASH_MODELS: frozenset[str] = frozenset({
+    "deepseek-v4.1-flash",
+    "deepseek-v4-flash",
+    "deepseek-flash",
+    "deepseek-v4.1-flash-free",
+})
+
+
+def _is_deepseek_v4_flash(client: Any) -> bool:
+    model_lower = str(getattr(client, "model", "") or "").strip().lower()
+    return model_lower in _DEEPSEEK_V4_FLASH_MODELS
+
+
+def _resolve_adaptive_reasoning_effort(ctx: PipelineContext) -> str:
+    """Adaptive thinking tier for DeepSeek V4.1 Flash (1017/1214).
+
+    - Staff/dashboard runs get 'low' by default and 'medium' for multi-source audits.
+    - Customer runs stay 'none' on simple/fast messages (zero latency/cost overhead)
+      and automatically step up to 'low' on complaints, returns, cancellations,
+      address/order edits, multi-step follow-up rounds, or long detailed messages.
+    """
+    msg = str(getattr(ctx, "message", "") or "").strip().lower()
+    if not _is_customer_run(ctx):
+        if any(m in msg for m in _DEEP_OPS_THINKING_MARKERS) or int(getattr(ctx, "rounds", 0) or 0) >= 2:
+            return "medium"
+        return "low"
+
+    if int(getattr(ctx, "rounds", 0) or 0) >= 1:
+        return "low"
+    if len(msg) >= 90 or any(m in msg for m in _COMPLEX_CUSTOMER_THINKING_MARKERS):
+        return "low"
+    return "none"
+
+
+def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
+    """Resolve explicit or channel-aware adaptive reasoning effort for DeepSeek V4.1 Flash.
+
+    Preserves low latency on trivial customer replies ('none'), while unlocking
+    DeepSeek V4.1 Flash's controllable thinking mode ('low'/'medium') for staff/ops
+    chats and complex customer issues (disputes, returns, courier problems, edits).
     """
     explicit = _resolve_reasoning_effort(ctx)
+    if explicit == "adaptive":
+        if _is_deepseek_v4_flash(client):
+            return _resolve_adaptive_reasoning_effort(ctx)
+        return None
     if explicit is not None:
         return explicit
-    model_lower = str(getattr(client, "model", "") or "").strip().lower()
-    if model_lower not in ("deepseek-v4.1-flash", "deepseek-v4-flash", "deepseek-flash", "deepseek-v4.1-flash-free"):
+    if not _is_deepseek_v4_flash(client):
         return None
     role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
     if role_upper in _CUSTOMER_FACING_FAST_ROLES:
+        # Channel-aware: dual-purpose agents like SUPPORT running on staff/dashboard
+        # channels should never have thinking force-disabled by a customer role list.
+        if not _is_customer_run(ctx):
+            return "low"
         return "none"
     return None
 
@@ -2699,6 +2757,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
         "temperature": temperature,
         "tool_choice": tool_choice,
     }
+    if tool_dicts and _is_deepseek_v4_flash(client):
+        gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
@@ -2807,6 +2867,8 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
         "temperature": temperature,
         "tool_choice": effective_tool_choice,
     }
+    if tool_dicts and effective_tool_choice != "none" and _is_deepseek_v4_flash(client):
+        gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
@@ -2976,21 +3038,21 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
     tools_tokens = tools_chars // 4
     ctx.tools_budget_tokens = tools_tokens  # exposed for logging/metrics
     _role_upper = str(getattr(ctx.agent, "role", "") or "").strip().upper() if ctx and ctx.agent else ""
-    if _role_upper in _CUSTOMER_FACING_FAST_ROLES and (len(tool_dicts) > 15 or tools_tokens > 4_000):
+    if _is_customer_run(ctx) and _role_upper in _CUSTOMER_FACING_FAST_ROLES and (len(tool_dicts) > 28 or tools_tokens > 10_500):
         logger.warning(
             "customer_tool_schema_budget_exceeded",
             role=_role_upper,
             tools=len(tool_dicts),
             approx_tokens=tools_tokens,
-            recommended_max_tools=15,
-            hint="keep customer-facing DeepSeek Flash agents <= 15 tools to preserve tool-call accuracy",
+            recommended_max_tools=28,
+            hint="keep customer-facing DeepSeek V4.1 Flash agents <= 28 focused tools to preserve tool-call precision",
         )
-    elif tools_tokens > 8_000:
+    elif tools_tokens > 12_000:
         logger.warning(
             "tool_schema_budget_exceeded",
             tools=len(tool_dicts),
             approx_tokens=tools_tokens,
-            hint="reduce role tool grants or rely on the store_capability index tool",
+            hint="reduce role tool grants or rely on on_demand search_tools progressive loading",
         )
 
     return tool_dicts
@@ -2998,7 +3060,12 @@ def _build_skill_tool_dicts(skills: list, ctx: PipelineContext) -> list[dict]:
 
 def _offered_tools(ctx: PipelineContext) -> list[dict]:
     """Of the tools this run may call, the ones the model is shown now."""
-    return on_demand.offered(ctx, ctx.tool_specs, on_demand.starting_tools(ctx, staff_run=not _is_customer_or_preview(ctx)))
+    staff_run = not _is_customer_or_preview(ctx)
+    return on_demand.offered(
+        ctx,
+        ctx.tool_specs,
+        on_demand.starting_tools(ctx, staff_run=staff_run, total_tools=len(ctx.tool_specs)),
+    )
 
 
 def _with_platform_wording(spec: dict) -> dict:

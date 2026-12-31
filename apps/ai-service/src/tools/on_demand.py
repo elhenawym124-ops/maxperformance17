@@ -70,7 +70,36 @@ STARTING_TOOLS: dict[str, frozenset[str]] = {
         "product_search",
         "web_search",
     },
+    "SUPPORT": _EVERY_ROLE
+    | {
+        "order_lookup",
+        "order_lookup_by_phone",
+        "order_summary",
+        "order_recent_list",
+        "order_confirm",
+        "order_update_details",
+        "order_postpone",
+        "order_cancel",
+        "shipment_track",
+        "shipping_customer_answer",
+        "courier_status",
+        "delayed_orders_check",
+        "shipping_ticket_list",
+        "shipping_ticket_create",
+        "return_requests_list",
+        "return_courier_audit",
+        "customer_info",
+        "customer_chat_history",
+        "product_search",
+        "inventory_check",
+        "escalate_to_human",
+    },
 }
+
+# Anti-drift threshold: any staff run carrying more than this many tools automatically
+# activates on-demand loading even if its role wasn't manually listed in STARTING_TOOLS.
+AUTO_ON_DEMAND_THRESHOLD = 28
+_AUTO_DEFAULT_STARTERS: frozenset[str] = _EVERY_ROLE | _STORE_BASICS
 
 # In memory: the service runs one process, and after a restart the agent only has to look a tool up again.
 _MAX_CONVERSATIONS = 500
@@ -87,9 +116,27 @@ def _conversation(ctx: Any) -> str:
     return f"{ctx.company_id}:{getattr(ctx.agent, 'id', '')}:{thread}"
 
 
-def starting_tools(ctx: Any, *, staff_run: bool) -> frozenset[str] | None:
-    """What this run starts with, or None when it gets every tool at once."""
-    return STARTING_TOOLS.get(str(getattr(ctx.agent, "role", "") or "").upper()) if staff_run and ctx.agent else None
+def starting_tools(
+    ctx: Any,
+    *,
+    staff_run: bool,
+    total_tools: int = 0,
+) -> frozenset[str] | None:
+    """What this run starts with, or None when it gets every tool at once.
+
+    Explicitly curated roles always start lean in staff chats; any other staff
+    agent whose tool count grows past ``AUTO_ON_DEMAND_THRESHOLD`` automatically
+    opts in so newly expanded roles never silently bloat prompt tokens.
+    """
+    if not (staff_run and ctx.agent):
+        return None
+    role = str(getattr(ctx.agent, "role", "") or "").upper()
+    explicit = STARTING_TOOLS.get(role)
+    if explicit is not None:
+        return explicit
+    if total_tools > AUTO_ON_DEMAND_THRESHOLD:
+        return _AUTO_DEFAULT_STARTERS
+    return None
 
 
 def load(ctx: Any, tool_names: Iterable[Any]) -> None:

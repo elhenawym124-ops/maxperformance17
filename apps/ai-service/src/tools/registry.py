@@ -225,6 +225,9 @@ ADVANCED_TOOL_NAMES: set[str] = {
     "return_options_list",
     "return_courier_audit",
     "customer_chat_history",
+    # Customer commerce intelligence (wallet/loyalty/size alternatives)
+    "customer_wallet_loyalty_read",
+    "product_find_alternatives",
     # Voice order confirmation postpone
     "order_postpone",
 }
@@ -451,6 +454,9 @@ DIRECT_WRITE_TOOL_NAMES: set[str] = {
     # Returns management & contact logging (merchant/admin gated via MERCHANT_OPS_ONLY_TOOLS)
     "return_request_update",
     "return_contact_record",
+    # Customer self-service exchange/return intake: creates a PENDING reviewable
+    # ReturnRequest after verifying customer phone ownership (never executes a refund).
+    "return_exchange_request_create",
     "delayed_orders_check",
     "order_target_settings",
     "manage_todo",

@@ -70,12 +70,30 @@ def test_a_big_agent_starts_small_and_is_told_the_rest_by_name():
     assert "shipping_rates" not in get_tool("search_tools").description, "the shared tool itself is not touched"
 
 
-@pytest.mark.parametrize("changes", [{"role": "SUPPORT"}, {"is_customer_channel": True}])
+@pytest.mark.parametrize("changes", [{"role": "SHIPPING"}, {"is_customer_channel": True}])
 def test_other_agents_and_customer_runs_are_unchanged(changes):
     ctx = _ctx(**changes)
     names = _names(sp._build_skill_tool_dicts([], ctx))
     assert "affiliates_list" in names and names == sorted(names)
     assert names == _names(ctx.tool_specs)
+
+
+def test_support_role_uses_on_demand_in_staff_runs():
+    ctx = _ctx(role="SUPPORT")
+    names = _names(sp._build_skill_tool_dicts([], ctx))
+    assert {"order_summary", "search_tools"} <= set(names)
+    assert "affiliates_list" not in names
+
+
+def test_any_oversized_staff_role_auto_enables_on_demand():
+    """Anti-drift: an uncurated staff role exceeding AUTO_ON_DEMAND_THRESHOLD auto-opts in."""
+    all_tool_names = [t.name for t in get_all_tools()[:35]]
+    big_held = manager_chat_binding(all_tool_names)
+    ctx = _ctx(role="FUTURE_CUSTOM_ROLE")
+    ctx.agent.allowed_tools = big_held
+    names = _names(sp._build_skill_tool_dicts([], ctx))
+    assert "search_tools" in names
+    assert len(names) < len(ctx.tool_specs)
 
 
 async def test_what_it_searches_for_is_ready_in_the_next_step_and_stays():

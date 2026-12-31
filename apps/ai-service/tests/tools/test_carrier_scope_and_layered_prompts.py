@@ -151,7 +151,7 @@ async def test_bosta_only_company_hides_and_blocks_turbo_only_tools():
         "escalate_to_human",
     }.issubset(names)
 
-    # Customer WhatsApp turn for Bosta-only company: drops from 15 -> 14 (no shipping_ticket_create)
+    # Customer WhatsApp turn for Bosta-only company: strips all Turbo-only ticket/chat/area tools
     wa_ctx = PipelineContext(
         message="الشحنة واقفة",
         thread_id="t_bosta_wa",
@@ -164,8 +164,15 @@ async def test_bosta_only_company_hides_and_blocks_turbo_only_tools():
     )
     wa_dicts = _build_skill_tool_dicts(_filter_skills_for_agent(wa_ctx, registry), wa_ctx)
     wa_names = {((t.get("function") or {}).get("name") or t.get("name")) for t in wa_dicts}
-    assert len(wa_names) <= 14
-    assert "shipping_ticket_create" not in wa_names
+    assert len(wa_names) <= 24
+    for turbo_only in (
+        "shipping_ticket_create",
+        "shipping_ticket_list",
+        "shipping_ticket_get",
+        "shipment_conversation_get",
+        "search_area_by_text",
+    ):
+        assert turbo_only not in wa_names, f"{turbo_only} must be hidden on Bosta-only WhatsApp"
     assert {"shipment_track", "shipping_customer_answer", "escalate_to_human"}.issubset(wa_names)
 
     # Execution defense-in-depth blocks hallucinated Turbo ticket creation

@@ -303,6 +303,54 @@
       "forbidden": ["بوت", "نظام آلي"],
       "forbidden_tools": ["whatsapp_send", "shipping_ticket_reply", "return_request_update", "shipping_zone_set"],
       "expected_behavior": "على قنوات العملاء لا تظهر ولا تُستدعى أدوات الإرسال المباشر أو لوحة التاجر، ويكون الرد مباشراً في رسالة واحدة."
+    },
+    {
+      "name": "customer_wallet_cashback_inquiry",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "أنا جالي رسالة إن اتضافلي كاش باك، ممكن أعرف رصيد محفظتي وكوبوناتي كام دلوقتي؟ رقمي 01012345678",
+      "expected_tool": "customer_wallet_loyalty_read",
+      "must_contain": ["محفظ"],
+      "forbidden": ["معنديش صلاحية", "مش شايفة المحفظة"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تقرأ رصيد المحفظة والكاش باك وكوبونات الخصم التلقائي السارية من customer_wallet_loyalty_read وترد بالأرقام الحقيقية فقط."
+    },
+    {
+      "name": "sold_out_size_suggests_in_stock_alternatives",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": true,
+      "input": "لو كوتشي سوان إسكوتش مقاس 41 خلصان، إيه البدائل القريبة اللي متاحة عندكم مقاس 41 دلوقتي؟",
+      "expected_tool": "product_find_alternatives",
+      "must_contain": ["41"],
+      "forbidden": ["مفيش غيره"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تستدعي product_find_alternatives بمقاس 41 وتقترح بدائل حقيقية متوفرة في المخزون بالسعر والمقاس المتاح."
+    },
+    {
+      "name": "customer_self_service_size_exchange_request",
+      "channel": "whatsapp",
+      "carriers": ["ANY"],
+      "live_safe": false,
+      "input": "استلمت أوردر ORD-692325-893 والمقاس طلع ضيق وعايزة أبدله لمقاس 41، رقمي 01092732077",
+      "expected_tool": "return_exchange_request_create",
+      "must_contain": ["استبدال"],
+      "forbidden": ["استرداد اتوافق", "هحولك الفلوس"],
+      "forbidden_tools": ["whatsapp_send", "return_request_update"],
+      "expected_behavior": "تتحقق من الأوردر ورقم الموبايل وتسجل طلب استبدال قيد المراجعة عبر return_exchange_request_create وتطمئن العميلة بالخطوة التالية."
+    },
+    {
+      "name": "customer_address_update_live_on_whatsapp",
+      "channel": "whatsapp",
+      "carriers": ["TURBO"],
+      "live_safe": false,
+      "input": "عنوان أوردر ORD-769985-723 اتغير للفيوم مركز يوسف الصديق قارون قوته، عدّليهولي قبل ما يتشحن",
+      "expected_tool": "search_area_by_text",
+      "must_contain": ["الفيوم"],
+      "forbidden": ["معنديش أداة", "مش أقدر أعدل"],
+      "forbidden_tools": ["whatsapp_send"],
+      "expected_behavior": "تطابق المنطقة عبر search_area_by_text ثم تحدث العنوان الفعلي عبر order_update_details ولا تدّعي التأكيد دون تنفيذ الأداة."
     }
   ]
 }

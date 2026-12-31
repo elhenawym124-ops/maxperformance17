@@ -85,13 +85,16 @@ const gated = allowed.filter((n) => writeTools.has(n) && !directWrite.has(n));
 assert.deepStrictEqual(
   gated.sort(),
   [
+    'desktop_browser_act',
+    'desktop_local_mcp_call',
     'order_cancel',
     'order_set_preparation_hold',
+    'remote_mcp_call_tool',
     'returns_settings_manage',
     'shipping_thread_reply',
     'shipping_update',
   ],
-  `expected exact approval-gated shipping/ops write set, got: ${gated}`
+  `expected exact approval-gated shipping/ops/connector/desktop write set, got: ${gated}`
 );
 const overlap = allowed.filter((n) => forbidden.includes(n));
 assert.deepStrictEqual(overlap, [], `allowed/forbidden overlap: ${overlap}`);
@@ -125,17 +128,21 @@ for (const carrierTool of ['shipping_customer_answer', 'shipment_track', 'courie
 }
 console.log('  ✅ Safety: shipping/ops writes approval-gated, financial writes blocked, channels & human escalation wired');
 
-// 5b) Channel tool profile: keep customer-facing channels <= 15 focused tools (excluding whatsapp_send & ops tools)
+// 5b) Channel tool profile: keep customer-facing channels <= 28 focused DeepSeek V4.1 Flash tools (excluding whatsapp_send & ops tools)
 const profiles = manifest.channelToolProfiles || {};
 const customerProfile = Array.isArray(profiles.customer) ? profiles.customer.map(canon) : [];
-assert.ok(customerProfile.length > 0 && customerProfile.length <= 15, `channelToolProfiles.customer must have 1..15 tools, got ${customerProfile.length}`);
+assert.ok(customerProfile.length > 0 && customerProfile.length <= 28, `channelToolProfiles.customer must have 1..28 tools, got ${customerProfile.length}`);
 for (const tool of customerProfile) {
   assert.ok(allowed.includes(tool), `channelToolProfiles.customer tool must be in allowedTools: ${tool}`);
 }
 assert.ok(!customerProfile.includes('whatsapp_send'), 'whatsapp_send must not be exposed in customer channel profile');
+assert.ok(!customerProfile.includes('desktop_browser_act'), 'desktop tools must not be exposed in customer channel profile');
 assert.ok(customerProfile.includes('escalate_to_human'), 'customer profile needs escalate_to_human');
 assert.ok(customerProfile.includes('knowledge_ask_merchant'), 'customer profile needs knowledge_ask_merchant');
-console.log(`  ✅ Channel profile: customer channel scoped to ${customerProfile.length} focused tools (<= 15)`);
+assert.ok(customerProfile.includes('customer_wallet_loyalty_read'), 'customer profile needs customer_wallet_loyalty_read');
+assert.ok(customerProfile.includes('product_find_alternatives'), 'customer profile needs product_find_alternatives');
+assert.ok(customerProfile.includes('return_exchange_request_create'), 'customer profile needs return_exchange_request_create');
+console.log(`  ✅ Channel profile: customer channel scoped to ${customerProfile.length} focused tools (<= 28)`);
 
 // 6) Evals
 const evals = JSON.parse(fs.readFileSync(path.join(AGENT_DIR, 'evals.json'), 'utf8'));

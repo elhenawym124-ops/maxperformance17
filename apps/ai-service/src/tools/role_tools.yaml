@@ -240,14 +240,33 @@ roles:
     - return_request_update
     - return_contact_record
     - return_courier_audit
+    - return_exchange_request_create
     - returns_requests_list
     - returns_request_get
     - returns_request_review
+    - product_find_alternatives
+    - product_top_selling
+    - order_payment_link
     - customer_info
+    - customer_wallet_loyalty_read
     - customer_upsert_by_phone
     - customer_chat_history
     - knowledge_search
     - knowledge_ask_merchant
+    - save_owner_knowledge
+    - export_report_visual
+    - company_connections_list
+    - google_sheets_read
+    - inbound_email_list
+    - remote_mcp_tools_list
+    - remote_mcp_call_tool
+    - desktop_bridge_status
+    - desktop_browser_open
+    - desktop_browser_snapshot
+    - desktop_browser_screenshot
+    - desktop_browser_act
+    - desktop_local_mcp_list
+    - desktop_local_mcp_call
     - session_search
     - offers_list_active
     - coupon_validate

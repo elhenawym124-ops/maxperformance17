@@ -804,8 +804,9 @@ class BaseAgent:
         # caching stays byte-identical across turns and restarts.
         scoped.sort(key=lambda t: _tool_name(t).lower())
 
-        # Surface tool-bloat early (lightweight models like DeepSeek Flash degrade past ~15 customer tools)
-        _tool_warn_cap = 30 if _is_internal_merchant else 15
+        # Surface tool-bloat early (DeepSeek V4.1 Flash handles up to ~28 customer tools reliably;
+        # staff runs use on_demand progressive loading past 28 tools).
+        _tool_warn_cap = 35 if _is_internal_merchant else 28
         if len(scoped) > _tool_warn_cap:
             logger.warning(
                 "agent_tool_budget_exceeded",
