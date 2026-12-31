@@ -17,6 +17,7 @@ const {
   UnauthorizedError,
   EmployeeError
 } = require('../../utils/hrErrors');
+const { cleanupDeactivatedStaffSideEffects } = require('../../utils/activeStaffFilter');
 
 class EmployeeService {
   constructor() {
@@ -1091,45 +1092,159 @@ class EmployeeService {
 
       const terminationDate = data.terminationDate ? new Date(data.terminationDate) : new Date();
       const terminationReason = data.terminationReason || data.reason || 'إنهاء خدمة';
+      const targetStatus = data.status === 'RESIGNED' ? 'RESIGNED' : 'TERMINATED';
 
-      // 🛡️ منع إنهاء الخدمة مرتين لنفس الموظف
+      // 🛡️ منع إنهاء الخدمة مرتين لنفس الموظف + استخراج userId الصحيح حتى لو كان المعرف هو Employee.id
       const currentEmployee = await this.prisma.employee.findFirst({
         where: {
           companyId,
-          OR: [{ userId: employeeId }, { id: employeeId }]
+          OR: [{ userId: employeeId }, { id: employeeId }, { employeeNumber: employeeId }]
         },
-        select: { id: true, status: true }
+        select: { id: true, userId: true, status: true }
       });
-      if (currentEmployee?.status === 'TERMINATED') {
+      if (currentEmployee?.status === 'TERMINATED' || currentEmployee?.status === 'RESIGNED') {
         const already = new Error('الموظف منتهي الخدمة بالفعل');
         already.statusCode = 409;
         throw already;
       }
 
-      // 1. تحديث سجل hr_employees بحالة TERMINATED وتوثيق التاريخ والسبب
-      await this.prisma.employee.updateMany({
-        where: {
-          companyId,
-          OR: [{ userId: employeeId }, { id: employeeId }]
-        },
+      const targetUserId = currentEmployee?.userId || (
+        typeof this.prisma.user?.findFirst === 'function'
+          ? (await this.prisma.user.findFirst({
+              where: {
+                id: employeeId,
+                OR: [{ companyId }, { userCompanies: { some: { companyId } } }]
+              },
+              select: { id: true }
+            }))?.id || null
+          : null
+      );
+
+      if (!currentEmployee && !targetUserId) {
+        throw new NotFoundError('الموظف');
+      }
+
+      // 1. تحديث سجل hr_employees بحالة TERMINATED/RESIGNED وتوثيق التاريخ والسبب
+      if (currentEmployee) {
+        await this.prisma.employee.update({
+          where: { id: currentEmployee.id },
+          data: {
+            status: targetStatus,
+            terminationDate,
+            terminationReason,
+            updatedAt: new Date()
+          }
+        });
+      }
+
+      // 2. تعطيل عضوية الشركة للمستخدم على مستوى هذه الشركة فقط + إيقاف اشتراكات الدفع والروابط
+      if (targetUserId) {
+        await this.prisma.userCompany.updateMany({
+          where: { userId: targetUserId, companyId },
+          data: { isActive: false, isDefault: false }
+        });
+
+        // 3. التحقق إذا كان المستخدم عضواً في شركات أخرى فعالة قبل تعطيل الحساب عالمياً
+        const otherActiveMemberships = await this.prisma.userCompany.count({
+          where: {
+            userId: targetUserId,
+            companyId: { not: companyId },
+            isActive: true
+          }
+        });
+
+        if (otherActiveMemberships === 0) {
+          await this.prisma.user.update({
+            where: { id: targetUserId },
+            data: { isActive: false, sessionsValidAfter: new Date() }
+          });
+        }
+
+        await cleanupDeactivatedStaffSideEffects(this.prisma, companyId, targetUserId);
+      }
+
+      return await this.getEmployeeById(companyId, currentEmployee?.id || targetUserId || employeeId);
+    } catch (error) {
+      console.error('❌ Error terminating employee:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * تحديث حالة الموظف الوظيفية وحسابه المرتبط بشكل موحد
+   * يدعم: TERMINATED, RESIGNED, SUSPENDED, ACTIVE
+   */
+  async updateEmployeeStatus(companyId, employeeId, data = {}) {
+    const rawStatus = String(data.status || '').trim().toUpperCase();
+    const allowedStatuses = new Set(['TERMINATED', 'RESIGNED', 'SUSPENDED', 'ACTIVE']);
+    if (!allowedStatuses.has(rawStatus)) {
+      const err = new Error('الحالة المطلوبة غير صالحة. القيم المسموحة: TERMINATED, RESIGNED, SUSPENDED, ACTIVE');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (rawStatus === 'TERMINATED' || rawStatus === 'RESIGNED') {
+      return this.terminateEmployee(companyId, employeeId, { ...data, status: rawStatus });
+    }
+
+    const currentEmployee = await this.prisma.employee.findFirst({
+      where: {
+        companyId,
+        OR: [{ userId: employeeId }, { id: employeeId }, { employeeNumber: employeeId }]
+      },
+      select: { id: true, userId: true, status: true }
+    });
+
+    const targetUserId = currentEmployee?.userId || (
+      typeof this.prisma.user?.findFirst === 'function'
+        ? (await this.prisma.user.findFirst({
+            where: {
+              id: employeeId,
+              OR: [{ companyId }, { userCompanies: { some: { companyId } } }]
+            },
+            select: { id: true }
+          }))?.id || null
+        : null
+    );
+
+    if (!currentEmployee && !targetUserId) {
+      throw new NotFoundError('الموظف');
+    }
+
+    if (rawStatus === 'ACTIVE') {
+      if (targetUserId) {
+        return this.reactivateEmployee(companyId, targetUserId, data);
+      }
+      await this.prisma.employee.update({
+        where: { id: currentEmployee.id },
+        data: { status: 'ACTIVE', terminationDate: null, terminationReason: null, updatedAt: new Date() }
+      });
+      return this.getEmployeeById(companyId, currentEmployee.id);
+    }
+
+    // SUSPENDED
+    const terminationDate = data.terminationDate ? new Date(data.terminationDate) : new Date();
+    if (currentEmployee) {
+      await this.prisma.employee.update({
+        where: { id: currentEmployee.id },
         data: {
-          status: 'TERMINATED',
+          status: 'SUSPENDED',
           terminationDate,
-          terminationReason,
+          terminationReason: data.reason || data.terminationReason || 'إيقاف الحساب',
           updatedAt: new Date()
         }
       });
+    }
 
-      // 2. تعطيل عضوية الشركة للمستخدم على مستوى هذه الشركة فقط
+    if (targetUserId) {
       await this.prisma.userCompany.updateMany({
-        where: { userId: employeeId, companyId },
-        data: { isActive: false, isDefault: false }
+        where: { userId: targetUserId, companyId },
+        data: { isActive: false }
       });
 
-      // 3. التحقق إذا كان المستخدم عضواً في شركات أخرى فعالة قبل تعطيل الحساب عالمياً
       const otherActiveMemberships = await this.prisma.userCompany.count({
         where: {
-          userId: employeeId,
+          userId: targetUserId,
           companyId: { not: companyId },
           isActive: true
         }
@@ -1137,16 +1252,15 @@ class EmployeeService {
 
       if (otherActiveMemberships === 0) {
         await this.prisma.user.update({
-          where: { id: employeeId },
-          data: { isActive: false }
+          where: { id: targetUserId },
+          data: { isActive: false, sessionsValidAfter: new Date() }
         });
       }
 
-      return await this.getEmployeeById(companyId, employeeId);
-    } catch (error) {
-      console.error('❌ Error terminating employee:', error);
-      throw error;
+      await cleanupDeactivatedStaffSideEffects(this.prisma, companyId, targetUserId);
     }
+
+    return this.getEmployeeById(companyId, currentEmployee?.id || targetUserId || employeeId);
   }
 
   /**

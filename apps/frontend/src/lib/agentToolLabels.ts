@@ -198,6 +198,7 @@ export const AGENT_TOOL_LABELS: Record<string, string> = {
   hr_attendance_attempts_report: "تقرير محاولات البصمة والأجهزة",
   hr_departments_list: "الأقسام",
   hr_departments_stats: "إحصائيات الأقسام",
+  hr_employee_status_update: "تعديل حالة موظف / إنهاء خدمة",
   hr_employee_get: "بيانات موظف",
   hr_employees_list: "الموظفون",
   hr_employees_stats: "إحصائيات الموظفين",

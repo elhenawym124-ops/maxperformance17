@@ -5380,10 +5380,24 @@ const terminateEmployee = async (req, res) => {
     });
 
     if (employee.userId) {
-      await prisma.user.update({
-        where: { id: employee.userId },
-        data: { isActive: false }
+      const { cleanupDeactivatedStaffSideEffects } = require('../../utils/activeStaffFilter');
+      await prisma.userCompany.updateMany({
+        where: { userId: employee.userId, companyId },
+        data: { isActive: false, isDefault: false }
       }).catch(() => {});
+
+      const otherActive = await prisma.userCompany.count({
+        where: { userId: employee.userId, companyId: { not: companyId }, isActive: true }
+      }).catch(() => 0);
+
+      if (otherActive === 0) {
+        await prisma.user.update({
+          where: { id: employee.userId },
+          data: { isActive: false, sessionsValidAfter: new Date() }
+        }).catch(() => {});
+      }
+
+      await cleanupDeactivatedStaffSideEffects(prisma, companyId, employee.userId);
     }
 
     await logExternalApiAction({

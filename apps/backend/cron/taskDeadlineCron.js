@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const taskNotificationService = require('../services/taskNotificationService');
+const { filterActiveUsersInCompany, isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 const MAX_LISTED_TASKS = 5;
 
@@ -137,8 +138,8 @@ function startTaskDeadlineScheduler() {
                 const isReview = task.status === 'IN_REVIEW';
                 const isOnHold = task.status === 'ON_HOLD';
 
-                // For PENDING, IN_PROGRESS, and ON_HOLD: remind assignee if present
-                if (task.assignedTo && !isReview) {
+                // For PENDING, IN_PROGRESS, and ON_HOLD: remind assignee if present and active
+                if (task.assignedTo && !isReview && await isUserActiveInCompany(prisma, task.companyId, task.assignedTo)) {
                     await taskNotificationService.notify({
                         companyId: task.companyId,
                         taskId: task.id,
@@ -206,10 +207,25 @@ function startTaskDeadlineScheduler() {
                 orderBy: { dueDate: 'asc' }
             });
             const people = groupLateTasksByPerson(overdueTasks);
-
-            console.log(`⏰ [TASK-DEADLINE-CRON] Found ${overdueTasks.length} overdue tasks for ${people.length} people.`);
-
+            const activeByCompany = new Map();
+            const activePeople = [];
             for (const person of people) {
+                let activeSet = activeByCompany.get(person.companyId);
+                if (!activeSet) {
+                    const companyUserIds = people
+                        .filter((p) => p.companyId === person.companyId)
+                        .map((p) => p.userId);
+                    activeSet = await filterActiveUsersInCompany(prisma, person.companyId, companyUserIds);
+                    activeByCompany.set(person.companyId, activeSet);
+                }
+                if (activeSet.has(String(person.userId))) {
+                    activePeople.push(person);
+                }
+            }
+
+            console.log(`⏰ [TASK-DEADLINE-CRON] Found ${overdueTasks.length} overdue tasks for ${activePeople.length} active people.`);
+
+            for (const person of activePeople) {
                 await sendLateTasksSummary(person);
             }
 

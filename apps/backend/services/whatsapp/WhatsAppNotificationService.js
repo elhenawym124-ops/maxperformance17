@@ -9,6 +9,7 @@ const WhatsAppManager = require('./WhatsAppManager');
 const axios = require('axios');
 const { isNonNotifiableStatus } = require('../../utils/orderStatusMeta');
 const { formatOrderItemsText } = require('./orderItemFormatter');
+const { isEmployeeActiveForNotification } = require('../../utils/activeStaffFilter');
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 📋 القوالب الافتراضية (مستخرجة إلى templates/defaultTemplates.js — §5.1)
@@ -1351,6 +1352,22 @@ async function sendNotification(options) {
   }
 
   try {
+    if (
+      String(recipientType || '').toUpperCase() === 'EMPLOYEE' &&
+      eventType !== 'RESIGNATION_STATUS_UPDATE'
+    ) {
+      const employeeActive = await isEmployeeActiveForNotification(prisma, companyId, {
+        employeeId,
+        recipientPhone,
+      });
+      if (!employeeActive) {
+        console.log(
+          `⚠️ [WHATSAPP-DEBUG] Notification for ${eventType} blocked: inactive/terminated employee (${employeeId || recipientPhone})`
+        );
+        return { success: false, reason: 'inactive_employee' };
+      }
+    }
+
     // 1. جلب إعدادات الإشعارات
     const settings = await ensureNotificationSettings(companyId);
     const persistedEventType = options.persistedEventType || getPersistedNotificationEventType(eventType);

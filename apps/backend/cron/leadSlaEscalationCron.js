@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
 const socketService = require('../services/socketService');
+const { isUserActiveInCompany } = require('../utils/activeStaffFilter');
 
 /**
  * 🆕 Wave 2c — Lead SLA first-contact escalation.
@@ -56,7 +57,7 @@ async function processSlaEscalations() {
     const name = `${lead.firstName || ''} ${lead.lastName || ''}`.trim() || 'عميل محتمل';
     let recipients = [];
 
-    if (lead.assignedToId) {
+    if (lead.assignedToId && await isUserActiveInCompany(prisma, lead.companyId, lead.assignedToId)) {
       recipients = [lead.assignedToId];
     } else {
       if (!adminsByCompany.has(lead.companyId)) {
