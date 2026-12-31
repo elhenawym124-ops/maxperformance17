@@ -629,6 +629,11 @@ export interface FacebookAdAccount {
   billingHealth?: FacebookAdAccountBillingHealth;
   isSaved?: boolean;
   isActive?: boolean;
+  tokenSource?: string;
+  systemUserTokenId?: string | null;
+  systemUserLabel?: string | null;
+  systemUserTokenLast4?: string | null;
+  systemUserAppKey?: "primary" | "growth" | "standalone" | string | null;
   syncProblem?: FacebookAdSyncProblem | null;
 }
 
@@ -720,6 +725,9 @@ export interface FacebookAdsSavedAdAccountStatus {
     facebookUserEmail?: string | null;
   } | null;
   tokenSource?: string;
+  systemUserTokenId?: string | null;
+  systemUserLabel?: string | null;
+  systemUserTokenLast4?: string | null;
   systemUserAppKey?: "primary" | "growth" | "standalone" | string | null;
   hasIsolatedToken: boolean;
   metaHealth?: {
@@ -745,9 +753,23 @@ export interface FacebookAdsSystemUserSummary {
   appId?: string | null;
   label?: string | null;
   tokenLast4?: string | null;
+  tokensCount?: number;
   checked?: boolean;
   ok?: boolean;
   accountsCount?: number;
+  error?: string | null;
+}
+
+export interface FacebookAdsSystemUserTokenHealth {
+  tokenId: string;
+  label?: string | null;
+  tokenLast4?: string | null;
+  appKey?: string | null;
+  scope?: string | null;
+  mode?: string | null;
+  checked: boolean;
+  ok: boolean;
+  accountsCount: number;
   error?: string | null;
 }
 
@@ -771,6 +793,7 @@ export interface FacebookAdsConnectionStatus {
   canManage?: boolean;
   systemUserConnected?: boolean;
   systemUser?: FacebookAdsSystemUserSummary | null;
+  systemUserTokensHealth?: FacebookAdsSystemUserTokenHealth[];
   appsContext?: FacebookMetaAppsContext | null;
   connectedFacebookAccountsCount: number;
   isolatedAdAccountsCount: number;
@@ -2049,6 +2072,7 @@ export const saveAdAccount = async (data: {
   currency?: string;
   timezone?: string;
   backgroundSync?: boolean;
+  systemUserTokenId?: string | null;
 }): Promise<FacebookSavedAdAccount> => {
   try {
     const response = await apiClient.post(

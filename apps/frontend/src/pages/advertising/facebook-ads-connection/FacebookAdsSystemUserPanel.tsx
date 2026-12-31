@@ -1,33 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2,
   ChevronDown,
   FlaskConical,
   KeyRound,
   Loader2,
   RefreshCw,
-  Trash2,
 } from "lucide-react";
 import { envConfig } from "../../../config/environment";
 import tokenManager from "../../../utils/tokenManager";
 import type { FacebookMetaAppsContext } from "../../../services/facebookAdsService";
 import type { AdsConnectionTexts } from "../facebookAdsConnection.constants";
-
-type TokenAppSlot = "standalone" | "primary" | "growth";
-
-interface SystemUserTokenRow {
-  id: string;
-  scope: "TENANT" | "CENTRAL" | string;
-  mode: "PRIMARY" | "FALLBACK";
-  tokenLast4: string | null;
-  businessId: string | null;
-  appId?: string | null;
-  appKey?: TokenAppSlot | string | null;
-  label: string | null;
-  scopes: string[] | null;
-  isEffective?: boolean;
-  updatedAt: string;
-}
+import {
+  ADS_SCOPES,
+  FacebookAdsSystemUserTokenList,
+  normalizeSlot,
+  slotLabel,
+  type SystemUserTokenRow,
+  type TokenAppSlot,
+} from "./FacebookAdsSystemUserTokenList";
 
 interface SystemUserStatusResponse {
   tenant: SystemUserTokenRow | null;
@@ -48,26 +38,14 @@ interface Props {
   t: AdsConnectionTexts;
 }
 
-const ADS_SCOPES = new Set(["ads_management", "ads_read", "business_management"]);
-
-const getAuthHeaders = (companyId?: string | null, extra: Record<string, string> = {}) =>
+const getAuthHeaders = (
+  companyId?: string | null,
+  extra: Record<string, string> = {},
+) =>
   tokenManager.createAuthHeaders({
     ...(companyId ? { "X-Company-Id": companyId } : {}),
     ...extra,
   });
-
-const normalizeSlot = (value?: string | null): TokenAppSlot => {
-  const s = String(value || "").trim().toLowerCase();
-  if (s === "primary" || s === "growth") return s;
-  return "standalone";
-};
-
-const slotLabel = (slot: string | null | undefined, t: AdsConnectionTexts): string => {
-  const key = normalizeSlot(slot);
-  if (key === "primary") return t.suSlotPrimary;
-  if (key === "growth") return t.suSlotGrowth;
-  return t.suSlotStandalone;
-};
 
 export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
   companyId,
@@ -86,12 +64,15 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncingRowId, setSyncingRowId] = useState<string | null>(null);
+  const [testingRowId, setTestingRowId] = useState<string | null>(null);
   const [clearingId, setClearingId] = useState<string | null>(null);
 
   const [token, setToken] = useState("");
   const [mode, setMode] = useState<"FALLBACK" | "PRIMARY">("PRIMARY");
   const [scope, setScope] = useState<"TENANT" | "CENTRAL">("TENANT");
   const [appKey, setAppKey] = useState<TokenAppSlot>("standalone");
+  const [keepExisting, setKeepExisting] = useState(true);
   const [label, setLabel] = useState("");
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [testResult, setTestResult] = useState<{
@@ -155,6 +136,10 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
     }
   }, [appLessMode]);
 
+  useEffect(() => {
+    setKeepExisting(appKey === "standalone");
+  }, [appKey]);
+
   const savedRows = useMemo(() => {
     const tenants = status?.tenantTokens ?? (status?.tenant ? [status.tenant] : []);
     const centrals = status?.centralTokens ?? (status?.central ? [status.central] : []);
@@ -188,6 +173,7 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
           mode,
           scope: activeScope,
           appKey,
+          keepExisting: matchingSlotRow ? keepExisting : false,
           label: label.trim() || null,
           syncAdAccounts: Boolean(companyId),
         }),
@@ -218,12 +204,12 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
     }
   };
 
-  const handleTest = async () => {
+  const runTest = async (payload: Record<string, unknown>, rowId: string | null = null) => {
     setFeedback(null);
     setTestResult(null);
     try {
-      setTesting(true);
-      const payload = token.trim() ? { token: token.trim() } : { appKey };
+      if (rowId) setTestingRowId(rowId);
+      else setTesting(true);
       const res = await fetch(`${envConfig.apiUrl}/facebook-system-user/test`, {
         method: "POST",
         headers: getAuthHeaders(companyId, { "Content-Type": "application/json" }),
@@ -245,18 +231,20 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
     } catch {
       setFeedback({ kind: "err", text: t.suNetworkError });
     } finally {
-      setTesting(false);
+      if (rowId) setTestingRowId(null);
+      else setTesting(false);
     }
   };
 
-  const handleSyncAdAccounts = async () => {
+  const runSync = async (payload: Record<string, unknown>, rowId: string | null = null) => {
     setFeedback(null);
     try {
-      setSyncing(true);
+      if (rowId) setSyncingRowId(rowId);
+      else setSyncing(true);
       const res = await fetch(`${envConfig.apiUrl}/facebook-system-user/sync-ad-accounts`, {
         method: "POST",
         headers: getAuthHeaders(companyId, { "Content-Type": "application/json" }),
-        body: JSON.stringify({}),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.ok && data?.success) {
@@ -278,7 +266,8 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
     } catch {
       setFeedback({ kind: "err", text: t.suNetworkError });
     } finally {
-      setSyncing(false);
+      if (rowId) setSyncingRowId(null);
+      else setSyncing(false);
     }
   };
 
@@ -312,7 +301,16 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
   };
 
   const effective = status?.effective ?? null;
-  const effectiveToken = status?.effectiveToken ?? (effective?.source === "TENANT" ? status?.tenant : status?.central) ?? null;
+  const effectiveToken =
+    status?.effectiveToken ??
+    (effective?.source === "TENANT" ? status?.tenant : status?.central) ??
+    null;
+
+  const saveLabel = matchingSlotRow
+    ? keepExisting
+      ? t.suAddAndSync
+      : t.suUpdateAndSync
+    : t.suSaveAndSync;
 
   return (
     <section
@@ -342,6 +340,11 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
                 {" · "}
                 {effective.mode === "PRIMARY" ? t.suModePrimary : t.suModeFallback}
               </span>
+              {savedRows.length > 1 ? (
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-primary">
+                  {t.suTokensCountBadge.replace("{count}", String(savedRows.length))}
+                </span>
+              ) : null}
               {effectiveToken?.appKey ? (
                 <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">
                   {slotLabel(effectiveToken.appKey, t)}
@@ -371,98 +374,19 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
 
       {expanded ? (
         <div className="space-y-3 border-t border-border/70 px-4 py-3.5">
-          {savedRows.length > 0 ? (
-            <div
-              className="divide-y divide-border/70 border-b border-border/70 pb-3"
-              data-testid="ads-saved-system-user-tokens"
-            >
-              {savedRows.map((row) => {
-                const isCentral = String(row.scope).toUpperCase() === "CENTRAL";
-                const canDeleteRow = isCentral ? isSuperAdmin : canManage;
-                return (
-                  <div
-                    key={row.id}
-                    className="space-y-1.5 py-2 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
-                        <span
-                          dir="ltr"
-                          className="font-mono text-xs font-semibold tabular-nums text-foreground"
-                        >
-                          ••••{row.tokenLast4 || "****"}
-                        </span>
-                        {row.label ? (
-                          <span className="truncate text-xs font-medium text-foreground">
-                            {row.label}
-                          </span>
-                        ) : null}
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">
-                          {slotLabel(row.appKey, t)}
-                        </span>
-                        <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-medium text-success">
-                          {isCentral ? t.suScopeCentral : t.suScopeTenant}
-                          {" · "}
-                          {row.mode === "PRIMARY" ? t.suModePrimary : t.suModeFallback}
-                        </span>
-                        {row.isEffective ? (
-                          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                            {t.suEffectiveBadge}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {row.appId ? (
-                          <span
-                            dir="ltr"
-                            className="font-mono text-[10px] tabular-nums text-muted-foreground"
-                          >
-                            App {row.appId}
-                          </span>
-                        ) : null}
-                        {canDeleteRow ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleClearRow(row)}
-                            disabled={clearingId === row.id}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-destructive/40 px-2 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10 active:scale-[0.97] disabled:opacity-50"
-                          >
-                            {clearingId === row.id ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3 w-3" />
-                            )}
-                            {t.suDeleteSlot}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    {row.scopes && row.scopes.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {row.scopes.map((perm) => (
-                          <span
-                            key={perm}
-                            dir="ltr"
-                            className={[
-                              "rounded-full px-2 py-0.5 font-mono text-[10px]",
-                              ADS_SCOPES.has(perm)
-                                ? "bg-success/15 font-medium text-success"
-                                : "bg-muted text-muted-foreground",
-                            ].join(" ")}
-                          >
-                            {perm}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
+          <FacebookAdsSystemUserTokenList
+            rows={savedRows}
+            isSuperAdmin={isSuperAdmin}
+            canManage={canManage}
+            canSync={Boolean(companyId)}
+            syncingRowId={syncingRowId}
+            testingRowId={testingRowId}
+            clearingId={clearingId}
+            onSyncRow={(row) => void runSync({ tokenId: row.id }, row.id)}
+            onTestRow={(row) => void runTest({ tokenId: row.id }, row.id)}
+            onClearRow={(row) => void handleClearRow(row)}
+            t={t}
+          />
 
           {canManage ? (
             <>
@@ -509,6 +433,19 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
                   </select>
                 ) : null}
 
+                {matchingSlotRow ? (
+                  <select
+                    value={keepExisting ? "add" : "replace"}
+                    onChange={(e) => setKeepExisting(e.target.value === "add")}
+                    aria-label="save-strategy"
+                    data-testid="su-save-strategy"
+                    className="h-9 rounded-lg border border-border/70 bg-background px-2.5 text-xs text-foreground"
+                  >
+                    <option value="add">{t.suAddAdditionalToken}</option>
+                    <option value="replace">{t.suReplaceSlotToken}</option>
+                  </select>
+                ) : null}
+
                 <input
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
@@ -525,12 +462,14 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition active:scale-[0.97] disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                  {matchingSlotRow ? t.suUpdateAndSync : t.suSaveAndSync}
+                  {saveLabel}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => void handleTest()}
+                  onClick={() =>
+                    void runTest(token.trim() ? { token: token.trim() } : { appKey })
+                  }
                   disabled={testing || (!effective && !token.trim())}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-background px-3 text-xs font-semibold text-foreground transition hover:bg-muted active:scale-[0.97] disabled:opacity-50"
                 >
@@ -544,12 +483,12 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
 
                 <button
                   type="button"
-                  onClick={() => void handleSyncAdAccounts()}
+                  onClick={() => void runSync({})}
                   disabled={syncing || !effective || !companyId}
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border/70 bg-background px-3 text-xs font-semibold text-foreground transition hover:bg-muted active:scale-[0.97] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-                  {t.suSyncAccounts}
+                  {savedRows.length > 1 ? t.suSyncAllAccounts : t.suSyncAccounts}
                 </button>
               </div>
             </>
@@ -572,12 +511,18 @@ export const FacebookAdsSystemUserPanel: React.FC<Props> = ({
               <div className="flex flex-wrap items-center gap-2 font-semibold text-foreground">
                 <span>{testResult.identity?.name || testResult.identity?.id || "…"}</span>
                 {testResult.identity?.id ? (
-                  <span dir="ltr" className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span
+                    dir="ltr"
+                    className="font-mono text-[10px] tabular-nums text-muted-foreground"
+                  >
                     {testResult.identity.id}
                   </span>
                 ) : null}
                 {testResult.app?.id ? (
-                  <span dir="ltr" className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span
+                    dir="ltr"
+                    className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground"
+                  >
                     App {testResult.app.id}
                   </span>
                 ) : null}

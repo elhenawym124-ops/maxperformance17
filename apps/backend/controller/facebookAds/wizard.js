@@ -187,8 +187,8 @@ const createFullAd = async (req, res) => {
       );
     }
 
-    // التحقق من وجود Access Token
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    // التحقق من وجود Access Token (مربوط بالحساب الإعلاني المطلوب عند تعدد التوكنات/BM)
+    const accessToken = await getCompanyAdsAccessToken(companyId, data.adAccountId);
     if (!accessToken) {
       return res.status(400).json({
         success: false,

@@ -261,7 +261,7 @@ async function setActiveAdAccount(companyId, facebookAdAccountRecordId) {
   });
 }
 
-async function upsertAdAccount(companyId, accessToken, accountData) {
+async function upsertAdAccount(companyId, accessToken, accountData, options = {}) {
   const normalizedAccountId = normalizeAdAccountId(
     accountData?.account_id || accountData?.accountId || accountData?.id,
   );
@@ -270,21 +270,50 @@ async function upsertAdAccount(companyId, accessToken, accountData) {
     return null;
   }
 
+  const setAsDefault = options.setAsDefault !== false;
+  const preserveSystemUserToken = options.preserveSystemUserToken === true;
+  const settingsPatch = options.settingsPatch || null;
+  const appKey = options.appKey || null;
+
   const prisma = getSharedPrismaClient();
   const name = accountData?.name || `Facebook Ad Account ${normalizedAccountId}`;
   const currency = accountData?.currency || "USD";
   const timezone = accountData?.timezone_name || accountData?.timezone || null;
 
+  let mergedSettingsStr;
+  if (settingsPatch) {
+    let prevSettings = {};
+    try {
+      const existing = await prisma.facebookAdAccount.findFirst({
+        where: { companyId, accountId: normalizedAccountId },
+        select: { settings: true },
+      });
+      if (existing?.settings) {
+        prevSettings =
+          typeof existing.settings === "string"
+            ? JSON.parse(existing.settings)
+            : existing.settings;
+      }
+    } catch (_) {}
+    mergedSettingsStr = JSON.stringify({ ...prevSettings, ...settingsPatch });
+  }
+
   const adAccount = await prisma.$transaction(async (tx) => {
-    await tx.facebookAdAccount.updateMany({
-      where: {
-        companyId,
-        accountId: { not: normalizedAccountId },
-      },
-      data: {
-        isActive: false,
-      },
-    });
+    if (setAsDefault) {
+      await tx.facebookAdAccount.updateMany({
+        where: {
+          companyId,
+          accountId: { not: normalizedAccountId },
+        },
+        data: {
+          isActive: false,
+        },
+      });
+    }
+
+    const tokenField = preserveSystemUserToken ? { accessToken: null } : { accessToken };
+    const appKeyFields = appKey ? { facebookAppKey: appKey, fbAppKey: appKey } : {};
+    const settingsField = mergedSettingsStr !== undefined ? { settings: mergedSettingsStr } : {};
 
     return tx.facebookAdAccount.upsert({
       where: {
@@ -297,8 +326,10 @@ async function upsertAdAccount(companyId, accessToken, accountData) {
         name,
         currency,
         timezone,
-        accessToken,
-        isActive: true,
+        ...tokenField,
+        ...appKeyFields,
+        ...settingsField,
+        ...(setAsDefault ? { isActive: true } : {}),
         updatedAt: new Date(),
       },
       create: {
@@ -307,8 +338,10 @@ async function upsertAdAccount(companyId, accessToken, accountData) {
         name,
         currency,
         timezone,
-        accessToken,
-        isActive: true,
+        ...tokenField,
+        ...appKeyFields,
+        ...settingsField,
+        isActive: setAsDefault,
       },
     });
   });
@@ -360,7 +393,38 @@ async function hydrateRemoteAdAccount(companyId, accessToken, adAccountId = null
       return null;
     }
 
-    return upsertAdAccount(companyId, accessToken, remoteAccount);
+    // لا تقلب الحساب الافتراضي للشركة تلقائيًا عند طلب حساب إعلاني آخر بالاسم
+    const prisma = getSharedPrismaClient();
+    const hasExistingDefault = Boolean(
+      adAccountId &&
+        (await prisma.facebookAdAccount
+          .findFirst({ where: { companyId, isActive: true }, select: { id: true } })
+          .catch(() => null)),
+    );
+
+    // لو التوكن هو System User Token، لا تحفظه خامًا في facebook_ad_accounts
+    let suMatch = null;
+    try {
+      const { resolveAllActiveSystemUserTokens } = require("../../../services/facebookSystemUserTokenService");
+      const suList = await resolveAllActiveSystemUserTokens(companyId).catch(() => []);
+      suMatch = (suList || []).find((entry) => entry.token === accessToken) || null;
+    } catch (_) {}
+
+    return upsertAdAccount(companyId, accessToken, remoteAccount, {
+      setAsDefault: !hasExistingDefault,
+      preserveSystemUserToken: Boolean(suMatch),
+      appKey: suMatch?.appKey || null,
+      settingsPatch: suMatch
+        ? {
+            syncSource: "system_user",
+            systemUserTokenId: suMatch.id || null,
+            systemUserLabel: suMatch.label || null,
+            systemUserTokenLast4: suMatch.tokenLast4 || null,
+            systemUserAppKey: suMatch.appKey || "standalone",
+            systemUserScope: suMatch.scope,
+          }
+        : null,
+    });
   } catch (error) {
     console.error("❌ Error hydrating remote Ad Account:", error);
     return null;
@@ -368,7 +432,7 @@ async function hydrateRemoteAdAccount(companyId, accessToken, adAccountId = null
 }
 
 /**
- * جلب أو إنشاء Ad Account للشركة
+ * جلب أو إنشاء Ad Account للشركة — دون تقليب الحساب الافتراضي (isActive) لباقي المستخدمين عند تحديد adAccountId.
  */
 async function getOrCreateAdAccount(
   companyId,
@@ -379,7 +443,7 @@ async function getOrCreateAdAccount(
     const prisma = getSharedPrismaClient();
     const lookupVariants = getAdAccountLookupVariants(adAccountId);
 
-    // إذا كان هناك adAccountId، احصل عليه
+    // إذا كان هناك adAccountId، احصل عليه دون تغيير isActive العالمي للشركة
     if (lookupVariants.length > 0) {
       const account = await prisma.facebookAdAccount.findFirst({
         where: {
@@ -392,9 +456,7 @@ async function getOrCreateAdAccount(
         if (isHiddenAdAccount(account)) {
           return null;
         }
-        return account.isActive
-          ? account
-          : setActiveAdAccount(companyId, account.id);
+        return account;
       }
 
       // Never another account in its place: the ad would run on someone else's budget.
@@ -421,6 +483,20 @@ async function getOrCreateAdAccount(
     console.error("❌ Error getting Ad Account:", error);
     return null;
   }
+}
+
+/**
+ * مساعد موحد لقراءة الحساب الإعلاني المطلوب في أي Endpoint (من body/query/params أو كيان أب)،
+ * مع التراجع الآمن للحساب الافتراضي للشركة عند غياب adAccountId.
+ */
+async function resolveRequestedAdAccount(companyId, req, fallbackAdAccountId = null) {
+  const requestedId =
+    fallbackAdAccountId ||
+    req?.body?.adAccountId ||
+    req?.query?.adAccountId ||
+    req?.params?.adAccountId ||
+    null;
+  return getAdAccountReadScope(companyId, requestedId);
 }
 
 async function getAdAccountReadScope(companyId, requestedAdAccountId = null) {
@@ -484,4 +560,5 @@ module.exports = {
   hydrateRemoteAdAccount,
   getOrCreateAdAccount,
   getAdAccountReadScope,
+  resolveRequestedAdAccount,
 };

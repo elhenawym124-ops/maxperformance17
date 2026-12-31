@@ -164,6 +164,9 @@ const FacebookAdsDashboard: React.FC = () => {
           name: target.name || nextAccountId,
           currency: target.currency || "EGP",
           timezone: target.timezone_name || "Africa/Cairo",
+          ...(target.systemUserTokenId
+            ? { systemUserTokenId: target.systemUserTokenId }
+            : {}),
         });
         const syncRes = await facebookAdsService.syncAdAccountCampaigns(nextAccountId, {
           includeStructure: true,

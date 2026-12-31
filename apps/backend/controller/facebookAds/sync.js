@@ -288,7 +288,7 @@ const syncFromFacebook = async (req, res) => {
       }
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, adAccountId);
     if (!accessToken) {
       await noteProblem("Facebook Access Token not found");
       return res.status(400).json({

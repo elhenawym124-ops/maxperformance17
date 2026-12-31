@@ -57,6 +57,7 @@ const {
   hydrateRemoteAdAccount,
   getOrCreateAdAccount,
   getAdAccountReadScope,
+  resolveRequestedAdAccount,
   // payload builders
   buildCampaignMetaSettings,
   buildAdSetMetaSettings,
@@ -254,21 +255,22 @@ const createAdSet = async (req, res) => {
       });
     }
 
-    // جلب Access Token
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    // الحصول على Ad Account
+    const adAccount =
+      campaign.facebookAdAccount ||
+      (await resolveRequestedAdAccount(companyId, req, campaign.adAccountId));
+
+    // جلب Access Token المرتبط بهذا الحساب الإعلاني
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || campaign.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: "Facebook Access Token not found",
       });
     }
-
-    // الحصول على Ad Account
-    const adAccount =
-      campaign.facebookAdAccount ||
-      (await getSharedPrismaClient().facebookAdAccount.findFirst({
-        where: { companyId, isActive: true },
-      }));
 
     if (!adAccount) {
       return res.status(400).json({
@@ -412,7 +414,10 @@ const deleteAdSet = async (req, res) => {
 
     // حذف من Facebook
     if (adSet.facebookAdSetId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adSet.facebookCampaign?.adAccountId,
+      );
       if (accessToken) {
         // TODO: إضافة deleteAdSet في Service
       }
@@ -463,6 +468,7 @@ const updateAdSetSchedule = async (req, res) => {
     // جلب Ad Set من قاعدة البيانات
     const adSet = await getSharedPrismaClient().facebookAdset.findFirst({
       where: { id, companyId },
+      include: { facebookCampaign: { include: { facebookAdAccount: true } } },
     });
 
     if (!adSet) {
@@ -472,19 +478,24 @@ const updateAdSetSchedule = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount =
+      adSet.facebookCampaign?.facebookAdAccount ||
+      (await resolveRequestedAdAccount(
+        companyId,
+        req,
+        adSet.facebookCampaign?.adAccountId,
+      ));
+
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || adSet.facebookCampaign?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: "Facebook Access Token not found",
       });
     }
-
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      {
-        where: { companyId, isActive: true },
-      },
-    );
 
     const adsService = new FacebookAdsService(
       accessToken,
@@ -533,11 +544,16 @@ const updateAdSet = async (req, res) => {
 
     // Update in Meta
     if (adSet.facebookAdSetId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const adAccount = await resolveRequestedAdAccount(
+        companyId,
+        req,
+        adSet.facebookCampaign?.adAccountId,
+      );
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adAccount?.accountId || adSet.facebookCampaign?.adAccountId,
+      );
       if (accessToken) {
-        const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-          { where: { companyId, isActive: true } },
-        );
         const adsService = new FacebookAdsService(
           accessToken,
           adAccount?.accountId,
@@ -631,19 +647,25 @@ const updateFrequencyCap = async (req, res) => {
     const { maxFrequency, intervalDays } = req.body;
     const adSet = await getSharedPrismaClient().facebookAdset.findFirst({
       where: { id, companyId },
+      include: { facebookCampaign: { select: { adAccountId: true } } },
     });
     if (!adSet)
       return res
         .status(404)
         .json({ success: false, error: "Ad Set not found" });
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(
+      companyId,
+      req,
+      adSet.facebookCampaign?.adAccountId,
+    );
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || adSet.facebookCampaign?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     const adsService = new FacebookAdsService(
       accessToken,
       adAccount?.accountId,
@@ -687,15 +709,19 @@ const duplicateAdSet = async (req, res) => {
     const parsedTargeting = parseJsonObject(sourceAdSet.targeting);
 
     let newFacebookAdSetId = null;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount =
+      sourceAdSet.facebookCampaign.facebookAdAccount ||
+      (await resolveRequestedAdAccount(
+        companyId,
+        req,
+        sourceAdSet.facebookCampaign.adAccountId,
+      ));
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || sourceAdSet.facebookCampaign.adAccountId,
+    );
 
     if (accessToken && sourceAdSet.facebookCampaign.facebookCampaignId) {
-      const adAccount =
-        sourceAdSet.facebookCampaign.facebookAdAccount ||
-        (await getSharedPrismaClient().facebookAdAccount.findFirst({
-          where: { companyId, isActive: true },
-        }));
-
       if (adAccount) {
         const adsService = new FacebookAdsService(accessToken, adAccount.accountId);
         const fbCampaignId = sourceAdSet.facebookCampaign.facebookCampaignId;

@@ -6,46 +6,18 @@
 
 const FacebookAdTestService = require('../services/facebookAdTestService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const { resolveSystemUserDirectToken } = require('../services/facebookSystemUserTokenService');
+const {
+  getCompanyAdsAccessToken,
+  resolveRequestedAdAccount,
+} = require('./facebookAds/_shared');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 /**
- * جلب Access Token للشركة
+ * جلب Ad Account المطلوب للشركة (مع التراجع الآمن للافتراضي)
  */
-async function getCompanyAdsAccessToken(companyId) {
+async function getOrCreateAdAccount(companyId, req = null, fallbackAdAccountId = null) {
   try {
-    const company = await getSharedPrismaClient().company.findUnique({
-      where: { id: companyId },
-      select: { 
-        facebookAdsAccessToken: true,
-        facebookUserAccessToken: true
-      }
-    });
-
-    return await resolveSystemUserDirectToken(companyId, null, {
-      dedicatedToken: company?.facebookAdsAccessToken || null,
-      weakFallbackToken: company?.facebookUserAccessToken || null,
-      requiredScopes: ["ads_management", "ads_read"],
-    });
-  } catch (error) {
-    console.error('❌ Error getting company access token:', error);
-    return null;
-  }
-}
-
-/**
- * جلب أو إنشاء Ad Account للشركة
- */
-async function getOrCreateAdAccount(companyId) {
-  try {
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst({
-      where: {
-        companyId,
-        isActive: true
-      }
-    });
-
-    return adAccount;
+    return await resolveRequestedAdAccount(companyId, req, fallbackAdAccountId);
   } catch (error) {
     console.error('❌ Error getting Ad Account:', error);
     return null;
@@ -200,7 +172,11 @@ exports.createTest = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await getOrCreateAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.body?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -208,7 +184,6 @@ exports.createTest = async (req, res) => {
       });
     }
 
-    const adAccount = await getOrCreateAdAccount(companyId);
     if (!adAccount) {
       return res.status(400).json({
         success: false,
@@ -419,7 +394,15 @@ exports.startTest = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await getOrCreateAdAccount(
+      companyId,
+      req,
+      test.facebookCampaign?.adAccountId,
+    );
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || test.facebookCampaign?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -427,7 +410,6 @@ exports.startTest = async (req, res) => {
       });
     }
 
-    const adAccount = await getOrCreateAdAccount(companyId);
     if (!adAccount) {
       return res.status(400).json({
         success: false,
@@ -512,7 +494,11 @@ exports.pauseTest = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await getOrCreateAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.body?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -520,7 +506,6 @@ exports.pauseTest = async (req, res) => {
       });
     }
 
-    const adAccount = await getOrCreateAdAccount(companyId);
     const testService = new FacebookAdTestService(accessToken, adAccount?.accountId);
 
     // إيقاف Test
@@ -588,7 +573,11 @@ exports.analyzeTest = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await getOrCreateAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.body?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -596,7 +585,6 @@ exports.analyzeTest = async (req, res) => {
       });
     }
 
-    const adAccount = await getOrCreateAdAccount(companyId);
     const testService = new FacebookAdTestService(accessToken, adAccount?.accountId);
 
     // تحليل النتائج
@@ -710,7 +698,11 @@ exports.promoteWinner = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await getOrCreateAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.body?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -718,7 +710,6 @@ exports.promoteWinner = async (req, res) => {
       });
     }
 
-    const adAccount = await getOrCreateAdAccount(companyId);
     const testService = new FacebookAdTestService(accessToken, adAccount?.accountId);
 
     // تعزيز الفائز

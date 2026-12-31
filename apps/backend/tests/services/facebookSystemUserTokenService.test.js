@@ -457,4 +457,122 @@ describe("facebookSystemUserTokenService", () => {
       }),
     );
   });
+
+  test("multi-BM: keepExisting preserves parallel BM tokens, resolveSystemUserTokenById isolates tenants, and paginated sync tags each account with its owner token", async () => {
+    const prisma = getSharedPrismaClient();
+    const upserts = [];
+    prisma.facebookAdAccount = {
+      findMany: jest.fn(async () => []),
+      upsert: jest.fn(async (args) => {
+        upserts.push(args);
+        return { id: `row-${args.create.accountId}`, isActive: args.create.isActive };
+      }),
+    };
+
+    axios.get.mockImplementation(async (url) => {
+      if (url.includes("/me/permissions")) {
+        return { data: { data: [{ permission: "ads_management" }, { permission: "ads_read" }] } };
+      }
+      if (url.includes("/app")) return { data: { id: "999", name: "BM App" } };
+      return { data: { id: "su-bm2", name: "BM 2 SU" } };
+    });
+
+    executedStatements.length = 0;
+    await saveSystemUserToken({
+      companyId: COMPANY_ID,
+      token: "EAAsecondBusinessManagerToken2222",
+      appKey: "standalone",
+      label: "BM الخليج",
+      keepExisting: true,
+    });
+    // keepExisting=true MUST NOT bulk-deactivate existing standalone tokens; it only deduplicates identical raw token
+    expect(executedStatements.some((sql) => sql.includes('LOWER("appKey") = $2'))).toBe(false);
+    expect(executedStatements.some((sql) => sql.includes("INSERT INTO"))).toBe(true);
+
+    // Now simulate 2 active BM tokens stored for COMPANY_ID
+    queryResults.tenantRows = [
+      buildRow({
+        id: "tok-bm-1",
+        appKey: "standalone",
+        label: "BM مصر",
+        tokenEncrypted: encryptField("EAAbmEgyptToken1111"),
+        tokenLast4: "1111",
+        scopes: JSON.stringify(["ads_management", "ads_read"]),
+      }),
+      buildRow({
+        id: "tok-bm-2",
+        appKey: "standalone",
+        label: "BM الخليج",
+        tokenEncrypted: encryptField("EAAbmGulfToken2222"),
+        tokenLast4: "2222",
+        scopes: JSON.stringify(["ads_management", "ads_read"]),
+      }),
+    ];
+    invalidateSystemUserTokenCache();
+
+    const {
+      resolveSystemUserTokenById,
+      resolveAllActiveSystemUserTokens,
+      syncAdAccountsForSystemUserToken,
+    } = require("../../services/facebookSystemUserTokenService");
+
+    const allActive = await resolveAllActiveSystemUserTokens(COMPANY_ID, {
+      requiredScopes: ["ads_management", "ads_read"],
+    });
+    expect(allActive.map((t) => t.id)).toEqual(["tok-bm-1", "tok-bm-2"]);
+
+    const resolvedBm2 = await resolveSystemUserTokenById(COMPANY_ID, "tok-bm-2");
+    expect(resolvedBm2.token).toBe("EAAbmGulfToken2222");
+    expect(resolvedBm2.label).toBe("BM الخليج");
+    expect(await resolveSystemUserTokenById(COMPANY_ID, "unknown-id")).toBeNull();
+
+    // Paginated /me/adaccounts for BM #1 (2 pages) + 1 page for BM #2
+    axios.get.mockImplementation(async (url, config) => {
+      if (url === "https://graph.facebook.com/next-page-bm1") {
+        return {
+          data: {
+            data: [
+              { id: "act_1002", account_id: "1002", name: "Egypt 2", currency: "EGP", account_status: 1 },
+            ],
+          },
+        };
+      }
+      if (config?.params?.access_token === "EAAbmEgyptToken1111") {
+        return {
+          data: {
+            data: [
+              { id: "act_1001", account_id: "1001", name: "Egypt 1", currency: "EGP", account_status: 1 },
+            ],
+            paging: { next: "https://graph.facebook.com/next-page-bm1" },
+          },
+        };
+      }
+      if (config?.params?.access_token === "EAAbmGulfToken2222") {
+        return {
+          data: {
+            data: [
+              { id: "act_2001", account_id: "2001", name: "Gulf 1", currency: "SAR", account_status: 1 },
+            ],
+          },
+        };
+      }
+      return { data: { data: [] } };
+    });
+
+    const synced = await syncAdAccountsForSystemUserToken(COMPANY_ID);
+    expect(synced.syncedCount).toBe(3);
+    expect(upserts).toHaveLength(3);
+
+    const byAccId = Object.fromEntries(
+      upserts.map((u) => [u.create.accountId, { accessToken: u.create.accessToken, settings: JSON.parse(u.create.settings) }]),
+    );
+    expect(byAccId["1001"].accessToken).toBeNull();
+    expect(byAccId["1001"].settings.systemUserTokenId).toBe("tok-bm-1");
+    expect(byAccId["1001"].settings.systemUserLabel).toBe("BM مصر");
+    expect(byAccId["1002"].settings.systemUserTokenId).toBe("tok-bm-1");
+    expect(byAccId["2001"].accessToken).toBeNull();
+    expect(byAccId["2001"].settings.systemUserTokenId).toBe("tok-bm-2");
+    expect(byAccId["2001"].settings.systemUserLabel).toBe("BM الخليج");
+    expect(byAccId["2001"].settings.systemUserTokenLast4).toBe("2222");
+  });
 });

@@ -9,6 +9,7 @@ const {
 const { syncProblemOf, describeSyncProblem } = require("../../utils/facebookAdSyncProblem");
 const {
   resolveEffectiveSystemUserToken,
+  resolveAllActiveSystemUserTokens,
   hasAnyRequiredScope,
   getSystemUserAppsContext,
 } = require("../../services/facebookSystemUserTokenService");
@@ -54,6 +55,7 @@ const {
   FACEBOOK_PAGE_RECOMMENDED_PERMISSIONS,
   // tokens
   getCompanyAdsAccessToken,
+  getAllCompanyAdsTokens,
   getCompanyFacebookTokens,
   getCompanyPageAccessToken,
   // utils
@@ -228,9 +230,9 @@ const getAdAccounts = async (req, res) => {
       }
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const tokenEntries = await getAllCompanyAdsTokens(companyId);
 
-    if (!accessToken) {
+    if (!tokenEntries || tokenEntries.length === 0) {
       return res.json({
         success: true,
         data: withSyncProblem(buildSavedAdAccountFallbacks(
@@ -245,10 +247,22 @@ const getAdAccounts = async (req, res) => {
       });
     }
 
-    const adsService = new FacebookAdsService(accessToken);
-    const result = await adsService.getAdAccounts();
+    // جلب الحسابات الإعلانية بالتوازي من كل التوكنات النشطة للشركة (Multi-BM + Multi-OAuth)
+    const remoteBatches = await Promise.all(
+      tokenEntries.map(async (entry) => {
+        try {
+          const adsService = new FacebookAdsService(entry.token);
+          const result = await adsService.getAdAccounts();
+          return { entry, result };
+        } catch (err) {
+          return { entry, result: { success: false, error: err.message } };
+        }
+      }),
+    );
 
-    if (!result.success) {
+    const anySucceeded = remoteBatches.some((b) => b.result?.success);
+    if (!anySucceeded) {
+      const firstErr = remoteBatches.find((b) => b.result?.error)?.result?.error;
       return res.json({
         success: true,
         data: withSyncProblem(buildSavedAdAccountFallbacks(
@@ -259,7 +273,7 @@ const getAdAccounts = async (req, res) => {
         meta: {
           configured: false,
           reason: "FACEBOOK_API_ERROR",
-          error: result.error || "Failed to fetch Ad Accounts from Facebook",
+          error: firstErr || "Failed to fetch Ad Accounts from Facebook",
         },
       });
     }
@@ -271,20 +285,39 @@ const getAdAccounts = async (req, res) => {
       ]),
     );
 
-    const enrichedAdAccounts = (result.data || []).filter(isOpenHere).map((account) => {
-      const normalizedAccountId = normalizeAdAccountId(
-        account.account_id || account.id,
-      );
-      const savedAccount = savedAdAccountsById.get(normalizedAccountId);
-      const safeAccount = sanitizeRemoteFacebookAdAccountForClient(account);
+    const seenRemoteIds = new Set();
+    const enrichedAdAccounts = [];
+    for (const { entry, result } of remoteBatches) {
+      if (!result?.success || !Array.isArray(result.data)) continue;
+      for (const account of result.data) {
+        if (!isOpenHere(account)) continue;
+        const normalizedAccountId = normalizeAdAccountId(
+          account.account_id || account.id,
+        );
+        if (!normalizedAccountId || seenRemoteIds.has(normalizedAccountId)) continue;
+        seenRemoteIds.add(normalizedAccountId);
 
-      return {
-        ...safeAccount,
-        account_id: normalizedAccountId,
-        isSaved: Boolean(savedAccount),
-        isActive: Boolean(savedAccount?.isActive),
-      };
-    });
+        const savedAccount = savedAdAccountsById.get(normalizedAccountId);
+        const safeAccount = sanitizeRemoteFacebookAdAccountForClient(account);
+        const isSu = entry.kind === "system_user";
+
+        enrichedAdAccounts.push({
+          ...safeAccount,
+          account_id: normalizedAccountId,
+          isSaved: Boolean(savedAccount),
+          isActive: Boolean(savedAccount?.isActive),
+          ...(isSu
+            ? {
+                tokenSource: "system_user",
+                systemUserTokenId: entry.tokenId || null,
+                systemUserLabel: entry.label || null,
+                systemUserTokenLast4: entry.tokenLast4 || null,
+                systemUserAppKey: entry.appKey || "standalone",
+              }
+            : {}),
+        });
+      }
+    }
     const remoteAccountIds = new Set(
       enrichedAdAccounts
         .map((account) => normalizeAdAccountId(account.account_id || account.id))
@@ -367,13 +400,28 @@ const saveAdAccount = async (req, res) => {
     const isSystemUserAccount = Boolean(
       savedAccount && !accountOwnToken && !savedAccount.accessToken && isSystemUserSyncedAccount(savedAccount),
     );
-    const accessToken = accountOwnToken || (await getCompanyAdsAccessToken(companyId, normalizedAccountId));
+    const requestedTokenId = req.body?.systemUserTokenId || null;
+    const allSuTokens = await resolveAllActiveSystemUserTokens(companyId, {
+      requiredScopes: ["ads_management", "ads_read"],
+    }).catch(() => []);
+    const matchedSuById = requestedTokenId
+      ? (allSuTokens || []).find((entry) => entry.id === requestedTokenId) || null
+      : null;
+    const accessToken =
+      accountOwnToken ||
+      matchedSuById?.token ||
+      (await getCompanyAdsAccessToken(companyId, normalizedAccountId));
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: "Facebook Access Token not found",
       });
     }
+    const matchedSuToken =
+      matchedSuById ||
+      (!accountOwnToken
+        ? (allSuTokens || []).find((entry) => entry.token === accessToken) || null
+        : null);
 
     // Auto-hydrate name/currency/timezone directly from Meta when caller only passes accountId
     if (!name || !currency || !timezone) {
@@ -393,7 +441,7 @@ const saveAdAccount = async (req, res) => {
       });
     }
 
-    // حافظ على مصدر الحقيقة المشفّر: لا تنسخ توكن السيستم يوزر كنص خام داخل facebook_ad_accounts
+    // حافظ على مصدر الحقيقة المشفّر: لا تنسخ توكن السيستم يوزر كنص خام داخل facebook_ad_accounts أبدًا
     let adAccount;
     if (isSystemUserAccount) {
       await prisma.facebookAdAccount.update({
@@ -401,6 +449,25 @@ const saveAdAccount = async (req, res) => {
         data: { name, currency: currency || "USD", timezone: timezone || null },
       });
       adAccount = await setActiveAdAccount(companyId, savedAccount.id);
+    } else if (matchedSuToken) {
+      adAccount = await upsertAdAccount(
+        companyId,
+        null,
+        { accountId, name, currency, timezone },
+        {
+          setAsDefault: true,
+          preserveSystemUserToken: true,
+          appKey: matchedSuToken.appKey || "standalone",
+          settingsPatch: {
+            syncSource: "system_user",
+            systemUserTokenId: matchedSuToken.id || null,
+            systemUserLabel: matchedSuToken.label || null,
+            systemUserTokenLast4: matchedSuToken.tokenLast4 || null,
+            systemUserAppKey: matchedSuToken.appKey || "standalone",
+            systemUserScope: matchedSuToken.scope,
+          },
+        },
+      );
     } else {
       adAccount = await upsertAdAccount(companyId, accessToken, {
         accountId,
@@ -598,7 +665,7 @@ const getAdsConnectionStatus = async (req, res) => {
       });
     }
 
-    const [allSources, allAdAccounts, connectedPagesCount, companyAdsRow, systemUser, appsContext] =
+    const [allSources, allAdAccounts, connectedPagesCount, companyAdsRow, allSystemUserTokens, appsContext] =
       await Promise.all([
         getSharedPrismaClient().facebookAdsConnectionSource.findMany({
           where: { companyId },
@@ -627,9 +694,9 @@ const getAdsConnectionStatus = async (req, res) => {
           where: { id: companyId },
           select: { facebookAdsAccessToken: true },
         }),
-        resolveEffectiveSystemUserToken(companyId, {
+        resolveAllActiveSystemUserTokens(companyId, {
           requiredScopes: ["ads_management", "ads_read"],
-        }).catch(() => null),
+        }).catch(() => []),
         getSystemUserAppsContext().catch(() => ({
           hasConfiguredApps: false,
           activeAppKey: null,
@@ -638,6 +705,7 @@ const getAdsConnectionStatus = async (req, res) => {
         })),
       ]);
 
+    const systemUser = (allSystemUserTokens || [])[0] || null;
     const systemUserHasAds = Boolean(
       systemUser?.token && hasAnyRequiredScope(systemUser, ["ads_management", "ads_read"]),
     );
@@ -735,6 +803,9 @@ const getAdsConnectionStatus = async (req, res) => {
         systemUserAppKey: isSystemUserBacked
           ? parsedSettings?.systemUserAppKey || account.fbAppKey || account.facebookAppKey || "standalone"
           : null,
+        systemUserTokenId: isSystemUserBacked ? parsedSettings?.systemUserTokenId || null : null,
+        systemUserLabel: isSystemUserBacked ? parsedSettings?.systemUserLabel || null : null,
+        systemUserTokenLast4: isSystemUserBacked ? parsedSettings?.systemUserTokenLast4 || null : null,
         hasIsolatedToken,
         metaHealth,
       };
@@ -816,25 +887,60 @@ const getAdsConnectionStatus = async (req, res) => {
     let sysRemoteOk = false;
     let sysRemoteAccountsCount = 0;
     let sysRemoteError = null;
+    let systemUserTokensHealth = [];
 
-    // فحص توكن السيستم يوزر عند تفعيله متى لم يوجد مصدر OAuth ناجح أو عند كونه PRIMARY
-    if (systemUserHasAds && (!remoteChecked || !remoteOk || systemUser.mode === "PRIMARY")) {
-      try {
-        const adsService = new FacebookAdsService(systemUser.token);
-        const sysResult = await adsService.getAdAccounts();
-        sysRemoteChecked = true;
-        sysRemoteOk = Boolean(sysResult.success);
-        sysRemoteAccountsCount = sysResult.success ? (sysResult.data || []).length : 0;
-        sysRemoteError = sysResult.success
-          ? null
-          : typeof sysResult.error === "string"
-            ? sysResult.error
-            : sysResult.error?.error?.message || sysResult.error?.message || "FACEBOOK_API_ERROR";
-      } catch (sysErr) {
-        sysRemoteChecked = true;
-        sysRemoteOk = false;
-        sysRemoteError = sysErr.response?.data?.error?.message || sysErr.message;
-      }
+    // فحص كل توكنات السيستم يوزر النشطة للشركة بالتوازي (Multi-BM)
+    if (systemUserHasAds && (!remoteChecked || !remoteOk || systemUser.mode === "PRIMARY" || (allSystemUserTokens || []).length > 1)) {
+      const uniqueSysAccountIds = new Set();
+      systemUserTokensHealth = await Promise.all(
+        (allSystemUserTokens || []).map(async (entry) => {
+          try {
+            const adsService = new FacebookAdsService(entry.token);
+            const sysResult = await adsService.getAdAccounts();
+            const list = sysResult.success && Array.isArray(sysResult.data) ? sysResult.data : [];
+            for (const acc of list) {
+              const norm = normalizeAdAccountId(acc.account_id || acc.id);
+              if (norm) uniqueSysAccountIds.add(norm);
+            }
+            return {
+              tokenId: entry.id || null,
+              label: entry.label || null,
+              tokenLast4: entry.tokenLast4 || null,
+              appKey: entry.appKey || "standalone",
+              scope: entry.scope,
+              mode: entry.mode,
+              checked: true,
+              ok: Boolean(sysResult.success),
+              accountsCount: list.length,
+              error: sysResult.success
+                ? null
+                : typeof sysResult.error === "string"
+                  ? sysResult.error
+                  : sysResult.error?.error?.message || sysResult.error?.message || "FACEBOOK_API_ERROR",
+            };
+          } catch (sysErr) {
+            return {
+              tokenId: entry.id || null,
+              label: entry.label || null,
+              tokenLast4: entry.tokenLast4 || null,
+              appKey: entry.appKey || "standalone",
+              scope: entry.scope,
+              mode: entry.mode,
+              checked: true,
+              ok: false,
+              accountsCount: 0,
+              error: sysErr.response?.data?.error?.message || sysErr.message,
+            };
+          }
+        }),
+      );
+
+      sysRemoteChecked = systemUserTokensHealth.length > 0;
+      sysRemoteOk = systemUserTokensHealth.some((entry) => entry.ok);
+      sysRemoteAccountsCount = uniqueSysAccountIds.size;
+      sysRemoteError = sysRemoteOk
+        ? null
+        : systemUserTokensHealth.find((entry) => entry.error)?.error || null;
 
       if (!remoteChecked || !remoteOk || systemUser.mode === "PRIMARY") {
         remoteChecked = true;
@@ -842,7 +948,7 @@ const getAdsConnectionStatus = async (req, res) => {
         remoteAccountsCount =
           systemUser.mode === "PRIMARY" || remoteSources.length === 0 || !remoteSources.some((s) => s.ok)
             ? sysRemoteAccountsCount
-            : remoteAccountsCount;
+            : remoteAccountsCount + sysRemoteAccountsCount;
         remoteError = remoteOk ? null : sysRemoteError;
       }
     }
@@ -860,6 +966,7 @@ const getAdsConnectionStatus = async (req, res) => {
             appId: systemUser.appId || null,
             label: systemUser.label || null,
             tokenLast4: systemUser.tokenLast4 || null,
+            tokensCount: (allSystemUserTokens || []).length,
             checked: sysRemoteChecked,
             ok: sysRemoteOk,
             accountsCount: sysRemoteAccountsCount,
@@ -873,11 +980,13 @@ const getAdsConnectionStatus = async (req, res) => {
             appId: null,
             label: null,
             tokenLast4: null,
+            tokensCount: 0,
             checked: false,
             ok: false,
             accountsCount: 0,
             error: null,
           },
+      systemUserTokensHealth,
       appsContext,
       connectedFacebookAccountsCount: connectionSources.length,
       isolatedAdAccountsCount: savedAdAccounts.filter(
@@ -1201,12 +1310,12 @@ const getInstagramAccounts = async (req, res) => {
       return res.status(400).json({ success: false, error: "Company ID is required" });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const requestedAdAccountId = req.query?.adAccountId;
+    const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
     if (!accessToken) {
       return res.json({ success: true, data: [] });
     }
 
-    const requestedAdAccountId = req.query?.adAccountId;
     const adAccount = await getOrCreateAdAccount(companyId, accessToken, requestedAdAccountId);
     if (!adAccount) {
       return res.json({ success: true, data: [] });
@@ -1240,7 +1349,9 @@ const getBusinessManagers = async (req, res) => {
       return res.status(400).json({ success: false, error: "Company ID is required" });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const businessId = req.query?.businessId ? String(req.query.businessId).trim() : null;
+    const adAccountId = req.query?.adAccountId ? String(req.query.adAccountId).trim() : null;
+    const accessToken = await getCompanyAdsAccessToken(companyId, adAccountId);
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -1249,8 +1360,6 @@ const getBusinessManagers = async (req, res) => {
     }
 
     const adsService = new FacebookAdsService(accessToken);
-    const businessId = req.query?.businessId ? String(req.query.businessId).trim() : null;
-    const adAccountId = req.query?.adAccountId ? String(req.query.adAccountId).trim() : null;
 
     const [businessesRes, businessAccessRes, accountUsersRes] = await Promise.all([
       adsService.getBusinesses(),

@@ -4,33 +4,44 @@
 const { getSharedPrismaClient, validateFacebookPageAccessToken } = require("./dependencies");
 const {
   resolveEffectiveSystemUserToken,
+  resolveAllActiveSystemUserTokens,
+  resolveSystemUserTokenById,
   resolveSystemUserDirectToken,
 } = require("../../../services/facebookSystemUserTokenService");
 
-function isSystemUserSyncedAdAccount(adAccount) {
-  if (!adAccount?.settings) return false;
+function parseAdAccountSettings(adAccount) {
+  if (!adAccount?.settings) return null;
+  if (typeof adAccount.settings === "object") return adAccount.settings;
   try {
-    const parsed =
-      typeof adAccount.settings === "string"
-        ? JSON.parse(adAccount.settings)
-        : adAccount.settings;
-    return parsed?.syncSource === "system_user";
+    return JSON.parse(adAccount.settings);
   } catch (_) {
-    return false;
+    return null;
   }
 }
 
-async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
+function isSystemUserSyncedAdAccount(adAccount) {
+  return parseAdAccountSettings(adAccount)?.syncSource === "system_user";
+}
+
+async function getCompanyAdsAccessToken(companyId, adAccountId = null, options = {}) {
+  const requiredScopes =
+    Array.isArray(options?.requiredScopes) && options.requiredScopes.length > 0
+      ? options.requiredScopes
+      : ["ads_management", "ads_read"];
   try {
     const prisma = getSharedPrismaClient();
 
-    // 1️⃣ لو تم تمرير معرف الحساب الإعلاني، نحاول أولاً سحب التوكن المعزول الخاص به أو بمصدره
+    // 1️⃣ لو تم تمرير معرف الحساب الإعلاني (سواء ID الجدول أو accountId/act_xxx)، نسحب التوكن الخاص به بالذات
     if (adAccountId) {
-      const normalizedId = String(adAccountId).trim().replace(/^act_/, "");
+      const rawId = String(adAccountId).trim();
+      const normalizedId = rawId.replace(/^act_/, "");
       const adAccount = await prisma.facebookAdAccount.findFirst({
         where: {
           companyId,
-          accountId: { in: [normalizedId, `act_${normalizedId}`] },
+          OR: [
+            { id: rawId },
+            { accountId: { in: [normalizedId, `act_${normalizedId}`] } },
+          ],
         },
         select: {
           accessToken: true,
@@ -51,19 +62,29 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
         return await resolveSystemUserDirectToken(
           companyId,
           adAccount.connectionSource.accessToken,
-          { requiredScopes: ["ads_management", "ads_read"] },
+          { requiredScopes },
         );
       }
       if (adAccount?.accessToken) {
         return await resolveSystemUserDirectToken(companyId, adAccount.accessToken, {
-          requiredScopes: ["ads_management", "ads_read"],
+          requiredScopes,
         });
       }
-      // حساب مزامن عبر توكن السيستم يوزر (بدون تكرار التوكن كنص خام): يقرأ مباشرة من مصدر الحقيقة المشفّر
+      // حساب مزامن عبر توكن السيستم يوزر (بدون تكرار التوكن كنص خام): يقرأ بالتوكن المربوط بهذا الحساب أولاً (Multi-BM)
       if (adAccount && isSystemUserSyncedAdAccount(adAccount)) {
+        const parsed = parseAdAccountSettings(adAccount);
+        if (parsed?.systemUserTokenId) {
+          const exactToken = await resolveSystemUserTokenById(
+            companyId,
+            parsed.systemUserTokenId,
+          );
+          if (exactToken?.token) {
+            return exactToken.token;
+          }
+        }
         const sysEffective = await resolveEffectiveSystemUserToken(companyId, {
           appKey: adAccount.fbAppKey || adAccount.facebookAppKey || null,
-          requiredScopes: ["ads_management", "ads_read"],
+          requiredScopes,
         });
         if (sysEffective?.token) {
           return sysEffective.token;
@@ -82,20 +103,23 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
 
     if (company?.facebookAdsAccessToken) {
       return await resolveSystemUserDirectToken(companyId, company.facebookAdsAccessToken, {
-        requiredScopes: ["ads_management", "ads_read"],
+        requiredScopes,
       });
     }
 
     // 3️⃣ قراءة من أحدث مصدر معزول نشط (ConnectionSource)
-    const source = await prisma.facebookAdsConnectionSource.findFirst({
-      where: { companyId, status: "connected" },
-      select: { accessToken: true },
-      orderBy: { updatedAt: "desc" },
-    });
+    const source =
+      typeof prisma.facebookAdsConnectionSource?.findFirst === "function"
+        ? await prisma.facebookAdsConnectionSource.findFirst({
+            where: { companyId, status: "connected" },
+            select: { accessToken: true },
+            orderBy: { updatedAt: "desc" },
+          })
+        : null;
 
     if (source?.accessToken) {
       return await resolveSystemUserDirectToken(companyId, source.accessToken, {
-        requiredScopes: ["ads_management", "ads_read"],
+        requiredScopes,
       });
     }
 
@@ -103,11 +127,120 @@ async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
     return await resolveSystemUserDirectToken(companyId, null, {
       dedicatedToken: null,
       weakFallbackToken: company?.facebookUserAccessToken || null,
-      requiredScopes: ["ads_management", "ads_read"],
+      requiredScopes,
     });
   } catch (error) {
     console.error("❌ Error getting company access token:", error);
     return null;
+  }
+}
+
+/**
+ * جلب كل توكنات الإعلانات النشطة للشركة (متعدد الـ BM + مصادر OAuth المتعددة) بدون تكرار،
+ * لتمكين سحب الحسابات الإعلانية من كل المصادر بالتوازي.
+ */
+async function getAllCompanyAdsTokens(companyId) {
+  if (!companyId) return [];
+  try {
+    const prisma = getSharedPrismaClient();
+    const [suTokens, sources, company] = await Promise.all([
+      resolveAllActiveSystemUserTokens(companyId, {
+        requiredScopes: ["ads_management", "ads_read"],
+      }).catch(() => []),
+      typeof prisma.facebookAdsConnectionSource?.findMany === "function"
+        ? prisma.facebookAdsConnectionSource
+            .findMany({
+              where: { companyId, status: "connected" },
+              select: {
+                id: true,
+                accessToken: true,
+                facebookUserName: true,
+                facebookUserEmail: true,
+              },
+              orderBy: { updatedAt: "desc" },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      typeof prisma.company?.findUnique === "function"
+        ? prisma.company
+            .findUnique({
+              where: { id: companyId },
+              select: {
+                facebookAdsAccessToken: true,
+                facebookUserAccessToken: true,
+              },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const seen = new Set();
+    const out = [];
+    const pushEntry = (entry) => {
+      const tok = typeof entry?.token === "string" ? entry.token.trim() : "";
+      if (!tok || seen.has(tok)) return;
+      seen.add(tok);
+      out.push({ ...entry, token: tok });
+    };
+
+    const primarySu = (suTokens || []).filter((t) => t.mode === "PRIMARY");
+    const fallbackSu = (suTokens || []).filter((t) => t.mode !== "PRIMARY");
+
+    for (const su of primarySu) {
+      pushEntry({
+        token: su.token,
+        kind: "system_user",
+        tokenId: su.id || null,
+        label: su.label || null,
+        tokenLast4: su.tokenLast4 || null,
+        appKey: su.appKey || "standalone",
+        scope: su.scope,
+        mode: su.mode,
+      });
+    }
+
+    if (company?.facebookAdsAccessToken) {
+      pushEntry({
+        token: company.facebookAdsAccessToken,
+        kind: "company",
+      });
+    }
+
+    for (const src of sources || []) {
+      if (!src?.accessToken) continue;
+      pushEntry({
+        token: src.accessToken,
+        kind: "oauth_source",
+        sourceId: src.id,
+        label: src.facebookUserName || src.facebookUserEmail || null,
+      });
+    }
+
+    for (const su of fallbackSu) {
+      pushEntry({
+        token: su.token,
+        kind: "system_user",
+        tokenId: su.id || null,
+        label: su.label || null,
+        tokenLast4: su.tokenLast4 || null,
+        appKey: su.appKey || "standalone",
+        scope: su.scope,
+        mode: su.mode,
+      });
+    }
+
+    if (out.length === 0 && company?.facebookUserAccessToken) {
+      pushEntry({
+        token: company.facebookUserAccessToken,
+        kind: "company_fallback",
+      });
+    }
+
+    return out;
+  } catch (error) {
+    console.error("❌ Error getting all company ads tokens:", error);
+    const single = await getCompanyAdsAccessToken(companyId);
+    return single ? [{ token: single, kind: "fallback" }] : [];
   }
 }
 
@@ -149,6 +282,7 @@ async function getCompanyPageAccessToken(companyId) {
 
 module.exports = {
   getCompanyAdsAccessToken,
+  getAllCompanyAdsTokens,
   getCompanyFacebookTokens,
   getCompanyPageAccessToken,
 };

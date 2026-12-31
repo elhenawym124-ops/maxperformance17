@@ -396,6 +396,139 @@ describe("facebookAdsController Isolated Ads Connection", () => {
       expect(res.payload.savedAdAccounts[0].tokenSource).toBe("system_user");
       expect(JSON.stringify(res.payload)).not.toContain("EAAsystemUserAdsSecret9999");
     });
+
+    test("checks health across multiple active BM System User Tokens and exposes token ownership on saved accounts", async () => {
+      process.env.DATA_ENCRYPTION_KEY = "test-data-encryption-key";
+      const { encryptField } = require("../../utils/fieldEncryption");
+      const suService = require("../../services/facebookSystemUserTokenService");
+      suService.invalidateSystemUserTokenCache();
+
+      mockPrisma.$executeRawUnsafe = jest.fn().mockResolvedValue(1);
+      mockPrisma.$queryRawUnsafe = jest.fn(async (sql) => {
+        if (sql.includes("IS NULL")) return [];
+        return [
+          {
+            id: "su-bm-1",
+            companyId: "company-1",
+            scope: "TENANT",
+            label: "BM مصر",
+            tokenEncrypted: encryptField("EAAbm1SecretToken1111"),
+            tokenLast4: "1111",
+            businessId: null,
+            appId: null,
+            appKey: "standalone",
+            scopes: JSON.stringify(["ads_management", "ads_read"]),
+            mode: "PRIMARY",
+            isActive: true,
+            priority: 100,
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: "su-bm-2",
+            companyId: "company-1",
+            scope: "TENANT",
+            label: "BM الخليج",
+            tokenEncrypted: encryptField("EAAbm2SecretToken2222"),
+            tokenLast4: "2222",
+            businessId: null,
+            appId: null,
+            appKey: "standalone",
+            scopes: JSON.stringify(["ads_management", "ads_read"]),
+            mode: "PRIMARY",
+            isActive: true,
+            priority: 100,
+            updatedAt: new Date().toISOString(),
+          },
+        ];
+      });
+      mockPrisma.facebookApp = { findMany: jest.fn(async () => []) };
+      mockPrisma.facebookAdsConnectionSource.findMany.mockResolvedValue([]);
+      mockPrisma.facebookAdAccount.findMany.mockResolvedValue([
+        {
+          id: "acc-1",
+          accountId: "111001",
+          name: "حساب مصر",
+          currency: "EGP",
+          timezone: "Africa/Cairo",
+          accessToken: null,
+          connectionSourceId: null,
+          connectionSource: null,
+          isActive: true,
+          settings: JSON.stringify({
+            accountStatus: "1",
+            syncSource: "system_user",
+            systemUserTokenId: "su-bm-1",
+            systemUserLabel: "BM مصر",
+            systemUserTokenLast4: "1111",
+            systemUserAppKey: "standalone",
+          }),
+        },
+        {
+          id: "acc-2",
+          accountId: "222002",
+          name: "حساب الخليج",
+          currency: "SAR",
+          timezone: "Asia/Riyadh",
+          accessToken: null,
+          connectionSourceId: null,
+          connectionSource: null,
+          isActive: false,
+          settings: JSON.stringify({
+            accountStatus: "1",
+            syncSource: "system_user",
+            systemUserTokenId: "su-bm-2",
+            systemUserLabel: "BM الخليج",
+            systemUserTokenLast4: "2222",
+            systemUserAppKey: "standalone",
+          }),
+        },
+      ]);
+      let idx = 0;
+      mockGetAdAccounts.mockImplementation(async () => {
+        idx += 1;
+        return {
+          success: true,
+          data: idx === 1 ? [{ id: "act_111001" }] : [{ id: "act_222002" }, { id: "act_222003" }],
+        };
+      });
+
+      const req = { user: { companyId: "company-1", role: "OWNER" } };
+      const res = createResponseMock();
+
+      await facebookAdsController.getAdsConnectionStatus(req, res);
+
+      delete mockPrisma.$queryRawUnsafe;
+      delete mockPrisma.$executeRawUnsafe;
+      delete mockPrisma.facebookApp;
+      suService.invalidateSystemUserTokenCache();
+
+      expect(res.statusCode).toBe(200);
+      expect(res.payload.systemUser.tokensCount).toBe(2);
+      expect(res.payload.systemUser.accountsCount).toBe(3);
+      expect(res.payload.systemUserTokensHealth).toHaveLength(2);
+      expect(res.payload.systemUserTokensHealth[0]).toEqual(
+        expect.objectContaining({ tokenId: "su-bm-1", label: "BM مصر", ok: true, accountsCount: 1 }),
+      );
+      expect(res.payload.systemUserTokensHealth[1]).toEqual(
+        expect.objectContaining({ tokenId: "su-bm-2", label: "BM الخليج", ok: true, accountsCount: 2 }),
+      );
+      expect(res.payload.savedAdAccounts[0]).toEqual(
+        expect.objectContaining({
+          systemUserTokenId: "su-bm-1",
+          systemUserLabel: "BM مصر",
+          systemUserTokenLast4: "1111",
+        }),
+      );
+      expect(res.payload.savedAdAccounts[1]).toEqual(
+        expect.objectContaining({
+          systemUserTokenId: "su-bm-2",
+          systemUserLabel: "BM الخليج",
+          systemUserTokenLast4: "2222",
+        }),
+      );
+      expect(JSON.stringify(res.payload)).not.toContain("EAAbm1SecretToken1111");
+      expect(JSON.stringify(res.payload)).not.toContain("EAAbm2SecretToken2222");
+    });
   });
 
   describe("disconnectAdsConnectionSource", () => {

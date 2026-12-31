@@ -274,8 +274,8 @@ const createCampaign = async (req, res) => {
       });
     }
 
-    // جلب Access Token
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    // جلب Access Token (مربوط بالحساب الإعلاني المطلوب عند تعدد التوكنات/BM)
+    const accessToken = await getCompanyAdsAccessToken(companyId, adAccountId);
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -504,7 +504,7 @@ const updateCampaign = async (req, res) => {
 
     // تحديث في Facebook إذا كان موجود
     if (campaign.facebookCampaignId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, campaign.adAccountId);
       if (accessToken) {
         const adsService = new FacebookAdsService(accessToken);
         const metaUpdateData = {};
@@ -586,7 +586,7 @@ const deleteCampaign = async (req, res) => {
 
     // حذف من Facebook إذا كان موجود
     if (campaign.facebookCampaignId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, campaign.adAccountId);
       if (accessToken) {
         const adsService = new FacebookAdsService(accessToken);
         await adsService.deleteCampaign(campaign.facebookCampaignId);
@@ -633,7 +633,7 @@ const pauseCampaign = async (req, res) => {
 
     // إيقاف في Facebook
     if (campaign.facebookCampaignId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, campaign.adAccountId);
       if (accessToken) {
         const adsService = new FacebookAdsService(accessToken);
         await adsService.updateCampaign(campaign.facebookCampaignId, {
@@ -694,7 +694,7 @@ const resumeCampaign = async (req, res) => {
 
     // تفعيل في Facebook
     if (campaign.facebookCampaignId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, campaign.adAccountId);
       if (accessToken) {
         const adsService = new FacebookAdsService(accessToken);
         await adsService.updateCampaign(campaign.facebookCampaignId, {
@@ -745,6 +745,8 @@ const getBulkStatusModel = (entityType) => {
           companyId,
           OR: [{ id: { in: ids } }, { facebookCampaignId: { in: ids } }],
         }),
+        findInclude: undefined,
+        getAdAccountId: (record) => record?.adAccountId || null,
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateCampaign(metaId, { status }),
       };
@@ -760,6 +762,8 @@ const getBulkStatusModel = (entityType) => {
           facebookCampaign: { companyId },
           OR: [{ id: { in: ids } }, { facebookAdSetId: { in: ids } }],
         }),
+        findInclude: { facebookCampaign: { select: { adAccountId: true } } },
+        getAdAccountId: (record) => record?.facebookCampaign?.adAccountId || null,
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateAdSet(metaId, { status }),
       };
@@ -773,6 +777,13 @@ const getBulkStatusModel = (entityType) => {
           companyId,
           OR: [{ id: { in: ids } }, { facebookAdId: { in: ids } }],
         }),
+        findInclude: {
+          facebookAdset: {
+            select: { facebookCampaign: { select: { adAccountId: true } } },
+          },
+        },
+        getAdAccountId: (record) =>
+          record?.facebookAdset?.facebookCampaign?.adAccountId || null,
         serviceUpdate: (adsService, metaId, status) =>
           adsService.updateAd(metaId, { status }),
       };
@@ -850,6 +861,7 @@ const bulkUpdateStatus = async (req, res) => {
     const prisma = getSharedPrismaClient();
     const records = await prisma[model.prismaKey].findMany({
       where: model.findWhere(uniqueIds, companyId),
+      ...(model.findInclude ? { include: model.findInclude } : {}),
     });
     const recordsById = new Map();
     for (const record of records) {
@@ -858,8 +870,16 @@ const bulkUpdateStatus = async (req, res) => {
         recordsById.set(String(record[model.metaIdKey]), record);
       }
     }
-    const accessToken = await getCompanyAdsAccessToken(companyId);
-    const adsService = accessToken ? new FacebookAdsService(accessToken) : null;
+    const adsServiceCache = new Map();
+    const getAdsServiceForRecord = async (record) => {
+      const adAccountId = model.getAdAccountId(record) || null;
+      const cacheKey = adAccountId || "__default__";
+      if (!adsServiceCache.has(cacheKey)) {
+        const token = await getCompanyAdsAccessToken(companyId, adAccountId);
+        adsServiceCache.set(cacheKey, token ? new FacebookAdsService(token) : null);
+      }
+      return adsServiceCache.get(cacheKey);
+    };
     const updateOne = async (id) => {
       const record = recordsById.get(id);
       if (!record) {
@@ -867,6 +887,7 @@ const bulkUpdateStatus = async (req, res) => {
       }
 
       const metaId = record[model.metaIdKey];
+      const adsService = metaId ? await getAdsServiceForRecord(record) : null;
       if (metaId && !adsService) {
         return { id, success: false, error: "Facebook Ads Access Token not found." };
       }
@@ -1003,16 +1024,7 @@ const bulkUpdateBudget = async (req, res) => {
       return res.status(400).json({ success: false, error: "Valid item IDs are required." });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
-    if (!accessToken) {
-      return res.status(400).json({
-        success: false,
-        error: "Facebook Ads Access Token not found.",
-      });
-    }
-
     const prisma = getSharedPrismaClient();
-    const adsService = new FacebookAdsService(accessToken);
     const ids = Array.from(new Set(normalizedItems.map((item) => item.id)));
 
     const records = isCampaign
@@ -1024,7 +1036,31 @@ const bulkUpdateBudget = async (req, res) => {
             facebookCampaign: { companyId },
             OR: [{ id: { in: ids } }, { facebookAdSetId: { in: ids } }],
           },
+          include: { facebookCampaign: { select: { adAccountId: true } } },
         });
+
+    const adsServiceCache = new Map();
+    const getAdsServiceForRecord = async (record) => {
+      const adAccountId = isCampaign
+        ? record?.adAccountId || null
+        : record?.facebookCampaign?.adAccountId || null;
+      const cacheKey = adAccountId || "__default__";
+      if (!adsServiceCache.has(cacheKey)) {
+        const token = await getCompanyAdsAccessToken(companyId, adAccountId);
+        adsServiceCache.set(cacheKey, token ? new FacebookAdsService(token) : null);
+      }
+      return adsServiceCache.get(cacheKey);
+    };
+    const defaultAdsService = await getAdsServiceForRecord(records[0] || null);
+    if (!defaultAdsService && records.length === 0) {
+      const fallbackToken = await getCompanyAdsAccessToken(companyId);
+      if (!fallbackToken) {
+        return res.status(400).json({
+          success: false,
+          error: "Facebook Ads Access Token not found.",
+        });
+      }
+    }
 
     const metaKey = isCampaign ? "facebookCampaignId" : "facebookAdSetId";
     const recordsByLookup = new Map();
@@ -1057,6 +1093,12 @@ const bulkUpdateBudget = async (req, res) => {
       const metaId = record[metaKey];
       if (!metaId) {
         results.push({ id: item.id, success: false, error: "No Meta ID linked to this record." });
+        continue;
+      }
+
+      const adsService = await getAdsServiceForRecord(record);
+      if (!adsService) {
+        results.push({ id: item.id, metaId, success: false, error: "Facebook Ads Access Token not found." });
         continue;
       }
 

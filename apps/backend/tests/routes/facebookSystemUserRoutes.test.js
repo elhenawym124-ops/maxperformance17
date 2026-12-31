@@ -160,4 +160,64 @@ describe("facebookSystemUserRoutes", () => {
     expect(adsRes.body.adAccounts).toHaveLength(1);
     expect(JSON.stringify(adsRes.body)).not.toContain("EAARAW_SECRET_DO_NOT_LEAK");
   });
+
+  test("POST /token forwards keepExisting & tokenId to sync, and POST /sync-ad-accounts forwards tokenId", async () => {
+    service.saveSystemUserToken.mockResolvedValue({
+      id: "tok-bm-2",
+      scope: "TENANT",
+      mode: "PRIMARY",
+      appKey: "standalone",
+    });
+    service.syncAdAccountsForSystemUserToken.mockResolvedValue({
+      syncedCount: 2,
+      accounts: [{ accountId: "2001" }, { accountId: "2002" }],
+      reason: null,
+    });
+    service.getSystemUserTokenStatus.mockResolvedValue({
+      tenant: { id: "tok-bm-2" },
+      central: null,
+      effective: { source: "TENANT", mode: "PRIMARY" },
+    });
+
+    const saveRes = await request(app)
+      .post("/api/v1/facebook-system-user/token")
+      .set("x-role", "OWNER")
+      .set("x-company-id", "company-1")
+      .send({
+        token: "EAAsecondBmToken1234567890",
+        scope: "TENANT",
+        mode: "PRIMARY",
+        appKey: "standalone",
+        keepExisting: true,
+        label: "BM 2",
+        syncAdAccounts: true,
+      });
+
+    expect(saveRes.status).toBe(200);
+    expect(service.saveSystemUserToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId: "company-1",
+        keepExisting: true,
+        appKey: "standalone",
+        label: "BM 2",
+      }),
+    );
+    expect(service.syncAdAccountsForSystemUserToken).toHaveBeenCalledWith(
+      "company-1",
+      expect.objectContaining({ tokenId: "tok-bm-2" }),
+    );
+
+    service.syncAdAccountsForSystemUserToken.mockClear();
+    const syncRes = await request(app)
+      .post("/api/v1/facebook-system-user/sync-ad-accounts")
+      .set("x-role", "OWNER")
+      .set("x-company-id", "company-1")
+      .send({ tokenId: "tok-bm-2" });
+
+    expect(syncRes.status).toBe(200);
+    expect(service.syncAdAccountsForSystemUserToken).toHaveBeenCalledWith(
+      "company-1",
+      expect.objectContaining({ tokenId: "tok-bm-2" }),
+    );
+  });
 });

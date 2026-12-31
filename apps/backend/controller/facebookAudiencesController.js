@@ -7,32 +7,11 @@
 const axios = require('axios');
 const FacebookAudiencesService = require('../services/facebookAudiencesService');
 const { getSharedPrismaClient } = require('../services/sharedDatabase');
-const { resolveSystemUserDirectToken } = require('../services/facebookSystemUserTokenService');
+const {
+  getCompanyAdsAccessToken,
+  resolveRequestedAdAccount,
+} = require('./facebookAds/_shared');
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
-
-/**
- * جلب Access Token للشركة
- */
-async function getCompanyAdsAccessToken(companyId) {
-  try {
-    const company = await getSharedPrismaClient().company.findUnique({
-      where: { id: companyId },
-      select: { 
-        facebookAdsAccessToken: true,
-        facebookUserAccessToken: true
-      }
-    });
-
-    return await resolveSystemUserDirectToken(companyId, null, {
-      dedicatedToken: company?.facebookAdsAccessToken || null,
-      weakFallbackToken: company?.facebookUserAccessToken || null,
-      requiredScopes: ["ads_management", "ads_read"],
-    });
-  } catch (error) {
-    console.error('❌ Error getting company access token:', error);
-    return null;
-  }
-}
 
 /**
  * ============================================
@@ -133,23 +112,20 @@ const createCustomAudience = async (req, res) => {
       });
     }
 
-    // جلب Access Token
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    // جلب Ad Account (يدعم الحساب الصريح حتى لو لم يكن الافتراضي)
+    const adAccount = await resolveRequestedAdAccount(companyId, req, adAccountId);
+
+    // جلب Access Token المرتبط بهذا الحساب الإعلاني (Multi-BM)
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: 'Facebook Access Token not found'
       });
     }
-
-    // جلب Ad Account
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst({
-      where: {
-        companyId,
-        ...(adAccountId && { accountId: adAccountId }),
-        isActive: true
-      }
-    });
 
     if (!adAccount) {
       return res.status(400).json({
@@ -460,7 +436,7 @@ const deleteCustomAudience = async (req, res) => {
 
     // حذف من Facebook
     if (audience.facebookAudienceId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, audience.adAccountId);
       if (accessToken) {
         const audiencesService = new FacebookAudiencesService(accessToken);
         await audiencesService.deleteCustomAudience(audience.facebookAudienceId);
@@ -580,23 +556,24 @@ const createLookalikeAudience = async (req, res) => {
       });
     }
 
-    // جلب Access Token
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    // جلب Ad Account (يدعم الحساب الصريح أو حساب الجمهور المصدر)
+    const adAccount = await resolveRequestedAdAccount(
+      companyId,
+      req,
+      adAccountId || sourceAudience.adAccountId,
+    );
+
+    // جلب Access Token المرتبط بهذا الحساب الإعلاني (Multi-BM)
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || adAccountId || sourceAudience.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: 'Facebook Access Token not found'
       });
     }
-
-    // جلب Ad Account
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst({
-      where: {
-        companyId,
-        ...(adAccountId && { accountId: adAccountId }),
-        isActive: true
-      }
-    });
 
     if (!adAccount) {
       return res.status(400).json({

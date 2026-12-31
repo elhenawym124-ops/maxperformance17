@@ -9,17 +9,12 @@
  *  - growth     : التطبيق البديل (Fallback App)
  *  - standalone : توكن مستقل يعمل بدون أي تطبيقات Meta مهيّأة (App-less / Token-Only)
  *
- * الأولوية:
- *  1) توكن الشركة (TENANT) يسبق المركزي (CENTRAL) — نفس نمط ai_keys
- *  2) داخل نفس النطاق:
- *     - عند وجود تطبيقات Meta نشطة ومهيّأة: التطبيق النشط → التطبيق البديل → standalone → أي توكن نشط
- *     - عند غياب التطبيقات (Zero-App): standalone → أي توكن نشط (يعمل مباشرة بدون appId/appSecret)
+ * تعدد التوكنات (Multi-BM):
+ *  - يدعم وجود أكثر من توكن System User نشط لنفس الشركة (من عدة Business Managers) عبر keepExisting: true
+ *  - يمكن استدعاء توكن بعينه عبر resolveSystemUserTokenById(companyId, tokenId) لربط كل حساب إعلاني بتوكنه
+ *  - يمكن جلب ومزامنة الحسابات الإعلانية عبر كل التوكنات النشطة للشركة مع دعم Pagination
  *
- * وضعا الاستخدام (mode):
- *  - PRIMARY  : التوكن يحل محل توكن OAuth/الصفحة دائمًا (طالما يملك الصلاحية المطلوبة)
- *  - FALLBACK : التوكن يكمل النقص أو يعمل عند غياب توكن OAuth (الافتراضي — صفر مخاطرة على الموجود)
- *
- * ⚠️ عزل التعديلات: كل دوال الاستعلام ترجع null عند أي خطأ ولا تكسر أبدًا مسار الرسائل أو الإعلانات القائم.
+ * ⚠️ عزل التعديلات: كل دوال الاستعلام ترجع null/[] عند أي خطأ ولا تكسر أبدًا مسار الرسائل أو الإعلانات القائم.
  */
 
 const crypto = require('crypto');
@@ -38,6 +33,7 @@ const { resolveSecretFromRef } = require('./metaAppRegistryService');
 const CACHE_TTL_MS = 30_000;
 const GRAPH_TIMEOUT_MS = 10_000;
 const PAGE_TOKEN_TTL_MS = 60 * 60 * 1000;
+const MAX_AD_ACCOUNT_PAGES = 10;
 const VALID_APP_KEYS = new Set(['primary', 'growth', 'standalone']);
 const ADS_REQUIRED_SCOPES = ['ads_management', 'ads_read'];
 
@@ -67,9 +63,6 @@ function invalidateSystemUserTokenCache(companyId) {
   pageTokenMintCache.clear();
 }
 
-/**
- * إنشاء الجدول بشكل idempotent (نفس نمط metaAppRegistryService.ensureSchema)
- */
 async function ensureSchema() {
   if (schemaEnsured) return;
   if (schemaEnsurePromise) return schemaEnsurePromise;
@@ -107,9 +100,7 @@ async function ensureSchema() {
       for (const sql of ddlStatements) {
         try {
           await prisma.$executeRawUnsafe(sql);
-        } catch (_) {
-          /* idempotent — تجاهل تعارضات الأعمدة/الفهارس الموجودة */
-        }
+        } catch (_) {}
       }
       schemaEnsured = true;
     } catch (err) {
@@ -178,19 +169,13 @@ function maskResolvedToken(entry) {
     mode: entry.mode,
     appKey: effectiveSlotKey(entry.appKey),
     appId: entry.appId || null,
+    businessId: entry.businessId || null,
     label: entry.label || null,
     tokenLast4: entry.tokenLast4 || null,
     scopes: entry.scopes || null,
   };
 }
 
-/**
- * قراءة حالة تطبيقي Meta (Primary + Growth) بدون أي تعديل على قاعدة البيانات أو افتراض وجود تطبيقات.
- * يميز بدقة بين:
- *  - تطبيقان جاهزان للـ OAuth (Primary + Growth)
- *  - تطبيق واحد فقط
- *  - صفر تطبيقات (App-less / Token-Only Mode)
- */
 async function getSystemUserAppsContext() {
   if (appsContextCache && appsContextCache.expiresAt > Date.now()) {
     return appsContextCache.value;
@@ -306,10 +291,6 @@ async function getSystemUserAppsContext() {
   return value;
 }
 
-/**
- * التحقق من التوكن مباشرة مقابل Graph API — /me هوية السيستم يوزر + /me/permissions الصلاحيات + /app
- * يعمل بالكامل بدون أي حاجة لـ appId أو appSecret محلي.
- */
 async function validateSystemUserTokenWithGraph(token) {
   if (!token || typeof token !== 'string') {
     return { valid: false, reason: 'MISSING_TOKEN' };
@@ -337,9 +318,7 @@ async function validateSystemUserTokenWithGraph(token) {
           .map((p) => p.permission)
           .filter(Boolean);
       }
-    } catch (_) {
-      /* بعض التوكنات لا تكشف /me/permissions — ليست شرطًا للصلاحية */
-    }
+    } catch (_) {}
 
     let app = null;
     try {
@@ -348,9 +327,7 @@ async function validateSystemUserTokenWithGraph(token) {
         { params: { access_token: token, fields: 'id,name' }, timeout: GRAPH_TIMEOUT_MS },
       );
       if (appRes?.data?.id) app = { id: String(appRes.data.id), name: appRes.data.name || null };
-    } catch (_) {
-      /* اختياري — لا يعطّل التحقق */
-    }
+    } catch (_) {}
 
     return { valid: true, identity: meRes.data, permissions, app };
   } catch (error) {
@@ -366,9 +343,6 @@ async function validateSystemUserTokenWithGraph(token) {
   }
 }
 
-/**
- * جلب كل الصفوف النشطة لنطاق معين (TENANT لشركة أو CENTRAL) بترتيب priority ASC
- */
 async function fetchActiveRows(scope, companyId) {
   await ensureSchema();
   const prisma = getSharedPrismaClient();
@@ -414,7 +388,7 @@ async function resolveScopeEntriesFromCache(scope, companyId) {
         tokenLast4: row.tokenLast4 || null,
         mode: normalizeMode(row.mode),
         scopes: parseScopesJson(row.scopes),
-        businessId: row.businessId,
+        businessId: row.businessId || null,
         appKey: normalizeAppKey(row.appKey, 'standalone'),
         appId: row.appId || null,
         priority: row.priority ?? 100,
@@ -430,9 +404,6 @@ async function resolveScopeEntriesFromCache(scope, companyId) {
   return entries;
 }
 
-/**
- * فحص هل التوكن يملك أيًا من الصلاحيات المطلوبة (أو لم تُكشف الصلاحيات وقت الحفظ).
- */
 function hasAnyRequiredScope(effective, requiredScopes = null) {
   if (!Array.isArray(requiredScopes) || requiredScopes.length === 0) return true;
   if (!Array.isArray(effective?.scopes) || effective.scopes.length === 0) return true;
@@ -455,13 +426,26 @@ function buildAppKeyPreferenceOrder(appsContext, explicitAppKey = null) {
     pushUnique(appsContext.fallbackAppKey);
     pushUnique('standalone');
   } else {
-    // وضع بدون تطبيقات: standalone أولًا ثم أي توكن نشط (primary / growth)
     pushUnique('standalone');
     pushUnique('primary');
     pushUnique('growth');
   }
 
   return order;
+}
+
+function sortEntriesByPreference(entries, { appKey = null, appsContext = null } = {}) {
+  if (!Array.isArray(entries) || entries.length <= 1) return entries || [];
+  const preferenceOrder = buildAppKeyPreferenceOrder(appsContext, appKey);
+  const rankOf = (entry) => {
+    const slot = effectiveSlotKey(entry.appKey);
+    const idx = preferenceOrder.indexOf(slot);
+    return idx === -1 ? preferenceOrder.length : idx;
+  };
+  return entries
+    .map((entry, idx) => ({ entry, idx, rank: rankOf(entry) }))
+    .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.idx - b.idx))
+    .map((item) => item.entry);
 }
 
 function pickPreferredEntry(entries, { appKey = null, requiredScopes = null, appsContext = null } = {}) {
@@ -475,31 +459,76 @@ function pickPreferredEntry(entries, { appKey = null, requiredScopes = null, app
   if (filtered.length === 0) return null;
   if (filtered.length === 1) return filtered[0];
 
-  const preferenceOrder = buildAppKeyPreferenceOrder(appsContext, appKey);
-  const rankOf = (entry) => {
-    const slot = effectiveSlotKey(entry.appKey);
-    const idx = preferenceOrder.indexOf(slot);
-    return idx === -1 ? preferenceOrder.length : idx;
-  };
-
-  let best = filtered[0];
-  let bestRank = rankOf(best);
-  for (let i = 1; i < filtered.length; i += 1) {
-    const candidate = filtered[i];
-    const candidateRank = rankOf(candidate);
-    if (candidateRank < bestRank) {
-      best = candidate;
-      bestRank = candidateRank;
-    }
-  }
-  return best;
+  const sorted = sortEntriesByPreference(filtered, { appKey, appsContext });
+  return sorted[0] || null;
 }
 
 /**
- * التوكن الفعّال لشركة: توكن الشركة (TENANT) أولًا ثم المركزي (CENTRAL) مع failover ذكي بين التطبيقين وstandalone.
- * يرجع null عند غياب الاثنين أو أي خطأ.
+ * جلب كل التوكنات النشطة المتاحة للشركة (TENANT أولًا ثم CENTRAL) بدون تكرار، مرتّبة حسب الأولوية.
+ * تُستخدم في تعدد الـ Business Managers لمزامنة وجلب الحسابات الإعلانية من كل التوكنات المتوازية.
+ */
+async function resolveAllActiveSystemUserTokens(companyId, options = {}) {
+  const normalizedAppKey = normalizeAppKey(options?.appKey);
+  const requiredScopes = options?.requiredScopes || null;
+  const appsContext = await getSystemUserAppsContext().catch(() => null);
+
+  const filterList = (list) => {
+    let out = Array.isArray(list) ? list : [];
+    if (Array.isArray(requiredScopes) && requiredScopes.length > 0) {
+      out = out.filter((entry) => hasAnyRequiredScope(entry, requiredScopes));
+    }
+    if (options?.strictAppKey && normalizedAppKey) {
+      out = out.filter((entry) => effectiveSlotKey(entry.appKey) === normalizedAppKey);
+    }
+    return sortEntriesByPreference(out, { appKey: normalizedAppKey, appsContext });
+  };
+
+  const tenantEntries = companyId
+    ? filterList(await resolveScopeEntriesFromCache('TENANT', companyId))
+    : [];
+  const centralEntries = filterList(await resolveScopeEntriesFromCache('CENTRAL', null));
+
+  const seenTokens = new Set();
+  const combined = [];
+  for (const entry of [...tenantEntries, ...centralEntries]) {
+    if (!entry?.token || seenTokens.has(entry.token)) continue;
+    seenTokens.add(entry.token);
+    combined.push(entry);
+  }
+  return combined;
+}
+
+/**
+ * جلب توكن محدد بالـ ID مع عزل صارم للشركة (توكن TENANT للشركة نفسها أو CENTRAL فقط).
+ */
+async function resolveSystemUserTokenById(companyId, tokenId) {
+  const cleanId = typeof tokenId === 'string' && tokenId.trim() ? tokenId.trim() : null;
+  if (!cleanId) return null;
+
+  try {
+    if (companyId) {
+      const tenantEntries = await resolveScopeEntriesFromCache('TENANT', companyId);
+      const hit = tenantEntries.find((e) => e.id === cleanId);
+      if (hit) return hit;
+    }
+    const centralEntries = await resolveScopeEntriesFromCache('CENTRAL', null);
+    return centralEntries.find((e) => e.id === cleanId) || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * التوكن الفعّال لشركة: توكن الشركة (TENANT) أولًا ثم المركزي (CENTRAL) مع failover ذكي.
  */
 async function resolveEffectiveSystemUserToken(companyId, options = {}) {
+  if (options?.tokenId) {
+    const exact = await resolveSystemUserTokenById(companyId, options.tokenId);
+    if (exact && hasAnyRequiredScope(exact, options?.requiredScopes || null)) {
+      return exact;
+    }
+  }
+
   const normalizedAppKey = normalizeAppKey(options?.appKey);
   const requiredScopes = options?.requiredScopes || null;
   const appsContext = await getSystemUserAppsContext().catch(() => null);
@@ -529,10 +558,6 @@ async function resolveEffectiveSystemUserToken(companyId, options = {}) {
   });
 }
 
-/**
- * سكب page access token من توكن السيستم يوزر — عمليات الصفحات (/posts، الرسائل، النشر)
- * تتطلب توكن صفحة وليس توكن سيستم يوزر مباشرة (خطأ Graph 190/2069032).
- */
 async function mintPageTokenFromSystemUserToken(systemUserToken, pageId) {
   if (!systemUserToken || !pageId) return null;
 
@@ -555,17 +580,10 @@ async function mintPageTokenFromSystemUserToken(systemUserToken, pageId) {
       });
       return pageToken;
     }
-  } catch (_) {
-    /* الصفحة غير مخصصة أو خطأ شبكة — تراجع صامت للمسار القائم */
-  }
+  } catch (_) {}
   return null;
 }
 
-/**
- * قرار الاستخدام لصفحة محددة — النقطة الوحيدة التي تستشيرها getPageToken والنشر:
- *  - PRIMARY  → توكن صفحة مسكوب من السيستم يوزر يحل محل توكن الصفحة دائمًا
- *  - FALLBACK → فقط عند غياب توكن الصفحة
- */
 async function resolveSystemUserPageToken(page, options = {}) {
   try {
     if (!page?.companyId || !page?.pageId) return null;
@@ -592,14 +610,6 @@ async function resolveSystemUserPageToken(page, options = {}) {
   }
 }
 
-/**
- * قرار الاستخدام للتوكن المباشر (معمارية تكاملية حسب الصلاحية — Capability-Aware + Multi-App Failover):
- *  - PRIMARY  → توكن السيستم يوزر يحل محل التوكن الحالي إذا كان يملك الصلاحية المطلوبة
- *  - FALLBACK (التكاملي الافتراضي):
- *      1) لو فيه dedicatedToken (مثل facebookAdsAccessToken / facebookPixelAccessToken) → يُستخدم أولًا
- *      2) لو مفيش dedicatedToken وفيه توكن سيستم يوزر يملك الصلاحية المطلوبة → يكمّل النقص تلقائيًا
- *      3) وإلا → weakFallbackToken أو existingToken
- */
 async function resolveSystemUserDirectToken(companyId, existingToken = null, options = {}) {
   const clean = (val) => (typeof val === 'string' && val.trim() ? val.trim() : null);
   const dedicated = clean(options.dedicatedToken !== undefined ? options.dedicatedToken : existingToken);
@@ -611,6 +621,7 @@ async function resolveSystemUserDirectToken(companyId, existingToken = null, opt
   try {
     if (!companyId) return fallback;
     const effective = await resolveEffectiveSystemUserToken(companyId, {
+      tokenId: options.tokenId || null,
       appKey: preferredAppKey,
       requiredScopes,
     });
@@ -636,8 +647,11 @@ async function resolvePageAccessTokenWithSystemUser(page, options = {}) {
 }
 
 /**
- * حفظ توكن جديد (مع تعطيل الصف النشط السابق لنفس النطاق ونفس الخانة appKey فقط)
- * بحيث يمكن وجود توكن للتطبيق الأساسي وتوكن بديل للتطبيق الثاني أو standalone معًا.
+ * حفظ توكن جديد.
+ * - الافتراضي (keepExisting = false): يستبدل الصف النشط لنفس الخانة (scope + appKey).
+ * - keepExisting = true: يضيف توكن جديد بجانب التوكنات القائمة (لدعم عدة Business Managers لنفس الشركة)،
+ *   مع منع تكرار نفس قيمة التوكن الخام بالضبط.
+ * - replaceTokenId: يستبدل صفًا محددًا بالـ ID فقط.
  */
 async function saveSystemUserToken({
   companyId = null,
@@ -651,6 +665,8 @@ async function saveSystemUserToken({
   createdBy = null,
   priority = 100,
   validate = true,
+  keepExisting = false,
+  replaceTokenId = null,
 }) {
   const normalizedScope = normalizeScope(scope);
   const normalizedMode = normalizeMode(mode);
@@ -696,10 +712,36 @@ async function saveSystemUserToken({
   const id = crypto.randomUUID();
   const scopesJson = validation?.permissions ? JSON.stringify(validation.permissions) : null;
   const effectiveCompanyId = normalizedScope === 'TENANT' ? String(companyId) : null;
+  const cleanReplaceId =
+    typeof replaceTokenId === 'string' && replaceTokenId.trim() ? replaceTokenId.trim() : null;
 
-  // عطّل الصفوف النشطة السابقة لنفس النطاق ونفس الخانة (appKey) فقط —
-  // يسمح بوجود توكن للتطبيق الأساسي + توكن بديل للتطبيق الثاني + توكن مستقل بدون تطبيقات.
-  if (normalizedScope === 'TENANT') {
+  if (cleanReplaceId) {
+    if (normalizedScope === 'TENANT') {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "facebook_system_user_tokens" SET "isActive" = false, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $1 AND "companyId" = $2 AND "scope" = 'TENANT' AND "isActive" = true`,
+        cleanReplaceId,
+        effectiveCompanyId,
+      );
+    } else {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "facebook_system_user_tokens" SET "isActive" = false, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $1 AND "companyId" IS NULL AND "scope" = 'CENTRAL' AND "isActive" = true`,
+        cleanReplaceId,
+      );
+    }
+  } else if (keepExisting) {
+    // في وضع تعدد التوكنات (Multi-BM): لا تعطّل التوكنات الأخرى، فقط عطّل نسخة مطابقة لنفس التوكن بالضبط إن وُجدت
+    const existingEntries = await resolveScopeEntriesFromCache(normalizedScope, effectiveCompanyId);
+    const duplicate = existingEntries.find((entry) => entry.token === cleanToken);
+    if (duplicate?.id) {
+      await prisma.$executeRawUnsafe(
+        `UPDATE "facebook_system_user_tokens" SET "isActive" = false, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = $1 AND "isActive" = true`,
+        duplicate.id,
+      );
+    }
+  } else if (normalizedScope === 'TENANT') {
     if (resolvedAppKey === 'standalone') {
       await prisma.$executeRawUnsafe(
         `UPDATE "facebook_system_user_tokens" SET "isActive" = false, "updatedAt" = CURRENT_TIMESTAMP
@@ -760,14 +802,12 @@ async function saveSystemUserToken({
     mode: normalizedMode,
     appKey: resolvedAppKey,
     appId: detectedAppId,
+    label: label || null,
     identity: validation?.identity || null,
     permissions: validation?.permissions || null,
   };
 }
 
-/**
- * إلغاء التوكن النشط لنطاق معين (أو لخانة appKey / صف محدد بالـ id)
- */
 async function clearSystemUserToken({ companyId = null, scope = 'TENANT', appKey = null, id = null } = {}) {
   const normalizedScope = normalizeScope(scope);
   if (normalizedScope === 'TENANT' && !companyId) {
@@ -849,10 +889,6 @@ async function clearSystemUserToken({ companyId = null, scope = 'TENANT', appKey
   return { cleared };
 }
 
-/**
- * حالة الإعداد لشركة (بدون كشف التوكن) — للواجهة
- * متوافق عكسيًا مع { tenant, central, effective } ويضيف tenantTokens + centralTokens + effectiveToken + appsContext.
- */
 async function getSystemUserTokenStatus(companyId) {
   const [tenantRows, centralRows, appsContext] = await Promise.all([
     companyId ? fetchActiveRows('TENANT', companyId).catch(() => []) : Promise.resolve([]),
@@ -899,11 +935,8 @@ async function getSystemUserTokenStatus(companyId) {
   };
 }
 
-/**
- * الصفحات المتاحة للتوكن الفعّال — GET /me/accounts للصفحات المخصصة للسيستم يوزر
- */
-async function listPagesForSystemUserToken(companyId, { appKey = null } = {}) {
-  const effective = await resolveEffectiveSystemUserToken(companyId, { appKey });
+async function listPagesForSystemUserToken(companyId, { appKey = null, tokenId = null } = {}) {
+  const effective = await resolveEffectiveSystemUserToken(companyId, { appKey, tokenId });
   if (!effective) {
     return { token: null, pages: [], reason: 'NO_ACTIVE_SYSTEM_USER_TOKEN' };
   }
@@ -943,78 +976,152 @@ function normalizeAdAccountId(adAccountId) {
 }
 
 /**
- * جلب الحسابات الإعلانية المتاحة لتوكن السيستم يوزر مباشرة من Graph API (بدون أي Meta App محلي)
+ * سحب كل صفحات /me/adaccounts لتوكن واحد مع دعم Pagination (حتى 10 صفحات / 1000 حساب).
  */
-async function listAdAccountsForSystemUserToken(companyId, { appKey = null } = {}) {
-  const effective =
-    (await resolveEffectiveSystemUserToken(companyId, {
-      appKey,
-      requiredScopes: ADS_REQUIRED_SCOPES,
-    })) || (await resolveEffectiveSystemUserToken(companyId, { appKey }));
+async function fetchAllRemoteAdAccountsForEntry(entry) {
+  const collected = [];
+  let nextUrl = `https://graph.facebook.com/${getMetaGraphApiVersion()}/me/adaccounts`;
+  let params = {
+    access_token: entry.token,
+    fields: 'account_id,name,currency,timezone_name,account_status,disable_reason',
+    limit: 100,
+  };
 
-  if (!effective) {
-    return { token: null, adAccounts: [], reason: 'NO_ACTIVE_SYSTEM_USER_TOKEN' };
+  for (let page = 0; page < MAX_AD_ACCOUNT_PAGES && nextUrl; page += 1) {
+    const res = await axios.get(nextUrl, {
+      ...(params ? { params } : {}),
+      timeout: GRAPH_TIMEOUT_MS,
+    });
+    const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+    for (const acc of rows) {
+      const accountId = normalizeAdAccountId(acc.account_id || acc.id);
+      if (!accountId) continue;
+      collected.push({
+        accountId,
+        name: acc.name || `Ad Account ${accountId}`,
+        currency: acc.currency || 'USD',
+        timezone: acc.timezone_name || null,
+        accountStatus: acc.account_status != null ? String(acc.account_status) : null,
+        disableReason: acc.disable_reason != null ? String(acc.disable_reason) : null,
+        systemUserTokenId: entry.id || null,
+        systemUserLabel: entry.label || null,
+        systemUserTokenLast4: entry.tokenLast4 || null,
+        systemUserAppKey: effectiveSlotKey(entry.appKey),
+        systemUserScope: entry.scope,
+      });
+    }
+    const cursorNext = res.data?.paging?.next;
+    nextUrl = typeof cursorNext === 'string' && cursorNext.startsWith('https://graph.facebook.com/')
+      ? cursorNext
+      : null;
+    params = null; // paging.next بالفعل يحتوي على query params كاملة
   }
 
-  try {
-    const res = await axios.get(
-      `https://graph.facebook.com/${getMetaGraphApiVersion()}/me/adaccounts`,
-      {
-        params: {
-          access_token: effective.token,
-          fields: 'account_id,name,currency,timezone_name,account_status,disable_reason',
-          limit: 100,
-        },
-        timeout: GRAPH_TIMEOUT_MS,
-      },
-    );
-
-    const adAccounts = (Array.isArray(res.data?.data) ? res.data.data : [])
-      .map((acc) => {
-        const accountId = normalizeAdAccountId(acc.account_id || acc.id);
-        if (!accountId) return null;
-        return {
-          accountId,
-          name: acc.name || `Ad Account ${accountId}`,
-          currency: acc.currency || 'USD',
-          timezone: acc.timezone_name || null,
-          accountStatus: acc.account_status != null ? String(acc.account_status) : null,
-          disableReason: acc.disable_reason != null ? String(acc.disable_reason) : null,
-        };
-      })
-      .filter(Boolean);
-
-    return {
-      token: maskResolvedToken(effective),
-      adAccounts,
-      reason: adAccounts.length === 0 ? 'NO_AD_ACCOUNTS_ASSIGNED' : null,
-    };
-  } catch (error) {
-    const graphError = error?.response?.data?.error || {};
-    return {
-      token: maskResolvedToken(effective),
-      adAccounts: [],
-      reason: 'GRAPH_ERROR',
-      error: { code: graphError.code || null, message: graphError.message || error.message },
-    };
-  }
+  return collected;
 }
 
 /**
- * مزامنة الحسابات الإعلانية من توكن السيستم يوزر إلى facebook_ad_accounts
- * مع إبقاء التوكن المشفّر في facebook_system_user_tokens فقط (مصدر الحقيقة الوحيد، صفر تكرار كنص خام).
+ * جلب الحسابات الإعلانية المتاحة لتوكن محدد (tokenId / appKey) أو عبر كل التوكنات النشطة للشركة (Multi-BM).
  */
-async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, userId = null } = {}) {
-  if (!companyId) {
-    return { syncedCount: 0, adAccounts: [], token: null, reason: 'COMPANY_ID_REQUIRED' };
+async function listAdAccountsForSystemUserToken(companyId, { appKey = null, tokenId = null } = {}) {
+  let entries = [];
+  if (tokenId) {
+    const exact = await resolveSystemUserTokenById(companyId, tokenId);
+    if (exact) entries = [exact];
+  } else {
+    entries = await resolveAllActiveSystemUserTokens(companyId, {
+      appKey,
+      strictAppKey: Boolean(appKey),
+      requiredScopes: ADS_REQUIRED_SCOPES,
+    });
+    if (entries.length === 0) {
+      entries = await resolveAllActiveSystemUserTokens(companyId, {
+        appKey,
+        strictAppKey: Boolean(appKey),
+      });
+    }
   }
 
-  const discovery = await listAdAccountsForSystemUserToken(companyId, { appKey });
+  if (entries.length === 0) {
+    return { token: null, tokens: [], adAccounts: [], reason: 'NO_ACTIVE_SYSTEM_USER_TOKEN' };
+  }
+
+  const byAccountId = new Map();
+  const tokenSummaries = [];
+  let lastError = null;
+  let anySucceeded = false;
+
+  for (const entry of entries) {
+    try {
+      const accounts = await fetchAllRemoteAdAccountsForEntry(entry);
+      anySucceeded = true;
+      tokenSummaries.push({
+        ...maskResolvedToken(entry),
+        ok: true,
+        accountsCount: accounts.length,
+        error: null,
+      });
+      for (const acc of accounts) {
+        if (!byAccountId.has(acc.accountId)) {
+          byAccountId.set(acc.accountId, acc);
+        }
+      }
+    } catch (error) {
+      const graphError = error?.response?.data?.error || {};
+      lastError = {
+        code: graphError.code || null,
+        message: graphError.message || error.message,
+      };
+      tokenSummaries.push({
+        ...maskResolvedToken(entry),
+        ok: false,
+        accountsCount: 0,
+        error: lastError.message,
+      });
+    }
+  }
+
+  const adAccounts = Array.from(byAccountId.values());
+  const primaryMeta = maskResolvedToken(entries[0]);
+
+  if (!anySucceeded && lastError) {
+    return {
+      token: primaryMeta,
+      tokens: tokenSummaries,
+      adAccounts: [],
+      reason: 'GRAPH_ERROR',
+      error: lastError,
+    };
+  }
+
+  return {
+    token: primaryMeta,
+    tokens: tokenSummaries,
+    adAccounts,
+    reason: adAccounts.length === 0 ? 'NO_AD_ACCOUNTS_ASSIGNED' : null,
+    ...(lastError ? { partialError: lastError } : {}),
+  };
+}
+
+/**
+ * مزامنة الحسابات الإعلانية من توكن محدد أو من كل توكنات السيستم يوزر النشطة للشركة (Multi-BM)
+ * إلى facebook_ad_accounts، مع ربط كل حساب إعلاني بـ systemUserTokenId الخاص به بدون تكرار التوكن خامًا.
+ */
+async function syncAdAccountsForSystemUserToken(
+  companyId,
+  { appKey = null, tokenId = null, userId = null } = {},
+) {
+  if (!companyId) {
+    return { syncedCount: 0, adAccounts: [], token: null, tokens: [], reason: 'COMPANY_ID_REQUIRED' };
+  }
+
+  const discovery = await listAdAccountsForSystemUserToken(companyId, { appKey, tokenId });
   if (!discovery.token || discovery.reason === 'GRAPH_ERROR') {
     return {
       syncedCount: 0,
       adAccounts: [],
       token: discovery.token,
+      tokens: discovery.tokens || [],
       reason: discovery.reason,
       error: discovery.error || null,
     };
@@ -1026,6 +1133,7 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
       syncedCount: 0,
       adAccounts: discovery.adAccounts,
       token: discovery.token,
+      tokens: discovery.tokens || [],
       reason: 'DATABASE_UNAVAILABLE',
     };
   }
@@ -1045,7 +1153,6 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
   );
 
   const hasExistingActiveAccount = (existingAccounts || []).some((acc) => acc.isActive);
-  const resolvedSlot = effectiveSlotKey(discovery.token.appKey);
   const syncedAt = new Date().toISOString();
   const syncedAccounts = [];
 
@@ -1068,6 +1175,7 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
         existing?.connectionSource?.status === 'connected',
     );
 
+    const accountSlot = effectiveSlotKey(remote.systemUserAppKey || discovery.token.appKey);
     const nextSettings = {
       ...prevSettings,
       accountStatus: remote.accountStatus,
@@ -1076,9 +1184,11 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
         ? {}
         : {
             syncSource: 'system_user',
-            systemUserAppKey: resolvedSlot,
-            systemUserScope: discovery.token.scope,
-            systemUserTokenId: discovery.token.id || null,
+            systemUserAppKey: accountSlot,
+            systemUserScope: remote.systemUserScope || discovery.token.scope,
+            systemUserTokenId: remote.systemUserTokenId || discovery.token.id || null,
+            systemUserLabel: remote.systemUserLabel || discovery.token.label || null,
+            systemUserTokenLast4: remote.systemUserTokenLast4 || discovery.token.tokenLast4 || null,
             lastSyncedAt: syncedAt,
           }),
     };
@@ -1103,8 +1213,8 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
           : {
               accessToken: null,
               connectionSourceId: null,
-              facebookAppKey: resolvedSlot,
-              fbAppKey: resolvedSlot,
+              facebookAppKey: accountSlot,
+              fbAppKey: accountSlot,
             }),
       },
       create: {
@@ -1116,8 +1226,8 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
         timezone: remote.timezone,
         accessToken: null,
         connectionSourceId: null,
-        facebookAppKey: resolvedSlot,
-        fbAppKey: resolvedSlot,
+        facebookAppKey: accountSlot,
+        fbAppKey: accountSlot,
         settings: JSON.stringify(nextSettings),
         isActive: shouldActivateNew,
       },
@@ -1131,6 +1241,8 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
       timezone: remote.timezone,
       accountStatus: remote.accountStatus,
       isActive: Boolean(saved?.isActive),
+      systemUserTokenId: remote.systemUserTokenId || discovery.token.id || null,
+      systemUserLabel: remote.systemUserLabel || discovery.token.label || null,
     });
   }
 
@@ -1145,15 +1257,14 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
       companyId,
       userId: userId || null,
       action: 'FACEBOOK_ADS_SYSTEM_USER_SYNCED',
-      description: `تمت مزامنة ${syncedAccounts.length} حساب إعلاني عبر توكن السيستم يوزر (${resolvedSlot})`,
+      description: `تمت مزامنة ${syncedAccounts.length} حساب إعلاني عبر ${discovery.tokens?.length || 1} توكن سيستم يوزر`,
       targetType: 'FACEBOOK_SYSTEM_USER',
-      targetId: discovery.token.id || resolvedSlot,
-      targetName: discovery.token.label || `System User (${resolvedSlot})`,
+      targetId: tokenId || discovery.token.id || 'multi',
+      targetName: discovery.token.label || `System User (${effectiveSlotKey(discovery.token.appKey)})`,
       severity: 'MEDIUM',
       metadata: {
         scope: 'ads',
-        appKey: resolvedSlot,
-        tokenScope: discovery.token.scope,
+        tokensSynced: discovery.tokens?.length || 1,
         syncedAdAccountsCount: syncedAccounts.length,
       },
     });
@@ -1163,6 +1274,7 @@ async function syncAdAccountsForSystemUserToken(companyId, { appKey = null, user
     syncedCount: syncedAccounts.length,
     adAccounts: syncedAccounts,
     token: discovery.token,
+    tokens: discovery.tokens || [],
     reason: syncedAccounts.length === 0 ? 'NO_AD_ACCOUNTS_ASSIGNED' : null,
   };
 }
@@ -1174,6 +1286,8 @@ module.exports = {
   getSystemUserTokenStatus,
   getSystemUserAppsContext,
   resolveEffectiveSystemUserToken,
+  resolveAllActiveSystemUserTokens,
+  resolveSystemUserTokenById,
   resolveSystemUserPageToken,
   resolveSystemUserDirectToken,
   resolvePageAccessTokenWithSystemUser,

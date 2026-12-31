@@ -57,6 +57,7 @@ const {
   hydrateRemoteAdAccount,
   getOrCreateAdAccount,
   getAdAccountReadScope,
+  resolveRequestedAdAccount,
   // payload builders
   buildCampaignMetaSettings,
   buildAdSetMetaSettings,
@@ -177,14 +178,15 @@ const createAdvantagePlusShoppingCampaign = async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     const data = req.body;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || data?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     if (!adAccount)
       return res
         .status(404)
@@ -205,14 +207,15 @@ const createAutomatedRule = async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     const data = req.body;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || data?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     if (!adAccount)
       return res
         .status(404)
@@ -230,7 +233,11 @@ const createAutomatedRule = async (req, res) => {
 const getAutomatedRules = async (req, res) => {
   try {
     const companyId = req.user?.companyId;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.query?.adAccountId,
+    );
     if (!accessToken) {
       return res.json({
         success: true,
@@ -241,9 +248,6 @@ const getAutomatedRules = async (req, res) => {
         },
       });
     }
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     if (!adAccount) {
       return res.json({
         success: true,
@@ -278,14 +282,15 @@ const updateAutomatedRule = async (req, res) => {
     const companyId = req.user?.companyId;
     const { id } = req.params;
     const data = req.body;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || data?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     const adsService = new FacebookAdsService(
       accessToken,
       adAccount?.accountId,
@@ -303,14 +308,15 @@ const deleteAutomatedRule = async (req, res) => {
   try {
     const companyId = req.user?.companyId;
     const { id } = req.params;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.query?.adAccountId || req.body?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     const adsService = new FacebookAdsService(
       accessToken,
       adAccount?.accountId,
@@ -330,14 +336,15 @@ const updateAttributionSettings = async (req, res) => {
     const companyId = req.user?.companyId;
     const { adSetId } = req.params;
     const settings = req.body;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || settings?.adAccountId,
+    );
     if (!accessToken)
       return res
         .status(400)
         .json({ success: false, error: "Access Token not found" });
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      { where: { companyId, isActive: true } },
-    );
     const adsService = new FacebookAdsService(
       accessToken,
       adAccount?.accountId,

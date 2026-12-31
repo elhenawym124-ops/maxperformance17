@@ -60,6 +60,7 @@ const {
   hydrateRemoteAdAccount,
   getOrCreateAdAccount,
   getAdAccountReadScope,
+  resolveRequestedAdAccount,
   // payload builders
   buildCampaignMetaSettings,
   buildAdSetMetaSettings,
@@ -302,7 +303,10 @@ const getAdDetails = async (req, res) => {
     let adsService = null;
 
     if (ad.facebookAdId) {
-      accessToken = await getCompanyAdsAccessToken(companyId);
+      accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        campaign.facebookAdAccount?.accountId || campaign.adAccountId,
+      );
       if (accessToken) {
         adsService = new FacebookAdsService(
           accessToken,
@@ -746,7 +750,10 @@ const getAdPerformanceBreakdown = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      ad.facebookAdset?.facebookCampaign?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -836,6 +843,13 @@ const syncAdInsights = async (req, res) => {
 
     const ad = await getSharedPrismaClient().facebookAd.findFirst({
       where: { id: adId, companyId },
+      include: {
+        facebookAdset: {
+          select: {
+            facebookCampaign: { select: { adAccountId: true } },
+          },
+        },
+      },
     });
 
     if (!ad || !ad.facebookAdId) {
@@ -845,7 +859,10 @@ const syncAdInsights = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      ad.facebookAdset?.facebookCampaign?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -979,7 +996,10 @@ const getCampaignInsights = async (req, res) => {
 
     if (campaign.facebookCampaignId) {
       try {
-        const accessToken = await getCompanyAdsAccessToken(companyId);
+        const accessToken = await getCompanyAdsAccessToken(
+          companyId,
+          campaign.facebookAdAccount?.accountId || campaign.adAccountId,
+        );
         if (accessToken) {
           const adsService = new FacebookAdsService(
             accessToken,
@@ -1143,7 +1163,10 @@ const getPerformanceSummary = async (req, res) => {
     const previousTotalsRaw = createEmptyPerformanceTotals();
     let hasPreviousMeta = false;
     try {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adAccountScope.accountId || adAccountScope.id,
+      );
       if (accessToken) {
         if (adAccountScope.accountId) {
           const adsService = new FacebookAdsService(
@@ -1350,7 +1373,10 @@ const getGeoPerformanceBreakdown = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccountScope.accountId || adAccountScope.id,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -1495,7 +1521,10 @@ const getPerformanceBreakdownReport = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccountScope.accountId || adAccountScope.id,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -1648,7 +1677,7 @@ const createAsyncReport = async (req, res) => {
     const companyId = req.user?.companyId;
     const data = req.body;
     const requestedAdAccountId = data?.adAccountId || req.query?.adAccountId;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
     if (!accessToken)
       return res
         .status(400)
@@ -1677,7 +1706,7 @@ const getAsyncReportStatus = async (req, res) => {
     const companyId = req.user?.companyId;
     const { reportRunId } = req.params;
     const requestedAdAccountId = req.query?.adAccountId || req.body?.adAccountId;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
     if (!accessToken)
       return res
         .status(400)
@@ -1707,7 +1736,7 @@ const getAsyncReportResults = async (req, res) => {
     const companyId = req.user?.companyId;
     const { reportRunId } = req.params;
     const requestedAdAccountId = req.query?.adAccountId || req.body?.adAccountId;
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
     if (!accessToken)
       return res
         .status(400)
@@ -1740,18 +1769,17 @@ const getAdRecommendations = async (req, res) => {
       const { adId } = req.params;
       const companyId = req.user?.companyId;
 
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const adAccount = await resolveRequestedAdAccount(companyId, req);
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adAccount?.accountId || req.query?.adAccountId || req.body?.adAccountId,
+      );
       if (!accessToken) {
         return res.status(400).json({
           success: false,
           error: "Facebook Ads Access Token not found.",
         });
       }
-
-      const adAccount =
-        await getSharedPrismaClient().facebookAdAccount.findFirst({
-          where: { companyId, isActive: true },
-        });
 
       if (!adAccount) {
         return res.status(404).json({
@@ -1782,18 +1810,17 @@ const applyAdRecommendation = async (req, res) => {
       const { recommendationId } = req.body;
       const companyId = req.user?.companyId;
 
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const adAccount = await resolveRequestedAdAccount(companyId, req);
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adAccount?.accountId || req.body?.adAccountId || req.query?.adAccountId,
+      );
       if (!accessToken) {
         return res.status(400).json({
           success: false,
           error: "Facebook Ads Access Token not found.",
         });
       }
-
-      const adAccount =
-        await getSharedPrismaClient().facebookAdAccount.findFirst({
-          where: { companyId, isActive: true },
-        });
 
       if (!adAccount) {
         return res.status(404).json({
@@ -1826,18 +1853,17 @@ const getAdQualityMetrics = async (req, res) => {
       const { adId } = req.params;
       const companyId = req.user?.companyId;
 
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const adAccount = await resolveRequestedAdAccount(companyId, req);
+      const accessToken = await getCompanyAdsAccessToken(
+        companyId,
+        adAccount?.accountId || req.query?.adAccountId || req.body?.adAccountId,
+      );
       if (!accessToken) {
         return res.status(400).json({
           success: false,
           error: "Facebook Ads Access Token not found.",
         });
       }
-
-      const adAccount =
-        await getSharedPrismaClient().facebookAdAccount.findFirst({
-          where: { companyId, isActive: true },
-        });
 
       if (!adAccount) {
         return res.status(404).json({

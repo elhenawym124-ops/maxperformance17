@@ -120,15 +120,45 @@ export const FacebookAdsSavedAccountsTable: React.FC<Props> = ({
                     <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
                       {account.accountId}
                     </p>
+                    {account.tokenSource === "system_user" &&
+                    (account.systemUserLabel || account.systemUserTokenLast4) ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-1 sm:hidden">
+                        {account.systemUserLabel ? (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+                            {account.systemUserLabel}
+                          </span>
+                        ) : null}
+                        {account.systemUserTokenLast4 ? (
+                          <span
+                            dir="ltr"
+                            className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground"
+                          >
+                            ••••{account.systemUserTokenLast4}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="hidden px-4 py-3 font-medium text-foreground sm:table-cell dark:text-muted-foreground">
                     {account.connectionSource?.facebookUserName ||
                       account.connectionSource?.facebookUserEmail ||
-                      (account.tokenSource === "system_user"
-                        ? t.systemUserSource
-                        : account.connectionSourceId
-                          ? t.facebookAccount
-                          : t.legacySource)}
+                      (account.tokenSource === "system_user" ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{account.systemUserLabel || t.systemUserSource}</span>
+                          {account.systemUserTokenLast4 ? (
+                            <span
+                              dir="ltr"
+                              className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground"
+                            >
+                              ••••{account.systemUserTokenLast4}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : account.connectionSourceId ? (
+                        t.facebookAccount
+                      ) : (
+                        t.legacySource
+                      ))}
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">
                     <span className="rounded-md bg-muted px-2 py-0.5 font-mono font-semibold tabular-nums text-foreground dark:bg-muted dark:text-muted-foreground">

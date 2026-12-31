@@ -64,14 +64,14 @@ async function openCompanyCampaign(companyId, campaignId) {
   const prisma = getSharedPrismaClient();
   const campaign = await prisma.facebookCampaign.findFirst({
     where: { companyId, OR: [{ id: campaignId }, { facebookCampaignId: campaignId }] },
-    select: { facebookCampaignId: true },
+    select: { facebookCampaignId: true, adAccountId: true },
   });
   if (!campaign?.facebookCampaignId) {
     return { error: { status: 404, message: 'الحملة دي مش موجودة في حملات شركتك. زامن الحملات من صفحة الإعلانات وحاول تاني.' } };
   }
 
   const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
-  const accessToken = await getCompanyAdsAccessToken(companyId);
+  const accessToken = await getCompanyAdsAccessToken(companyId, campaign.adAccountId);
   if (!accessToken) {
     return { error: { status: 400, message: 'لم يتم العثور على توكن اتصال نشط بفيسبوك لهذه الشركة' } };
   }
@@ -341,7 +341,7 @@ class FacebookAdsAiController {
             try {
               const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
               const FacebookAdsService = require('../services/facebookAdsService');
-              const accessToken = await getCompanyAdsAccessToken(companyId);
+              const accessToken = await getCompanyAdsAccessToken(companyId, fullAdPayload.adAccountId);
               if (accessToken) {
                 const adsService = new FacebookAdsService(accessToken, fullAdPayload.adAccountId);
                 const fbPixels = await adsService.getFacebookPixels();
@@ -1531,7 +1531,8 @@ class FacebookAdsAiController {
       }
 
       const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const requestedAdAccountId = req.query.adAccountId || req.body?.adAccountId || null;
+      const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
       if (!accessToken) {
         return res.status(400).json({ success: false, error: 'Facebook Ads access token not found for company' });
       }
@@ -1580,7 +1581,8 @@ class FacebookAdsAiController {
 
       const axios = require('axios');
       const { getCompanyAdsAccessToken } = require('./facebookAds/_shared/tokens');
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const requestedAdAccountId = req.query.adAccountId || req.body?.adAccountId || null;
+      const accessToken = await getCompanyAdsAccessToken(companyId, requestedAdAccountId);
 
       const FacebookAdsService = require('../services/facebookAdsService');
       const service = accessToken ? new FacebookAdsService(accessToken) : null;

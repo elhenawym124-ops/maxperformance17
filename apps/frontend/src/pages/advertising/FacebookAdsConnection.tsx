@@ -217,6 +217,9 @@ const FacebookAdsConnection: React.FC = () => {
         currency: account.currency,
         timezone: account.timezone || undefined,
         backgroundSync: true,
+        ...(account.systemUserTokenId
+          ? { systemUserTokenId: account.systemUserTokenId }
+          : {}),
       });
       toast.success(t.setActiveSuccess);
       await loadStatus();
@@ -446,10 +449,49 @@ const FacebookAdsConnection: React.FC = () => {
                   label={status?.remote.ok ? t.metaApiValid : t.needsTest}
                 />
               </div>
-              {status?.systemUser?.connected ? (
+              {(status?.systemUserTokensHealth?.length ?? 0) > 1 ? (
+                <div className="mt-3 space-y-1.5" data-testid="aside-su-tokens-health">
+                  {status!.systemUserTokensHealth!.map((item) => (
+                    <div
+                      key={item.tokenId}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs dark:bg-muted"
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground dark:text-muted-foreground">
+                        <span className="truncate">
+                          {item.label || t.systemUserSource}
+                        </span>
+                        {item.tokenLast4 ? (
+                          <span
+                            dir="ltr"
+                            className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground"
+                          >
+                            ••••{item.tokenLast4}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span
+                        className={[
+                          "shrink-0 font-semibold tabular-nums",
+                          item.ok !== false
+                            ? "text-success dark:text-success"
+                            : "text-warning dark:text-warning",
+                        ].join(" ")}
+                      >
+                        {item.checked
+                          ? item.ok
+                            ? `${item.accountsCount ?? 0} ${t.fromMeta}`
+                            : t.testFailed
+                          : t.connected}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : status?.systemUser?.connected ? (
                 <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs dark:bg-muted">
                   <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-foreground dark:text-muted-foreground">
-                    <span className="truncate">{t.systemUserSource}</span>
+                    <span className="truncate">
+                      {status.systemUser.label || t.systemUserSource}
+                    </span>
                     {status.systemUser.tokenLast4 ? (
                       <span dir="ltr" className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
                         ••••{status.systemUser.tokenLast4}

@@ -7,31 +7,16 @@
 const FacebookCatalogService = require("../services/facebookCatalogService");
 const FacebookAdsService = require("../services/facebookAdsService");
 const { getSharedPrismaClient } = require("../services/sharedDatabase");
-const { resolveSystemUserDirectToken } = require("../services/facebookSystemUserTokenService");
+const { getCompanyAdsAccessToken: resolveSharedAdsToken } = require("./facebookAds/_shared/tokens");
 // const prisma = getSharedPrismaClient(); // ❌ Removed to prevent early loading issues
 
 /**
- * جلب Access Token للشركة
+ * جلب Access Token للشركة (مع دعم تمرير adAccountId للـ Multi-BM)
  */
-async function getCompanyAdsAccessToken(companyId) {
-  try {
-    const company = await getSharedPrismaClient().company.findUnique({
-      where: { id: companyId },
-      select: {
-        facebookAdsAccessToken: true,
-        facebookUserAccessToken: true,
-      },
-    });
-
-    return await resolveSystemUserDirectToken(companyId, null, {
-      dedicatedToken: company?.facebookAdsAccessToken || null,
-      weakFallbackToken: company?.facebookUserAccessToken || null,
-      requiredScopes: ["catalog_management", "ads_management"],
-    });
-  } catch (error) {
-    console.error("❌ Error getting company access token:", error);
-    return null;
-  }
+async function getCompanyAdsAccessToken(companyId, adAccountId = null) {
+  return resolveSharedAdsToken(companyId, adAccountId, {
+    requiredScopes: ["catalog_management", "ads_management"],
+  });
 }
 
 /**
@@ -64,7 +49,7 @@ async function getCompanyBusinessId(companyId) {
  * دالة مشتركة: رفع المنتجات إلى Facebook Catalog (تُستخدم من الـ Controller والـ Service)
  */
 async function syncProductsToFacebook(catalog, companyId, productIds = null, syncAll = false) {
-  const accessToken = await getCompanyAdsAccessToken(companyId);
+  const accessToken = await getCompanyAdsAccessToken(companyId, catalog?.adAccountId || null);
   if (!accessToken) {
     return {
       success: false,
@@ -257,9 +242,9 @@ module.exports.syncProductsToFacebook = syncProductsToFacebook;
 exports.getCatalogs = async (req, res) => {
   try {
     const { companyId } = req.user;
-    const { businessId } = req.query;
+    const { businessId, adAccountId } = req.query;
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, adAccountId || null);
     if (!accessToken) {
       return res.json({
         success: true,
@@ -388,7 +373,7 @@ exports.createCatalog = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, adAccountId || null);
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -484,7 +469,7 @@ exports.getCatalog = async (req, res) => {
 
     // تحديث معلومات Catalog من Facebook
     if (catalog.facebookCatalogId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, catalog.adAccountId || null);
       if (accessToken) {
         const catalogService = new FacebookCatalogService(accessToken);
         const result = await catalogService.getCatalog(
@@ -566,7 +551,7 @@ exports.deleteCatalog = async (req, res) => {
 
     // حذف من Facebook
     if (catalog.facebookCatalogId) {
-      const accessToken = await getCompanyAdsAccessToken(companyId);
+      const accessToken = await getCompanyAdsAccessToken(companyId, catalog.adAccountId || null);
       if (accessToken) {
         const catalogService = new FacebookCatalogService(accessToken);
         await catalogService.deleteCatalog(catalog.facebookCatalogId);
@@ -721,7 +706,7 @@ exports.getProductSets = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, catalog.adAccountId || null);
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -785,7 +770,7 @@ exports.createProductSet = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(companyId, catalog.adAccountId || null);
     if (!accessToken) {
       return res.status(400).json({
         success: false,
@@ -895,7 +880,10 @@ exports.createDynamicAd = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adSet.campaign?.adAccount?.accountId || catalog.adAccountId || null,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,

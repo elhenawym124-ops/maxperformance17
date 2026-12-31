@@ -57,6 +57,7 @@ const {
   hydrateRemoteAdAccount,
   getOrCreateAdAccount,
   getAdAccountReadScope,
+  resolveRequestedAdAccount,
   // payload builders
   buildCampaignMetaSettings,
   buildAdSetMetaSettings,
@@ -163,19 +164,17 @@ const sendConversionEvent = async (req, res) => {
       });
     }
 
-    const accessToken = await getCompanyAdsAccessToken(companyId);
+    const adAccount = await resolveRequestedAdAccount(companyId, req);
+    const accessToken = await getCompanyAdsAccessToken(
+      companyId,
+      adAccount?.accountId || req.body?.adAccountId,
+    );
     if (!accessToken) {
       return res.status(400).json({
         success: false,
         error: "Facebook Access Token not found",
       });
     }
-
-    const adAccount = await getSharedPrismaClient().facebookAdAccount.findFirst(
-      {
-        where: { companyId, isActive: true },
-      },
-    );
 
     const adsService = new FacebookAdsService(
       accessToken,

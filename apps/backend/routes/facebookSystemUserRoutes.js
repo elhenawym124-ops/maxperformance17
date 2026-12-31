@@ -122,6 +122,8 @@ router.post(
         appId: req.body?.appId || null,
         appKey: req.body?.appKey || null,
         priority: req.body?.priority,
+        keepExisting: req.body?.keepExisting === true,
+        replaceTokenId: req.body?.replaceTokenId || null,
         createdBy: req.user?.id || req.user?.sub || null,
         validate: true,
       });
@@ -132,6 +134,7 @@ router.post(
       let adAccountsSync = null;
       if (req.body?.syncAdAccounts === true && callerCompanyId) {
         adAccountsSync = await syncAdAccountsForSystemUserToken(callerCompanyId, {
+          tokenId: saved?.id || null,
           appKey: saved?.appKey || req.body?.appKey || null,
           userId: req.user?.id || req.user?.sub || null,
         }).catch((syncErr) => ({
@@ -214,6 +217,7 @@ router.post("/test", verifyToken.authenticateToken, async (req, res) => {
     }
 
     const effective = await resolveEffectiveSystemUserToken(req.user?.companyId, {
+      tokenId: req.body?.tokenId || null,
       appKey: req.body?.appKey || null,
     });
     if (!effective) {
@@ -263,6 +267,7 @@ router.get("/ad-accounts", verifyToken.authenticateToken, async (req, res) => {
   try {
     const companyId = req.user?.companyId || null;
     const result = await listAdAccountsForSystemUserToken(companyId, {
+      tokenId: req.query?.tokenId || null,
       appKey: req.query?.appKey || null,
     });
     const { token, ...safeResult } = result || {};
@@ -289,6 +294,7 @@ router.post(
         return res.status(400).json({ success: false, error: "COMPANY_ID_REQUIRED" });
       }
       const result = await syncAdAccountsForSystemUserToken(companyId, {
+        tokenId: req.body?.tokenId || null,
         appKey: req.body?.appKey || null,
         userId: req.user?.id || req.user?.sub || null,
       });

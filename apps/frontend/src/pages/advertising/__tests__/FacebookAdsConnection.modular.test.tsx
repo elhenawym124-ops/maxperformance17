@@ -528,4 +528,215 @@ describe("FacebookAdsConnection Component", () => {
 
     global.fetch = originalFetch;
   });
+
+  it("supports multiple BM System User Tokens with keepExisting, per-token sync, and BM ownership display", async () => {
+    const multiBmStatus = {
+      ...mockStatus,
+      connected: true,
+      systemUserConnected: true,
+      connectedFacebookAccountsCount: 0,
+      connectionSources: [],
+      remoteSources: [],
+      appsContext: {
+        hasConfiguredApps: false,
+        activeAppKey: null,
+        fallbackAppKey: null,
+        apps: [],
+      },
+      systemUser: {
+        connected: true,
+        source: "TENANT",
+        mode: "PRIMARY",
+        appKey: "standalone",
+        label: "BM مصر",
+        tokenLast4: "1111",
+        tokensCount: 2,
+        checked: true,
+        ok: true,
+        accountsCount: 2,
+        error: null,
+      },
+      systemUserTokensHealth: [
+        {
+          tokenId: "tok-bm-1",
+          label: "BM مصر",
+          tokenLast4: "1111",
+          appKey: "standalone",
+          scope: "TENANT",
+          mode: "PRIMARY",
+          checked: true,
+          ok: true,
+          accountsCount: 1,
+          error: null,
+        },
+        {
+          tokenId: "tok-bm-2",
+          label: "BM الخليج",
+          tokenLast4: "2222",
+          appKey: "standalone",
+          scope: "TENANT",
+          mode: "PRIMARY",
+          checked: true,
+          ok: true,
+          accountsCount: 1,
+          error: null,
+        },
+      ],
+      savedAdAccounts: [
+        {
+          id: "acc-bm-1",
+          accountId: "100111222",
+          name: "حساب مصر الإعلاني",
+          currency: "EGP",
+          timezone: "Africa/Cairo",
+          isActive: true,
+          hasIsolatedToken: false,
+          tokenSource: "system_user",
+          systemUserTokenId: "tok-bm-1",
+          systemUserLabel: "BM مصر",
+          systemUserTokenLast4: "1111",
+          systemUserAppKey: "standalone",
+          connectionSourceId: null,
+          connectionSource: null,
+          metaHealth: { accountStatus: "1", disableReason: null },
+        },
+        {
+          id: "acc-bm-2",
+          accountId: "200222333",
+          name: "حساب الخليج الإعلاني",
+          currency: "SAR",
+          timezone: "Asia/Riyadh",
+          isActive: false,
+          hasIsolatedToken: false,
+          tokenSource: "system_user",
+          systemUserTokenId: "tok-bm-2",
+          systemUserLabel: "BM الخليج",
+          systemUserTokenLast4: "2222",
+          systemUserAppKey: "standalone",
+          connectionSourceId: null,
+          connectionSource: null,
+          metaHealth: { accountStatus: "1", disableReason: null },
+        },
+      ],
+    };
+    vi.mocked(facebookAdsService.getAdsConnectionStatus).mockResolvedValue(multiBmStatus as any);
+
+    const originalFetch = global.fetch;
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url.includes("/facebook-system-user/status")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              tenant: {
+                id: "tok-bm-1",
+                scope: "TENANT",
+                mode: "PRIMARY",
+                appKey: "standalone",
+                tokenLast4: "1111",
+                label: "BM مصر",
+                scopes: ["ads_management", "ads_read"],
+                updatedAt: "2026-12-31T12:00:00.000Z",
+                isEffective: true,
+              },
+              central: null,
+              effective: { source: "TENANT", mode: "PRIMARY" },
+              tenantTokens: [
+                {
+                  id: "tok-bm-1",
+                  scope: "TENANT",
+                  mode: "PRIMARY",
+                  appKey: "standalone",
+                  tokenLast4: "1111",
+                  label: "BM مصر",
+                  scopes: ["ads_management", "ads_read"],
+                  updatedAt: "2026-12-31T12:00:00.000Z",
+                  isEffective: true,
+                },
+                {
+                  id: "tok-bm-2",
+                  scope: "TENANT",
+                  mode: "PRIMARY",
+                  appKey: "standalone",
+                  tokenLast4: "2222",
+                  label: "BM الخليج",
+                  scopes: ["ads_management", "ads_read"],
+                  updatedAt: "2026-12-31T12:05:00.000Z",
+                  isEffective: false,
+                },
+              ],
+              centralTokens: [],
+              appsContext: { hasConfiguredApps: false, activeAppKey: null, fallbackAppKey: null, apps: [] },
+            }),
+        });
+      }
+      if (url.includes("/facebook-system-user/token") && init?.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              success: true,
+              adAccountsSync: { syncedCount: 1 },
+            }),
+        });
+      }
+      if (url.includes("/facebook-system-user/sync-ad-accounts") && init?.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, syncedCount: 1 }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ success: true }) });
+    });
+    global.fetch = fetchMock as any;
+
+    render(
+      <MemoryRouter>
+        <FacebookAdsConnection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("su-token-row-tok-bm-1")).toBeInTheDocument();
+      expect(screen.getByTestId("su-token-row-tok-bm-2")).toBeInTheDocument();
+      expect(screen.getByTestId("aside-su-tokens-health")).toBeInTheDocument();
+      expect(screen.getByText("حساب مصر الإعلاني")).toBeInTheDocument();
+      expect(screen.getByText("حساب الخليج الإعلاني")).toBeInTheDocument();
+      expect(screen.getByText("2 توكنات")).toBeInTheDocument();
+    });
+
+    // Strategy defaults to adding alongside existing standalone tokens (keepExisting: true)
+    const strategy = screen.getByTestId("su-save-strategy") as HTMLSelectElement;
+    expect(strategy.value).toBe("add");
+
+    fireEvent.change(screen.getByLabelText("الربط عبر System User Token"), {
+      target: { value: "EAAthirdBusinessManagerToken3333" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "إضافة ومزامنة الحسابات" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/facebook-system-user/token"),
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining('"keepExisting":true'),
+        }),
+      );
+    });
+
+    // Per-token row sync passes tokenId
+    fireEvent.click(screen.getByTestId("su-sync-tok-bm-2"));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/facebook-system-user/sync-ad-accounts"),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ tokenId: "tok-bm-2" }),
+        }),
+      );
+    });
+
+    global.fetch = originalFetch;
+  });
 });
