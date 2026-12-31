@@ -184,7 +184,7 @@ export interface ElectronAPI {
   };
   team: {
     streamStart(request: TeamStreamRequest): Promise<Result<{ requestId: string }>>;
-    streamReconnect?(runId: string): Promise<Result<{ requestId: string }>>;
+    streamReconnect?(runId: string, lastEventId?: number): Promise<Result<{ requestId: string }>>;
     streamStop(requestId: string, runId?: string | null): Promise<Result<{ stopped: boolean }>>;
     cancelRun(runId: string): Promise<Result<{ cancelled: boolean }>>;
     listRooms(): Promise<Result<{ rooms: TeamRoomSummary[] }>>;

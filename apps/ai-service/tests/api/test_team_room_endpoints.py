@@ -185,3 +185,162 @@ async def test_stream_synthesize_team_results_streams_markdown_strips_think_and_
     assert "synthesis_result" in joined
     assert "المخزون محدود" in joined
     assert "اعتماد الخصم" in joined
+    assert '"usage"' in joined
+
+
+@pytest.mark.asyncio
+async def test_plan_team_goal_returns_manifest_fallback_across_verticals_when_requested():
+    body = TeamPlanRequest(
+        company_id="c_edu",
+        goal="تابع غياب الطلاب في كورس البرمجة وجهز حملة تسويقية للدفعة الجديدة",
+        include_manifest_fallback=True,
+        agents=[
+            TeamAgentCandidate(
+                id="edu",
+                name="منسق الأكاديمية",
+                role="EDUCATION_CENTER",
+                tools=["education_attendance_list"],
+            ),
+            TeamAgentCandidate(
+                id="mkt",
+                name="التسويق",
+                role="MARKETING",
+                tools=["facebook_ad_create_full_draft"],
+            ),
+            TeamAgentCandidate(
+                id="inv",
+                name="المخزون",
+                role="INVENTORY",
+                tools=["inventory_check"],
+            ),
+        ],
+    )
+    with (
+        patch("src.api.admin.agents._resolve_team_llm_client", new=AsyncMock(side_effect=RuntimeError("down"))),
+        patch("src.api.admin.agents.model_resolver.resolve_for_company", new=AsyncMock(return_value=None)),
+        patch("src.api.admin.agents.build_provider_client_async", new=AsyncMock(side_effect=RuntimeError("no_google"))),
+    ):
+        res = await plan_team_goal(body)
+
+    assert res.source == "fallback"
+    ids = [t.agent_id for t in res.tasks]
+    assert "edu" in ids
+    assert "mkt" in ids
+    mkt_task = next(t for t in res.tasks if t.agent_id == "mkt")
+    assert "edu" in mkt_task.depends_on
+
+
+@pytest.mark.asyncio
+async def test_plan_team_goal_extracts_usage_telemetry():
+    fake_client = SimpleNamespace(
+        model="deepseek-flash",
+        get_response=AsyncMock(
+            return_value=SimpleNamespace(
+                text='{"rationale":"موجة واحدة","tasks":[{"agent_id":"inv","title":"فحص","subtask":"فحص","depends_on":[]}]}',
+                usage={"prompt_tokens": 400, "completion_tokens": 120, "total_tokens": 520},
+            )
+        ),
+    )
+    body = TeamPlanRequest(
+        company_id="c1",
+        goal="فحص المخزون",
+        agents=[TeamAgentCandidate(id="inv", name="المخزون", role="INVENTORY")],
+    )
+    with patch("src.api.admin.agents._resolve_team_llm_client", new=AsyncMock(return_value=fake_client)):
+        res = await plan_team_goal(body, x_trace_id="tr_team_test_1")
+
+    assert res.usage is not None
+    assert res.usage.total_tokens == 520
+    assert res.usage.cost_usd > 0
+    assert res.usage.model == "deepseek-flash"
+
+
+@pytest.mark.asyncio
+async def test_review_team_wave_halts_early_deterministically_when_all_upstream_failed():
+    from src.api.admin.agents import review_team_wave
+    from src.api.admin.agents_schemas import TeamWaveReviewRequest, TeamWaveReviewTaskInput
+
+    body = TeamWaveReviewRequest(
+        company_id="c1",
+        goal="حملة مخزون",
+        wave_index=0,
+        completed_contributions=[
+            TeamContributionInput(agent_id="inv", agent_name="المخزون", role="INVENTORY", failed=True, summary="timeout"),
+        ],
+        remaining_tasks=[
+            TeamWaveReviewTaskInput(agent_id="ads", agent_name="عباس", role="MEDIA_BUYER", subtask="حملة", depends_on=["inv"]),
+        ],
+    )
+    res = await review_team_wave(body)
+    assert res.action == "halt_early"
+    assert res.source == "deterministic"
+    assert res.skip_agent_ids == ["ads"]
+
+
+@pytest.mark.asyncio
+async def test_review_team_wave_llm_supports_halt_early_adjust_and_spawn():
+    from src.api.admin.agents import review_team_wave
+    from src.api.admin.agents_schemas import TeamWaveReviewRequest, TeamWaveReviewTaskInput
+
+    fake_client = SimpleNamespace(
+        model="deepseek-flash",
+        get_response=AsyncMock(
+            return_value=SimpleNamespace(
+                text='{"action":"spawn_agent","reason":"نقص في التسعير","skip_agent_ids":[],"updated_subtasks":{"ads":"ركز على منتج بديل"},"spawn_task":{"agent_id":"price","title":"تعديل السعر","subtask":"راجع هامش الربح"}}',
+                usage={"prompt_tokens": 300, "completion_tokens": 80, "total_tokens": 380},
+            )
+        ),
+    )
+    body = TeamWaveReviewRequest(
+        company_id="c1",
+        goal="حملة عرض",
+        wave_index=0,
+        completed_contributions=[
+            TeamContributionInput(agent_id="inv", agent_name="المخزون", role="INVENTORY", summary="المنتج A نفد"),
+        ],
+        remaining_tasks=[
+            TeamWaveReviewTaskInput(agent_id="ads", agent_name="عباس", role="MEDIA_BUYER", subtask="إعلان A", depends_on=["inv"]),
+        ],
+        available_agents=[
+            TeamAgentCandidate(id="price", name="التسعير", role="COMPETITOR"),
+        ],
+    )
+    with patch("src.api.admin.agents._resolve_team_llm_client", new=AsyncMock(return_value=fake_client)):
+        res = await review_team_wave(body)
+
+    assert res.action == "spawn_agent"
+    assert res.spawn_task is not None
+    assert res.spawn_task.agent_id == "price"
+    assert res.updated_subtasks["ads"] == "ركز على منتج بديل"
+    assert res.usage is not None and res.usage.total_tokens == 380
+
+
+@pytest.mark.asyncio
+async def test_check_team_peer_conflicts_detects_conflict_and_validates_verifier():
+    from src.api.admin.agents import check_team_peer_conflicts
+    from src.api.admin.agents_schemas import TeamPeerCheckRequest
+
+    fake_client = SimpleNamespace(
+        model="deepseek-flash",
+        get_response=AsyncMock(
+            return_value=SimpleNamespace(
+                text='{"has_conflict":true,"verifier_agent_id":"inv","conflict_summary":"عباس يطلب 100 قطعة والمخزون يقول 12","verification_prompt":"تحقق من رصيد SKU-1 الفعلي"}',
+                usage={"prompt_tokens": 250, "completion_tokens": 70, "total_tokens": 320},
+            )
+        ),
+    )
+    body = TeamPeerCheckRequest(
+        company_id="c1",
+        goal="إطلاق عرض",
+        contributions=[
+            TeamContributionInput(agent_id="inv", agent_name="المخزون", role="INVENTORY", summary="رصيد SKU-1 هو 12 قطعة"),
+            TeamContributionInput(agent_id="ads", agent_name="عباس", role="MEDIA_BUYER", summary="حملة تستهدف بيع 100 قطعة"),
+        ],
+    )
+    with patch("src.api.admin.agents._resolve_team_llm_client", new=AsyncMock(return_value=fake_client)):
+        res = await check_team_peer_conflicts(body)
+
+    assert res.has_conflict is True
+    assert res.verifier_agent_id == "inv"
+    assert "SKU-1" in res.verification_prompt
+    assert res.usage is not None and res.usage.total_tokens == 320

@@ -113,11 +113,23 @@ describe('Team Room routes — RBAC & API contract', () => {
     });
     expect(tooManyAtts.status).toBe(400);
 
-    const res = await request(app).post('/agent/agents/orchestrate/stream').send({ goal: 'جهّز عرض الصيف' });
+    const res = await request(app).post('/agent/agents/orchestrate/stream').send({
+      goal: 'جهّز عرض الصيف',
+      effort: 'deep',
+      budgetTokens: 90000,
+      pauseForApprovals: true,
+    });
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/event-stream');
     expect(res.text).toContain('event: room_created');
     expect(res.text).toContain('event: team_finished');
+
+    // Resuming from a mid-run checkpoint does NOT require a non-empty goal
+    const resumeRes = await request(app)
+      .post('/agent/agents/orchestrate/stream')
+      .send({ resumeCheckpointRunId: 'run_1' });
+    expect(resumeRes.status).toBe(200);
+    expect(resumeRes.text).toContain('event: team_finished');
 
     const replayMissing = await request(app).get('/agent/team-rooms/runs/run_missing/stream');
     expect(replayMissing.status).toBe(404);

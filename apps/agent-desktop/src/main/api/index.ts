@@ -812,14 +812,16 @@ export const api = {
     return client.streamJson<TeamStreamEvent>('/api/v1/agent/agents/orchestrate/stream', request, onEvent, signal);
   },
 
-  /** Reconnects to an active or persisted Team Room run SSE stream. */
+  /** Reconnects to an active or persisted Team Room run SSE stream (with optional Last-Event-ID replay). */
   streamTeamRunReconnect(
     runId: string,
     onEvent: (event: TeamStreamEvent) => void,
     signal: AbortSignal,
+    lastEventId?: number,
   ): Promise<void> {
+    const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : '';
     return client.streamJson<TeamStreamEvent>(
-      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`,
+      `/api/v1/agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`,
       undefined,
       onEvent,
       signal,

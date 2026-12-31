@@ -524,7 +524,11 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   return { success: true, requestId };
 }
 
-  function startTeamReconnectStream(runId: string, sender: WebContents): { success: boolean; requestId: string } {
+  function startTeamReconnectStream(
+    runId: string,
+    sender: WebContents,
+    lastEventId?: number,
+  ): { success: boolean; requestId: string } {
     const requestId = randomUUID();
     const controller = new AbortController();
     activeStreams.set(requestId, controller);
@@ -540,6 +544,7 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
             if (event.type === 'approval_bundle_created') kickApprovalWatcher();
           },
           controller.signal,
+          Number(lastEventId || 0) || undefined,
         );
         send(IPC_EVENTS.TEAM_STREAM_END, { requestId });
       } catch (err) {
@@ -553,7 +558,9 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
 
   ipcMain.handle(IPC.CHAT_STREAM_START, (event, request: ChatStreamRequest) => startStream(request, event.sender));
   ipcMain.handle(IPC.TEAM_STREAM_START, (event, request: TeamStreamRequest) => startTeamStream(request, event.sender));
-  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string) => startTeamReconnectStream(runId, event.sender));
+  ipcMain.handle(IPC.TEAM_STREAM_RECONNECT, (event, runId: string, lastEventId?: number) =>
+    startTeamReconnectStream(runId, event.sender, lastEventId),
+  );
   handle(IPC.TEAM_STREAM_STOP, async (requestId: string, runId?: string | null) => {
     const controller = activeStreams.get(String(requestId || ''));
     if (controller) {

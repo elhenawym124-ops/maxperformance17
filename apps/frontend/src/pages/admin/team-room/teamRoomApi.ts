@@ -139,8 +139,12 @@ export interface StreamTeamPayload {
   roomId?: string | null;
   mode?: "execute" | "plan";
   peerReview?: boolean;
+  effort?: "fast" | "standard" | "deep";
+  budgetTokens?: number;
+  pauseForApprovals?: boolean;
   approvedPlan?: TeamPlanStep[];
   resumeRunId?: string | null;
+  resumeCheckpointRunId?: string | null;
   retryRunId?: string | null;
   retryAgentId?: string | null;
   attachments?: TeamAttachment[];
@@ -230,10 +234,18 @@ export async function reconnectTeamRunStream(
   onEvent: (event: TeamStreamEvent) => void,
   signal: AbortSignal,
   companyIdOverride?: string | null,
+  lastEventId?: number,
 ): Promise<void> {
-  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream`), {
+  const qs = lastEventId && lastEventId > 0 ? `?lastEventId=${encodeURIComponent(String(lastEventId))}` : "";
+  const response = await fetch(buildApiUrl(`agent/team-rooms/runs/${encodeURIComponent(runId)}/stream${qs}`), {
     method: "GET",
-    headers: getTeamAuthHeaders({ Accept: "text/event-stream" }, companyIdOverride),
+    headers: getTeamAuthHeaders(
+      {
+        Accept: "text/event-stream",
+        ...(lastEventId && lastEventId > 0 ? { "Last-Event-ID": String(lastEventId) } : {}),
+      },
+      companyIdOverride,
+    ),
     signal,
   });
   await consumeTeamSseResponse(response, onEvent);
