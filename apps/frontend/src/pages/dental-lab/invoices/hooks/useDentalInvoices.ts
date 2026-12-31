@@ -187,7 +187,7 @@ export function useDentalInvoices() {
     toast.success("تم تصدير ملف إكسيل الفواتير بنجاح");
   };
 
-  const handleVoidInvoice = async (inv: DentalInvoice) => {
+  const handleVoidInvoice = useCallback(async (inv: DentalInvoice) => {
     const promptReason = window.prompt(
       `تحذير: هل أنت متأكد من إلغاء الفاتورة #${
         inv.invoiceNumber || inv.id.slice(0, 8)
@@ -201,7 +201,7 @@ export function useDentalInvoices() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "فشل إلغاء الفاتورة");
     }
-  };
+  }, [refresh]);
 
   return {
     rows,

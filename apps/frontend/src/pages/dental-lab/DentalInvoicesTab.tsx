@@ -1,10 +1,14 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import { fetchInvoicePaymentLink, fetchInvoicePdf } from "./shared";
 import { useDentalInvoices } from "./invoices/hooks/useDentalInvoices";
 import { DentalInvoicesFilterBar } from "./invoices/components/DentalInvoicesFilterBar";
 import { DentalInvoicesTable } from "./invoices/components/DentalInvoicesTable";
+import { InvoicesSelectionBar } from "./invoices/components/InvoicesSelectionBar";
+import { canPay } from "./invoices/types/dentalInvoicesTypes";
 import { DentalInvoiceCreateModal } from "./invoices/modals/DentalInvoiceCreateModal";
 import { DentalInvoicePaymentModal } from "./invoices/modals/DentalInvoicePaymentModal";
+import { DentalInvoicePaySelectedModal } from "./invoices/modals/DentalInvoicePaySelectedModal";
 import { DentalInvoiceCancelPaymentModal } from "./invoices/modals/DentalInvoiceCancelPaymentModal";
 import { DentalInvoiceDetailModal } from "./invoices/modals/DentalInvoiceDetailModal";
 import { DentalInvoiceBatchModal } from "./invoices/modals/DentalInvoiceBatchModal";
@@ -59,9 +63,13 @@ export default function DentalInvoicesTab() {
     handleExportInvoicesExcel,
     handleVoidInvoice,
   } = useDentalInvoices();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [paySelectedOpen, setPaySelectedOpen] = useState(false);
+  // Only what the table shows now: an invoice hidden by a filter is never paid unseen
+  const selected = rows.filter((inv) => selectedIds.has(inv.id) && canPay(inv));
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${selected.length ? "pb-24" : ""}`}>
       {/* Filter and Command Controls */}
       <DentalInvoicesFilterBar
         selectedDoctorId={selectedDoctorId}
@@ -100,13 +108,35 @@ export default function DentalInvoicesTab() {
         error={error}
         onClearError={() => setError(null)}
         rows={rows}
-        onRowClick={(inv) => setDetailInvoice(inv)}
-        onPaymentClick={(inv) => setPaymentInvoice(inv)}
-        onCancelPaymentClick={(inv) => setCancelPaymentInvoice(inv)}
-        onVoidClick={(inv) => handleVoidInvoice(inv)}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        onRowClick={setDetailInvoice}
+        onPaymentClick={setPaymentInvoice}
+        onCancelPaymentClick={setCancelPaymentInvoice}
+        onVoidClick={handleVoidInvoice}
+      />
+
+      <InvoicesSelectionBar
+        selected={loading ? [] : selected}
+        onPay={() => setPaySelectedOpen(true)}
+        onClear={() => setSelectedIds(new Set())}
       />
 
       {/* Modals */}
+      {paySelectedOpen && (
+        <DentalInvoicePaySelectedModal
+          invoices={selected}
+          onClose={() => setPaySelectedOpen(false)}
+          onPaid={(paid) => {
+            const left = new Set(selected.map((inv) => inv.id));
+            paid.forEach((inv) => left.delete(inv.id));
+            setSelectedIds(left);
+            if (!left.size) setPaySelectedOpen(false);
+            refresh({ silent: true });
+          }}
+        />
+      )}
+
       {createOpen && (
         <DentalInvoiceCreateModal
           cases={cases}

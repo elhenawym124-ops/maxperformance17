@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-li
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import DentalInvoicesTab from "../../DentalInvoicesTab";
-import { cancelInvoicePayments, fetchInvoices, fetchUninvoicedSummary } from "../../shared";
+import { addInvoicePayment, cancelInvoicePayments, fetchInvoices, fetchUninvoicedSummary } from "../../shared";
 import { downloadInvoicesSheet } from "../utils/exportInvoicesSheet";
 
 // Mock react-i18next
@@ -155,6 +155,7 @@ vi.mock("../../shared", async (importOriginal) => {
     reopenMonthlySettlement: vi.fn().mockResolvedValue({ success: true }),
     voidInvoice: vi.fn().mockResolvedValue({ success: true }),
     cancelInvoicePayments: vi.fn().mockResolvedValue({}),
+    addInvoicePayment: vi.fn().mockResolvedValue({}),
     fetchInvoicePdf: vi.fn().mockResolvedValue(new Blob(["pdf"], { type: "application/pdf" })),
     fetchInvoicePaymentLink: vi.fn().mockResolvedValue({ configured: false, message: "Not configured" }),
   };
@@ -297,7 +298,7 @@ describe("DentalInvoicesTab Modular Component", () => {
       ] as never);
       show();
       fireEvent.click((await row("INV-1002")).getByText("إلغاء السداد"));
-      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(within(screen.getByRole("dialog")).queryByRole("checkbox")).toBeNull();
       expect(cancelInvoicePayments).not.toHaveBeenCalled();
 
       const before = vi.mocked(fetchInvoices).mock.calls.length;
@@ -326,6 +327,115 @@ describe("DentalInvoicesTab Modular Component", () => {
       fireEvent.click(dialog.getByRole("checkbox", { name: /تحويل بنكي/ }));
       fireEvent.click(confirm());
       await waitFor(() => expect(cancelInvoicePayments).toHaveBeenCalledWith("inv-002", ["pay-2"]));
+    });
+  });
+
+  describe("paying several invoices at once", () => {
+    const open = (n: number, over: object = {}) => ({
+      ...mockInvoices[1], id: `o${n}`, invoiceNumber: `OPEN-${n}`, total: n * 100, paid: 0, remaining: n * 100, status: "OPEN", ...over,
+    });
+    const list = [
+      open(1),
+      open(2, { doctorName: "د. طارق محمود" }),
+      open(3, { paid: 100, remaining: 200, status: "PARTIAL" }),
+      open(4, { paid: 400, remaining: 0, status: "PAID" }),
+      open(5, { status: "VOID" }),
+      open(6, { total: 0, remaining: 0 }),
+    ];
+    const box = (number: string) => screen.queryByRole("checkbox", { name: `تحديد الفاتورة ${number}` });
+    const all = () => screen.getByRole("checkbox", { name: "تحديد كل الفواتير غير المسددة" });
+    const bar = () => screen.queryByRole("region", { name: "الفواتير المحددة" });
+    const start = async (invoices: object[] = list) => {
+      vi.mocked(fetchInvoices).mockResolvedValueOnce(invoices as never);
+      show();
+      await screen.findByText("OPEN-1");
+    };
+    const pay = () => {
+      fireEvent.click(within(bar()!).getByRole("button", { name: "سداد المحدد" }));
+      return within(screen.getByRole("dialog"));
+    };
+
+    it("offers only invoices with something left to pay", async () => {
+      await start();
+      expect([1, 2, 3, 4, 5, 6].map((n) => box(`OPEN-${n}`) !== null)).toEqual([true, true, true, false, false, false]);
+      expect(bar()).toBeNull();
+
+      fireEvent.click(all());
+      expect(bar()).toHaveTextContent("الفواتير المحددة: 3");
+      expect(bar()).toHaveTextContent("٥٠٠ ج.م");
+      fireEvent.click(box("OPEN-2")!);
+      expect(all()).not.toBeChecked();
+      expect(bar()).toHaveTextContent("٣٠٠ ج.م");
+      expect(screen.queryByText("فاتورة #OPEN-2")).toBeNull();
+
+      fireEvent.click(all());
+      fireEvent.click(all());
+      expect(bar()).toBeNull();
+    });
+
+    it("pays what is left on each chosen invoice, once, after confirming", async () => {
+      await start();
+      fireEvent.click(box("OPEN-1")!);
+      fireEvent.click(box("OPEN-3")!);
+      const dialog = pay();
+      expect(addInvoicePayment).not.toHaveBeenCalled();
+      fireEvent.change(dialog.getByLabelText("طريقة الدفع"), { target: { value: "BANK" } });
+      fireEvent.change(dialog.getByLabelText("ملاحظة"), { target: { value: " إيصال 7 " } });
+      const confirm = dialog.getByRole("button", { name: /^سداد ٣٠٠/ });
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const quiet = { _skipErrorToast: true };
+      expect(vi.mocked(addInvoicePayment).mock.calls).toEqual([
+        ["o1", { amount: 100, method: "BANK", note: "إيصال 7" }, quiet],
+        ["o3", { amount: 200, method: "BANK", note: "إيصال 7" }, quiet],
+      ]);
+      expect(fetchInvoices).toHaveBeenCalledTimes(2);
+      expect(bar()).toBeNull();
+    });
+
+    it("names the invoice that was refused, pays the others and keeps it chosen", async () => {
+      await start();
+      vi.mocked(addInvoicePayment)
+        .mockRejectedValueOnce({ response: { data: { error: "المبلغ أكبر من المتبقي على الفاتورة" } } })
+        .mockResolvedValueOnce({} as never);
+      vi.mocked(fetchInvoices).mockResolvedValueOnce(list as never);
+      fireEvent.click(box("OPEN-1")!);
+      fireEvent.click(box("OPEN-2")!);
+      const dialog = pay();
+      fireEvent.click(dialog.getByRole("button", { name: /^سداد ٣٠٠/ }));
+
+      const alert = await dialog.findByRole("alert");
+      expect(alert).toHaveTextContent("OPEN-1");
+      expect(alert).toHaveTextContent("المبلغ أكبر من المتبقي على الفاتورة");
+      expect(alert).not.toHaveTextContent("OPEN-2");
+      expect(dialog.getByRole("button", { name: /^سداد ١٠٠/ })).toBeEnabled();
+      expect(box("OPEN-2")).not.toBeChecked();
+    });
+
+    it("stops when the connection is lost", async () => {
+      await start();
+      vi.mocked(addInvoicePayment).mockRejectedValueOnce(new Error("Network Error"));
+      vi.mocked(fetchInvoices).mockResolvedValueOnce(list as never);
+      fireEvent.click(all());
+      const dialog = pay();
+      fireEvent.click(dialog.getByRole("button", { name: /^سداد ٥٠٠/ }));
+      expect(await dialog.findByRole("alert")).toHaveTextContent("الاتصال اتقطع");
+      expect(addInvoicePayment).toHaveBeenCalledTimes(1);
+      expect(dialog.getByRole("button", { name: /^سداد ٥٠٠/ })).toBeEnabled();
+    });
+
+    it("never pays an invoice the filters have hidden", async () => {
+      await start();
+      fireEvent.click(all());
+      vi.mocked(fetchInvoices).mockResolvedValueOnce([list[1]] as never);
+      fireEvent.click(screen.getByText("غير مسددة", { selector: "button" }));
+      await waitFor(() => expect(screen.queryByText("OPEN-1")).toBeNull());
+      expect(bar()).toHaveTextContent("الفواتير المحددة: 1");
+      fireEvent.click(pay().getByRole("button", { name: /^سداد ٢٠٠/ }));
+      await waitFor(() => expect(addInvoicePayment).toHaveBeenCalledTimes(1));
+      expect(vi.mocked(addInvoicePayment).mock.calls[0]![0]).toBe("o2");
     });
   });
 

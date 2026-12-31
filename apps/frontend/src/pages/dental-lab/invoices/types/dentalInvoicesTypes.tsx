@@ -112,6 +112,8 @@ export function shareStatementWhatsApp(
   window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, "_blank");
 }
 
+export const canPay = (inv: DentalInvoice) => inv.remaining > 0 && inv.status !== "VOID";
+
 export interface CreateInvoiceModalProps {
   cases: DentalLabCase[];
   doctors: DentalLabDoctor[];
