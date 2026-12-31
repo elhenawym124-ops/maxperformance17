@@ -68,4 +68,29 @@ describe("AgentSettingsTab", () => {
 
     expect(screen.getByRole("button", { name: /حفظ/ })).toBeDisabled();
   });
+
+  test("lets merchant configure customer and manager reasoning efforts independently", async () => {
+    const user = userEvent.setup();
+    const setDraftConfig = jest.fn();
+    render(
+      <AgentSettingsTab
+        {...baseProps}
+        editing
+        draftConfig={{ soul_tone: "friendly", customer_reasoning_effort: "low", manager_reasoning_effort: "medium" }}
+        setDraftConfig={setDraftConfig}
+      />,
+    );
+
+    const highButtons = screen.getAllByRole("button", { name: /استدلال عميق/ });
+    expect(highButtons.length).toBeGreaterThanOrEqual(2);
+    // Click manager-channel "استدلال عميق" (second occurrence)
+    await user.click(highButtons[1]);
+    expect(setDraftConfig).toHaveBeenCalled();
+    const updater = setDraftConfig.mock.calls[0][0];
+    expect(updater({ soul_tone: "friendly", customer_reasoning_effort: "low" })).toEqual({
+      soul_tone: "friendly",
+      customer_reasoning_effort: "low",
+      manager_reasoning_effort: "high",
+    });
+  });
 });

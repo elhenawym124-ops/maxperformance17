@@ -1,22 +1,24 @@
-"""Thinking-level resolution (2026-11-13).
+"""Thinking-level resolution (updated for DeepSeek V4 / V4.1 Flash native 6-level DeepThink).
 
 Two vocabularies coexist:
-- Company choice: config.reasoning_effort = "none" | "low" | "high"
-  (written by /admin/agent-profiles settings UI)
-- Platform default: model_policy.thinking = "fast" | "balanced" | "deep"
-  (template-level, editable from super-admin)
+- Instance/template choice: ``reasoning_effort`` (or split ``customer_reasoning_effort`` /
+  ``manager_reasoning_effort``) = ``none | minimal | low | medium | high | xhigh | max``
+- Legacy template field: ``model_policy.thinking`` = ``fast | balanced | deep | ...``
 
-Precedence: company config.reasoning_effort WINS over model_policy.thinking.
-The only hard model mapping today is DeepSeek: "deep"/"high" upgrades
-deepseek-chat/flash to deepseek-reasoner (the client routes reasoner models
-natively). Other providers keep default behavior until dedicated params land.
+Precedence: company instance ``config`` WINS over template ``model_policy``.
+DeepSeek V4 / V4.1 Flash (``deepseek-flash``, ``deepseek-v4*``) handles all 6 thinking
+levels natively (with 1M context, native vision, and parallel tool calls) and is NEVER
+downgraded/rewritten to legacy ``deepseek-reasoner``. Only legacy ``deepseek-chat`` /
+``deepseek-v3`` upgrades to ``deepseek-reasoner`` when ``high``/``deep`` is requested.
 """
 
 from __future__ import annotations
 
-_DEEP = {"deep", "high", "xhigh", "max"}
-_MEDIUM = {"low", "medium", "balanced"}
-_FAST = {"none", "minimal", "fast"}
+_DEEP = {"deep", "high", "xhigh", "max", "thinking"}
+_MEDIUM = {"low", "balanced", "medium", "minimal", "adaptive"}
+_FAST = {"none", "fast", "off", "0", "disabled"}
+
+_NATIVE_V4_DEEPSEEK_MARKERS = ("deepseek-flash", "deepseek-v4")
 
 
 def normalize_thinking_level(raw: str | None) -> str | None:
@@ -30,13 +32,24 @@ def normalize_thinking_level(raw: str | None) -> str | None:
     return None
 
 
-def resolve_thinking_level(config: dict | None, model_policy: dict | None) -> str | None:
-    """Company config.reasoning_effort wins; model_policy.thinking is the default."""
+def resolve_thinking_level(
+    config: dict | None,
+    model_policy: dict | None,
+    *,
+    is_customer: bool = False,
+) -> str | None:
+    """Company config wins; model_policy is the fallback default."""
+    channel_key = "customer_reasoning_effort" if is_customer else "manager_reasoning_effort"
+    camel_channel_key = "customerReasoningEffort" if is_customer else "managerReasoningEffort"
     for source in (config, model_policy):
         if not isinstance(source, dict):
             continue
         resolved = normalize_thinking_level(
-            source.get("reasoning_effort") or source.get("thinking")
+            source.get(channel_key)
+            or source.get(camel_channel_key)
+            or source.get("reasoning_effort")
+            or source.get("reasoningEffort")
+            or source.get("thinking")
         )
         if resolved:
             return resolved
@@ -46,17 +59,26 @@ def resolve_thinking_level(config: dict | None, model_policy: dict | None) -> st
 def apply_thinking_level(model: str | None, thinking: str | None) -> str | None:
     """Return the model adjusted for the resolved thinking level.
 
-    - "deep" on a DeepSeek chat/flash model → deepseek-reasoner
+    - ``deepseek-flash`` / ``deepseek-v4*`` stay on V4 (native 6-level DeepThink + 1M context + vision)
+    - legacy ``deepseek-chat`` / ``deepseek-v3`` with ``deep`` → ``deepseek-reasoner``
     - anything else returns the model unchanged
     """
     if not model or not thinking:
         return model
     model_l = str(model).strip().lower()
-    if thinking == "deep" and model_l.startswith("deepseek") and "reasoner" not in model_l:
+    if any(marker in model_l for marker in _NATIVE_V4_DEEPSEEK_MARKERS):
+        return model
+    if thinking == "deep" and model_l in ("deepseek-chat", "deepseek-v3"):
         return "deepseek-reasoner"
     return model
 
 
-def resolve_agent_model(model: str | None, config: dict | None, model_policy: dict | None) -> str | None:
+def resolve_agent_model(
+    model: str | None,
+    config: dict | None,
+    model_policy: dict | None,
+    *,
+    is_customer: bool = False,
+) -> str | None:
     """One-call helper: resolve thinking level then apply it to the model."""
-    return apply_thinking_level(model, resolve_thinking_level(config, model_policy))
+    return apply_thinking_level(model, resolve_thinking_level(config, model_policy, is_customer=is_customer))

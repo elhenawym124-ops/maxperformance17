@@ -40,6 +40,7 @@ const electronAPI: ElectronAPI = {
     list: () => invoke(IPC.AGENTS_LIST),
     instructions: (agentId) => invoke(IPC.AGENTS_INSTRUCTIONS, agentId),
     profile: (agentId) => invoke(IPC.AGENTS_PROFILE, agentId),
+    runtimeConfig: (agentId) => invoke(IPC.AGENTS_RUNTIME_CONFIG, agentId),
     listModels: () => invoke(IPC.AGENTS_MODELS),
     listToolsCatalog: () => invoke(IPC.AGENTS_TOOLS_CATALOG),
     saveFiles: (agentId, payload) => invoke(IPC.AGENTS_SAVE_FILES, agentId, payload),

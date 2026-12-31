@@ -471,6 +471,9 @@ export function useUnifiedAgentChat({
                             : String(evt.error || "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
                         streaming: false,
                         toolCalls: finalTools,
+                        ...(evt.telemetry && typeof evt.telemetry === "object"
+                          ? { telemetry: evt.telemetry as UnifiedChatMessage["telemetry"] }
+                          : {}),
                       }
                     : m,
                 ),

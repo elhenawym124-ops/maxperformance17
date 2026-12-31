@@ -100,9 +100,9 @@ function supersededBy(entries, pending) {
   });
 }
 
-// Tools that only read (an order, a shipment, prices). A reply that ran any
+// Tools that only read (an order, a shipment, prices, status). A reply that ran any
 // other tool did something (a booking, a ticket, a reminder) and is always sent.
-const READ_ONLY_TOOL = /(_lookup|_lookup_by_phone|_get|_list|_list_active|_search|_track|_info|_check|_rates|_history)$/;
+const READ_ONLY_TOOL = /(_lookup|_lookup_by_phone|_get|_list|_list_active|_search|_track|_info|_check|_rates|_history|_answer|_status|_summary|_categories|_governorates|_areas|_validate|_audit)$|^search_area_by_text$/;
 
 function onlyReadTools(toolCalls) {
   return (Array.isArray(toolCalls) ? toolCalls : []).every((call) => READ_ONLY_TOOL.test(String(call?.tool || call?.name || '')));

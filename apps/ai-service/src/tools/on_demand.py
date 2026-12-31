@@ -117,6 +117,35 @@ def _conversation(ctx: Any) -> str:
     return f"{ctx.company_id}:{getattr(ctx.agent, 'id', '')}:{thread}"
 
 
+def _read_tool_loading_mode(ctx: Any) -> str:
+    """Read explicit ``tool_loading_mode`` ('auto' | 'eager' | 'on_demand') from agent config or model_policy."""
+    agent = getattr(ctx, "agent", None)
+    if agent is None:
+        return "auto"
+    cfg = getattr(agent, "config", None)
+    sources: list[Any] = []
+    if isinstance(cfg, dict):
+        sources.append(cfg)
+    elif cfg is not None:
+        nested = getattr(cfg, "config", None)
+        if isinstance(nested, dict):
+            sources.append(nested)
+        sources.append(cfg)
+    policies = getattr(agent, "policies", None)
+    if isinstance(policies, dict) and isinstance(policies.get("model_policy"), dict):
+        sources.append(policies["model_policy"])
+    mp = getattr(agent, "model_policy", None)
+    if isinstance(mp, dict):
+        sources.append(mp)
+    for src in sources:
+        val = src.get("tool_loading_mode") or src.get("toolLoadingMode") if isinstance(src, dict) else getattr(src, "tool_loading_mode", None)
+        if val:
+            mode = str(val).strip().lower()
+            if mode in ("auto", "eager", "on_demand"):
+                return mode
+    return "auto"
+
+
 def starting_tools(
     ctx: Any,
     *,
@@ -131,11 +160,15 @@ def starting_tools(
     """
     if not (staff_run and ctx.agent):
         return None
+    mode = _read_tool_loading_mode(ctx)
+    if mode == "eager":
+        return None
     role = str(getattr(ctx.agent, "role", "") or "").upper()
     explicit = STARTING_TOOLS.get(role)
     if explicit is not None:
         return explicit
-    if total_tools > AUTO_ON_DEMAND_THRESHOLD:
+    effective_total = total_tools or len(getattr(ctx, "tool_specs", None) or ())
+    if mode == "on_demand" or effective_total > AUTO_ON_DEMAND_THRESHOLD:
         return _AUTO_DEFAULT_STARTERS
     return None
 

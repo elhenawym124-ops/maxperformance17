@@ -8,6 +8,7 @@ import type {
   AgentPauseState,
   AgentProfileMeta,
   AgentRecord,
+  AgentRuntimeConfig,
   AgentSaveFilesPayload,
   AgentToolCatalogItem,
   AiCreditsSummary,
@@ -124,6 +125,7 @@ export interface ElectronAPI {
     list(): Promise<Result<{ agents: AgentRecord[] }>>;
     instructions(agentId: string): Promise<Result<{ files: AgentInstructions }>>;
     profile?(agentId: string): Promise<Result<{ profile: AgentProfileMeta }>>;
+    runtimeConfig?(agentId: string): Promise<Result<AgentRuntimeConfig>>;
     listModels?(): Promise<Result<{ models: AgentModelOption[] }>>;
     listToolsCatalog?(): Promise<Result<{ tools: AgentToolCatalogItem[] }>>;
     saveFiles(agentId: string, payload: AgentSaveFilesPayload): Promise<Result<Record<string, never>>>;

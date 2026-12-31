@@ -1,3 +1,5 @@
+import type { AgentTurnTelemetry } from "@shared/contract";
+
 export type UnifiedChatRole = "user" | "agent" | "note" | "error";
 
 export type UnifiedChatMode = "manager" | "customer_preview";
@@ -33,6 +35,7 @@ export interface UnifiedChatMessage {
   toolCalls?: UnifiedToolExecution[];
   attachments?: UnifiedAttachment[];
   feedback?: "up" | "down" | null;
+  telemetry?: AgentTurnTelemetry | null;
 }
 
 export interface UnifiedApprovalDraft {

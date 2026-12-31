@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Brain,
   Check,
   ChevronDown,
   ChevronUp,
@@ -35,6 +36,16 @@ import { LiveToolSteps } from "./LiveToolSteps";
 import { extractQuickActions } from "./roleStarters";
 import type { UnifiedChatMessage } from "./types";
 
+const WEB_EFFORT_LABELS: Record<string, string> = {
+  none: "فوري",
+  minimal: "تدقيق خاطف",
+  low: "تفكير سريع",
+  medium: "تفكير متزن",
+  high: "استدلال عميق",
+  xhigh: "استدلال فائق",
+  max: "أقصى استدلال",
+};
+
 const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 const clockOf = (iso?: string | null): string => {
@@ -59,6 +70,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   onFeedback,
 }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [thinkingOpen, setThinkingOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   const [correctionText, setCorrectionText] = useState("");
@@ -255,6 +267,59 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                       <span>{getAgentToolLabel(tc.name)}</span>
                     </span>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Manager-only turn telemetry & DeepThink viewer */}
+          {!isUser && !message.streaming && message.telemetry && (
+            <div className="mb-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                {message.telemetry.model && (
+                  <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[10px]" dir="ltr">
+                    {message.telemetry.model}
+                  </span>
+                )}
+                {message.telemetry.reasoningEffort && (
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
+                    {WEB_EFFORT_LABELS[message.telemetry.reasoningEffort] || message.telemetry.reasoningEffort}
+                  </span>
+                )}
+                {typeof message.telemetry.cacheHitRatio === "number" && (
+                  <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono">
+                    كاش {Math.round(message.telemetry.cacheHitRatio * 100)}%
+                  </span>
+                )}
+                {message.telemetry.historyCompacted && (
+                  <span className="rounded bg-warning/15 px-1.5 py-0.5 text-warning">
+                    تم ضغط {message.telemetry.historyDroppedCount || 1} رسالة من السياق
+                  </span>
+                )}
+                {message.telemetry.reasoningContent && (
+                  <button
+                    type="button"
+                    onClick={() => setThinkingOpen((v) => !v)}
+                    aria-expanded={thinkingOpen}
+                    className="inline-flex items-center gap-1 rounded border border-border/60 bg-card px-1.5 py-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Brain className="size-3 text-primary" />
+                    <span>كيف فكّر الوكيل؟</span>
+                    {thinkingOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                  </button>
+                )}
+              </div>
+              {thinkingOpen && message.telemetry.reasoningContent && (
+                <div className="mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <p className="whitespace-pre-wrap">{message.telemetry.reasoningContent}</p>
+                  {(message.telemetry.promptTokens || message.telemetry.outputTokens) && (
+                    <div className="mt-2 flex flex-wrap gap-2 border-t border-border/50 pt-1.5 font-mono text-[10px]">
+                      {message.telemetry.promptTokens ? <span>إدخال: {message.telemetry.promptTokens.toLocaleString("en-US")}</span> : null}
+                      {message.telemetry.cachedTokens ? <span>كاش: {message.telemetry.cachedTokens.toLocaleString("en-US")}</span> : null}
+                      {message.telemetry.outputTokens ? <span>إخراج: {message.telemetry.outputTokens.toLocaleString("en-US")}</span> : null}
+                      {message.telemetry.tokenBudget ? <span>الميزانية: {message.telemetry.tokenBudget.toLocaleString("en-US")}</span> : null}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -552,6 +552,7 @@ export function useAgentChat({
                           : readable(evt.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
                     streaming: false,
                     toolCalls: finalTools,
+                    ...(evt.telemetry ? { telemetry: evt.telemetry } : {}),
                   }
                 : m,
             ),
@@ -582,6 +583,7 @@ export function useAgentChat({
           text: reply || (awaiting ? "اقتراح تعديل مستني موافقتك" : readable(result.error, "الوكيل لم يرد هذه المرة — أعد المحاولة.")),
           streaming: false,
           toolCalls: normalizeToolCalls(result.toolCalls),
+          ...(result.telemetry ? { telemetry: result.telemetry } : {}),
         });
         if (!reply && !awaiting) markFailed();
         for (const draft of result.drafts ?? []) {

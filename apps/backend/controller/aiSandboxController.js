@@ -364,6 +364,9 @@ async function runSelectedAgentInPython({
       pipelineTrace: data.pipeline_trace && typeof data.pipeline_trace === 'object'
         ? data.pipeline_trace
         : null,
+      telemetry: data.telemetry && typeof data.telemetry === 'object'
+        ? data.telemetry
+        : null,
       compiledSystemPrompt: data.compiled_system_prompt || null,
     },
     modelSelection: data.model_selection || null,
@@ -2759,6 +2762,7 @@ async function sendAgentChatMessage(req, res) {
       draftId: result?.draft_id || null,
       drafts,
       telegramSetupCard: Boolean(result?.telegram_setup_card),
+      ...(result?.telemetry && typeof result.telemetry === 'object' ? { telemetry: result.telemetry } : {}),
       manager,
       mode,
     });

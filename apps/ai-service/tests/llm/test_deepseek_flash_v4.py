@@ -206,10 +206,40 @@ def test_resolve_reasoning_effort_from_agent_config():
     assert _resolve_reasoning_effort(ctx4) == "max"
 
 
+def test_resolve_reasoning_effort_from_nested_base_agent_config():
+    """BaseAgent stores raw JSONB settings in BaseAgentConfig.config — must not be dropped."""
+    from src.agents.base import BaseAgent, BaseAgentConfig
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _resolve_effective_reasoning_effort, _resolve_reasoning_effort
+
+    agent = BaseAgent(
+        BaseAgentConfig(
+            id="agent_yasmine",
+            name="ياسمين",
+            role="SUPPORT",
+            company_id="c1",
+            model="deepseek-flash",
+            config={"reasoning_effort": "medium"},
+        )
+    )
+    ctx = PipelineContext(
+        message="الاوردر فين؟",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="cust1",
+        agent=agent,
+        is_customer_channel=True,
+        channel="whatsapp",
+    )
+    flash_client = LLMClient(provider="DEEPSEEK", model="deepseek-flash", api_key="dummy")
+    assert _resolve_reasoning_effort(ctx) == "medium"
+    assert _resolve_effective_reasoning_effort(ctx, flash_client) == "medium"
+
+
 def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_none():
     """DeepSeek V4.1 Flash uses uniform channel-aware adaptive thinking by default;
     explicit overrides are always preserved."""
-    from src.pipeline.context import PipelineContext
+    from src.pipeline.context import PipelineContext, resolve_token_budget_for_model
     from src.pipeline.stages.skills_pipeline import _resolve_effective_reasoning_effort
 
     flash_client = LLMClient(provider="OPENCODE", model="deepseek-v4.1-flash", api_key="dummy")
@@ -220,13 +250,19 @@ def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_no
     sales_agent.policies = {}
     sales_agent.default_options = {}
     sales_ctx = PipelineContext(
-        message="بكام؟", thread_id="t1", company_id="c1", customer_id="u1",
-        agent=sales_agent, channel="whatsapp", is_customer_channel=True,
+        message="بكام؟",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="u1",
+        agent=sales_agent,
+        channel="whatsapp",
+        is_customer_channel=True,
     )
     assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "none"
 
-    sales_agent.policies = {"model_policy": {"thinking": "low"}}
-    assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "low"
+    sales_agent.config = {}
+    sales_agent.policies = {"model_policy": {"thinking": "medium"}}
+    assert _resolve_effective_reasoning_effort(sales_ctx, flash_client) == "medium"
 
     mgr_agent = MagicMock()
     mgr_agent.role = "MEDIA_BUYER"
@@ -238,6 +274,107 @@ def test_effective_reasoning_effort_defaults_deepseek_flash_customer_roles_to_no
         agent=mgr_agent, channel="dashboard", is_customer_channel=False,
     )
     assert _resolve_effective_reasoning_effort(mgr_ctx, flash_client) == "low"
+
+    # DeepSeek V4.1 Flash gets 120K active token budget (never wipes 15K+ Arabic system prompts)
+    assert resolve_token_budget_for_model("deepseek-flash") == 120_000
+    assert resolve_token_budget_for_model("deepseek-v4.1-flash") == 120_000
+
+
+@pytest.mark.asyncio
+async def test_deepseek_v4_flash_enables_parallel_tool_calls_by_default():
+    """DeepSeek V4 / Flash enables parallel_tool_calls by default while honoring explicit False."""
+    client_flash = LLMClient(provider="DEEPSEEK", model="deepseek-flash", api_key="dummy")
+    client_legacy = LLMClient(provider="DEEPSEEK", model="deepseek-chat", api_key="dummy")
+
+    mock_resp = MagicMock()
+    mock_choice = MagicMock()
+    mock_msg = MagicMock()
+    mock_msg.content = "OK"
+    mock_msg.tool_calls = None
+    mock_msg.reasoning_content = None
+    mock_choice.message = mock_msg
+    mock_choice.finish_reason = "stop"
+    mock_resp.choices = [mock_choice]
+    mock_resp.usage = None
+    mock_resp.model = "deepseek-flash"
+    mock_resp.model_dump.return_value = {}
+
+    sample_tool = [{"function": {"name": "order_lookup", "description": "Find order", "parameters": {"type": "object", "properties": {}}}}]
+
+    with patch("openai.AsyncOpenAI") as MockAsyncOpenAI:
+        mock_instance = MockAsyncOpenAI.return_value
+        mock_instance.chat.completions.create = AsyncMock(return_value=mock_resp)
+
+        await client_flash.generate(messages=[{"role": "user", "content": "hi"}], tools=sample_tool)
+        assert mock_instance.chat.completions.create.call_args.kwargs["parallel_tool_calls"] is True
+
+        await client_flash.generate(
+            messages=[{"role": "user", "content": "hi"}],
+            tools=sample_tool,
+            options={"parallel_tool_calls": False},
+        )
+        assert mock_instance.chat.completions.create.call_args.kwargs["parallel_tool_calls"] is False
+
+        await client_legacy.generate(messages=[{"role": "user", "content": "hi"}], tools=sample_tool)
+        assert mock_instance.chat.completions.create.call_args.kwargs["parallel_tool_calls"] is False
+
+
+@pytest.mark.asyncio
+async def test_deepseek_flash_preserves_full_history_with_16k_arabic_prompt_and_prefix_cache():
+    """A ~16K-token Arabic system prompt (like Yasmine's 30K-char instructions) must NOT wipe
+    multi-turn history on deepseek-flash, and follow-up tool rounds must reuse the exact prefix."""
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _build_followup_messages, _llm_call
+
+    from types import SimpleNamespace
+
+    arabic_prompt = ("قاعدة خدمة العملاء المعتمدة لمتجر الأحذية بدون تكرار التحية. " * 450).strip()
+    mock_client = SimpleNamespace(
+        provider="DEEPSEEK",
+        model="deepseek-flash",
+        generate=AsyncMock(
+            return_value=ProviderResponse(
+                text="",
+                tool_calls=[{"id": "call_1", "type": "function", "function": {"name": "order_lookup", "arguments": "{}"}}],
+                reasoning_content="Checking order status first.",
+            )
+        ),
+    )
+
+    ctx = PipelineContext(
+        message="اتصلح ازاي؟",
+        thread_id="t_yasmine",
+        company_id="c_swan",
+        customer_id="mgr_1",
+        channel="dashboard",
+        llm_client=mock_client,
+        external_memory_context={
+            "recentMessages": [
+                {"role": "user", "content": "انت ليه كل شوية تقولي اهلا؟"},
+                {"role": "assistant", "content": "حق عليّا يا فندم، مش هكررها تاني."},
+                {"role": "user", "content": "هل عندك مشاكل في الذاكرة؟"},
+                {"role": "assistant", "content": "لأ يا فندم، الموضوع اتصلح."},
+            ]
+        },
+    )
+
+    first = await _llm_call(ctx, arabic_prompt, [])
+    sent_messages = mock_client.generate.await_args.kwargs["messages"]
+
+    assert ctx.token_budget == 120_000
+    assert len(sent_messages) == 6  # system + 4 intact history messages + current user turn
+    assert not any("<conversation_summary>" in str(m.get("content", "")) for m in sent_messages)
+    assert sent_messages[2]["content"] == "حق عليّا يا فندم، مش هكررها تاني."
+    assert sent_messages[4]["content"] == "لأ يا فندم، الموضوع اتصلح."
+
+    followup = await _build_followup_messages(
+        ctx,
+        first,
+        [{"tool": "order_lookup", "status": "success", "result": {"found": True}}],
+    )
+    # Exact byte-identical prefix between round 1 and round 2 for DeepSeek KV Prefix Cache
+    assert followup[: len(sent_messages)] == sent_messages
+    assert followup[len(sent_messages)]["reasoning_content"] == "Checking order status first."
 
 
 def test_opencode_deepseek_preserves_reasoning_content_and_strict_tools():
@@ -252,5 +389,195 @@ def test_opencode_deepseek_preserves_reasoning_content_and_strict_tools():
     ])
     assert tools[0]["function"]["strict"] is True
     assert tools[0]["function"]["parameters"]["additionalProperties"] is False
+
+
+def test_thinking_level_never_hijacks_deepseek_flash_to_legacy_reasoner():
+    from src.services.thinking_level import resolve_agent_model, resolve_thinking_level
+
+    # DeepSeek Flash / V4 stays native even on high/xhigh/max/deep
+    for effort in ("high", "xhigh", "max", "deep"):
+        assert resolve_agent_model("deepseek-flash", {"reasoning_effort": effort}, {}) == "deepseek-flash"
+        assert resolve_agent_model("deepseek-v4.1-flash", {"manager_reasoning_effort": effort}, {}, is_customer=False) == "deepseek-v4.1-flash"
+
+    # Legacy deepseek-chat / deepseek-v3 still upgrades on deep/high
+    assert resolve_agent_model("deepseek-chat", {"reasoning_effort": "high"}, {}) == "deepseek-reasoner"
+    assert resolve_agent_model("deepseek-v3", {}, {"thinking": "deep"}) == "deepseek-reasoner"
+
+    # Split customer vs manager resolution (instance config wins over model_policy)
+    policy = {"customer_reasoning_effort": "low", "manager_reasoning_effort": "high"}
+    assert resolve_thinking_level({}, policy, is_customer=True) == "low"
+    assert resolve_thinking_level({}, policy, is_customer=False) == "deep"
+    assert resolve_thinking_level({"customer_reasoning_effort": "none"}, policy, is_customer=True) == "fast"
+
+
+@pytest.mark.asyncio
+async def test_assembler_strips_manager_only_blocks_on_customer_and_preview():
+    from src.context.assembler import ContextAssembler
+    from src.pipeline.context import PipelineContext
+
+    prompt = (
+        "Public customer rules.\n"
+        "<!-- MANAGER_ONLY_START -->\n"
+        "Internal /returns audit & shipping_ticket_reply workflow.\n"
+        "<!-- MANAGER_ONLY_END -->\n"
+        "Closing rules."
+    )
+    assembler = ContextAssembler()
+
+    cust_ctx = PipelineContext(
+        message="السعر كام؟",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="u1",
+        channel="whatsapp",
+        is_customer_channel=True,
+        system_prompt=prompt,
+    )
+    cust_static, _ = await assembler.build_system_prompt_parts(cust_ctx)
+    assert "Public customer rules." in cust_static
+    assert "Closing rules." in cust_static
+    assert "shipping_ticket_reply" not in cust_static
+    assert "MANAGER_ONLY" not in cust_static
+
+    preview_ctx = PipelineContext(
+        message="السعر كام؟",
+        thread_id="t2",
+        company_id="c1",
+        customer_id="u1",
+        channel="store_chat",
+        is_customer_channel=False,
+        external_memory_context={"chatMode": "customer_preview"},
+        system_prompt=prompt,
+    )
+    preview_static, _ = await assembler.build_system_prompt_parts(preview_ctx)
+    assert "shipping_ticket_reply" not in preview_static
+
+    mgr_ctx = PipelineContext(
+        message="راجع المرتجعات",
+        thread_id="t3",
+        company_id="c1",
+        customer_id="mgr1",
+        channel="dashboard",
+        is_customer_channel=False,
+        system_prompt=prompt,
+    )
+    mgr_static, _ = await assembler.build_system_prompt_parts(mgr_ctx)
+    assert "shipping_ticket_reply" in mgr_static
+    assert "MANAGER_ONLY_START" not in mgr_static
+
+
+def test_split_reasoning_effort_and_bool_toggles():
+    from types import SimpleNamespace
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _resolve_effective_reasoning_effort
+    from src.pipeline.stages.visual_match import _visual_match_vision_enabled
+    from src.pipeline.stopped_tool import _auto_flag_unbacked_enabled
+    from src.tools.on_demand import _read_tool_loading_mode
+
+    agent = SimpleNamespace(
+        role="SUPPORT",
+        model="deepseek-flash",
+        config=SimpleNamespace(
+            config={
+                "customer_reasoning_effort": "low",
+                "manager_reasoning_effort": "high",
+                "visual_match_vision": "false",
+                "auto_flag_unbacked_promise": "false",
+                "tool_loading_mode": "eager",
+            }
+        ),
+        policies={"model_policy": {"customer_reasoning_effort": "medium", "manager_reasoning_effort": "medium"}},
+    )
+    client = SimpleNamespace(model="deepseek-flash", provider="DEEPSEEK")
+
+    cust_ctx = PipelineContext(
+        message="بكام",
+        thread_id="t1",
+        company_id="c1",
+        customer_id="u1",
+        channel="whatsapp",
+        is_customer_channel=True,
+        agent=agent,
+    )
+    mgr_ctx = PipelineContext(
+        message="راجع الأداء",
+        thread_id="t2",
+        company_id="c1",
+        customer_id="m1",
+        channel="dashboard",
+        is_customer_channel=False,
+        agent=agent,
+    )
+    assert _resolve_effective_reasoning_effort(cust_ctx, client) == "low"
+    assert _resolve_effective_reasoning_effort(mgr_ctx, client) == "high"
+    assert _visual_match_vision_enabled(cust_ctx) is False
+    assert _auto_flag_unbacked_enabled(cust_ctx) is False
+    assert _read_tool_loading_mode(mgr_ctx) == "eager"
+
+
+@pytest.mark.asyncio
+async def test_turn_telemetry_and_runtime_config_overrides():
+    from types import SimpleNamespace
+    from src.agents.base import _build_turn_telemetry
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _llm_call
+
+    agent = SimpleNamespace(
+        role="SUPPORT",
+        model="deepseek-flash",
+        config=SimpleNamespace(
+            tool_choice=None,
+            config={
+                "manager_reasoning_effort": "medium",
+                "parallel_tool_calls": False,
+                "token_budget": 32000,
+            },
+        ),
+    )
+    mock_client = SimpleNamespace(
+        provider="DEEPSEEK",
+        model="deepseek-v4.1-flash",
+        generate=AsyncMock(
+            return_value=ProviderResponse(
+                text="تمام يا مدير",
+                reasoning_content="Checked metrics and verified cache.",
+                model="deepseek-v4.1-flash",
+                provider="DEEPSEEK",
+                usage={
+                    "prompt_tokens": 10000,
+                    "completion_tokens": 250,
+                    "prompt_cache_hit_tokens": 8500,
+                },
+            )
+        ),
+    )
+    ctx = PipelineContext(
+        message="ملخص اليوم",
+        thread_id="t_tel",
+        company_id="c1",
+        customer_id="m1",
+        channel="dashboard",
+        agent=agent,
+        llm_client=mock_client,
+    )
+    await _llm_call(ctx, "Base prompt", [])
+
+    call_kwargs = mock_client.generate.await_args.kwargs
+    assert call_kwargs["reasoning_effort"] == "medium"
+    assert call_kwargs["parallel_tool_calls"] is False
+    assert ctx.token_budget == 32000
+
+    telemetry = _build_turn_telemetry(ctx, None, "deepseek-flash", "DEEPSEEK")
+    assert telemetry["model"] == "deepseek-v4.1-flash"
+    assert telemetry["provider"] == "DEEPSEEK"
+    assert telemetry["reasoningEffort"] == "medium"
+    assert "Checked metrics" in telemetry["reasoningContent"]
+    assert telemetry["promptTokens"] == 10000
+    assert telemetry["cachedTokens"] == 8500
+    assert telemetry["cacheHitRatio"] == 0.85
+    assert telemetry["outputTokens"] == 250
+    assert telemetry["tokenBudget"] == 32000
+    assert telemetry["historyCompacted"] is False
+
 
 

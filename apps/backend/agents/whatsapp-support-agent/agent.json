@@ -6,6 +6,10 @@
   "modelPolicy": {
     "default": "deepseek-flash",
     "thinking": "adaptive",
+    "parallel_tool_calls": true,
+    "tool_loading_mode": "auto",
+    "visual_match_vision": true,
+    "auto_flag_unbacked_promise": true,
     "allowModelFallback": false,
     "fallback": []
   },

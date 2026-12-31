@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from src.guardrails.input import INPUT_GUARDRAILS
 from src.llm.client import LLMClient, ProviderResponse
 from src.pipeline.save_claim import claims_unsent_save, save_claim_followup
-from src.pipeline.stopped_tool import hand_over_if_promised
+from src.pipeline.stopped_tool import _auto_flag_unbacked_enabled, hand_over_if_promised
 from src.pipeline.customer_reply_guards import hand_over_unbacked_followup_promise
 from src.tools.agent_budget import (
     STAFF_RUN_MIN_ROUNDS,
@@ -2356,8 +2356,9 @@ async def process_with_skills(ctx: PipelineContext) -> PipelineContext:
         hooks_to_run.append(AttachmentHook())
     for hook in hooks_to_run:
         await hook.before_reply(ctx, executed)
-    await hand_over_if_promised(ctx, executed)
-    await hand_over_unbacked_followup_promise(ctx, executed)
+    flagged_for_stopped = await hand_over_if_promised(ctx, executed)
+    if not flagged_for_stopped and _auto_flag_unbacked_enabled(ctx):
+        await hand_over_unbacked_followup_promise(ctx, executed)
 
     if getattr(provider_response, "reasoning_content", None) and not getattr(ctx, "reasoning_content", None):
         ctx.reasoning_content = provider_response.reasoning_content
@@ -2380,79 +2381,153 @@ def _unwrap_llm_client(client):
     return client
 
 
+def _parse_bool_option(val: Any) -> bool | None:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    if isinstance(val, str):
+        low = val.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    return None
+
+
+def _normalize_effort_value(raw: Any) -> str | None:
+    if raw is None:
+        return None
+    s = str(raw).strip().lower()
+    if not s:
+        return None
+    if s == "adaptive":
+        return "adaptive"
+    if s in ("fast", "none", "off", "0", "disabled"):
+        return "none"
+    if s in ("minimal", "min"):
+        return "minimal"
+    if s in ("balanced", "low"):
+        return "low"
+    if s in ("medium", "med"):
+        return "medium"
+    if s in ("deep", "high", "thinking"):
+        return "high"
+    if s in ("xhigh", "extra-high", "extra_high"):
+        return "xhigh"
+    if s in ("max", "maximum"):
+        return "max"
+    return None
+
+
+def _iter_agent_config_sources(ctx: PipelineContext | None) -> list[dict[str, Any]]:
+    """Yield config dicts in precedence order: instance config -> model_policy -> default_options."""
+    if not ctx or not ctx.agent:
+        return []
+    sources: list[dict[str, Any]] = []
+    config = getattr(ctx.agent, "config", None)
+    if isinstance(config, dict):
+        sources.append(config)
+    elif config is not None:
+        nested = getattr(config, "config", None)
+        if isinstance(nested, dict):
+            sources.append(nested)
+    policies = getattr(ctx.agent, "policies", None) or {}
+    mp = policies.get("model_policy") if isinstance(policies, dict) else None
+    if not isinstance(mp, dict):
+        mp = getattr(ctx.agent, "model_policy", None)
+    if isinstance(mp, dict):
+        sources.append(mp)
+    default_opts = getattr(ctx.agent, "default_options", None)
+    if isinstance(default_opts, dict):
+        sources.append(default_opts)
+    return sources
+
+
+def _read_agent_option(ctx: PipelineContext | None, *keys: str) -> Any:
+    for src in _iter_agent_config_sources(ctx):
+        for key in keys:
+            val = src.get(key)
+            if val is not None and val != "":
+                return val
+    return None
+
+
+def _record_llm_telemetry(ctx: PipelineContext, client: Any, response: Any) -> None:
+    """Capture actual model, provider, accumulated usage, and reasoning trace for manager telemetry."""
+    if ctx is None:
+        return
+    model = getattr(response, "model", None) or getattr(client, "model", None)
+    provider = getattr(response, "provider", None) or getattr(client, "provider", None)
+    if model:
+        ctx.actual_model = str(model)
+    if provider:
+        ctx.actual_provider = str(provider)
+
+    reasoning = getattr(response, "reasoning_content", None)
+    if isinstance(reasoning, str) and reasoning.strip():
+        existing = (getattr(ctx, "reasoning_content", None) or "").strip()
+        if not existing:
+            ctx.reasoning_content = reasoning.strip()
+        elif reasoning.strip() not in existing:
+            ctx.reasoning_content = f"{existing}\n---\n{reasoning.strip()}"
+
+    usage = getattr(response, "usage", None)
+    if not isinstance(usage, dict):
+        return
+    prompt_tokens = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+    completion_tokens = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+    details = usage.get("prompt_tokens_details")
+    cached_tokens = int(
+        usage.get("prompt_cache_hit_tokens")
+        or (details.get("cached_tokens") if isinstance(details, dict) else 0)
+        or usage.get("cachedContentTokenCount")
+        or usage.get("cached_tokens")
+        or usage.get("cache_read_input_tokens")
+        or 0
+    )
+    prev = ctx.llm_usage if isinstance(getattr(ctx, "llm_usage", None), dict) else {}
+    ctx.llm_usage = {
+        "prompt_tokens": int(prev.get("prompt_tokens") or 0) + prompt_tokens,
+        "completion_tokens": int(prev.get("completion_tokens") or 0) + completion_tokens,
+        "cached_tokens": int(prev.get("cached_tokens") or 0) + cached_tokens,
+    }
+
+
 def _resolve_reasoning_effort(ctx: PipelineContext) -> str | None:
-    """Resolve reasoning_effort from context, agent configuration, or policy."""
+    """Resolve reasoning_effort from context, channel-split agent config, or template policy."""
     if not ctx:
         return None
     # 1. Direct override on context or options if passed
     if getattr(ctx, "reasoning_effort", None):
-        return getattr(ctx, "reasoning_effort")
+        return _normalize_effort_value(getattr(ctx, "reasoning_effort")) or str(getattr(ctx, "reasoning_effort")).lower()
     if hasattr(ctx, "options") and isinstance(getattr(ctx, "options", None), dict) and ctx.options.get("reasoning_effort"):
-        return str(ctx.options.get("reasoning_effort")).lower()
+        val = ctx.options.get("reasoning_effort")
+        return _normalize_effort_value(val) or str(val).lower()
 
-    # 2. Agent configuration (Super Admin settings from AgentSettingsTab)
+    is_customer = _is_customer_run(ctx) or _is_customer_preview(ctx)
+    channel_keys = (
+        ("customer_reasoning_effort", "customerReasoningEffort")
+        if is_customer
+        else ("manager_reasoning_effort", "managerReasoningEffort")
+    )
+
+    # 2. Check each source in precedence order (instance config -> model_policy -> default_options).
+    # Within a source, channel-specific key wins over generic reasoning_effort/thinking.
     if ctx.agent:
         config = getattr(ctx.agent, "config", None)
-        if isinstance(config, dict):
-            val = config.get("reasoning_effort") or config.get("reasoningEffort")
-            if val:
-                return str(val).lower()
-        elif config is not None:
-            val = getattr(config, "reasoning_effort", None) or getattr(config, "reasoningEffort", None)
-            if val:
-                return str(val).lower()
+        if config is not None and not isinstance(config, dict):
+            for k in (*channel_keys, "reasoning_effort", "reasoningEffort"):
+                direct_attr = getattr(config, k, None)
+                norm = _normalize_effort_value(direct_attr)
+                if norm:
+                    return norm
 
-        # 3. Model policy in agent policies or default_options
-        policies = getattr(ctx.agent, "policies", None) or {}
-        mp = policies.get("model_policy") or getattr(ctx.agent, "model_policy", None) or {}
-        if isinstance(mp, dict):
-            val = mp.get("reasoning_effort") or mp.get("reasoningEffort")
-            if val:
-                return str(val).lower()
-            thinking = mp.get("thinking")
-            if thinking:
-                t_str = str(thinking).lower()
-                if t_str == "adaptive":
-                    return "adaptive"
-                elif t_str in ("fast", "none", "off", "0", "disabled"):
-                    return "none"
-                elif t_str in ("minimal", "min"):
-                    return "minimal"
-                elif t_str in ("balanced", "low"):
-                    return "low"
-                elif t_str in ("medium", "med"):
-                    return "medium"
-                elif t_str in ("deep", "high", "thinking"):
-                    return "high"
-                elif t_str in ("xhigh", "extra-high", "extra_high"):
-                    return "xhigh"
-                elif t_str in ("max", "maximum"):
-                    return "max"
-
-        default_opts = getattr(ctx.agent, "default_options", None) or {}
-        if isinstance(default_opts, dict):
-            val = default_opts.get("reasoning_effort") or default_opts.get("reasoningEffort")
-            if val:
-                return str(val).lower()
-            thinking = default_opts.get("thinking")
-            if thinking:
-                t_str = str(thinking).lower()
-                if t_str == "adaptive":
-                    return "adaptive"
-                elif t_str in ("fast", "none", "off", "0", "disabled"):
-                    return "none"
-                elif t_str in ("minimal", "min"):
-                    return "minimal"
-                elif t_str in ("balanced", "low"):
-                    return "low"
-                elif t_str in ("medium", "med"):
-                    return "medium"
-                elif t_str in ("deep", "high", "thinking"):
-                    return "high"
-                elif t_str in ("xhigh", "extra-high", "extra_high"):
-                    return "xhigh"
-                elif t_str in ("max", "maximum"):
-                    return "max"
+        for src in _iter_agent_config_sources(ctx):
+            for key in (*channel_keys, "reasoning_effort", "reasoningEffort", "thinking"):
+                norm = _normalize_effort_value(src.get(key))
+                if norm:
+                    return norm
 
     return None
 
@@ -2508,9 +2583,10 @@ def _resolve_adaptive_reasoning_effort(ctx: PipelineContext) -> str:
 def _resolve_effective_reasoning_effort(ctx: PipelineContext, client: Any) -> str | None:
     """Resolve explicit or channel-aware adaptive reasoning effort for DeepSeek V4.1 Flash.
 
-    Single source of truth: explicit ``config.reasoning_effort`` or ``model_policy.thinking``
-    always wins. When unspecified on DeepSeek V4.1 Flash, defaults uniformly to adaptive
-    channel-aware thinking for every role (no hidden per-role fast-list drift).
+    Single source of truth: explicit ``config.customer_reasoning_effort`` /
+    ``config.manager_reasoning_effort`` / ``config.reasoning_effort`` or
+    ``model_policy.thinking`` always wins. When ``'adaptive'`` or unspecified on
+    DeepSeek V4.1 Flash, defaults uniformly to adaptive channel-aware thinking.
     """
     explicit = _resolve_reasoning_effort(ctx)
     if explicit == "adaptive":
@@ -2716,14 +2792,8 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
             user_content.insert(0, {"type": "text", "text": time_ctx})
     messages.append({"role": "user", "content": user_content})
 
-    # Token budget: bilingual estimate; multimodal parts count as a flat image cost.
-    total_tokens = sum(_history_message_tokens(m) for m in messages)
-    if total_tokens > ctx.token_budget:
-        logger.warning("token_budget_exceeded", total=total_tokens, budget=ctx.token_budget)
-        messages, total_tokens = _compact_history_for_budget(messages, ctx.token_budget, total_tokens)
-        logger.info("token_budget_compacted", remaining=len(messages), final_tokens=total_tokens)
-
-    # Get or create LLM client from context
+    # Get or create LLM client from context first so the active model can guide
+    # context budgeting (e.g. 120K active budget for 1M-window DeepSeek Flash).
     client = _unwrap_llm_client(ctx.llm_client) if ctx.llm_client else None
     if not client:
         from src.llm.model_manager import model_manager
@@ -2743,7 +2813,40 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
             logger.error("no_llm_client_available", error=str(e))
             raise
 
+    from src.pipeline.context import TOKEN_BUDGET_DEFAULT, resolve_token_budget_for_model
+
+    effective_budget = ctx.token_budget
+    raw_cfg_budget = _read_agent_option(ctx, "token_budget", "tokenBudget")
+    if raw_cfg_budget is not None:
+        try:
+            parsed_budget = int(raw_cfg_budget)
+            if parsed_budget >= 4_000:
+                effective_budget = parsed_budget
+                ctx.token_budget = effective_budget
+        except (TypeError, ValueError):
+            pass
+    if effective_budget == TOKEN_BUDGET_DEFAULT:
+        effective_budget = resolve_token_budget_for_model(getattr(client, "model", None))
+        ctx.token_budget = effective_budget
+
+    # Token budget: bilingual estimate; multimodal parts count as a flat image cost.
+    total_tokens = sum(_history_message_tokens(m) for m in messages)
+    if total_tokens > effective_budget:
+        before_count = len(messages)
+        logger.warning("token_budget_exceeded", total=total_tokens, budget=effective_budget)
+        messages, total_tokens = _compact_history_for_budget(messages, effective_budget, total_tokens)
+        dropped_count = max(0, before_count - len(messages) + (1 if len(messages) > 1 and messages[1].get("role") == "system" else 0))
+        if dropped_count > 0:
+            ctx.history_compacted = True
+            ctx.history_dropped_count = dropped_count
+        logger.info("token_budget_compacted", remaining=len(messages), final_tokens=total_tokens)
+
+    # Pin the exact prefix (system + history + user) so follow-up tool rounds stay
+    # byte-identical for DeepSeek automatic KV prefix caching even if compaction ran.
+    ctx._turn_prefix_messages = list(messages)
+
     tool_dicts = _build_skill_tool_dicts(skills, ctx)
+    ctx.offered_tool_count = len(tool_dicts or [])
 
     tool_choice = ctx.agent.config.tool_choice if ctx.agent and hasattr(ctx.agent, "config") else None
 
@@ -2768,7 +2871,10 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
         "temperature": temperature,
         "tool_choice": tool_choice,
     }
-    if tool_dicts and _is_deepseek_v4_flash(client):
+    parallel_opt = _parse_bool_option(_read_agent_option(ctx, "parallel_tool_calls", "parallelToolCalls"))
+    if parallel_opt is not None:
+        gen_kwargs["parallel_tool_calls"] = parallel_opt
+    elif tool_dicts and _is_deepseek_v4_flash(client):
         gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
@@ -2776,8 +2882,7 @@ async def _llm_call(ctx: PipelineContext, system_prompt: str, skills: list) -> P
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
     response = await _generate(ctx, client, gen_kwargs)
-    if getattr(response, "reasoning_content", None):
-        ctx.reasoning_content = response.reasoning_content
+    _record_llm_telemetry(ctx, client, response)
     return response
 
 
@@ -2878,13 +2983,17 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
         "temperature": temperature,
         "tool_choice": effective_tool_choice,
     }
-    if tool_dicts and effective_tool_choice != "none" and _is_deepseek_v4_flash(client):
+    parallel_opt = _parse_bool_option(_read_agent_option(ctx, "parallel_tool_calls", "parallelToolCalls"))
+    if parallel_opt is not None:
+        gen_kwargs["parallel_tool_calls"] = parallel_opt
+    elif tool_dicts and effective_tool_choice != "none" and _is_deepseek_v4_flash(client):
         gen_kwargs["parallel_tool_calls"] = True
     if cached_content_name:
         gen_kwargs["cached_content"] = cached_content_name
     if reasoning_effort:
         gen_kwargs["reasoning_effort"] = reasoning_effort
 
+    active_client = client
     try:
         response = await _generate(ctx, client, gen_kwargs)
     except Exception as raw_exc:
@@ -2935,6 +3044,7 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
             )
             response = await _generate(ctx, retry_client, gen_kwargs)
             ctx.llm_client = retry_client
+            active_client = retry_client
         except Exception as retry_exc:
             logger.warning(
                 "skills_pipeline_followup_failover_failed",
@@ -2943,8 +3053,7 @@ async def _raw_llm_call(ctx: PipelineContext, messages: list[dict], tools: list 
             )
             raise raw_exc
 
-    if getattr(response, "reasoning_content", None):
-        ctx.reasoning_content = response.reasoning_content
+    _record_llm_telemetry(ctx, active_client, response)
     return response
 
 
@@ -3166,64 +3275,68 @@ async def _build_followup_messages(
     system_prompt = ctx.system_prompt or agent_instructions or _generic_system_prompt()
     followup_directive = _get_followup_directive(ctx.agent)
 
-    messages = [
-        {"role": "system", "content": system_prompt},
-    ]
-
-    # Add DB-backed conversation history (exact same as primary _llm_call)
-    from src.context.assembler import ContextAssembler
-    assembler = ContextAssembler()
-    history = await assembler.fetch_message_history(ctx, limit=50)
-    for msg in history:
-        messages.append({"role": msg["role"], "content": msg.get("content", "")})
-
-    # Current user message — matches primary _llm_call byte-for-byte for DeepSeek KV Cache
-    from src.context.multimodal import build_user_content
-    if ctx.attachments and ctx.company_id and not _is_customer_or_preview(ctx):
-        try:
-            from src.tools.backend_client import get_backend_client
-            _bc = get_backend_client()
-            for _att in ctx.attachments:
-                if not isinstance(_att, dict) or _att.get("persisted_url") or _att.get("url"):
-                    continue
-                _kind = str(_att.get("type") or _att.get("kind") or "").lower()
-                _mime = str(_att.get("mime_type") or _att.get("mimeType") or "").lower()
-                if _kind not in {"image", "photo", "picture"} and not _mime.startswith("image/"):
-                    continue
-                _du = str(_att.get("data_url") or _att.get("dataUrl") or "").strip()
-                _b64 = str(_att.get("base64_data") or _att.get("base64Data") or "").strip()
-                if _du.startswith("data:image/") or _b64:
-                    _up = await _bc.upload_product_image(
-                        ctx.company_id,
-                        data_url=_du if _du.startswith("data:image/") else None,
-                        base64_data=_b64 if not _du.startswith("data:image/") else None,
-                        mime_type=_mime or None,
-                    )
-                    if isinstance(_up, dict) and _up.get("url"):
-                        _att["persisted_url"] = str(_up["url"])
-        except Exception as _up_err:
-            logger.debug("chat_attachment_persist_skipped", error=str(_up_err))
-    user_content = build_user_content(ctx.message, ctx.attachments)
-    pinned_time_ctx = getattr(ctx, "_turn_time_ctx", None)
-    if isinstance(pinned_time_ctx, str) and pinned_time_ctx:
-        time_ctx = pinned_time_ctx
+    pinned_prefix = getattr(ctx, "_turn_prefix_messages", None)
+    if isinstance(pinned_prefix, list) and pinned_prefix:
+        messages = [dict(m) for m in pinned_prefix]
     else:
-        from datetime import datetime as _dt_now
-        _now = _dt_now.now()
-        time_ctx = f"[Time: {_now.strftime('%H:%M')} UTC]"
-        active_order_ctx = getattr(ctx, "active_order_block", "") or ""
-        if active_order_ctx:
-            time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
-    if isinstance(user_content, str):
-        user_content = f"{user_content}\n\n{time_ctx}"
-    elif isinstance(user_content, list):
-        for part in user_content:
-            if isinstance(part, dict) and part.get("type") == "text":
-                part["text"] = f"{part.get('text', '')}\n\n{time_ctx}"
-                break
+        messages = [
+            {"role": "system", "content": system_prompt},
+        ]
+
+        # Add DB-backed conversation history (exact same as primary _llm_call)
+        from src.context.assembler import ContextAssembler
+        assembler = ContextAssembler()
+        history = await assembler.fetch_message_history(ctx, limit=50)
+        for msg in history:
+            messages.append({"role": msg["role"], "content": msg.get("content", "")})
+
+        # Current user message — matches primary _llm_call byte-for-byte for DeepSeek KV Cache
+        from src.context.multimodal import build_user_content
+        if ctx.attachments and ctx.company_id and not _is_customer_or_preview(ctx):
+            try:
+                from src.tools.backend_client import get_backend_client
+                _bc = get_backend_client()
+                for _att in ctx.attachments:
+                    if not isinstance(_att, dict) or _att.get("persisted_url") or _att.get("url"):
+                        continue
+                    _kind = str(_att.get("type") or _att.get("kind") or "").lower()
+                    _mime = str(_att.get("mime_type") or _att.get("mimeType") or "").lower()
+                    if _kind not in {"image", "photo", "picture"} and not _mime.startswith("image/"):
+                        continue
+                    _du = str(_att.get("data_url") or _att.get("dataUrl") or "").strip()
+                    _b64 = str(_att.get("base64_data") or _att.get("base64Data") or "").strip()
+                    if _du.startswith("data:image/") or _b64:
+                        _up = await _bc.upload_product_image(
+                            ctx.company_id,
+                            data_url=_du if _du.startswith("data:image/") else None,
+                            base64_data=_b64 if not _du.startswith("data:image/") else None,
+                            mime_type=_mime or None,
+                        )
+                        if isinstance(_up, dict) and _up.get("url"):
+                            _att["persisted_url"] = str(_up["url"])
+            except Exception as _up_err:
+                logger.debug("chat_attachment_persist_skipped", error=str(_up_err))
+        user_content = build_user_content(ctx.message, ctx.attachments)
+        pinned_time_ctx = getattr(ctx, "_turn_time_ctx", None)
+        if isinstance(pinned_time_ctx, str) and pinned_time_ctx:
+            time_ctx = pinned_time_ctx
         else:
-            user_content.insert(0, {"type": "text", "text": time_ctx})
-    messages.append({"role": "user", "content": user_content})
+            from datetime import datetime as _dt_now
+            _now = _dt_now.now()
+            time_ctx = f"[Time: {_now.strftime('%H:%M')} UTC]"
+            active_order_ctx = getattr(ctx, "active_order_block", "") or ""
+            if active_order_ctx:
+                time_ctx = f"{time_ctx}\n\n{active_order_ctx}"
+        if isinstance(user_content, str):
+            user_content = f"{user_content}\n\n{time_ctx}"
+        elif isinstance(user_content, list):
+            for part in user_content:
+                if isinstance(part, dict) and part.get("type") == "text":
+                    part["text"] = f"{part.get('text', '')}\n\n{time_ctx}"
+                    break
+            else:
+                user_content.insert(0, {"type": "text", "text": time_ctx})
+        messages.append({"role": "user", "content": user_content})
 
     # Assistant response with tool_calls (required by DeepSeek API)
     assistant_msg = {

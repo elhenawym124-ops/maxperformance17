@@ -167,3 +167,17 @@ async def test_a_tool_it_asked_for_is_ready_once_it_holds_it():
     approved = _ctx()
     approved.agent.allowed_tools = [*HELD, "order_refund"]
     assert "order_refund" in _names(sp._build_skill_tool_dicts([], approved))
+
+
+def test_a_large_support_agent_in_staff_chat_loads_on_demand():
+    all_names = [tool.name for tool in get_all_tools()]
+    big_tools = list(dict.fromkeys([*manager_chat_binding(all_names[:40]), "return_requests_list", "shipping_zone_set"]))
+    ctx = _ctx(role="SUPPORT")
+    ctx.agent.allowed_tools = big_tools
+    names = _names(sp._build_skill_tool_dicts([], ctx))
+    assert len(ctx.tool_specs) > on_demand.AUTO_ON_DEMAND_THRESHOLD
+    assert len(names) < len(ctx.tool_specs)
+    assert "search_tools" in names
+    assert "shipping_zone_set" not in names
+    listing = next(spec for spec in sp._offered_tools(ctx) if spec["function"]["name"] == "search_tools")["function"]["description"]
+    assert "shipping_zone_set" in listing

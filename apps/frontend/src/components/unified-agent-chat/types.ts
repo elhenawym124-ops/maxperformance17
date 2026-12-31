@@ -24,6 +24,22 @@ export interface UnifiedAttachment {
   dataUrl: string;
 }
 
+export interface UnifiedTurnTelemetry {
+  model?: string | null;
+  provider?: string | null;
+  reasoningEffort?: string | null;
+  reasoningContent?: string | null;
+  promptTokens?: number | null;
+  outputTokens?: number | null;
+  cachedTokens?: number | null;
+  cacheHitRatio?: number | null;
+  tokenBudget?: number | null;
+  historyCompacted?: boolean;
+  historyDroppedCount?: number;
+  toolCount?: number;
+  offeredToolCount?: number;
+}
+
 export interface UnifiedChatMessage {
   id: string;
   role: UnifiedChatRole;
@@ -33,6 +49,7 @@ export interface UnifiedChatMessage {
   toolCalls?: UnifiedToolExecution[];
   attachments?: UnifiedAttachment[];
   feedback?: "up" | "down" | null;
+  telemetry?: UnifiedTurnTelemetry | null;
 }
 
 export interface UnifiedApprovalDraft {

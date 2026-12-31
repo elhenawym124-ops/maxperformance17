@@ -62,12 +62,18 @@ async def match_product_by_image(ctx: PipelineContext) -> PipelineContext:
         base = ctx.message or ""
         if all_results:
             candidates = _build_candidates_block(all_results)
+            attached_candidates = _attach_candidate_images(ctx, all_results)
+            visual_note = (
+                "الصور المرفقة بعد صورة العميل هي صور المنتجات المرشحة أعلاه بالترتيب — قارنها بصرياً مع صورة العميل واختر الأنسب."
+                if attached_candidates
+                else "قارن صور المنتجات أعلاه مع صورة العميل واختر الأنسب."
+            )
             ctx.message = f"""{base}
 
 [🔍 تم البحث بالصورة — أقرب المنتجات المطابقة:
 {candidates}
 
-قارن صور المنتجات أعلاه مع صورة العميل واختر الأنسب.
+{visual_note}
 - تطابق: أخبر العميل باسم المنتج وسعره واسأله عن رغبته في الشراء
 - تطابق تقريبي: اشرح للعميل الفرق واسأله عن رأيه]
 """
@@ -80,9 +86,79 @@ async def match_product_by_image(ctx: PipelineContext) -> PipelineContext:
     return ctx
 
 
+def _parse_bool_flag(val: Any) -> bool | None:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    if isinstance(val, str):
+        low = val.strip().lower()
+        if low in ("true", "1", "yes", "on"):
+            return True
+        if low in ("false", "0", "no", "off"):
+            return False
+    return None
+
+
+def _visual_match_vision_enabled(ctx: PipelineContext) -> bool:
+    agent = getattr(ctx, "agent", None)
+    if agent is None:
+        return True
+    cfg = getattr(agent, "config", None)
+    nested = getattr(cfg, "config", None) if cfg is not None and not isinstance(cfg, dict) else cfg
+    mp = (getattr(agent, "policies", None) or {}).get("model_policy") or getattr(agent, "model_policy", None) or {}
+    for src in (nested, mp):
+        if isinstance(src, dict):
+            for key in ("visual_match_vision", "visualMatchVision"):
+                if key in src and src[key] is not None:
+                    parsed = _parse_bool_flag(src[key])
+                    if parsed is not None:
+                        return parsed
+    return True
+
+
+def _attach_candidate_images(ctx: PipelineContext, results: list[dict[str, Any]]) -> int:
+    """Attach top candidate product images so native-vision models (e.g. DeepSeek V4.1 Flash)
+    visually compare the customer's photo against catalog photos side-by-side."""
+    from src.llm.model_capabilities import supports_vision
+
+    if not _visual_match_vision_enabled(ctx):
+        return 0
+    agent_model = getattr(getattr(ctx, "agent", None), "model", None) or "deepseek-flash"
+    agent_provider = getattr(getattr(getattr(ctx, "agent", None), "config", None), "provider", None)
+    if not supports_vision(agent_model, agent_provider):
+        return 0
+
+    existing_urls = {
+        str(a.get("url") or a.get("persisted_url") or "").strip()
+        for a in (ctx.attachments or [])
+        if isinstance(a, dict)
+    }
+    added = 0
+    for r in results[:3]:
+        img = str(r.get("image_url") or "").strip()
+        if not img or not img.startswith(("http://", "https://")) or img in existing_urls:
+            continue
+        ctx.attachments.append(
+            {
+                "type": "image",
+                "url": img,
+                "persisted_url": img,
+                "detail": "low",
+                "visual_match_candidate": True,
+                "label": str(r.get("name") or ""),
+            }
+        )
+        existing_urls.add(img)
+        added += 1
+    return added
+
+
 def _all_image_urls(attachments: list[dict[str, Any]]) -> list[str]:
     urls = []
     for a in attachments or []:
+        if a.get("visual_match_candidate"):
+            continue
         if a.get("type") in ("image", "photo"):
             url = a.get("url", "")
             if url:

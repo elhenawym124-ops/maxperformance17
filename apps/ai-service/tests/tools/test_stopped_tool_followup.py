@@ -74,3 +74,19 @@ async def test_a_failed_hand_over_does_not_cost_the_reply(flag):
     ctx = _ctx("هخلي حد من الفريق يتابع معاك")
     await stopped_tool.hand_over_if_promised(ctx, [STOPPED])
     assert ctx.final_reply
+
+
+async def test_unbacked_human_promise_flags_inbox_even_without_stopped_tool(flag):
+    ctx = _ctx("حقك عليّا يا فندم، هخلّي حد من الفريق يتابع معاك النهارده")
+    flagged = await stopped_tool.flag_unbacked_human_promise(ctx, [{"tool": "order_lookup", "status": "success", "result": {}}])
+    assert flagged is True
+    sent = flag.await_args.kwargs
+    assert (sent["company_id"], sent["conversation_id"], sent["keep_agent"]) == ("c1", "conv1", True)
+
+
+@pytest.mark.parametrize("backed_tool", ["escalate_to_human", "knowledge_ask_merchant", "handoff_to_agent", "schedule_followup"])
+async def test_unbacked_human_promise_skips_when_backed_by_tool(flag, backed_tool):
+    ctx = _ctx("هخلّي حد من الفريق يتابع معاك")
+    flagged = await stopped_tool.flag_unbacked_human_promise(ctx, [{"tool": backed_tool, "status": "success", "result": {}}])
+    assert flagged is False
+    flag.assert_not_awaited()

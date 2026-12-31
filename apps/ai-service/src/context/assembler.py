@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, ClassVar
 
 import structlog
@@ -510,6 +511,25 @@ class ContextAssembler:
         from src.pipeline.stages.skills_pipeline import get_agent_instructions
         base_prompt = ctx.system_prompt or (get_agent_instructions(ctx.agent) if ctx.agent else "") or ""
 
+        # Strip manager-only operational blocks on customer channels and customer_preview
+        # so customer prompts stay lean and never leak internal admin/ops workflows.
+        _ext_mem = getattr(ctx, "external_memory_context", None) or {}
+        _is_preview = isinstance(_ext_mem, dict) and str(_ext_mem.get("chatMode") or "").strip().lower() == "customer_preview"
+        if getattr(ctx, "is_customer_channel", False) or _is_preview:
+            base_prompt = re.sub(
+                r"<!--\s*MANAGER_ONLY_START\s*-->[\s\S]*?<!--\s*MANAGER_ONLY_END\s*-->",
+                "",
+                base_prompt,
+                flags=re.IGNORECASE,
+            )
+        else:
+            base_prompt = re.sub(
+                r"<!--\s*MANAGER_ONLY_(?:START|END)\s*-->",
+                "",
+                base_prompt,
+                flags=re.IGNORECASE,
+            )
+
         # Inject DB-level rules (only injected here, not inside the contract)
         _agent = ctx.agent
         if _agent:
@@ -901,7 +921,8 @@ You are continuing an existing conversation on Facebook Messenger that was previ
                     "(e.g. 'ملخص الوكالة', 'متابعة التحصيل', 'إدارة المهارات') and NEVER expose raw snake_case/dotted tool codes "
                     "(like agency.overview, AGENCY_MANAGER, manage_agent_skill) unless the manager explicitly asks for technical IDs. "
                     "Customer-channel formatting caps (such as 1-2 line WhatsApp brevity or no-table/no-markdown rules) do NOT apply here: "
-                    "give the manager thorough, structured analysis, clear numbers, and clean tables or action steps whenever helpful."
+                    "give the manager thorough, structured analysis, clear numbers, and clean tables or action steps whenever helpful. "
+                    "Customer-facing greeting/courtesy templates in PERSONA.md apply to external customers only — do NOT repeat welcome greetings on every turn with your manager."
                 )
                 if isinstance(runtime_instr, str) and runtime_instr.strip():
                     working_memory_lines.append(f"    Capability Inventory: {self._sanitize_content(runtime_instr.strip())}")

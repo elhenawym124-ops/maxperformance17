@@ -97,7 +97,7 @@ export function useAgentProfilesState() {
   const [draftIcon, setDraftIcon] = useState("🤖");
   const [draftDescription, setDraftDescription] = useState("");
   const [draftFiles, setDraftFiles] = useState<Record<string, string>>({});
-  const [draftConfig, setDraftConfig] = useState<Record<string, string>>({});
+  const [draftConfig, setDraftConfig] = useState<Record<string, any>>({});
   const [createOpen, setCreateOpen] = useState(false);
 
   const loaders = useAgentProfileLoaders({
@@ -152,7 +152,7 @@ export function useAgentProfilesState() {
       draftDescription !== (profile.agent.description || "") ||
       JSON.stringify(draftConfig) !==
         JSON.stringify(
-          (profile.agent as { config?: Record<string, string> }).config || {},
+          (profile.agent as { config?: Record<string, any> }).config || {},
         ) ||
       !FILES_EQUAL(draftFiles, profile.files)
     );

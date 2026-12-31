@@ -484,13 +484,19 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
             cfg["model"] = resolved.model_name
             logger.info("resolved_model_from_db_for_agent", agent_id=body.agent_id, model=resolved.model_name)
 
-    # 2026-11-13: thinking level → model adjustment (deepseek deep → reasoner)
+    # 2026-11-13: thinking level → model adjustment (legacy deepseek-chat deep → reasoner;
+    # deepseek-flash / deepseek-v4* stays native with 6-level DeepThink).
     try:
         from src.services.thinking_level import resolve_agent_model
+        _is_cust_chat = (
+            (body.channel or "").strip().lower() not in ("", "dashboard")
+            or str((body.memory_context or {}).get("chatMode") or "").strip().lower() == "customer_preview"
+        )
         cfg["model"] = resolve_agent_model(
             cfg.get("model"),
             dict(cfg.get("config") or {}),
             getattr(db_agent, "model_policy", None) or {},
+            is_customer=_is_cust_chat,
         ) or cfg.get("model")
     except Exception:
         pass
@@ -1261,6 +1267,13 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         for t in (tools if isinstance(tools, list) else [])
     )
 
+    _is_customer_or_preview_chat = (
+        (body.channel or "").strip().lower() not in ("", "dashboard")
+        or str((body.memory_context or {}).get("chatMode") or "").strip().lower() == "customer_preview"
+    )
+    raw_telemetry = payload.get("telemetry")
+    manager_telemetry = raw_telemetry if (not _is_customer_or_preview_chat and isinstance(raw_telemetry, dict)) else None
+
     return AgentChatResponse(
         status=status,
         thread_id=thread_id,
@@ -1275,6 +1288,7 @@ async def chat_with_agent(body: AgentChatRequest, session: SessionDep) -> AgentC
         tool_calls=list(tools) if isinstance(tools, list) else [],
         telegram_setup_card=telegram_setup_card,
         pipeline_trace=payload.get("pipeline_trace") if isinstance(payload.get("pipeline_trace"), dict) else None,
+        telemetry=manager_telemetry,
         compiled_system_prompt=payload.get("compiled_system_prompt") or None,
     )
 
@@ -1463,6 +1477,7 @@ async def chat_with_agent_stream(body: AgentChatRequest):
             "tool_calls": resp.tool_calls or [],
             "telegram_setup_card": resp.telegram_setup_card,
             "response_attachments": resp.response_attachments,
+            **({"telemetry": resp.telemetry} if resp.telemetry else {}),
         }, "finished" if resp.status != "error" else "error")
 
     async def _gen():
@@ -2574,9 +2589,13 @@ async def reconcile_agent(
     agent.budget = template.budget
     agent.version = template.version
     template_cfg = template.config if isinstance(template.config, dict) else {}
-    if isinstance(template_cfg.get("channelToolProfiles"), dict):
+    if template_cfg:
         merged_agent_cfg = dict(agent.config or {})
-        merged_agent_cfg["channelToolProfiles"] = template_cfg["channelToolProfiles"]
+        for k, v in template_cfg.items():
+            if k == "channelToolProfiles" and isinstance(v, dict):
+                merged_agent_cfg[k] = v
+            elif k not in merged_agent_cfg or merged_agent_cfg[k] is None:
+                merged_agent_cfg[k] = v
         agent.config = merged_agent_cfg
     if not keep_persona:
         agent.soul = None

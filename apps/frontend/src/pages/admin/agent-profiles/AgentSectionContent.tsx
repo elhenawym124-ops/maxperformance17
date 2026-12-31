@@ -21,8 +21,8 @@ interface AgentSectionContentProps {
   setDraftName: (value: string) => void;
   draftDescription: string;
   setDraftDescription: (value: string) => void;
-  draftConfig: Record<string, string>;
-  setDraftConfig: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  draftConfig: Record<string, any>;
+  setDraftConfig: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   draftFiles: Record<string, string>;
   setDraftFiles: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   approvalMode?: string;
@@ -90,6 +90,7 @@ export const AgentSectionContent: React.FC<AgentSectionContentProps> = ({
           setDraftDescription={setDraftDescription}
           draftConfig={draftConfig}
           setDraftConfig={setDraftConfig}
+          modelPolicy={profile.modelPolicy || undefined}
           draftFiles={draftFiles}
           setDraftFiles={setDraftFiles}
           personaIsCustom={Boolean(profile.personaIsCustom)}

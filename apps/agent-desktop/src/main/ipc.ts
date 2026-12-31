@@ -364,6 +364,10 @@ export function registerIpcHandlers(): void {
     success: true,
     profile: await api.getAgentProfileMeta(String(agentId)),
   }));
+  handle(IPC.AGENTS_RUNTIME_CONFIG, async (agentId: string) => ({
+    success: true,
+    ...(await api.getAgentRuntimeConfig(String(agentId))),
+  }));
   handle(IPC.AGENTS_MODELS, async () => ({
     success: true,
     models: await api.listModels(),

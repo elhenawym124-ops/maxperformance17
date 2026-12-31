@@ -147,7 +147,7 @@ export interface AgentProfileResponse {
     templateSlug: string | null;
     version?: string | null;
     channels?: string[];
-    config?: Record<string, string>;
+    config?: Record<string, any>;
   };
   files: {
     'SOUL.md': string;
@@ -178,7 +178,7 @@ export interface AgentProfileResponse {
   };
   guardrails?: Record<string, unknown>;
   personaIsCustom?: boolean;
-  modelPolicy: { default?: string; fallback?: string } | null;
+  modelPolicy: Record<string, any> | null;
 }
 
 export interface ModelsResponse {

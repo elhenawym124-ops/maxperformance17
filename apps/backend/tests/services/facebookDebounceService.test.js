@@ -349,7 +349,16 @@ describe('facebookDebounceService — outdated replies', () => {
   test('a reply that only read can be dropped, one that did something cannot', () => {
     expect(onlyReadTools([])).toBe(true);
     expect(onlyReadTools(undefined)).toBe(true);
-    expect(onlyReadTools([{ tool: 'order_lookup' }, { tool: 'shipment_track' }, { tool: 'education_info' }])).toBe(true);
+    expect(onlyReadTools([
+      { tool: 'order_lookup' },
+      { tool: 'shipment_track' },
+      { tool: 'education_info' },
+      { tool: 'shipping_customer_answer' },
+      { tool: 'courier_status' },
+      { tool: 'order_summary' },
+      { tool: 'coupon_validate' },
+      { tool: 'search_area_by_text' },
+    ])).toBe(true);
     expect(onlyReadTools([{ tool: 'order_lookup' }, { tool: 'scheduler_create_job' }])).toBe(false);
     expect(onlyReadTools([{ tool: 'shipping_ticket_create' }])).toBe(false);
     expect(onlyReadTools([{ tool: 'escalate_to_human' }])).toBe(false);

@@ -41,6 +41,47 @@ const FILE_TABS: Array<{ key: keyof AgentInstructions; file: "SOUL.md" | "AGENTS
   { key: "TOOLS", file: "TOOLS.md", label: "الأدوات (TOOLS)" },
 ];
 
+const EFFORT_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "adaptive", label: "ذكي تلقائي (Adaptive)" },
+  { value: "none", label: "فوري (بدون تفكير — 0 توكن)" },
+  { value: "minimal", label: "تدقيق خاطف (~1K توكن)" },
+  { value: "low", label: "تفكير سريع وموجز (~2K توكن)" },
+  { value: "medium", label: "تفكير متزن (~4K توكن)" },
+  { value: "high", label: "استدلال عميق (~8K توكن)" },
+  { value: "xhigh", label: "استدلال فائق (~16K توكن)" },
+  { value: "max", label: "أقصى استدلال منطقي (~32K+ توكن)" },
+];
+
+function parseBoolOpt(val: unknown, fallback: boolean): boolean {
+  if (typeof val === "boolean") return val;
+  if (typeof val === "string") {
+    const low = val.trim().toLowerCase();
+    if (["true", "1", "yes", "on"].includes(low)) return true;
+    if (["false", "0", "no", "off"].includes(low)) return false;
+  }
+  return fallback;
+}
+
+function resolveEffortOpt(
+  cfg: Record<string, unknown>,
+  policy: Record<string, unknown> | null | undefined,
+  channel: "customer" | "manager",
+): string {
+  const splitKey = channel === "customer" ? "customer_reasoning_effort" : "manager_reasoning_effort";
+  for (const src of [cfg, policy ?? {}]) {
+    const raw = src[splitKey] ?? src.reasoning_effort ?? src.thinking;
+    if (typeof raw === "string" && raw.trim()) {
+      const low = raw.trim().toLowerCase();
+      if (low === "adaptive") return "adaptive";
+      if (low === "fast" || low === "off" || low === "disabled") return "none";
+      if (low === "balanced") return "low";
+      if (low === "deep") return "high";
+      if (EFFORT_OPTIONS.some((o) => o.value === low)) return low;
+    }
+  }
+  return channel === "customer" ? "low" : "medium";
+}
+
 const Section: React.FC<{ title: string; action?: React.ReactNode; children: React.ReactNode }> = ({ title, action, children }) => (
   <section aria-label={title} className="border-t border-border/70 px-4 py-3">
     <div className="flex h-7 items-center">
@@ -121,6 +162,21 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
   const [filesSaving, setFilesSaving] = useState(false);
   const [activeFileTab, setActiveFileTab] = useState<keyof AgentInstructions>("SOUL");
   const [filesDraft, setFilesDraft] = useState<AgentInstructions>(NO_FILES);
+
+  // Runtime AI & performance settings dialog (thinking levels, parallel tools, vision, promise guard)
+  const [aiCfgOpen, setAiCfgOpen] = useState(false);
+  const [aiCfgLoading, setAiCfgLoading] = useState(false);
+  const [aiCfgSaving, setAiCfgSaving] = useState(false);
+  const [aiCfgReady, setAiCfgReady] = useState(false);
+  const [baseConfig, setBaseConfig] = useState<Record<string, unknown>>({});
+  const [customerEffort, setCustomerEffort] = useState("low");
+  const [managerEffort, setManagerEffort] = useState("medium");
+  const [parallelTools, setParallelTools] = useState(true);
+  const [toolLoadingMode, setToolLoadingMode] = useState("auto");
+  const [visualMatchVision, setVisualMatchVision] = useState(true);
+  const [autoFlagUnbacked, setAutoFlagUnbacked] = useState(true);
+  const [tokenBudget, setTokenBudget] = useState("");
+  const aiCfgRequest = useRef(0);
 
   const [copyOpen, setCopyOpen] = useState(false);
   const [targetCompanyId, setTargetCompanyId] = useState("");
@@ -237,6 +293,85 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
     toast.success("تم حذف القاعدة");
   };
 
+  const openAiSettings = () => {
+    const request = ++aiCfgRequest.current;
+    setAiCfgOpen(true);
+    setAiCfgLoading(true);
+    setAiCfgReady(false);
+    const loader = bridge().agents.runtimeConfig;
+    if (!loader) {
+      setAiCfgLoading(false);
+      setBaseConfig({});
+      setCustomerEffort("low");
+      setManagerEffort("medium");
+      setParallelTools(true);
+      setToolLoadingMode("auto");
+      setVisualMatchVision(true);
+      setAutoFlagUnbacked(true);
+      setTokenBudget("");
+      setAiCfgReady(true);
+      return;
+    }
+    void loader(agent.id)
+      .then((res) => {
+        if (request !== aiCfgRequest.current) return;
+        setAiCfgLoading(false);
+        if (!res.success) return;
+        const cfg = res.config || {};
+        const policy = res.modelPolicy || null;
+        setBaseConfig(cfg);
+        setCustomerEffort(resolveEffortOpt(cfg, policy, "customer"));
+        setManagerEffort(resolveEffortOpt(cfg, policy, "manager"));
+        setParallelTools(parseBoolOpt(cfg.parallel_tool_calls ?? policy?.parallel_tool_calls, true));
+        setToolLoadingMode(String(cfg.tool_loading_mode || policy?.tool_loading_mode || "auto"));
+        setVisualMatchVision(parseBoolOpt(cfg.visual_match_vision ?? policy?.visual_match_vision, true));
+        setAutoFlagUnbacked(parseBoolOpt(cfg.auto_flag_unbacked_promise ?? policy?.auto_flag_unbacked_promise, true));
+        const budgetRaw = cfg.token_budget ?? policy?.token_budget;
+        setTokenBudget(budgetRaw ? String(budgetRaw) : "");
+        setAiCfgReady(true);
+      })
+      .catch(() => {
+        if (request !== aiCfgRequest.current) return;
+        setAiCfgLoading(false);
+      });
+  };
+
+  const saveAiSettings = async () => {
+    if (!aiCfgReady) return;
+    setAiCfgSaving(true);
+    try {
+      const nextConfig: Record<string, unknown> = {
+        ...baseConfig,
+        customer_reasoning_effort: customerEffort,
+        manager_reasoning_effort: managerEffort,
+        parallel_tool_calls: parallelTools,
+        tool_loading_mode: toolLoadingMode,
+        visual_match_vision: visualMatchVision,
+        auto_flag_unbacked_promise: autoFlagUnbacked,
+      };
+      const parsedBudget = tokenBudget.trim() ? Number(tokenBudget.trim()) : null;
+      if (parsedBudget && Number.isFinite(parsedBudget) && parsedBudget >= 4000) {
+        nextConfig.token_budget = Math.round(parsedBudget);
+      } else {
+        delete nextConfig.token_budget;
+      }
+      const res = await bridge().agents.saveFiles(agent.id, {
+        name: agent.name,
+        role: agent.role,
+        config: nextConfig,
+      });
+      if (!res.success) {
+        toast.error(res.error || "تعذر حفظ إعدادات الذكاء والأداء");
+        return;
+      }
+      setBaseConfig(nextConfig);
+      toast.success("تم حفظ إعدادات الذكاء والأداء");
+      setAiCfgOpen(false);
+    } finally {
+      setAiCfgSaving(false);
+    }
+  };
+
   const openFilesEditor = () => {
     const request = ++filesRequest.current;
     setFilesOpen(true);
@@ -332,7 +467,18 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[17px] font-semibold leading-tight text-foreground">{name}</h2>
           <p className="truncate text-sm text-muted-foreground">{job}</p>
-          {modelLabel && <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground" dir="ltr">{modelLabel}</p>}
+          {modelLabel && (
+            <button
+              type="button"
+              onClick={openAiSettings}
+              title="تعديل إعدادات الذكاء ومستوى التفكير"
+              className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate font-mono text-[11px] text-muted-foreground transition-colors hover:text-petrol cursor-pointer"
+              dir="ltr"
+            >
+              <span className="truncate">{modelLabel}</span>
+              <SlidersHorizontal className="size-3 shrink-0" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -519,8 +665,12 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
               <Brain className="size-4" />
               النموذج ومستوى التفكير
             </Button>
-            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setToolsOpen(true)}>
+            <Button size="sm" variant="outline" className="w-full justify-start" onClick={openAiSettings}>
               <SlidersHorizontal className="size-4" />
+              إعدادات الذكاء والتفكير
+            </Button>
+            <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => setToolsOpen(true)}>
+              <Wrench className="size-4" />
               تعديل الأدوات
             </Button>
             <Button size="sm" variant="outline" className="w-full justify-start" onClick={openFilesEditor}>
@@ -586,6 +736,129 @@ export const AgentPanel: React.FC<AgentPanelProps> = ({
         agentName={name}
         onToolsUpdated={(nextTools) => onAgentUpdated?.(agent.id, { allowedTools: nextTools })}
       />
+
+      {/* Runtime AI & Performance Settings Dialog */}
+      <Dialog open={aiCfgOpen} onClose={() => setAiCfgOpen(false)} title={`إعدادات الذكاء والأداء — ${name}`} className="max-w-lg">
+        <div className="space-y-3.5 p-4">
+          {aiCfgLoading ? (
+            <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              جارٍ تحميل إعدادات الوكيل…
+            </p>
+          ) : !aiCfgReady ? (
+            <div role="alert" className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
+              تعذر تحميل إعدادات الوكيل
+              <Button size="md" variant="outline" onClick={openAiSettings}>
+                إعادة المحاولة
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="desktop-customer-effort" className="mb-1 block text-[12px] font-medium text-foreground">
+                    تفكير قنوات العملاء
+                  </label>
+                  <select
+                    id="desktop-customer-effort"
+                    value={customerEffort}
+                    onChange={(e) => setCustomerEffort(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                  >
+                    {EFFORT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="desktop-manager-effort" className="mb-1 block text-[12px] font-medium text-foreground">
+                    تفكير شات المدير
+                  </label>
+                  <select
+                    id="desktop-manager-effort"
+                    value={managerEffort}
+                    onChange={(e) => setManagerEffort(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                  >
+                    {EFFORT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="desktop-tool-mode" className="mb-1 block text-[12px] font-medium text-foreground">
+                    وضع تحميل الأدوات
+                  </label>
+                  <select
+                    id="desktop-tool-mode"
+                    value={toolLoadingMode}
+                    onChange={(e) => setToolLoadingMode(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                  >
+                    <option value="auto">تلقائي (on-demand فوق 30 أداة)</option>
+                    <option value="on_demand">عند الطلب دائماً (أدق وأوفر)</option>
+                    <option value="eager">تحميل كل الأدوات دفعة واحدة</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="desktop-token-budget" className="mb-1 block text-[12px] font-medium text-foreground">
+                    ميزانية السياق (اختياري)
+                  </label>
+                  <input
+                    id="desktop-token-budget"
+                    type="number"
+                    min={4000}
+                    step={4000}
+                    value={tokenBudget}
+                    onChange={(e) => setTokenBudget(e.target.value)}
+                    placeholder="تلقائي (120000 لـ DeepSeek Flash)"
+                    className="h-9 w-full rounded-lg border border-border/70 bg-surface px-3 text-[13px] text-foreground focus:border-petrol focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-border/70 bg-surface-subtle p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[13px] font-medium text-foreground">أدوات متوازية (Parallel Tools)</p>
+                    <p className="text-[11px] text-muted-foreground">ينفذ أكثر من أداة في نفس اللفة لتقليل زمن الرد</p>
+                  </div>
+                  <Switch ariaLabel="تفعيل الأدوات المتوازية" checked={parallelTools} onCheckedChange={setParallelTools} />
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+                  <div>
+                    <p className="text-[13px] font-medium text-foreground">المقارنة البصرية للصور (Vision)</p>
+                    <p className="text-[11px] text-muted-foreground">يرفق صور المنتجات المرشحة ليقارنها الموديل بصرياً</p>
+                  </div>
+                  <Switch ariaLabel="تفعيل المقارنة البصرية للصور" checked={visualMatchVision} onCheckedChange={setVisualMatchVision} />
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
+                  <div>
+                    <p className="text-[13px] font-medium text-foreground">حماية الوعود البشرية</p>
+                    <p className="text-[11px] text-muted-foreground">تنبيه تلقائي لو وعد الوكيل بمتابعة بشرية بدون تصعيد</p>
+                  </div>
+                  <Switch ariaLabel="تفعيل حماية الوعود البشرية" checked={autoFlagUnbacked} onCheckedChange={setAutoFlagUnbacked} />
+                </div>
+              </div>
+            </>
+          )}
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Button size="md" variant="ghost" onClick={() => setAiCfgOpen(false)}>
+              إلغاء
+            </Button>
+            <Button size="md" disabled={!aiCfgReady || aiCfgSaving} onClick={() => void saveAiSettings()}>
+              {aiCfgSaving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       {/* Instruction files editor */}
       <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} title={`ملفات تعليمات ${name}`} className="max-w-2xl">

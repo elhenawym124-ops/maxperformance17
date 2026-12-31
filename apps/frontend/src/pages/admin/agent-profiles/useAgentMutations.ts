@@ -19,8 +19,8 @@ interface UseAgentMutationsProps {
   setDraftIcon: (icon: string) => void;
   draftDescription: string;
   setDraftDescription: (desc: string) => void;
-  draftConfig: Record<string, string>;
-  setDraftConfig: (config: Record<string, string>) => void;
+  draftConfig: Record<string, any>;
+  setDraftConfig: (config: Record<string, any>) => void;
   draftFiles: Record<string, string>;
   setDraftFiles: (files: Record<string, string>) => void;
   setEditing: (editing: boolean) => void;

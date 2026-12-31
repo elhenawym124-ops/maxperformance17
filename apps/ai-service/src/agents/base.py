@@ -68,7 +68,11 @@ from src.llm.model_capabilities import (
 )
 from src.mcp_integration.registry import get_mcp_registry
 from src.pipeline.agent_scope import agent_scope
-from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
+from src.pipeline.context import (
+    DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL,
+    PipelineContext,
+    resolve_token_budget_for_model,
+)
 from src.pipeline.runner import execute_pipeline
 from src.pipeline.stages.retrieve_knowledge import retrieve_knowledge
 from src.pipeline.stages.retrieve_web_evidence import retrieve_web_evidence
@@ -1178,6 +1182,7 @@ class BaseAgent:
             conversation_id=str(task.get("conversation_id") or thread_id),
             attachments=attachments,
             external_memory_context=self._build_external_memory_context(task),
+            token_budget=int(task.get("token_budget") or resolve_token_budget_for_model(self.model)),
             request_id=task.get("request_id"),
             prompt_hash=task.get("prompt_hash"),
             partner_read_only=bool(task.get("partner_read_only", False)),
@@ -1451,6 +1456,7 @@ class BaseAgent:
             conversation_id=str(task.get("conversation_id") or thread_id),
             attachments=attachments,
             external_memory_context=self._build_external_memory_context(task),
+            token_budget=int(task.get("token_budget") or resolve_token_budget_for_model(self.model)),
         )
         if attachments and not supports_vision(self.model, self.config.provider) and task_llm_client is None:
             emitter.emit("run_error", {"error": "vision_model_unavailable"})
@@ -1607,6 +1613,7 @@ class BaseAgent:
             pass  # let upstream handle empty reply instead of fabricating one
         effective_model_selection = getattr(ctx, "model_selection", None) or self._last_model_selection
         pipeline_trace = _build_pipeline_trace(ctx, effective_model_selection)
+        turn_telemetry = _build_turn_telemetry(ctx, effective_model_selection, self.model, getattr(self.config, "provider", None))
         return {
             "agent_id": self.id,
             "role": self.role,
@@ -1628,6 +1635,7 @@ class BaseAgent:
                 "tool_rounds": ctx.rounds,
                 "tools": executed,
                 "pipeline_trace": pipeline_trace,
+                "telemetry": turn_telemetry,
                 "compiled_system_prompt": ctx.system_prompt or "",
                 "repaired": ctx.repaired,
                 "status": (ctx.early_return or {}).get("status", "ok"),
@@ -1645,6 +1653,39 @@ class BaseAgent:
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
+
+
+def _build_turn_telemetry(
+    ctx: PipelineContext,
+    model_selection: dict[str, Any] | None,
+    fallback_model: str | None,
+    fallback_provider: str | None,
+) -> dict[str, Any]:
+    """Build compact turn telemetry for manager/dashboard chats (never exposed on customer channels)."""
+    selection = model_selection if isinstance(model_selection, dict) else {}
+    usage = _trace_attr(ctx, "llm_usage")
+    prompt_tokens = int(usage.get("prompt_tokens") or 0) if isinstance(usage, dict) else 0
+    output_tokens = int(usage.get("completion_tokens") or 0) if isinstance(usage, dict) else 0
+    cached_tokens = int(usage.get("cached_tokens") or 0) if isinstance(usage, dict) else 0
+    cache_hit_ratio = round(cached_tokens / prompt_tokens, 3) if prompt_tokens > 0 and cached_tokens >= 0 else None
+    raw_reasoning = _trace_attr(ctx, "reasoning_content")
+    reasoning_text = str(raw_reasoning).strip()[:4000] if isinstance(raw_reasoning, str) and raw_reasoning.strip() else None
+    executed = _trace_attr(ctx, "executed_tools", []) or []
+    return {
+        "model": _trace_attr(ctx, "actual_model") or selection.get("model") or fallback_model,
+        "provider": _trace_attr(ctx, "actual_provider") or selection.get("provider") or fallback_provider,
+        "reasoningEffort": _trace_attr(ctx, "reasoning_effort"),
+        "reasoningContent": reasoning_text,
+        "promptTokens": prompt_tokens or None,
+        "outputTokens": output_tokens or None,
+        "cachedTokens": cached_tokens if prompt_tokens > 0 else None,
+        "cacheHitRatio": cache_hit_ratio,
+        "tokenBudget": _trace_attr(ctx, "token_budget"),
+        "historyCompacted": bool(_trace_attr(ctx, "history_compacted", False)),
+        "historyDroppedCount": int(_trace_attr(ctx, "history_dropped_count", 0) or 0),
+        "toolCount": len(executed) if isinstance(executed, list) else 0,
+        "offeredToolCount": int(_trace_attr(ctx, "offered_tool_count", 0) or 0),
+    }
 
 
 def _utcnow() -> datetime:

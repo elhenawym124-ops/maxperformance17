@@ -16,7 +16,7 @@ interface UseAgentProfileLoadersProps {
   setDraftIcon: (icon: string) => void;
   setDraftDescription: (desc: string) => void;
   setDraftFiles: (files: Record<string, string>) => void;
-  setDraftConfig: (config: Record<string, string>) => void;
+  setDraftConfig: (config: Record<string, any>) => void;
 }
 
 export function useAgentProfileLoaders({
@@ -173,7 +173,7 @@ export function useAgentProfileLoaders({
         setDraftDescription(data.agent.description || "");
         setDraftFiles({ ...(data.files || {}) });
         setDraftConfig({
-          ...((data.agent as { config?: Record<string, string> }).config || {}),
+          ...((data.agent as { config?: Record<string, any> }).config || {}),
         });
       } catch (err: unknown) {
         try {
@@ -188,7 +188,7 @@ export function useAgentProfileLoaders({
               model?: string | null;
               status?: string;
               templateSlug?: string | null;
-              config?: Record<string, string>;
+              config?: Record<string, any>;
             };
             files?: Record<string, string>;
             allowedTools?: string[];

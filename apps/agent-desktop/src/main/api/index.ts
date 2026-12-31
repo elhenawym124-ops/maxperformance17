@@ -11,6 +11,7 @@ import type {
   AgentPauseState,
   AgentProfileMeta,
   AgentRecord,
+  AgentRuntimeConfig,
   AgentSaveFilesPayload,
   AgentTemplate,
   AgentToolCatalogItem,
@@ -643,6 +644,22 @@ export const api = {
     if (!files || profile.filesLive === false) throw new Error('تعذر تحميل تعليمات الوكيل الحالية');
     const text = (name: string) => String(files[`${name}.md`] ?? '');
     return { SOUL: text('SOUL'), AGENTS: text('AGENTS'), TOOLS: text('TOOLS'), PERSONA: text('PERSONA') };
+  },
+
+  /** Live agent config + template modelPolicy for runtime settings dialog. */
+  async getAgentRuntimeConfig(agentId: string): Promise<AgentRuntimeConfig> {
+    const profile = await client.request<Json>('GET', `${agentPath(agentId)}/profile`);
+    const agent = (profile?.agent && typeof profile.agent === 'object' ? profile.agent : {}) as Json;
+    const config = agent.config && typeof agent.config === 'object' ? (agent.config as Record<string, unknown>) : {};
+    const modelPolicy =
+      profile?.modelPolicy && typeof profile.modelPolicy === 'object'
+        ? (profile.modelPolicy as Record<string, unknown>)
+        : null;
+    return {
+      model: typeof agent.model === 'string' ? agent.model : null,
+      config,
+      modelPolicy,
+    };
   },
 
   streamChat(

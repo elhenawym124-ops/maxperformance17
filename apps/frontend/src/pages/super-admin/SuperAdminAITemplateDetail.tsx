@@ -290,10 +290,14 @@ const SuperAdminAITemplateDetail: React.FC = () => {
                 <MetaCard label="النموذج الافتراضي" value={t.model_policy?.default || "-"} />
                 <MetaCard label="النموذج البديل" value={Array.isArray(t.model_policy?.fallback) ? t.model_policy.fallback.join(" → ") : (t.model_policy?.fallback || "-")} />
                 <MetaCard
-                  label="مستوى التفكير (Reasoning Effort)"
+                  label="تفكير قنوات العملاء"
                   value={(() => {
-                    const effort = t.model_policy?.reasoning_effort || (t.model_policy?.thinking === "deep" ? "high" : t.model_policy?.thinking === "balanced" ? "low" : "none");
+                    const effort =
+                      t.model_policy?.customer_reasoning_effort ||
+                      t.model_policy?.reasoning_effort ||
+                      (t.model_policy?.thinking === "deep" ? "high" : t.model_policy?.thinking === "balanced" ? "low" : "none");
                     const labels: Record<string, string> = {
+                      adaptive: "ذكي تلقائي (Adaptive — يتكيف مع صعوبة الرسالة)",
                       none: "فوري (بدون تفكير — 0 توكن)",
                       minimal: "تدقيق خاطف (~1K توكن)",
                       low: "تفكير سريع وموجز (~2K توكن)",
@@ -305,6 +309,51 @@ const SuperAdminAITemplateDetail: React.FC = () => {
                     return labels[effort] || labels.none;
                   })()}
                 />
+                <MetaCard
+                  label="تفكير شات المدير"
+                  value={(() => {
+                    const effort =
+                      t.model_policy?.manager_reasoning_effort ||
+                      t.model_policy?.reasoning_effort ||
+                      (t.model_policy?.thinking === "deep" ? "high" : t.model_policy?.thinking === "balanced" ? "low" : "medium");
+                    const labels: Record<string, string> = {
+                      adaptive: "ذكي تلقائي (Adaptive — يتكيف مع صعوبة الرسالة)",
+                      none: "فوري (بدون تفكير — 0 توكن)",
+                      minimal: "تدقيق خاطف (~1K توكن)",
+                      low: "تفكير سريع وموجز (~2K توكن)",
+                      medium: "تفكير متزن (~4K توكن)",
+                      high: "استدلال عميق (~8K توكن)",
+                      xhigh: "استدلال فائق (~16K توكن)",
+                      max: "أقصى استدلال منطقي (~32K+ توكن)",
+                    };
+                    return labels[effort] || labels.medium;
+                  })()}
+                />
+                <MetaCard
+                  label="أدوات متوازية (Parallel)"
+                  value={t.model_policy?.parallel_tool_calls === false ? "معطّل" : "مفعّل (افتراضي لـ V4)"}
+                />
+                <MetaCard
+                  label="وضع تحميل الأدوات"
+                  value={
+                    t.model_policy?.tool_loading_mode === "eager"
+                      ? "تحميل الكل (eager)"
+                      : t.model_policy?.tool_loading_mode === "on_demand"
+                        ? "عند الطلب دائماً (on_demand)"
+                        : "تلقائي (on-demand فوق 30 أداة)"
+                  }
+                />
+                <MetaCard
+                  label="المقارنة البصرية للصور"
+                  value={t.model_policy?.visual_match_vision === false ? "معطّل" : "مفعّل"}
+                />
+                <MetaCard
+                  label="حماية الوعود البشرية"
+                  value={t.model_policy?.auto_flag_unbacked_promise === false ? "معطّل" : "مفعّل"}
+                />
+                {t.model_policy?.token_budget ? (
+                  <MetaCard label="ميزانية السياق (توكن)" value={Number(t.model_policy.token_budget).toLocaleString("en-US")} />
+                ) : null}
               </div>
               <ModelPolicyEditor slug={t.slug} policy={t.model_policy || {}} onSaved={fetchTemplate} />
             </Section>
@@ -667,7 +716,29 @@ const CompaniesTab: React.FC<{ slug: string; onEditAgent: (a: any) => void; onRe
 
 export default SuperAdminAITemplateDetail;
 
-// ── 2026-11-13: Model Policy editor (default model, fallback chain, thinking level) ──
+// ── 2026-11-13: Model Policy editor (default model, fallback chain, split thinking & DeepSeek V4 options) ──
+const EFFORT_OPTIONS = [
+  { value: "adaptive", label: "ذكي تلقائي (Adaptive — يتكيف مع صعوبة الرسالة)" },
+  { value: "none", label: "فوري (بدون تفكير — 0 توكن)" },
+  { value: "minimal", label: "تدقيق خاطف (~1K توكن)" },
+  { value: "low", label: "تفكير سريع وموجز (~2K توكن)" },
+  { value: "medium", label: "تفكير متزن (~4K توكن)" },
+  { value: "high", label: "استدلال عميق (~8K توكن)" },
+  { value: "xhigh", label: "استدلال فائق (~16K توكن)" },
+  { value: "max", label: "أقصى استدلال منطقي (~32K+ توكن)" },
+];
+
+const resolvePolicyEffort = (policy: Record<string, any> | undefined, channel: "customer" | "manager") => {
+  const splitKey = channel === "customer" ? "customer_reasoning_effort" : "manager_reasoning_effort";
+  if (policy?.[splitKey]) return String(policy[splitKey]);
+  if (policy?.reasoning_effort) return String(policy.reasoning_effort);
+  if (policy?.thinking === "adaptive") return "adaptive";
+  if (policy?.thinking === "deep") return "high";
+  if (policy?.thinking === "balanced") return "low";
+  if (policy?.thinking === "fast") return "none";
+  return channel === "customer" ? "low" : "medium";
+};
+
 const ModelPolicyEditor = ({ slug, policy, onSaved }: {
   slug: string;
   policy: Record<string, any>;
@@ -679,12 +750,17 @@ const ModelPolicyEditor = ({ slug, policy, onSaved }: {
   const [fallbackText, setFallbackText] = useState(
     Array.isArray(policy?.fallback) ? policy.fallback.join(", ") : (policy?.fallback || "")
   );
-  const [reasoningEffort, setReasoningEffort] = useState(
-    policy?.reasoning_effort || (policy?.thinking === "deep" ? "high" : policy?.thinking === "balanced" ? "low" : "none")
-  );
+  const [customerEffort, setCustomerEffort] = useState(() => resolvePolicyEffort(policy, "customer"));
+  const [managerEffort, setManagerEffort] = useState(() => resolvePolicyEffort(policy, "manager"));
+  const [parallelTools, setParallelTools] = useState(policy?.parallel_tool_calls !== false);
+  const [toolLoadingMode, setToolLoadingMode] = useState<string>(policy?.tool_loading_mode || "auto");
+  const [visualMatchVision, setVisualMatchVision] = useState(policy?.visual_match_vision !== false);
+  const [autoFlagUnbacked, setAutoFlagUnbacked] = useState(policy?.auto_flag_unbacked_promise !== false);
+  const [tokenBudget, setTokenBudget] = useState(policy?.token_budget ? String(policy.token_budget) : "");
   const [err, setErr] = useState("");
 
   const thinkingMap: Record<string, string> = {
+    adaptive: "adaptive",
     none: "fast",
     minimal: "minimal",
     low: "balanced",
@@ -698,9 +774,13 @@ const ModelPolicyEditor = ({ slug, policy, onSaved }: {
     if (open) {
       setDefaultModel(policy?.default || "");
       setFallbackText(Array.isArray(policy?.fallback) ? policy.fallback.join(", ") : (policy?.fallback || ""));
-      setReasoningEffort(
-        policy?.reasoning_effort || (policy?.thinking === "deep" ? "high" : policy?.thinking === "balanced" ? "low" : "none")
-      );
+      setCustomerEffort(resolvePolicyEffort(policy, "customer"));
+      setManagerEffort(resolvePolicyEffort(policy, "manager"));
+      setParallelTools(policy?.parallel_tool_calls !== false);
+      setToolLoadingMode(policy?.tool_loading_mode || "auto");
+      setVisualMatchVision(policy?.visual_match_vision !== false);
+      setAutoFlagUnbacked(policy?.auto_flag_unbacked_promise !== false);
+      setTokenBudget(policy?.token_budget ? String(policy.token_budget) : "");
       setErr("");
     }
   }, [open, policy]);
@@ -709,17 +789,27 @@ const ModelPolicyEditor = ({ slug, policy, onSaved }: {
     setSaving(true); setErr("");
     try {
       const fallbackList = fallbackText.split(",").map(s => s.trim()).filter(Boolean);
-      const thinking = thinkingMap[reasoningEffort] || "fast";
-      const body: Record<string, any> = {
-        model_policy: {
-          ...policy,
-          default: defaultModel.trim(),
-          fallback: fallbackList,
-          thinking,
-          reasoning_effort: reasoningEffort,
-        },
+      const thinking = thinkingMap[customerEffort] || "balanced";
+      const parsedBudget = tokenBudget.trim() ? Number(tokenBudget.trim()) : null;
+      const nextPolicy: Record<string, any> = {
+        ...policy,
+        default: defaultModel.trim(),
+        fallback: fallbackList,
+        thinking,
+        reasoning_effort: customerEffort,
+        customer_reasoning_effort: customerEffort,
+        manager_reasoning_effort: managerEffort,
+        parallel_tool_calls: parallelTools,
+        tool_loading_mode: toolLoadingMode,
+        visual_match_vision: visualMatchVision,
+        auto_flag_unbacked_promise: autoFlagUnbacked,
       };
-      await apiClient.put(`/super-admin/agents/${slug}`, body);
+      if (parsedBudget && Number.isFinite(parsedBudget) && parsedBudget >= 4000) {
+        nextPolicy.token_budget = Math.round(parsedBudget);
+      } else {
+        delete nextPolicy.token_budget;
+      }
+      await apiClient.put(`/super-admin/agents/${slug}`, { model_policy: nextPolicy });
       setOpen(false);
       onSaved();
     } catch (e: any) {
@@ -730,40 +820,70 @@ const ModelPolicyEditor = ({ slug, policy, onSaved }: {
   if (!open) {
     return (
       <Button variant="outline" size="sm" className="mt-3" onClick={() => setOpen(true)}>
-        <Braces className="size-3.5 ms-1" /> تعديل سلسلة النماذج ومستوى التفكير
+        <Braces className="size-3.5 ms-1" /> تعديل سلسلة النماذج وإعدادات الأداء والتفكير
       </Button>
     );
   }
 
   return (
-    <div className="mt-3 space-y-2 border rounded-lg p-3 bg-muted/30">
-      <div className="grid grid-cols-2 gap-2">
+    <div className="mt-3 space-y-3 border rounded-lg p-3 bg-muted/30">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <label className="text-xs font-medium text-muted-foreground">النموذج الافتراضي
           <input className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-sm" value={defaultModel}
             onChange={(e) => setDefaultModel(e.target.value)} placeholder="deepseek-flash" />
         </label>
-        <label className="text-xs font-medium text-muted-foreground">مستوى التفكير الاستدلالي (DeepSeek Flash 4)
-          <select className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-xs" value={reasoningEffort}
-            onChange={(e) => setReasoningEffort(e.target.value)}>
-            <option value="none">فوري (بدون تفكير — 0 توكن)</option>
-            <option value="minimal">تدقيق خاطف (~1K توكن)</option>
-            <option value="low">تفكير سريع وموجز (~2K توكن)</option>
-            <option value="medium">تفكير متزن (~4K توكن)</option>
-            <option value="high">استدلال عميق (~8K توكن)</option>
-            <option value="xhigh">استدلال فائق (~16K توكن)</option>
-            <option value="max">أقصى استدلال منطقي (~32K+ توكن)</option>
+        <label className="text-xs font-medium text-muted-foreground">سلسلة البدائل (مفصولة بفاصلة)
+          <input className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-sm" value={fallbackText}
+            onChange={(e) => setFallbackText(e.target.value)} placeholder="gemini-2.5-flash, groq/openai/gpt-oss-120b" />
+        </label>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label className="text-xs font-medium text-muted-foreground">تفكير قنوات العملاء (واتساب/ماسنجر/الموقع)
+          <select className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-xs" value={customerEffort}
+            onChange={(e) => setCustomerEffort(e.target.value)}>
+            {EFFORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-medium text-muted-foreground">تفكير شات المدير (لوحة التحكم والديسكتوب)
+          <select className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-xs" value={managerEffort}
+            onChange={(e) => setManagerEffort(e.target.value)}>
+            {EFFORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </label>
       </div>
-      <label className="block text-xs font-medium text-muted-foreground">سلسلة البدائل (بترتيب الأولوية، مفصولة بفاصلة)
-        <input className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-sm" value={fallbackText}
-          onChange={(e) => setFallbackText(e.target.value)} placeholder="gemini-2.5-flash, groq/openai/gpt-oss-120b" />
-      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label className="text-xs font-medium text-muted-foreground">وضع تحميل الأدوات
+          <select className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-xs" value={toolLoadingMode}
+            onChange={(e) => setToolLoadingMode(e.target.value)}>
+            <option value="auto">تلقائي (on-demand فوق 30 أداة في شات المدير)</option>
+            <option value="on_demand">عند الطلب دائماً (أعلى دقة وأقل توكن)</option>
+            <option value="eager">تحميل كل الأدوات دفعة واحدة</option>
+          </select>
+        </label>
+        <label className="text-xs font-medium text-muted-foreground">ميزانية السياق (اختياري — توكن)
+          <input type="number" min={4000} step={4000} className="mt-1 w-full h-8 rounded-md border bg-background px-2 text-sm" value={tokenBudget}
+            onChange={(e) => setTokenBudget(e.target.value)} placeholder="تلقائي (120000 لـ DeepSeek Flash)" />
+        </label>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
+        <label className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 cursor-pointer">
+          <input type="checkbox" checked={parallelTools} onChange={(e) => setParallelTools(e.target.checked)} />
+          <span>أدوات متوازية (Parallel)</span>
+        </label>
+        <label className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 cursor-pointer">
+          <input type="checkbox" checked={visualMatchVision} onChange={(e) => setVisualMatchVision(e.target.checked)} />
+          <span>مقارنة الصور البصرية</span>
+        </label>
+        <label className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 cursor-pointer">
+          <input type="checkbox" checked={autoFlagUnbacked} onChange={(e) => setAutoFlagUnbacked(e.target.checked)} />
+          <span>حماية الوعود البشرية</span>
+        </label>
+      </div>
       {err && <p className="text-xs text-destructive">{err}</p>}
       <div className="flex gap-2 justify-end">
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>إلغاء</Button>
         <Button size="sm" disabled={saving || !defaultModel.trim()} onClick={save}>
-          {saving ? "جارٍ الحفظ..." : "حفظ سلسلة النماذج"}
+          {saving ? "جارٍ الحفظ..." : "حفظ إعدادات القالب"}
         </Button>
       </div>
     </div>

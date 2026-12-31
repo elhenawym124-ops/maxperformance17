@@ -93,3 +93,53 @@ it("shows Full Permissions switch in AgentPanel, opens dialog to enable, and tur
     ),
   );
 });
+
+it("loads and saves split customer/manager reasoning and DeepSeek V4 performance settings", async () => {
+  const runtimeConfig = vi.fn().mockResolvedValue({
+    success: true,
+    model: "deepseek-flash",
+    config: { soul_tone: "friendly" },
+    modelPolicy: {
+      customer_reasoning_effort: "low",
+      manager_reasoning_effort: "medium",
+      parallel_tool_calls: true,
+      tool_loading_mode: "auto",
+      visual_match_vision: true,
+      auto_flag_unbacked_promise: true,
+    },
+  });
+  Object.assign(window, {
+    electronAPI: {
+      agents: { instructions, runtimeConfig, saveFiles },
+      control: {},
+    },
+  });
+
+  render(panel("ياسمين"));
+  await userEvent.click(screen.getByRole("button", { name: /إعدادات الذكاء والتفكير/ }));
+  const customerSelect = await screen.findByLabelText("تفكير قنوات العملاء");
+  const managerSelect = screen.getByLabelText("تفكير شات المدير");
+  expect(customerSelect).toHaveValue("low");
+  expect(managerSelect).toHaveValue("medium");
+
+  await userEvent.selectOptions(customerSelect, "medium");
+  await userEvent.selectOptions(managerSelect, "high");
+  await userEvent.click(screen.getByRole("button", { name: "حفظ الإعدادات" }));
+
+  await waitFor(() =>
+    expect(saveFiles).toHaveBeenCalledWith(
+      "ياسمين",
+      expect.objectContaining({
+        config: expect.objectContaining({
+          soul_tone: "friendly",
+          customer_reasoning_effort: "medium",
+          manager_reasoning_effort: "high",
+          parallel_tool_calls: true,
+          tool_loading_mode: "auto",
+          visual_match_vision: true,
+          auto_flag_unbacked_promise: true,
+        }),
+      }),
+    ),
+  );
+});

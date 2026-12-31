@@ -1,9 +1,33 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-# Default token budget for context window (calibrated for gemini-2.5-flash)
-TOKEN_BUDGET_DEFAULT = 12_000
+# Default token budget for context window (safe baseline for 128K-1M models;
+# previously 12_000 which wiped multi-turn history for ~15K-token Arabic agents).
+TOKEN_BUDGET_DEFAULT = 64_000
 DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL = "disableExternalEmbeddingRetrieval"
+
+# Long-context models (128K-1M windows with low-cost prefix caching) get 120K
+# active budget, matching the SDK runtime cap in BaseAgent.
+_LONG_CONTEXT_MODEL_MARKERS = (
+    "deepseek-flash",
+    "deepseek-v4",
+    "gemini-2",
+    "gpt-4.1",
+    "gpt-5",
+    "claude-3-7",
+    "claude-sonnet-4",
+    "claude-opus-4",
+    "kimi-k3",
+    "mimo-v2",
+)
+
+
+def resolve_token_budget_for_model(model: str | None) -> int:
+    """Return an appropriate active prompt+history token budget for ``model``."""
+    name = str(model or "").strip().lower()
+    if any(marker in name for marker in _LONG_CONTEXT_MODEL_MARKERS):
+        return 120_000
+    return TOKEN_BUDGET_DEFAULT
 
 
 @dataclass
@@ -71,6 +95,12 @@ class PipelineContext:
     llm_response: str = ""
     reasoning_content: str | None = None
     reasoning_effort: str | None = None
+    actual_model: str | None = None
+    actual_provider: str | None = None
+    llm_usage: dict[str, Any] | None = None
+    history_compacted: bool = False
+    history_dropped_count: int = 0
+    offered_tool_count: int = 0
     final_reply: str | None = None
     # Provenance of final_reply: "model" | "synthesized" (LLM rewrite) | "template".
     # "template" is never delivered — the API turns it into an error instead.

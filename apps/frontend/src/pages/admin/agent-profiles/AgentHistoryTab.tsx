@@ -82,6 +82,13 @@ const FIELD_LABELS: Record<string, string> = {
   allowedChannels: "قنوات الرد",
   "config.soul_tone": "نبرة الرد",
   "config.reasoning_effort": "مستوى التفكير",
+  "config.customer_reasoning_effort": "تفكير قنوات العملاء",
+  "config.manager_reasoning_effort": "تفكير شات المدير",
+  "config.parallel_tool_calls": "تشغيل الأدوات بالتوازي",
+  "config.tool_loading_mode": "وضع تحميل الأدوات",
+  "config.visual_match_vision": "المقارنة البصرية للصور",
+  "config.auto_flag_unbacked_promise": "حماية الوعود البشرية",
+  "config.token_budget": "ميزانية السياق",
 };
 
 const SOURCE_LABELS: Record<string, string> = {

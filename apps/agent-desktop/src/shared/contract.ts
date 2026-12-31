@@ -129,6 +129,30 @@ export interface AgentInstructions {
   PERSONA: string;
 }
 
+/** Live runtime configuration & template policy (GET /ai-sandbox/agents/:agentId/profile). */
+export interface AgentRuntimeConfig {
+  model?: string | null;
+  config: Record<string, unknown>;
+  modelPolicy?: Record<string, unknown> | null;
+}
+
+/** Per-turn diagnostic telemetry emitted ONLY on manager/dashboard chats. */
+export interface AgentTurnTelemetry {
+  model?: string | null;
+  provider?: string | null;
+  reasoningEffort?: string | null;
+  reasoningContent?: string | null;
+  promptTokens?: number | null;
+  outputTokens?: number | null;
+  cachedTokens?: number | null;
+  cacheHitRatio?: number | null;
+  tokenBudget?: number | null;
+  historyCompacted?: boolean;
+  historyDroppedCount?: number;
+  toolCount?: number;
+  offeredToolCount?: number;
+}
+
 /** One conversation in the list of all agents' (GET /ai-sandbox/chat/recent or /chat/search). */
 export interface RecentChat {
   id: string;
@@ -280,7 +304,7 @@ export type ChatStreamEvent =
   | { type: 'tool_call_end'; call_id?: string; tool?: string; status?: string; duration_ms?: number; result_summary?: string }
   | { type: 'text_delta'; delta: string; replace?: boolean }
   | { type: 'approval_required'; draft_id: string; action_type?: string; action_args?: unknown }
-  | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string }
+  | { type: 'run_finished'; reply?: string; tool_calls?: unknown[]; status?: string; error?: string; telemetry?: AgentTurnTelemetry | null }
   | { type: 'run_error'; error: string }
   /** Local (main-process) notice between resume attempts, never from the server. */
   | { type: 'reconnecting'; attempt: number; waitingForNetwork?: boolean }
@@ -319,6 +343,7 @@ export interface ChatSendResult {
   message?: string;
   code?: string;
   drafts?: ApprovalDraftDto[];
+  telemetry?: AgentTurnTelemetry | null;
 }
 
 // ── Mentions (GET /orders-new/simple, /products, /customers/search, agents, campaigns, shipments)
@@ -927,6 +952,7 @@ export const IPC = {
   AGENTS_LIST: 'agents:list',
   AGENTS_INSTRUCTIONS: 'agents:instructions',
   AGENTS_PROFILE: 'agents:profile',
+  AGENTS_RUNTIME_CONFIG: 'agents:runtime-config',
   AGENTS_MODELS: 'agents:models',
   AGENTS_TOOLS_CATALOG: 'agents:tools:catalog',
   AGENTS_SAVE_FILES: 'agents:save-files',
