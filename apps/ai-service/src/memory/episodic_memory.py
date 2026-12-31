@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import math
+import re
+import time
 import uuid
 
 import requests
@@ -17,6 +19,95 @@ logger = structlog.get_logger(__name__)
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-2"
 EMBEDDING_PROVIDER_GEMINI = "gemini"
 EMBEDDING_PROVIDER_PSEUDO = "pseudo"
+
+# Module-level circuit breaker shared across all EpisodicMemoryService instances
+# so a Google 429 quota exhaustion pauses upstream calls once instead of spamming
+# every turn with failing HTTP requests and warning logs.
+_QUOTA_BACKOFF_UNTIL: float = 0.0
+_QUOTA_BACKOFF_SECONDS: float = 900.0  # 15 minutes
+_COMPANY_EPISODES_CACHE: dict[str, tuple[bool, float]] = {}
+_COMPANY_EPISODES_TTL_SECONDS: float = 60.0
+
+_ARABIC_STOPWORDS = frozenset({
+    "في", "من", "على", "الي", "عن", "مع", "هل", "ما", "هو", "هي", "هم",
+    "انا", "انت", "نحن", "هذا", "هذه", "ان", "او", "لا", "لم", "لن",
+    "كان", "كانت", "ال", "ايه", "عايز", "عاوز", "ممكن", "لو", "سمحت",
+    "بس", "كده", "دلوقتي", "the", "and", "for", "with", "this", "that",
+})
+
+
+def reset_quota_backoff() -> None:
+    """Reset module-level embedding circuit breaker & existence cache (for tests)."""
+    global _QUOTA_BACKOFF_UNTIL
+    _QUOTA_BACKOFF_UNTIL = 0.0
+    _COMPANY_EPISODES_CACHE.clear()
+
+
+def normalize_arabic_text(raw: str | None) -> str:
+    """Normalize Arabic text for deterministic lexical + trigram matching."""
+    text_val = str(raw or "").lower()
+    text_val = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text_val)
+    text_val = re.sub(r"[أإآ]", "ا", text_val)
+    text_val = text_val.replace("ى", "ي").replace("ة", "ه")
+    text_val = re.sub(r"[^\w\s]", " ", text_val)
+    return re.sub(r"\s+", " ", text_val).strip()
+
+
+def extract_meaningful_tokens(raw: str | None) -> set[str]:
+    norm = normalize_arabic_text(raw)
+    tokens: set[str] = set()
+    for w in norm.split():
+        if len(w) <= 1 or w in _ARABIC_STOPWORDS:
+            continue
+        tokens.add(w)
+        # Strip Arabic definite article 'ال' to match 'الشحن' <-> 'شحن'
+        if w.startswith("ال") and len(w) > 3:
+            tokens.add(w[2:])
+    return tokens
+
+
+def char_trigrams(norm_text: str) -> set[str]:
+    compact = norm_text.replace(" ", "")
+    if len(compact) < 3:
+        return {compact} if compact else set()
+    return {compact[i : i + 3] for i in range(len(compact) - 2)}
+
+
+def lexical_arabic_score(query: str, target: str, *, title: str = "") -> float:
+    """Zero-API Arabic-aware similarity score in [0.0, 1.0]."""
+    q_norm = normalize_arabic_text(query)
+    if not q_norm:
+        return 0.0
+    t_norm = normalize_arabic_text(target)
+    title_norm = normalize_arabic_text(title)
+    combined_norm = f"{title_norm} {t_norm}".strip()
+    if not combined_norm:
+        return 0.0
+
+    q_tokens = extract_meaningful_tokens(q_norm)
+    title_tokens = extract_meaningful_tokens(title_norm)
+    body_tokens = extract_meaningful_tokens(t_norm)
+    all_target_tokens = title_tokens | body_tokens
+
+    score = 0.0
+    if len(q_norm) >= 3:
+        if title_norm and q_norm in title_norm:
+            score += 0.55
+        elif q_norm in combined_norm:
+            score += 0.35
+
+    if q_tokens and all_target_tokens:
+        title_cov = len(q_tokens & title_tokens) / len(q_tokens) if title_tokens else 0.0
+        all_cov = len(q_tokens & all_target_tokens) / len(q_tokens)
+        score += 0.50 * all_cov + 0.25 * title_cov
+
+    q_tri = char_trigrams(q_norm)
+    t_tri = char_trigrams(title_norm or combined_norm[:300])
+    if q_tri and t_tri:
+        tri_overlap = len(q_tri & t_tri) / len(q_tri)
+        score += 0.20 * tri_overlap
+
+    return round(min(1.0, score), 4)
 
 
 async def _get_google_api_key() -> str | None:
@@ -123,6 +214,19 @@ class EpisodicMemoryService:
                 "is_pseudo": True,
             }
 
+        global _QUOTA_BACKOFF_UNTIL
+        now_mono = time.monotonic()
+        if now_mono < _QUOTA_BACKOFF_UNTIL:
+            return {
+                "vector": self._generate_pseudo_embedding(cache_text, dimension),
+                "provider": EMBEDDING_PROVIDER_PSEUDO,
+                "model": model_name,
+                "dimension": dimension,
+                "cached": False,
+                "is_pseudo": True,
+                "cooldown": True,
+            }
+
         try:
             parts = []
             if cache_text:
@@ -172,11 +276,20 @@ class EpisodicMemoryService:
                 else:
                     logger.warning("GenerativeLanguage API response empty or invalid. Falling back to pseudo embedding.")
             else:
-                logger.warning(
-                    "GenerativeLanguage API request failed. Falling back to pseudo embedding.",
-                    status_code=response.status_code,
-                    body=response.text[:500]
-                )
+                if response.status_code == 429:
+                    _QUOTA_BACKOFF_UNTIL = time.monotonic() + _QUOTA_BACKOFF_SECONDS
+                    logger.warning(
+                        "embedding_api_quota_cooldown_activated",
+                        status_code=429,
+                        cooldown_seconds=int(_QUOTA_BACKOFF_SECONDS),
+                        model=model_name,
+                    )
+                else:
+                    logger.warning(
+                        "GenerativeLanguage API request failed. Falling back to pseudo embedding.",
+                        status_code=response.status_code,
+                        body=response.text[:500]
+                    )
         except Exception as exc:
             logger.warning("GenerativeLanguage embedding API call failed. Generating positional hash pseudo embedding fallback.", error=str(exc))
 
@@ -259,6 +372,7 @@ class EpisodicMemoryService:
         )
         session.add(fact)
         await session.commit()
+        _COMPANY_EPISODES_CACHE[company_id] = (True, time.monotonic() + _COMPANY_EPISODES_TTL_SECONDS)
 
         return {
             "id": fact.id,
@@ -286,6 +400,76 @@ class EpisodicMemoryService:
             return {"id": "", "content": text, "error": "Database session unavailable"}
         async with sf() as new_session:
             return await self.store_episode(new_session, company_id, customer_id, text, metadata)
+
+    async def has_company_episodes(
+        self,
+        session: AsyncSession,
+        company_id: str,
+    ) -> bool:
+        """Fast 60s-cached existence check so empty ai.agentic_memory_fact skips all embedding calls."""
+        if not company_id:
+            return False
+        now_mono = time.monotonic()
+        cached = _COMPANY_EPISODES_CACHE.get(company_id)
+        if cached is not None and now_mono < cached[1]:
+            return cached[0]
+        try:
+            res = await session.execute(
+                text(
+                    "SELECT 1 FROM ai.agentic_memory_fact "
+                    "WHERE company_id = :company_id AND type = 'EPISODIC' LIMIT 1"
+                ),
+                {"company_id": company_id},
+            )
+            exists = res.scalar() is not None
+        except Exception as exc:
+            logger.debug("episodic_existence_check_failed", company_id=company_id, error=str(exc))
+            try:
+                await session.rollback()
+            except Exception:
+                pass
+            return False
+        _COMPANY_EPISODES_CACHE[company_id] = (exists, now_mono + _COMPANY_EPISODES_TTL_SECONDS)
+        return exists
+
+    async def search_lexical(
+        self,
+        session: AsyncSession,
+        company_id: str,
+        customer_id: str,
+        query_text: str,
+        top_k: int = 5,
+    ) -> list[dict]:
+        """Embedding-free lexical + trigram search over ai.agentic_memory_fact."""
+        stmt = (
+            select(AgenticMemoryFact)
+            .where(
+                AgenticMemoryFact.company_id == company_id,
+                AgenticMemoryFact.customer_id == customer_id,
+                AgenticMemoryFact.type == "EPISODIC",
+            )
+            .limit(100)
+        )
+        result = await session.execute(stmt)
+        facts = result.scalars().all()
+        if not facts:
+            return []
+
+        scored: list[dict] = []
+        for fact in facts:
+            sim = lexical_arabic_score(query_text, fact.content or "")
+            if sim <= 0.0:
+                continue
+            meta = fact.metadata_json or {}
+            scored.append({
+                "id": fact.id,
+                "content": fact.content,
+                "similarity": sim,
+                "embedding_provider": "lexical",
+                "metadata": {k: v for k, v in meta.items() if not k.startswith("_embedding_")},
+            })
+        scored.sort(key=lambda x: x["similarity"], reverse=True)
+        return scored[:top_k]
 
     async def search_similar(
         self,
@@ -392,6 +576,7 @@ class EpisodicMemoryService:
         )
         await session.execute(stmt)
         await session.commit()
+        _COMPANY_EPISODES_CACHE.pop(company_id, None)
 
     async def get_episode_count(
         self,

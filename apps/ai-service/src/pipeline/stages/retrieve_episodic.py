@@ -6,7 +6,8 @@ from contextlib import suppress
 import structlog
 from sqlalchemy import text
 
-from src.memory.episodic_memory import episodic_memory_service
+from src.config import get_settings
+from src.memory.episodic_memory import EpisodicMemoryService, episodic_memory_service
 from src.pipeline.context import DISABLE_EXTERNAL_EMBEDDING_RETRIEVAL, PipelineContext
 
 logger = structlog.get_logger(__name__)
@@ -143,34 +144,62 @@ async def retrieve_episodic_memory(ctx: PipelineContext) -> PipelineContext:
         )
         return ctx
 
+    use_real_service = isinstance(episodic_memory_service, EpisodicMemoryService)
+    if use_real_service:
+        # Fast existence check: on companies with 0 legacy episodic rows, skip
+        # both customer and __system__ lookups immediately (0ms, 0 external API calls).
+        if not await episodic_memory_service.has_company_episodes(ctx.session, ctx.company_id):
+            return ctx
+
+    use_lexical = use_real_service and not get_settings().enable_chat_vector_embeddings
+
     try:
-        memories = await episodic_memory_service.search_similar(
-            session=ctx.session,
-            company_id=ctx.company_id,
-            customer_id=entity_id,
-            query_text=ctx.message,
-            top_k=TOP_K,
-        )
+        if use_lexical:
+            memories = await episodic_memory_service.search_lexical(
+                session=ctx.session,
+                company_id=ctx.company_id,
+                customer_id=entity_id,
+                query_text=ctx.message,
+                top_k=TOP_K,
+            )
+        else:
+            memories = await episodic_memory_service.search_similar(
+                session=ctx.session,
+                company_id=ctx.company_id,
+                customer_id=entity_id,
+                query_text=ctx.message,
+                top_k=TOP_K,
+            )
 
         # Filter by similarity threshold
+        min_sim = 0.25 if use_lexical else SIMILARITY_THRESHOLD
         relevant = [
             m for m in memories
-            if m.get("similarity", 0) >= SIMILARITY_THRESHOLD
+            if m.get("similarity", 0) >= min_sim
         ]
 
         # For merchant/copilot, also include system-level learned episodes if capacity remains
         if entity_id != "__system__" and (ctx.channel in ("merchant", "dashboard", "copilot", "admin") or not ctx.is_customer_channel):
             try:
-                system_memories = await episodic_memory_service.search_similar(
-                    session=ctx.session,
-                    company_id=ctx.company_id,
-                    customer_id="__system__",
-                    query_text=ctx.message,
-                    top_k=max(0, TOP_K - len(relevant)),
-                )
+                if use_lexical:
+                    system_memories = await episodic_memory_service.search_lexical(
+                        session=ctx.session,
+                        company_id=ctx.company_id,
+                        customer_id="__system__",
+                        query_text=ctx.message,
+                        top_k=max(0, TOP_K - len(relevant)),
+                    )
+                else:
+                    system_memories = await episodic_memory_service.search_similar(
+                        session=ctx.session,
+                        company_id=ctx.company_id,
+                        customer_id="__system__",
+                        query_text=ctx.message,
+                        top_k=max(0, TOP_K - len(relevant)),
+                    )
                 existing_ids = {r.get("id") for r in relevant}
                 for sm in system_memories:
-                    if sm.get("similarity", 0) >= SIMILARITY_THRESHOLD and sm.get("id") not in existing_ids:
+                    if sm.get("similarity", 0) >= min_sim and sm.get("id") not in existing_ids:
                         relevant.append(sm)
             except Exception as sys_exc:
                 logger.debug("system_episodic_search_skipped", error=str(sys_exc))
