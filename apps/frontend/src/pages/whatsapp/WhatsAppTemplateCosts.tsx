@@ -303,6 +303,34 @@ const WhatsAppTemplateCosts: React.FC = () => {
               </div>
             </div>
 
+            {data.reconciliation ? (
+              <div
+                data-testid="template-costs-reconciliation"
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 px-3 py-2 text-[11px] text-muted-foreground sm:px-5"
+              >
+                <span className="font-medium text-foreground">مطابقة Meta</span>
+                <span>
+                  فئات القوالب:{" "}
+                  <span className="font-mono tabular-nums text-foreground">
+                    {formatCost(data.reconciliation.pricingTemplateCost)} {currency}
+                  </span>
+                </span>
+                <span>
+                  فرق التقريب:{" "}
+                  <span className="font-mono tabular-nums text-foreground">
+                    {data.reconciliation.difference > 0 ? "+" : ""}
+                    {formatCost(data.reconciliation.difference)} {currency}
+                  </span>
+                </span>
+                <span>
+                  إجمالي حساب الرسائل:{" "}
+                  <span className="font-mono tabular-nums text-foreground">
+                    {formatCost(data.reconciliation.pricingTotalCost)} {currency}
+                  </span>
+                </span>
+              </div>
+            ) : null}
+
             <TemplateCostsFilters
               search={search}
               onSearchChange={setSearch}
