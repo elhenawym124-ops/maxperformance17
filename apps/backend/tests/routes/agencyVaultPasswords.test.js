@@ -83,6 +83,13 @@ test("another company's password, a deleted one and a token are all not found", 
   expect((await reveal(owner)).status).toBe(404);
 });
 
+test('a password that looks like our own encrypted text is still a password', async () => {
+  mockRows[0].secretEncrypted = encryptField('enc:v1:my-odd-password');
+  expect((await reveal(owner)).body.data.password).toBe('enc:v1:my-odd-password');
+  mockRows[0].secretEncrypted = 'enc:v1:broken';
+  expect((await reveal(owner)).status).toBe(404);
+});
+
 test('nothing is shown when the showing cannot be recorded', async () => {
   mockDb.activityLog.create.mockRejectedValue(new Error('db down'));
   const res = await reveal(owner);

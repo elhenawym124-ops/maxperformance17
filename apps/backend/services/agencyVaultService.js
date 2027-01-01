@@ -143,10 +143,10 @@ function assertUsableType(raw) {
   }
 }
 
-/** The stored value in clear, or null: decryptField hands back the encrypted text when it fails. */
+/** The stored value in clear, or null: decryptField hands back what it was given when it fails. */
 function openSecret(stored) {
   const secret = decryptField(stored);
-  return typeof secret === 'string' && secret && !secret.startsWith('enc:') ? secret : null;
+  return typeof secret === 'string' && secret && secret !== stored ? secret : null;
 }
 
 function httpError(statusCode, message, code) {
@@ -370,7 +370,7 @@ async function createVaultEntry(
   const cleanTargetUrl = cleanStr(targetUrl, 300) || null;
   // encryptField hands the value back as it is when it cannot encrypt.
   const secretEncrypted = encryptField(rawSecret);
-  if (!String(secretEncrypted).startsWith('enc:')) {
+  if (secretEncrypted === rawSecret) {
     throw httpError(500, 'تعذر تشفير القيمة، فلم يتم حفظها', 'VAULT_ENCRYPTION_FAILED');
   }
   const secretMasked = isPassword ? '••••' : maskSecret(rawSecret);
