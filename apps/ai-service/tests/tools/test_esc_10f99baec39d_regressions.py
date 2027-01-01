@@ -293,3 +293,137 @@ async def test_edit_social_image_and_source_image_generation(monkeypatch):
     assert res["image_url"] == "https://maxp.online/uploads/ai-images/c1/edited.png"
     assert mock.await_args.kwargs["productImage"] == "/uploads/products/shoe-logo.webp"
     assert mock.await_args.kwargs["editMode"] is True
+
+
+@pytest.mark.asyncio
+async def test_visual_search_falls_back_to_vision_catalog_when_embedding_is_pseudo(monkeypatch):
+    """When gemini-embedding-2 hits 429 cooldown (is_pseudo=True), image search must still match via Gemini Vision."""
+    monkeypatch.setattr(
+        vps,
+        "_generate_query_embedding",
+        AsyncMock(return_value={"vector": [0.0] * 8, "provider": "pseudo", "is_pseudo": True}),
+    )
+    monkeypatch.setattr(vps, "_log_search_analytic", AsyncMock())
+    monkeypatch.setattr(
+        vps,
+        "_fallback_catalog_visual_candidates",
+        AsyncMock(
+            return_value=[
+                {"id": "p1", "name": "Heel A", "image_url": "/uploads/products/a.jpg", "score": 0.0, "_needs_vision_score": True},
+                {"id": "p2", "name": "Boot B", "image_url": "/uploads/products/b.jpg", "score": 0.0, "_needs_vision_score": True},
+            ]
+        ),
+    )
+
+    async def _fake_rerank(img_bytes, mime, candidates, limit):
+        candidates[0]["score"] = 0.20
+        candidates[0]["rerank"] = True
+        candidates[1]["score"] = 0.96
+        candidates[1]["rerank"] = True
+        return [candidates[1], candidates[0]]
+
+    monkeypatch.setattr(vps, "_rerank_visual", _fake_rerank)
+
+    # Image query succeeds via Vision fallback
+    img_res = await vps.vector_product_search(
+        company_id="c_swan",
+        query="",
+        limit=3,
+        image_bytes=b"query-photo",
+        mime_type="image/jpeg",
+    )
+    assert len(img_res) == 1
+    assert img_res[0]["name"] == "Boot B"
+    assert img_res[0]["score"] == 0.96
+
+    # Text-only query still returns [] on pseudo embedding
+    txt_res = await vps.vector_product_search(company_id="c_swan", query="كوتشي", limit=3)
+    assert txt_res == []
+
+
+@pytest.mark.asyncio
+async def test_visual_search_drops_unscored_candidates_when_vision_fails(monkeypatch):
+    monkeypatch.setattr(
+        vps,
+        "_generate_query_embedding",
+        AsyncMock(return_value={"vector": [0.0] * 8, "provider": "pseudo", "is_pseudo": True}),
+    )
+    monkeypatch.setattr(vps, "_log_search_analytic", AsyncMock())
+    monkeypatch.setattr(
+        vps,
+        "_fallback_catalog_visual_candidates",
+        AsyncMock(
+            return_value=[
+                {"id": "p1", "name": "Heel A", "image_url": "/uploads/products/a.jpg", "score": 0.0, "_needs_vision_score": True},
+            ]
+        ),
+    )
+    monkeypatch.setattr(vps, "_rerank_visual", AsyncMock(side_effect=lambda b, m, c, l: c))
+
+    res = await vps.vector_product_search(
+        company_id="c_swan",
+        query="",
+        limit=3,
+        image_bytes=b"query-photo",
+        mime_type="image/jpeg",
+    )
+    assert res == []
+
+
+@pytest.mark.asyncio
+async def test_rerank_visual_batches_beyond_16_catalog_products(monkeypatch):
+    """Ensure catalogs >16 products (e.g. Swan's 21 active shoes) are all visually scored across batches."""
+    monkeypatch.setattr("src.llm.key_resolver.get_active_key", AsyncMock(return_value="fake-google-key"))
+    monkeypatch.setattr("src.config.get_settings", lambda: SimpleNamespace(maxp_api_url="https://maxp.online"))
+
+    batch_calls = 0
+
+    class _Resp:
+        def __init__(self, status_code=200, content=b"img", json_data=None):
+            self.status_code = status_code
+            self.is_success = True
+            self.content = content
+            self._json = json_data or {}
+            self.text = ""
+
+        def json(self):
+            return self._json
+
+    class _AsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            return _Resp(200, content=b"img")
+
+        async def post(self, url, **kwargs):
+            nonlocal batch_calls
+            batch_calls += 1
+            parts = kwargs["json"]["contents"][0]["parts"]
+            # Second batch has 5 items; give item 4 (index 19 overall -> Product 20) score 0.97
+            is_second = any("[5]" in p.get("text", "") and "Product 21" in p.get("text", "") for p in parts if isinstance(p, dict))
+            scores = {"4": 0.97} if is_second else {"1": 0.15}
+            return _Resp(200, json_data={"candidates": [{"content": {"parts": [{"text": json.dumps(scores)}]}}]})
+
+    monkeypatch.setattr("httpx.AsyncClient", _AsyncClient)
+
+    candidates = [
+        {
+            "id": f"p{i}",
+            "name": f"Product {i}",
+            "image_url": f"/uploads/products/{i}.jpg",
+            "score": 0.0,
+            "_needs_vision_score": True,
+        }
+        for i in range(1, 22)
+    ]
+    ranked = await vps._rerank_visual(b"query", "image/jpeg", candidates, limit=3)
+    assert batch_calls == 2
+    assert ranked[0]["name"] == "Product 20"
+    assert ranked[0]["score"] == 0.97
