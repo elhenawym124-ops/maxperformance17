@@ -280,13 +280,24 @@ async function startMcpOAuth({ companyId, userId, serverId, req, returnOrigin = 
   return { authUrl: url.toString(), redirectUri, clientId };
 }
 
-async function _tokenRequest(tokenEndpoint, params) {
+async function _tokenRequest(tokenEndpoint, params, errorCode) {
   const body = new URLSearchParams(params);
-  const res = await axios.post(tokenEndpoint, body.toString(), {
-    timeout: TOKEN_TIMEOUT_MS,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-  });
-  return res?.data || {};
+  try {
+    const res = await axios.post(tokenEndpoint, body.toString(), {
+      timeout: TOKEN_TIMEOUT_MS,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    });
+    return res?.data || {};
+  } catch (err) {
+    // Surface provider rejections (invalid code, expired grant, network) with a
+    // merchant-safe machine code instead of leaking axios codes like ERR_BAD_REQUEST.
+    const detail = err?.response?.data?.error_description || err?.response?.data?.error || err?.message;
+    throw new McpOAuthError(
+      `فشل طلب الـ token من المزوّد: ${detail}`,
+      err?.response?.status >= 400 && err?.response?.status < 500 ? 400 : 502,
+      errorCode || 'OAUTH_TOKEN_REQUEST_FAILED'
+    );
+  }
 }
 
 async function _resolveTokenEndpoint(row) {
@@ -316,7 +327,7 @@ async function handleCallback({ code, state }) {
     redirect_uri: payload.redirectUri,
     client_id: row.oauthClientId || '',
     code_verifier: payload.codeVerifier,
-  });
+  }, 'OAUTH_TOKEN_EXCHANGE_FAILED');
   if (!tokenData.access_token) {
     throw new McpOAuthError(
       `فشل تبديل الكود مع المزوّد: ${tokenData.error_description || tokenData.error || 'لا يوجد access_token'}`,
@@ -361,7 +372,7 @@ async function getValidAccessToken(row) {
     grant_type: 'refresh_token',
     refresh_token: refreshToken,
     client_id: row.oauthClientId || '',
-  });
+  }, 'OAUTH_REFRESH_FAILED');
   if (!tokenData.access_token) {
     throw new McpOAuthError(`فشل تجديد الـ token: ${tokenData.error_description || tokenData.error || 'unknown'}`, 502, 'OAUTH_REFRESH_FAILED');
   }
