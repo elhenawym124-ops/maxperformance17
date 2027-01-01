@@ -93,6 +93,7 @@ describe('WhatsAppTemplateAnalyticsService.getTemplateCosts', () => {
     expect(analyticsCalls[0].template_ids).toBe('[100,101,102,103,104,105,106,107,108,109]');
     expect(analyticsCalls[0].use_waba_timezone).toBe(true);
     expect(analyticsCalls[0].metric_types).toBe('cost,delivered,sent');
+    expect(analyticsCalls[0].limit).toBe(1000);
   });
 
   test('rejects a range longer than 90 days before touching the database', async () => {
