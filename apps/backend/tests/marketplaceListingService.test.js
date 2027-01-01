@@ -810,7 +810,7 @@ describe('held stock, duplicates and offer updates', () => {
     await expect(service.updateOffer('co-a', published.id, {
       draftUpdatedAt: published.updatedAt, stock: 3,
     }, prisma)).rejects.toMatchObject({ code: 'NOT_REVIEWED_YET', statusCode: 409 });
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve) => setTimeout(resolve, 40));
 
     const updated = await service.updateOffer('co-a', published.id, {
       draftUpdatedAt: published.updatedAt, price: 650, stock: 3, allowUnreviewed: true,
