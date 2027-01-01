@@ -39,12 +39,12 @@ beforeEach(() => {
   mockDb.role.findUnique.mockResolvedValue(null);
 });
 
-test.each(['SUPER_ADMIN', 'super_admin', ' Super_Admin ', 'AI_SERVICE', 'AI_BRIDGE'])('a job named %s does not run the platform', (name) => {
+test.each(['SUPER_ADMIN', 'super_admin', ' Super_Admin ', 'AI_SERVICE'])('a job named %s does not run the platform', (name) => {
   expect(roleInCompany({ role: 'AGENT', companyId: 'c1' }, 'c1', name)).toBe('AGENT');
 });
 
-test('ordinary jobs are read as they are', () => {
-  for (const name of ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'CUSTOM_SALES']) {
+test("ordinary jobs, and the agents' own identity, are read as they are", () => {
+  for (const name of ['OWNER', 'COMPANY_ADMIN', 'MANAGER', 'CUSTOM_SALES', 'AI_BRIDGE']) {
     expect(roleInCompany({ role: 'AGENT', companyId: 'c1' }, 'c1', name)).toBe(name);
   }
 });
@@ -53,7 +53,7 @@ describe('giving a role', () => {
   const ask = (input) => refuseRoleChange({ companyId: 'c1', targetUserId: 'someone', ...input });
 
   test('nobody gives a platform role from inside a company, not even the owner', async () => {
-    expect(await ask({ actor: owner, role: 'SUPER_ADMIN' })).toMatchObject({ status: 403 });
+    for (const role of ['SUPER_ADMIN', 'AI_BRIDGE']) expect(await ask({ actor: owner, role })).toMatchObject({ status: 403 });
     mockDb.role.findUnique.mockResolvedValue({ key: 'SUPER_ADMIN', companyId: 'c1' });
     expect(await ask({ actor: owner, roleId: 'r1' })).toMatchObject({ status: 403 });
     mockDb.role.findMany.mockResolvedValueOnce([{ id: 'r1', key: 'super_admin', companyId: 'c1' }]);

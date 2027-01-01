@@ -5,8 +5,12 @@ const MERCHANT_WAREHOUSE_TYPE = 'merchant';
 const SHARED_COMPANY_WAREHOUSE_TYPE = 'company';
 
 // Names the code trusts as the platform itself. They come from the account or from a service key only.
-const PLATFORM_ROLES = new Set(['SUPER_ADMIN', 'AI_SERVICE', 'AI_BRIDGE', 'SERVICE', 'SYSTEM']);
-const isPlatformRole = (role) => PLATFORM_ROLES.has(String(role || '').trim().toUpperCase());
+const PLATFORM_ROLES = new Set(['SUPER_ADMIN', 'AI_SERVICE', 'SERVICE', 'SYSTEM']);
+// The agents' own identity does hold a membership with this role in each company (aiBridgeIdentity.js), so it
+// is read as it is; no person may be given it.
+const BRIDGE_ROLE = 'AI_BRIDGE';
+const roleName = (role) => String(role || '').trim().toUpperCase();
+const isPlatformRole = (role) => PLATFORM_ROLES.has(roleName(role)) || roleName(role) === BRIDGE_ROLE;
 
 const isMerchantUser = (user) => user?.role === MERCHANT_ROLE;
 
@@ -14,7 +18,7 @@ const isMerchantUser = (user) => user?.role === MERCHANT_ROLE;
 // them staff. That row is not a job in the company; any other role in it was chosen by someone.
 const roleInCompany = (user, companyId, membershipRole) => {
   // A job in a company never runs the platform, whatever the company named it.
-  if (isPlatformRole(membershipRole)) return 'AGENT';
+  if (PLATFORM_ROLES.has(roleName(membershipRole))) return 'AGENT';
   return isMerchantUser(user) && user.companyId === companyId && membershipRole === 'AGENT' ? MERCHANT_ROLE : membershipRole;
 };
 
