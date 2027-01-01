@@ -61,6 +61,7 @@ router.delete('/tasks/:taskId', agencyAuth, agencyController.deleteAgencyTask);
 router.get('/clients', agencyAuth, agencyController.getClients);
 router.get('/team', agencyAuth, agencyController.getAgencyTeam);
 router.post('/clients', agencyAuth, agencyController.createClient);
+router.post('/clients/restore', agencyAuth, agencyController.restoreClient);
 router.put('/clients/:clientId', agencyAuth, agencyController.updateClient);
 router.delete('/clients/:clientId', agencyAuth, agencyActivityRecorder.peekClientName, agencyController.deleteClient);
 

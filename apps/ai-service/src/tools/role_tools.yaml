@@ -1050,6 +1050,8 @@ roles:
     - agency_client_update
     - agency_client_link_company
     - agency_client_link_partnership
+    - agency_archive_list
+    - agency_client_restore
     - agency_client_ad_profile_get
     - agency_client_ad_profile_update
     - agency_client_sync_meta

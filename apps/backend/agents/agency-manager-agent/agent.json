@@ -42,6 +42,8 @@
     "agency.client.update",
     "agency.client.link.company",
     "agency.client.link.partnership",
+    "agency.archive.list",
+    "agency.client.restore",
     "agency.client.ad.profile.get",
     "agency.client.ad.profile.update",
     "agency.client.sync.meta",

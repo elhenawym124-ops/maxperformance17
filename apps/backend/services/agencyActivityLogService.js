@@ -150,10 +150,11 @@ async function logAgencyActivity({
 
   try {
     const db = prisma || getSharedPrismaClient();
+    const safeUserId = userId && userId !== 'ai-service' ? String(userId) : null;
     return await db.activityLog.create({
       data: {
         companyId,
-        userId: userId || null,
+        userId: safeUserId,
         category: CATEGORY,
         action,
         description: (description || def.label).slice(0, 500),

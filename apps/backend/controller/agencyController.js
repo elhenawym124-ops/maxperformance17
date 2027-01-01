@@ -2971,7 +2971,17 @@ const restoreArchived = async (req, res) => {
         res.json({
             success: true,
             message: `تم استرجاع ${restored.entry.typeLabel || 'السجل'}`,
-            data: { type: restored.entry.type, name: restored.entry.name || null },
+            data: {
+                type: restored.entry.type,
+                id: restored.entry.type === 'client'
+                    ? (restored.entry.data?.id || restored.entry.targetId || null)
+                    : (restored.entry.targetId || null),
+                clientId: restored.entry.type === 'client'
+                    ? (restored.entry.data?.id || restored.entry.targetId || null)
+                    : (restored.entry.parentId || null),
+                name: restored.entry.name || null,
+                ...(restored.clientSummary || {}),
+            },
         });
     } catch (error) {
         if (error.statusCode) {
@@ -2979,6 +2989,90 @@ const restoreArchived = async (req, res) => {
         }
         console.error('❌ [AGENCY] restoreArchived error:', error);
         res.status(500).json({ success: false, message: 'فشل استرجاع السجل' });
+    }
+};
+
+const restoreClient = async (req, res) => {
+    try {
+        const companyId = req.user.companyId;
+        const archiveEntryId = String(req.body?.archiveEntryId || req.body?.entryId || '').trim() || null;
+        const clientId = String(req.body?.clientId || req.params?.clientId || '').trim() || null;
+        const clientName = String(req.body?.clientName || req.body?.name || '').trim() || null;
+
+        if (!archiveEntryId && !clientId && !clientName) {
+            return res.status(400).json({
+                success: false,
+                code: 'CLIENT_IDENTIFIER_REQUIRED',
+                message: 'يرجى تحديد معرف العميل أو معرف سجل الأرشيف أو اسم العميل للاسترجاع',
+            });
+        }
+
+        const prisma = getSharedPrismaClient();
+        const restored = await mutateAgencyData(prisma, companyId, async (agencyData, tx) => {
+            await purgeArchiveIfNeeded(tx, companyId, agencyData);
+
+            const found = agencyArchive.findClientArchiveEntry(agencyData, {
+                entryId: archiveEntryId,
+                clientId,
+                clientName,
+            });
+            if (!found.ok) {
+                if (found.code === 'AMBIGUOUS_NAME') {
+                    const err = httpError(
+                        409,
+                        'يوجد أكثر من عميل مؤرشف بنفس الاسم — حدد معرف العميل أو سجل الأرشيف',
+                        'AMBIGUOUS_CLIENT_NAME',
+                    );
+                    err.matches = found.matches;
+                    throw err;
+                }
+                const clients = Array.isArray(agencyData.clients) ? agencyData.clients : [];
+                const alreadyActive = clients.find(
+                    (c) =>
+                        c &&
+                        ((clientId && String(c.id) === clientId) ||
+                            (clientName && String(c.name || '').trim().toLowerCase() === clientName.toLowerCase())),
+                );
+                if (alreadyActive) {
+                    throw httpError(409, 'العميل موجود بالفعل في القائمة النشطة', 'ALREADY_EXISTS');
+                }
+                throw httpError(404, 'العميل غير موجود في الأرشيف — ممكن اتحذف نهائيًا', 'ARCHIVED_CLIENT_NOT_FOUND');
+            }
+
+            const result = agencyArchive.restoreEntry(agencyData, found.entry.id);
+            if (!result.ok) {
+                const status = result.code === 'ALREADY_EXISTS' ? 409 : 404;
+                throw httpError(status, 'تعذر استرجاع العميل من الأرشيف', result.code);
+            }
+
+            return result;
+        });
+
+        const summary = restored.clientSummary || {
+            id: restored.entry.data?.id || restored.entry.targetId || null,
+            clientId: restored.entry.data?.id || restored.entry.targetId || null,
+            name: restored.entry.name || null,
+        };
+
+        return res.json({
+            success: true,
+            message: `تم استرجاع العميل${summary.name ? ` «${summary.name}»` : ''} من الأرشيف`,
+            data: {
+                archiveEntryId: restored.entry.id,
+                ...summary,
+            },
+        });
+    } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({
+                success: false,
+                code: error.code,
+                message: error.message,
+                ...(error.matches ? { matches: error.matches } : {}),
+            });
+        }
+        console.error('❌ [AGENCY] restoreClient error:', error);
+        return res.status(500).json({ success: false, message: 'فشل استرجاع العميل من الأرشيف' });
     }
 };
 
@@ -4503,6 +4597,7 @@ module.exports = {
     updateClient,
     getAgencyTeam,
     deleteClient,
+    restoreClient,
     logClientPerformance,
     deleteDailyLog,
     addExtraService,

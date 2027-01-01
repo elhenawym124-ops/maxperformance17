@@ -208,3 +208,108 @@ test('parseAgencyData بيحافظ على proposals وvisualIdentity مع أي �
   expect(agencyData().proposals).toHaveLength(1);
   expect(agencyData().visualIdentity).toEqual({ primaryColor: '#000000' });
 });
+
+test('esc_b3375e9015a6: restoreClient يرجع عميل مؤرشف بالـ clientId مع دفعاته وشراكته النشطة', async () => {
+  agencyData().clients.push({
+    id: 'cli_tiger',
+    name: 'سنتر النمر',
+    status: 'ACTIVE',
+    partnershipId: 'part_active_1',
+    linkedCompanyId: 'comp_tiger',
+    payments: [
+      { id: 'pay_1', amount: 2500, month: '2026-12' },
+      { id: 'pay_2', amount: 1500, month: '2026-12' },
+    ],
+  });
+  agencyData().partnerships = [
+    { id: 'part_active_1', status: 'ACTIVE', clientCompanyId: 'comp_tiger', clientId: null },
+  ];
+
+  const delRes = makeRes();
+  await agencyController.deleteClient(req({ clientId: 'cli_tiger' }), delRes);
+  expect(delRes.statusCode).toBe(200);
+  expect(agencyData().clients.some((c) => c.id === 'cli_tiger')).toBe(false);
+
+  const archRes = makeRes();
+  await agencyController.getArchive(req(), archRes);
+  const archivedTiger = archRes.body.data.items.find((i) => i.targetId === 'cli_tiger');
+  expect(archivedTiger).toMatchObject({
+    type: 'client',
+    targetId: 'cli_tiger',
+    name: 'سنتر النمر',
+    partnershipId: 'part_active_1',
+    paymentsCount: 2,
+    paymentsTotal: 4000,
+  });
+
+  const restoreRes = makeRes();
+  await agencyController.restoreClient(req({}, { clientId: 'cli_tiger' }), restoreRes);
+
+  expect(restoreRes.statusCode).toBe(200);
+  expect(restoreRes.body.success).toBe(true);
+  expect(restoreRes.body.data).toMatchObject({
+    clientId: 'cli_tiger',
+    name: 'سنتر النمر',
+    partnershipId: 'part_active_1',
+    partnershipStatus: 'ACTIVE',
+    linkedCompanyId: 'comp_tiger',
+    paymentsCount: 2,
+    paymentsTotal: 4000,
+  });
+
+  const restored = agencyData().clients.find((c) => c.id === 'cli_tiger');
+  expect(restored).toBeDefined();
+  expect(restored.payments).toHaveLength(2);
+  expect(agencyData().partnerships[0].clientId).toBe('cli_tiger');
+  expect(agencyData().archive.some((e) => e.targetId === 'cli_tiger')).toBe(false);
+});
+
+test('esc_b3375e9015a6: restoreClient يرفض الطلب الفاضي بـ 400 والعميل النشط بـ 409 والمفقود بـ 404', async () => {
+  const emptyRes = makeRes();
+  await agencyController.restoreClient(req({}, {}), emptyRes);
+  expect(emptyRes.statusCode).toBe(400);
+  expect(emptyRes.body.code).toBe('CLIENT_IDENTIFIER_REQUIRED');
+
+  const activeRes = makeRes();
+  await agencyController.restoreClient(req({}, { clientId: 'cli_1' }), activeRes);
+  expect(activeRes.statusCode).toBe(409);
+  expect(activeRes.body.code).toBe('ALREADY_EXISTS');
+
+  const missingRes = makeRes();
+  await agencyController.restoreClient(req({}, { clientId: 'cli_missing' }), missingRes);
+  expect(missingRes.statusCode).toBe(404);
+  expect(missingRes.body.code).toBe('ARCHIVED_CLIENT_NOT_FOUND');
+});
+
+test('esc_b3375e9015a6: agencyApprovalPolicy + agencyActivityRecorder يدعمان agency_client_restore', async () => {
+  const { AGENCY_APPROVAL_ACTION_DEFS } = require('../../services/agencyApprovalPolicy');
+  const def = AGENCY_APPROVAL_ACTION_DEFS.find((d) => d.actionType === 'agency_client_restore');
+  expect(def).toBeDefined();
+  expect(def.defaultMode).toBe('HUMAN');
+  expect(def.category).toBe('portfolio');
+
+  const { logAgencyActivity } = require('../../services/agencyActivityLogService');
+  const createdLogs = [];
+  const fakePrisma = {
+    activityLog: {
+      create: async ({ data }) => {
+        createdLogs.push(data);
+        return data;
+      },
+    },
+  };
+  await logAgencyActivity({
+    prisma: fakePrisma,
+    companyId: 'comp1',
+    userId: 'ai-service',
+    userName: 'AI Service',
+    action: 'ARCHIVE_RESTORED',
+    clientId: 'cli_tiger',
+    clientName: 'سنتر النمر',
+    description: 'استرجاع من الأرشيف: سنتر النمر',
+  });
+  expect(createdLogs).toHaveLength(1);
+  expect(createdLogs[0].userId).toBeNull();
+  expect(createdLogs[0].targetId).toBe('cli_tiger');
+  expect(createdLogs[0].action).toBe('ARCHIVE_RESTORED');
+});

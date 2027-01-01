@@ -642,6 +642,30 @@ class AgencyClientLinkCompanyInput(BaseModel):
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
 
+class AgencyArchiveListInput(BaseModel):
+    entry_type: str | None = Field(
+        default=None,
+        description="Optional filter: client | proposal | approval | service | dailyLog | extraService | payment",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+class AgencyClientRestoreInput(BaseModel):
+    client_id: str | None = Field(
+        default=None,
+        description="Archived agency client ID (e.g. cli_...) from agency_archive_list or user",
+    )
+    archive_entry_id: str | None = Field(
+        default=None,
+        description="Archive entry ID (arc_...) from agency_archive_list",
+    )
+    client_name: str | None = Field(
+        default=None,
+        description="Archived client name if ID is not known",
+    )
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
 async def agency_client_create(input_data: AgencyClientCreateInput) -> dict[str, Any]:
     name = (input_data.name or "").strip()
     if not name:
@@ -763,6 +787,76 @@ async def agency_client_link_company(input_data: AgencyClientLinkCompanyInput) -
         body,
         extra_headers=extra_headers,
     )
+
+
+async def agency_archive_list(input_data: AgencyArchiveListInput) -> dict[str, Any]:
+    """List items currently in the agency archive (e.g. archived clients with daysLeft, paymentsCount, partnershipId)."""
+    res = await _agency_get(input_data.company_id or "", "/archive")
+    if not isinstance(res, dict) or res.get("success") is False:
+        return res
+    data = res.get("data") or {}
+    items = list(data.get("items") or [])
+    entry_type = (input_data.entry_type or "").strip()
+    if entry_type:
+        items = [item for item in items if str(item.get("type") or "") == entry_type]
+    return {
+        "success": True,
+        "items": items,
+        "total": len(items),
+        "retentionDays": data.get("retentionDays", 30),
+    }
+
+
+async def agency_client_restore(input_data: AgencyClientRestoreInput) -> dict[str, Any]:
+    """Restore an archived agency client (with its payments and active partnership link) back to active clients."""
+    cid = (input_data.client_id or "").strip()
+    eid = (input_data.archive_entry_id or "").strip()
+    cname = (input_data.client_name or "").strip()
+    if not (cid or eid or cname):
+        return {"success": False, "error": "CLIENT_IDENTIFIER_REQUIRED"}
+
+    body: dict[str, Any] = {}
+    if cid:
+        body["clientId"] = cid
+    if eid:
+        body["archiveEntryId"] = eid
+    if cname:
+        body["clientName"] = cname
+
+    asker = asking_user()
+    extra_headers = {"x-asking-user-id": asker[0]} if asker and asker[0] else None
+    return await _agency_post(
+        input_data.company_id or "",
+        "/clients/restore",
+        body,
+        extra_headers=extra_headers,
+    )
+
+
+agency_archive_list_tool = FunctionTool(
+    name="agency_archive_list",
+    description=(
+        "List items in the agency archive (archived clients, proposals, approvals, services, logs) "
+        "including archive entry ID, target client ID, remaining days before auto-purge, payments count, and partnership ID."
+    ),
+    func=agency_archive_list,
+    input_model=AgencyArchiveListInput,
+    format_result=_panel_formatter("أرشيف الوكالة"),
+    facts=ToolFacts("أرشيف الوكالة", "read"),
+)
+
+agency_client_restore_tool = FunctionTool(
+    name="agency_client_restore",
+    description=(
+        "Restore an archived agency client (by client_id, archive_entry_id, or client_name) back to active clients "
+        "along with its archived payments and active partnership link, and record it in agency activity log. "
+        "REQUIRES MERCHANT APPROVAL."
+    ),
+    func=agency_client_restore,
+    input_model=AgencyClientRestoreInput,
+    format_result=_panel_formatter("استرجاع عميل مؤرشف للوكالة"),
+    facts=ToolFacts("استرجاع عميل مؤرشف للوكالة", "approval"),
+)
 
 
 agency_client_create_tool = FunctionTool(
@@ -1871,6 +1965,8 @@ __all_tools__ = [
     agency_client_update_tool,
     agency_client_link_company_tool,
     agency_client_link_partnership_tool,
+    agency_archive_list_tool,
+    agency_client_restore_tool,
     agency_client_ad_profile_get_tool,
     agency_client_ad_profile_update_tool,
     agency_client_sync_meta_tool,

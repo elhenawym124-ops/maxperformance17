@@ -37,6 +37,14 @@ const AGENCY_APPROVAL_ACTION_DEFS = [
     supportsAmountLimit: false,
   },
   {
+    actionType: 'agency_client_restore',
+    labelAr: 'استرجاع عميل مؤرشف للوكالة',
+    category: 'portfolio',
+    financialSensitive: false,
+    defaultMode: 'HUMAN',
+    supportsAmountLimit: false,
+  },
+  {
     actionType: 'agency_performance_record',
     labelAr: 'تسجيل أداء وإنفاق العميل',
     category: 'operations',

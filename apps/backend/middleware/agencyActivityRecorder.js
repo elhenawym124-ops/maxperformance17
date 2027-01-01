@@ -13,6 +13,7 @@ const { logAgencyActivity } = require('../services/agencyActivityLogService');
 /** خريطة "METHOD /path" → الحركة اللي بتتسجل. */
 const ROUTE_MAP = {
   'POST /clients': { action: 'CLIENT_CREATED', clientFromBody: true },
+  'POST /clients/restore': { action: 'ARCHIVE_RESTORED' },
   'PUT /clients/:clientId': { action: 'CLIENT_UPDATED' },
   'DELETE /clients/:clientId': { action: 'CLIENT_ARCHIVED' },
   'POST /clients/:clientId/performance': { action: 'PERFORMANCE_LOGGED' },
@@ -59,7 +60,7 @@ function money(value) {
 function describe(spec, req, resBody) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const data = resBody && typeof resBody === 'object' ? resBody : {};
-  const clientId = req.params?.clientId || data?.data?.id || null;
+  const clientId = req.params?.clientId || data?.data?.clientId || data?.data?.id || null;
   const clientName = req.agencyClientName || data?.data?.name || body.clientName || null;
 
   let description = null;
@@ -205,9 +206,16 @@ function record(req, spec, resBody) {
     const action = typeof spec.action === 'function' ? spec.action(req, resBody) : spec.action;
     const { description, clientId, clientName, amount } = describe({ ...spec, action }, req, resBody);
 
+    const roleUpper = String(authUser.role || '').toUpperCase();
+    const headerAsker = String(req.headers?.['x-asking-user-id'] || '').trim() || null;
+    const rawUserId = roleUpper === 'AI_SERVICE'
+      ? (headerAsker && headerAsker !== 'ai-service' ? headerAsker : null)
+      : (authUser.id || authUser.userId || null);
+    const safeUserId = rawUserId && rawUserId !== 'ai-service' ? rawUserId : null;
+
     void logAgencyActivity({
       companyId,
-      userId: authUser.id || authUser.userId || null,
+      userId: safeUserId,
       userName: [authUser.firstName, authUser.lastName].filter(Boolean).join(' ') || null,
       action,
       clientId,

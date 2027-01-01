@@ -219,6 +219,100 @@ function purgeExpired(agencyData, now = Date.now(), protectedPaymentIds = null) 
     return removed;
 }
 
+function syncRestoredClientPartnership(agencyData, client) {
+    if (!client || typeof client !== 'object') return null;
+    const partnerships = Array.isArray(agencyData.partnerships) ? agencyData.partnerships : [];
+    const activeMatch = partnerships.find((p) => {
+        if (!p || p.status !== 'ACTIVE') return false;
+        if (client.partnershipId && p.id === client.partnershipId) return true;
+        if (p.clientId && p.clientId === client.id) return true;
+        if (client.linkedCompanyId && p.clientCompanyId === client.linkedCompanyId) return true;
+        return false;
+    });
+    if (activeMatch) {
+        client.partnershipId = activeMatch.id;
+        if (activeMatch.clientCompanyId) {
+            client.linkedCompanyId = activeMatch.clientCompanyId;
+        }
+        activeMatch.clientId = client.id;
+        activeMatch.updatedAt = new Date().toISOString();
+        return {
+            id: activeMatch.id,
+            status: activeMatch.status,
+            clientCompanyId: activeMatch.clientCompanyId || null,
+        };
+    }
+    if (client.partnershipId) {
+        const existing = partnerships.find((p) => p && p.id === client.partnershipId);
+        if (existing) {
+            return {
+                id: existing.id,
+                status: existing.status || null,
+                clientCompanyId: existing.clientCompanyId || null,
+            };
+        }
+    }
+    return null;
+}
+
+function summarizeRestoredClient(client, partnership = null) {
+    const payments = Array.isArray(client?.payments) ? client.payments : [];
+    const paymentsTotal = Math.round(
+        payments.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0) * 100,
+    ) / 100;
+    return {
+        id: client?.id || null,
+        clientId: client?.id || null,
+        name: client?.name || null,
+        status: client?.status || 'ACTIVE',
+        partnershipId: client?.partnershipId || partnership?.id || null,
+        partnershipStatus: partnership?.status || null,
+        linkedCompanyId: client?.linkedCompanyId || partnership?.clientCompanyId || null,
+        paymentsCount: payments.length,
+        paymentsTotal,
+    };
+}
+
+/**
+ * البحث عن سجل عميل مؤرشف بالـ archiveEntryId أو clientId أو الاسم.
+ */
+function findClientArchiveEntry(agencyData, { entryId = null, clientId = null, clientName = null } = {}) {
+    const clientsInArchive = archiveArray(agencyData).filter((e) => e && e.type === 'client');
+    const eid = entryId ? String(entryId).trim() : '';
+    if (eid) {
+        const byEntryId = clientsInArchive.find((e) => String(e.id) === eid);
+        if (byEntryId) return { ok: true, entry: byEntryId };
+    }
+    const cid = clientId ? String(clientId).trim() : '';
+    if (cid) {
+        const byClientId = clientsInArchive.find(
+            (e) => String(e.targetId || e.data?.id || '') === cid,
+        );
+        if (byClientId) return { ok: true, entry: byClientId };
+    }
+    const cname = clientName ? String(clientName).trim().toLowerCase() : '';
+    if (cname) {
+        const matches = clientsInArchive.filter((e) => {
+            const candidate = String(e.name || e.data?.name || '').trim().toLowerCase();
+            return candidate === cname;
+        });
+        if (matches.length === 1) return { ok: true, entry: matches[0] };
+        if (matches.length > 1) {
+            return {
+                ok: false,
+                code: 'AMBIGUOUS_NAME',
+                matches: matches.map((m) => ({
+                    archiveEntryId: m.id,
+                    clientId: m.targetId || m.data?.id || null,
+                    name: m.name || m.data?.name || null,
+                    archivedAt: m.archivedAt || null,
+                })),
+            };
+        }
+    }
+    return { ok: false, code: 'NOT_FOUND' };
+}
+
 /**
  * استرجاع سجل من الأرشيف لمكانه الأصلي.
  * بيرجع { ok, code } — والمستخدم بيشوف رسالة مفهومة في الكنترولر.
@@ -237,8 +331,20 @@ function restoreEntry(agencyData, entryId) {
         if (payload && list.some((item) => item && String(item.id) === String(payload.id))) {
             return { ok: false, code: 'ALREADY_EXISTS', entry };
         }
-        if (payload) list.unshift(payload);
+        if (payload) {
+            if (entry.type === 'client') {
+                payload.updatedAt = new Date().toISOString();
+            }
+            list.unshift(payload);
+        }
         agencyData[arrayName] = list;
+
+        let clientSummary = null;
+        let partnership = null;
+        if (entry.type === 'client' && payload) {
+            partnership = syncRestoredClientPartnership(agencyData, payload);
+            clientSummary = summarizeRestoredClient(payload, partnership);
+        }
 
         // الخدمة بترجع لكتالوج الوكالة ومعاها اشتراكات العملاء اللي اتفصلت وقت الأرشفة.
         if (entry.type === 'service' && Array.isArray(entry.detachedSubscriptions)) {
@@ -254,7 +360,11 @@ function restoreEntry(agencyData, entryId) {
         }
 
         archive.splice(index, 1);
-        return { ok: true, entry };
+        return {
+            ok: true,
+            entry,
+            ...(entry.type === 'client' ? { client: payload || null, partnership, clientSummary } : {}),
+        };
     }
 
     if (NESTED[entry.type]) {
@@ -283,17 +393,30 @@ function listArchive(agencyData, now = Date.now()) {
     const archive = archiveArray(agencyData);
     return archive
         .filter((entry) => entry && entry.id)
-        .map((entry) => ({
-            id: entry.id,
-            type: entry.type,
-            typeLabel: entry.typeLabel || (TOP_LEVEL[entry.type] || NESTED[entry.type] || {}).label || entry.type,
-            name: entry.name || null,
-            parentId: entry.parentId || null,
-            parentName: entry.parentName || null,
-            archivedAt: entry.archivedAt || null,
-            archivedBy: entry.archivedBy?.name || null,
-            daysLeft: daysLeft(entry.archivedAt, now),
-        }))
+        .map((entry) => {
+            const base = {
+                id: entry.id,
+                type: entry.type,
+                typeLabel: entry.typeLabel || (TOP_LEVEL[entry.type] || NESTED[entry.type] || {}).label || entry.type,
+                targetId: entry.targetId || entry.data?.id || null,
+                name: entry.name || null,
+                parentId: entry.parentId || null,
+                parentName: entry.parentName || null,
+                archivedAt: entry.archivedAt || null,
+                archivedBy: entry.archivedBy?.name || null,
+                daysLeft: daysLeft(entry.archivedAt, now),
+            };
+            if (entry.type === 'client' && entry.data && typeof entry.data === 'object') {
+                const payments = Array.isArray(entry.data.payments) ? entry.data.payments : [];
+                base.partnershipId = entry.data.partnershipId || null;
+                base.linkedCompanyId = entry.data.linkedCompanyId || null;
+                base.paymentsCount = payments.length;
+                base.paymentsTotal = Math.round(
+                    payments.reduce((sum, p) => sum + (Number(p?.amount) || 0), 0) * 100,
+                ) / 100;
+            }
+            return base;
+        })
         .sort((a, b) => String(b.archivedAt || '').localeCompare(String(a.archivedAt || '')));
 }
 
@@ -334,6 +457,7 @@ module.exports = {
     entryPaymentIds,
     isProtectedEntry,
     restoreEntry,
+    findClientArchiveEntry,
     listArchive,
     detachServiceSubscriptions,
 };

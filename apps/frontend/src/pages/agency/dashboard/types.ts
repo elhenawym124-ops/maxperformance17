@@ -278,6 +278,7 @@ export const AGENCY_APPROVAL_ACTION_CATALOG: AgencyApprovalActionDef[] = [
   { actionType: "agency_client_create", labelAr: "إضافة عميل جديد للوكالة", category: "portfolio", financialSensitive: false, supportsAmountLimit: true },
   { actionType: "agency_client_update", labelAr: "تحديث بيانات ونموذج سعر العميل", category: "portfolio", financialSensitive: false, supportsAmountLimit: true },
   { actionType: "agency_client_link_company", labelAr: "ربط أو تجهيز مساحة عمل للعميل", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
+  { actionType: "agency_client_restore", labelAr: "استرجاع عميل مؤرشف للوكالة", category: "portfolio", financialSensitive: false, supportsAmountLimit: false },
   { actionType: "agency_performance_record", labelAr: "تسجيل أداء وإنفاق العميل", category: "operations", financialSensitive: false, supportsAmountLimit: true },
   { actionType: "agency_payment_record", labelAr: "تسجيل دفعة مالية من عميل", category: "financial", financialSensitive: true, supportsAmountLimit: true },
   { actionType: "agency_payment_reverse", labelAr: "عكس أو إلغاء دفعة مالية مسجلة", category: "financial", financialSensitive: true, supportsAmountLimit: false },
