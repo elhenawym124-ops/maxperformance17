@@ -49,7 +49,7 @@ except ImportError:
             self.agent_role = agent_role
 
     class FunctionTool:
-        def __init__(self, name, description, func, input_model):
+        def __init__(self, name, description, func, input_model, **_):
             self.name = name
             self.description = description
             self.func = func

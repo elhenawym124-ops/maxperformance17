@@ -61,7 +61,7 @@ except ImportError:
             self.agent_role = agent_role
 
     class _DummyFunctionTool:
-        def __init__(self, name="", description="", func=None, input_model=None):
+        def __init__(self, name="", description="", func=None, input_model=None, **_):
             self.name = name
             self.description = description
             self.func = func
