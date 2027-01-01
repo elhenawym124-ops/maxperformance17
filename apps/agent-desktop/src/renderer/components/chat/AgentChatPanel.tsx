@@ -24,6 +24,7 @@ import {
 } from "./ContextPinAndMeter";
 import type { BrowserAttachmentPayload } from "./EmbeddedBrowserPane";
 import { FileDrop } from "./FileDrop";
+import { buildIndependentReviewPrompt, isReviewSlashCommand, stripReviewSlashPrefix } from "./independentReview";
 import { LiveTodoPlanBar } from "./LiveTodoPlanBar";
 import { PromptQueuePanel } from "./PromptQueuePanel";
 import { suggestNextPromptFromReply } from "./promptSuggestions";
@@ -298,6 +299,16 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
 
   const handleSendWithQuote = () => {
     const rawTrimmed = input.trim();
+    if (mode === "manager" && isReviewSlashCommand(rawTrimmed)) {
+      const note = stripReviewSlashPrefix(rawTrimmed);
+      const targetText = lastAgentMsg?.text || "";
+      const reviewPrompt = prependPinnedContextBlock(pinnedContext, buildIndependentReviewPrompt(targetText, note));
+      setReplyTo(null);
+      setInput("");
+      setAwaitingPlanApproval(false);
+      void sendMessage(reviewPrompt, { keepDraft: false });
+      return;
+    }
     const usePlanMode = mode === "manager" && (planMode || isPlanSlashCommand(rawTrimmed));
     if (usePlanMode) {
       const baseText = replyTo && rawTrimmed ? formatQuotedMessage(replyTo, rawTrimmed) : rawTrimmed;
@@ -541,6 +552,11 @@ export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({
                         onOpenSettings={onOpenSettings}
                         pinned={pinnedContext.some((p) => p.id === msg.id)}
                         onTogglePin={() => handleTogglePinMessage(msg)}
+                        onIndependentReview={
+                          mode === "manager" && msg.role === "agent"
+                            ? () => void sendMessage(buildIndependentReviewPrompt(msg.text), { keepDraft: false })
+                            : undefined
+                        }
                       />
                     ))}
                   </section>

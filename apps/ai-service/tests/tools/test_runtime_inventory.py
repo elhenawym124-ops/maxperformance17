@@ -33,6 +33,7 @@ def test_manager_binding_adds_the_tools_the_chat_actually_binds():
         "read_spilled_output",
         "manage_todo",
         "ask_clarify_batch",
+        "manage_chat_mute",
     ]
 
 
@@ -65,6 +66,7 @@ def test_manager_binding_never_duplicates_an_existing_tool():
         "read_spilled_output",
         "manage_todo",
         "ask_clarify_batch",
+        "manage_chat_mute",
     ]
 
 
@@ -83,6 +85,7 @@ def test_manager_binding_tolerates_an_empty_row():
         "read_spilled_output",
         "manage_todo",
         "ask_clarify_batch",
+        "manage_chat_mute",
     ]
 
 

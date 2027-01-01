@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, Bell, Brain, Coins, Download, FolderOpen, Info, KeyRound, Laptop, Mic, Palette, Plug, RefreshCw, Search, ShieldCheck, Sparkles, Stethoscope, Terminal, User, Volume2, X } from 'lucide-react';
+import { Archive, Bell, Brain, Coins, Download, FolderOpen, Info, KeyRound, Laptop, Mic, Palette, Plug, RefreshCw, Search, ShieldCheck, Sparkles, Stethoscope, Terminal, User, Volume2, Webhook, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppSettings } from '@shared/contract';
 import { PageHeader } from '@/components/shell/ShellHeader';
@@ -23,6 +23,7 @@ import { SystemDoctorSection } from './SystemDoctorSection';
 import { UsageBudgetSection } from './UsageBudgetSection';
 import { VaultSettingsSection } from './VaultSettingsSection';
 import { VoiceSettingsSection } from './VoiceSettingsSection';
+import { WebhooksSettingsSection } from './WebhooksSettingsSection';
 
 export type SettingsSection =
   | 'account'
@@ -33,6 +34,7 @@ export type SettingsSection =
   | 'capabilities'
   | 'backup'
   | 'usage'
+  | 'webhooks'
   | 'voice'
   | 'general'
   | 'workspace'
@@ -60,6 +62,7 @@ const SECTIONS: Array<{ id: SettingsSection; label: string; icon: React.ElementT
   { id: 'capabilities', label: 'القدرات وأمان المهارات', icon: ShieldCheck },
   { id: 'backup', label: 'النسخ الاحتياطي والاستعادة', icon: Archive },
   { id: 'usage', label: 'الاستهلاك والميزانية', icon: Coins },
+  { id: 'webhooks', label: 'استوديو الـ Webhooks', icon: Webhook },
   { id: 'voice', label: 'الصوت والإملاء', icon: Mic },
   { id: 'general', label: 'الإشعارات والنافذة', icon: Bell },
   { id: 'workspace', label: 'مجلد العمل', icon: FolderOpen },
@@ -79,6 +82,7 @@ const SETTINGS_SEARCH_INDEX: Array<{ section: SettingsSection; title: string; ke
   { section: 'capabilities', title: 'القدرات وأمان المهارات (Skills Guard)', keywords: 'capabilities skills tools security audit guard قدرات مهارات أدوات فحص أمان' },
   { section: 'backup', title: 'النسخ الاحتياطي ونقل الوكلاء وسلة المحذوفات', keywords: 'backup restore export import agent pack retention trash نسخ احتياطي تصدير استيراد استعادة محذوفات' },
   { section: 'usage', title: 'الاستهلاك والميزانية وتنبيهات الرصيد', keywords: 'usage budget credits spend limit alert tokens استهلاك ميزانية رصيد حد تنبيه توكنز' },
+  { section: 'webhooks', title: 'استوديو الـ Webhooks الموقّعة (HMAC / n8n / Shopify / Bosta)', keywords: 'webhooks hmac n8n make shopify bosta paymob erp ويب هوك ربط أحداث' },
   { section: 'voice', title: 'الصوت والإملاء وقاموس المصطلحات', keywords: 'voice stt tts dictation vocabulary speed microphone صوت إملاء ميكروفون قاموس نطق سرعة' },
   { section: 'general', title: 'الإشعارات والاختصار العام والتشغيل التلقائي', keywords: 'notifications shortcut tray startup sound suggestions إشعارات اختصار صوت اقتراحات' },
   { section: 'workspace', title: 'مجلد العمل المحلي والمراقب التلقائي', keywords: 'workspace folder watcher csv files مجلد عمل محلي مراقب ملفات' },
@@ -491,6 +495,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {section === 'backup' && <BackupSettingsSection app={app} />}
 
             {section === 'usage' && <UsageBudgetSection app={app} />}
+
+            {section === 'webhooks' && <WebhooksSettingsSection app={app} />}
 
             {section === 'voice' && <VoiceSettingsSection app={app} />}
 

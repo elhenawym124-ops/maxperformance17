@@ -17,6 +17,8 @@ export const SLASH_COMMANDS: SlashCommandPreset[] = [
   { command: "/forget", label: "نسيان معلومة من الذاكرة", template: "انسَ واحذف من ذاكرتك المعلومة التالية: " },
   { command: "/خطة", label: "وضع التخطيط فقط (خطة + مهام بدون تنفيذ تعديلات)", template: "/خطة " },
   { command: "/plan", label: "Plan Mode — خطة عمل وقائمة مهام قبل التنفيذ", template: "/plan " },
+  { command: "/مراجعة", label: "مراجعة مستقلة محايدة لآخر خطة أو تقرير قبل الاعتماد", template: "/مراجعة " },
+  { command: "/review", label: "Independent Review — تدقيق محايد في 4 نقاط", template: "/review " },
 ];
 
 const ROLE_STARTERS_MANAGER: Record<string, string[]> = {

@@ -636,6 +636,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       { id: 'command:capabilities', group: 'أوامر', label: 'القدرات وأمان المهارات (Skills Guard)', keywords: 'capabilities skills guard audit security قدرات مهارات فحص أمان', run: () => openSettings('capabilities') },
       { id: 'command:backup', group: 'أوامر', label: 'النسخ الاحتياطي وتصدير حزم الوكلاء والمحذوفات', keywords: 'backup restore export import pack trash نسخ احتياطي تصدير استيراد محذوفات', run: () => openSettings('backup') },
       { id: 'command:usage', group: 'أوامر', label: 'الاستهلاك والميزانية وتنبيهات الرصيد', keywords: 'usage budget credits spend alert استهلاك ميزانية رصيد', run: () => openSettings('usage') },
+      { id: 'command:webhooks', group: 'أوامر', label: 'استوديو الـ Webhooks الموقّعة (n8n / Shopify / Bosta)', keywords: 'webhooks hmac n8n make shopify bosta paymob ويب هوك ربط', run: () => openSettings('webhooks') },
       { id: 'command:import', group: 'أوامر', label: 'استيراد محادثة (ChatGPT / Claude / Markdown)', keywords: 'import chatgpt claude markdown json session استيراد محادثة', run: () => setImportOpen(true) },
       { id: 'command:voice', group: 'أوامر', label: 'إعدادات الصوت وقاموس الإملاء', keywords: 'voice stt tts dictation vocabulary صوت إملاء قاموس', run: () => openSettings('voice') },
       { id: 'command:doctor', group: 'أوامر', label: 'تشخيص النظام وفحص الصحة', keywords: 'doctor health diagnostics cdp ping تشخيص صحة فحص', run: () => openSettings('doctor') },
@@ -808,6 +809,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         }}
         onOpenSchedules={() => setView('schedules')}
         onOpenTeam={() => setView('team')}
+        onOpenVault={() => openSettings('vault')}
+        scope={scopeKey}
       />
     );
   };
@@ -923,6 +926,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               }}
               onOpenSchedules={() => setView('schedules')}
               onOpenTeam={() => setView('team')}
+              onOpenVault={() => openSettings('vault')}
+              scope={scopeKey}
             />
           )}
           {view === 'approvals' && (

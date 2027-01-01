@@ -13,6 +13,7 @@ import {
   Pencil,
   Pin,
   Reply,
+  Scale,
   ShieldCheck,
   ThumbsDown,
   ThumbsUp,
@@ -98,6 +99,7 @@ interface UnifiedMessageBubbleProps {
   onOpenSettings?: (section: "connections" | "local-servers") => void;
   pinned?: boolean;
   onTogglePin?: () => void;
+  onIndependentReview?: () => void;
 }
 
 export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
@@ -113,6 +115,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
   onOpenSettings,
   pinned = false,
   onTogglePin,
+  onIndependentReview,
 }) => {
   const [toolsOpen, setToolsOpen] = useState(false);
   const [thinkingOpen, setThinkingOpen] = useState(false);
@@ -378,6 +381,19 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
                 aria-pressed={pinned}
               >
                 <Pin className="size-4" />
+              </button>
+            </Tip>
+          )}
+          {onIndependentReview && message.text.length >= 120 && (
+            <Tip label="مراجعة مستقلة محايدة لهذا الرد قبل الاعتماد (/مراجعة)" side="top">
+              <button
+                type="button"
+                onClick={onIndependentReview}
+                className={ACTION}
+                aria-label="مراجعة مستقلة للرد"
+                data-testid="independent-review-btn"
+              >
+                <Scale className="size-4" />
               </button>
             </Tip>
           )}

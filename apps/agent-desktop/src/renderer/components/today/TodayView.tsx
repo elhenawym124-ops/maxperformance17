@@ -17,6 +17,8 @@ import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { AskBox } from './AskBox';
 import { ExecutivePlaybooks } from './ExecutivePlaybooks';
+import { OnboardingCheckInCard } from './OnboardingCheckInCard';
+import { PersistentGoalsCard } from './PersistentGoalsCard';
 
 export interface TodayViewProps {
   agents: AgentRecord[];
@@ -38,6 +40,8 @@ export interface TodayViewProps {
   onAsk: (agentId: string, text: string) => void;
   onOpenSchedules: () => void;
   onOpenTeam?: () => void;
+  onOpenVault?: () => void;
+  scope?: string;
 }
 
 const DATE = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -89,6 +93,8 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onAsk,
   onOpenSchedules,
   onOpenTeam,
+  onOpenVault,
+  scope = 'default',
 }) => {
   const [done, setDone] = useState<ApprovalCase[]>([]);
   const [next, setNext] = useState<ScheduleItem[]>([]);
@@ -152,6 +158,14 @@ export const TodayView: React.FC<TodayViewProps> = ({
       <div className="mx-auto w-full max-w-[1000px]">
         <h1 className="pb-5 pt-10 text-[26px] font-semibold leading-tight text-foreground">{DATE.format(new Date())}</h1>
         <AskBox key={agentId} agents={agents} agentId={agentId} onAsk={onAsk} />
+
+        <OnboardingCheckInCard
+          scope={scope}
+          recentCount={recent.length}
+          onTryPlanMode={() => onAsk(agentId, '/خطة ساعدني أرتّب أولويات المتجر لهذا الأسبوع')}
+          onOpenSchedules={onOpenSchedules}
+          onOpenVault={onOpenVault}
+        />
 
         {quiet && <p className="pt-7 text-[15px] text-muted-foreground">لا شيء بانتظارك اليوم.</p>}
 
@@ -303,8 +317,11 @@ export const TodayView: React.FC<TodayViewProps> = ({
             )}
           </div>
 
-          <div>
+          <div className="space-y-4">
             {superAgent && <ExecutivePlaybooks agent={superAgent} onRun={onAsk} compact />}
+            <div className="pt-4">
+              <PersistentGoalsCard scope={scope} agents={agents} onRunGoal={onAsk} compact />
+            </div>
             {onOpenTeam && agents.length > 1 && (
               <Section title="غرفة الفريق">
                 <Item

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Inbox, Loader2, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Inbox, Loader2, Pencil, Play, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AgentRecord, ScheduleItem } from '@shared/contract';
 import { AgentFace } from '@/components/agents/AgentFace';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { EditScheduleDialog } from './EditScheduleDialog';
 import { RoutineBlueprintsCatalog, type RoutineBlueprint } from './RoutineBlueprintsCatalog';
 import { countUnreadRoutines, RoutinesInbox } from './RoutinesInbox';
+import { PersistentGoalsCard } from '@/components/today/PersistentGoalsCard';
 import { momentAr, taskLabel, timetableAr } from './timetable';
 import { scheduleKey, useSchedules } from './useSchedules';
 
@@ -36,7 +37,7 @@ export const SchedulesView: React.FC<{
   onInboxChanged?: () => void;
 }> = ({ agents, onAsk, scope = 'default', onInboxChanged }) => {
   const { schedules, problem, load, saving, startedKeys, setEnabled, run, update, remove } = useSchedules();
-  const [subTab, setSubTab] = useState<'list' | 'blueprints' | 'inbox'>('list');
+  const [subTab, setSubTab] = useState<'list' | 'blueprints' | 'goals' | 'inbox'>('list');
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
@@ -157,6 +158,19 @@ export const SchedulesView: React.FC<{
           <button
             type="button"
             role="tab"
+            aria-selected={subTab === 'goals'}
+            onClick={() => setSubTab('goals')}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] transition-colors cursor-pointer',
+              subTab === 'goals' ? 'bg-surface font-medium text-petrol shadow-2xs' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Target className="size-3.5" />
+            الأهداف المستمرة
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={subTab === 'inbox'}
             onClick={() => setSubTab('inbox')}
             className={cn(
@@ -181,6 +195,17 @@ export const SchedulesView: React.FC<{
 
       {subTab === 'blueprints' ? (
         <RoutineBlueprintsCatalog onPick={applyBlueprint} />
+      ) : subTab === 'goals' ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <PersistentGoalsCard
+            scope={scope}
+            agents={agents}
+            onRunGoal={(targetAgentId, prompt) => {
+              const target = agents.find((x) => x.id === targetAgentId) ?? agents[0];
+              if (target) onAsk(target, prompt);
+            }}
+          />
+        </div>
       ) : subTab === 'inbox' ? (
         <RoutinesInbox
           scope={scope}
