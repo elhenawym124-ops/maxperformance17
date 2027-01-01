@@ -971,7 +971,7 @@ class FacebookAdsService {
         const channels = Array.from(new Set(data.messagingChannels.map((c) => String(c).toUpperCase())));
         const hasWa = channels.includes('WHATSAPP');
         const hasMsg = channels.includes('MESSENGER');
-        const hasIg = channels.includes('INSTAGRAM_DIRECT');
+        const hasIg = channels.includes('INSTAGRAM_DIRECT') || channels.includes('INSTAGRAM');
         if (hasWa && hasMsg && hasIg) {
           adSetData.destination_type = 'MESSAGING_INSTAGRAM_DIRECT_MESSENGER_WHATSAPP';
         } else if (hasWa && hasMsg) {
@@ -986,6 +986,10 @@ class FacebookAdsService {
           adSetData.destination_type = 'INSTAGRAM_DIRECT';
         } else if (hasMsg) {
           adSetData.destination_type = 'MESSENGER';
+        }
+
+        if (adSetData.destination_type && !adSetData.promoted_object && data.pageId) {
+          adSetData.promoted_object = { page_id: String(data.pageId) };
         }
       }
 
@@ -1948,20 +1952,69 @@ class FacebookAdsService {
         {
           params: {
             access_token: this.accessToken,
-            fields: 'id,message,story,created_time,full_picture,permalink_url,shares,attachments{media,type,unshimmed_url}',
+            fields: 'id,message,story,created_time,full_picture,permalink_url,shares,attachments{media,media_type,type,unshimmed_url,target{id}}',
             limit
           }
         }
       );
 
-      const posts = (response.data?.data || []).map(post => ({
-        id: post.id,
-        message: post.message || post.story || 'بدون نص',
-        createdTime: post.created_time,
-        pictureUrl: post.full_picture || post.attachments?.data?.[0]?.media?.image?.src || null,
-        permalinkUrl: post.permalink_url,
-        sharesCount: post.shares?.count || 0
-      }));
+      const seenVideoIds = new Set();
+      const seenPermalinks = new Set();
+      const posts = (response.data?.data || []).map(post => {
+        const attachment = post.attachments?.data?.[0];
+        const rawMediaType = attachment?.media_type || attachment?.type || (attachment?.media?.source ? 'video' : (post.full_picture ? 'photo' : 'status'));
+        const mediaTypeLower = String(rawMediaType || '').toLowerCase();
+        const isVideo = mediaTypeLower.includes('video') || mediaTypeLower.includes('reel') || Boolean(attachment?.media?.source);
+        const videoId = isVideo && attachment?.target?.id ? String(attachment.target.id) : null;
+        if (videoId) seenVideoIds.add(videoId);
+        if (post.permalink_url) seenPermalinks.add(post.permalink_url);
+        return {
+          id: post.id,
+          objectStoryId: post.id,
+          message: post.message || post.story || 'بدون نص',
+          createdTime: post.created_time,
+          pictureUrl: post.full_picture || attachment?.media?.image?.src || null,
+          permalinkUrl: post.permalink_url,
+          sharesCount: post.shares?.count || 0,
+          mediaType: rawMediaType,
+          videoId,
+          videoUrl: attachment?.media?.source || null
+        };
+      });
+
+      // Best-effort merge of Page Reels that were not shared to the feed (published_posts)
+      try {
+        const reelsRes = await axios.get(
+          `${this.baseUrl}/${pageId}/video_reels`,
+          {
+            params: {
+              access_token: this.accessToken,
+              fields: 'id,description,created_time,permalink_url,source,thumbnails{uri}',
+              limit
+            }
+          }
+        );
+        for (const reel of reelsRes.data?.data || []) {
+          const reelVideoId = reel?.id ? String(reel.id) : null;
+          if (!reelVideoId || seenVideoIds.has(reelVideoId)) continue;
+          if (reel.permalink_url && seenPermalinks.has(reel.permalink_url)) continue;
+          const storyId = `${pageId}_${reelVideoId}`;
+          posts.push({
+            id: storyId,
+            objectStoryId: storyId,
+            message: reel.description || 'ريلز بدون نص',
+            createdTime: reel.created_time || null,
+            pictureUrl: reel.thumbnails?.data?.[0]?.uri || null,
+            permalinkUrl: reel.permalink_url || null,
+            sharesCount: 0,
+            mediaType: 'reel',
+            videoId: reelVideoId,
+            videoUrl: reel.source || null
+          });
+        }
+      } catch (_) {
+        // Non-fatal: some pages/tokens lack video_reels edge; published_posts remains valid
+      }
 
       return {
         success: true,
@@ -2367,6 +2420,7 @@ class FacebookAdsService {
         adSetSpendLimitsEnabled: data.adSetSpendLimitsEnabled,
         adSetMinDailySpend: data.adSetMinDailySpend,
         adSetMaxDailySpend: data.adSetMaxDailySpend,
+        pageId,
         messagingChannels: data.messagingChannels
       };
 

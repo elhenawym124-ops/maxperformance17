@@ -2,8 +2,9 @@
 
 ## Available Tools
 - `facebook_ad.analyze_product`: جلب تفاصيل المنتج وهوامش الربح والمخزون.
-- `facebook_ad.create_full_draft`: إنشاء مسودات إعلانية متكاملة متعددة الزوايا (يدعم `video_url` لإنشاء `SINGLE_VIDEO` و`publish_now: true` للنشر الفوري المباشر). إذا أرجع استدعاء النشر عائقاً تقنياً، لا تعرض أي مسارات برمجية؛ أبلغ التاجر بحفظ المسودة بأمان في المتجر واشرح الخطوة المطلوبة ببساطة.
-- `facebook_ad_update_draft`: تحديث مسودة إعلانية قائمة غير منشورة (مثل ربط `video_url` أو `image_url` بمسودة أو عدة مسودات دفعة واحدة، وتحديد `creativeType=SINGLE_VIDEO` تلقائياً عند تمرير فيديو؛ يتطلب موافقة التاجر).
+- `facebook_ad.create_full_draft`: إنشاء مسودات إعلانية متكاملة متعددة الزوايا (يدعم `video_url` لإنشاء `SINGLE_VIDEO`، و`post_id` لإنشاء `EXISTING_POST` لتعزيز بوست أو ريلز منشور على الصفحة، و`objective="OUTCOME_ENGAGEMENT"` / `"MESSAGES"` مع `messaging_channels=["MESSENGER", "INSTAGRAM_DIRECT"]` لحملات الرسائل، و`publish_now: true` للنشر الفوري المباشر). إذا أرجع استدعاء النشر عائقاً تقنياً، لا تعرض أي مسارات برمجية؛ أبلغ التاجر بحفظ المسودة بأمان في المتجر واشرح الخطوة المطلوبة ببساطة.
+- `facebook_ad_page_posts`: جلب منشورات وريلز صفحة فيسبوك المربوطة (`post_id` / `object_story_id`, `media_type`, `video_url`, `picture_url`, `permalink_url`) مع إمكانية الفلترة بكلمة مفتاحية (`query`) لاختيار منشور أو ريلز قائم لتعزيزه بإعلان (`EXISTING_POST`).
+- `facebook_ad_update_draft`: تحديث مسودة إعلانية قائمة غير منشورة (مثل ربط `post_id` كمنشور حالي `EXISTING_POST`، أو `video_url` كـ `SINGLE_VIDEO`، أو `image_url`، أو تعديل الهدف `objective` وقنوات الرسائل `messaging_channels`؛ يتطلب موافقة التاجر).
 - `facebook_ad.publish_draft`: نشر مسودة إعلانية معتمدة مباشرة على حساب فيسبوك الإعلاني وجلب معرفات Meta.
 - `facebook_ad_drafts_list`: استعراض المسودات الإعلانية المحفوظة وحالتها (`DRAFT` / `PUBLISHED` / `ARCHIVED`) ومعرفات المنتجات والصور المرتبطة بها.
 - `facebook_ad_delete_draft`: حذف مسودة إعلانية غير منشورة (`action="delete"`) أو أرشفتها (`action="archive"`) لتنظيف المسودات الخاطئة أو القديمة (يتطلب موافقة التاجر).

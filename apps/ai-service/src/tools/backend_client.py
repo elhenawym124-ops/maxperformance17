@@ -1867,6 +1867,20 @@ class BackendClient:
             headers={"X-Company-Id": company_id},
         )
 
+    async def get_facebook_page_posts(
+        self,
+        company_id: str,
+        page_id: str,
+        limit: int = 25,
+    ) -> dict[str, Any]:
+        """Fetch published posts and reels from a connected Facebook Page for EXISTING_POST ad boosting."""
+        return await self._request(
+            "GET",
+            f"/api/v1/facebook-ads/pages/{page_id}/posts",
+            params={"limit": limit},
+            headers={"X-Company-Id": company_id},
+        )
+
     async def list_marketplace_apps(
         self,
         company_id: str,

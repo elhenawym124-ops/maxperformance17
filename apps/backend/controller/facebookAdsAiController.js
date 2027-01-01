@@ -346,7 +346,22 @@ class FacebookAdsAiController {
           });
           adAccountCurrency = adAccount?.currency || null;
         }
-        if (!fullAdPayload.pixelId) {
+        const draftObjectiveRaw = String(fullAdPayload.objective || '').trim().toUpperCase();
+        const normalizedDraftObjective = ['MESSAGES', 'POST_ENGAGEMENT', 'VIDEO_VIEWS'].includes(draftObjectiveRaw)
+          ? 'OUTCOME_ENGAGEMENT'
+          : draftObjectiveRaw;
+        if (normalizedDraftObjective) {
+          fullAdPayload.objective = normalizedDraftObjective;
+        }
+        const isConversionObjective = !normalizedDraftObjective || [
+          'OUTCOME_SALES',
+          'OUTCOME_LEADS',
+          'CONVERSIONS',
+          'CATALOG_SALES',
+          'LEAD_GENERATION',
+        ].includes(normalizedDraftObjective);
+
+        if (isConversionObjective && !fullAdPayload.pixelId) {
           // 1. Check StorefrontSettings
           const sfSettings = await prisma.storefrontSettings?.findFirst({
             where: { companyId }
@@ -418,14 +433,15 @@ class FacebookAdsAiController {
           }
         }
 
-        // 🛡️ Auto-resolve imageUrl from product if missing or relative (skip auto-hydrating product image for video ads)
-        const isVideoDraft = String(fullAdPayload.creativeType || '').toUpperCase() === 'SINGLE_VIDEO';
-        if ((!isVideoDraft && !fullAdPayload.imageUrl) || (fullAdPayload.imageUrl && String(fullAdPayload.imageUrl).startsWith('/'))) {
+        // 🛡️ Auto-resolve imageUrl from product if missing or relative (skip auto-hydrating product image for video / existing-post ads)
+        const creativeTypeUpper = String(fullAdPayload.creativeType || '').toUpperCase();
+        const skipProductImageHydration = creativeTypeUpper === 'SINGLE_VIDEO' || creativeTypeUpper === 'EXISTING_POST';
+        if ((!skipProductImageHydration && !fullAdPayload.imageUrl) || (fullAdPayload.imageUrl && String(fullAdPayload.imageUrl).startsWith('/'))) {
           try {
             const snapshot = typeof draft.productSnapshot === 'object' ? draft.productSnapshot : JSON.parse(draft.productSnapshot || '{}');
-            let candImg = fullAdPayload.imageUrl || (!isVideoDraft ? (snapshot.imageUrl || snapshot.mainImage || null) : null);
+            let candImg = fullAdPayload.imageUrl || (!skipProductImageHydration ? (snapshot.imageUrl || snapshot.mainImage || null) : null);
 
-            if (!candImg && !isVideoDraft && (fullAdPayload.productId || snapshot.id)) {
+            if (!candImg && !skipProductImageHydration && (fullAdPayload.productId || snapshot.id)) {
               const prod = await prisma.product.findFirst({
                 where: {
                   companyId,
@@ -462,16 +478,37 @@ class FacebookAdsAiController {
         console.warn('⚠️ Could not auto-resolve FB assets:', dbErr.message);
       }
 
-      // If pixel is resolved, enforce Sales conversion tracking on Website
-      if (fullAdPayload.pixelId) {
-        fullAdPayload.conversionEvent = fullAdPayload.conversionEvent || 'PURCHASE';
-        fullAdPayload.conversionLocation = fullAdPayload.conversionLocation || 'WEBSITE';
-        fullAdPayload.performanceGoal = fullAdPayload.performanceGoal || 'MAXIMIZE_CONVERSIONS';
-        fullAdPayload.optimizationGoal = fullAdPayload.optimizationGoal || 'OFFSITE_CONVERSIONS';
-        fullAdPayload.objective = 'OUTCOME_SALES';
-      } else if (fullAdPayload.objective === 'OUTCOME_SALES') {
-        // Fallback only if no pixel exists anywhere
-        fullAdPayload.objective = 'OUTCOME_TRAFFIC';
+      // Enforce Sales conversion tracking only for conversion objectives; preserve Engagement/Messages/Traffic
+      const publishObjective = String(fullAdPayload.objective || '').trim().toUpperCase();
+      const isPublishConversionObjective = !publishObjective || [
+        'OUTCOME_SALES',
+        'OUTCOME_LEADS',
+        'CONVERSIONS',
+        'CATALOG_SALES',
+        'LEAD_GENERATION',
+      ].includes(publishObjective);
+
+      if (isPublishConversionObjective) {
+        if (fullAdPayload.pixelId) {
+          fullAdPayload.conversionEvent = fullAdPayload.conversionEvent || 'PURCHASE';
+          fullAdPayload.conversionLocation = fullAdPayload.conversionLocation || 'WEBSITE';
+          fullAdPayload.performanceGoal = fullAdPayload.performanceGoal || 'MAXIMIZE_CONVERSIONS';
+          fullAdPayload.optimizationGoal = fullAdPayload.optimizationGoal || 'OFFSITE_CONVERSIONS';
+          fullAdPayload.objective = publishObjective === 'OUTCOME_LEADS' ? 'OUTCOME_LEADS' : 'OUTCOME_SALES';
+        } else if (!publishObjective || publishObjective === 'OUTCOME_SALES') {
+          // Fallback only if no pixel exists anywhere
+          fullAdPayload.objective = 'OUTCOME_TRAFFIC';
+        }
+      } else {
+        fullAdPayload.pixelId = undefined;
+        fullAdPayload.conversionEvent = undefined;
+        fullAdPayload.conversionLocation = undefined;
+        fullAdPayload.performanceGoal = undefined;
+        if (Array.isArray(fullAdPayload.messagingChannels) && fullAdPayload.messagingChannels.length > 0) {
+          fullAdPayload.optimizationGoal = fullAdPayload.optimizationGoal || 'CONVERSATIONS';
+        } else if (publishObjective === 'OUTCOME_ENGAGEMENT') {
+          fullAdPayload.optimizationGoal = fullAdPayload.optimizationGoal || 'POST_ENGAGEMENT';
+        }
       }
 
       console.log('🚀 Publishing Full Ad Payload:', JSON.stringify({
@@ -665,6 +702,8 @@ class FacebookAdsAiController {
               'facebook_ad_account_info',
               'facebook_ad_analyze_product',
               'facebook_ad_create_full_draft',
+              'facebook_ad_update_draft',
+              'facebook_ad_page_posts',
               'facebook_ad_publish_draft',
               'facebook_ad_get_decision',
               'facebook_ad_update_status',

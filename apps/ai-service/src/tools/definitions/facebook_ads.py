@@ -87,23 +87,27 @@ class FacebookAdAnalyzeProductInput(BaseModel):
 
 
 class AdAngleDraft(BaseModel):
-    angle: str = Field(description="Angle name (e.g. 'pain_point', 'direct_offer', 'social_proof')")
+    angle: str = Field(description="Angle name (e.g. 'pain_point', 'direct_offer', 'social_proof', 'existing_post')")
     campaign_name: str = Field(description="Campaign name in Meta Ads")
     adset_name: str = Field(description="AdSet name")
     ad_name: str = Field(description="Ad name")
-    primary_text: str = Field(description="Ad main copy / primary text")
-    headline: str = Field(description="Punchy headline (under 40 chars)")
+    primary_text: str = Field(default="", description="Ad main copy / primary text (optional when promoting an existing page post with post_id)")
+    headline: str = Field(default="", description="Punchy headline (under 40 chars; optional when promoting an existing page post)")
     description: str | None = Field(default=None, description="Optional news feed link description")
-    call_to_action: str = Field(default="SHOP_NOW", description="CTA button (SHOP_NOW, LEARN_MORE, ORDER_NOW)")
+    call_to_action: str = Field(default="SHOP_NOW", description="CTA button (SHOP_NOW, LEARN_MORE, ORDER_NOW, SEND_MESSAGE, WHATSAPP_MESSAGE)")
     budget_amount: float = Field(default=200.0, description="Daily budget in account currency (EGP accounts need at least 200)")
-    target_country: str = Field(default="EG", description="Target country code (e.g. EG, SA, AE)")
+    target_country: str = Field(default="EG", description="Target country code (e.g. EG, SA, AE, LY)")
     target_genders: str | None = Field(default="ALL", description="ALL, WOMEN, or MEN")
     age_min: int = Field(default=18, description="Minimum age")
     age_max: int = Field(default=45, description="Maximum age")
     image_url: str | None = Field(default=None, description="Image creative URL (supports https://..., /uploads/... persisted chat image paths, or data:image/...)")
     video_url: str | None = Field(default=None, description="Optional video creative URL (uses SINGLE_VIDEO creativeType)")
     video_id: str | None = Field(default=None, description="Optional Meta Video ID if already uploaded (uses SINGLE_VIDEO creativeType)")
-    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO"] | None = Field(default=None, description="Optional explicit creativeType; inferred automatically as SINGLE_VIDEO when video_url/video_id is given")
+    post_id: str | None = Field(default=None, description="Existing Facebook Page post or reel ID / object_story_id (e.g. '123456_789012') to boost using creative_type=EXISTING_POST")
+    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO", "EXISTING_POST"] | None = Field(default=None, description="Optional explicit creativeType; inferred automatically as EXISTING_POST when post_id is given, or SINGLE_VIDEO when video_url/video_id is given")
+    objective: Literal["OUTCOME_SALES", "OUTCOME_ENGAGEMENT", "MESSAGES", "OUTCOME_TRAFFIC", "OUTCOME_LEADS", "OUTCOME_AWARENESS"] | None = Field(default=None, description="Optional campaign objective (defaults to OUTCOME_SALES; use MESSAGES or OUTCOME_ENGAGEMENT for Messenger/Instagram Direct campaigns)")
+    optimization_goal: str | None = Field(default=None, description="Optional AdSet optimization goal (e.g. CONVERSATIONS, POST_ENGAGEMENT, LINK_CLICKS, OFFSITE_CONVERSIONS)")
+    messaging_channels: list[Literal["MESSENGER", "INSTAGRAM_DIRECT", "INSTAGRAM", "WHATSAPP"]] | None = Field(default=None, description="Messaging apps when running a Messages campaign (e.g. ['MESSENGER', 'INSTAGRAM_DIRECT'])")
     notes: str | None = Field(default=None, description="Strategy rationale or key selling points")
     placement_type: str | None = Field(default="AUTOMATIC", description="AUTOMATIC or MANUAL placements")
     placements: list[str] | None = Field(default=None, description="List of placements if MANUAL (e.g. ['FACEBOOK_FEED', 'INSTAGRAM_FEED', 'FACEBOOK_REELS', 'INSTAGRAM_REELS'])")
@@ -125,10 +129,13 @@ class FacebookAdSearchTargetingInput(BaseModel):
 
 
 class FacebookAdCreateFullDraftInput(BaseModel):
-    product_id: str | None = Field(default=None, description="ID of the product being advertised")
-    product_url: str | None = Field(default=None, description="Landing page or product URL")
+    product_id: str | None = Field(default=None, description="ID of the product being advertised (optional when boosting an existing page post with post_id)")
+    product_url: str | None = Field(default=None, description="Landing page or product URL (optional when boosting an existing page post with post_id)")
     angles: list[AdAngleDraft] = Field(description="List of ad draft angles. If the merchant requested 1 angle, pass ONLY 1 angle. Otherwise pass 1 to 3 angles as needed.")
     publish_now: bool = Field(default=False, description="If True, directly publish the ad to Meta Ads Manager immediately instead of only saving a draft.")
+    objective: Literal["OUTCOME_SALES", "OUTCOME_ENGAGEMENT", "MESSAGES", "OUTCOME_TRAFFIC", "OUTCOME_LEADS", "OUTCOME_AWARENESS"] | None = Field(default=None, description="Optional campaign objective (defaults to OUTCOME_SALES; use MESSAGES or OUTCOME_ENGAGEMENT for Messenger/Instagram Direct campaigns)")
+    optimization_goal: str | None = Field(default=None, description="Optional AdSet optimization goal (e.g. CONVERSATIONS, POST_ENGAGEMENT, LINK_CLICKS, OFFSITE_CONVERSIONS)")
+    messaging_channels: list[Literal["MESSENGER", "INSTAGRAM_DIRECT", "INSTAGRAM", "WHATSAPP"]] | None = Field(default=None, description="Messaging apps for Messages campaigns (e.g. ['MESSENGER', 'INSTAGRAM_DIRECT'])")
     ad_account_id: str | None = Field(default=None, description="Meta Ad Account ID if specified")
     page_id: str | None = Field(default=None, description="Facebook Page ID if specified")
     pixel_id: str | None = Field(default=None, description="Meta Pixel ID if specified")
@@ -383,6 +390,29 @@ def _resolve_ad_media_url(raw_url: str | None, product_url: str | None) -> str |
     return f"https://maxp.online{cleaned}"
 
 
+def _normalize_ad_objective(raw_objective: str | None) -> str:
+    upper = str(raw_objective or "").strip().upper()
+    if not upper:
+        return "OUTCOME_SALES"
+    if upper in ("MESSAGES", "POST_ENGAGEMENT", "VIDEO_VIEWS"):
+        return "OUTCOME_ENGAGEMENT"
+    return upper
+
+
+def _normalize_messaging_channels(raw_channels: list[str] | None) -> list[str]:
+    if not raw_channels:
+        return []
+    out: list[str] = []
+    for ch in raw_channels:
+        upper = str(ch or "").strip().upper()
+        if not upper:
+            continue
+        mapped = "INSTAGRAM_DIRECT" if upper == "INSTAGRAM" else upper
+        if mapped not in out:
+            out.append(mapped)
+    return out
+
+
 async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInput) -> dict[str, Any]:
     """Persist generated ad draft angles into PostgreSQL FacebookAdsAiDraftRun & FacebookAdsAiDraft."""
     company_id = input_data.company_id or ""
@@ -465,7 +495,12 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                         dom = fp.get("customDomain") or (f"{fp.get('companySlug')}.maxp.online" if fp.get("companySlug") else "store.maxp.online")
                         resolved_product_url = f"https://{dom}/product/{fp.get('slug') or resolved_product_id}"
 
-        if not resolved_product_id and not resolved_product_url:
+        has_existing_post_angle = any(
+            bool(getattr(a, "post_id", None))
+            or getattr(a, "creative_type", None) == "EXISTING_POST"
+            for a in input_data.angles
+        )
+        if not resolved_product_id and not resolved_product_url and not has_existing_post_angle:
             return {
                 "success": False,
                 "error": "لم يتم تحديد المنتج المطلوب إنشاء المسودة له. يرجى تمرير معرف أو اسم المنتج صراحة لمنع ربط الإعلان بمنتج خاطئ.",
@@ -523,7 +558,7 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
             if page_row and page_row.pageId:
                 resolved_page_id = str(page_row.pageId)
 
-        resolved_product_url = resolved_product_url or "https://store.maxp.online"
+        resolved_product_url = resolved_product_url or ("" if has_existing_post_angle else "https://store.maxp.online")
 
         # Resolve product snapshot (title, price, mainImage)
         resolved_product_snapshot_str = None
@@ -604,15 +639,50 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
         for index, angle in enumerate(input_data.angles, start=1):
             draft_id = f"draft_{uuid.uuid4().hex[:16]}"
 
-            # Automatically inject standard Meta Ads UTM tracking parameters for 100% order attribution
-            base_url = (resolved_product_url or "https://store.maxp.online").split("?")[0]
-            camp_param = urllib.parse.quote(str(angle.campaign_name or "facebook_campaign"))
-            content_param = urllib.parse.quote(str(angle.ad_name or angle.angle or f"angle_{index}"))
-            attributed_product_url = f"{base_url}?utm_source=facebook&utm_medium=paid_social&utm_campaign={camp_param}&utm_content={content_param}"
+            cand_post_id = (getattr(angle, "post_id", None) or "").strip() or None
+            explicit_creative_type = getattr(angle, "creative_type", None)
+            cand_angle_video = getattr(angle, "video_url", None)
+            if cand_angle_video and isinstance(cand_angle_video, str) and cand_angle_video.startswith("/"):
+                cand_angle_video = _resolve_ad_media_url(cand_angle_video, resolved_product_url)
+            cand_video_id = getattr(angle, "video_id", None)
 
-            # 🛡️ Auto-hydrate image URL from product snapshot/database if omitted by LLM
-            cand_angle_img = angle.image_url
-            if not cand_angle_img and prod_res:
+            if cand_post_id or explicit_creative_type == "EXISTING_POST":
+                resolved_creative_type = "EXISTING_POST"
+            elif cand_angle_video or cand_video_id or explicit_creative_type == "SINGLE_VIDEO":
+                resolved_creative_type = "SINGLE_VIDEO"
+            else:
+                resolved_creative_type = "SINGLE_IMAGE"
+
+            raw_objective = getattr(angle, "objective", None) or getattr(input_data, "objective", None)
+            resolved_objective = _normalize_ad_objective(raw_objective)
+            resolved_channels = _normalize_messaging_channels(
+                getattr(angle, "messaging_channels", None) or getattr(input_data, "messaging_channels", None)
+            )
+            if str(raw_objective or "").strip().upper() == "MESSAGES" and not resolved_channels:
+                resolved_channels = ["MESSENGER", "INSTAGRAM_DIRECT"]
+            is_conversion_obj = resolved_objective in ("OUTCOME_SALES", "OUTCOME_LEADS")
+            resolved_opt_goal = (
+                getattr(angle, "optimization_goal", None)
+                or getattr(input_data, "optimization_goal", None)
+                or (
+                    "CONVERSATIONS"
+                    if resolved_channels and not is_conversion_obj
+                    else ("OFFSITE_CONVERSIONS" if is_conversion_obj else ("POST_ENGAGEMENT" if resolved_objective == "OUTCOME_ENGAGEMENT" else "LINK_CLICKS"))
+                )
+            )
+
+            # Automatically inject standard Meta Ads UTM tracking parameters for website conversion/traffic ads
+            if resolved_product_url:
+                base_url = resolved_product_url.split("?")[0]
+                camp_param = urllib.parse.quote(str(angle.campaign_name or "facebook_campaign"))
+                content_param = urllib.parse.quote(str(angle.ad_name or angle.angle or f"angle_{index}"))
+                attributed_product_url = f"{base_url}?utm_source=facebook&utm_medium=paid_social&utm_campaign={camp_param}&utm_content={content_param}"
+            else:
+                attributed_product_url = ""
+
+            # 🛡️ Auto-hydrate image URL from product snapshot/database if omitted by LLM (skip for EXISTING_POST / SINGLE_VIDEO)
+            cand_angle_img = None if resolved_creative_type == "EXISTING_POST" else angle.image_url
+            if not cand_angle_img and resolved_creative_type == "SINGLE_IMAGE" and prod_res:
                 cand_angle_img = prod_res.mainImage or (prod_res.images[0] if getattr(prod_res, "images", None) and len(prod_res.images) > 0 else None)
 
             if cand_angle_img and isinstance(cand_angle_img, str) and cand_angle_img.strip().startswith("data:image/"):
@@ -627,14 +697,9 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
             if cand_angle_img and isinstance(cand_angle_img, str) and cand_angle_img.startswith("/"):
                 cand_angle_img = _resolve_ad_media_url(cand_angle_img, resolved_product_url)
 
-            cand_angle_video = getattr(angle, "video_url", None)
-            if cand_angle_video and isinstance(cand_angle_video, str) and cand_angle_video.startswith("/"):
-                cand_angle_video = _resolve_ad_media_url(cand_angle_video, resolved_product_url)
-
-            cand_video_id = getattr(angle, "video_id", None)
-            explicit_creative_type = getattr(angle, "creative_type", None)
-            is_video_creative = bool(cand_angle_video or cand_video_id or explicit_creative_type == "SINGLE_VIDEO")
-            resolved_creative_type = "SINGLE_VIDEO" if is_video_creative else "SINGLE_IMAGE"
+            resolved_cta = angle.call_to_action or ("SEND_MESSAGE" if resolved_channels else "SHOP_NOW")
+            if resolved_channels and resolved_cta == "SHOP_NOW" and resolved_objective == "OUTCOME_ENGAGEMENT":
+                resolved_cta = "SEND_MESSAGE"
 
             full_ad_data = {
                 "productId": resolved_product_id,
@@ -642,7 +707,7 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "websiteUrl": attributed_product_url,
                 "productName": json.loads(resolved_product_snapshot_str).get("name") if resolved_product_snapshot_str else None,
                 "campaignName": angle.campaign_name,
-                "objective": "OUTCOME_SALES",
+                "objective": resolved_objective,
                 "status": "PAUSED",
                 "adSetName": angle.adset_name,
                 "budget": angle.budget_amount,
@@ -674,21 +739,21 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                     "countries": [angle.target_country] if angle.target_country else ["EG"],
                 },
                 "adName": angle.ad_name,
-                "primaryText": angle.primary_text,
-                "headline": angle.headline,
+                "primaryText": angle.primary_text or "",
+                "headline": angle.headline or "",
                 "description": angle.description or "",
-                "callToAction": angle.call_to_action or "SHOP_NOW",
+                "callToAction": resolved_cta,
                 "imageUrl": cand_angle_img,
                 "videoUrl": cand_angle_video,
                 "videoId": cand_video_id,
+                "postId": cand_post_id,
                 "creativeType": resolved_creative_type,
                 "adAccountId": resolved_ad_account_id,
                 "pageId": resolved_page_id,
-                "pixelId": resolved_pixel_id,
-                "conversionEvent": "PURCHASE",
-                "conversionLocation": "WEBSITE",
-                "performanceGoal": "MAXIMIZE_CONVERSIONS",
-                "optimizationGoal": "OFFSITE_CONVERSIONS",
+                "pixelId": resolved_pixel_id if is_conversion_obj else None,
+                **({"messagingChannels": resolved_channels} if resolved_channels else {}),
+                **({"conversionEvent": "PURCHASE", "conversionLocation": "WEBSITE", "performanceGoal": "MAXIMIZE_CONVERSIONS"} if is_conversion_obj else {}),
+                "optimizationGoal": resolved_opt_goal,
                 "placementType": getattr(angle, "placement_type", None) or ("MANUAL" if getattr(angle, "placements", None) else "AUTOMATIC"),
                 "placements": getattr(angle, "placements", None) or [],
                 "advantagePlusPlacements": not bool(getattr(angle, "placements", None) or (getattr(angle, "placement_type", "") or "").upper() == "MANUAL"),
@@ -726,7 +791,7 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "primaryText": angle.primary_text,
                 "headline": angle.headline,
                 "description": angle.description or "",
-                "callToAction": angle.call_to_action or "SHOP_NOW",
+                "callToAction": resolved_cta,
                 "budgetAmount": angle.budget_amount,
                 "targetCountry": angle.target_country,
                 "ageMin": angle.age_min,
@@ -742,7 +807,11 @@ async def facebook_ad_create_full_draft(input_data: FacebookAdCreateFullDraftInp
                 "headline": angle.headline,
                 "primary_text": angle.primary_text,
                 "budget_amount": angle.budget_amount,
+                "objective": resolved_objective,
+                "optimization_goal": resolved_opt_goal,
+                "messaging_channels": resolved_channels,
                 "creative_type": resolved_creative_type,
+                "post_id": cand_post_id,
                 "image_url": cand_angle_img,
                 "video_url": cand_angle_video,
                 "status": "DRAFT",
@@ -849,7 +918,11 @@ class FacebookAdUpdateDraftInput(BaseModel):
     video_url: str | None = Field(default=None, description="Video creative URL (https://... or /uploads/...) — sets creativeType=SINGLE_VIDEO")
     video_id: str | None = Field(default=None, description="Meta Video ID if already uploaded — sets creativeType=SINGLE_VIDEO")
     image_url: str | None = Field(default=None, description="Image creative URL (https://..., /uploads/..., or data:image/...)")
-    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO"] | None = Field(default=None, description="Optional explicit creative type")
+    post_id: str | None = Field(default=None, description="Existing Facebook Page post/reel ID or object_story_id — sets creativeType=EXISTING_POST")
+    creative_type: Literal["SINGLE_IMAGE", "SINGLE_VIDEO", "EXISTING_POST"] | None = Field(default=None, description="Optional explicit creative type")
+    objective: Literal["OUTCOME_SALES", "OUTCOME_ENGAGEMENT", "MESSAGES", "OUTCOME_TRAFFIC", "OUTCOME_LEADS", "OUTCOME_AWARENESS"] | None = Field(default=None, description="Optional updated campaign objective")
+    optimization_goal: str | None = Field(default=None, description="Optional updated AdSet optimization goal (e.g. CONVERSATIONS, POST_ENGAGEMENT)")
+    messaging_channels: list[Literal["MESSENGER", "INSTAGRAM_DIRECT", "INSTAGRAM", "WHATSAPP"]] | None = Field(default=None, description="Optional updated messaging channels")
     headline: str | None = Field(default=None, description="Updated ad headline")
     primary_text: str | None = Field(default=None, description="Updated primary ad copy")
     description: str | None = Field(default=None, description="Updated link description")
@@ -971,7 +1044,15 @@ async def facebook_ad_drafts_list(input_data: FacebookAdDraftsListInput) -> dict
             "status": r.get("status"),
             "product_url": r.get("productUrl"),
             "product_name": full_data.get("productName"),
-            "creative_type": full_data.get("creativeType") or ("SINGLE_VIDEO" if (full_data.get("videoUrl") or full_data.get("videoId")) else "SINGLE_IMAGE"),
+            "objective": full_data.get("objective") or "OUTCOME_SALES",
+            "optimization_goal": full_data.get("optimizationGoal"),
+            "messaging_channels": full_data.get("messagingChannels") or [],
+            "creative_type": full_data.get("creativeType") or (
+                "EXISTING_POST" if full_data.get("postId") else (
+                    "SINGLE_VIDEO" if (full_data.get("videoUrl") or full_data.get("videoId")) else "SINGLE_IMAGE"
+                )
+            ),
+            "post_id": full_data.get("postId"),
             "image_url": full_data.get("imageUrl"),
             "video_url": full_data.get("videoUrl"),
             "video_id": full_data.get("videoId"),
@@ -1047,8 +1128,16 @@ async def facebook_ad_update_draft(input_data: FacebookAdUpdateDraftInput) -> di
             except Exception as img_up_err:
                 logger.warning("ad_draft_update_data_url_upload_failed", error=str(img_up_err))
         updates["imageUrl"] = _resolve_ad_media_url(cand_img, input_data.product_url)
+    if input_data.post_id is not None:
+        updates["postId"] = input_data.post_id.strip() or None
     if input_data.creative_type is not None:
         updates["creativeType"] = input_data.creative_type
+    if input_data.objective is not None:
+        updates["objective"] = _normalize_ad_objective(input_data.objective)
+    if input_data.optimization_goal is not None:
+        updates["optimizationGoal"] = input_data.optimization_goal.strip().upper() or None
+    if input_data.messaging_channels is not None:
+        updates["messagingChannels"] = _normalize_messaging_channels(input_data.messaging_channels)
     if input_data.headline is not None:
         updates["headline"] = input_data.headline
     if input_data.primary_text is not None:
@@ -1087,6 +1176,8 @@ async def facebook_ad_update_draft(input_data: FacebookAdUpdateDraftInput) -> di
                 updated_drafts.append({
                     "draft_id": row.get("id") or did,
                     "creative_type": full_data.get("creativeType") or updates.get("creativeType"),
+                    "post_id": full_data.get("postId") or updates.get("postId"),
+                    "objective": full_data.get("objective") or updates.get("objective"),
                     "video_url": full_data.get("videoUrl") or updates.get("videoUrl"),
                     "image_url": full_data.get("imageUrl") or updates.get("imageUrl"),
                     "status": row.get("status") or "DRAFT",
@@ -1111,6 +1202,125 @@ async def facebook_ad_update_draft(input_data: FacebookAdUpdateDraftInput) -> di
         "failed_drafts": failed_drafts,
         "message": f"تم تحديث {len(updated_drafts)} مسودة إعلانية بنجاح وربط الكرياتيف الجديد بها.",
     }
+
+
+class FacebookAdPagePostsInput(BaseModel):
+    page_id: str | None = Field(default=None, description="Connected Facebook Page ID (auto-resolves company's connected page if omitted)")
+    query: str | None = Field(default=None, description="Optional keyword or date filter (e.g. 'أسنان الأطفال' or '2026-12-27') to match post text, ID, or type")
+    limit: int = Field(default=25, ge=1, le=50, description="Max posts/reels to fetch from Meta (default 25)")
+    company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
+
+
+async def facebook_ad_page_posts(input_data: FacebookAdPagePostsInput) -> dict[str, Any]:
+    """Fetch published posts and reels from a connected Facebook Page so they can be promoted with creative_type=EXISTING_POST."""
+    company_id = (input_data.company_id or "").strip()
+    if not company_id:
+        return {"success": False, "error": "company_id is required"}
+
+    resolved_page_id = (input_data.page_id or "").strip() or None
+    if not resolved_page_id:
+        sf = _db_mod.async_session
+        if sf:
+            try:
+                async with sf() as session:
+                    page_row = (
+                        await session.execute(
+                            text("""
+                                SELECT "pageId" FROM public.facebook_pages
+                                WHERE "companyId" = :cid AND status = 'connected'
+                                ORDER BY "connectedAt" DESC NULLS LAST, "updatedAt" DESC NULLS LAST
+                                LIMIT 1
+                            """),
+                            {"cid": company_id},
+                        )
+                    ).first()
+                    if page_row and page_row.pageId:
+                        resolved_page_id = str(page_row.pageId)
+            except Exception as db_err:
+                logger.warning("facebook_ad_page_posts_resolve_page_failed", error=str(db_err))
+
+    if not resolved_page_id:
+        return {
+            "success": False,
+            "error": "لا توجد صفحة فيسبوك مربوطة بهذه الشركة حالياً. اربط الصفحة أولاً أو مرر page_id.",
+            "posts": [],
+        }
+
+    from src.tools.backend_client import get_backend_client
+    backend = get_backend_client()
+    try:
+        res = await backend.get_facebook_page_posts(
+            company_id=company_id,
+            page_id=resolved_page_id,
+            limit=min(max(int(input_data.limit or 25), 1), 50),
+        )
+    except Exception as exc:
+        logger.warning("facebook_ad_page_posts_failed", page_id=resolved_page_id, error=str(exc))
+        return {
+            "success": False,
+            "page_id": resolved_page_id,
+            "error": str(exc),
+            "posts": [],
+        }
+
+    if not res.get("success"):
+        return {
+            "success": False,
+            "page_id": resolved_page_id,
+            "error": res.get("error") or "تعذر جلب منشورات الصفحة من فيسبوك",
+            "posts": [],
+        }
+
+    raw_posts = res.get("posts") if isinstance(res.get("posts"), list) else []
+    q = (input_data.query or "").strip().lower()
+    posts: list[dict[str, Any]] = []
+    for p in raw_posts:
+        if not isinstance(p, dict):
+            continue
+        post_id = p.get("id") or p.get("objectStoryId")
+        message = p.get("message") or ""
+        media_type = p.get("mediaType") or "post"
+        permalink = p.get("permalinkUrl")
+        created_time = p.get("createdTime")
+        if q:
+            haystack = " ".join(
+                str(v or "") for v in (post_id, message, media_type, permalink, created_time)
+            ).lower()
+            if q not in haystack:
+                continue
+        posts.append({
+            "post_id": post_id,
+            "object_story_id": p.get("objectStoryId") or post_id,
+            "message": message,
+            "media_type": media_type,
+            "picture_url": p.get("pictureUrl"),
+            "video_id": p.get("videoId"),
+            "video_url": p.get("videoUrl"),
+            "permalink_url": permalink,
+            "created_time": created_time,
+            "shares_count": p.get("sharesCount") or 0,
+        })
+
+    return {
+        "success": True,
+        "page_id": resolved_page_id,
+        "count": len(posts),
+        "posts": posts,
+    }
+
+
+def _format_facebook_ad_page_posts(result: dict[str, Any]) -> str:
+    res = result.get("result", result) if isinstance(result, dict) else {}
+    if not res.get("success"):
+        return f"تعذر جلب منشورات الصفحة: {res.get('error', 'خطأ غير معروف')}"
+    posts = res.get("posts") or []
+    if not posts:
+        return "لم يتم العثور على منشورات أو ريلز مطابقة على الصفحة."
+    lines = []
+    for p in posts[:8]:
+        snippet = str(p.get("message") or "بدون نص").replace("\n", " ")[:70]
+        lines.append(f"{p.get('post_id')} [{p.get('media_type')}] ({p.get('created_time') or ''}): {snippet}")
+    return f"منشورات الصفحة المتاحة للترويج ({len(posts)}): " + " | ".join(lines)
 
 
 _DECISION_DAYS = 30
@@ -2972,11 +3182,20 @@ facebook_ad_delete_draft_tool = FunctionTool(
 
 facebook_ad_update_draft_tool = FunctionTool(
     name="facebook_ad_update_draft",
-    description="Attach an uploaded video_url/video_id (sets creativeType=SINGLE_VIDEO) or image_url, or update copy/budget on existing unpublished AI ad draft(s). Accepts draft_id or draft_ids. REQUIRES MERCHANT APPROVAL.",
+    description="Attach an existing page post (post_id, sets creativeType=EXISTING_POST), video_url/video_id (SINGLE_VIDEO), or image_url, or update objective/messaging_channels/copy/budget on unpublished AI ad draft(s). REQUIRES MERCHANT APPROVAL.",
     func=facebook_ad_update_draft,
     input_model=FacebookAdUpdateDraftInput,
     format_result=_format_facebook_ad_update_draft,
     facts=ToolFacts("تحديث مسودة إعلان", "approval"),
+)
+
+facebook_ad_page_posts_tool = FunctionTool(
+    name="facebook_ad_page_posts",
+    description="List published posts and reels on a connected Facebook Page (with post_id / object_story_id, media_type, video_url, picture_url, permalink) to promote an existing post/reel with creative_type=EXISTING_POST. READ-ONLY.",
+    func=facebook_ad_page_posts,
+    input_model=FacebookAdPagePostsInput,
+    format_result=_format_facebook_ad_page_posts,
+    facts=ToolFacts("منشورات الصفحة للإعلان", "read", unlockable=True),
 )
 
 facebook_ad_get_decision_tool = FunctionTool(
@@ -4469,6 +4688,7 @@ __all_tools__ = [
     facebook_ad_analyze_product_tool,
     facebook_ad_create_full_draft_tool,
     facebook_ad_update_draft_tool,
+    facebook_ad_page_posts_tool,
     facebook_ad_publish_draft_tool,
     facebook_ad_drafts_list_tool,
     facebook_ad_delete_draft_tool,

@@ -36,6 +36,27 @@ function normalizeDraftMediaUrl(rawUrl, fallbackOrigin = 'https://maxp.online') 
   return trimmed;
 }
 
+function normalizeDraftObjective(rawObjective) {
+  const upper = String(rawObjective || '').trim().toUpperCase();
+  if (!upper) return 'OUTCOME_SALES';
+  if (upper === 'MESSAGES' || upper === 'POST_ENGAGEMENT' || upper === 'VIDEO_VIEWS') {
+    return 'OUTCOME_ENGAGEMENT';
+  }
+  return upper;
+}
+
+function normalizeMessagingChannels(rawChannels) {
+  if (!Array.isArray(rawChannels)) return [];
+  const normalized = [];
+  for (const ch of rawChannels) {
+    const upper = String(ch || '').trim().toUpperCase();
+    if (!upper) continue;
+    const mapped = upper === 'INSTAGRAM' ? 'INSTAGRAM_DIRECT' : upper;
+    if (!normalized.includes(mapped)) normalized.push(mapped);
+  }
+  return normalized;
+}
+
 class FacebookAdsAiDraftService {
   constructor() {
     this._prisma = null;
@@ -67,14 +88,18 @@ class FacebookAdsAiDraftService {
     angles = [],
   }) {
     if (!companyId) throw new Error('companyId is required');
-    if (!productUrl) throw new Error('productUrl is required');
     if (!Array.isArray(angles) || angles.length === 0) {
       throw new Error('At least one ad angle is required');
     }
+    const hasExistingPost = angles.some(
+      (a) => Boolean(a?.postId || a?.post_id) || String(a?.creativeType || a?.creative_type || '').trim().toUpperCase() === 'EXISTING_POST'
+    );
+    if (!productUrl && !hasExistingPost) throw new Error('productUrl is required');
+    const safeProductUrl = productUrl || '';
 
     const inputHash = crypto
       .createHash('sha256')
-      .update(`${companyId}:${productUrl}:${angles.length}:${Date.now()}`)
+      .update(`${companyId}:${safeProductUrl}:${angles.length}:${Date.now()}`)
       .digest('hex');
 
     const run = await this.prisma.facebookAdsAiDraftRun.create({
@@ -82,7 +107,7 @@ class FacebookAdsAiDraftService {
         companyId,
         userId,
         inputHash,
-        productUrl,
+        productUrl: safeProductUrl,
         productSnapshot: typeof productSnapshot === 'object' ? JSON.stringify(productSnapshot) : productSnapshot,
         adAccountId,
         pageId,
@@ -96,10 +121,27 @@ class FacebookAdsAiDraftService {
         status: 'COMPLETED',
         drafts: {
           create: angles.map((angle, index) => {
+            const anglePostId = angle.postId || angle.post_id || null;
+            const angleObjective = normalizeDraftObjective(angle.objective);
+            const angleChannels = normalizeMessagingChannels(angle.messagingChannels || angle.messaging_channels);
+            const isConversionObj = ['OUTCOME_SALES', 'OUTCOME_LEADS'].includes(angleObjective);
+            const angleCreativeType =
+              angle.creativeType ||
+              angle.creative_type ||
+              (anglePostId
+                ? 'EXISTING_POST'
+                : ((angle.videoUrl || angle.video_url || angle.videoId || angle.video_id) ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE'));
+            const angleOptimizationGoal =
+              angle.optimizationGoal ||
+              angle.optimization_goal ||
+              (angleChannels.length > 0
+                ? 'CONVERSATIONS'
+                : (isConversionObj ? 'OFFSITE_CONVERSIONS' : (angleObjective === 'OUTCOME_ENGAGEMENT' ? 'POST_ENGAGEMENT' : 'LINK_CLICKS')));
+
             const fullAdData = {
-              productUrl,
+              productUrl: safeProductUrl,
               campaignName: angle.campaignName || angle.campaign_name || `AI Campaign - Angle ${index + 1}`,
-              objective: 'OUTCOME_SALES',
+              objective: angleObjective,
               status: 'PAUSED',
               adSetName: angle.adSetName || angle.adset_name || `AI AdSet - ${angle.angle || 'Targeting'}`,
               budget: Number(angle.budgetAmount || angle.budget_amount || budgetAmount) || 200,
@@ -123,19 +165,18 @@ class FacebookAdsAiDraftService {
               primaryText: angle.primaryText || angle.primary_text || '',
               headline: angle.headline || '',
               description: angle.description || '',
-              callToAction: angle.callToAction || angle.call_to_action || 'SHOP_NOW',
-              imageUrl: normalizeDraftMediaUrl(angle.imageUrl || angle.image_url || null),
+              callToAction: angle.callToAction || angle.call_to_action || (angleChannels.length > 0 ? 'SEND_MESSAGE' : 'SHOP_NOW'),
+              imageUrl: angleCreativeType === 'EXISTING_POST' ? null : normalizeDraftMediaUrl(angle.imageUrl || angle.image_url || null),
               videoUrl: normalizeDraftMediaUrl(angle.videoUrl || angle.video_url || null),
               videoId: angle.videoId || angle.video_id || null,
-              creativeType:
-                angle.creativeType ||
-                angle.creative_type ||
-                ((angle.videoUrl || angle.video_url || angle.videoId || angle.video_id) ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE'),
-              pixelId: pixelId || angle.pixelId || angle.pixel_id || null,
-              conversionEvent: angle.conversionEvent || angle.conversion_event || 'PURCHASE',
-              conversionLocation: 'WEBSITE',
-              performanceGoal: 'MAXIMIZE_CONVERSIONS',
-              optimizationGoal: 'OFFSITE_CONVERSIONS',
+              postId: anglePostId ? String(anglePostId).trim() : null,
+              creativeType: angleCreativeType,
+              ...(angleChannels.length > 0 ? { messagingChannels: angleChannels } : {}),
+              pixelId: isConversionObj ? (pixelId || angle.pixelId || angle.pixel_id || null) : null,
+              conversionEvent: isConversionObj ? (angle.conversionEvent || angle.conversion_event || 'PURCHASE') : undefined,
+              conversionLocation: isConversionObj ? 'WEBSITE' : undefined,
+              performanceGoal: isConversionObj ? 'MAXIMIZE_CONVERSIONS' : undefined,
+              optimizationGoal: angleOptimizationGoal,
               advantagePlusPlacements: true,
               advantagePlusAudience: true,
             };
@@ -143,7 +184,7 @@ class FacebookAdsAiDraftService {
             return {
               companyId,
               userId,
-              productUrl,
+              productUrl: safeProductUrl,
               productSnapshot: typeof productSnapshot === 'object' ? JSON.stringify(productSnapshot) : productSnapshot,
               index: index + 1,
               angle: angle.angle || `angle_${index + 1}`,
@@ -307,20 +348,40 @@ class FacebookAdsAiDraftService {
     const incomingVideoUrl = updates.videoUrl !== undefined ? updates.videoUrl : updates.video_url;
     const incomingVideoId = updates.videoId !== undefined ? updates.videoId : updates.video_id;
     const incomingImageUrl = updates.imageUrl !== undefined ? updates.imageUrl : updates.image_url;
+    const incomingPostId = updates.postId !== undefined ? updates.postId : updates.post_id;
     const incomingCreativeType = updates.creativeType !== undefined ? updates.creativeType : updates.creative_type;
+    const incomingObjective = updates.objective !== undefined ? updates.objective : undefined;
+    const incomingOptimizationGoal = updates.optimizationGoal !== undefined ? updates.optimizationGoal : updates.optimization_goal;
+    const incomingMessagingChannels = updates.messagingChannels !== undefined ? updates.messagingChannels : updates.messaging_channels;
 
     const nextVideoUrl = incomingVideoUrl !== undefined ? normalizeDraftMediaUrl(incomingVideoUrl, destOrigin) : (rawData.videoUrl || null);
     const nextVideoId = incomingVideoId !== undefined ? (incomingVideoId ? String(incomingVideoId).trim() : null) : (rawData.videoId || null);
     const nextImageUrl = incomingImageUrl !== undefined ? normalizeDraftMediaUrl(incomingImageUrl, destOrigin) : (rawData.imageUrl || null);
+    const nextPostId = incomingPostId !== undefined ? (incomingPostId ? String(incomingPostId).trim() : null) : (rawData.postId || null);
 
     let nextCreativeType = rawData.creativeType || 'SINGLE_IMAGE';
     if (incomingCreativeType) {
       nextCreativeType = String(incomingCreativeType).trim().toUpperCase();
+    } else if (incomingPostId !== undefined) {
+      nextCreativeType = nextPostId ? 'EXISTING_POST' : (nextVideoUrl || nextVideoId ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE');
     } else if (incomingVideoUrl !== undefined || incomingVideoId !== undefined) {
       nextCreativeType = (nextVideoUrl || nextVideoId) ? 'SINGLE_VIDEO' : (nextImageUrl ? 'SINGLE_IMAGE' : nextCreativeType);
     } else if (incomingImageUrl !== undefined && nextImageUrl && !nextVideoUrl && !nextVideoId) {
       nextCreativeType = 'SINGLE_IMAGE';
     }
+
+    const nextObjective = incomingObjective !== undefined
+      ? normalizeDraftObjective(incomingObjective)
+      : (rawData.objective || 'OUTCOME_SALES');
+    const nextMessagingChannels = incomingMessagingChannels !== undefined
+      ? normalizeMessagingChannels(incomingMessagingChannels)
+      : normalizeMessagingChannels(rawData.messagingChannels);
+    const isNextConversion = ['OUTCOME_SALES', 'OUTCOME_LEADS'].includes(nextObjective);
+    const nextOptimizationGoal = incomingOptimizationGoal !== undefined
+      ? String(incomingOptimizationGoal || '').trim().toUpperCase() || undefined
+      : (nextMessagingChannels.length > 0 && !isNextConversion
+          ? 'CONVERSATIONS'
+          : (rawData.optimizationGoal || (isNextConversion ? 'OFFSITE_CONVERSIONS' : 'POST_ENGAGEMENT')));
 
     const nextHeadline = updates.headline !== undefined ? String(updates.headline) : (rawData.headline ?? draft.headline);
     const nextPrimaryText = (updates.primaryText ?? updates.primary_text) !== undefined
@@ -344,13 +405,19 @@ class FacebookAdsAiDraftService {
       callToAction: nextCallToAction,
       budget: nextBudget,
       budgetAmount: nextBudget,
+      objective: nextObjective,
+      optimizationGoal: nextOptimizationGoal,
+      ...(nextMessagingChannels.length > 0 ? { messagingChannels: nextMessagingChannels } : { messagingChannels: undefined }),
+      ...(!isNextConversion ? { pixelId: null, conversionEvent: undefined, conversionLocation: undefined, performanceGoal: undefined } : {}),
       videoUrl: nextVideoUrl,
       videoId: nextVideoId,
-      imageUrl: nextImageUrl,
+      imageUrl: nextCreativeType === 'EXISTING_POST' ? null : nextImageUrl,
+      postId: nextPostId,
       creativeType: nextCreativeType,
       ...(nextCreativeType === 'SINGLE_VIDEO' && (incomingVideoUrl !== undefined || incomingVideoId !== undefined)
         ? { imageHash: null }
         : {}),
+      ...(nextCreativeType === 'EXISTING_POST' ? { imageHash: null } : {}),
     };
 
     return this.prisma.facebookAdsAiDraft.update({
@@ -417,12 +484,35 @@ class FacebookAdsAiDraftService {
       imgUrl = normalizeDraftMediaUrl(imgUrl, destOrigin);
     }
 
+    const rawPostId = overrides.postId !== undefined
+      ? overrides.postId
+      : (overrides.post_id !== undefined ? overrides.post_id : (draft.postId || rawData.postId || null));
+    const resolvedPostId = rawPostId ? String(rawPostId).trim() : null;
+
+    const hasPostOverride = Boolean(overrides.postId || overrides.post_id);
     const hasVideoOverride = Boolean(overrides.videoUrl || overrides.video_url || overrides.videoId || overrides.video_id);
     const hasImageOverride = Boolean(overrides.imageUrl || overrides.imageHash);
     const resolvedCreativeType = overrides.creativeType
+      || (hasPostOverride ? 'EXISTING_POST' : null)
       || (hasVideoOverride && !hasImageOverride ? 'SINGLE_VIDEO' : null)
       || rawData.creativeType
-      || ((vidUrl || vidId) && !imgUrl ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE');
+      || (resolvedPostId ? 'EXISTING_POST' : ((vidUrl || vidId) && !imgUrl ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE'));
+
+    if (resolvedCreativeType === 'EXISTING_POST' && !hasImageOverride) {
+      imgUrl = overrides.imageUrl || rawData.imageUrl || null;
+    }
+
+    const resolvedObjective = normalizeDraftObjective(overrides.objective || rawData.objective || 'OUTCOME_SALES');
+    const resolvedMessagingChannels = normalizeMessagingChannels(
+      overrides.messagingChannels || overrides.messaging_channels || rawData.messagingChannels
+    );
+    const isConversionObjective = ['OUTCOME_SALES', 'OUTCOME_LEADS'].includes(resolvedObjective);
+    const resolvedOptimizationGoal = overrides.optimizationGoal
+      || overrides.optimization_goal
+      || rawData.optimizationGoal
+      || (resolvedMessagingChannels.length > 0 && !isConversionObjective
+        ? 'CONVERSATIONS'
+        : (isConversionObjective ? 'OFFSITE_CONVERSIONS' : (resolvedObjective === 'OUTCOME_ENGAGEMENT' ? 'POST_ENGAGEMENT' : 'LINK_CLICKS')));
 
     const resolvedCountry = overrides.country || draft.targetCountry || rawData.country || 'EG';
     const resolvedAgeMin = Number(overrides.ageMin || draft.ageMin || rawData.ageMin || rawData.targeting?.ageMin) || 18;
@@ -483,15 +573,18 @@ class FacebookAdsAiDraftService {
       status: overrides.status || 'PAUSED', // default PAUSED for safety
       linkUrl: destUrl,
       productUrl: destUrl,
+      objective: resolvedObjective,
       creativeType: resolvedCreativeType,
+      postId: resolvedPostId,
       imageUrl: imgUrl,
       videoUrl: vidUrl,
       videoId: vidId,
-      pixelId: overrides.pixelId || rawData.pixelId || draft.pixelId || null,
-      conversionEvent: overrides.conversionEvent || rawData.conversionEvent || 'PURCHASE',
-      conversionLocation: overrides.conversionLocation || rawData.conversionLocation || 'WEBSITE',
-      performanceGoal: overrides.performanceGoal || rawData.performanceGoal || 'MAXIMIZE_CONVERSIONS',
-      optimizationGoal: overrides.optimizationGoal || rawData.optimizationGoal || 'OFFSITE_CONVERSIONS',
+      ...(resolvedMessagingChannels.length > 0 ? { messagingChannels: resolvedMessagingChannels } : {}),
+      pixelId: isConversionObjective ? (overrides.pixelId || rawData.pixelId || draft.pixelId || null) : null,
+      conversionEvent: isConversionObjective ? (overrides.conversionEvent || rawData.conversionEvent || 'PURCHASE') : undefined,
+      conversionLocation: isConversionObjective ? (overrides.conversionLocation || rawData.conversionLocation || 'WEBSITE') : undefined,
+      performanceGoal: isConversionObjective ? (overrides.performanceGoal || rawData.performanceGoal || 'MAXIMIZE_CONVERSIONS') : undefined,
+      optimizationGoal: resolvedOptimizationGoal,
       bidStrategy: overrides.bidStrategy || rawData.bidStrategy || 'LOWEST_COST_WITHOUT_CAP',
     };
 
