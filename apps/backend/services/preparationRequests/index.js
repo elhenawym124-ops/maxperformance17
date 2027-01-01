@@ -50,7 +50,7 @@ const logHistory = (prisma, order, reason, actor = {}) =>
 /** Throws when an order must not change stage, be printed or be shipped. */
 const assertCanMove = async ({ prisma = getSharedPrismaClient(), companyId, order }) => {
   if (policy.isDeadOrder(order)) {
-    throw fail('الأوردر ملغي. رجّعه "مؤكد" الأول لو هيتجهز تاني', 409, 'ORDER_CANCELLED');
+    throw fail('الأوردر ملغي أو مكرر. رجّعه "مؤكد" الأول لو هيتجهز', 409, 'ORDER_CANCELLED');
   }
   if (!(await policy.isEnabled(companyId, prisma))) return;
   const pending = await findPending(prisma, order.id);

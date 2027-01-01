@@ -210,7 +210,7 @@ const isSystemBulkStatusNote = (note) => {
 /** Guest-only orders have no requests, but a cancelled one must not go on either. */
 const assertGuestAlive = (guestOrder) => {
   const { isDeadOrder, fail } = require('./preparationRequests');
-  if (isDeadOrder(guestOrder)) throw fail('الأوردر ملغي. رجّعه "مؤكد" الأول لو هيتجهز تاني', 409, 'ORDER_CANCELLED');
+  if (isDeadOrder(guestOrder)) throw fail('الأوردر ملغي أو مكرر. رجّعه "مؤكد" الأول لو هيتجهز', 409, 'ORDER_CANCELLED');
 };
 
 const updatePreparationOrderStatus = async ({
