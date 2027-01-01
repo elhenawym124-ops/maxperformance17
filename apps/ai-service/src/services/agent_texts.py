@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from src.agents.loader import canonical_template_slug, own_rules
+from src.services.template_release import previous_texts, texts_for
 
 # persona key -> (name in the prompt, template column)
 TEXTS = {
@@ -42,11 +43,15 @@ def is_past_text(key: str, text: str | None, slug: str | None) -> bool:
 
 
 def is_copy(key: str, text: str | None, template: Any) -> bool:
-    """True when the text is the template's own, in its current or any past version."""
-    current = getattr(template, TEXTS[key][1], None)
-    if not text or not isinstance(current, str) or not current.strip():
+    """True when the text is the template's own, in its current or any past version. Blank lines are nobody's text."""
+    if text and not text.strip():
+        return True
+    column = TEXTS[key][1]
+    texts = [getattr(template, column, None), previous_texts(template).get(column)]
+    known = [text_fingerprint(known) for known in texts if isinstance(known, str) and known.strip()]
+    if not text or not known:
         return False
-    return text_fingerprint(text) == text_fingerprint(current) or is_past_text(key, text, getattr(template, "slug", None))
+    return text_fingerprint(text) in known or is_past_text(key, text, getattr(template, "slug", None))
 
 
 def own_texts(persona: dict[str, Any] | None, template: Any) -> dict[str, str]:
@@ -56,8 +61,12 @@ def own_texts(persona: dict[str, Any] | None, template: Any) -> dict[str, str]:
     return {key: "" if is_copy(key, text, template) else text for key, text in texts.items()}
 
 
-def texts_in_use(persona: dict[str, Any] | None, template: Any, legacy_soul: str | None = None) -> dict[str, str]:
+def texts_in_use(
+    persona: dict[str, Any] | None, template: Any, company_id: str | None, legacy_soul: str | None = None
+) -> dict[str, str]:
     """soul / agents / tools / persona, as the agent is prompted with them.
+
+    Two companies can read different texts of one template while a change is on its way: see `template_release`.
 
     `legacy_soul` is the `soul` column, from before `persona`. It counts where `persona` has no soul.
     """
@@ -65,10 +74,8 @@ def texts_in_use(persona: dict[str, Any] | None, template: Any, legacy_soul: str
     saved = own_texts(persona, template)
     if not saved["soulInstructions"] and not is_copy("soulInstructions", legacy_soul, template):
         saved["soulInstructions"] = legacy_soul
-    texts = {}
-    for key, (name, column) in TEXTS.items():
-        of_template = getattr(template, column, None)
-        texts[name] = saved[key] or (of_template if isinstance(of_template, str) else "")
+    of_template = texts_for(template, company_id)
+    texts = {name: saved[key] or of_template[column] for key, (name, column) in TEXTS.items()}
     texts["soul"] = texts["soul"] or legacy_soul
     return texts
 

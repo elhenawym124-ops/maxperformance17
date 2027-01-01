@@ -18,6 +18,7 @@ import {
   EditDialog, ApplyDialog, DeleteDialog, DuplicateDialog, EditCompanyAgentDialog,
   ROLE_ICONS, ROLE_COLORS, toneColors,
 } from "./SuperAdminAITemplatesDialogs";
+import { TemplateTextRelease, type TextRelease } from "./TemplateTextRelease";
 
 interface FullTemplate {
   slug: string; role: string; name: string; version: string;
@@ -27,7 +28,7 @@ interface FullTemplate {
   instructions_tools: string | null; instructions_persona: string | null;
   human_approval: Record<string, any>; handoffs: any[]; mcp_servers: any[];
   budget: Record<string, any>; output_schema: Record<string, any> | null;
-  config: Record<string, any>; admin_fields?: string[] | null; created_at: string; updated_at: string;
+  config: Record<string, any>; admin_fields?: string[] | null; text_release?: TextRelease | null; created_at: string; updated_at: string;
 }
 
 const EDITED_FIELD_LABELS: Record<string, string> = {
@@ -154,6 +155,10 @@ const SuperAdminAITemplateDetail: React.FC = () => {
             <RotateCcw className="size-3.5" /> رجوع للأصل
           </Button>
         </div>
+      )}
+
+      {t.text_release && (
+        <TemplateTextRelease slug={t.slug} release={t.text_release} newest={t} labels={EDITED_FIELD_LABELS} onMoved={fetchTemplate} />
       )}
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
@@ -384,7 +389,7 @@ const SuperAdminAITemplateDetail: React.FC = () => {
         )}
 
         {activeTab === "companies" && (
-          <CompaniesTab slug={slug!} onEditAgent={setEditCompanyTarget} onReconcile={(c) => { setReconcileTarget(c); setReconcileOpen(true); }} />
+          <CompaniesTab slug={slug!} showTexts={!!t.text_release} onEditAgent={setEditCompanyTarget} onReconcile={(c) => { setReconcileTarget(c); setReconcileOpen(true); }} />
         )}
 
         {activeTab === "advanced" && (
@@ -556,7 +561,9 @@ const FieldCard: React.FC<{ icon?: any; label: string; value?: string; mono?: bo
   </div>
 );
 
-const CompaniesTab: React.FC<{ slug: string; onEditAgent: (a: any) => void; onReconcile: (a: any) => void }> = ({ slug, onEditAgent, onReconcile }) => {
+const TEXT_VERSIONS: Record<string, string> = { newest: "النص الجديد", previous: "النص السابق", own: "نص خاص" };
+
+const CompaniesTab: React.FC<{ slug: string; showTexts: boolean; onEditAgent: (a: any) => void; onReconcile: (a: any) => void }> = ({ slug, showTexts, onEditAgent, onReconcile }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -618,7 +625,10 @@ const CompaniesTab: React.FC<{ slug: string; onEditAgent: (a: any) => void; onRe
                       {c.agent_status === "ACTIVE" ? "نشط" : "غير نشط"}
                     </span>
                   </td>
-                  <td className="p-3 text-xs text-muted-foreground">{c.agent_version}</td>
+                  <td className="p-3 text-xs text-muted-foreground">
+                    {c.agent_version}
+                    {showTexts && <p className={c.text_version === "previous" ? "text-warning" : "text-foreground"}>{TEXT_VERSIONS[c.text_version]}</p>}
+                  </td>
                   <td className="p-3 text-center">
                     {c.diff_count > 0 ? (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-warning font-medium">{c.diff_count} تعديل</span>

@@ -8,6 +8,8 @@ from typing import Any, Callable
 
 import structlog
 
+from src.services.template_release import texts_for
+
 logger = structlog.get_logger(__name__)
 
 
@@ -97,10 +99,7 @@ class _TemplateAdapter:
             allowed_skills=list(getattr(template, "allowed_skills", []) or []),
             guardrails=getattr(template, "guardrails", {}) or {},
             persona_meta=getattr(template, "persona_meta", {}) or {},
-            instructions_agents=getattr(template, "instructions_agents", "") or "",
-            instructions_soul=getattr(template, "instructions_soul", "") or "",
-            instructions_tools=getattr(template, "instructions_tools", "") or "",
-            instructions_persona=getattr(template, "instructions_persona", "") or "",
+            **texts_for(template, company_id),
             handoffs=list(getattr(template, "handoffs", []) or []),
             budget=getattr(template, "budget", {}) or {},
             output_schema=getattr(template, "output_schema", None),

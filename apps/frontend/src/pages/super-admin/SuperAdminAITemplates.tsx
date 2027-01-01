@@ -37,6 +37,7 @@ import {
   ROLE_LABELS,
   TemplateItem,
 } from "./SuperAdminAITemplatesDialogs";
+import { STAGE_BADGE } from "./TemplateTextRelease";
 import i18n from "../../i18n";
 
 const SuperAdminAITemplates: React.FC = () => {
@@ -461,6 +462,9 @@ const SuperAdminAITemplates: React.FC = () => {
                                     <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-warning/10 text-warning dark:text-warning border border-warning/20 font-mono font-medium">
                                       افتراضي
                                     </span>
+                                  )}
+                                  {t.textStage && STAGE_BADGE[t.textStage] && (
+                                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">{STAGE_BADGE[t.textStage]}</span>
                                   )}
                                 </span>
                               </button>

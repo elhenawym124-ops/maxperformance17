@@ -7,11 +7,11 @@ import secrets
 import hashlib
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from weakref import WeakKeyDictionary
 
 import structlog
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +20,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from src.services.agent_registry import get_agent_registry
 from src.services.agent_texts import TEXTS, is_copy, is_past_text, own_texts, rules_in_use, texts_in_use, without_copies
+from src.services.template_release import changed_fields, held_fields, reads_newest, release_view, set_stage
 from src.services.template_update import apply_update, pending_update
 from src.tools.names import canonical_tool_list, canonical_tool_set
 from src.tools.runtime_inventory import agent_tools, removed_tools, save_tool_list, saved_tool_names
@@ -33,6 +34,7 @@ from src.agents.loader import (
     own_rules,
     reset_to_file,
     seed_templates,
+    template_slugs,
 )
 from src.api.admin.agents_schemas import (
     AgentChatRequest,
@@ -606,7 +608,9 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     }
 
     # What the company wrote, and the template's text for the rest: the same rule as on customer channels.
-    overrides["instructions"] = texts_in_use(cfg.get("persona"), tpl, getattr(db_agent, "soul", None))
+    overrides["instructions"] = texts_in_use(
+        cfg.get("persona"), tpl, body.company_id, getattr(db_agent, "soul", None)
+    )
     if tpl:
         try:
             from src.agents.loader import resolve_effective_model_policy
@@ -672,7 +676,9 @@ async def get_agent_template(slug: str, session: SessionDep) -> AgentTemplateRea
     template = await get_template(slug, session)
     if not template:
         raise HTTPException(status_code=404, detail=f"Template not found: {slug}")
-    return AgentTemplateRead.model_validate(template)
+    read = AgentTemplateRead.model_validate(template)
+    read.text_release = release_view(template)
+    return read
 
 
 @router.get("/agent-templates/{slug}/companies", response_model=AgentTemplateCompaniesResponse)
@@ -684,11 +690,12 @@ async def get_template_companies(slug: str, session: SessionDep) -> AgentTemplat
 
     result = await session.execute(
         select(AgentModel).where(
-            AgentModel.template_slug == slug,
+            AgentModel.template_slug.in_(template_slugs(template.slug)),
             AgentModel.status != "ARCHIVED",
         )
     )
     agents = result.scalars().all()
+    changed_texts = set(changed_fields(template))
 
     companies_data = []
     for agent in agents:
@@ -748,7 +755,13 @@ async def get_template_companies(slug: str, session: SessionDep) -> AgentTemplat
         if agent.version != template.version:
             diffs.append(AgentTemplateCompanyDiff(field="version", type="modified", template_value=template.version, agent_value=agent.version))
 
+        text_version = "newest" if reads_newest(template, agent.company_id) else "previous"
+        # Of the texts that changed: the ones it wrote itself stay as they are.
+        if changed_texts and all(text for key, text in _own.items() if TEXTS[key][1] in changed_texts):
+            text_version = "own"
+
         companies_data.append(AgentTemplateCompany(
+            text_version=text_version,
             company_id=agent.company_id,
             company_name=company_name,
             agent_id=agent.id,
@@ -3663,7 +3676,7 @@ async def _build_agent_files_response(
             }
 
     persona = agent_raw.get("persona") or {}
-    texts = texts_in_use(persona, template, agent_raw.get("soul"))
+    texts = texts_in_use(persona, template, agent_model.company_id if agent_model else company_id, agent_raw.get("soul"))
     soul, agents_i, tools_i, persona_i = texts["soul"], texts["agents"], texts["tools"], texts["persona"]
     merchant_rules_i = str(persona.get("merchantRules") or "")
 
@@ -3974,6 +3987,25 @@ async def update_agent_template(
     _refresh_prompts()
     await session.refresh(template)
     return {"slug": template.slug, "name": template.name, "role": template.role}
+
+
+@router.post("/agent-templates/{slug}/text-release")
+async def move_template_texts(
+    slug: str, session: SessionDep, action: Literal["publish", "take_back"] = Body(..., embed=True)
+) -> dict[str, Any]:
+    """Give every company the newest texts now, or give every company the texts from before the last change."""
+    template = await get_template(slug, session)
+    if not template:
+        raise HTTPException(status_code=404, detail=f"Template not found: {slug}")
+    if not changed_fields(template):
+        raise HTTPException(status_code=409, detail="Nothing to publish or take back")
+    if action == "take_back":
+        set_stage(template, "back", companies=[])
+    else:
+        # Published after it was taken back: the texts that were held go out as well.
+        set_stage(template, "all", companies=[], held=[] if template.text_stage == "back" else held_fields(template))
+    await session.commit()
+    return {"success": True, "slug": template.slug, "stage": template.text_stage}
 
 
 @router.post("/agent-templates/{slug}/reset")

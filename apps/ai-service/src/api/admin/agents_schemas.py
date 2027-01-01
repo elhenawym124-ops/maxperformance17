@@ -31,6 +31,7 @@ class AgentTemplateRead(BaseModel):
     output_schema: dict[str, Any] | None = None
     config: dict[str, Any]
     admin_fields: list[str] | None = None
+    text_release: dict[str, Any] | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -50,6 +51,7 @@ class AgentTemplateList(BaseModel):
     budget: dict[str, Any] = {}
     is_active: bool = True
     tool_choice: str | None = None
+    text_stage: str | None = None
     companies_count: int = 0
 
 
@@ -666,6 +668,8 @@ class AgentTemplateCompany(BaseModel):
     template_slug: str | None = None
     diff_count: int = 0
     diffs: list[AgentTemplateCompanyDiff] = []
+    # Which texts of the template it reads now: "newest" or "previous". "own" when it wrote every changed one itself.
+    text_version: str = "newest"
     agent: dict[str, Any] | None = None
     created_at: str | None = None
     updated_at: str | None = None

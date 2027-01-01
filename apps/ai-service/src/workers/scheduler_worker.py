@@ -24,6 +24,7 @@ except ImportError:
     text = _TextClause
 
 from src.services.queue_service import QueuePriority, queue_service
+from src.services.template_release import advance_releases
 
 # Default timezone (Africa/Cairo — respects Egypt DST automatically via ZoneInfo)
 CAIRO_OFFSET_HOURS = 2
@@ -264,6 +265,14 @@ async def start_scheduler_worker(poll_interval: float = 30.0) -> None:
             break
         except Exception as exc:
             logger.error("scheduler tick crashed", error=str(exc))
+
+        try:
+            async with await _ensure_session() as session:
+                await advance_releases(session)
+        except asyncio.CancelledError:
+            break
+        except Exception as exc:
+            logger.error("template_release_tick_failed", error=str(exc)[:200])
 
         now_mono = loop.time()
         if (now_mono - last_audit_check) >= audit_check_interval:

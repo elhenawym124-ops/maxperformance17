@@ -910,6 +910,7 @@ router.get("/agents/marketplace", async (req, res) => {
         industries: AGENT_INDUSTRIES[a.slug] || ['تجارة إلكترونية'],
         isActive: a.is_active !== false,
         companiesCount: a.companies_count || 0,
+        textStage: a.text_stage || null,
       })),
     });
   } catch (error) {
@@ -1274,6 +1275,23 @@ router.post("/agents/:id/reset", async (req, res) => {
     return error.statusCode === 409
       ? res.status(409).json({ success: false, error: 'القالب ده معمول من هنا، فمالوش أصل يرجعله' })
       : res.status(500).json({ success: false, error: 'فشل إرجاع القالب لأصله' });
+  }
+});
+
+// POST /agents/:id/text-release — give every company the newest texts, or the ones from before the last change
+router.post("/agents/:id/text-release", async (req, res) => {
+  const { action } = req.body || {};
+  if (!['publish', 'take_back'].includes(action)) {
+    return res.status(400).json({ success: false, error: 'الإجراء غير معروف' });
+  }
+  try {
+    await aiServiceAdminClient.moveTemplateTexts(req.params.id, action);
+    return res.json({ success: true, message: action === 'publish' ? 'النص الجديد وصل لكل الشركات' : 'كل الشركات رجعت للنص السابق' });
+  } catch (error) {
+    console.error('[SA-AGENTS] text-release error:', error.message);
+    return error.statusCode === 409
+      ? res.status(409).json({ success: false, error: 'مفيش نص سابق للقالب ده' })
+      : res.status(500).json({ success: false, error: 'فشل تغيير النص' });
   }
 });
 

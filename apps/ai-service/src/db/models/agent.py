@@ -56,6 +56,8 @@ class AgentTemplate(Base):
         default=list,
         server_default=text("'[]'::jsonb"),
     )
+    # How far the last change of the instruction texts got, and the texts before it: services/template_release.py.
+    text_release: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         server_default=func.now(),
@@ -67,6 +69,10 @@ class AgentTemplate(Base):
     )
 
     agents: Mapped[list["Agent"]] = relationship("Agent", back_populates="template")
+
+    @property
+    def text_stage(self) -> str | None:
+        return (self.text_release or {}).get("stage")
 
     @property
     def soul(self) -> str | None:

@@ -202,7 +202,7 @@ docs/agent-builder/skill-integrity-check.cjs <-- حارس تقادم هذه ال
 2. **الـSeed:** `python -m scripts.seed_agent_templates` من مجلد `apps/ai-service/` (الملف: `apps/ai-service/scripts/seed_agent_templates.py`) — upsert-only بلا حذف إلى `ai.agent_templates`.
 3. **قانون Seed-Path:** `scripts/deploy-remote.sh:455` يعمل seed fail-closed على **كل ديبلوي** — عقود الشركات ممنوعة في `apps/backend/agents/` (مكانها `docs/agent-contracts/`)؛ حذف قالب مزروع = حذف المجلد من الريبو أولًا ثم الصف من DB؛ تعديل قالب من واجهة السوبر أدمن مؤقت (file-first).
 4. **كوميت `.md` فقط لا يطلق deploy** (`paths-ignore: '**/*.md'` في `deploy.yml`) — التعديل المطلوب نشره فورًا يرافقه كود أو empty commit + تحقق marker على السيرفر.
-5. **النسخ الموظفة لقطة مستقلة:** التوظيف ينسخ العقود في `ai.agents.persona` (JSONB) — تحديث القالب لا يصل للنسخ تلقائيًا؛ المزامنة بإعادة بناء persona أو إعادة التوظيف + restart (كاش 300s).
+5. **الموظف القديم يتبع القالب:** الأدوات فورًا، والنصوص الأربعة (SOUL/AGENTS/TOOLS/PERSONA) على دفعات: شركات الاختبار ساعة، ثم ربع الشركات 24 ساعة، ثم الكل (`services/template_release.py`). النص اللي الشركة كتبته بنفسها ثابت. جرّب النص الجديد على صوفي أول ساعة؛ والاستعجال أو الرجوع من صفحة القالب: «نشر الجديد للكل» أو «رجوع للنص السابق».
 6. **الحارس الآلي للمهارة:** `node docs/agent-builder/skill-integrity-check.cjs` قبل أي commit للمهارة — يفشل إن ذُكر مسار/صنف/دور غير موجود أو تجاوز الأساس 500 سطر.
 
 ## ❼ التقييم والاختبار (حالة صادقة)

@@ -135,6 +135,13 @@ class AgentRegistry:
                 template = None
                 if db_session:
                     template = await get_template(template_slug, db_session)
+                else:
+                    # A stand-in that is not saved still reads the template as its company does: `template_release`.
+                    from src.db import session as _db_mod
+
+                    if _db_mod.async_session is not None:
+                        async with _db_mod.async_session() as session:
+                            template = await get_template(template_slug, session)
                 if not template:
                     match_data = next((d for d in _discover_templates() if d["slug"] == template_slug), None)
                     if match_data:
@@ -151,16 +158,16 @@ class AgentRegistry:
                         "dialect": profile.persona_meta.get("dialect"),
                         "tone": profile.persona_meta.get("tone", "professional"),
                         "formality": profile.persona_meta.get("formality", "formal"),
-                        "soulInstructions": template.instructions_soul or "",
-                        "toolsInstructions": template.instructions_tools or "",
-                        "agentInstructions": template.instructions_agents or "",
-                        "personaInstructions": template.instructions_persona or "",
+                        "soulInstructions": profile.instructions_soul,
+                        "toolsInstructions": profile.instructions_tools,
+                        "agentInstructions": profile.instructions_agents,
+                        "personaInstructions": profile.instructions_persona,
                     }
                     resolved_instructions = {
-                        "soul": template.instructions_soul or "",
-                        "persona": template.instructions_persona or "",
-                        "agents": template.instructions_agents or "",
-                        "tools": template.instructions_tools or "",
+                        "soul": profile.instructions_soul,
+                        "persona": profile.instructions_persona,
+                        "agents": profile.instructions_agents,
+                        "tools": profile.instructions_tools,
                     }
                     resolved_guardrails = profile.guardrails or {}
             except Exception as e:

@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models.agent import AgentTemplate
+from src.services.template_release import own_columns, start_release
 
 logger = structlog.get_logger(__name__)
 
@@ -33,6 +34,11 @@ def canonical_template_slug(slug: str) -> str:
     """Resolve a removed legacy template slug to its active replacement."""
     cleaned = str(slug or "").strip()
     return DEPRECATED_TEMPLATE_ALIASES.get(cleaned, cleaned)
+
+
+def template_slugs(slug: str) -> list[str]:
+    """The template's slug and the removed ones that lead to it: older agents still carry those."""
+    return [slug, *(old for old, new in DEPRECATED_TEMPLATE_ALIASES.items() if new == slug)]
 
 
 def resolve_effective_model_policy(
@@ -174,6 +180,7 @@ def apply_admin_edits(template: AgentTemplate, changes: dict[str, Any]) -> None:
     is not remembered here lasts only until the next deploy.
     """
     edited = set(template.admin_fields or [])
+    texts_before = own_columns(template)
     for field, value in changes.items():
         if _same_value(getattr(template, field), value):
             continue
@@ -181,13 +188,16 @@ def apply_admin_edits(template: AgentTemplate, changes: dict[str, Any]) -> None:
         if field in _FILE_FIELDS:
             edited.add(field)
     template.admin_fields = sorted(edited)
+    start_release(template, texts_before)
 
 
 def _apply_file(template: AgentTemplate, data: dict[str, Any]) -> None:
     edited = set(template.admin_fields or [])
+    texts_before = own_columns(template)
     for field in _FILE_FIELDS:
         if field not in edited:
             setattr(template, field, data[field])
+    start_release(template, texts_before)
 
 
 def has_template_file(slug: str) -> bool:

@@ -685,6 +685,11 @@ async function resetAgentTemplate(slug) {
   return request('POST', `/admin/agent-templates/${encodeURIComponent(slug)}/reset`);
 }
 
+/** `action`: "publish" gives every company the newest texts, "take_back" gives every company the texts from before them. */
+async function moveTemplateTexts(slug, action) {
+  return request('POST', `/admin/agent-templates/${encodeURIComponent(slug)}/text-release`, { action });
+}
+
 async function seedAgentTemplates() {
   return request('POST', '/admin/templates/seed');
 }
@@ -911,6 +916,7 @@ module.exports = {
   updateAgentTemplate,
   deleteAgentTemplate,
   resetAgentTemplate,
+  moveTemplateTexts,
   seedAgentTemplates,
   bulkUpdateAgentTemplatesStatus,
   listDepartments,

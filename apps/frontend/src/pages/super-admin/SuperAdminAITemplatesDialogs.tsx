@@ -14,6 +14,7 @@ import { apiClient } from "../../services/apiClient";
 import i18n from "../../i18n";
 import { Brain, Plus, Trash2, Send, CheckCircle, Copy, Save, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import type { TextStage } from "./TemplateTextRelease";
 
 const CHANNEL_OPTIONS: MultiSelectOption[] = [
   { value: "dashboard", label: "لوحة التحكم" },
@@ -212,6 +213,7 @@ export interface TemplateItem {
   soulPreview: string; toolsCount: number; skillsCount: number; channels: string[];
   budget: { dailyUsd?: number; }; industries: string[]; isActive?: boolean;
   companiesCount?: number;
+  textStage?: TextStage | null;
 }
 
 interface FullTemplate {

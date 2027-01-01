@@ -883,7 +883,7 @@ async def _run_conflict_warnings(
 
 def _get_instruction_text(agent: Any, target: str, template: Any) -> str:
     """The text the agent really runs on: its own, or its template's."""
-    texts = texts_in_use(agent.persona, template, agent.soul)
+    texts = texts_in_use(agent.persona, template, agent.company_id, agent.soul)
     return texts[TEXTS[INSTRUCTION_TARGETS[target]][0]]
 
 

@@ -40,14 +40,14 @@ def test_only_the_text_the_company_wrote_is_its_own():
     assert own_texts(_agent().persona, _template()) == {
         "soulInstructions": "", "agentInstructions": "", "toolsInstructions": "", "personaInstructions": OWN,
     }
-    assert texts_in_use(_agent().persona, _template()) == {
+    assert texts_in_use(_agent().persona, _template(), "c1") == {
         "soul": TODAY, "agents": TODAY, "tools": TODAY, "persona": OWN,
     }
 
 
 def test_a_soul_kept_only_in_the_older_column_counts_when_the_company_wrote_it():
-    assert texts_in_use({}, _template(), OWN)["soul"] == OWN
-    assert texts_in_use({}, _template(), FIRST)["soul"] == TODAY
+    assert texts_in_use({}, _template(), "c1", OWN)["soul"] == OWN
+    assert texts_in_use({}, _template(), "c1", FIRST)["soul"] == TODAY
 
 
 @pytest.mark.asyncio
@@ -66,9 +66,9 @@ async def test_a_delegated_task_runs_on_the_saved_agent_not_on_the_copy_in_memor
 
 
 def test_without_its_template_an_agent_keeps_what_was_saved():
-    assert texts_in_use(_agent().persona, None)["soul"] == FIRST
-    assert texts_in_use({}, None, FIRST)["soul"] == FIRST
-    assert texts_in_use(_agent().persona, _template(instructions_soul=""))["soul"] == FIRST
+    assert texts_in_use(_agent().persona, None, "c1")["soul"] == FIRST
+    assert texts_in_use({}, None, "c1", FIRST)["soul"] == FIRST
+    assert texts_in_use(_agent().persona, _template(instructions_soul=""), "c1")["soul"] == FIRST
 
 
 @pytest.mark.parametrize(("rules", "kept"), [(FIRST, ""), (SECOND, ""), ("ممنوع السلف", "ممنوع السلف"), (None, "")])
@@ -121,5 +121,5 @@ def test_a_screen_that_sends_every_text_back_stores_only_the_edited_one():
 def test_an_agent_from_scratch_has_nothing_to_follow():
     blank = _template(slug="blank", instructions_soul="", instructions_agents=None, instructions_tools=None, instructions_persona=None)
     assert not is_copy("soulInstructions", FIRST, blank)
-    assert texts_in_use({"soulInstructions": OWN}, blank)["soul"] == OWN
+    assert texts_in_use({"soulInstructions": OWN}, blank, "c1")["soul"] == OWN
 

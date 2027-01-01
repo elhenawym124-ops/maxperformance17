@@ -238,6 +238,11 @@ class AgentManagerService:
                     agent_id = aid
                     break
 
+        if getattr(agent, "stand_in", None) is True:
+            # Saved nowhere, so nothing refreshes it: build it again from the template as it is today.
+            self._registry.remove(company_id, agent_id)
+            canonical_role, agent = str(agent.role).upper(), None
+
         if not agent and allow_auto_spawn and canonical_role in ROLE_DEFAULT_TEMPLATES and company_id:
             template_slug, default_name = ROLE_DEFAULT_TEMPLATES[canonical_role]
             try:
@@ -247,6 +252,7 @@ class AgentManagerService:
                     name=default_name,
                     template_slug=template_slug,
                 )
+                agent.stand_in = True
             except Exception as spawn_err:
                 logger.warning("auto_spawn_specialist_failed", role=canonical_role, error=str(spawn_err))
 
