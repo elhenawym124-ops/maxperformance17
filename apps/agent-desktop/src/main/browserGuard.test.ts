@@ -8,6 +8,7 @@ import {
   applySessionProxy,
   buildCleanChromeUserAgent,
   clearSessionDownloads,
+  detectLoginWall,
   guardBrowserSession,
   isPublicRequest,
   listSessionDownloads,
@@ -186,5 +187,33 @@ describe('buildCleanChromeUserAgent & validateProxyRules', () => {
 
     clearSessionDownloads(partition);
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+});
+
+describe('detectLoginWall (Session Login Expiry Detector)', () => {
+  it.each([
+    ['https://accounts.google.com/v3/signin/identifier', 'Sign in - Google Accounts', 'Google Sign-In'],
+    ['https://www.facebook.com/login/?next=https%3A%2F%2Fadsmanager.facebook.com', 'Log into Facebook', 'Meta / Facebook Login'],
+    ['https://www.facebook.com/checkpoint/?next=1', 'Facebook', 'Meta Security Checkpoint'],
+    ['https://sellercentral.amazon.eg/ap/signin?openid.pape.max_auth_age=0', 'Amazon Sign-In', 'Amazon Sign-In'],
+    ['https://ads.tiktok.com/i18n/login', 'TikTok For Business', 'TikTok Ads Login'],
+    ['https://accounts.shopify.com/lookup?rid=123', 'Shopify', 'Shopify Login'],
+    ['https://login.microsoftonline.com/common/oauth2/authorize', 'Sign in', 'Microsoft Sign-In'],
+    ['https://maxp.online/login', 'تسجيل الدخول - MaxP', 'Session Login Required'],
+    ['https://portal.example.com/auth', 'تسجيل الدخول — لوحة التاجر', 'Session Login Required'],
+  ])('detects login wall for %s', (url, title, expectedReason) => {
+    expect(detectLoginWall(url, title)).toEqual({ loginRequired: true, reason: expectedReason });
+  });
+
+  it.each([
+    ['https://adsmanager.facebook.com/adsmanager/manage/campaigns', 'Meta Ads Manager'],
+    ['https://sellercentral.amazon.eg/home', 'Amazon Seller Central'],
+    ['https://ads.tiktok.com/i18n/dashboard', 'TikTok Ads Dashboard'],
+    ['https://maxp.online/dashboard/orders', 'الطلبات — MaxP'],
+    ['https://example.com/products/login-guide', 'How to build login flows'],
+    ['about:blank', ''],
+    ['', ''],
+  ])('avoids false positives on authenticated or non-login URL %s', (url, title) => {
+    expect(detectLoginWall(url, title)).toEqual({ loginRequired: false, reason: null });
   });
 });

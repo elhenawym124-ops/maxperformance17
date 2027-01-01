@@ -13,6 +13,7 @@
 import type { WebContents } from 'electron';
 import { randomBytes } from 'crypto';
 import path from 'path';
+import { detectLoginWall } from './browserGuard';
 import type { BrowserA11yRef, BrowserA11ySnapshot, BrowserActionVerify } from '../shared/contract';
 
 const SENSITIVE_FIELD_REGEX =
@@ -150,6 +151,7 @@ export function buildAutoVerify(wc: WebContents, urlBefore: string, sinceMs: num
   const titleAfter = wc && !wc.isDestroyed() ? wc.getTitle() || '' : '';
   const buf = wc ? pageDiagnostics.get(wc) : undefined;
   const cutoff = sinceMs - 500;
+  const wall = detectLoginWall(urlAfter, titleAfter);
   return {
     urlChanged: urlAfter !== urlBefore,
     urlBefore,
@@ -157,6 +159,7 @@ export function buildAutoVerify(wc: WebContents, urlBefore: string, sinceMs: num
     titleAfter,
     recentConsoleErrors: (buf?.consoleErrors || []).filter((e) => e.at >= cutoff).slice(-5).map((e) => e.text),
     recentNetworkErrors: (buf?.networkErrors || []).filter((e) => e.at >= cutoff).slice(-5).map((e) => e.text),
+    ...(wall.loginRequired ? { loginRequired: true, loginReason: wall.reason } : {}),
   };
 }
 

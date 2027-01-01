@@ -14,6 +14,7 @@ import { randomBytes } from 'crypto';
 import { existsSync } from 'fs';
 import {
   applySessionProxy,
+  detectLoginWall,
   getTrackedDownloadPath,
   guardBrowserSession,
   listSessionDownloads,
@@ -34,18 +35,20 @@ import {
   startBrowserRecording,
   stopBrowserRecording,
 } from './browserRecorder';
-import { browserProfileBookmarks, browserProfileProxies, settings } from './store';
+import { browserProfileBookmarks, browserProfileMacros, browserProfileProxies, settings } from './store';
 import { resolveVaultSecretForUrl } from './vault';
 import { getMainWindow, sendToRenderer } from './window';
 import {
   IPC_EVENTS,
   type BrowserA11ySnapshot,
+  type BrowserBatchStep,
   type BrowserBookmark,
   type BrowserRecordingState,
   type DesktopBrowserProfileInfo,
   type EmbeddedBrowserBounds,
   type EmbeddedBrowserState,
   type EmbeddedBrowserTabSummary,
+  type SavedBrowserMacro,
 } from '../shared/contract';
 
 interface EmbeddedTabEntry {
@@ -146,11 +149,14 @@ function toState(group: EmbeddedProfileGroup): EmbeddedBrowserState {
     loading: t.loading,
     active: t.id === active?.id,
   }));
+  const activeUrl = active?.url || 'https://maxp.online/';
+  const activeTitle = active?.title || 'المتصفح الحي';
+  const wall = detectLoginWall(activeUrl, activeTitle);
   return {
     profileId: group.profileId,
     partition: group.partition,
-    url: active?.url || 'https://maxp.online/',
-    title: active?.title || 'المتصفح الحي',
+    url: activeUrl,
+    title: activeTitle,
     loading: Boolean(active?.loading),
     canBack: Boolean(active?.canBack),
     canForward: Boolean(active?.canForward),
@@ -162,6 +168,9 @@ function toState(group: EmbeddedProfileGroup): EmbeddedBrowserState {
     bookmarks: browserProfileBookmarks.list(group.scope, group.profileId),
     downloads: listSessionDownloads(group.partition),
     recording: getBrowserRecordingState(group.scope, group.profileId),
+    macros: browserProfileMacros.list(group.scope, group.profileId),
+    loginRequired: wall.loginRequired,
+    loginReason: wall.reason,
   };
 }
 
@@ -852,6 +861,29 @@ export function clearEmbeddedRecording(scope: string): BrowserRecordingState {
   const recording = clearBrowserRecording(scope, profileId);
   if (group && group.scope === scope) emitState(group);
   return recording;
+}
+
+export function saveEmbeddedMacro(
+  scope: string,
+  rawProfileId: string,
+  name: string,
+  explicitSteps?: BrowserBatchStep[],
+): { macro: SavedBrowserMacro; macros: SavedBrowserMacro[] } {
+  const profileId = sanitizeId(rawProfileId);
+  const steps =
+    Array.isArray(explicitSteps) && explicitSteps.length > 0
+      ? explicitSteps
+      : (buildRecordedBatchSteps(getBrowserRecordingState(scope, profileId).steps) as unknown as BrowserBatchStep[]);
+  const macros = browserProfileMacros.save(scope, profileId, { name, steps });
+  notifyEmbeddedScopeState(scope);
+  return { macro: macros[0], macros };
+}
+
+export function deleteEmbeddedMacro(scope: string, rawProfileId: string, macroId: string): SavedBrowserMacro[] {
+  const profileId = sanitizeId(rawProfileId);
+  const macros = browserProfileMacros.remove(scope, profileId, String(macroId || ''));
+  notifyEmbeddedScopeState(scope);
+  return macros;
 }
 
 export function destroyEmbeddedViewsForScope(scope: string): void {

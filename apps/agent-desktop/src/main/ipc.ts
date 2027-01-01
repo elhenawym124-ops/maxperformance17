@@ -36,6 +36,7 @@ import {
   listBrowserProfiles,
   openBrowserUrl,
   registerEmbeddedGuest,
+  runBrowserMacro,
   setBrowserKillSwitch,
   setBrowserProfileProxy,
   setBrowserTakeover,
@@ -50,11 +51,13 @@ import {
   clearEmbeddedRecording,
   closeEmbeddedTab,
   controlEmbeddedBrowser,
+  deleteEmbeddedMacro,
   detachEmbeddedBrowser,
   navigateEmbeddedBrowser,
   newEmbeddedTab,
   removeEmbeddedBookmark,
   revealEmbeddedDownload,
+  saveEmbeddedMacro,
   setEmbeddedBrowserBounds,
   setEmbeddedOverlayHidden,
   snapshotEmbeddedBrowser,
@@ -71,6 +74,7 @@ import { IPC, IPC_EVENTS } from '../shared/contract';
 import type {
   AppSettings,
   ApprovalDecisionRequest,
+  BrowserBatchStep,
   ChannelReplyMap,
   ChatFeedback,
   ChatStreamEvent,
@@ -1106,6 +1110,23 @@ function startTeamStream(request: TeamStreamRequest, sender: WebContents): { suc
   handle(IPC.BROWSER_RECORD_CLEAR, () => ({
     success: true,
     recording: clearEmbeddedRecording(ownScope()),
+  }));
+  handle(IPC.BROWSER_MACROS_SAVE, (profileId: string, name: string, steps?: BrowserBatchStep[]) => ({
+    success: true,
+    ...saveEmbeddedMacro(ownScope(), String(profileId), String(name || ''), Array.isArray(steps) ? steps : undefined),
+  }));
+  handle(IPC.BROWSER_MACROS_DELETE, (profileId: string, macroId: string) => ({
+    success: true,
+    macros: deleteEmbeddedMacro(ownScope(), String(profileId), String(macroId)),
+  }));
+  handle(IPC.BROWSER_MACROS_RUN, async (profileId: string, macroId: string) => ({
+    success: true,
+    ...(await runBrowserMacro({
+      scope: ownScope(),
+      profileId: String(profileId),
+      macroId: String(macroId),
+      finalSnapshot: false,
+    })),
   }));
   handle(IPC.BROWSER_CAPTURE_GUEST, async (guestWebContentsId: number, rect?: { x: number; y: number; width: number; height: number }) => {
     const scope = ownScope();

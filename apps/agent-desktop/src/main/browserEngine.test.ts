@@ -13,13 +13,15 @@ import {
   executeBrowserBatch,
   executeBrowserCommand,
   listBrowserDownloads,
+  listBrowserMacros,
   listBrowserProfiles,
   listBrowserTabs,
+  runBrowserMacro,
   submitBrowserOtp,
   switchBrowserTab,
   uploadBrowserFile,
 } from './browserEngine';
-import { settings } from './store';
+import { browserProfileMacros, settings } from './store';
 
 beforeEach(() => {
   data.folder = fs.mkdtempSync(path.join(os.tmpdir(), 'maxp-profiles-'));
@@ -116,4 +118,61 @@ it('blocks upload_file outside the authorized local workspace path', async () =>
     settings.set({ localWorkspacePath: prev ?? null });
     fs.rmSync(wsDir, { recursive: true, force: true });
   }
+});
+
+it('saves, isolates, redacts sensitive steps, lists, and locally replays per-profile browser macros (0-token)', async () => {
+  const saved = browserProfileMacros.save('scope-m', 'meta-client', {
+    name: 'تحديث التقرير الصباحي',
+    steps: [
+      { action: 'wait', ms: 100 },
+      { action: 'type', selector: '#password', text: 'super-secret-value', label: 'كلمة المرور' },
+      { action: 'wait', ms: 100 },
+    ],
+  });
+  expect(saved).toHaveLength(1);
+  // Defense-in-depth: password fields must NEVER be persisted in saved macros; coerced to local otp_prompt
+  expect(saved[0]?.steps[1]).toMatchObject({ action: 'otp_prompt', selector: '#password' });
+  expect(JSON.stringify(saved)).not.toContain('super-secret-value');
+
+  // Strict per-profile isolation: another profile in the same scope sees 0 macros
+  expect(listBrowserMacros('scope-m', 'other-client')).toEqual({
+    profileId: 'other-client',
+    count: 0,
+    macros: [],
+  });
+
+  // Replace with two clean wait steps for deterministic replay via executeBrowserCommand
+  const updated = browserProfileMacros.save('scope-m', 'meta-client', {
+    name: 'تحديث التقرير الصباحي',
+    steps: [
+      { action: 'wait', ms: 100 },
+      { action: 'wait', ms: 100 },
+    ],
+  });
+  expect(updated).toHaveLength(1);
+  const macroId = updated[0]!.id;
+
+  const listed = (await executeBrowserCommand('list_macros', { profileId: 'meta-client' }, 'scope-m')) as {
+    count: number;
+    macros: Array<{ id: string; name: string; stepCount: number }>;
+  };
+  expect(listed.count).toBe(1);
+  expect(listed.macros[0]).toMatchObject({ id: macroId, name: 'تحديث التقرير الصباحي', stepCount: 2 });
+
+  const replayed = (await executeBrowserCommand(
+    'run_macro',
+    { profileId: 'meta-client', macroName: 'تحديث التقرير الصباحي' },
+    'scope-m',
+  )) as { macroId: string; completedSteps: number; totalSteps: number };
+  expect(replayed).toMatchObject({ macroId, completedSteps: 2, totalSteps: 2 });
+
+  const afterRun = browserProfileMacros.list('scope-m', 'meta-client');
+  expect(afterRun[0]?.lastRunAt).toBeTruthy();
+
+  await expect(
+    runBrowserMacro({ scope: 'scope-m', profileId: 'meta-client', macroName: 'غير موجود' }),
+  ).rejects.toThrow(/غير موجود/);
+
+  const remaining = browserProfileMacros.remove('scope-m', 'meta-client', macroId);
+  expect(remaining).toEqual([]);
 });

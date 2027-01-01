@@ -149,6 +149,8 @@ class DesktopBrowserActInput(_DesktopInput):
         "extract_table",
         "upload_file",
         "list_downloads",
+        "list_macros",
+        "run_macro",
         "list_tabs",
         "new_tab",
         "switch_tab",
@@ -163,9 +165,9 @@ class DesktopBrowserActInput(_DesktopInput):
     ] = Field(
         description=(
             "Browser action: click | type | select | press | hover | scroll | wait | wait_network_idle | goto | "
-            "back | forward | reload | extract_table | upload_file | list_downloads | list_tabs | new_tab | "
-            "switch_tab | focus_tab | close_tab | list_profiles | clear_profile_data | close_profile | "
-            "batch | act_coords | otp_prompt"
+            "back | forward | reload | extract_table | upload_file | list_downloads | list_macros | run_macro | "
+            "list_tabs | new_tab | switch_tab | focus_tab | close_tab | list_profiles | clear_profile_data | "
+            "close_profile | batch | act_coords | otp_prompt"
         )
     )
     profile_id: str = Field(default="default", description="Isolated browser profile ID (e.g. client_id)")
@@ -213,7 +215,15 @@ class DesktopBrowserActInput(_DesktopInput):
         max_length=16,
         description="Ordered steps on the same page for action='batch' (up to 16 steps in a single round-trip and approval)",
     )
-    final_snapshot: bool = Field(default=True, description="Capture a CDP @ref snapshot after completing batch steps")
+    macro_id: str | None = Field(
+        default=None,
+        description="Saved per-profile macro ID (from action='list_macros') when action='run_macro'",
+    )
+    macro_name: str | None = Field(
+        default=None,
+        description="Saved per-profile macro name (exact or partial match) when action='run_macro'",
+    )
+    final_snapshot: bool = Field(default=True, description="Capture a CDP @ref snapshot after completing batch/macro steps")
     url: str | None = Field(default=None, description="Public HTTP(S) URL (required for action='goto', optional for 'new_tab' or context)")
 
 
@@ -572,6 +582,17 @@ async def desktop_browser_act(input_data: DesktopBrowserActInput) -> dict[str, A
             payload["label"] = input_data.label
         payload["pressEnter"] = input_data.press_enter
         timeout_ms = 185_000
+    elif act == "run_macro":
+        mid = str(input_data.macro_id or "").strip()
+        mname = str(input_data.macro_name or "").strip()
+        if not mid and not mname:
+            return {"success": False, "error": "macro_id or macro_name is required when action='run_macro'"}
+        if mid:
+            payload["macroId"] = mid
+        if mname:
+            payload["macroName"] = mname
+        payload["finalSnapshot"] = input_data.final_snapshot
+        timeout_ms = 45_000
 
     res = await _dispatch_desktop(
         input_data,
@@ -706,18 +727,19 @@ desktop_browser_act_tool = FunctionTool(
     description=(
         "Perform Direct-CDP browser actions inside a client's isolated desktop browser profile: click, type, select, "
         "press (keys & hotkeys like ctrl+a/Escape/Tab/ArrowDown), hover, scroll, wait, wait_network_idle, goto, back, "
-        "forward, reload, extract_table, upload_file (from Local Workspace), list_downloads, list_tabs, new_tab, "
-        "switch_tab/focus_tab, close_tab, list_profiles, clear_profile_data, close_profile, act_coords, otp_prompt, "
-        "or multi-step batch (action='batch', up to 16 steps in one approval). Prefer '@eN' refs from "
-        "desktop_browser_snapshot, use wait_network_idle on heavy SPAs, and use otp_prompt for 2FA codes."
+        "forward, reload, extract_table, upload_file (from Local Workspace), list_downloads, list_macros, run_macro, "
+        "list_tabs, new_tab, switch_tab/focus_tab, close_tab, list_profiles, clear_profile_data, close_profile, "
+        "act_coords, otp_prompt, or multi-step batch (action='batch', up to 16 steps in one approval). Prefer '@eN' refs "
+        "from desktop_browser_snapshot, use list_macros/run_macro to replay saved routines in one step, use "
+        "wait_network_idle on heavy SPAs, and use otp_prompt for 2FA codes."
     ),
     func=desktop_browser_act,
     input_model=DesktopBrowserActInput,
     facts=ToolFacts(
         "التحكم في المتصفح المكتبي", "approval",
         read_actions=(
-            "BACK", "EXTRACT_TABLE", "FOCUS_TAB", "FORWARD", "GOTO", "LIST_DOWNLOADS", "LIST_PROFILES", "LIST_TABS",
-            "RELOAD", "SCROLL", "WAIT", "WAIT_NETWORK_IDLE",
+            "BACK", "EXTRACT_TABLE", "FOCUS_TAB", "FORWARD", "GOTO", "LIST_DOWNLOADS", "LIST_MACROS", "LIST_PROFILES",
+            "LIST_TABS", "RELOAD", "SCROLL", "WAIT", "WAIT_NETWORK_IDLE",
         ),
     ),
 )

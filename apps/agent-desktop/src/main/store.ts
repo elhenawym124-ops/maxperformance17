@@ -2,7 +2,17 @@ import { app, safeStorage } from 'electron';
 import { createHash, randomBytes } from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { AppSettings, AuthUser, BrowserBookmark, CompanyBranding, CompanyOption, CrashRecoveryInfo, DEFAULT_SETTINGS } from '../shared/contract';
+import {
+  AppSettings,
+  AuthUser,
+  BrowserBatchStep,
+  BrowserBookmark,
+  CompanyBranding,
+  CompanyOption,
+  CrashRecoveryInfo,
+  DEFAULT_SETTINGS,
+  SavedBrowserMacro,
+} from '../shared/contract';
 
 /** Same file name as v1 so existing logins and settings survive the upgrade. */
 const FILE_NAME = 'agent-studio-config.json';
@@ -312,6 +322,110 @@ export const browserProfileBookmarks = {
     map[key] = next;
     store.set('browserProfileBookmarks', map);
     return next;
+  },
+};
+
+const MAX_MACROS_PER_PROFILE = 12;
+const MAX_STEPS_PER_MACRO = 16;
+const SENSITIVE_MACRO_FIELD_RE =
+  /(pass(word)?|pwd|otp|one[-_]?time|cvv|cvc|card[-_]?num|cc[-_]|credit|debit|pin|secret|token|ssn|iban|كلمة\s*(?:المرور|السر)|رمز\s*التحقق|الرقم\s*السري)/i;
+
+function sanitizeMacroSteps(rawSteps: BrowserBatchStep[]): BrowserBatchStep[] {
+  const clean: BrowserBatchStep[] = [];
+  for (const s of (Array.isArray(rawSteps) ? rawSteps : []).slice(0, MAX_STEPS_PER_MACRO)) {
+    if (!s || typeof s !== 'object' || !s.action) continue;
+    const action = String(s.action).trim() as BrowserBatchStep['action'];
+    if (action === 'type') {
+      const fp = `${s.selector || ''} ${s.label || ''}`;
+      if (SENSITIVE_MACRO_FIELD_RE.test(fp) || String(s.text || '') === '[REDACTED]') {
+        clean.push({
+          action: 'otp_prompt',
+          ...(s.selector ? { selector: String(s.selector).slice(0, 160) } : {}),
+          label: String(s.label || 'رمز التحقق').slice(0, 72),
+        });
+        continue;
+      }
+    }
+    clean.push({ ...s, action });
+  }
+  return clean;
+}
+
+/** Per-profile saved reusable browser macros, scoped by `<scope>:<profileId>` with zero stored secrets. */
+export const browserProfileMacros = {
+  list(scope: string, profileId: string): SavedBrowserMacro[] {
+    const map = store.get<Record<string, SavedBrowserMacro[]>>('browserProfileMacros', {});
+    const items = map[`${scope}:${profileId}`];
+    return Array.isArray(items) ? items : [];
+  },
+  save(scope: string, profileId: string, input: { name: string; steps: BrowserBatchStep[] }): SavedBrowserMacro[] {
+    const cleanName = String(input.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!cleanName) throw new Error('اسم الروتين مطلوب للحفظ');
+    const cleanSteps = sanitizeMacroSteps(input.steps);
+    if (!cleanSteps.length) throw new Error('لا توجد خطوات صالحة لحفظ الروتين');
+
+    const map = { ...store.get<Record<string, SavedBrowserMacro[]>>('browserProfileMacros', {}) };
+    const key = `${scope}:${profileId}`;
+    const existing = Array.isArray(map[key]) ? [...map[key]] : [];
+    const lowerName = cleanName.toLowerCase();
+    const matched = existing.find((m) => m.name.toLowerCase() === lowerName);
+    const filtered = existing.filter((m) => m.name.toLowerCase() !== lowerName);
+
+    const record: SavedBrowserMacro = {
+      id: matched?.id || `mac_${randomBytes(4).toString('hex')}`,
+      name: cleanName,
+      profileId,
+      steps: cleanSteps,
+      stepCount: cleanSteps.length,
+      createdAt: matched?.createdAt || new Date().toISOString(),
+      lastRunAt: matched?.lastRunAt || null,
+    };
+
+    const next = [record, ...filtered].slice(0, MAX_MACROS_PER_PROFILE);
+    map[key] = next;
+    store.set('browserProfileMacros', map);
+    return next;
+  },
+  remove(scope: string, profileId: string, macroId: string): SavedBrowserMacro[] {
+    const map = { ...store.get<Record<string, SavedBrowserMacro[]>>('browserProfileMacros', {}) };
+    const key = `${scope}:${profileId}`;
+    const existing = Array.isArray(map[key]) ? map[key] : [];
+    const next = existing.filter((m) => m.id !== macroId);
+    map[key] = next;
+    store.set('browserProfileMacros', map);
+    return next;
+  },
+  find(scope: string, profileId: string, query: { macroId?: string; macroName?: string }): SavedBrowserMacro | null {
+    const list = this.list(scope, profileId);
+    const id = String(query.macroId || '').trim();
+    if (id) {
+      const byId = list.find((m) => m.id === id);
+      if (byId) return byId;
+    }
+    const name = String(query.macroName || '').trim().toLowerCase();
+    if (name) {
+      const exact = list.find((m) => m.name.toLowerCase() === name);
+      if (exact) return exact;
+      const partial = list.find((m) => m.name.toLowerCase().includes(name));
+      if (partial) return partial;
+    }
+    return null;
+  },
+  markRan(scope: string, profileId: string, macroId: string): SavedBrowserMacro | null {
+    const map = { ...store.get<Record<string, SavedBrowserMacro[]>>('browserProfileMacros', {}) };
+    const key = `${scope}:${profileId}`;
+    const existing = Array.isArray(map[key]) ? [...map[key]] : [];
+    let updated: SavedBrowserMacro | null = null;
+    const next = existing.map((m) => {
+      if (m.id !== macroId) return m;
+      updated = { ...m, lastRunAt: new Date().toISOString() };
+      return updated;
+    });
+    if (updated) {
+      map[key] = next;
+      store.set('browserProfileMacros', map);
+    }
+    return updated;
   },
 };
 

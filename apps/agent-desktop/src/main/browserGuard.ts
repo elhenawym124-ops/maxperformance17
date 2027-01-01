@@ -93,6 +93,89 @@ export function validateBrowserUrl(rawUrl: unknown): string {
   return parsed.toString();
 }
 
+const LOGIN_PATH_PATTERNS: Array<{ hostRe?: RegExp; pathRe: RegExp; reason: string }> = [
+  {
+    hostRe: /(^|\.)accounts\.google\.com$/i,
+    pathRe: /^\/(v\d+\/)?(signin|servicelogin|accountchooser|challenge|interactive|o\/oauth2)/i,
+    reason: 'Google Sign-In',
+  },
+  {
+    hostRe: /(^|\.)facebook\.com$/i,
+    pathRe: /^\/(checkpoint|two_step_verification|twofactor|auth\/checkpoint)/i,
+    reason: 'Meta Security Checkpoint',
+  },
+  {
+    hostRe: /(^|\.)facebook\.com$/i,
+    pathRe: /^\/(login(\.php)?|login\/|business\/login)/i,
+    reason: 'Meta / Facebook Login',
+  },
+  {
+    hostRe: /(^|\.)(sellercentral[^.]*\.amazon\.|amazon\.)/i,
+    pathRe: /^\/ap\/(signin|mfa|cvf|challenge)/i,
+    reason: 'Amazon Sign-In',
+  },
+  {
+    hostRe: /(^|\.)(ads|business)\.tiktok\.com$/i,
+    pathRe: /^\/(i18n\/)?(login|signup\/login|auth\/login)/i,
+    reason: 'TikTok Ads Login',
+  },
+  {
+    hostRe: /(^|\.)accounts\.shopify\.com$/i,
+    pathRe: /^\/(lookup|login|signin|select)/i,
+    reason: 'Shopify Login',
+  },
+  {
+    hostRe: /(^|\.)login\.(microsoftonline|live)\.com$/i,
+    pathRe: /^\//,
+    reason: 'Microsoft Sign-In',
+  },
+  {
+    pathRe: /(^|\/)(login|signin|sign-in|log-in|session-expired|reauth|two[-_]?factor|2fa|checkpoint)(\/|$|\.)/i,
+    reason: 'Session Login Required',
+  },
+];
+
+const LOGIN_TITLE_RE =
+  /^(sign\s*in|log\s*in|log\s*into\s+facebook|sign\s*in\s+to\s+your\s+account|session\s*expired|تسجيل\s*الدخول|انتهت\s*(?:جلسة\s*الدخول|الجلسة))(\s*[-–|:—]|$)/i;
+
+const WORKSPACE_PATH_EXCLUSION_RE =
+  /(^|\/)(dashboard|adsmanager|campaigns|orders|products|inventory|inbox|messages|reports|analytics|settings|home|overview)(\/|$)/i;
+
+/**
+ * Pure heuristic detector for expired-session / login-wall redirects across merchant portals
+ * (Meta Ads, Amazon Seller Central, Google Ads, TikTok Ads, Shopify, and standard web apps).
+ */
+export function detectLoginWall(rawUrl: string, rawTitle?: string): { loginRequired: boolean; reason: string | null } {
+  const text = String(rawUrl || '').trim();
+  if (!text) return { loginRequired: false, reason: null };
+  let parsed: URL;
+  try {
+    parsed = new URL(text);
+  } catch {
+    return { loginRequired: false, reason: null };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { loginRequired: false, reason: null };
+  }
+
+  const host = bareHost(parsed.hostname);
+  const pathname = parsed.pathname || '/';
+
+  for (const rule of LOGIN_PATH_PATTERNS) {
+    if (rule.hostRe && !rule.hostRe.test(host)) continue;
+    if (rule.pathRe.test(pathname)) {
+      return { loginRequired: true, reason: rule.reason };
+    }
+  }
+
+  const title = String(rawTitle || '').trim();
+  if (title && LOGIN_TITLE_RE.test(title) && !WORKSPACE_PATH_EXCLUSION_RE.test(pathname)) {
+    return { loginRequired: true, reason: 'Session Login Required' };
+  }
+
+  return { loginRequired: false, reason: null };
+}
+
 /** Whether the browser may send this request. Names are resolved by the session itself, so it connects to what was checked. */
 export async function isPublicRequest(url: string, resolveHost: Session['resolveHost']): Promise<boolean> {
   const { protocol, hostname } = new URL(url);

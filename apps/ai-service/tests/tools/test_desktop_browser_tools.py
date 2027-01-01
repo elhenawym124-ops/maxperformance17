@@ -413,9 +413,9 @@ async def test_desktop_browser_act_supports_navigation_tabs_keyboard_hover_table
     assert actions_sent[9][0] == "clear_profile_data"
     assert actions_sent[10][0] == "otp_prompt" and actions_sent[10][1]["label"] == "2FA Code"
 
-    for read_act in ("scroll", "wait", "wait_network_idle", "goto", "back", "forward", "reload", "extract_table", "list_tabs", "focus_tab", "list_profiles", "list_downloads"):
+    for read_act in ("scroll", "wait", "wait_network_idle", "goto", "back", "forward", "reload", "extract_table", "list_tabs", "focus_tab", "list_profiles", "list_downloads", "list_macros"):
         assert is_read_action("desktop_browser_act", {"action": read_act}) is True
-    for mutating_act in ("click", "type", "select", "press", "hover", "upload_file", "batch", "clear_profile_data", "new_tab", "switch_tab", "close_tab", "close_profile", "otp_prompt"):
+    for mutating_act in ("click", "type", "select", "press", "hover", "upload_file", "batch", "run_macro", "clear_profile_data", "new_tab", "switch_tab", "close_tab", "close_profile", "otp_prompt"):
         assert is_read_action("desktop_browser_act", {"action": mutating_act}) is False
 
 
@@ -427,3 +427,46 @@ async def test_desktop_browser_act_validates_required_fields():
     assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="upload_file"))).get("success") is False
     assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="focus_tab"))).get("success") is False
     assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="close_tab"))).get("success") is False
+    assert (await desktop_browser_act(DesktopBrowserActInput(company_id="comp_1", action="run_macro"))).get("success") is False
+
+
+@pytest.mark.asyncio
+async def test_desktop_browser_v412_list_and_run_macros():
+    mock_client = AsyncMock()
+    mock_client._request = AsyncMock(
+        side_effect=[
+            {"success": True, "ok": True, "data": {"profileId": "meta", "count": 1, "macros": [{"id": "mac_1", "name": "Daily Export", "stepCount": 3}]}},
+            {"success": True, "ok": True, "data": {"macroId": "mac_1", "macroName": "Daily Export", "completedSteps": 3, "totalSteps": 3}},
+        ]
+    )
+
+    with patch("src.tools.backend_client.get_backend_client", return_value=mock_client):
+        listed = await desktop_browser_act(
+            DesktopBrowserActInput(company_id="comp_1", profile_id="meta", action="list_macros")
+        )
+        assert listed["ok"] is True
+        assert listed["untrusted"] is True
+
+        ran = await desktop_browser_act(
+            DesktopBrowserActInput(
+                company_id="comp_1",
+                profile_id="meta",
+                action="run_macro",
+                macro_id="mac_1",
+                macro_name="Daily Export",
+                final_snapshot=True,
+            )
+        )
+        assert ran["ok"] is True
+
+    calls = mock_client._request.await_args_list
+    assert calls[0].kwargs["json_body"]["action"] == "list_macros"
+    assert calls[0].kwargs["json_body"]["payload"] == {"profileId": "meta"}
+    assert calls[1].kwargs["json_body"]["action"] == "run_macro"
+    assert calls[1].kwargs["json_body"]["payload"] == {
+        "profileId": "meta",
+        "macroId": "mac_1",
+        "macroName": "Daily Export",
+        "finalSnapshot": True,
+    }
+    assert calls[1].kwargs["json_body"]["timeoutMs"] == 45_000

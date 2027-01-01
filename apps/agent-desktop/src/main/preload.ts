@@ -226,6 +226,9 @@ const electronAPI: ElectronAPI = {
     recordStart: () => invoke(IPC.BROWSER_RECORD_START),
     recordStop: () => invoke(IPC.BROWSER_RECORD_STOP),
     recordClear: () => invoke(IPC.BROWSER_RECORD_CLEAR),
+    saveMacro: (profileId, name, steps) => invoke(IPC.BROWSER_MACROS_SAVE, profileId, name, steps),
+    deleteMacro: (profileId, macroId) => invoke(IPC.BROWSER_MACROS_DELETE, profileId, macroId),
+    runMacro: (profileId, macroId) => invoke(IPC.BROWSER_MACROS_RUN, profileId, macroId),
   },
   devices: {
     status: () => invoke(IPC.DEVICES_STATUS),

@@ -981,12 +981,24 @@ export interface BrowserActionVerify {
   titleAfter: string;
   recentConsoleErrors: string[];
   recentNetworkErrors: string[];
+  loginRequired?: boolean;
+  loginReason?: string | null;
 }
 
 export interface BrowserBookmark {
   id: string;
   label: string;
   url: string;
+}
+
+export interface SavedBrowserMacro {
+  id: string;
+  name: string;
+  profileId: string;
+  steps: BrowserBatchStep[];
+  stepCount: number;
+  createdAt: string;
+  lastRunAt?: string | null;
 }
 
 export interface RecordedBrowserStep {
@@ -1024,6 +1036,9 @@ export interface EmbeddedBrowserState {
   bookmarks?: BrowserBookmark[];
   downloads?: BrowserDownloadRecord[];
   recording?: BrowserRecordingState;
+  macros?: SavedBrowserMacro[];
+  loginRequired?: boolean;
+  loginReason?: string | null;
 }
 
 /** One thing an agent ran on this computer. Kept on the computer only. */
@@ -1441,6 +1456,9 @@ export const IPC = {
   BROWSER_RECORD_START: 'browser:record:start',
   BROWSER_RECORD_STOP: 'browser:record:stop',
   BROWSER_RECORD_CLEAR: 'browser:record:clear',
+  BROWSER_MACROS_SAVE: 'browser:macros:save',
+  BROWSER_MACROS_DELETE: 'browser:macros:delete',
+  BROWSER_MACROS_RUN: 'browser:macros:run',
 
   DEVICES_STATUS: 'devices:status',
   DEVICES_UPDATE: 'devices:update',

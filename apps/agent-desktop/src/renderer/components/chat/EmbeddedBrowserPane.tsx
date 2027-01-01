@@ -25,11 +25,13 @@ import {
 import { toast } from 'sonner';
 import type {
   BrowserAgentActivityPayload,
+  BrowserBatchStep,
   BrowserBookmark,
   BrowserDownloadRecord,
   BrowserRecordingState,
   EmbeddedBrowserState,
   EmbeddedBrowserTabSummary,
+  SavedBrowserMacro,
   VaultItemSummary,
 } from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
@@ -118,6 +120,11 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
   const [bookmarks, setBookmarks] = useState<BrowserBookmark[]>([]);
   const [downloads, setDownloads] = useState<BrowserDownloadRecord[]>([]);
   const [downloadsOpen, setDownloadsOpen] = useState(false);
+  const [macros, setMacros] = useState<SavedBrowserMacro[]>([]);
+  const [macrosOpen, setMacrosOpen] = useState(false);
+  const [runningMacroId, setRunningMacroId] = useState<string | null>(null);
+  const [loginRequired, setLoginRequired] = useState(false);
+  const [loginReason, setLoginReason] = useState<string | null>(null);
   const [recording, setRecording] = useState<BrowserRecordingState>({ recording: false, profileId: 'default', steps: [] });
   const [recordedBatch, setRecordedBatch] = useState<Array<Record<string, unknown>>>([]);
 
@@ -207,7 +214,10 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     if (Array.isArray(st.tabs)) setTabs(st.tabs);
     if (Array.isArray(st.bookmarks)) setBookmarks(st.bookmarks);
     if (Array.isArray(st.downloads)) setDownloads(st.downloads);
+    if (Array.isArray(st.macros)) setMacros(st.macros);
     if (st.recording) setRecording(st.recording);
+    setLoginRequired(Boolean(st.loginRequired));
+    setLoginReason(st.loginReason ?? null);
   }, []);
 
   // Attach native WebContentsView for the selected isolated profile
@@ -297,7 +307,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', pushBounds);
     };
-  }, [ready, visible, proxyOpen, agentActivity, userTookOver, tabs.length, downloadsOpen, downloads.length, recording.recording, recording.steps.length]);
+  }, [ready, visible, proxyOpen, agentActivity, userTookOver, tabs.length, downloadsOpen, downloads.length, macrosOpen, macros.length, loginRequired, recording.recording, recording.steps.length]);
 
   // Detect any open app dialog/modal so native WebContentsView never covers popups
   useEffect(() => {
@@ -613,6 +623,74 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
       title: pageTitle,
     });
     toast.success(mode === 'schedule' ? 'تم إرسال الروتين للجدولة في المحادثة' : 'تم إرسال الخطوات المسجلة للوكيل');
+  };
+
+  const handleSaveMacro = async (name: string): Promise<boolean> => {
+    const fn = window.electronAPI?.browser?.saveMacro;
+    if (!fn) return false;
+    const stepsPayload = (
+      recordedBatch.length > 0
+        ? recordedBatch
+        : recording.steps.map((s) => ({
+            action: s.redacted ? 'otp_prompt' : s.action,
+            ...(s.url ? { url: s.url } : {}),
+            ...(s.selector ? { selector: s.selector } : {}),
+            ...(s.label && s.action === 'click' ? { text: s.label } : {}),
+            ...(s.text && !s.redacted ? { text: s.text } : {}),
+            ...(s.value ? { value: s.value } : {}),
+            ...(s.key ? { key: s.key } : {}),
+          }))
+    ) as unknown as BrowserBatchStep[];
+    const res = await fn(profileId, name, stepsPayload);
+    if (res.success && Array.isArray(res.macros)) {
+      setMacros(res.macros);
+      setMacrosOpen(true);
+      toast.success(`تم حفظ الروتين «${res.macro.name}» لهذه الجلسة`);
+      return true;
+    }
+    if (!res.success && res.error) toast.error(res.error);
+    return false;
+  };
+
+  const handleRunMacro = async (macro: SavedBrowserMacro) => {
+    const fn = window.electronAPI?.browser?.runMacro;
+    if (!fn || runningMacroId) return;
+    setRunningMacroId(macro.id);
+    try {
+      const res = await fn(profileId, macro.id);
+      if (!res.success) {
+        toast.error(res.error || `تعذر تشغيل الروتين «${macro.name}»`);
+        return;
+      }
+      if (res.failedAtStep) {
+        toast.error(`توقف الروتين «${macro.name}» عند الخطوة ${res.failedAtStep}: ${res.error || ''}`);
+      } else if (res.loginRequired) {
+        toast.warning(`انتهت جلسة الدخول أثناء تشغيل «${macro.name}» — سجّل الدخول ثم أعد التشغيل`);
+      } else {
+        toast.success(`تم تنفيذ الروتين «${macro.name}» محلياً (${res.completedSteps}/${res.totalSteps} خطوة • 0 توكن)`);
+      }
+    } finally {
+      setRunningMacroId(null);
+    }
+  };
+
+  const handleSendMacroToAgent = (macro: SavedBrowserMacro) => {
+    onAttachToChat({
+      note: `نفّذ الروتين المحفوظ «${macro.name}» (${macro.stepCount} خطوة) على بروفايل المتصفح "${profileId}" عبر desktop_browser_act(action="run_macro", profile_id="${profileId}", macro_id="${macro.id}").`,
+      url: address,
+      title: pageTitle,
+    });
+    toast.success(`تم إرسال الروتين «${macro.name}» للوكيل`);
+  };
+
+  const handleDeleteMacro = async (macroId: string) => {
+    const fn = window.electronAPI?.browser?.deleteMacro;
+    if (!fn) return;
+    const res = await fn(profileId, macroId);
+    if (res.success && Array.isArray(res.macros)) {
+      setMacros(res.macros);
+      toast.info('تم حذف الروتين من الجلسة');
+    }
   };
 
   return (
@@ -1004,7 +1082,7 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         </form>
       </div>
 
-      {/* Per-profile bookmarks + Live Teach/Record Macro Bar + Live Downloads Tray */}
+      {/* Per-profile bookmarks + Session Login Alert + Live Teach/Record Macro Bar + Saved Macros & Downloads Trays */}
       <BrowserProfileExtrasBar
         profileId={profileId}
         currentUrl={address}
@@ -1014,7 +1092,16 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         downloads={downloads}
         downloadsOpen={downloadsOpen}
         onToggleDownloads={() => setDownloadsOpen((v) => !v)}
+        macros={macros}
+        macrosOpen={macrosOpen}
+        onToggleMacros={() => setMacrosOpen((v) => !v)}
+        runningMacroId={runningMacroId}
         recording={recording}
+        loginRequired={loginRequired}
+        loginReason={loginReason}
+        matchedVaultLabel={matchedVaultItem?.label ?? null}
+        fillingVault={fillingVault}
+        userTookOver={userTookOver}
         killSwitchActive={killSwitchActive}
         agentBusy={agentBusy}
         onNavigate={navigate}
@@ -1025,6 +1112,12 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
         onStopRecording={() => void toggleRecording()}
         onClearRecording={() => void handleClearRecording()}
         onSendRecordingToAgent={handleSendRecordingToAgent}
+        onSaveMacro={handleSaveMacro}
+        onRunMacro={(m) => void handleRunMacro(m)}
+        onSendMacroToAgent={handleSendMacroToAgent}
+        onDeleteMacro={(id) => void handleDeleteMacro(id)}
+        onVaultAutofill={() => void handleVaultAutofill()}
+        onToggleTakeover={() => void toggleTakeover()}
       />
 
       {/* Native WebContentsView Viewport Anchor + Frozen Annotate & Pin Overlay */}

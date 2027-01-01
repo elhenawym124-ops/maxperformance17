@@ -23,6 +23,7 @@ import path from 'path';
 import { bus } from './bus';
 import {
   applySessionProxy,
+  detectLoginWall,
   guardBrowserSession,
   listSessionDownloads,
   markPartitionAgentActive,
@@ -66,7 +67,7 @@ import {
   setEmbeddedAgentBusy,
   switchProfileTab,
 } from './browserEmbed';
-import { browserProfileProxies, settings } from './store';
+import { browserProfileMacros, browserProfileProxies, settings } from './store';
 import type {
   BrowserA11yRef,
   BrowserActionVerify,
@@ -401,7 +402,7 @@ export async function openBrowserUrl(opts: {
   url: string;
   show?: boolean;
   popout?: boolean;
-}): Promise<{ profileId: string; url: string; title: string; embedded?: boolean }> {
+}): Promise<{ profileId: string; url: string; title: string; embedded?: boolean; loginRequired?: boolean; loginReason?: string | null }> {
   assertScopeNotAborted(opts.scope);
   const safeUrl = validateBrowserUrl(opts.url);
   const profileId = sanitizeProfileId(opts.profileId);
@@ -413,21 +414,29 @@ export async function openBrowserUrl(opts: {
     const embedded = getEmbeddedWebContents(opts.scope, profileId, opts.tabId);
     if (embedded) {
       await loadUrlWithTimeout(embedded.wc, safeUrl);
+      const url = embedded.wc.getURL();
+      const title = embedded.wc.getTitle();
+      const wall = detectLoginWall(url, title);
       return {
         profileId: embedded.profileId,
-        url: embedded.wc.getURL(),
-        title: embedded.wc.getTitle(),
+        url,
+        title,
         embedded: true,
+        ...(wall.loginRequired ? { loginRequired: true, loginReason: wall.reason } : {}),
       };
     }
   }
 
   const profile = getOrCreateProfile(opts.scope, profileId, opts.show !== false, opts.tabId);
   await loadUrlWithTimeout(profile.window.webContents, safeUrl);
+  const url = profile.window.webContents.getURL();
+  const title = profile.window.webContents.getTitle();
+  const wall = detectLoginWall(url, title);
   return {
     profileId: profile.profileId,
-    url: profile.window.webContents.getURL(),
-    title: profile.window.webContents.getTitle(),
+    url,
+    title,
+    ...(wall.loginRequired ? { loginRequired: true, loginReason: wall.reason } : {}),
   };
 }
 
@@ -1351,6 +1360,86 @@ export function listBrowserDownloads(
   };
 }
 
+export function listBrowserMacros(
+  scope: string,
+  rawProfileId?: string,
+): {
+  profileId: string;
+  count: number;
+  macros: Array<{ id: string; name: string; stepCount: number; createdAt: string; lastRunAt?: string | null }>;
+} {
+  const profileId = sanitizeProfileId(rawProfileId);
+  const list = browserProfileMacros.list(scope, profileId);
+  return {
+    profileId,
+    count: list.length,
+    macros: list.map((m) => ({
+      id: m.id,
+      name: m.name,
+      stepCount: m.stepCount,
+      createdAt: m.createdAt,
+      lastRunAt: m.lastRunAt ?? null,
+    })),
+  };
+}
+
+/**
+ * Replays a saved per-profile macro directly via local CDP batch execution (0 LLM round-trips).
+ * Callable both from the in-app UI (1-click 0-token replay) and from cloud AI agents (`run_macro`).
+ */
+export async function runBrowserMacro(opts: {
+  scope: string;
+  profileId?: string;
+  tabId?: string;
+  macroId?: string;
+  macroName?: string;
+  finalSnapshot?: boolean;
+}): Promise<{
+  macroId: string;
+  macroName: string;
+  profileId: string;
+  completedSteps: number;
+  totalSteps: number;
+  failedAtStep?: number;
+  error?: string;
+  results: Array<{ step: number; action: string; ok: boolean; data?: unknown; error?: string }>;
+  snapshot?: unknown;
+  loginRequired?: boolean;
+  loginReason?: string | null;
+}> {
+  assertScopeNotAborted(opts.scope);
+  const profileId = sanitizeProfileId(opts.profileId);
+  const macro = browserProfileMacros.find(opts.scope, profileId, {
+    macroId: opts.macroId,
+    macroName: opts.macroName,
+  });
+  if (!macro) {
+    const label = opts.macroName || opts.macroId || '';
+    throw new Error(`الروتين «${label}» غير موجود في الجلسة «${profileId}»`);
+  }
+  const batch = await executeBrowserBatch({
+    scope: opts.scope,
+    profileId,
+    tabId: opts.tabId,
+    steps: macro.steps,
+    finalSnapshot: opts.finalSnapshot,
+  });
+  browserProfileMacros.markRan(opts.scope, profileId, macro.id);
+  notifyEmbeddedScopeState(opts.scope);
+
+  const embedded = getEmbeddedWebContents(opts.scope, profileId, opts.tabId);
+  const finalUrl = embedded && !embedded.wc.isDestroyed() ? embedded.wc.getURL() : '';
+  const finalTitle = embedded && !embedded.wc.isDestroyed() ? embedded.wc.getTitle() : '';
+  const wall = detectLoginWall(finalUrl, finalTitle);
+
+  return {
+    macroId: macro.id,
+    macroName: macro.name,
+    ...batch,
+    ...(wall.loginRequired ? { loginRequired: true, loginReason: wall.reason } : {}),
+  };
+}
+
 export async function waitBrowserNetworkIdle(opts: {
   scope: string;
   profileId?: string;
@@ -1393,11 +1482,15 @@ export async function executeBrowserCommand(
       const target = resolveTarget(scope, profileId, tabId);
       return withAgentDrive(scope, target, 'goto', async () => {
         await loadUrlWithTimeout(target.wc, safeUrl);
+        const url = target.wc.getURL();
+        const title = target.wc.getTitle();
+        const wall = detectLoginWall(url, title);
         return {
           profileId: target.profileId,
           navigated: 'goto',
-          url: target.wc.getURL(),
-          title: target.wc.getTitle(),
+          url,
+          title,
+          ...(wall.loginRequired ? { loginRequired: true, loginReason: wall.reason } : {}),
         };
       });
     }
@@ -1510,13 +1603,27 @@ export async function executeBrowserCommand(
         profileId,
         ms: payload.ms ? Number(payload.ms) : undefined,
       });
-    case 'wait_network_idle':
+    case 'wait_network_idle': {
+      const rawIdle = payload.idleMs ?? payload.idle_ms;
+      const rawTimeout = payload.timeoutMs ?? payload.timeout_ms;
       return waitBrowserNetworkIdle({
         scope,
         profileId,
         tabId,
-        idleMs: payload.idleMs ? Number(payload.idleMs) : undefined,
-        timeoutMs: payload.timeoutMs ? Number(payload.timeoutMs) : undefined,
+        idleMs: rawIdle !== undefined ? Number(rawIdle) : undefined,
+        timeoutMs: rawTimeout !== undefined ? Number(rawTimeout) : undefined,
+      });
+    }
+    case 'list_macros':
+      return listBrowserMacros(scope, profileId);
+    case 'run_macro':
+      return runBrowserMacro({
+        scope,
+        profileId,
+        tabId,
+        macroId: payload.macroId ? String(payload.macroId) : payload.macro_id ? String(payload.macro_id) : undefined,
+        macroName: payload.macroName ? String(payload.macroName) : payload.macro_name ? String(payload.macro_name) : undefined,
+        finalSnapshot: Boolean(payload.finalSnapshot ?? payload.final_snapshot),
       });
     case 'upload_file': {
       const list = Array.isArray(payload.relativePaths)

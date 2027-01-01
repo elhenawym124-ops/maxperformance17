@@ -24,6 +24,7 @@ import type {
   AuthUser,
   BrowserA11ySnapshot,
   BrowserAgentActivityPayload,
+  BrowserBatchStep,
   BrowserBookmark,
   BrowserNodesRoutingSummary,
   BrowserOtpRequest,
@@ -67,6 +68,7 @@ import type {
   RealtimeEventPayload,
   RecentChat,
   ReportItem,
+  SavedBrowserMacro,
   ScheduleChanges,
   ScheduleItem,
   ScheduleSource,
@@ -343,6 +345,27 @@ export interface ElectronAPI {
     recordStart?(): Promise<Result<{ recording: BrowserRecordingState }>>;
     recordStop?(): Promise<Result<{ recording: BrowserRecordingState; batchSteps: Array<Record<string, unknown>> }>>;
     recordClear?(): Promise<Result<{ recording: BrowserRecordingState }>>;
+    saveMacro?(
+      profileId: string,
+      name: string,
+      steps?: BrowserBatchStep[],
+    ): Promise<Result<{ macro: SavedBrowserMacro; macros: SavedBrowserMacro[] }>>;
+    deleteMacro?(profileId: string, macroId: string): Promise<Result<{ macros: SavedBrowserMacro[] }>>;
+    runMacro?(
+      profileId: string,
+      macroId: string,
+    ): Promise<
+      Result<{
+        macroId: string;
+        macroName: string;
+        completedSteps: number;
+        totalSteps: number;
+        failedAtStep?: number;
+        error?: string;
+        loginRequired?: boolean;
+        loginReason?: string | null;
+      }>
+    >;
   };
   devices?: {
     status(): Promise<

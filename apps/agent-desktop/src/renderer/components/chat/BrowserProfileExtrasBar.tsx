@@ -1,6 +1,27 @@
-import React from 'react';
-import { CalendarClock, Download, FolderOpen, Loader2, Send, Square, Star, X } from 'lucide-react';
-import type { BrowserBookmark, BrowserDownloadRecord, BrowserRecordingState, RecordedBrowserStep } from '@shared/contract';
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  CalendarClock,
+  Download,
+  FolderOpen,
+  Hand,
+  KeyRound,
+  Loader2,
+  Play,
+  Repeat,
+  Send,
+  Square,
+  Star,
+  X,
+} from 'lucide-react';
+import type {
+  BrowserBookmark,
+  BrowserDownloadRecord,
+  BrowserRecordingState,
+  RecordedBrowserStep,
+  SavedBrowserMacro,
+} from '@shared/contract';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
 
@@ -20,7 +41,16 @@ export interface BrowserProfileExtrasBarProps {
   downloads: BrowserDownloadRecord[];
   downloadsOpen: boolean;
   onToggleDownloads: () => void;
+  macros: SavedBrowserMacro[];
+  macrosOpen: boolean;
+  onToggleMacros: () => void;
+  runningMacroId: string | null;
   recording: BrowserRecordingState;
+  loginRequired: boolean;
+  loginReason: string | null;
+  matchedVaultLabel?: string | null;
+  fillingVault?: boolean;
+  userTookOver?: boolean;
   killSwitchActive: boolean;
   agentBusy: boolean;
   onNavigate: (url: string) => void;
@@ -31,6 +61,12 @@ export interface BrowserProfileExtrasBarProps {
   onStopRecording: () => void;
   onClearRecording: () => void;
   onSendRecordingToAgent: (mode: 'run' | 'schedule') => void;
+  onSaveMacro: (name: string) => Promise<boolean> | boolean | void;
+  onRunMacro: (macro: SavedBrowserMacro) => void;
+  onSendMacroToAgent: (macro: SavedBrowserMacro) => void;
+  onDeleteMacro: (macroId: string) => void;
+  onVaultAutofill?: () => void;
+  onToggleTakeover?: () => void;
 }
 
 function summarizeStep(step: RecordedBrowserStep): string {
@@ -48,7 +84,16 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
   downloads,
   downloadsOpen,
   onToggleDownloads,
+  macros,
+  macrosOpen,
+  onToggleMacros,
+  runningMacroId,
   recording,
+  loginRequired,
+  loginReason,
+  matchedVaultLabel,
+  fillingVault,
+  userTookOver,
   killSwitchActive,
   agentBusy,
   onNavigate,
@@ -59,14 +104,34 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
   onStopRecording,
   onClearRecording,
   onSendRecordingToAgent,
+  onSaveMacro,
+  onRunMacro,
+  onSendMacroToAgent,
+  onDeleteMacro,
+  onVaultAutofill,
+  onToggleTakeover,
 }) => {
+  const [savingMacro, setSavingMacro] = useState(false);
+  const [macroNameDraft, setMacroNameDraft] = useState('');
+
   const normalizedCurrent = currentUrl.replace(/\/+$/, '');
   const matchedBookmark = bookmarks.find((b) => b.url.replace(/\/+$/, '') === normalizedCurrent) || null;
   const savedUrls = new Set(bookmarks.map((b) => b.url.replace(/\/+$/, '')));
 
+  const submitSaveMacro = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const clean = macroNameDraft.trim();
+    if (!clean) return;
+    const ok = await onSaveMacro(clean);
+    if (ok !== false) {
+      setMacroNameDraft('');
+      setSavingMacro(false);
+    }
+  };
+
   return (
     <>
-      {/* Per-profile bookmarks + Downloads toggle + Live status */}
+      {/* Per-profile bookmarks + Saved Macros + Downloads toggle + Live status */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/50 px-2.5 py-1 text-[11px]">
         <div className="flex min-w-0 items-center gap-1 overflow-x-auto scrollbar-none">
           <Tip label={matchedBookmark ? 'إزالة الصفحة من مفضلات هذه الجلسة' : 'حفظ الصفحة الحالية في مفضلات هذه الجلسة'} side="bottom">
@@ -122,7 +187,25 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
           ))}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {macros.length > 0 && (
+            <button
+              type="button"
+              onClick={onToggleMacros}
+              aria-label="الروتينات المحفوظة للجلسة"
+              aria-expanded={macrosOpen}
+              className={cn(
+                'instant-hover inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium cursor-pointer',
+                macrosOpen
+                  ? 'border-petrol/50 bg-petrol-tint text-petrol'
+                  : 'border-border/70 bg-frame-stage text-foreground hover:border-petrol/40',
+              )}
+            >
+              <Repeat className="size-3 text-petrol" />
+              <span>الروتينات</span>
+              <span className="font-mono tabular-nums">({macros.length})</span>
+            </button>
+          )}
           {downloads.length > 0 && (
             <button
               type="button"
@@ -152,6 +235,48 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
         </div>
       </div>
 
+      {/* Session Login Expiry Detector Banner */}
+      {loginRequired && (
+        <div
+          role="alert"
+          aria-label="تنبيه انتهاء جلسة الدخول"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-persimmon/30 bg-persimmon-tint/70 px-2.5 py-1.5 text-[11.5px] text-persimmon-ink"
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <AlertTriangle className="size-3.5 shrink-0 text-persimmon" />
+            <span className="font-medium">انتهت جلسة الدخول — سجّل الدخول للمتابعة</span>
+            {loginReason && (
+              <span dir="ltr" className="hidden rounded bg-frame-stage/70 px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+                {loginReason}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {matchedVaultLabel && onVaultAutofill && (
+              <button
+                type="button"
+                disabled={fillingVault}
+                onClick={onVaultAutofill}
+                className="instant-hover inline-flex h-6 items-center gap-1 rounded-md bg-petrol px-2 text-[11px] font-medium text-on-petrol hover:bg-petrol-hover disabled:opacity-50 cursor-pointer"
+              >
+                {fillingVault ? <Loader2 className="size-3 animate-spin" /> : <KeyRound className="size-3" />}
+                <span>ملء من الخزنة</span>
+              </button>
+            )}
+            {onToggleTakeover && (
+              <button
+                type="button"
+                onClick={onToggleTakeover}
+                className="instant-hover inline-flex h-6 items-center gap-1 rounded-md border border-persimmon/40 bg-frame-stage px-2 text-[11px] font-medium text-persimmon-ink hover:bg-persimmon-tint cursor-pointer"
+              >
+                {userTookOver ? <Play className="size-3" /> : <Hand className="size-3" />}
+                <span>{userTookOver ? 'كمّل يا وكيل' : 'استلم التحكم'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Live Teach / Record Macro Bar */}
       {(recording.recording || recording.steps.length > 0) && (
         <div
@@ -171,8 +296,8 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
                 ? `جاري تسجيل خطواتك (${recording.steps.length})`
                 : `تم تسجيل ${recording.steps.length} خطوة للوكيل`}
             </span>
-            {recording.steps.length > 0 && (
-              <span className="hidden max-w-[200px] truncate text-muted-foreground sm:inline">
+            {recording.steps.length > 0 && !savingMacro && (
+              <span className="hidden max-w-[180px] truncate text-muted-foreground sm:inline">
                 • {summarizeStep(recording.steps[recording.steps.length - 1])}
               </span>
             )}
@@ -188,8 +313,45 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
                 <Square className="size-2.5 fill-current" />
                 <span>إيقاف</span>
               </button>
+            ) : savingMacro ? (
+              <form onSubmit={(e) => void submitSaveMacro(e)} className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={macroNameDraft}
+                  onChange={(e) => setMacroNameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setSavingMacro(false);
+                  }}
+                  placeholder="اسم الروتين (مثلاً: تصدير التقرير)"
+                  aria-label="اسم الروتين المحفوظ"
+                  className="h-6 w-44 rounded border border-petrol/40 bg-frame-stage px-2 text-[11px] text-foreground outline-none"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="instant-hover h-6 rounded-md bg-petrol px-2 text-[11px] font-medium text-on-petrol hover:bg-petrol-hover cursor-pointer"
+                >
+                  حفظ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSavingMacro(false)}
+                  aria-label="إلغاء حفظ الروتين"
+                  className="rounded p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              </form>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => setSavingMacro(true)}
+                  className="instant-hover inline-flex h-6 items-center gap-1 rounded-md border border-petrol/40 bg-frame-stage px-2 text-[11px] font-medium text-petrol hover:bg-petrol-tint cursor-pointer"
+                >
+                  <BookmarkPlus className="size-3" />
+                  <span>حفظ روتين</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => onSendRecordingToAgent('run')}
@@ -217,6 +379,58 @@ export const BrowserProfileExtrasBar: React.FC<BrowserProfileExtrasBarProps> = (
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Expandable Saved Macros Library Tray (0-Token Local Replay + Agent Delegation) */}
+      {macrosOpen && macros.length > 0 && (
+        <div
+          aria-label="مكتبة الروتينات المحفوظة"
+          className="flex max-h-36 shrink-0 flex-col divide-y divide-border/50 overflow-y-auto border-b border-border/60 bg-frame-sidebar/70 px-2.5 py-1 text-[11px]"
+        >
+          {macros.map((macro) => {
+            const isRunning = runningMacroId === macro.id;
+            return (
+              <div key={macro.id} className="flex items-center justify-between gap-2 py-1">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Repeat className="size-3 shrink-0 text-petrol" />
+                  <span className="truncate font-medium text-foreground">{macro.name}</span>
+                  <span className="shrink-0 rounded bg-frame-stage px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {macro.stepCount} خطوة
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Tip label="تشغيل محلي فوري بدون استهلاك توكنات ذكاء اصطناعي" side="bottom">
+                    <button
+                      type="button"
+                      disabled={!ready || Boolean(runningMacroId)}
+                      onClick={() => onRunMacro(macro)}
+                      aria-label={`تشغيل روتين ${macro.name}`}
+                      className="instant-hover inline-flex items-center gap-1 rounded bg-petrol px-1.5 py-0.5 text-[10.5px] font-medium text-on-petrol hover:bg-petrol-hover disabled:opacity-45 cursor-pointer"
+                    >
+                      {isRunning ? <Loader2 className="size-2.5 animate-spin" /> : <Play className="size-2.5 fill-current" />}
+                      <span>{isRunning ? 'جاري…' : 'تشغيل'}</span>
+                    </button>
+                  </Tip>
+                  <button
+                    type="button"
+                    onClick={() => onSendMacroToAgent(macro)}
+                    className="instant-hover rounded border border-border/70 bg-frame-stage px-1.5 py-0.5 text-[10.5px] font-medium text-foreground hover:border-petrol/40 hover:text-petrol cursor-pointer"
+                  >
+                    للوكيل
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteMacro(macro.id)}
+                    aria-label={`حذف روتين ${macro.name}`}
+                    className="rounded p-0.5 text-muted-foreground hover:text-destructive cursor-pointer"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
