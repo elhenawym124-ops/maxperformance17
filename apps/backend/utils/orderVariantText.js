@@ -38,4 +38,11 @@ const pickVariant = (variants, { variantId = null, color = null, size = null }) 
   return fits.length === 1 ? fits[0] : null;
 };
 
-module.exports = { plain, variantColorSize, pickVariant };
+/** The store writes the size in the color as well when a product only has sizes. That is not a color. */
+const realColor = (variants, color) => {
+  const known = (variants || []).map(variantColorSize);
+  const isSize = !known.some((variant) => variant.color) && known.some((variant) => variant.size && plain(variant.size) === plain(color));
+  return isSize ? null : color;
+};
+
+module.exports = { plain, variantColorSize, pickVariant, realColor };

@@ -89,6 +89,17 @@ describe("OrderItemVariantPicker", () => {
     expect(line).toMatchObject({ productSize: "46", variantId: null });
   });
 
+  it("shows no color for a product that only has sizes", async () => {
+    (apiClient.get as jest.Mock).mockResolvedValue({
+      data: { data: { variants: variants.slice(0, 2).map((v) => ({ ...v, color: null })) } },
+    });
+    show({ productColor: "40" });
+    await waitFor(() => expect(screen.getAllByRole("combobox")).toHaveLength(1));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "41" } });
+    expect(line).toMatchObject({ productColor: "", productSize: "41", variantId: "b41" });
+  });
+
   it("stays a text box for a line without a product", () => {
     show({ productId: null });
     expect(screen.getAllByRole("textbox")).toHaveLength(2);

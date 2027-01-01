@@ -144,6 +144,13 @@ describe('editing the products', () => {
     expect(s.left()).toEqual({ product: 50 - 2, v40: 10, v41: 8 });
   });
 
+  test('a product with sizes only: the size the store wrote as a color goes away with the edit', async () => {
+    const sizes = [size('v40', '40', { name: '40' }), size('v41', '41', { name: '41' })];
+    const s = await taken({ variants: sizes });
+    await edit(s, [{ ...TWO_40, productColor: '40', productSize: '41' }]);
+    expect(s.db.items[0]).toMatchObject({ variantId: 'v41', productColor: null, productSize: '41' });
+  });
+
   test('one piece less, one piece back', async () => {
     const s = await taken();
     await edit(s, [{ ...TWO_40, quantity: 1, total: 150 }]);

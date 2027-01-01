@@ -2,7 +2,7 @@
 
 const { getSharedPrismaClient } = require('./sharedDatabase');
 const { computeOrderItemsDiff } = require('../utils/orderDiffHelper');
-const { plain, pickVariant } = require('../utils/orderVariantText');
+const { plain, pickVariant, realColor } = require('../utils/orderVariantText');
 const orderStockService = require('./orderStockService');
 
 const parseMetadata = (value) => {
@@ -45,10 +45,12 @@ const resolveLines = async (prisma, companyId, oldItems, items) => {
     const asProduct = namedById.get(item.productId);
     const variant = asProduct || namedById.get(asked(item)) || null;
     const product = byId.get(item.productId) || byId.get(variant?.productId) || null;
-    const color = colorOf(item);
+    const written = colorOf(item);
     const size = sizeOf(item);
-    const line = { productId: product?.id || null, variantId: variant?.id || null, sku: item.productSku || item.sku || null, metadata: parseMetadata(item.metadata) };
-    if (!product || untouched.has(lineKey(line.productId, line.variantId, color, size))) return line;
+    const line = { color: written, productId: product?.id || null, variantId: variant?.id || null, sku: item.productSku || item.sku || null, metadata: parseMetadata(item.metadata) };
+    if (!product || untouched.has(lineKey(line.productId, line.variantId, written, size))) return line;
+    const color = realColor(product.productVariants, written);
+    line.color = color;
 
     const picked = pickVariant(product.productVariants, { variantId: line.variantId, color, size });
     if (picked?.id !== line.variantId) line.sku = picked?.sku || (picked ? line.sku : null);
@@ -120,7 +122,7 @@ const updateRegularOrderItems = async ({
     await tx.orderItem.deleteMany({ where: { orderId: order.id } });
 
     for (const [index, item] of items.entries()) {
-      const { productId, variantId, sku, metadata: itemMetadata } = lines[index];
+      const { productId, variantId, color, sku, metadata: itemMetadata } = lines[index];
       saved.push(await tx.orderItem.create({
         data: {
           orderId: order.id,
@@ -130,7 +132,7 @@ const updateRegularOrderItems = async ({
           price: item.price,
           total: item.total,
           productName: item.productName || item.name || null,
-          productColor: colorOf(item),
+          productColor: color,
           productSize: sizeOf(item),
           productImage: item.productImage || item.image || item.metadata?.image || null,
           productDetails: item.productDetails || item.details || null,

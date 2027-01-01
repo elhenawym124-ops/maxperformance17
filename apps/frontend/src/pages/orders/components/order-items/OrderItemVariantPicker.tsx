@@ -78,7 +78,13 @@ const VariantField: React.FC<FieldProps> = ({ label, value, options, onPick }) =
   );
 };
 
-export const OrderItemVariantPicker: React.FC<Props> = ({ item, index, color, size, onItemChange }) => {
+export const OrderItemVariantPicker: React.FC<Props> = ({
+  item,
+  index,
+  color: written,
+  size,
+  onItemChange,
+}) => {
   const { t } = useTranslation();
   const productId = item.productId ? String(item.productId) : "";
   const { data: variants = [] } = useQuery({
@@ -87,6 +93,14 @@ export const OrderItemVariantPicker: React.FC<Props> = ({ item, index, color, si
     enabled: Boolean(productId),
     staleTime: 30_000,
   });
+
+  const colors = colorOptions(variants);
+  // The store writes the size in the color as well when a product only has sizes.
+  const color =
+    colors.length === 0 && sizeOptions(variants).some((option) => option.value === written)
+      ? ""
+      : written;
+  const sizes = sizeOptions(variants, color);
 
   const pick = (nextColor: string, nextSize: string) => {
     onItemChange(index, "productColor", nextColor);
@@ -106,13 +120,11 @@ export const OrderItemVariantPicker: React.FC<Props> = ({ item, index, color, si
 
   const pickColor = (next: string) => {
     // The size stays only when the new color has it.
-    const sizes = sizeOptions(variants, next);
-    const keeps = sizes.length === 0 || sizes.some((option) => option.value === size);
+    const fits = sizeOptions(variants, next);
+    const keeps = fits.length === 0 || fits.some((option) => option.value === size);
     pick(next, keeps ? size : "");
   };
 
-  const colors = colorOptions(variants);
-  const sizes = sizeOptions(variants, color);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {colors.length > 0 || color || variants.length === 0 ? (
