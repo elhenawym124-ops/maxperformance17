@@ -15,6 +15,7 @@ from agent_framework import (
     SkillsProvider,
     SkillsSource,
 )
+from pydantic import BaseModel, Field
 
 from src.skills.scope import current_skill_scope
 from src.tools.names import canonical_tool_name
@@ -770,6 +771,9 @@ async def _read_skill_resource_handler(skill_id: str, resource_name: str) -> str
         return "Error: Invalid skill ID."
     if ".." in rname or "\\" in rname or rname.startswith("/") or "\x00" in rname:
         return "Error: Invalid resource name."
+    scope = current_skill_scope()
+    if scope is not None and sid not in scope.allowed_skills:
+        return f"Error: Skill '{sid}' is not available to this agent."
     skills_root_resolved = _SKILLS_ROOT.resolve()
     skill_dir = (_SKILLS_ROOT / sid).resolve()
     if not skill_dir.is_relative_to(skills_root_resolved) or skill_dir == skills_root_resolved or not skill_dir.is_dir():
@@ -786,6 +790,24 @@ async def _read_skill_resource_handler(skill_id: str, resource_name: str) -> str
     return f"Error: Resource '{resource_name}' not found in skill '{skill_id}'."
 
 
+# A model class, like every other tool: with a plain schema the chat has nothing to build the input from.
+class LoadSkillInput(BaseModel):
+    skill_id: str = Field(description="The skill ID to load instructions for (from <skills_available>).")
+
+
+class ReadSkillResourceInput(BaseModel):
+    skill_id: str = Field(description="The skill ID.")
+    resource_name: str = Field(description="File name inside the skill directory.")
+
+
+async def load_skill(input_data: LoadSkillInput) -> str:
+    return await _load_skill_handler(input_data.skill_id)
+
+
+async def read_skill_resource(input_data: ReadSkillResourceInput) -> str:
+    return await _read_skill_resource_handler(input_data.skill_id, input_data.resource_name)
+
+
 load_skill_tool = FunctionTool(
     name="load_skill",
     description=(
@@ -793,32 +815,16 @@ load_skill_tool = FunctionTool(
         "Call this when a task matches one of the available skills listed in <skills_available>. "
         "Pass the skill's id attribute value as skill_id."
     ),
-    func=_load_skill_handler,
-    input_model={
-        "type": "object",
-        "properties": {
-            "skill_id": {
-                "type": "string",
-                "description": "The skill ID to load instructions for (from <skills_available>).",
-            },
-        },
-        "required": ["skill_id"],
-    },
+    func=load_skill,
+    input_model=LoadSkillInput,
     facts=ToolFacts("فتح مهارة", "read"),
 )
 
 read_skill_resource_tool = FunctionTool(
     name="read_skill_resource",
     description="Read a supplementary resource file from a skill directory.",
-    func=_read_skill_resource_handler,
-    input_model={
-        "type": "object",
-        "properties": {
-            "skill_id": {"type": "string", "description": "The skill ID."},
-            "resource_name": {"type": "string", "description": "File name inside the skill directory."},
-        },
-        "required": ["skill_id", "resource_name"],
-    },
+    func=read_skill_resource,
+    input_model=ReadSkillResourceInput,
     facts=ToolFacts("قراءة ملف مهارة", "read"),
 )
 

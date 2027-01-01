@@ -117,7 +117,10 @@ const ask = (prisma, order, place, description = 'العميل ضغط إلغاء
 const closeAndCancel = async (prisma, order, outcome, place, suffix = '') => {
   const mine = await withOrderLock(prisma, order.id, async (tx) =>
     (await openQuestion(tx, order.id)) && settle(tx, order, outcome));
-  if (!mine && outcome === 'NO_ANSWER') return null;
+  if (!mine) {
+    if (outcome === 'NO_ANSWER') return null;
+    await settle(prisma, order, outcome); // changed their mind after a change or a delay
+  }
   try {
     return await setStatus(order, 'CANCELLED', `العميل طلب إلغاء الطلب عبر الواتساب ❌${suffix}`);
   } catch (error) {
@@ -282,26 +285,40 @@ const keep = async ({ prisma = getSharedPrismaClient(), order }) => {
   }
 };
 
-const SAYS_CANCEL = /[اإأ]لغ|كنسل|cancel/i;
+// "بلاش إلغاء" and "مش عايز ألغي" have the word as well: those are left to a person.
+const saysCancel = (text) => /[اإأ]لغ|كنسل|cancel/i.test(text || '') && !/بلاش|مش|متلغ|ماتلغ|ما تلغ/.test(text || '');
 
 const closeOne = async (prisma, question) => {
   const order = await prisma.order.findUnique({ where: { id: question.targetId } });
   if (!order || !(await openQuestion(prisma, order.id))) return null;
   const asked = policy.parseObject(question.metadata);
-  // Staff took it in hand. The AI service only tidies the address of a new order.
-  const touched = await prisma.orderStatusHistory.findFirst({
-    where: {
-      orderId: order.id,
-      createdAt: { gt: question.createdAt },
-      changedBy: { not: null },
-      NOT: [{ changedBy: { startsWith: 'SYSTEM' } }, { userName: 'AI Service' }],
-    },
-    select: { id: true },
-  });
-  if (touched || upper(order.status) !== asked.status) {
-    await settle(prisma, order, upper(order.status) === 'CANCELLED' ? 'CANCELLED' : 'KEPT');
+  const status = upper(order.status);
+  const closeAs = (outcome) => withOrderLock(prisma, order.id, async (tx) =>
+    (await openQuestion(tx, order.id)) && settle(tx, order, outcome));
+
+  if (policy.DEAD_STATUSES.has(status)) return (await closeAs('CANCELLED')) && 'CANCELLED';
+  if (policy.OUT_STATUSES.has(status)) {
+    if (!(await closeAs('KEPT'))) return null;
+    tellStaff(order, `العميل طلب إلغاء أوردر #${order.orderNumber} والطرد خرج`);
     return 'KEPT';
   }
+
+  // The warehouse moving it along is not an answer to the customer: that order goes on to the cancel below,
+  // which stops it. Confirmed again, or edited by staff, is.
+  if (!(await hasStarted(prisma, order))) {
+    const byStaff = await prisma.orderStatusHistory.findFirst({
+      where: {
+        orderId: order.id,
+        createdAt: { gt: question.createdAt },
+        changedBy: { not: null },
+        // The AI service only tidies the address of a new order.
+        NOT: [{ changedBy: { startsWith: 'SYSTEM' } }, { userName: 'AI Service' }],
+      },
+      select: { id: true },
+    });
+    if (byStaff || (status === 'CONFIRMED' && asked.status !== 'CONFIRMED')) return (await closeAs('KEPT')) && 'KEPT';
+  }
+
   const wrote = await prisma.whatsAppMessage.findMany({
     where: {
       sessionId: asked.sessionId, remoteJid: asked.remoteJid, fromMe: false, createdAt: { gt: question.createdAt },
@@ -309,16 +326,16 @@ const closeOne = async (prisma, question) => {
     },
     select: { content: true },
   });
-  if (wrote.length && !wrote.some((message) => SAYS_CANCEL.test(message.content || ''))) {
-    const mine = await withOrderLock(prisma, order.id, async (tx) =>
-      (await openQuestion(tx, order.id)) && settle(tx, order, 'WROTE'));
-    if (!mine) return null;
+  const unclear = wrote.length > 0 && !wrote.some((message) => saysCancel(message.content));
+  if (unclear && ['PENDING', 'CONFIRMED'].includes(status)) {
+    if (!(await closeAs('WROTE'))) return null;
     await holdForReview(order, OUTCOMES.WROTE);
     tellStaff(order, `العميل ضغط إلغاء على أوردر #${order.orderNumber} وكتب رسالة`);
     return 'WROTE';
   }
   const place = { sessionId: asked.sessionId, remoteJid: asked.remoteJid };
-  return (await closeAndCancel(prisma, order, 'NO_ANSWER', place, ' (ما ردش على عرض التغيير)')) && 'NO_ANSWER';
+  const suffix = unclear ? ' (وكتب رسالة: راجعوا المحادثة)' : ' (ما ردش على عرض التغيير)';
+  return (await closeAndCancel(prisma, order, 'NO_ANSWER', place, suffix)) && 'NO_ANSWER';
 };
 
 /** Every minute: the questions that waited long enough. */

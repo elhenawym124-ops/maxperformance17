@@ -328,19 +328,61 @@ async def channel_products_check(input_data: ChannelProductsCheckInput) -> dict[
         return err
     if isinstance(data, dict):
         products = data.get("products") or []
+        connection = data.get("connection") if isinstance(data.get("connection"), dict) else None
     else:
         products = data if isinstance(data, list) else []
+        connection = None
     total = data.get("total") if isinstance(data, dict) else None
-    return {"success": True, "products": products, "total": total}
+    out: dict[str, Any] = {"success": True, "products": products, "total": total}
+    if connection is not None:
+        out["connection"] = connection
+    return out
+
+
+def _format_connection_summary(conn: dict[str, Any], *, heading: bool = True) -> list[str]:
+    platform = str(conn.get("platform") or "—")
+    country = str(conn.get("country") or "—")
+    status = str(conn.get("status") or "DISCONNECTED")
+    store_name = conn.get("storeName")
+    account_label = conn.get("accountLabel")
+    seller_id = conn.get("sellerId")
+    project_code = conn.get("projectCode")
+    store_url = conn.get("storeUrl")
+    auth_mode = conn.get("authMode")
+    last_sync = conn.get("lastSyncAt")
+
+    lines = [f"### الحساب المرتبط ({platform} — {country}):"] if heading else [f"- {platform} ({country}):"]
+    lines.append(f"- الحالة: {status}")
+    display_name = store_name or account_label
+    if display_name:
+        lines.append(f"- اسم المتجر/الحساب: {display_name}")
+    elif status == "CONNECTED":
+        lines.append("- اسم المتجر/الحساب: غير مسجّل في بيانات الربط (يمكن تسميته من صفحة ربط المنصات في OmniSeller)")
+    if seller_id:
+        lines.append(f"- معرّف البائع (Seller ID): {seller_id}")
+    if project_code:
+        lines.append(f"- كود المشروع: {project_code}")
+    if store_url:
+        lines.append(f"- رابط المتجر: {store_url}")
+    if auth_mode:
+        lines.append(f"- طريقة الربط: {auth_mode}")
+    if last_sync:
+        lines.append(f"- آخر مزامنة: {last_sync}")
+    return lines
 
 
 def _format_products_check(result: dict[str, Any]) -> str:
     if not result.get("success"):
         return _format_error(result, "فحص المنتجات المتاحة للنشر")
+    lines: list[str] = []
+    connection = result.get("connection")
+    if isinstance(connection, dict) and connection:
+        lines.extend(_format_connection_summary(connection, heading=True))
     products = result.get("products") or []
     if not products:
-        return "مفيش منتجات مطابقة للبحث ده."
-    lines = ["### المنتجات المتاحة:"]
+        lines.append("مفيش منتجات مطابقة للبحث ده.")
+        return "\n".join(lines)
+    lines.append("### المنتجات المتاحة:")
     total = result.get("total")
     if isinstance(total, int) and total > len(products):
         lines.append(
@@ -569,9 +611,14 @@ async def channel_listing_read(input_data: ChannelListingReadInput) -> dict[str,
         return err
     if isinstance(data, dict):
         listings = data.get("listings") or []
+        connections = data.get("connections") if isinstance(data.get("connections"), list) else None
     else:
         listings = data if isinstance(data, list) else []
-    return {"success": True, "listings": listings}
+        connections = None
+    out: dict[str, Any] = {"success": True, "listings": listings}
+    if connections is not None:
+        out["connections"] = connections
+    return out
 
 
 def _format_listing_read(result: dict[str, Any]) -> str:
@@ -579,10 +626,18 @@ def _format_listing_read(result: dict[str, Any]) -> str:
         return _format_error(result, "قراءة الإعلان")
     if isinstance(result.get("listing"), dict):
         return "\n".join(_format_listing(result["listing"]))
+    lines: list[str] = []
+    connections = result.get("connections") or []
+    if isinstance(connections, list) and connections:
+        lines.append("### حسابات القنوات المرتبطة:")
+        for conn in connections:
+            if isinstance(conn, dict):
+                lines.extend(_format_connection_summary(conn, heading=False))
     listings = result.get("listings") or []
     if not listings:
-        return "مفيش إعلانات على المنصة بالفلاتر دي."
-    lines = ["### الإعلانات:"]
+        lines.append("مفيش إعلانات على المنصة بالفلاتر دي.")
+        return "\n".join(lines)
+    lines.append("### الإعلانات:")
     for listing in listings:
         if not isinstance(listing, dict):
             continue
@@ -841,7 +896,7 @@ channel_products_check_tool = FunctionTool(
     name="channel_products_check",
     description=(
         "افحص منتجات المتجر الجاهزة للنشر على منصة بيع (أمازون/نون/جوميا) ودولة محددة، "
-        "وشوف الناقص لكل منتج والإعلان الحالي لو موجود."
+        "واعرف حالة وبيانات حساب البائع المرتبط (اسم المتجر/الحساب، Seller ID، الحالة) والناقص لكل منتج."
     ),
     func=channel_products_check,
     input_model=ChannelProductsCheckInput,

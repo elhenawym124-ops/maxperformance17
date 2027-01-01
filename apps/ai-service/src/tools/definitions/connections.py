@@ -16,7 +16,10 @@ from src.tools.facts import ToolFacts
 class CompanyConnectionsListInput(BaseModel):
     provider: str | None = Field(
         default=None,
-        description="Optional filter: google_sheets | google_drive | google_calendar | email_inbound | remote_mcp",
+        description=(
+            "Optional filter: google_sheets | google_drive | google_calendar | email_inbound | "
+            "email_smtp | remote_mcp | marketplace | amazon | noon | jumia"
+        ),
     )
     company_id: str | None = Field(default=None, description="Tenant ID (auto-injected)")
 
@@ -45,7 +48,7 @@ class RemoteMcpCallInput(BaseModel):
 
 
 async def company_connections_list(input_data: CompanyConnectionsListInput) -> dict[str, Any]:
-    """List the company's connected Google Sheets, Drive folders, Calendar, Inbound Email, and Remote MCP servers."""
+    """List connected Google integrations, Inbound Email, Remote MCP servers, and sales channel accounts."""
     from src.tools.backend_client import BackendAPIError, get_backend_client
 
     company_id = input_data.company_id or ""
@@ -63,13 +66,22 @@ async def company_connections_list(input_data: CompanyConnectionsListInput) -> d
         return {"success": False, "error": str(exc)[:180]}
 
     connections = res.get("connections") or []
+    sales_channels = res.get("salesChannels") or []
     if input_data.provider:
         prov = input_data.provider.strip().lower()
         connections = [c for c in connections if str(c.get("provider", "")).lower() == prov]
+        if prov != "marketplace":
+            sales_channels = [
+                c
+                for c in sales_channels
+                if str(c.get("platform", "")).lower() == prov
+                or f"marketplace_{str(c.get('platform', '')).lower()}" == prov
+            ]
     return {
         "success": True,
-        "count": len(connections),
+        "count": len(connections) + len(sales_channels),
         "connections": connections,
+        "sales_channels": sales_channels,
         "gmail_available": res.get("gmailAvailable") is True,
     }
 
@@ -176,7 +188,7 @@ async def remote_mcp_call_tool(input_data: RemoteMcpCallInput) -> dict[str, Any]
 
 company_connections_list_tool = FunctionTool(
     name="company_connections_list",
-    description="List the company's connected Google Sheets, Drive folders, Calendar, Inbound Email, and Remote MCP servers.",
+    description="List the company's connected Google integrations, Inbound Email, Remote MCP servers, and sales channel accounts (Amazon, Noon, Jumia).",
     func=company_connections_list,
     input_model=CompanyConnectionsListInput,
     facts=ToolFacts("الحسابات المربوطة", "read", unlockable=True),

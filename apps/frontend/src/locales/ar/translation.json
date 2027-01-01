@@ -4563,6 +4563,7 @@
     },
     "requests": {
       "settingToggle": "التجهيز يوافق على الإلغاء والتعديل",
+      "cancelOfferToggle": "سؤال العميل عن تغيير أو تأجيل قبل الإلغاء من الواتساب",
       "typeCancel": "إلغاء",
       "typeEdit": "تعديل",
       "remaining": "باقي {{count}}",
