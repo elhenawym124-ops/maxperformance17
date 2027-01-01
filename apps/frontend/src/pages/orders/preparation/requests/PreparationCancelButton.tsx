@@ -101,6 +101,7 @@ export const PreparationCancelButton: React.FC<{ order: PreparationOrder; disabl
           tone="danger"
           size="md"
           busy={mutation.isPending}
+          cancelLabel={String(t("preparation.requests.back"))}
           primaryAction={{
             label: String(t("preparation.requests.cancelConfirm")),
             onClick: confirm,

@@ -46,6 +46,8 @@ describe("PreparationCancelButton", () => {
     show();
     fireEvent.click(screen.getByText(`${K}cancelOrder`));
     expect(await screen.findByText(/تيشيرت/)).toBeTruthy();
+    // "Cancel" on the way out would read as cancelling the order.
+    expect(screen.getByText(`${K}back`)).toBeTruthy();
 
     fireEvent.click(screen.getByText(`${K}cancelConfirm`));
     expect(screen.getByRole("alert")).toBeTruthy();
