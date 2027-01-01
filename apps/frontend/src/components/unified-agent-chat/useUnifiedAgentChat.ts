@@ -247,7 +247,8 @@ export function useUnifiedAgentChat({
     if (!fresh.length) return;
     setPending((prev) => {
       const unique = fresh.filter((a) => !prev.some((p) => p.id === a.id));
-      return unique.length ? [...prev, ...unique] : prev;
+      const known = prev.map((p) => ({ ...p, sessionId: p.sessionId ?? fresh.find((a) => a.id === p.id)?.sessionId }));
+      return [...known, ...unique];
     });
   }, []);
 
@@ -356,7 +357,7 @@ export function useUnifiedAgentChat({
           );
           if (!reply && fallback.status !== "awaiting_approval") setFailedText(text);
           const drafts: UnifiedApprovalDraft[] = Array.isArray(fallback.drafts)
-            ? fallback.drafts.map((d) => ({ id: String(d.id), tool: String(d.tool || ""), args: parseArgs(d.args) }))
+            ? fallback.drafts.map((d) => ({ id: String(d.id), tool: String(d.tool || ""), args: parseArgs(d.args), sessionId: fallback.sessionId }))
             : [];
           mergeApprovals(drafts);
           if (
@@ -374,6 +375,7 @@ export function useUnifiedAgentChat({
         let streamedText = "";
         let finalTools: UnifiedToolExecution[] = [];
         const turnApprovals: UnifiedApprovalDraft[] = [];
+        let turnSessionId = activeId || undefined;
         let gotFinished = false;
 
         const processFrames = (frames: string[]) => {
@@ -395,6 +397,7 @@ export function useUnifiedAgentChat({
             const type = String(evt.type || "");
             if (type === "session_ready" && evt.sessionId) {
               const sid = String(evt.sessionId);
+              turnSessionId = sid;
               setActiveId(sid);
               localStorage.setItem(storageKey, sid);
             } else if (type === "run_started" && evt.thread_id) {
@@ -436,6 +439,7 @@ export function useUnifiedAgentChat({
                 id: String(evt.draft_id),
                 tool: String(evt.action_type || "").toLowerCase(),
                 args: parseArgs(evt.action_args),
+                sessionId: turnSessionId,
               });
             } else if (type === "telegram_setup_card") {
               setTelegramSecurityBlocked(evt.reason === "token_in_chat_blocked");
@@ -580,10 +584,10 @@ export function useUnifiedAgentChat({
   );
 
   // What is open by the time an approval answers, which may not be what was open when it was clicked.
-  const latest = useRef({ activeId, mode, sending, sendMessage });
+  const latest = useRef({ activeId, mode, pending, sending, sendMessage });
   useEffect(() => {
-    latest.current = { activeId, mode, sending, sendMessage };
-  }, [activeId, mode, sending, sendMessage]);
+    latest.current = { activeId, mode, pending, sending, sendMessage };
+  }, [activeId, mode, pending, sending, sendMessage]);
 
   const decideApproval = useCallback(
     async (
@@ -631,11 +635,14 @@ export function useUnifiedAgentChat({
         setPending((prev) => prev.filter((item) => item.id !== approval.id));
         if (approved) onRefresh?.();
         const now = latest.current;
+        const sessionId = approval.sessionId ?? (isToolRequest(approval.tool, approval.args) ? approval.args["thread_id"] : undefined);
+        // The task goes on by itself once the last card of this chat is approved.
         if (
           approved &&
           data?.approvalStatus === "ok" &&
-          isToolRequest(approval.tool, approval.args) &&
-          now.activeId === approval.args["thread_id"] &&
+          sessionId &&
+          sessionId === now.activeId &&
+          !now.pending.some((item) => item.id !== approval.id && item.sessionId === sessionId) &&
           now.mode === "manager" &&
           !now.sending
         ) {

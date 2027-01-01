@@ -40,10 +40,14 @@ function makeToolApproval(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function streamResponse() {
+function streamResponse(cards: string[] = []) {
   return new Response(
     new ReadableStream({
       start(controller) {
+        for (const id of cards) {
+          const card = { type: "approval_required", draft_id: id, action_type: "order_cancel", action_args: { order_number: id } };
+          controller.enqueue(new TextEncoder().encode(`event: approval_required\ndata: ${JSON.stringify(card)}\n\n`));
+        }
         const chunk = `event: run_finished\ndata: ${JSON.stringify({
           type: "run_finished",
           status: "ok",
@@ -62,8 +66,10 @@ let fetchMock: ReturnType<typeof vi.fn>;
 let approveOk: boolean;
 let approvalStatus: string;
 let approvalsList: unknown[];
+let cardsInReply: string[];
 
 beforeEach(() => {
+  cardsInReply = [];
   localStorage.clear();
   approveOk = true;
   approvalStatus = "ok";
@@ -71,7 +77,7 @@ beforeEach(() => {
   listAgentChatSessions.mockReset().mockResolvedValue({ sessions: [session] });
   fetchMock = vi.fn(async (url: string) => {
     const u = String(url);
-    if (u.includes("/chat/stream")) return streamResponse();
+    if (u.includes("/chat/stream")) return streamResponse(cardsInReply.splice(0));
     if (u.includes("/approve") || u.includes("/reject")) {
       return {
         ok: approveOk,
@@ -147,7 +153,25 @@ describe("UnifiedAgentChat tool request auto-resume", () => {
     expect(streamCalls()).toHaveLength(0);
   });
 
-  it("does not send for another tool", async () => {
+  it("goes on once after the last card of this chat is approved, whatever the action", async () => {
+    approvalsList = [];
+    cardsInReply = ["ap_x", "ap_y"];
+    await mountChat();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "الغي الطلبين" } });
+    await act(async () => void fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /اعتماد وتنفيذ/ })).toHaveLength(2));
+    expect(streamCalls()).toHaveLength(1);
+
+    await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: /اعتماد وتنفيذ/ })[0]));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /اعتماد وتنفيذ/ })).toHaveLength(1));
+    expect(streamCalls()).toHaveLength(1);
+
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /اعتماد وتنفيذ/ })));
+    await waitFor(() => expect(streamCalls()).toHaveLength(2));
+    expect(JSON.parse(String(streamCalls()[1][1]?.body)).message).toBe("كمّل بعد الاعتماد");
+  });
+
+  it("does not send for a card from the list whose chat is unknown", async () => {
     approvalsList = [
       {
         id: "ap_other",

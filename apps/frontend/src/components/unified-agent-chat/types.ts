@@ -53,6 +53,8 @@ export interface UnifiedChatMessage {
 }
 
 export interface UnifiedApprovalDraft {
+  /** The chat this card came up in. Missing when it was loaded from the list: then nobody knows. */
+  sessionId?: string;
   id: string;
   tool: string;
   args: Record<string, unknown>;
