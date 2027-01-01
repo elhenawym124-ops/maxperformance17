@@ -92,6 +92,9 @@ router.get('/ai/drafts', facebookAdsAiController.listDraftRuns);
 // GET /api/v1/facebook-ads/ai/drafts/:runId - جلب تفاصيل جلسة المسودات وزواياها
 router.get('/ai/drafts/:runId', facebookAdsAiController.getDraftRun);
 
+// PATCH /api/v1/facebook-ads/ai/drafts/:draftId - تحديث مسودة إعلانية (مثل ربط فيديو أو صورة)
+router.patch('/ai/drafts/:draftId', facebookAdsAiController.updateDraft);
+
 // POST /api/v1/facebook-ads/ai/drafts/:draftId/publish - نشر مسودة محددة بعد اعتماد التاجر
 router.post('/ai/drafts/:draftId/publish', facebookAdsAiController.publishDraft);
 
@@ -587,6 +590,8 @@ router.post('/ai/drafts', (req, res) => facebookAdsAiController.createDraftRun(r
 router.get('/ai/drafts', (req, res) => facebookAdsAiController.listDraftRuns(req, res));
 // GET /api/v1/facebook-ads/ai/drafts/:runId - تفاصيل مسودة محددة
 router.get('/ai/drafts/:runId', (req, res) => facebookAdsAiController.getDraftRun(req, res));
+// PATCH /api/v1/facebook-ads/ai/drafts/:draftId - تحديث مسودة إعلانية (مثل ربط فيديو أو صورة)
+router.patch('/ai/drafts/:draftId', (req, res) => facebookAdsAiController.updateDraft(req, res));
 // DELETE /api/v1/facebook-ads/ai/drafts/:draftId - حذف أو أرشفة مسودة إعلانية
 router.delete('/ai/drafts/:draftId', (req, res) => facebookAdsAiController.deleteDraft(req, res));
 // POST /api/v1/facebook-ads/ai/drafts/:draftId/archive - أرشفة مسودة إعلانية

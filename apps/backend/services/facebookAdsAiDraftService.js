@@ -19,6 +19,23 @@ function safeParseJson(value, fallback = {}) {
   }
 }
 
+function normalizeDraftMediaUrl(rawUrl, fallbackOrigin = 'https://maxp.online') {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/uploads/')) {
+    const publicBase = String(process.env.PUBLIC_BACKEND_URL || process.env.APP_URL || 'https://maxp.online').replace(/\/+$/, '');
+    return `${publicBase}${trimmed}`;
+  }
+  if (trimmed.startsWith('/')) {
+    const origin = typeof fallbackOrigin === 'string' && fallbackOrigin.startsWith('http')
+      ? fallbackOrigin.replace(/\/+$/, '')
+      : 'https://maxp.online';
+    return `${origin}${trimmed}`;
+  }
+  return trimmed;
+}
+
 class FacebookAdsAiDraftService {
   constructor() {
     this._prisma = null;
@@ -107,7 +124,13 @@ class FacebookAdsAiDraftService {
               headline: angle.headline || '',
               description: angle.description || '',
               callToAction: angle.callToAction || angle.call_to_action || 'SHOP_NOW',
-              imageUrl: angle.imageUrl || angle.image_url || null,
+              imageUrl: normalizeDraftMediaUrl(angle.imageUrl || angle.image_url || null),
+              videoUrl: normalizeDraftMediaUrl(angle.videoUrl || angle.video_url || null),
+              videoId: angle.videoId || angle.video_id || null,
+              creativeType:
+                angle.creativeType ||
+                angle.creative_type ||
+                ((angle.videoUrl || angle.video_url || angle.videoId || angle.video_id) ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE'),
               pixelId: pixelId || angle.pixelId || angle.pixel_id || null,
               conversionEvent: angle.conversionEvent || angle.conversion_event || 'PURCHASE',
               conversionLocation: 'WEBSITE',
@@ -256,6 +279,95 @@ class FacebookAdsAiDraftService {
   }
 
   /**
+   * Update an unpublished AI draft (e.g. attach uploaded videoUrl/imageUrl, copy, or budget)
+   */
+  async updateDraft(companyId, draftId, updates = {}) {
+    if (!companyId || !draftId) {
+      throw Object.assign(new Error('companyId and draftId are required'), { statusCode: 400 });
+    }
+    const draft = await this.getDraftById(companyId, draftId);
+    if (!draft) {
+      throw Object.assign(new Error('المسودة الإعلانية غير موجودة.'), { statusCode: 404 });
+    }
+    const isPublished = draft.status === 'PUBLISHED' || Boolean(draft.facebookCampaignId) || Boolean(draft.facebookAdId);
+    if (isPublished) {
+      throw Object.assign(
+        new Error('لا يمكن تعديل مسودة تم نشرها على فيسبوك بالفعل.'),
+        { statusCode: 400, code: 'DRAFT_ALREADY_PUBLISHED' },
+      );
+    }
+
+    const rawData = safeParseJson(draft.createFullAdData, {});
+    const destUrl = updates.productUrl || updates.product_url || updates.linkUrl || updates.link_url || draft.productUrl || rawData.productUrl || '';
+    let destOrigin = 'https://maxp.online';
+    try {
+      if (destUrl && destUrl.startsWith('http')) destOrigin = new URL(destUrl).origin;
+    } catch (_) {}
+
+    const incomingVideoUrl = updates.videoUrl !== undefined ? updates.videoUrl : updates.video_url;
+    const incomingVideoId = updates.videoId !== undefined ? updates.videoId : updates.video_id;
+    const incomingImageUrl = updates.imageUrl !== undefined ? updates.imageUrl : updates.image_url;
+    const incomingCreativeType = updates.creativeType !== undefined ? updates.creativeType : updates.creative_type;
+
+    const nextVideoUrl = incomingVideoUrl !== undefined ? normalizeDraftMediaUrl(incomingVideoUrl, destOrigin) : (rawData.videoUrl || null);
+    const nextVideoId = incomingVideoId !== undefined ? (incomingVideoId ? String(incomingVideoId).trim() : null) : (rawData.videoId || null);
+    const nextImageUrl = incomingImageUrl !== undefined ? normalizeDraftMediaUrl(incomingImageUrl, destOrigin) : (rawData.imageUrl || null);
+
+    let nextCreativeType = rawData.creativeType || 'SINGLE_IMAGE';
+    if (incomingCreativeType) {
+      nextCreativeType = String(incomingCreativeType).trim().toUpperCase();
+    } else if (incomingVideoUrl !== undefined || incomingVideoId !== undefined) {
+      nextCreativeType = (nextVideoUrl || nextVideoId) ? 'SINGLE_VIDEO' : (nextImageUrl ? 'SINGLE_IMAGE' : nextCreativeType);
+    } else if (incomingImageUrl !== undefined && nextImageUrl && !nextVideoUrl && !nextVideoId) {
+      nextCreativeType = 'SINGLE_IMAGE';
+    }
+
+    const nextHeadline = updates.headline !== undefined ? String(updates.headline) : (rawData.headline ?? draft.headline);
+    const nextPrimaryText = (updates.primaryText ?? updates.primary_text) !== undefined
+      ? String(updates.primaryText ?? updates.primary_text)
+      : (rawData.primaryText ?? draft.primaryText);
+    const nextDescription = updates.description !== undefined ? String(updates.description) : (rawData.description ?? draft.description ?? '');
+    const nextCallToAction = (updates.callToAction ?? updates.call_to_action) !== undefined
+      ? String(updates.callToAction ?? updates.call_to_action)
+      : (rawData.callToAction ?? draft.callToAction ?? 'SHOP_NOW');
+    const rawBudget = updates.budgetAmount ?? updates.budget_amount ?? updates.budget;
+    const nextBudget = rawBudget !== undefined && Number(rawBudget) > 0
+      ? Number(rawBudget)
+      : (Number(rawData.budgetAmount || rawData.budget || draft.budgetAmount) || 200);
+
+    const nextFullAdData = {
+      ...rawData,
+      ...(destUrl ? { productUrl: destUrl, websiteUrl: destUrl, linkUrl: destUrl } : {}),
+      headline: nextHeadline,
+      primaryText: nextPrimaryText,
+      description: nextDescription,
+      callToAction: nextCallToAction,
+      budget: nextBudget,
+      budgetAmount: nextBudget,
+      videoUrl: nextVideoUrl,
+      videoId: nextVideoId,
+      imageUrl: nextImageUrl,
+      creativeType: nextCreativeType,
+      ...(nextCreativeType === 'SINGLE_VIDEO' && (incomingVideoUrl !== undefined || incomingVideoId !== undefined)
+        ? { imageHash: null }
+        : {}),
+    };
+
+    return this.prisma.facebookAdsAiDraft.update({
+      where: { id: draftId },
+      data: {
+        ...(destUrl ? { productUrl: destUrl } : {}),
+        headline: nextHeadline,
+        primaryText: nextPrimaryText,
+        description: nextDescription,
+        callToAction: nextCallToAction,
+        budgetAmount: nextBudget,
+        createFullAdData: JSON.stringify(nextFullAdData),
+      },
+    });
+  }
+
+  /**
    * Get specific draft
    */
   async getDraftById(companyId, draftId) {
@@ -281,6 +393,19 @@ class FacebookAdsAiDraftService {
 
     // 🛡️ Auto-hydrate product image from snapshot or draft data
     const snapshot = safeParseJson(draft.productSnapshot, {});
+    const rawVideoUrl = overrides.videoUrl !== undefined
+      ? overrides.videoUrl
+      : (overrides.video_url !== undefined ? overrides.video_url : (draft.videoUrl || rawData.videoUrl || null));
+    const rawVideoId = overrides.videoId !== undefined
+      ? overrides.videoId
+      : (overrides.video_id !== undefined ? overrides.video_id : (draft.videoId || rawData.videoId || null));
+    let destOrigin = 'https://maxp.online';
+    try {
+      if (destUrl && destUrl.startsWith('http')) destOrigin = new URL(destUrl).origin;
+    } catch (_) {}
+    const vidUrl = normalizeDraftMediaUrl(rawVideoUrl, destOrigin);
+    const vidId = rawVideoId ? String(rawVideoId).trim() : null;
+
     let imgUrl = overrides.imageUrl || draft.imageUrl || rawData.imageUrl || snapshot.imageUrl || snapshot.mainImage || null;
 
     if (!imgUrl && Array.isArray(snapshot.images) && snapshot.images.length > 0) {
@@ -289,13 +414,15 @@ class FacebookAdsAiDraftService {
 
     // Ensure image URL is an absolute URL if relative path provided
     if (typeof imgUrl === 'string' && imgUrl.startsWith('/')) {
-      try {
-        if (destUrl && destUrl.startsWith('http')) {
-          const parsedDest = new URL(destUrl);
-          imgUrl = `${parsedDest.origin}${imgUrl}`;
-        }
-      } catch (_) {}
+      imgUrl = normalizeDraftMediaUrl(imgUrl, destOrigin);
     }
+
+    const hasVideoOverride = Boolean(overrides.videoUrl || overrides.video_url || overrides.videoId || overrides.video_id);
+    const hasImageOverride = Boolean(overrides.imageUrl || overrides.imageHash);
+    const resolvedCreativeType = overrides.creativeType
+      || (hasVideoOverride && !hasImageOverride ? 'SINGLE_VIDEO' : null)
+      || rawData.creativeType
+      || ((vidUrl || vidId) && !imgUrl ? 'SINGLE_VIDEO' : 'SINGLE_IMAGE');
 
     const resolvedCountry = overrides.country || draft.targetCountry || rawData.country || 'EG';
     const resolvedAgeMin = Number(overrides.ageMin || draft.ageMin || rawData.ageMin || rawData.targeting?.ageMin) || 18;
@@ -356,8 +483,10 @@ class FacebookAdsAiDraftService {
       status: overrides.status || 'PAUSED', // default PAUSED for safety
       linkUrl: destUrl,
       productUrl: destUrl,
-      creativeType: overrides.creativeType || rawData.creativeType || 'SINGLE_IMAGE',
+      creativeType: resolvedCreativeType,
       imageUrl: imgUrl,
+      videoUrl: vidUrl,
+      videoId: vidId,
       pixelId: overrides.pixelId || rawData.pixelId || draft.pixelId || null,
       conversionEvent: overrides.conversionEvent || rawData.conversionEvent || 'PURCHASE',
       conversionLocation: overrides.conversionLocation || rawData.conversionLocation || 'WEBSITE',

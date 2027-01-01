@@ -1630,6 +1630,20 @@ class BackendClient:
             headers={"X-Company-Id": company_id},
         )
 
+    async def update_facebook_ad_draft(
+        self,
+        company_id: str,
+        draft_id: str,
+        updates: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Update an unpublished Facebook ad draft (e.g. attach video_url/image_url) via Node.js backend."""
+        return await self._request(
+            "PATCH",
+            f"/api/v1/facebook-ads/ai/drafts/{draft_id}",
+            json_body=updates,
+            headers={"X-Company-Id": company_id},
+        )
+
     async def delete_facebook_ad_draft(
         self,
         company_id: str,

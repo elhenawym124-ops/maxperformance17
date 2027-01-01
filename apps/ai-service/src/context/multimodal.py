@@ -88,25 +88,60 @@ def _safe_fetch_public_bytes(url: str, timeout: float = 10.0) -> tuple[str, byte
     return None
 
 
+def _is_video_attachment(attachment: dict[str, Any]) -> bool:
+    kind = str(attachment.get("type") or attachment.get("kind") or "").strip().lower()
+    mime = str(
+        attachment.get("mime_type")
+        or attachment.get("mimeType")
+        or attachment.get("content_type")
+        or attachment.get("contentType")
+        or ""
+    ).strip().lower()
+    return kind in {"video", "reel"} or mime.startswith("video/")
+
+
+def _extract_attachment_url(attachment: dict[str, Any]) -> str:
+    for key in ("persisted_url", "url", "file_url", "fileUrl", "data_url", "dataUrl"):
+        val = str(attachment.get(key) or "").strip()
+        if val.startswith(("http://", "https://", "/uploads/")):
+            return val
+    return ""
+
+
 def build_user_content(message: str, attachments: list[dict[str, Any]] | None) -> str | list[dict[str, Any]]:
-    """Build chat-completion content parts for text plus image attachments."""
-    image_parts = [_part for item in (attachments or []) if (_part := image_attachment_to_openai_part(item))]
-    if not image_parts:
-        return message
-    # Annotate text with image URLs so LLMs can pass them to product_search(image_url=...) or product_create(images=[...])
+    """Build chat-completion content parts for text plus image/video attachments."""
+    items = attachments or []
+    image_parts = [_part for item in items if (_part := image_attachment_to_openai_part(item))]
+
     text_content = message
-    seen_urls: set[str] = set()
-    for item in (attachments or []):
-        if isinstance(item, dict):
-            persisted = str(item.get("persisted_url") or item.get("url") or "").strip()
-            if persisted and persisted.startswith(("http://", "https://", "/uploads/")) and persisted not in seen_urls:
-                seen_urls.add(persisted)
+    seen_image_urls: set[str] = set()
+    seen_video_urls: set[str] = set()
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        persisted = _extract_attachment_url(item)
+        if not persisted:
+            continue
+        if _is_video_attachment(item):
+            if persisted not in seen_video_urls:
+                seen_video_urls.add(persisted)
+                name = str(item.get("name") or item.get("filename") or "").strip()
+                label = f" ({name})" if name else ""
+                text_content = f"{text_content}\n[video_url{label}: {persisted}]".strip() if text_content else f"[video_url{label}: {persisted}]"
+        elif _is_image_attachment(item) or item.get("type") == "image_url":
+            if persisted not in seen_image_urls:
+                seen_image_urls.add(persisted)
                 text_content = text_content + "\n[image_url: " + persisted + "]"
+
+    if not image_parts:
+        return text_content
+
     for part in image_parts:
         if part.get("type") == "image_url":
             url = (part.get("image_url") or {}).get("url", "")
-            if url and url.startswith(("http://", "https://")) and url not in seen_urls:
-                seen_urls.add(url)
+            if url and url.startswith(("http://", "https://")) and url not in seen_image_urls:
+                seen_image_urls.add(url)
                 text_content = text_content + "\n[image_url: " + url + "]"
     return [{"type": "text", "text": text_content}, *image_parts]
 

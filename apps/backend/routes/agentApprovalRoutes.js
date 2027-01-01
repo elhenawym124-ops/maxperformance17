@@ -69,6 +69,7 @@ const APPROVER_ROLES = new Set(['OWNER', 'COMPANY_ADMIN', 'ADMIN', 'MANAGER', 'S
 // Ads are also decided by staff who hold the campaigns permission, as in facebookAdsRoutes.
 const AD_TOOLS = new Set([
   'facebook_ad_create_full_draft',
+  'facebook_ad_update_draft',
   'facebook_ad_publish_draft',
   'facebook_ad_delete_draft',
   'facebook_ad_update_status',

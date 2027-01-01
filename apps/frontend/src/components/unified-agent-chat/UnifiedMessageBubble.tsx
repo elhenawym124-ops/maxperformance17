@@ -20,6 +20,7 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  Video,
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -207,9 +208,18 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
               >
                 {att.type === "image" ? (
                   <img src={att.dataUrl} alt={att.name} className="max-h-32 max-w-[180px] object-cover" />
+                ) : att.type === "video" && (att.url || att.dataUrl) ? (
+                  <video
+                    src={att.url || att.dataUrl}
+                    controls
+                    preload="metadata"
+                    className="max-h-40 max-w-[240px] rounded"
+                  />
                 ) : (
                   <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-foreground">
-                    {att.type === "audio" ? (
+                    {att.type === "video" ? (
+                      <Video className="size-3.5 text-primary" />
+                    ) : att.type === "audio" ? (
                       <Mic className="size-3.5 text-primary" />
                     ) : att.type === "excel" ? (
                       <FileSpreadsheet className="size-3.5 text-primary" />

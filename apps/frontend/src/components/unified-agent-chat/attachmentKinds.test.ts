@@ -84,10 +84,20 @@ describe("classifyAttachmentFile", () => {
       type: "pdf",
       mimeType: "application/pdf",
     });
+    expect(classifyAttachmentFile({ name: "reel.mp4", type: "video/mp4" })).toEqual({
+      ok: true,
+      type: "video",
+      mimeType: "video/mp4",
+    });
+    expect(classifyAttachmentFile({ name: "clip.mov", type: "" })).toEqual({
+      ok: true,
+      type: "video",
+      mimeType: "video/quicktime",
+    });
   });
 
-  it("accepts Office extensions in the file picker", () => {
-    for (const token of [".xlsx", ".xlsm", ".csv", ".docx", ".xls", ".doc", ".pdf", "image/*", "audio/*"]) {
+  it("accepts Office, media and video extensions in the file picker", () => {
+    for (const token of [".xlsx", ".xlsm", ".csv", ".docx", ".xls", ".doc", ".pdf", "image/*", "video/*", ".mp4", ".mov", ".webm", "audio/*"]) {
       expect(SUPPORTED_ATTACHMENT_ACCEPT).toContain(token);
     }
   });
