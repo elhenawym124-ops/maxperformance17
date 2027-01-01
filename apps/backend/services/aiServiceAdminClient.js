@@ -597,6 +597,11 @@ async function reconcileCompanyAgent(agentId, companyId, { keepPersona = false }
   return request('POST', `/admin/agents/${encodeURIComponent(agentId)}/reconcile${search ? `?${search}` : ''}`);
 }
 
+/** What the agent would gain from its template: the same answer the update itself works from. */
+async function getAgentTemplateUpdate(agentId, companyId) {
+  return request('GET', `/admin/agents/${encodeURIComponent(agentId)}/template-update?company_id=${encodeURIComponent(companyId)}`);
+}
+
 /** Structure-only validation of a partner-submitted agent contract. */
 async function validateAgentContract(contract) {
   return request('POST', '/admin/agent-templates/validate', contract);
@@ -930,6 +935,7 @@ module.exports = {
   saveAgentFiles,
   updateAgent,
   reconcileCompanyAgent,
+  getAgentTemplateUpdate,
   validateAgentContract,
   getProductEmbeddingStatus,
   triggerProductEmbeddingSync,

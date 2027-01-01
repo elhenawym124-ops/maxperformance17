@@ -753,6 +753,7 @@ class OpenCodeService:
             return None
         try:
             from src.db.models.usage import AiUsageEvent
+            from src.llm.key_usage_tracker import current_agent_id
 
             event = AiUsageEvent(
                 id=uuid.uuid4(),
@@ -771,6 +772,7 @@ class OpenCodeService:
                 fallback_used=fallback_used,
                 fallback_reason=fallback_reason,
                 company_id=company_id,
+                agent_id=(current_agent_id.get() or "")[:128] or None,
             )
             session.add(event)
             await session.commit()

@@ -1274,8 +1274,8 @@ async def _record_tool_call_telemetry(
             await sess.execute(
                 _text(
                     "INSERT INTO ai.tool_calls "
-                    "(id, thread_id, company_id, tool_name, input, output, status, error_message, latency_ms, created_at) "
-                    "SELECT :id, :tid, :cid, :tool_name, CAST(:input AS jsonb), CAST(:output AS jsonb), "
+                    "(id, thread_id, company_id, agent_id, tool_name, input, output, status, error_message, latency_ms, created_at) "
+                    "SELECT :id, :tid, :cid, :agent_id, :tool_name, CAST(:input AS jsonb), CAST(:output AS jsonb), "
                     ":status, :error_message, :latency_ms, NOW() "
                     "WHERE EXISTS (SELECT 1 FROM ai.threads WHERE id = :tid)"
                 ),
@@ -1283,6 +1283,7 @@ async def _record_tool_call_telemetry(
                     "id": _uuid.uuid4(),
                     "tid": thread_uuid,
                     "cid": company_id,
+                    "agent_id": str(getattr(getattr(ctx, "agent", None), "id", None) or "")[:128] or None,
                     "tool_name": str(tool_name)[:120],
                     "input": json.dumps(safe_input, ensure_ascii=False, default=str),
                     "output": json.dumps(safe_output, ensure_ascii=False, default=str) if safe_output is not None else None,

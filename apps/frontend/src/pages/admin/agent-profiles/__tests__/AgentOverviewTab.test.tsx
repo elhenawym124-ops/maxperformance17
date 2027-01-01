@@ -48,7 +48,6 @@ const profile = {
     addedTools: ["t4"],
     removedTools: [],
     addedSkills: [],
-    removedSkills: [],
   },
   guardrails: { requireExplicitConfirmation: true },
   personaIsCustom: false,

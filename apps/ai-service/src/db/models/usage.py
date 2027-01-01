@@ -37,6 +37,7 @@ class AiUsageEvent(Base):
     fallback_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     fallback_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
     company_id: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    agent_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False, default=datetime.now, index=True
     )

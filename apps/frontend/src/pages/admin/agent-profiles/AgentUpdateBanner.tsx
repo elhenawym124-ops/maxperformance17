@@ -13,9 +13,8 @@ interface AgentUpdateBannerProps {
 }
 
 /**
- * Shows the template↔instance drift and reconciles the agent in one click.
- * Reconcile copies template tools/skills/channels/guardrails/version and
- * clears instance persona edits (the template persona takes over).
+ * Shows what the agent is missing from its template and adds it in one click.
+ * Channels, added tools and edited instructions stay as the company left them.
  */
 export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
   agentId,
@@ -31,13 +30,16 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
     [added ? `+${added}` : null, removed ? `−${removed}` : null].filter(Boolean).join(" · ");
 
   const parts: string[] = [];
-  const toolsDelta = delta(update.addedTools.length, update.removedTools.length);
+  const toolsDelta = delta(update.addedTools?.length ?? 0, update.removedTools?.length ?? 0);
   if (toolsDelta) {
     parts.push(t("agentProfiles.update.toolsDelta", "أدوات {{delta}}", { delta: toolsDelta }));
   }
-  const skillsDelta = delta(update.addedSkills.length, update.removedSkills.length);
+  const skillsDelta = delta(update.addedSkills?.length ?? 0, 0);
   if (skillsDelta) {
     parts.push(t("agentProfiles.update.skillsDelta", "مهارات {{delta}}", { delta: skillsDelta }));
+  }
+  if (update.outdatedTexts?.length) {
+    parts.push(t("agentProfiles.update.newTexts", "تعليمات أحدث"));
   }
 
   const handleUpdate = async () => {
@@ -63,16 +65,15 @@ export const AgentUpdateBanner: React.FC<AgentUpdateBannerProps> = ({
         {t("agentProfiles.update.title", "تحديث متاح للقالب")}
       </p>
       {confirming ? (
-        <p className="text-xs font-medium text-warning">
+        <p className="text-xs font-medium text-foreground">
           {t(
             "agentProfiles.update.confirmWarning",
-            "هيتم استبدال الأدوات والمهارات والقنوات بنسخة القالب {{version}}، وأي تعديل على الهوية هيرجع لأصل القالب.",
-            { version: update.templateVersion || "" },
+            "قنواتك وتعديلاتك مش هتتغير.",
           )}
         </p>
       ) : (
         parts.length > 0 && (
-          <p className="text-xs text-muted-foreground font-mono tabular-nums">
+          <p className="text-xs text-muted-foreground tabular-nums">
             {parts.join(" · ")}
           </p>
         )

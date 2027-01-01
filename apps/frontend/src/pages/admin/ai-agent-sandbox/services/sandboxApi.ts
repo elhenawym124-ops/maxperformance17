@@ -169,12 +169,14 @@ export interface AgentProfileResponse {
   };
   update?: {
     available: boolean;
-    templateVersion: string | null;
-    instanceVersion: string | null;
-    addedTools: string[];
-    removedTools: string[];
-    addedSkills: string[];
-    removedSkills: string[];
+    templateVersion?: string | null;
+    instanceVersion?: string | null;
+    addedTools?: string[];
+    /** Tools the template forbids: the only ones an update takes away. */
+    removedTools?: string[];
+    addedSkills?: string[];
+    /** Instruction texts that are an older, unedited version of the template's. */
+    outdatedTexts?: string[];
   };
   guardrails?: Record<string, unknown>;
   personaIsCustom?: boolean;

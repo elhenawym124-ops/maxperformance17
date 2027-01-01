@@ -119,6 +119,7 @@ async def test_orchestration_prefers_db_channel_assignment_over_stale_registry(m
         model="deepseek-v4-flash",
     )
     selected_agent.ensure_client = AsyncMock(return_value=MagicMock(name="selected-client"))
+    selected_agent._written_at = [None]  # built from this row, unchanged since
 
     registry = MagicMock()
     registry.list_agents.return_value = [

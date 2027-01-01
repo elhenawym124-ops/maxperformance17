@@ -1368,13 +1368,7 @@ async def _resolve_order_confirmation_agent(
     has a generic channel agent.
     """
     from src.agents.base import BaseAgent
-    from src.agents.loader import get_template
-    from src.workflows.orchestration_flow import (
-        _build_runtime_agent_from_db,
-        _resolve_agent_model,
-        _resolve_channel_agent,
-        _sync_agent_config_from_db,
-    )
+    from src.workflows.orchestration_flow import _load_runtime_agent, _resolve_channel_agent
     from src.skills.registry import get_skill_registry
 
     # 1) Prefer a DB agent configured as ORDER_CONFIRMATION.
@@ -1389,29 +1383,10 @@ async def _resolve_order_confirmation_agent(
             ]
         if targets:
             db_agent = targets[0]
-            resolved_model = await _resolve_agent_model(db_agent, session)
-            tmpl_instr = None
-            if db_agent.template_slug:
-                with suppress(Exception):
-                    tmpl = await get_template(db_agent.template_slug, session)
-                    if tmpl:
-                        tmpl_instr = {
-                            "soul": tmpl.instructions_soul or "",
-                            "persona": tmpl.instructions_persona or "",
-                            "agents": tmpl.instructions_agents or "",
-                            "tools": tmpl.instructions_tools or "",
-                        }
             from src.services.agent_registry import get_agent_registry
-            registry = get_agent_registry()
-            runtime_agent = registry.get(company_id, db_agent.id)
-            if runtime_agent:
-                await _sync_agent_config_from_db(runtime_agent, db_agent, session)
-                return db_agent.id, runtime_agent
-            runtime_agent, _ = _build_runtime_agent_from_db(
-                db_agent, model=resolved_model, template_instructions=tmpl_instr
+            return await _load_runtime_agent(
+                company_id=company_id, db_agent=db_agent, registry=get_agent_registry(), session=session
             )
-            registry.register(company_id, db_agent.id, runtime_agent)
-            return db_agent.id, runtime_agent
     except Exception:
         logger.warning("order_confirmation_agent_lookup_failed", company_id=company_id, exc_info=True)
 
@@ -1427,10 +1402,10 @@ async def _resolve_order_confirmation_agent(
             registry=get_agent_registry(), session=session,
         )
         if channel_agent:
-            granted = {
-                str(t).strip().lower()
-                for t in (getattr(getattr(channel_agent, "config", None), "allowed_tools", None) or [])
-            }
+            # The saved list decides: the running agent also holds its role's tools, which would hand it
+            # the order confirmations of companies that never gave it that job.
+            row = await AgentRepository(session).get_agent(_id, company_id)
+            granted = {str(t).strip().lower() for t in (getattr(row, "allowed_tools", None) or [])}
             if {"search_area_by_text", "order_update_details"}.issubset(granted):
                 return _id, channel_agent
             fallback_channel_agent = (_id, channel_agent)

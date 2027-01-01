@@ -65,11 +65,19 @@ def test_persisted_education_agent_receives_demo_day_request_in_chat_and_custome
         soul="",
         template_slug="",
     )
-    _, bound_tools = _build_runtime_agent_from_db(fake_db_agent)
+    agent, bound_tools = _build_runtime_agent_from_db(fake_db_agent)
     assert "education_demo_day_request" in bound_tools
-    # Customer channels must NOT receive merchant-ops-only catalog tools
-    assert "education_package_create" not in bound_tools
-    assert "education_subject_create" not in bound_tools
+    # The owner writes to the same agent from their own WhatsApp, so it holds the catalog tools;
+    # a customer conversation is never offered them.
+    from src.pipeline.context import PipelineContext
+    from src.pipeline.stages.skills_pipeline import _filter_skills_for_agent
+    from src.skills.registry import get_skill_registry
+
+    customer = PipelineContext(message="x", thread_id="t", company_id="c", customer_id="u", agent=agent, channel="whatsapp")
+    offered = {tool.name for tool in _filter_skills_for_agent(customer, get_skill_registry())}
+    assert "education_demo_day_request" in offered
+    assert "education_package_create" not in offered
+    assert "education_subject_create" not in offered
 
 
 @pytest.mark.asyncio

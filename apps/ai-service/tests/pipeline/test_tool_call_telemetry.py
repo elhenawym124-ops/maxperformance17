@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from types import SimpleNamespace
 
 import pytest
 
@@ -40,7 +41,7 @@ async def test_records_tool_call_telemetry_for_valid_uuid_thread(monkeypatch):
     monkeypatch.setattr(db_session, "async_session", lambda: sess)
 
     tid = str(uuid.uuid4())
-    ctx = PipelineContext(message="check order", thread_id=tid, company_id="comp_1", customer_id="u1")
+    ctx = PipelineContext(message="check order", thread_id=tid, company_id="comp_1", customer_id="u1", agent=SimpleNamespace(id="agent_7"))
 
     await _record_tool_call_telemetry(
         ctx=ctx,
@@ -58,6 +59,7 @@ async def test_records_tool_call_telemetry_for_valid_uuid_thread(monkeypatch):
     assert "INSERT INTO ai.tool_calls" in sql
     assert "WHERE EXISTS (SELECT 1 FROM ai.threads" in sql
     assert params["tool_name"] == "order_lookup"
+    assert params["agent_id"] == "agent_7"
     assert params["status"] == "success"
     assert params["latency_ms"] == 42
     parsed_in = json.loads(params["input"])

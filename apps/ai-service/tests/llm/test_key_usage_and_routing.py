@@ -419,6 +419,7 @@ async def test_record_usage_and_failure_attach_agent_id_metadata(monkeypatch):
         key_usage_tracker.current_agent_id.reset(tok)
 
     assert len(captured) == 2
+    assert [event.agent_id for event in captured] == ["agent_ctx_123", "agent_explicit_456"]
     assert captured[0].event_metadata["agent_id"] == "agent_ctx_123"
     assert captured[1].event_metadata["agent_id"] == "agent_explicit_456"
 

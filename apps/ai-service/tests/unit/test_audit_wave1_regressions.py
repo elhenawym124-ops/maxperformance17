@@ -208,7 +208,7 @@ def test_build_runtime_agent_reads_allowed_tools_first() -> None:
         config={},
     )
     agent, tools = _build_runtime_agent_from_db(fake_agent)
-    assert tools == ["product_search", "order_lookup"]
+    assert tools[:2] == ["product_search", "order_lookup"]  # the role tools follow
     assert "old_legacy_tool" not in tools
 
 

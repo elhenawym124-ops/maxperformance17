@@ -414,5 +414,16 @@
     "runSuccess": "Automation completed successfully!",
     "goalsTitle": "Sales Targets & Stock Depletion Monitoring",
     "goalsDesc": "Periodic tracking of daily and weekly order goals with proactive alerts when stock hits critical thresholds."
+  },
+  "update": {
+    "title": "Template update available",
+    "toolsDelta": "Tools {{delta}}",
+    "skillsDelta": "Skills {{delta}}",
+    "newTexts": "Newer instructions",
+    "confirmWarning": "Your channels and edits stay as they are.",
+    "action": "Update",
+    "confirm": "Confirm update",
+    "success": "Agent updated to the latest template version",
+    "failed": "Update failed"
   }
 }

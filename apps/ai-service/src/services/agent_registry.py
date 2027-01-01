@@ -12,11 +12,8 @@ from src.config import get_settings
 from src.db.models.agent import Agent
 from src.db.repo.agent_repo import AgentRepository
 from src.prompts.template_registry import get_prompt_registry
-from src.tools.registry import (
-    get_tool_names_for_role,
-    resolve_tools_from_names,
-)
-from src.tools.sdk_gateway import wrap_tools_for_gateway
+from src.tools.names import canonical_tool_name
+from src.tools.registry import get_tool_names_for_role
 from src.agents.role_registry import get_role
 
 logger = structlog.get_logger(__name__)
@@ -37,6 +34,34 @@ async def _resolve_agent_model(db_agent: Agent, session: AsyncSession) -> str | 
         except Exception:
             logger.warning("template_resolve_failed", template_slug=db_agent.template_slug)
     return db_agent.model
+
+
+def saved_tool_names(db_agent: Agent) -> list[str]:
+    """The agent's own tool list; rows from before `allowed_tools` keep it in `skills`."""
+    saved = db_agent.allowed_tools or db_agent.skills or []
+    if isinstance(saved, str):
+        try:
+            saved = json.loads(saved)
+        except json.JSONDecodeError:
+            return []
+    return [str(tool) for tool in saved] if isinstance(saved, list) else []
+
+
+def runtime_tool_names(db_agent: Agent) -> list[str]:
+    """Every tool the agent holds on the paths that answer from memory (customer channels, the owner's WhatsApp).
+
+    Its saved list plus its role's tools: a list saved at hiring misses the tools added since, and the role alone
+    misses what the company added. What a customer conversation may use of them is decided in the skills pipeline.
+    """
+    names = saved_tool_names(db_agent)
+    role_spec = get_role(db_agent.role)
+    learning = ["record_learned_rule", "manage_agent_skill"] if role_spec.capabilities.get("learning", True) else []
+    held = {canonical_tool_name(name) for name in names}
+    for tool in [*role_spec.tools, *get_tool_names_for_role(db_agent.role), *learning]:
+        if canonical_tool_name(tool) not in held:
+            held.add(canonical_tool_name(tool))
+            names.append(tool)
+    return names
 
 
 class AgentRegistry:
@@ -266,7 +291,9 @@ def get_agent_registry() -> AgentRegistry:
 
 
 async def init_registry_from_db(session_factory) -> None:
-    """Recover active agents (مع tools بتاعتهم) من DB إلى in-memory registry عند بدء التشغيل."""
+    """Load the active agents into memory at startup, built exactly as a customer message builds them."""
+    from src.workflows.orchestration_flow import _load_runtime_agent
+
     registry = get_agent_registry()
     async with session_factory() as session:
         repo = AgentRepository(session)
@@ -275,105 +302,12 @@ async def init_registry_from_db(session_factory) -> None:
         companies = [row[0] for row in result]
 
         for company_id in companies:
-            db_agents = await repo.list_active_agents(company_id)
-            for db_agent in db_agents:
+            for db_agent in await repo.list_active_agents(company_id):
                 try:
-                    if registry.get(company_id, db_agent.id):
-                        continue
-
-                    tool_names: list[str] = []
-                    if db_agent.skills:
-                        try:
-                            parsed = json.loads(db_agent.skills)
-                            if isinstance(parsed, list):
-                                tool_names = parsed
-                        except (json.JSONDecodeError, TypeError):
-                            pass
-
-                    role_spec = get_role(db_agent.role)
-                    if not tool_names:
-                        tool_names = list(role_spec.tools) if role_spec.tools else get_tool_names_for_role(db_agent.role)
-
-                    # Hermes Self-Learning Protocol: ALWAYS ensure learning & skill tools are available if capable
-                    if role_spec.capabilities.get("learning", True):
-                        if "record_learned_rule" not in tool_names:
-                            tool_names.append("record_learned_rule")
-                        if "manage_agent_skill" not in tool_names:
-                            tool_names.append("manage_agent_skill")
-
-                    # Ensure any role-specific tools from manifest and role_tools.yaml are populated
-                    for t in list(role_spec.tools) + get_tool_names_for_role(db_agent.role):
-                        if t not in tool_names:
-                            tool_names.append(t)
-
-                    channels: list[str] = db_agent.channels or []
-
-                    raw_tools = resolve_tools_from_names(tool_names)
-                    agent_tools = wrap_tools_for_gateway(
-                        raw_tools,
-                        company_id=company_id,
-                        agent_role=db_agent.role,
-                        allowed_tools=tool_names,
-                        agent_name=db_agent.name,
+                    await _load_runtime_agent(
+                        company_id=company_id, db_agent=db_agent, registry=registry, session=session
                     )
-
-                    _agent_config_json = db_agent.config or {}
-                    persona = dict(db_agent.persona or {})
-                    # Only backfill template instructions when merchant hasn't customized them
-                    from src.agents.loader import get_template, own_rules, resolve_effective_model_policy
-                    template = None
-                    if db_agent.template_slug:
-                        try:
-                            template = await get_template(db_agent.template_slug, session)
-                            if template:
-                                if template.instructions_soul and not persona.get("soulInstructions"):
-                                    persona["soulInstructions"] = template.instructions_soul
-                                if template.instructions_tools and not persona.get("toolsInstructions"):
-                                    persona["toolsInstructions"] = template.instructions_tools
-                                if template.instructions_agents and not persona.get("agentInstructions"):
-                                    persona["agentInstructions"] = template.instructions_agents
-                                if template.instructions_persona and not persona.get("personaInstructions"):
-                                    persona["personaInstructions"] = template.instructions_persona
-                        except Exception as e:
-                            logger.warning("template_sync_failed", error=str(e))
-                    config = BaseAgentConfig(
-                        id=db_agent.id,
-                        name=db_agent.name,
-                        role=db_agent.role,
-                        company_id=company_id,
-                        allowed_tools=tool_names,
-                        allowed_channels=channels,
-                        model=await _resolve_agent_model(db_agent, session),
-                        allowed_skills=list(db_agent.allowed_skills or []),
-                        persona=persona,
-                        instructions={
-                            "soul": persona.get("soulInstructions", ""),
-                            "persona": persona.get("personaInstructions", ""),
-                            "agents": persona.get("agentInstructions", ""),
-                            "tools": persona.get("toolsInstructions", ""),
-                        },
-                        policies={
-                            "model_policy": resolve_effective_model_policy(
-                                getattr(db_agent, "model_policy", None),
-                                getattr(template, "model_policy", None),
-                            ),
-                            "guardrails": db_agent.guardrails or {},
-                        },
-                        provider=_agent_config_json.get("provider") or None,
-                        key_id=_agent_config_json.get("keyId") or _agent_config_json.get("key_id") or None,
-                        template_slug=db_agent.template_slug or None,
-                        config=dict(_agent_config_json),
-                    )
-                    agent = BaseAgent(config)
-                    agent._db_rules = own_rules(
-                        db_agent.rules,
-                        persona.get("agentInstructions"),
-                        template.instructions_agents if template else None,
-                    )
-
-                    registry.register(company_id, db_agent.id, agent, tool_names=tool_names)
                 except Exception as exc:
                     logger.warning("failed to load agent from DB", agent_id=db_agent.id, role=db_agent.role, error=str(exc))
-                    continue
 
     logger.info("registry recovered from DB", companies=len(companies))

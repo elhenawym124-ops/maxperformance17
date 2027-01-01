@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
 from src.services.agent_registry import get_agent_registry
+from src.services.template_update import apply_update, pending_update
 
 from src.agents.base import BaseAgent
 from src.agents.loader import (
@@ -3437,19 +3438,32 @@ async def delete_agent(
         return _agent_to_read(agent)
 
 
+@router.get("/agents/{agent_id}/template-update")
+async def get_agent_template_update(
+    agent_id: str, session: SessionDep,
+    company_id: str = Query(..., min_length=1),
+) -> dict[str, Any]:
+    """What the agent would gain from its template, as the update would apply it."""
+    agent = await _ensure_agent_in_db(agent_id, session, company_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
+    template = await get_template(agent.template_slug, session) if agent.template_slug else None
+    return pending_update(agent, template) if template else {"available": False}
+
+
 @router.post("/agents/{agent_id}/reconcile", response_model=AgentRead)
 async def reconcile_agent(
     agent_id: str,
     session: SessionDep,
     keep_persona: bool = Query(False),
+    company_id: str | None = Query(default=None),
 ) -> AgentRead:
     """Reconcile agent with its template defaults.
 
-    keep_persona=True (merchant "update" flow): copies the template contract
-    (tools/skills/channels/guardrails/budget/version/model_policy) but keeps the
-    merchant's own soul/rules/persona edits instead of resetting them.
+    keep_persona=True (merchant "update" flow): adds what the template gained and keeps
+    what the company chose, see `src/services/template_update.py`.
     """
-    agent = await _ensure_agent_in_db(agent_id, session)
+    agent = await _ensure_agent_in_db(agent_id, session, company_id)
     if not agent:
         raise HTTPException(status_code=404, detail=f"Agent not found: {agent_id}")
 
@@ -3460,45 +3474,38 @@ async def reconcile_agent(
     if not template:
         raise HTTPException(status_code=404, detail=f"Template not found: {agent.template_slug}")
 
-    # soul_custom was migrated to personaInstructions; custom_instructions is unused
-
-    agent.allowed_tools = template.allowed_tools
-    agent.allowed_skills = template.allowed_skills
-    agent.channels = template.channels
-    if agent.status == "ACTIVE" and agent.channels:
-        await _remove_claimed_channels_from_other_agents(
-            session=session,
-            company_id=agent.company_id,
-            agent_id=agent.id,
-            claimed_channels=agent.channels,
-        )
-    agent.guardrails = template.guardrails
-    agent.budget = template.budget
-    agent.version = template.version
-    template_cfg = template.config if isinstance(template.config, dict) else {}
-    if template_cfg:
-        merged_agent_cfg = dict(agent.config or {})
-        for k, v in template_cfg.items():
-            if k == "channelToolProfiles" and isinstance(v, dict):
-                merged_agent_cfg[k] = v
-            elif k not in merged_agent_cfg or merged_agent_cfg[k] is None:
-                merged_agent_cfg[k] = v
-        agent.config = merged_agent_cfg
-    if not keep_persona:
+    if keep_persona:
+        changes = apply_update(agent, template)
+        logger.info("agent_template_update_applied", agent_id=agent_id, **changes)
+    else:
+        agent.allowed_tools = template.allowed_tools
+        agent.allowed_skills = template.allowed_skills
+        agent.channels = template.channels
+        if agent.status == "ACTIVE" and agent.channels:
+            await _remove_claimed_channels_from_other_agents(
+                session=session,
+                company_id=agent.company_id,
+                agent_id=agent.id,
+                claimed_channels=agent.channels,
+            )
+        agent.guardrails = template.guardrails
+        agent.budget = template.budget
+        agent.version = template.version
+        template_cfg = template.config if isinstance(template.config, dict) else {}
+        if template_cfg:
+            merged_agent_cfg = dict(agent.config or {})
+            for k, v in template_cfg.items():
+                if k == "channelToolProfiles" and isinstance(v, dict):
+                    merged_agent_cfg[k] = v
+                elif k not in merged_agent_cfg or merged_agent_cfg[k] is None:
+                    merged_agent_cfg[k] = v
+            agent.config = merged_agent_cfg
         agent.soul = None
         agent.rules = None
         agent.persona = {}
-    else:
-        # Layered Prompt Architecture: TOOLS.md is the platform tool-usage contract and
-        # must stay synchronized with updated allowed_tools, while preserving merchant
-        # edits in soulInstructions, personaInstructions, agentInstructions & merchantRules.
-        merged_persona = dict(agent.persona or {})
-        if template.instructions_tools and not merged_persona.get("customToolsInstructions"):
-            merged_persona["toolsInstructions"] = template.instructions_tools
-            agent.persona = merged_persona
-    agent.model_policy = template.model_policy
-    if template.model_policy.get("default"):
-        agent.model = template.model_policy["default"]
+        agent.model_policy = template.model_policy
+        if template.model_policy.get("default"):
+            agent.model = template.model_policy["default"]
 
     await session.commit()
     await session.refresh(agent)

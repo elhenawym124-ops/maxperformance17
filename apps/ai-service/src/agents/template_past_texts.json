@@ -1,0 +1,1031 @@
+{
+ "_shared": {
+  "toolsInstructions": [
+   "ee2707660065af421055763af9b21d2b"
+  ]
+ },
+ "academy-grader-agent": {
+  "agentInstructions": [
+   "0a14d7d1476d654e5523c83759fc2ba0"
+  ],
+  "personaInstructions": [
+   "07e6c6e9df3cff2e34f0f907f39603ba"
+  ],
+  "soulInstructions": [
+   "bd06e564b1cd96fdb9d03f2aa629c72c"
+  ],
+  "toolsInstructions": [
+   "34988d9c380813dc1d6c093b0f498bd7"
+  ]
+ },
+ "aesthetic-advisor": {
+  "agentInstructions": [
+   "26b6db1e24ca3f5f4b43fc1632228ab5",
+   "c844c53e932c401b7c0bea146ba7a797"
+  ],
+  "personaInstructions": [
+   "69b5b29f9995a0703127f9789687b04d"
+  ],
+  "soulInstructions": [
+   "081125377100c3082501fa15c1ca6d23",
+   "c2dabb41fdab5081f3f257d10d11b428"
+  ],
+  "toolsInstructions": [
+   "a111ffcb326eb443a2fda0e49404fe9c",
+   "a3a607ecd3db6722bc2b780d7b5a5965",
+   "ea00562fbdff8c152733a7b980960b7e"
+  ]
+ },
+ "agency-manager-agent": {
+  "agentInstructions": [
+   "9d71957098eb90cb8c7c44e7920a55bd",
+   "dc8cd53e98497be56d9e4afa2c6dcd4d"
+  ],
+  "personaInstructions": [
+   "748cf1d7f2c0903f1ed76e9eed74c936",
+   "f5793437a519c7c4c7a28b48aa14fd74"
+  ],
+  "soulInstructions": [
+   "1d74b7db7333a46b92fda047d3df4dd7",
+   "1e8eca9682b31db2cddab74b8375574e",
+   "6c781892feabf19eed29359fb11ca95e",
+   "facee2fe76de4027aded506254bad303"
+  ],
+  "toolsInstructions": [
+   "01a7b318938b74747f243d47d522cbc7",
+   "1025d7b637d3db5b53e6efda31a27e9b",
+   "243cd2e4eeba1266e9a429828505d5fe",
+   "26c6fc116df78648a74af07384e4da63",
+   "464f948921ae6dfb5f6ed1cb9d7fb5d4",
+   "57e81d879a5a22d4f39e9c6a801a7eaa",
+   "5cb9dd38732e206c7bab6222af684b73",
+   "62ec00fab6406d1d50c60dc0e3866666",
+   "6a4c1c9ae59975cc40656935cdd8fe56",
+   "84a7d3942993fc0899f7e4a59efba7ba",
+   "9f5a3496a1a1115bc3df58e6eae17a3d",
+   "a3a62b35f201b0ef03105b4d5d487da9",
+   "af761648c252c20861c33f751c6be3a2",
+   "ce539f90083f6f783014a334a01158f0",
+   "d97a20b5bea52c16936d6a99dc0b23d7"
+  ]
+ },
+ "aov-analyst-agent": {
+  "personaInstructions": [
+   "fb9ff3f40777937086b90bc60e478088"
+  ],
+  "soulInstructions": [
+   "2322bbfe48af8f5f09566bc46778766c"
+  ],
+  "toolsInstructions": [
+   "f4bcda9a779bb870ef89ab5cecf6f1b4"
+  ]
+ },
+ "aov-auditor-agent": {
+  "personaInstructions": [
+   "dd9d34fec21621f449b8f903be008485"
+  ],
+  "soulInstructions": [
+   "fe27eac1b297e84dfedd6d43bf05a2a2"
+  ],
+  "toolsInstructions": [
+   "728be7d6403326fd43162d792cbaed96"
+  ]
+ },
+ "aov-executor-agent": {
+  "personaInstructions": [
+   "99016d9bb15ce86851f9bf38e06f7c3d"
+  ],
+  "soulInstructions": [
+   "3d5abf97582276b4515eb36023754b87"
+  ],
+  "toolsInstructions": [
+   "a6c52b9813d1671998813c9a04dec62e"
+  ]
+ },
+ "aov-specialist-agent": {
+  "agentInstructions": [
+   "5bcfbb8f83b609798a0af695ade6e044",
+   "f0531a07a16dc1e84dee041d5c27db76"
+  ],
+  "personaInstructions": [
+   "099d2bf65c1168e0e5cbc4797dd0b99d",
+   "6048f8c7778d24d0407bccb310043373"
+  ],
+  "soulInstructions": [
+   "1bb4fa4c9e81e16c3cf2674734af7734",
+   "6b9e099b6c9343482e317880f982fe49",
+   "e6f3bcbf8e0e154403319d7b903aa351"
+  ],
+  "toolsInstructions": [
+   "2d86458b68ce60c52b5defcd941b7da4",
+   "70fa87b82f15204f79915b0baedadf8e",
+   "b6add2e28698f0b2ca0af5d3dd06c7cc"
+  ]
+ },
+ "browser-copilot-agent": {
+  "agentInstructions": [
+   "32b5114f23ca7acf7f434a8fb50e0bfb",
+   "897e4456e6298c6acf5b4b884367cdbe"
+  ],
+  "personaInstructions": [
+   "3521d3f75a2c1a91a3a654b9f7a0efd4"
+  ],
+  "soulInstructions": [
+   "1de496e40f0b824c356bf04132d9599b",
+   "83f002ee7e076e8896bba0334d3b6b5e"
+  ],
+  "toolsInstructions": [
+   "442873ab3194df57a8a9ccc6c5b7e478",
+   "8724e3869830100edc5f0b3e2f0e9c17"
+  ]
+ },
+ "channel-listing-agent": {
+  "agentInstructions": [
+   "404a5e8e492da56f6c8543399d88e9e9"
+  ],
+  "personaInstructions": [
+   "a6cebd0575a466efde13c30b6125ba71"
+  ],
+  "soulInstructions": [
+   "623e22bd0989ad0b8f703d5b46231086"
+  ],
+  "toolsInstructions": [
+   "4cd1663d36453c25acdb7bc205522b20"
+  ]
+ },
+ "codetreps-front-desk-agent": {
+  "agentInstructions": [
+   "83fc020b2adc8d2400cc7b6aa9070d33",
+   "f66a295df6591dfe0c7c7fac60ccdd20"
+  ],
+  "personaInstructions": [
+   "23c485a750eaed703d5eaa31e76f3690",
+   "d6986c0e29c32f7e0b080005e5c79a07",
+   "e196732b05b5720bf5931599d35812a2"
+  ],
+  "soulInstructions": [
+   "3b4552a1ddcadd57f5ad2e0b76f88a20",
+   "5d9b7d8ffcdc11481edcdc3a631e94a2",
+   "85a24f97d406f8f8732ed7cc294ca074",
+   "8960e0bd20148cb49b88b088ed0a5acc",
+   "a450ca64b3d79b135b3abe1c758ff0ae",
+   "b1f994738e3b9e195e24a8d552061dc3",
+   "c942a5c2a91003f355ade1fcf67587c6",
+   "e24fcc78d37b267c59f7e3c46d6a4441",
+   "efd369375e7737186463b52a49f15380"
+  ],
+  "toolsInstructions": [
+   "ed3b4590f7dfd3a752ee78bd58f723bf",
+   "eeebfc87a14af4e33a6aead8e603c885"
+  ]
+ },
+ "competitor-analysis": {
+  "agentInstructions": [
+   "1545b41d435c4424f9b86ff6c2cf9c09",
+   "3327da7a4a2c1362df7f089ffd15d2e5",
+   "3340291cadfe4eddc4bf437089b360a9",
+   "3590f881e0d87f402cab83b0121216a9",
+   "462d617f5891dcb63d939052908d1413",
+   "4dbc2f4905cec597861ec941cf16d0f5",
+   "a303a058148e10fc4c86ee8e8d92e7fd",
+   "a95fe38e2ab7b35cd41378d1803c1e56",
+   "ffc1a1fc6fda162d56840bf15a7eab23"
+  ],
+  "personaInstructions": [
+   "7147e850d237f1dc42564043f317c088"
+  ],
+  "soulInstructions": [
+   "4d35654514f0792c994e886412b920df"
+  ],
+  "toolsInstructions": [
+   "1290ee62113905d4ccaa998910fbffe6",
+   "194698eb211a592dc64ef860e16cb067",
+   "1d181a7f21e9317efa8e4e1c6b6e652d",
+   "5015f66c8153ae18a3f50e75d00f07d6",
+   "aeb21ca428fbc544f8c1d2bc9a6a443f",
+   "b39c04fcf27bf97cd7192f5130d876f4",
+   "bc05267d57b14da5d534183d59a7b9c7",
+   "ca52af342ff4d24a7861570e2b78a22a",
+   "cc36b8e4633706abf8757e66f3273d8f",
+   "cceb502c4edb32cf595ce1a6db06e41f"
+  ]
+ },
+ "content-analytics-agent": {
+  "agentInstructions": [
+   "d0aef2e5351b3e0f7415faf66ebdf757"
+  ],
+  "personaInstructions": [
+   "30239fdf9955bee948752c6a4f26605a"
+  ],
+  "soulInstructions": [
+   "ff1c8ea32f7aaf5d567e061a8a711c53"
+  ],
+  "toolsInstructions": [
+   "97631392ce98e6d4e12438ce10dadd8f"
+  ]
+ },
+ "course-coach-agent": {
+  "agentInstructions": [
+   "7abc69a278959632432ef3c7451376f2"
+  ],
+  "personaInstructions": [
+   "2d192a81765ed8e62bd6b4274085a7e5"
+  ],
+  "soulInstructions": [
+   "81103f0bf6d667a6fac85efc0e9f39dd"
+  ],
+  "toolsInstructions": [
+   "c9f88f65d1871af4a9d4e42ab4406006"
+  ]
+ },
+ "customer-ceo": {
+  "agentInstructions": [
+   "1af9b54182354e759537d5edd6ea35bf",
+   "be5fb520990cba91edf36616984af394"
+  ],
+  "personaInstructions": [
+   "2ae36cecf3f81bfc8f2221e12f397f59",
+   "8a9c9bb8d9c7d2866073ad1c6a9d83d1"
+  ],
+  "soulInstructions": [
+   "bd5fa05868f3b826dd0550fe1c9dae56",
+   "d0c3aa32c8d3ce135c89f62a9537fb55"
+  ],
+  "toolsInstructions": [
+   "103c3824d1dbdaf1b4cf62b137f6b515",
+   "21fa0f0a015e851d11f2cd8e2ae213d6"
+  ]
+ },
+ "dental-care-specialist": {
+  "agentInstructions": [
+   "8c64954464dfd9f03c225e86d384c83b",
+   "fbc1343dc740276669a593c0b64fec09"
+  ],
+  "personaInstructions": [
+   "44fcaf90c104936416558e5b3f39ad3c"
+  ],
+  "soulInstructions": [
+   "04d459db0760a28ab7d46568db857f9f",
+   "b9c0be034d4c3ce025545d8ae2db8c32"
+  ],
+  "toolsInstructions": [
+   "592518d12a1c52c6239f9fb9b496d055",
+   "bc81d484466809ead4609f15dce7dc99",
+   "e04d3a71c5dfb7fd5c6914d07cbbf1cf"
+  ]
+ },
+ "education-center-agent": {
+  "agentInstructions": [
+   "0b1482fd608d3369e432a7953cf22274"
+  ],
+  "personaInstructions": [
+   "29a44fd10d12d76e794c8e2e0e726850",
+   "4fe54076caa6cc6dbc5830f089ab08ff"
+  ],
+  "soulInstructions": [
+   "0bf20c8b850ccb63f89a97bdbc2285a0",
+   "2291dc34dfca945903b224160ed758f3",
+   "5f2a13617505b12d724fd60b4284e51d",
+   "765177528e334812587d0f39910e3781",
+   "9f459bec33ee3cfa52dfce9146f5d64c",
+   "b825b3fef2cc40cdde061f11c3ff1056",
+   "f16bfb9ab8ac0eb747ae047473288a3b"
+  ],
+  "toolsInstructions": [
+   "010ed0009baa6bb0f6c9bec3017a9d69",
+   "0894c9c9bab8a83797b92a6e19090ee2",
+   "0d54c1ec6ce9e073e0bcb651afe9a52d",
+   "13f324c9d17ebd3ec0195960814c03f3",
+   "2591243ecc37429ce95c95724ca04c63",
+   "27da20b0d9b515328c3c8dd05f0a5361",
+   "41fe883296823ce3d2d6e3cb7ad74e8e",
+   "455cd0d7f4014835c62e57cedf50679f",
+   "58a8ee9ae9cb5675634bf322b7d11b39",
+   "91a3707f8256277ba99e92aa6b14f64e",
+   "b9b3d465fd1c34f143682e78668379a8",
+   "bf998811979850c02700ce8d82b687b7",
+   "d6dfea60dc736de06e26c8675d737a19",
+   "dd476c71fdafe2382776d2f2c3196780",
+   "e768bab535db6da77d104c14c0fd4370",
+   "ec14a23a98d108e5a56579fb23e28fe8"
+  ]
+ },
+ "executive-assistant-agent": {
+  "agentInstructions": [
+   "0be49be9c32902fd41c403d9d5acb7d3",
+   "13a574570875bc208f7af94560f9bd15",
+   "1568b7742b8303974f80b51452bfd38e",
+   "37966b59027fa25b8ff4523585d55a30",
+   "554a9f92a54af8890be728fd6cf86ae2",
+   "7b8ef712ec2cb975f590115e62754e8c",
+   "977393a00ff321d5437043dc2842255e",
+   "b85c39628a55e191d8cdff60a2ab4b1c",
+   "cdb7d6b7666ab82eabde25e3d4937a50"
+  ],
+  "personaInstructions": [
+   "38e8fb99ee38f0aa81e56a22b2d3c567",
+   "3fa99b8b015a59bd1e2434d05a731004",
+   "622fe6527bba34f2b155c745d6ee169c",
+   "b63dc7750764195cbacb0c67a680e8fa",
+   "bfaef00d2a841ae338e4b6e8c3a40c3d"
+  ],
+  "soulInstructions": [
+   "036f803966c9da017fdc049d1f753d82",
+   "0fb4cac0c2d3515ca786a921141545c5",
+   "3026b343954c40e4e34b586822971e99",
+   "64a42a4aacb7d8b030ad962eff6760d0",
+   "72efe4dbf77ed12f5d25f522386c6bba",
+   "75a2fdbb266311df8369d5ccbf340516",
+   "8338d567937267f1dbbe38e9c8846eac",
+   "89350cf78fccaa4d9abda2fa832fd052",
+   "9703df6b136ea3472011eb1a194563f3",
+   "ad4ad7c93fbed63686ea3f75e2857729",
+   "bd383904060d515dc7657d32510a894d",
+   "bef160ce0170e839062966ccef3ad9da",
+   "cdc69858fd857770ae076a7341ea748d",
+   "d1709ac1f3a11b9da1b60a42e1d91d2b",
+   "d59a59fda8b1d7d369aca076f5fd6791",
+   "d6a20f3fb0d3984cc949b597d7fbae84",
+   "ec0325991048a6348ff6eed4e872dc2a",
+   "efdf33a9b5b5b952e8e850e3b40d608a"
+  ],
+  "toolsInstructions": [
+   "0732a933bafb59f632c8a0b67426d375",
+   "0d6dbe58dbba799b9f39fd5f05c9b2f1",
+   "13f1f37e5fe3b414b2b8355051ec88f5",
+   "31c2db776b6850c7b878cd11da5b2738",
+   "324b50a6b949658b7e50fcdbd83eb4cd",
+   "4ff15a4e6e2782798c9cbc380ab1afe2",
+   "6d9d9da33722e2abbfc9c588d9b1e674",
+   "6da07ae3590ef22dae5bd2a6c728625f",
+   "6e216e6d3d67398b605cb9616511bb5a",
+   "7337dee5a54b5053223f0feaba30121d",
+   "8350c26cd88263398f5aacd75cc2f13b",
+   "8ae42eed641cb31ed20e98acbab088fc",
+   "935f41283cf24504e70700b35a503318",
+   "a2e99dd944f2fa5af4032d4479c9abda",
+   "aad768b92584b4d436cdf9cc0661ff6d",
+   "acbee8a4fddae2b881a563b6929b7600",
+   "c303f28fbca9a48f517140965ddcb9be",
+   "c77e390a37cdb9ebc8c94541c1aab685",
+   "ca3acd8500670c4e26a00d4c01a8bf23",
+   "cf0db4e271546e26053073e4741876fe"
+  ]
+ },
+ "facebook-media-buyer-agent": {
+  "agentInstructions": [
+   "7a41864dbadfb9552fcc00774450976d",
+   "8e31104213ec543564f2f5d5d97c297a",
+   "94e0148ba61b8523e8966de7eac0e59f"
+  ],
+  "personaInstructions": [
+   "bd09a74eef5ac33bf71c8fbce762fe4b",
+   "e22537927c690a31c4d1b6ebad0a9261",
+   "fbd47fd621606d3dd319d5b52e2cdbf6"
+  ],
+  "soulInstructions": [
+   "120777ef9bc4662d7c2448ca5820b783",
+   "1e5e855cb5cdf24f0b9fa03c1706b6c8",
+   "1e616171a30ff2c368dce8bfc7ace22b",
+   "1ffe233b8e95d737875e27e1be9c70e5",
+   "2500f81f000a43a5880dcef33e326d9c",
+   "47252e6a5a01454d707fdb8882b6be02",
+   "55134fbda443e0672ed42d93d2bf649b",
+   "58715128dad0abfa03811b4f5112f3bd",
+   "5ccfa0a515315be379af9744ee7ca830",
+   "5fc2d9c5fd6fde0a7a26b16e53f35962",
+   "667ea4a36604d62654331fc86efae082",
+   "7291e59310fdc3fb573f45dbcefe8ff7",
+   "8a409fe10e27a715341b0abbc5fa0ba5",
+   "a3f5b6d392e4d6537ac39ac95f2497a5",
+   "b04626ab64b2f7cf42270c6b98d671aa",
+   "b74119f131e6c4f98d28f6400d022bfe",
+   "c373edeb61ee996a81f7eb2924944489",
+   "e7d09270a4b7aeba5f5f305142ee92af",
+   "f1a154e206b3b5f673a41195eafb945c",
+   "f1fe5ee05a2853ce83cf83bc998c3c30"
+  ],
+  "toolsInstructions": [
+   "006469409e8a92745179e80484435fd8",
+   "029c752fbfc9076d7a4dc78eaef4e2d7",
+   "15580307cc1aadd6b178d6ddaa07eace",
+   "1f65cbe857f755f22f32f84b9d5594c1",
+   "367ce43414607405e14657427000e5d6",
+   "385b3006e9295020b95f29b6ced21c59",
+   "3aa4aec70d468a85771ff3f78153934c",
+   "3e8dc74e78e04a98e7f52b088566db59",
+   "536c46d57be5b40e2f3af60d997c55c6",
+   "5412cb788040fc00ecd5c9238f0f3d72",
+   "6a310c0849ec072119d6b15c719e4466",
+   "7ad4fb054a17f74f4c0d1158a3845d85",
+   "7d48cd63e8cea60bc9938a335718bb97",
+   "82d84774457099d998c5048e8cf266b2",
+   "8afa39e6b1df4314dbae9233b9038be4",
+   "8f10dcd3e4e2a3ef9b0fd89575499b65",
+   "9de109c2c2cb4ad2994be948d8873361",
+   "a53e6aaf363fbc96ed3cfea1c3d78526",
+   "a6b83fa2af72a287e1d640661d29c772",
+   "a6d05fca50b540ab1b12563a7b51e68f",
+   "ab46477aa44665d04eb2fbbf4d5c33c7",
+   "abff15f3b078f48fad9692389b7ed2f6",
+   "f1bc00b6a616ced76964fc11a143a115",
+   "fbe594f6bdec995bc6038f71a7a035ea",
+   "fc75fc64e1c9495bedaacdae21298dc0"
+  ]
+ },
+ "facebook-sales-support-agent": {
+  "agentInstructions": [
+   "02c299079beb279c661c9a081dfffb62",
+   "3b3fe0c851d836b0015ae33788a02aac",
+   "4ee12b337dca2661e2d3ebacf789d9a1",
+   "530bac4c5fb7da03e8700cf6005aae80",
+   "69add7941a6a009a72b32fbe70d659f2",
+   "9161cc2e5550079eb70ec73a243a2820",
+   "97ce2affa51f34bc5cfda5a68c8a97d9",
+   "a432209052d2f95de50452fbcc6c5fb9"
+  ],
+  "personaInstructions": [
+   "1cc042226fc73b9d40e92adbf3437f04",
+   "380f64a784100f360b87d160a01c02ac",
+   "b73cf0e567a69cbc9ae5e0227e49ab61",
+   "b7b5ada577e20e393b98aecb2e97b107",
+   "ea1cdf21202a363efc28e83e766af971"
+  ],
+  "soulInstructions": [
+   "02433ebd9dab98226ade2134f3d4a17d",
+   "185fda11c038622f710437c1fb72f31e",
+   "33519bafc87698ada09d8018d5b99315",
+   "ab5a5629619eeeb05451552c077fded5",
+   "b6a33f6800c57b637cc52a69f4741ba0",
+   "c1af0fb32df9aa096e0808f750be8279",
+   "d82c73094ca435e557ddfa55194fbef8",
+   "e466c999c8b725001ee1db35e3f3b73c",
+   "f61f3c15c5b00757cc4fe371a96d46d7"
+  ],
+  "toolsInstructions": [
+   "0654041e3d30f38c618da72827a8d4ab",
+   "191348f124e76d512b4629eed914386e",
+   "310ad9e8e67471e0a0cf8d8c5a3d2c8e",
+   "3825260ded917f83afbe94406d213aed",
+   "c893c755423f2779e42d0a460ba4a913",
+   "e8e8f0ba9f262d1a8eae356728afc86d"
+  ]
+ },
+ "growth-retention-director-agent": {
+  "agentInstructions": [
+   "16b65de6e751c16f36bd23803c188eaf"
+  ],
+  "personaInstructions": [
+   "3aeb5ed498160ae48a34c17afc16178f"
+  ],
+  "soulInstructions": [
+   "77e1b11b52fa0f57708399c098379ff5"
+  ],
+  "toolsInstructions": [
+   "353f23780f2d3d51083deeb87baee364",
+   "748b8f8de52165a174cdd48916971885",
+   "74fcc017a756e8a43a86e4cbe94e0556",
+   "9a86f2263e9330156daa992af84caa8d",
+   "de9be286d194b9c56ce7edcd01b47405"
+  ]
+ },
+ "hotel-agent": {
+  "agentInstructions": [
+   "202fa66d1b0dfb5d0512656f7fefc422"
+  ],
+  "personaInstructions": [
+   "4ce04d67f637e2dfb2898701cd5e31c5"
+  ],
+  "soulInstructions": [
+   "6ec725a08496c72bbea68dccdbc65f49"
+  ],
+  "toolsInstructions": [
+   "10e71beca73b0e98339b7741d1f75400"
+  ]
+ },
+ "hr-assistant-agent": {
+  "agentInstructions": [
+   "5001df0abcb7812a5fefcd5f741d0905",
+   "d28627c50dcaa09f6a93f40e7d349724"
+  ],
+  "personaInstructions": [
+   "025139fa04466c037c04e08f5af79785"
+  ],
+  "soulInstructions": [
+   "5b8a6a3180c9ad4ca3f2ba25aeeeab86",
+   "e1d9889eb18cf37b80022d44352179a7"
+  ],
+  "toolsInstructions": [
+   "52b64875f5b90c871db1227c6f8d91c9",
+   "5cbff4c731dcdc4bc8f9f88f1c3db61c",
+   "6ba88496d0fa3350f1629a3bd0ccf6be",
+   "81b3e5057cbf5828485aa948227a883a",
+   "af29c0af6039d89aea09f3032cbca1a7",
+   "fe129eea03ea822873417e191c845161",
+   "fe5b347f5e51cd89cd487bf10ef16144"
+  ]
+ },
+ "inventory-pricing-agent": {
+  "agentInstructions": [
+   "0f6fbf9b60147eb21545bcfe7d8a08cb",
+   "3133f1bebbc8a564f563c1979402a6f1",
+   "577d41151f4430b80b9fafdb4da44923"
+  ],
+  "personaInstructions": [
+   "08cef96202142d5760c1a846dcb39c44",
+   "29083f1071924db1632debc9fc986d44"
+  ],
+  "soulInstructions": [
+   "00056df6685193fc3a19830eafcf9710",
+   "1a2e11d0c4cc6b67d6b8d68a403909dd",
+   "324315b4cda437265a40a22d3848974f",
+   "6aa7f85b121ef39c25c58204fd7539f7"
+  ],
+  "toolsInstructions": [
+   "92943c1935b7e958ff05860239191a28",
+   "a87908023db9630efe44ad232f619e0b"
+  ]
+ },
+ "medical-center-agent": {
+  "agentInstructions": [
+   "22cbda28d0325eb004b713a520074b41",
+   "34dfe513db1f69b9a4a3e54beb57be2e",
+   "3b875322cfc562b8e367a0028d1d7475",
+   "46831edb2419681a0c4fc14baad79ff7",
+   "4f80385ac12013759a2551c114f21d86",
+   "6b11718c788a63384863b850e9f94d98",
+   "73926c5e23f34f01ee8ac8248c60fa7b",
+   "7c07d30b5b41c6c1845e788af50c28dd",
+   "9dbf73378db0cf714c3faf0ac86af182",
+   "bb545e9b84e948f2daf44b3b866d3fed",
+   "cf90e858685bb71ce869e0166197a700",
+   "ec91e097b5272f64797d075674a27e15"
+  ],
+  "personaInstructions": [
+   "1e4b3353f4bf4ab0a42d6f24f61c709c",
+   "3d5e090b629ec25e741bf301e2c4f38d",
+   "4575951b87c59e3a7b0d676e7256ec2c"
+  ],
+  "soulInstructions": [
+   "0c56508701378cc289f27d53751356fd",
+   "37b5b7451894c2b082a0f0402e4a40b5",
+   "632597feede24446e9ee05eea41a080d",
+   "63c444f7e5bb0de2d96c3f6edcf6913e",
+   "a2630cb7187d5dedd050d69854b64428",
+   "b99d8c2a55b4ee6a0e91672002fe37a3",
+   "d2bc9a3d2305ef8daa5cea7240467775",
+   "f15fa0f5b6ccb97c2fc066789a53924e"
+  ],
+  "toolsInstructions": [
+   "376996285890e215d3d77fefe0d5a351",
+   "3bc47ee69e4c44f80dfec09fc92e4372",
+   "409efbfd996c79364234cfeb446c7054",
+   "41be2e6ed46ec9a42e58e2c6745ed168",
+   "44738a7bd365cbfd904f3fb599ceb31f",
+   "4af5b038ebfe86798524e231e4451534",
+   "5f7d4e8d6c8240e90e76f43f5442f7ce",
+   "6dbcba80afa6c76e3e2cc324b3550ffb",
+   "7b6cdd1c72954de27d68a0788dfb2b30",
+   "93209a3a4af7a92af9f9c538a6531cdd",
+   "ddfda659a40e12b7547b339e49e3ac44",
+   "fee7aa573ddb05ceaa3bccbc974b6b7e"
+  ]
+ },
+ "medical-center-manager": {
+  "agentInstructions": [
+   "5dd0e55a19862e428a9ca6a9a1e5204b",
+   "f710e1bc61b2ed2aafceca0b4b66db13"
+  ],
+  "personaInstructions": [
+   "53ca25ca11e639b11076e7bf34a56838"
+  ],
+  "soulInstructions": [
+   "2197482ce72b19eb3bc9236143a8ccab",
+   "9c61ca272a9b8627165b16e9ac7a71eb"
+  ],
+  "toolsInstructions": [
+   "9e0e50f3a88ac60e9ca69da78b530642",
+   "bd720b9befdb782d56779a50256f0f86"
+  ]
+ },
+ "medical-lab-analyst": {
+  "agentInstructions": [
+   "38ff0c8073fc89af9b7bcd6e1ab42dac",
+   "b85e0b1078758457efb6dad8c3027a38"
+  ],
+  "personaInstructions": [
+   "a5061175c3418700c2c12e4a61702c1b"
+  ],
+  "soulInstructions": [
+   "8d868762bed1909204c21c4561026b3e",
+   "b42785c4d0d2bd4d9adb5e31a25ee141"
+  ],
+  "toolsInstructions": [
+   "6a9a06fb68c303200e06199fd002c605",
+   "e0b6a4b17f08985143824d1a56557e63"
+  ]
+ },
+ "mental-health-counselor": {
+  "agentInstructions": [
+   "42ce57bb87172a829d0e199ef3baf449",
+   "f3cf101e071e94b673f329ea9cbf5517"
+  ],
+  "personaInstructions": [
+   "af1de0c0056aab7dcb3c931665e6c8eb"
+  ],
+  "soulInstructions": [
+   "03915c1b2a2d344fb2cefe11ad3dced8",
+   "746e037893d3433b3421956074a6f030"
+  ],
+  "toolsInstructions": [
+   "1190dd664400fe4c546f4896f0c83fc8",
+   "aad1cf667a23fb98b4262b5ee7ffc293",
+   "c8d526c7081656ae179746dbda744843"
+  ]
+ },
+ "onboarding-guide-agent": {
+  "agentInstructions": [
+   "e265aca801c1f02db8bb652b392e74aa"
+  ],
+  "personaInstructions": [
+   "21fd597ed02f0fd261993a0b3adf9c1e"
+  ],
+  "soulInstructions": [
+   "6da7ed99664f46ca32902c53b7d3cbfb"
+  ],
+  "toolsInstructions": [
+   "e3a9870ceb94a911e1278f2034c42828"
+  ]
+ },
+ "order-confirmation-agent": {
+  "agentInstructions": [
+   "4b937865a4d24a6a6e67e877c17650a2",
+   "84e6615b02a118e297549aa245c60d3f"
+  ],
+  "personaInstructions": [
+   "3b8d3eaa0e35bca927e5ed8566d15159",
+   "83a3c4442b46c25036e8a45ae8cbc8f9"
+  ],
+  "soulInstructions": [
+   "05fa15c82fcb1fb5e505d0a4e0637906",
+   "355876c92c886b8a036c530699b0f4ac",
+   "50ebdd9b03a6c942a2f44cc2ad006364",
+   "5ee4261a7da2af56a7b725fdefee6821",
+   "ce7470df6475fee889f0ad437322ff59",
+   "e7d5079068e6d1652555dec869875e7d"
+  ],
+  "toolsInstructions": [
+   "0b9e0b566032e3dcc64ccfdbe33e9774",
+   "2994e80565c54f97120e48c32ae4e454",
+   "762d0ecdbe3f49f40ab6fa8c1f6415ea",
+   "c6ef6a717842179c02479f00333ca44d",
+   "f002ccdd160285804bce4bba40457735"
+  ]
+ },
+ "physio-coordinator": {
+  "agentInstructions": [
+   "5bc72fd4964ce78e532eaae9e3017c30",
+   "6daf9e4c4160f8d75e88ebc5892f4f3a"
+  ],
+  "personaInstructions": [
+   "47b6de6b61a0a43e23ec4b5758724b0b"
+  ],
+  "soulInstructions": [
+   "36625f6eeecb8829314d609f5e640383",
+   "4fd5217dfe4c5c62c0a6c3427584b27a"
+  ],
+  "toolsInstructions": [
+   "0581575f04d076ed05b0fca85f515054",
+   "271aae6b9b0cfcbf23426736a762a997",
+   "761a5c75cf20d15ceacc0b89ea53d99b"
+  ]
+ },
+ "product-creator-agent": {
+  "agentInstructions": [
+   "1c0e6156104722e38eb236c496d7d270",
+   "80844c2aa4f0c65f17ea05f8e6249f5a",
+   "a39bed7fbc271b689e3bf8ed3a637c22",
+   "ed0d8dbc9a7ccc6315d565431d2d9c56"
+  ],
+  "personaInstructions": [
+   "2feba2e1748e7a4faf98e3b540e9163b"
+  ],
+  "soulInstructions": [
+   "2c2a6a96f6235435974912f97f6576be",
+   "719d71192068c0fa09cfa9ad4a2b4933"
+  ],
+  "toolsInstructions": [
+   "068b381f1f357e6f7da8056cfa799248",
+   "8b774dcf75660915ce4eb14ecd71e07c",
+   "ddaa9da6bd104ac25edccfcf3dc35325"
+  ]
+ },
+ "sales-rep-v2-agent": {
+  "agentInstructions": [
+   "076e892cdc8ce67da71ea6809a9bd60f",
+   "38b61b36eb66bcc3e5859e88b77a96eb",
+   "5c5e0f5432ce1c6733888227e13d1857",
+   "8403d8ff86570915baa2e6d03c478324",
+   "a1f54f392eda30e21d0dc414231f4885",
+   "a6a69afc5d64c491c365dcd9ed8fc259",
+   "d1ab7a26cef6d43f484db4d091b21791",
+   "d88f32b7fa69f5d950b383e65cdc702f",
+   "e0895e7f4cceb1988748c41631f85bfb",
+   "ef1f3a8db2777b17d90e079db637788e",
+   "f0e00d10faf8c2995a11fd244e6b7951"
+  ],
+  "personaInstructions": [
+   "0842eda904d16346755fab47ff7814ba",
+   "136493d4af627fe71e99e19d60385c77",
+   "193e66cea4dd2e6978d92d4dc3047c6f",
+   "1b1ea8dc7eea9a03302b30f6ca452727",
+   "8035460f25c378f737663a9ee22e5bf3",
+   "817299a210efb38bb02d15711cb1d539",
+   "951b6f0295d9c3ad29fd37aea8b7ca02",
+   "a828dbdaddf7cfacfccdccda2bb2f4ac",
+   "b200c7c01d70b28467e751f61d28ddf8",
+   "b85702d8bcc756ffad8be4be91cafbd4",
+   "be771775e0d649729691d9b467eb66d9",
+   "d4ee56ebf76250d8124144cd73c7d8a5"
+  ],
+  "soulInstructions": [
+   "0ba42d13221030807d3df2fd6ee45f6a",
+   "1b4ec06da9a786ffe5a7c6dc04faf611",
+   "2feb54ddbc65e0ee162c99af88ecfd4a",
+   "318dd4f283c1e42f13b5a0d5e76987e9",
+   "4040d03647cdd26621907b1ff1b4749e",
+   "6e4b8b7238de0e0cb634ddd5791783d7",
+   "733538b1c34e1e8f376c7be7e608fd2a",
+   "75879171e07f5bbc95a0ca96c971e14d",
+   "80d8d2cc1253c357fb76f8a2f16dce07",
+   "84398448a8a394eeb60e4a13f98ae6c6",
+   "9298d277df240bd77cad3683e58d9e25",
+   "aa38370463ea75f054d94f51c255c331",
+   "ae384645803f73188e368f50e8caeb93",
+   "b1f0c81930eab6e3329d447ba090d458",
+   "befd94d28878e1a70e6f4ea72861b6db",
+   "c49141ec73423426eab0b39dbbdf0169",
+   "c6bbb6160179fc2eef3beb1399cbb8bd",
+   "e80e6fbdea8280801370faa42272eaf8",
+   "ea99e78b4f460bf8d2ece2c252038db8",
+   "f554a1b94d9adf209e480d958202209c"
+  ],
+  "toolsInstructions": [
+   "45ec0f568a3c16210f71977b713dc612",
+   "a1e93beac8a47ed41913f51dc5819a04",
+   "a38578bc8643286b46edb6caadf9deab",
+   "ad68cfd54bb8669fe1c487fac9cf6d0d",
+   "b2b892f961a9c56b692f1c0e5cdcbb85",
+   "b2c1d0c772b60df3cfd1850c903898a1",
+   "d004ed467fb8f2560cb7ca874ed68ec6",
+   "da557a765ba34967fabcdc80e09f3fe4",
+   "e2d814102e290769c14afae6b894f00c",
+   "f26b09475670681b26f3b3928c25884f",
+   "f37135b242c08992c1f92fc73a2958e2"
+  ]
+ },
+ "shipping-agent": {
+  "agentInstructions": [
+   "33c782b6810769d3567af2104ca92912",
+   "5160c13a20a786141bcca73d670a2a7a",
+   "5487a68f26751066389c34c6a4e5779b",
+   "e70f2a329fd575fe74f8800ff8e31d52"
+  ],
+  "personaInstructions": [
+   "ef8aed89cfd03f101fccca0689af27d3"
+  ],
+  "soulInstructions": [
+   "0ad9fe66039c118036c59aa7c39aacbd",
+   "792dd0cb02ef252969fa2156d8c96e3e",
+   "efdc481fde54ed234f3cff9ccf04cf3b"
+  ],
+  "toolsInstructions": [
+   "3db9ab5d85ced9e5bf672346a1bcfb34",
+   "ad06b37776023988f0115399e33a8ee9",
+   "af790f6119fbf64b738c254169c40153",
+   "c300cb364b575cef5065d8f0d6fb917d"
+  ]
+ },
+ "social-media-image-agent": {
+  "agentInstructions": [
+   "133ef92f0a9b1b203b4fb66718bab2cc"
+  ],
+  "personaInstructions": [
+   "5b7fbf25a4f116bca320372b7a65888e"
+  ],
+  "soulInstructions": [
+   "634acfd2cb8ff3241df5c7187ea2d915",
+   "e1b2f15d89a23b55ec380f8a431afa1d"
+  ],
+  "toolsInstructions": [
+   "f0957be6b97830ce7762484f7d6549cd"
+  ]
+ },
+ "stock-target-monitor-agent": {
+  "agentInstructions": [
+   "2026e26c64d46f6d1861dc7e1012bdf3",
+   "43b677488a0bbfaa136fbc3c0b1ac917"
+  ],
+  "personaInstructions": [
+   "0d700a33387ddac3233aed3bf94ed209"
+  ],
+  "soulInstructions": [
+   "80e624a25ffbe7b7d8d39bd9900fd3b6",
+   "97d7a316d30619e272acfe3c56e1469e"
+  ],
+  "toolsInstructions": [
+   "584aeff5cc3683534243d9c794d88ec7",
+   "ee722c74ae5602576586d658dbcda163",
+   "f5eee0b3746309e344769749ed8b8b3a"
+  ]
+ },
+ "store-designer-agent": {
+  "agentInstructions": [
+   "4b6fb9221c5d8d339301aaec026b6825"
+  ],
+  "personaInstructions": [
+   "d1d2f2e62b1d92be450a2718fa66438c"
+  ],
+  "soulInstructions": [
+   "836cdcc6c01c26d7b5b27849e5783fb8"
+  ],
+  "toolsInstructions": [
+   "41862d410d0926bc17bf5348dbd3ab07",
+   "767076ff3fd32e1d59fcf86d140b3f00",
+   "c29fb17e408510168efede4618494181"
+  ]
+ },
+ "store-manager-agent": {
+  "agentInstructions": [
+   "7fcf16b8ed549ebdd26cc237e4a764b7",
+   "80a9bbd950ed51c24baaa208422a2466",
+   "9792696fcec35625aa3d321c401ba87b"
+  ],
+  "personaInstructions": [
+   "2fbd8dee03af479ff57039831ce7900f",
+   "876684c71d298647a6de8c5688b0e417",
+   "9602c6424dfc76307982a841762b3119",
+   "d2989e06046d74f699dbde49c3ed4be4"
+  ],
+  "soulInstructions": [
+   "02d99c815c76307664fcd01c9f477464",
+   "30abcefc84daff37eea28e24cb3981d6",
+   "37b36ff2d47243fb3a0ed13a8f5a5f95",
+   "78fec18150340a2d9a70a083dea7fdce",
+   "8e0e58b483e6467a35a40c567bdee5f5",
+   "9af3a1ee1cbde4622b786b0269e69e62",
+   "aa0ff10b0e97558fcdc9acc1c6a13fba",
+   "b14361018721db6ede15a5eae9589218",
+   "ca520a9a1a113c285832aa9b3ed2e132",
+   "d2a3201955fcfac2fa521844c11c271a",
+   "e9a71bc2447ef9be0f3150d12c758e93",
+   "eebc00cf7d41198c663e4859ab31ae4e"
+  ],
+  "toolsInstructions": [
+   "13a379257be260a481cea4e609a38e6c",
+   "1471573d5c41081985712181addfd2e3",
+   "377ca8effd077a1ced961cc5caefe813",
+   "458681c92285e703e712b0d8d1323989",
+   "5708346052afa5a8d03d0c2914783f4e",
+   "82780d46aff38ec59de1aae5344963e5",
+   "97916266dbd88c77498f885e5ff246e4",
+   "de4bfd69c655e8ecd844989a634fbed2",
+   "fb212d0799ab14e47ef812e4ed1b4150",
+   "fd9a8c6eb559c618a51f3b628b4ba589"
+  ]
+ },
+ "super-orchestrator-agent": {
+  "agentInstructions": [
+   "328d3c8fa5daf91e83440d832d21dd76"
+  ],
+  "personaInstructions": [
+   "e663b11485af544a9d4e8b46e964a28a"
+  ],
+  "soulInstructions": [
+   "973b80736b77b9af6145d93f813f0fc7"
+  ],
+  "toolsInstructions": [
+   "5a7d7cf4b6275083741daaac3e4bb92a",
+   "8d8127833c648c7441a441274a2cd5ed",
+   "e4252971986c0b57719c8619e04e08b7"
+  ]
+ },
+ "voice-order-confirmation-agent": {
+  "agentInstructions": [
+   "a0ca6fa004f6f4df1e7be3c213902558"
+  ],
+  "personaInstructions": [
+   "787acda0360157ce6d1bb08c1ab4919b"
+  ],
+  "soulInstructions": [
+   "e6d433f72daa1f4f9153b1a99ffe2ee3"
+  ],
+  "toolsInstructions": [
+   "313327ff43504d0a5ce6f013cce08ebd",
+   "c1c951d5337095f248b5a7ead3bd4339"
+  ]
+ },
+ "whatsapp-support-agent": {
+  "agentInstructions": [
+   "02c038a2b64cb45cfe5a3a0d876ef09b",
+   "0e77ec18bc89f5c9011324b2aa9413a0",
+   "1a6b7fb0cdad229de51fb3ca3157a89d",
+   "1de2b5ca33fbbef2e29c052537311dc5",
+   "388b91546682b9fe358bf107afc9cf4c",
+   "38b24df4d7add2eafc2b37e2973ea41f",
+   "42d760d657dd703d1acf25681651b006",
+   "467354f44e52b878f812eeefa107445d",
+   "482da7e9bb0fa7a64c1cf2232849ced0",
+   "4b990c9a3d85f0b578f3d837252c8c2d",
+   "54cd230ececeafa37e671f1d9a27c01c",
+   "6252d0fc2a272859686b71105dc97100",
+   "6444a98f085d6a0fec576bb22e15fcd8",
+   "650ac9af7a1fb44a84e7d345d6e3a0d5",
+   "770f8e88659b808c757ef0c4d1cc605f",
+   "7b213a3c53b2ac4b8bb0d03f3dad72c2",
+   "a55630fe6ca5debe230c8b92d83907a3",
+   "ab71eb12e837eed2584f6df11cb214a4",
+   "b596e922e7fe98d603002aaf203335b4",
+   "d46453f8ca27102e109a788bf36df298",
+   "d61e07449fde5b333c4b7da0aab5a4aa",
+   "daabeb4a3855b01cafa282413f756f77",
+   "e043de8373fa13191a52b932e78d2476",
+   "f6c31b348b661994434798587cbb437a",
+   "fa7ef6d25093c1ededc8b5a6354093dd",
+   "fe487c1ed85789e66cd27d00265d1ba8"
+  ],
+  "personaInstructions": [
+   "12934e3f78e99a79c4eba48788874d0f",
+   "3243286f2c2edf92f5ed533645ad17f7",
+   "35eb0d13ce04a4f489e7ff7fc0f5ec38",
+   "38eea375474c40c251cb0db6f597f6cd",
+   "3a9b4534bc29e64a4fc69ff59f5b3c8b",
+   "4056bf3368fe81ba0ba1247d9e49c738",
+   "647c20ccf9f1c8d448b6a46807593081",
+   "73bbb2f288b50dcc84bfda6f778cf55a",
+   "85ea76d818f2f37fa262628fcc4c448b",
+   "88be8ffb2049036452ebaea73da08e2e",
+   "88ecece5bf9f6bac38395c318686cd89",
+   "a2e03b411f1ae2e72aa2624b92b7883a",
+   "aa6b8335b82a63c31d9af5483f3fd6db",
+   "b871a160dd5fa16fe26a580e614cb98a",
+   "bf92213b6f2a88be219f6fdee63a0224",
+   "d0af410d05c99f173b1f42dd41152d21",
+   "ed6f7b003f1d9e2556cbd9712f4e56bb",
+   "fe5cdd2b7cd5a4721a6bc76c4e2dd7ae",
+   "ff853d959f4ae10386b158def0cf200a"
+  ],
+  "soulInstructions": [
+   "0513ec01889cf66495c094e9c3dc5e25",
+   "05617dd3248bcffae4083dcfbaa22a71",
+   "11addd6477b699faa0c82731c7db01c2",
+   "134f303701ae50bdeb386abae485d5d7",
+   "2619cd78c974a83e48e002c3698d059b",
+   "2b7bd95382e3a1356a9c21dc3794e798",
+   "30f04e1d9e8559ff40d829201a7a34af",
+   "3f5c1c105927d12de61cfce1b1f19be5",
+   "484a8c6bb01aff2791a3580f3d2650c9",
+   "5f24f174b08aed467bbb0951bcb3ca98",
+   "61c9e7b267f2d0abca50f4d200ace826",
+   "7d4356a3c0f0cd3486049c6327512b14",
+   "7ffd241767e56d79fbc28bc453ff36d9",
+   "8007d5b8c7501c55aa5850a76971465e",
+   "89cb9875a20a69046fc03321d01b3f1f",
+   "9a31529ea9e76d9ee64efa7fe642a05d",
+   "cdaa7346f9f64a5783a2b4f410f5edad",
+   "ce16b79900ba1dbeba40c1b81d982da6",
+   "f4f98c868c80a9cb5dec24feb02e4460",
+   "f80b3860d6484418b6b49196442b6bdb"
+  ],
+  "toolsInstructions": [
+   "0228b4166d263a6e5284ed2320c4fcc3",
+   "0b89199d68dd31ed8594196bffcaedb8",
+   "0fb31a16400237a60289347c2c5038bd",
+   "1c1f47d7ee8381dee19eabd6125dc840",
+   "1c75aa40c26b0a5ce25360136c74087d",
+   "2d6d0cb1146bc2cd95f5ba9a83c119ed",
+   "2fca0a4d2f5a60eecfb7e0401089b169",
+   "3513474f8c5c80259c6ad60e01979c5f",
+   "3de3aa591728da74205c4c3e3d4fbbba",
+   "5eec196f5f94a57d7e3819e919f7926f",
+   "621408314ae0eddfd8908f2bc9ee6680",
+   "62fedef8a8fc7128b9d17892c007fdfa",
+   "65fbd9f2f495771303c759d62bfc22e8",
+   "66b6fb7a32e6939a1d73eab237506e76",
+   "69382e47814292ac13f64ecdff5375f7",
+   "6dbb2ded7063fc9261f91e27176ca137",
+   "6f2394ae814d3258bf0d428c2386fa9b",
+   "782f726c3d455e8c152da752a59d586d",
+   "84e6f819ca072ad688aa708beecddbc2",
+   "88e7deb6a6f90e984f3af407d0f7ef0f",
+   "8ac1e980edda6f245e6100595ec033c2",
+   "8afad9d6482c44ac2672ce09d5a78e79",
+   "9813b024ab378e69a54f07fe57c435be",
+   "a15b65a46b4b37252970e174671376f4",
+   "af893179dffde4f57381aac0befb6292",
+   "d7e317099db672d1c739fed274ebe356",
+   "ee5541d9854e5a88c3a7978a7170eb91",
+   "f9c91d1ea6961e959f2ec36b25bfabb1"
+  ]
+ }
+}

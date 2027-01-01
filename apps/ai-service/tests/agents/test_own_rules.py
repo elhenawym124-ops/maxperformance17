@@ -81,7 +81,7 @@ async def test_agents_loaded_at_startup_follow_the_same_rule(monkeypatch):
     monkeypatch.setattr(agent_registry, "_registry", None)
     monkeypatch.setattr(agent_registry, "AgentRepository", lambda _: repo)
     template = SimpleNamespace(instructions_soul="", instructions_tools="", instructions_persona="", instructions_agents=HIRED_WITH)
-    monkeypatch.setattr("src.agents.loader.get_template", AsyncMock(return_value=template))
+    monkeypatch.setattr("src.workflows.orchestration_flow.get_template", AsyncMock(return_value=template))
 
     await agent_registry.init_registry_from_db(factory)
 

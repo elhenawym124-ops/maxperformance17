@@ -541,6 +541,7 @@ async def record_key_failure_to_db(
                     fallback_used=False,
                     fallback_reason=None,
                     company_id=company_id,
+                    agent_id=str(eff_agent_id)[:128] if eff_agent_id else None,
                     event_metadata=meta,
                 )
             )
@@ -652,6 +653,7 @@ async def record_key_usage_to_db(
                     fallback_used=False,
                     fallback_reason=None,
                     company_id=company_id,
+                    agent_id=str(eff_agent_id)[:128] if eff_agent_id else None,
                     event_metadata={
                         "key_id": key_id,
                         "billing_source": metrics["billing_source"],

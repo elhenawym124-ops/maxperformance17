@@ -1,6 +1,6 @@
 /**
  * Agent profile truth: the profile endpoint must report the SPAWNED INSTANCE's
- * tools/skills (snapshot law) — never the template contract — and expose the
+ * tools/skills — never the template contract — and pass on the ai-service's
  * template diff + a company-scoped reconcile proxy.
  */
 const express = require('express');
@@ -56,6 +56,10 @@ const mockAgent = {
 jest.mock('../../services/aiServiceAdminClient', () => ({
   getAgent: jest.fn(async () => mockAgent),
   getAgentFiles: jest.fn(async () => ({ files: {} })),
+  getAgentTemplateUpdate: jest.fn(async () => ({
+    available: true, templateVersion: '2.1.0', instanceVersion: '1.0.7', addedTools: ['tool_d'], removedTools: [],
+    addedSkills: [], outdatedTexts: ['soulInstructions'],
+  })),
   reconcileCompanyAgent: jest.fn(async () => ({
     id: mockAgent.id,
     version: '1.8.0',
@@ -88,17 +92,19 @@ describe('GET /ai-sandbox/agents/:id/profile — instance truth', () => {
     expect(res.body.template.allowedSkills).toEqual(templateJson.allowedSkills || []);
   });
 
-  test('exposes the update diff between template and instance', async () => {
+  test('shows the same difference the update works from', async () => {
     const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(aiServiceAdminClient.getAgentTemplateUpdate).toHaveBeenCalledWith('agent_yasmine_maxp', 'cm_test');
     expect(res.body.update.available).toBe(true);
-    expect(res.body.update.templateVersion).toBe(templateJson.version);
-    expect(res.body.update.instanceVersion).toBe('1.0.7');
-    const expectedAdded = (templateJson.allowedTools || []).filter(
-      (t) => !STALE_TOOLS.includes(t),
-    );
-    expect(res.body.update.addedTools).toEqual(expectedAdded);
-    expect(res.body.update.addedSkills).toEqual(templateJson.allowedSkills || []);
-    expect(res.body.update.removedTools).toEqual([]);
+    expect(res.body.update.addedTools).toEqual(['tool_d']);
+    expect(res.body.update.outdatedTexts).toEqual(['soulInstructions']);
+  });
+
+  test('shows no update while the ai-service cannot answer', async () => {
+    aiServiceAdminClient.getAgentTemplateUpdate.mockRejectedValueOnce(new Error('404'));
+    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
+    expect(res.status).toBe(200);
+    expect(res.body.update).toEqual({ available: false });
   });
 
   test('carries the merchant-facing category', async () => {
@@ -106,23 +112,9 @@ describe('GET /ai-sandbox/agents/:id/profile — instance truth', () => {
     expect(res.body.agent.category).toBe('support');
   });
 
-  test('custom agents built on the blank template never show a pending update', async () => {
-    aiServiceAdminClient.getAgent.mockResolvedValueOnce({
-      ...mockAgent,
-      template_slug: 'blank',
-      version: '1.0.0',
-      allowed_tools: ['product_search', 'hr_attendance'],
-    });
-    const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
-    expect(res.status).toBe(200);
-    expect(res.body.update.available).toBe(false);
-    expect(res.body.allowedTools).toEqual(['product_search', 'hr_attendance']);
-  });
-
-  test('agents without a template folder never show a pending update', async () => {
+  test('keeps the slug of a template that no longer has a folder', async () => {
     aiServiceAdminClient.getAgent.mockResolvedValueOnce({ ...mockAgent, template_slug: 'ghost-template' });
     const res = await request(createApp()).get('/ai-sandbox/agents/agent_yasmine_maxp/profile');
-    expect(res.body.update.available).toBe(false);
     expect(res.body.template.slug).toBe('ghost-template');
   });
 

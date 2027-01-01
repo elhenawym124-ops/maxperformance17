@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import time
 from contextlib import suppress
 from typing import Any
@@ -22,11 +21,10 @@ from src.pipeline.stages.skills_pipeline import process_with_skills, strip_answe
 from src.pipeline.stages.validate_reply import validate_reply
 from src.pipeline.stages.visual_match import match_product_by_image
 from src.services.agent_feedback import AgentFeedbackTracker
-from src.services.agent_registry import _resolve_agent_model, get_agent_registry
+from src.services.agent_registry import _resolve_agent_model, get_agent_registry, runtime_tool_names
 from src.memory.working_memory import working_memory_service
 from src.services.memory_router import get_ceo_lessons
 from src.services.run_state_manager import RunStateManager
-from src.tools.registry import get_tool_names_for_role
 from src.workflows.postgres_checkpoint import PostgresCheckpointStorage
 
 logger = structlog.get_logger(__name__)
@@ -101,40 +99,9 @@ def _build_runtime_agent_from_db(
     model: str | None = None,
     template_instructions: dict[str, str] | None = None,
     template_model_policy: dict[str, Any] | None = None,
+    template_forbidden_tools: list[str] | None = None,
 ) -> tuple[BaseAgent, list[str]]:
-    tool_names: list[str] = []
-    # 2026 Primary: allowed_tools JSONB/list
-    allowed_tools = getattr(db_agent, "allowed_tools", None)
-    if allowed_tools:
-        if isinstance(allowed_tools, list):
-            tool_names = [str(tool) for tool in allowed_tools]
-        elif isinstance(allowed_tools, str):
-            with suppress(json.JSONDecodeError, TypeError):
-                parsed = json.loads(allowed_tools)
-                if isinstance(parsed, list):
-                    tool_names = [str(tool) for tool in parsed]
-
-    # Legacy fallback: skills column
-    if not tool_names and db_agent.skills:
-        if isinstance(db_agent.skills, list):
-            tool_names = [str(tool) for tool in db_agent.skills]
-        elif isinstance(db_agent.skills, str):
-            with suppress(json.JSONDecodeError, TypeError):
-                parsed = json.loads(db_agent.skills)
-                if isinstance(parsed, list):
-                    tool_names = [str(tool) for tool in parsed]
-
-    if not tool_names:
-        tool_names = get_tool_names_for_role(db_agent.role)
-
-    # Persisted EDUCATION_CENTER agents keep spawn-time allowed_tools; merge newly
-    # shipped customer-safe education tools (e.g. education_demo_day_request) while
-    # keeping MERCHANT_OPS_ONLY_TOOLS out of customer channels.
-    if str(getattr(db_agent, "role", "") or "").upper() in ("EDUCATION_CENTER", "MEDIA_BUYER"):
-        from src.tools.runtime_inventory import MERCHANT_OPS_ONLY_TOOLS, merge_role_shipping_tools
-        existing_set = set(tool_names)
-        merged = merge_role_shipping_tools(tool_names, db_agent.role)
-        tool_names = [t for t in merged if t in existing_set or t not in MERCHANT_OPS_ONLY_TOOLS]
+    tool_names = runtime_tool_names(db_agent)
 
     from src.agents.base import _load_hooks_for_template
     agent_hooks = _load_hooks_for_template(db_agent.template_slug or None)
@@ -161,13 +128,14 @@ def _build_runtime_agent_from_db(
         role=getattr(db_agent, "role", "AGENT"),
         company_id=getattr(db_agent, "company_id", None),
         allowed_tools=tool_names,
+        forbidden_tools=list(template_forbidden_tools or []),
         allowed_channels=list(getattr(db_agent, "channels", []) or []),
         model=resolved_model,
         allowed_skills=list(getattr(db_agent, "allowed_skills", []) or []),
         tool_choice=db_config.get("toolChoice"),
         persona=getattr(db_agent, "persona", {}) or {},
         instructions={
-            "soul": (getattr(db_agent, "persona", {}) or {}).get("soulInstructions") or getattr(db_agent, "soul", "") or (template_instructions or {}).get("soul", ""),
+            "soul": (getattr(db_agent, "persona", {}) or {}).get("soulInstructions") or (template_instructions or {}).get("soul") or getattr(db_agent, "soul", "") or "",
             "persona": (getattr(db_agent, "persona", {}) or {}).get("personaInstructions") or (template_instructions or {}).get("persona", ""),
             "agents": (getattr(db_agent, "persona", {}) or {}).get("agentInstructions") or (template_instructions or {}).get("agents", ""),
             "tools": (getattr(db_agent, "persona", {}) or {}).get("toolsInstructions") or (template_instructions or {}).get("tools", ""),
@@ -196,10 +164,17 @@ async def _load_runtime_agent(
     registry,
     session: AsyncSession,
 ) -> tuple[str, Any]:
-    """Build (or refresh) the runtime agent for a DB agent row."""
+    """Build (or refresh) the runtime agent for a DB agent row.
+
+    The API and the worker each keep their own copies, so a saved change is noticed here, on the next message,
+    by comparing when the row and its template were last written.
+    """
     resolved_model = await _resolve_agent_model(db_agent, session)
     tmpl_instr = None
     tmpl_model_policy = None
+    tmpl_forbidden = None
+    written_at = [getattr(db_agent, "updated_at", None)]
+    template_unread = False
     if db_agent.template_slug:
         try:
             tmpl = await get_template(db_agent.template_slug, session)
@@ -211,10 +186,14 @@ async def _load_runtime_agent(
                     "tools": tmpl.instructions_tools or "",
                 }
                 tmpl_model_policy = getattr(tmpl, "model_policy", None) or None
+                tmpl_forbidden = getattr(tmpl, "forbidden_tools", None) or None
+                written_at.append(getattr(tmpl, "updated_at", None))
         except Exception:
+            template_unread = True
             logger.warning("template_instructions_fetch_failed", template_slug=db_agent.template_slug)
     runtime_agent = registry.get(company_id, db_agent.id)
-    if runtime_agent:
+    # Without its template the agent would be rebuilt poorer than the copy already running.
+    if runtime_agent and (template_unread or getattr(runtime_agent, "_written_at", None) == written_at):
         await _sync_agent_config_from_db(runtime_agent, db_agent, session)
         return db_agent.id, runtime_agent
     runtime_agent, tool_names = _build_runtime_agent_from_db(
@@ -222,7 +201,9 @@ async def _load_runtime_agent(
         model=resolved_model,
         template_instructions=tmpl_instr,
         template_model_policy=tmpl_model_policy,
+        template_forbidden_tools=tmpl_forbidden,
     )
+    runtime_agent._written_at = written_at
     registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)
     logger.info(
         "orchestration_db_channel_agent_loaded_into_registry",
@@ -368,30 +349,10 @@ async def run_orchestration(
             repo = AgentRepository(session)
             db_agent = await repo.get_agent(agent_id, company_id)
             if db_agent and db_agent.status == "ACTIVE":
-                resolved_model = await _resolve_agent_model(db_agent, session)
-                tmpl_instr = None
-                if db_agent.template_slug:
-                    try:
-                        tmpl = await get_template(db_agent.template_slug, session)
-                        if tmpl:
-                            tmpl_instr = {
-                                "soul": tmpl.instructions_soul or "",
-                                "persona": tmpl.instructions_persona or "",
-                                "agents": tmpl.instructions_agents or "",
-                                "tools": tmpl.instructions_tools or "",
-                            }
-                    except Exception:
-                        pass
-                runtime_agent = registry.get(company_id, db_agent.id)
-                if runtime_agent:
-                    await _sync_agent_config_from_db(runtime_agent, db_agent, session)
-                    _channel_agent_id, _channel_agent, _assignment_source = db_agent.id, runtime_agent, "direct_agent_id"
-                else:
-                    runtime_agent, tool_names = _build_runtime_agent_from_db(
-                        db_agent, model=resolved_model, template_instructions=tmpl_instr
-                    )
-                    registry.register(company_id, db_agent.id, runtime_agent, tool_names=tool_names)
-                    _channel_agent_id, _channel_agent, _assignment_source = db_agent.id, runtime_agent, "direct_agent_id"
+                _channel_agent_id, _channel_agent = await _load_runtime_agent(
+                    company_id=company_id, db_agent=db_agent, registry=registry, session=session
+                )
+                _assignment_source = "direct_agent_id"
                 logger.info(
                     "orchestration_direct_agent_resolved",
                     agent_id=_channel_agent_id,

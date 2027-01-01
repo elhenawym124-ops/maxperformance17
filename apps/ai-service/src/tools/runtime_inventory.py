@@ -88,6 +88,11 @@ MERCHANT_OPS_ONLY_TOOLS: frozenset[str] = frozenset(
         "education_package_update_price",
         "education_demo_lead_workload",
         "education_demo_lead_assign",
+        # Reads that cover every customer, not only the one in the conversation.
+        "education_funnel_stats",
+        "education_notification_logs",
+        "education_notification_rules_read",
+        "order_recent_list",
         "facebook_ad_account_connect",
         "facebook_ad_bulk_action",
         "storefront_pixel_configure",

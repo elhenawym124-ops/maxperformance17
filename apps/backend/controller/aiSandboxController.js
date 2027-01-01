@@ -1255,21 +1255,6 @@ async function getAgentProfile(req, res) {
     const templateTools = Array.isArray(agentJson.allowedTools) ? agentJson.allowedTools : [];
     const templateSkills = Array.isArray(agentJson.allowedSkills) ? agentJson.allowedSkills : [];
 
-    const addedTools = templateTools.filter(t => !instanceTools.includes(t));
-    const removedTools = instanceTools.filter(t => !templateTools.includes(t));
-    const addedSkills = templateSkills.filter(s => !skillIds.includes(s));
-    const removedSkills = skillIds.filter(s => !templateSkills.includes(s));
-    const hasTemplate = Boolean(slug) && Object.keys(agentJson).length > 0;
-    const versionChanged = hasTemplate && (agentJson.version || '') !== (agentData.version || '');
-    // "blank" is the base of every custom agent: its merchant-added tools are not drift.
-    // Otherwise an update is pending when the template gained something the instance
-    // lacks, bumped its version, or dropped a tool/skill the instance still carries.
-    const isBlankBase = slug === 'blank';
-    const updateAvailable = Boolean(hasTemplate && !isBlankBase && (
-      versionChanged || addedTools.length || addedSkills.length ||
-      (templateTools.length > 0 && removedTools.length) || removedSkills.length
-    ));
-
     const allowedTools = instanceTools;
 
     // Load skill.json files from ai-service (works both locally and on server)
@@ -1329,11 +1314,12 @@ async function getAgentProfile(req, res) {
     let pyLiveFiles = {};
     let filesLive = false;
     let runtimeTools = allowedTools;
-    const [filesSettled, runtimeToolsSettled] = await Promise.allSettled([
+    const [filesSettled, runtimeToolsSettled, updateSettled] = await Promise.allSettled([
       Promise.resolve().then(() => aiServiceAdminClient.getAgentFiles(agentId, companyId)),
       typeof aiServiceAdminClient.getAgentRuntimeTools === 'function'
         ? Promise.resolve().then(() => aiServiceAdminClient.getAgentRuntimeTools(companyId, agentId))
         : Promise.resolve(null),
+      Promise.resolve().then(() => aiServiceAdminClient.getAgentTemplateUpdate(agentId, companyId)),
     ]);
     if (filesSettled.status === 'fulfilled') {
       const pyResult = filesSettled.value;
@@ -1410,15 +1396,7 @@ async function getAgentProfile(req, res) {
         allowedTools: templateTools,
         allowedSkills: templateSkills,
       },
-      update: {
-        available: updateAvailable,
-        templateVersion: agentJson.version || null,
-        instanceVersion: agentData.version || null,
-        addedTools,
-        removedTools,
-        addedSkills,
-        removedSkills,
-      },
+      update: (updateSettled.status === 'fulfilled' && updateSettled.value) || { available: false },
       guardrails,
       personaIsCustom,
       modelPolicy: agentJson.modelPolicy || null,
@@ -1431,9 +1409,8 @@ async function getAgentProfile(req, res) {
 
 /**
  * POST /ai-sandbox/agents/:agentId/reconcile
- * Merchant "update agent" flow: copies the template contract onto the instance
- * (tools, skills, channels, guardrails, budget, version, model_policy) while
- * KEEPING the merchant's own instructions (keep_persona=true).
+ * Merchant "update agent" flow: adds what the template gained and keeps the company's
+ * channels, added tools and skills, limits and edited texts (keep_persona=true).
  * Company-scoped: the caller must own the agent (or be super admin).
  */
 async function reconcileAgentInstance(req, res) {
@@ -1456,6 +1433,7 @@ async function reconcileAgentInstance(req, res) {
       return res.status(400).json({ success: false, error: 'AGENT_HAS_NO_TEMPLATE' });
     }
 
+    const changes = await aiServiceAdminClient.getAgentTemplateUpdate(agentId, companyId).catch(() => null);
     const reconciled = await aiServiceAdminClient.reconcileCompanyAgent(agentId, companyId, { keepPersona: true });
 
     await agentChangeLogService.recordAgentEvent({
@@ -1468,6 +1446,7 @@ async function reconcileAgentInstance(req, res) {
       source: 'agent-profile',
       metadata: {
         templateSlug: agentData.template_slug,
+        changes,
         allowedTools: reconciled?.allowed_tools || [],
         allowedSkills: reconciled?.allowed_skills || [],
       },
