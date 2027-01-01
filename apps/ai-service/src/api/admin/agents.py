@@ -606,9 +606,7 @@ async def _load_chat_agent(body: AgentChatRequest, session: AsyncSession) -> Bas
     }
 
     # What the company wrote, and the template's text for the rest: the same rule as on customer channels.
-    overrides["instructions"] = texts_in_use(
-        cfg.get("persona"), tpl, getattr(db_agent, "channels", None), getattr(db_agent, "soul", None)
-    )
+    overrides["instructions"] = texts_in_use(cfg.get("persona"), tpl, getattr(db_agent, "soul", None))
     if tpl:
         try:
             from src.agents.loader import resolve_effective_model_policy
@@ -3349,7 +3347,7 @@ async def update_agent(
             persona[persona_key] = value
             persona_changed = True
     if persona_changed:
-        persona = without_copies(persona, await _template_of(agent, session), agent.channels)
+        persona = without_copies(persona, await _template_of(agent, session))
         if body.soulInstructions is not None or (body.persona or {}).get("soulInstructions") is not None:
             agent.soul = persona["soulInstructions"]
         agent.persona = persona
@@ -3666,7 +3664,7 @@ async def _build_agent_files_response(
             }
 
     persona = agent_raw.get("persona") or {}
-    texts = texts_in_use(persona, template, getattr(agent_model, "channels", None), agent_raw.get("soul"))
+    texts = texts_in_use(persona, template, agent_raw.get("soul"))
     soul, agents_i, tools_i, persona_i = texts["soul"], texts["agents"], texts["tools"], texts["persona"]
     merchant_rules_i = str(persona.get("merchantRules") or "")
 
@@ -3831,7 +3829,7 @@ async def save_agent_files(
         if body.merchantRules is not None:
             persona["merchantRules"] = body.merchantRules
         if persona:
-            persona = without_copies(persona, await _template_of(agent_model, session), agent_model.channels)
+            persona = without_copies(persona, await _template_of(agent_model, session))
             agent_model.persona = persona
         if body.soulInstructions is not None:
             agent_model.soul = persona["soulInstructions"]

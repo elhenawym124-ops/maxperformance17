@@ -23,7 +23,7 @@ def _template(**over):
 def _agent(**over):
     return SimpleNamespace(**{
         "id": "a1", "name": "مروة", "role": "HR_ASSISTANT", "company_id": "c1", "template_slug": "hr-assistant-agent", "version": "1",
-        "allowed_tools": [], "allowed_skills": [], "skills": None, "channels": ["dashboard"], "status": "ACTIVE", "description": None,
+        "allowed_tools": [], "allowed_skills": [], "skills": None, "channels": ["dashboard", "whatsapp"], "status": "ACTIVE", "description": None,
         "icon": None, "soul": FIRST, "rules": FIRST, "parent_id": None, "model": "m", "model_policy": {}, "config": {}, "guardrails": {},
         "budget": {}, "metadata_": {}, "updated_at": 1,
         "persona": {"soulInstructions": FIRST, "agentInstructions": SECOND, "toolsInstructions": "", "personaInstructions": OWN}, **over,
@@ -40,30 +40,14 @@ def test_only_the_text_the_company_wrote_is_its_own():
     assert own_texts(_agent().persona, _template()) == {
         "soulInstructions": "", "agentInstructions": "", "toolsInstructions": "", "personaInstructions": OWN,
     }
-    assert texts_in_use(_agent().persona, _template(), ["dashboard"]) == {
+    assert texts_in_use(_agent().persona, _template()) == {
         "soul": TODAY, "agents": TODAY, "tools": TODAY, "persona": OWN,
     }
 
 
 def test_a_soul_kept_only_in_the_older_column_counts_when_the_company_wrote_it():
-    assert texts_in_use({}, _template(), [], OWN)["soul"] == OWN
-    assert texts_in_use({}, _template(), [], FIRST)["soul"] == TODAY
-
-
-def test_an_agent_on_a_customer_channel_keeps_its_saved_texts_for_now():
-    texts = texts_in_use(_agent().persona, _template(), ["dashboard", "WhatsApp"])
-    assert (texts["soul"], texts["agents"], texts["tools"], texts["persona"]) == (FIRST, SECOND, TODAY, OWN)
-    assert without_copies({"soulInstructions": FIRST}, _template(), ["whatsapp"]) == {"soulInstructions": FIRST}
-
-
-@pytest.mark.parametrize("channels", [["voice"], ["dashboard", "a_channel_nobody_listed"], '["whatsapp"]', ["academy_viewer"]])
-def test_a_phone_call_or_an_unknown_channel_counts_as_a_customers(channels):
-    assert texts_in_use(_agent().persona, _template(), channels)["soul"] == FIRST
-
-
-@pytest.mark.parametrize("channels", [None, [], ["scheduler"], ["MARKETING_STUDIO", "dashboard"], ["whatsapp_admin", "telegram_admin"]])
-def test_staff_channels_follow_the_template(channels):
-    assert texts_in_use(_agent().persona, _template(), channels)["soul"] == TODAY
+    assert texts_in_use({}, _template(), OWN)["soul"] == OWN
+    assert texts_in_use({}, _template(), FIRST)["soul"] == TODAY
 
 
 @pytest.mark.asyncio
@@ -82,9 +66,9 @@ async def test_a_delegated_task_runs_on_the_saved_agent_not_on_the_copy_in_memor
 
 
 def test_without_its_template_an_agent_keeps_what_was_saved():
-    assert texts_in_use(_agent().persona, None, [])["soul"] == FIRST
-    assert texts_in_use({}, None, [], FIRST)["soul"] == FIRST
-    assert texts_in_use(_agent().persona, _template(instructions_soul=""), [])["soul"] == FIRST
+    assert texts_in_use(_agent().persona, None)["soul"] == FIRST
+    assert texts_in_use({}, None, FIRST)["soul"] == FIRST
+    assert texts_in_use(_agent().persona, _template(instructions_soul=""))["soul"] == FIRST
 
 
 @pytest.mark.parametrize(("rules", "kept"), [(FIRST, ""), (SECOND, ""), ("ممنوع السلف", "ممنوع السلف"), (None, "")])
@@ -129,7 +113,7 @@ async def test_a_better_template_reaches_a_running_agent_on_the_next_message(mon
 
 def test_a_screen_that_sends_every_text_back_stores_only_the_edited_one():
     sent = {"soulInstructions": TODAY, "agentInstructions": TODAY + "\n- بند جديد", "toolsInstructions": SECOND, "merchantRules": TODAY}
-    assert without_copies(sent, _template(), []) == {
+    assert without_copies(sent, _template()) == {
         "soulInstructions": "", "agentInstructions": TODAY + "\n- بند جديد", "toolsInstructions": "", "merchantRules": TODAY,
     }
 
@@ -137,5 +121,5 @@ def test_a_screen_that_sends_every_text_back_stores_only_the_edited_one():
 def test_an_agent_from_scratch_has_nothing_to_follow():
     blank = _template(slug="blank", instructions_soul="", instructions_agents=None, instructions_tools=None, instructions_persona=None)
     assert not is_copy("soulInstructions", FIRST, blank)
-    assert texts_in_use({"soulInstructions": OWN}, blank, [])["soul"] == OWN
+    assert texts_in_use({"soulInstructions": OWN}, blank)["soul"] == OWN
 

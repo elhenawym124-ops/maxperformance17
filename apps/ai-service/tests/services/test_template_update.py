@@ -46,7 +46,7 @@ def test_the_notice_names_only_what_the_update_changes():
     assert diff["available"] is True
     assert "addedTools" not in diff  # tools follow the template by themselves
     assert diff["addedSkills"] == ["s2"]
-    assert diff["outdatedTexts"] == ["soulInstructions"]
+    assert "outdatedTexts" not in diff  # and so do the texts nobody edited
 
 
 def test_the_update_keeps_what_the_company_chose():
@@ -60,9 +60,8 @@ def test_the_update_keeps_what_the_company_chose():
     assert agent.config == {"channelToolProfiles": {"customer": ["shipment_track"]}, "tone": "mine"}
     assert agent.model == "m1"
     assert agent.persona == {
-        "soulInstructions": NEW, "agentInstructions": OWN, "personaInstructions": "", "merchantRules": "ممنوع الآجل",
+        "soulInstructions": OLD, "agentInstructions": OWN, "personaInstructions": "", "merchantRules": "ممنوع الآجل",
     }
-    assert agent.soul == NEW
 
 
 def test_nothing_is_left_to_update_afterwards():

@@ -773,7 +773,7 @@ async def run_agent_conversation_audit(
 
         template_slug, legacy_soul, legacy_rules = getattr(agent, "template_slug", None), agent.soul, str(agent.rules or "")
         template = await get_template(template_slug, session) if template_slug else None
-        texts = texts_in_use(persona, template, agent_channels, legacy_soul)
+        texts = texts_in_use(persona, template, legacy_soul)
         soul_text, agents_text = texts["soul"], texts["agents"] or legacy_rules
 
         # Determine watermark: use explicit lookback_hours or last COMPLETED run watermark

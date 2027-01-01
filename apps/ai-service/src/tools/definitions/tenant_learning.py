@@ -883,7 +883,7 @@ async def _run_conflict_warnings(
 
 def _get_instruction_text(agent: Any, target: str, template: Any) -> str:
     """The text the agent really runs on: its own, or its template's."""
-    texts = texts_in_use(agent.persona, template, agent.channels, agent.soul)
+    texts = texts_in_use(agent.persona, template, agent.soul)
     return texts[TEXTS[INSTRUCTION_TARGETS[target]][0]]
 
 
@@ -1248,7 +1248,7 @@ async def update_agent_instructions(input_data: UpdateAgentInstructionsInput) ->
 
         persona[persona_key] = next_text
         # Undoing the only edit brings the template's text back: the agent follows it again.
-        persona = without_copies(persona, template, agent.channels)
+        persona = without_copies(persona, template)
         agent.persona = persona
         if target == "SOUL":
             # Keep the legacy snapshot aligned; the runtime still prefers persona.

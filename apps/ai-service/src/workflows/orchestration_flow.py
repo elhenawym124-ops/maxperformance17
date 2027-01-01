@@ -124,7 +124,7 @@ def _build_runtime_agent_from_db(
     )
 
     persona = getattr(db_agent, "persona", None) or {}
-    texts = texts_in_use(persona, template, getattr(db_agent, "channels", None), getattr(db_agent, "soul", None))
+    texts = texts_in_use(persona, template, getattr(db_agent, "soul", None))
     config = BaseAgentConfig(
         id=getattr(db_agent, "id", None),
         name=getattr(db_agent, "name", ""),
@@ -149,7 +149,7 @@ def _build_runtime_agent_from_db(
         },
     )
     agent = BaseAgent(config)
-    agent._db_rules = rules_in_use(getattr(db_agent, "rules", ""), persona, template, getattr(db_agent, "channels", None))
+    agent._db_rules = rules_in_use(getattr(db_agent, "rules", ""), persona, template)
     return agent, tool_names
 
 
