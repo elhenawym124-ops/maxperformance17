@@ -836,12 +836,18 @@ export function useAgentChat({
   // Stable identities: the desktop shell mirrors these in effects keyed on them.
   const newSession = useCallback(() => applySession(null), [applySession]);
 
-  const enqueuePrompt = useCallback((text: string) => {
-    const clean = text.trim();
-    if (!clean) return;
-    setQueuedPrompts((prev) => [...prev, { id: uid(), text: clean }]);
-    setInput("");
-  }, []);
+  const enqueuePrompt = useCallback(
+    (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const queuedAtts = attachments.length
+        ? attachments.map((a) => ({ name: a.name, previewUrl: a.type === "image" ? a.dataUrl : undefined }))
+        : undefined;
+      setQueuedPrompts((prev) => [...prev, { id: uid(), text: clean, attachments: queuedAtts }]);
+      setInput("");
+    },
+    [attachments],
+  );
 
   const removeQueuedPrompt = useCallback((id: string) => {
     setQueuedPrompts((prev) => prev.filter((item) => item.id !== id));

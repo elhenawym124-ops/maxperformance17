@@ -1,10 +1,16 @@
 import React from 'react';
-import { CornerDownLeft, ListOrdered, Trash2, X } from 'lucide-react';
+import { CornerDownLeft, ListOrdered, Paperclip, Trash2, X } from 'lucide-react';
 import { Tip } from '@/components/ui/tooltip';
+
+export interface QueuedPromptAttachment {
+  name: string;
+  previewUrl?: string;
+}
 
 export interface QueuedPrompt {
   id: string;
   text: string;
+  attachments?: QueuedPromptAttachment[];
 }
 
 export interface PromptQueuePanelProps {
@@ -47,6 +53,28 @@ export const PromptQueuePanel: React.FC<PromptQueuePanelProps> = ({ items, onSte
             <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-petrol-tint font-mono text-[10px] font-semibold tabular-nums text-petrol">
               {idx + 1}
             </span>
+            {item.attachments && item.attachments.length > 0 && (
+              <span className="flex shrink-0 items-center gap-1" data-testid="queued-attachment-preview">
+                {item.attachments.slice(0, 2).map((att, aIdx) =>
+                  att.previewUrl ? (
+                    <img
+                      key={aIdx}
+                      src={att.previewUrl}
+                      alt={att.name}
+                      className="size-6 rounded border border-border/70 object-cover"
+                    />
+                  ) : (
+                    <span
+                      key={aIdx}
+                      className="inline-flex size-6 items-center justify-center rounded border border-border/70 bg-frame-stage text-muted-foreground"
+                      title={att.name}
+                    >
+                      <Paperclip className="size-3" />
+                    </span>
+                  ),
+                )}
+              </span>
+            )}
             <span className="min-w-0 flex-1 truncate text-foreground">{item.text}</span>
             <Tip label="إيقاف الحالي وتنفيذ هذا التوجيه فورًا" side="top">
               <button

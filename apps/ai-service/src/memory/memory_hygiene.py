@@ -204,6 +204,102 @@ _CHECKPOINT_SIGNAL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Hermes commit a37f350e (2027-01-01): late user corrections/cancellations MUST survive
+# deterministic/lean compaction fallbacks so a superseded opening instruction never overrides
+# a later reversal ("لا الغي الخصم" / "actually cancel that").
+_CORRECTION_SIGNAL_RE = re.compile(
+    r"(?:"
+    r"الغي|الغاء|إلغاء|بلاش|وقف|وقّف|مش عايز|لا[،,\s]+(?:تعمل|تنفذ|تبعت|تخصم|تغير)|"
+    r"عدّل|عدل|بدّل|بدل|غيّر|غير|خليه|خلّيه|تعديل|تصحيح|المقصد|الأصح|"
+    r"\bcancel\b|\bscratch that\b|\bnever\s*mind\b|\binstead\b|\bactually\b|\bdo not\b|\bdon't\b|\bstop\b|\boverride\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def extract_compaction_corrections(
+    messages: list[dict[str, Any]],
+    *,
+    previous_carried: list[str] | None = None,
+    max_budget_chars: int = 900,
+    max_items: int = 6,
+) -> list[str]:
+    """Preserve later user corrections/cancellations across repeated lean compaction fallbacks.
+
+    Scans user turns from NEWEST to OLDEST and skips quotes that exceed remaining budget
+    instead of stopping the scan (Hermes #181609), so a shorter recent cancellation is never
+    starved by an older long paragraph.
+    """
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    # 1. Newest user corrections first so latest intent wins over superseded opening briefs.
+    for msg in reversed(messages or []):
+        if not isinstance(msg, dict):
+            continue
+        if str(msg.get("role") or "").lower() != "user":
+            continue
+        raw = msg.get("content")
+        text = " ".join(str(raw if isinstance(raw, str) else "").split()).strip()
+        if len(text) < 6 or is_trivial_prompt(text):
+            continue
+        if not _CORRECTION_SIGNAL_RE.search(text):
+            continue
+        safe = mask_memory_secrets(text)
+        if scan_memory_injection(safe):
+            continue
+        snippet = safe[:220].rstrip() + ("…" if len(safe) > 220 else "")
+        key = snippet.casefold()
+        if key not in seen:
+            seen.add(key)
+            candidates.append(snippet)
+
+    # 2. Carry prior fallback quotes that still fit budget so repeated fallbacks stay intact.
+    for prev in previous_carried or []:
+        clean = mask_memory_secrets(" ".join(str(prev or "").split()).strip())
+        if not clean or scan_memory_injection(clean):
+            continue
+        key = clean.casefold()
+        if key not in seen:
+            seen.add(key)
+            candidates.append(clean[:220])
+
+    kept: list[str] = []
+    used = 0
+    for item in candidates:
+        if len(kept) >= max_items:
+            break
+        cost = len(item) + (4 if kept else 0)
+        if used + cost > max_budget_chars:
+            # Skip oversized item rather than aborting scan (Hermes #181609).
+            continue
+        kept.append(item)
+        used += cost
+    # Restore chronological order (older carried first, newest correction last so it dominates).
+    kept.reverse()
+    return kept
+
+
+def build_compaction_correction_block(
+    messages: list[dict[str, Any]],
+    *,
+    previous_carried: list[str] | None = None,
+    max_budget_chars: int = 900,
+) -> str:
+    """Format late user corrections/cancellations for injection into compaction recovery prompts."""
+    items = extract_compaction_corrections(
+        messages,
+        previous_carried=previous_carried,
+        max_budget_chars=max_budget_chars,
+    )
+    if not items:
+        return ""
+    lines = "\n".join(f"- {item}" for item in items)
+    return (
+        "[تصحيحات وتعديلات المستخدم الأخيرة — لها الأولوية على أي تعليمات سابقة مُلغاة]\n"
+        f"{lines}"
+    )
+
 
 def extract_checkpoint_facts(messages: list[dict[str, Any]], max_facts: int = 8) -> list[str]:
     """Deterministic pre-compress checkpoint extractor: preserves high-signal facts before compaction."""
@@ -220,7 +316,7 @@ def extract_checkpoint_facts(messages: list[dict[str, Any]], max_facts: int = 8)
         text = " ".join(text.split()).strip()
         if len(text) < 12 or is_trivial_prompt(text):
             continue
-        if not _CHECKPOINT_SIGNAL_RE.search(text):
+        if not (_CHECKPOINT_SIGNAL_RE.search(text) or _CORRECTION_SIGNAL_RE.search(text)):
             continue
         safe = mask_memory_secrets(text)
         if scan_memory_injection(safe):

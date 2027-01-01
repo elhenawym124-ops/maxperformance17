@@ -13,6 +13,7 @@ import { agentTitle } from '@/lib/agentPresentation';
 import { bridge } from '@/lib/desktopTransport';
 import { cn } from '@/lib/cn';
 import { EditScheduleDialog } from './EditScheduleDialog';
+import { parseNaturalRoutine } from './nlRoutineParser';
 import { RoutineBlueprintsCatalog, type RoutineBlueprint } from './RoutineBlueprintsCatalog';
 import { countUnreadRoutines, RoutinesInbox } from './RoutinesInbox';
 import { PersistentGoalsCard } from '@/components/today/PersistentGoalsCard';
@@ -50,8 +51,23 @@ export const SchedulesView: React.FC<{
   const [savePaused, setSavePaused] = useState(false);
   const [catchUpMissed, setCatchUpMissed] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [nlDraft, setNlDraft] = useState('');
   const closeEditor = useCallback(() => setEditingKey(null), []);
   const unreadInbox = countUnreadRoutines(schedules, scope);
+  const nlPreview = nlDraft.trim().length >= 4 ? parseNaturalRoutine(nlDraft) : null;
+
+  const applyNaturalRoutine = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseNaturalRoutine(nlDraft);
+    if (!parsed) return;
+    setMode(parsed.mode);
+    setTargetTime(parsed.targetTime);
+    if (parsed.threshold) setThreshold(parsed.threshold);
+    setInstruction(parsed.instruction);
+    setSavePaused(false);
+    setBuilderOpen(true);
+    setNlDraft('');
+  };
 
   useEffect(() => {
     void bridge()
@@ -192,6 +208,35 @@ export const SchedulesView: React.FC<{
           أتمتة جديدة
         </Button>
       </PageHeader>
+
+      {subTab === 'list' && (
+        <form
+          onSubmit={applyNaturalRoutine}
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/60 bg-surface-subtle/50 px-5 py-2.5"
+        >
+          <Sparkles className="size-4 shrink-0 text-petrol" />
+          <input
+            type="text"
+            value={nlDraft}
+            onChange={(e) => setNlDraft(e.target.value)}
+            placeholder="اكتب مهمة بموعدها بكلام طبيعي… مثال: كل يوم 9 الصبح راجع مرتجعات بوسطة وابعتلي الخلاصة"
+            aria-label="إنشاء روتين بالكلام الطبيعي"
+            data-testid="nl-routine-input"
+            className="min-w-[220px] flex-1 rounded-lg border border-border/75 bg-surface px-3 py-1.5 text-[13px] text-foreground outline-none focus:border-petrol"
+          />
+          {nlPreview && (
+            <span
+              data-testid="nl-routine-preview"
+              className="rounded-md bg-petrol-tint px-2 py-1 text-[11.5px] font-medium text-petrol"
+            >
+              {nlPreview.summaryAr}
+            </span>
+          )}
+          <Button type="submit" size="sm" variant="outline" disabled={!nlPreview} data-testid="nl-routine-submit">
+            تجهيز الجدولة
+          </Button>
+        </form>
+      )}
 
       {subTab === 'blueprints' ? (
         <RoutineBlueprintsCatalog onPick={applyBlueprint} />

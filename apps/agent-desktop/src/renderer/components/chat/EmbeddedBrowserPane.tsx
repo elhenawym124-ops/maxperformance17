@@ -6,6 +6,7 @@ import {
   Camera,
   Circle,
   Eraser,
+  Eye,
   ExternalLink,
   Globe,
   Hand,
@@ -16,6 +17,7 @@ import {
   OctagonAlert,
   Play,
   Plus,
+  Printer,
   RotateCw,
   ScanSearch,
   ShieldCheck,
@@ -534,6 +536,44 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
     void bridge().browser?.openProfile(profileId, address);
   };
 
+  /**
+   * Agent-Reach-inspired Read-Only Competitor Scan: reads the current page (or Cloudflare-gated
+   * competitor store/social profile) strictly read-only from the merchant's own local browser.
+   */
+  const runCompetitorReadOnlyScan = async () => {
+    if (!ready || capturing) return;
+    setCapturing(true);
+    try {
+      const snapFn = window.electronAPI?.browser?.embedSnapshot;
+      const snapRes = snapFn ? await snapFn({ maxChars: 4500 }) : null;
+      const treeExcerpt =
+        snapRes && snapRes.success && snapRes.snapshot?.treeText
+          ? snapRes.snapshot.treeText.slice(0, 3500)
+          : '';
+      const prompt = [
+        `[مسح منافس — وضع القراءة فقط (Read-Only) من المتصفح المحلي]`,
+        `الصفحة: ${pageTitle || address} (${address})`,
+        `القواعد الصارمة: قراءة وتحليل فقط بدون أي نقر تفاعلي أو إعجاب أو تعليق، ولا تخمّن أي سعر أو رقم غير ظاهر في الصفحة.`,
+        `استخرج: (1) المنتجات والأسعار والعملة الظاهرة، (2) العروض والخصومات أو نقاط القوة، (3) أي مؤشرات مهمة للمقارنة مع متجرنا.`,
+        treeExcerpt ? `\nمقتطف شجرة الصفحة (@ref):\n\`\`\`\n${treeExcerpt}\n\`\`\`` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      onAttachToChat({ note: prompt, url: address, title: pageTitle || address });
+      toast.success('تم تجهيز مسح المنافس (قراءة فقط) وإرساله لصندوق المحادثة');
+    } finally {
+      setCapturing(false);
+    }
+  };
+
+  const handlePrintCurrentPage = () => {
+    try {
+      window.print();
+    } catch {
+      toast.info('اضغط Ctrl+P لطباعة الصفحة الحالية');
+    }
+  };
+
   const handleAddBookmark = async () => {
     const fn = window.electronAPI?.browser?.addBookmark;
     if (!fn) return;
@@ -829,6 +869,19 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
               <span>{recording.recording ? `إيقاف (${recording.steps.length})` : 'تعلّم'}</span>
             </button>
           </Tip>
+          <Tip label="مسح صفحة منافس (قراءة فقط بدون أي تفاعل) — بديل آمن لصفحات Cloudflare والسوشيال" side="bottom">
+            <button
+              type="button"
+              disabled={capturing || !ready}
+              onClick={() => void runCompetitorReadOnlyScan()}
+              aria-label="مسح منافس قراءة فقط"
+              data-testid="browser-competitor-readonly-scan"
+              className="instant-hover inline-flex h-7 items-center gap-1 rounded-lg border border-petrol/40 bg-petrol-tint/50 px-2 text-[11px] font-medium text-petrol hover:bg-petrol-tint cursor-pointer disabled:opacity-40"
+            >
+              <Eye className="size-3.5" />
+              <span>مسح منافس</span>
+            </button>
+          </Tip>
           <Tip label="التقاط شجرة وصول دلالية (@ref) خفيفة للوكيل عبر CDP" side="bottom">
             <button
               type="button"
@@ -998,7 +1051,26 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
                   : 'border-transparent text-muted-foreground hover:bg-surface-hover hover:text-foreground',
               )}
             >
-              {t.loading ? <Loader2 className="size-3 shrink-0 animate-spin text-petrol" /> : <Globe className="size-3 shrink-0 opacity-60" />}
+              {t.loading ? (
+                <Loader2 className="size-3 shrink-0 animate-spin text-petrol" />
+              ) : (() => {
+                let hostInitial = '';
+                try {
+                  hostInitial = new URL(t.url || '').hostname.replace(/^www\./, '').charAt(0).toUpperCase();
+                } catch {
+                  hostInitial = '';
+                }
+                return hostInitial ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-xs bg-petrol-tint font-mono text-[9px] font-bold text-petrol"
+                  >
+                    {hostInitial}
+                  </span>
+                ) : (
+                  <Globe className="size-3 shrink-0 opacity-60" />
+                );
+              })()}
               <span className="truncate">{t.title || 'تبويب'}</span>
               <button
                 type="button"
@@ -1080,6 +1152,16 @@ export const EmbeddedBrowserPane: React.FC<EmbeddedBrowserPaneProps> = ({
             className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-foreground outline-none"
           />
         </form>
+        <Tip label="طباعة الصفحة (Ctrl+P)" side="bottom">
+          <button
+            type="button"
+            onClick={handlePrintCurrentPage}
+            aria-label="طباعة الصفحة"
+            className="instant-hover inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
+          >
+            <Printer className="size-3.5" />
+          </button>
+        </Tip>
       </div>
 
       {/* Per-profile bookmarks + Session Login Alert + Live Teach/Record Macro Bar + Saved Macros & Downloads Trays */}

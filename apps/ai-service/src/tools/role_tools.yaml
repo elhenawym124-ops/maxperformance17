@@ -618,6 +618,7 @@ roles:
     - competitor_google_ads_transparency
     - competitor_instagram_inspect
     - competitor_youtube_analyze
+    - competitor_transcribe_video
     - competitor_scan_tech
     - competitor_battlecard
     - competitor_timeline

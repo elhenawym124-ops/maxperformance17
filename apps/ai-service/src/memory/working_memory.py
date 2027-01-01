@@ -7,7 +7,10 @@ from typing import Any
 
 import structlog
 
-from src.memory.memory_hygiene import extract_checkpoint_facts
+from src.memory.memory_hygiene import (
+    build_compaction_correction_block,
+    extract_checkpoint_facts,
+)
 from src.services.redis_client import redis_client
 
 logger = structlog.get_logger(__name__)
@@ -154,23 +157,44 @@ class WorkingMemoryService:
         old_messages = session.messages[:overflow]
         session.messages = session.messages[overflow:]
         checkpoint_facts = extract_checkpoint_facts(old_messages)
+
+        # Hermes #181609: carry previously preserved late corrections across repeated lean fallbacks.
+        prior_corrections: list[str] = []
+        if session.summary and "[تصحيحات وتعديلات المستخدم الأخيرة" in session.summary:
+            in_corr = False
+            for line in session.summary.splitlines():
+                if line.startswith("[تصحيحات وتعديلات المستخدم الأخيرة"):
+                    in_corr = True
+                    continue
+                if in_corr:
+                    if line.startswith("- "):
+                        prior_corrections.append(line[2:].strip())
+                    else:
+                        break
+
+        correction_block = build_compaction_correction_block(
+            old_messages,
+            previous_carried=prior_corrections,
+        )
+        correction_prefix = f"{correction_block}\n" if correction_block else ""
         old_summary_text = f"{session.summary} | " if session.summary else ""
         checkpoint_block = (
             "[Pre-Compress Checkpoint]\n" + "\n".join(f"- {fact}" for fact in checkpoint_facts) + "\n"
             if checkpoint_facts
             else ""
         )
+        pinned_prefix = f"{correction_prefix}{checkpoint_block}"
         compressed_lines = [
             f"[{m.get('role', 'user')}]: {str(m.get('content', ''))[:500]}"
             for m in old_messages
         ]
         header = f"[Earlier conversation - {len(old_messages)} message(s)]"
-        combined = f"{checkpoint_block}{old_summary_text}{header}\n" + "\n".join(compressed_lines)
-        # Keep checkpoint facts pinned at the top while capping rolling tail to 4000 chars.
-        if checkpoint_block and len(combined) > 4000:
-            tail_budget = max(500, 4000 - len(checkpoint_block))
+        combined = f"{pinned_prefix}{old_summary_text}{header}\n" + "\n".join(compressed_lines)
+        # Keep late corrections & checkpoint facts pinned at the top while capping rolling tail to 4000 chars.
+        if pinned_prefix and len(combined) > 4000:
+            tail_budget = max(500, 4000 - len(pinned_prefix))
             tail_only = f"{old_summary_text}{header}\n" + "\n".join(compressed_lines)
-            session.summary = checkpoint_block + tail_only[-tail_budget:]
+            session.summary = pinned_prefix + tail_only[-tail_budget:]
         else:
             session.summary = combined[-4000:]
 

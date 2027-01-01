@@ -23,6 +23,7 @@ from urllib.parse import urlparse
 
 import structlog
 
+from src.web.antibot import detect_antibot_or_login_wall
 from src.web.extract import (
     MAX_FETCH_CHARS,
     MIN_READABLE_CHARS,
@@ -492,6 +493,21 @@ async def fetch_page(
                 title = re.sub(r"\s+", " ", html_lib.unescape(match.group(1))).strip()
         except Exception:
             title = ""
+
+    antibot = detect_antibot_or_login_wall(title=title, content=content, raw_html=body or "")
+    if antibot.blocked:
+        await _audit(f"ANTIBOT_{antibot.kind.upper()}")
+        return {
+            "success": False,
+            "url": current_url,
+            "blocked": True,
+            "blocked_by_antibot": True,
+            "block_kind": antibot.kind,
+            "code": f"ANTIBOT_{antibot.kind.upper()}",
+            "reason": antibot.reason,
+            "fallback_action": antibot.fallback_action,
+            "message": antibot.arabic_hint,
+        }
 
     doc: dict[str, Any] = {
         "url": current_url,

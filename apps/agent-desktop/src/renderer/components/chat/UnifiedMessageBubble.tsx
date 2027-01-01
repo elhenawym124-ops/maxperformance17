@@ -234,7 +234,7 @@ export const UnifiedMessageBubble: React.FC<UnifiedMessageBubbleProps> = ({
       <div className="min-w-0 flex-1">
       {message.streaming && toolCalls.length > 0 && (
         <div className={cn(message.text && "mb-3")}>
-          <LiveToolSteps steps={toolCalls} />
+          <LiveToolSteps steps={toolCalls} live />
         </div>
       )}
 

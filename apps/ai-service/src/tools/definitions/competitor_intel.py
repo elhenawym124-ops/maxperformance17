@@ -12,6 +12,7 @@ from agent_framework import FunctionTool
 from pydantic import BaseModel, Field
 
 from src.tools.definitions.competitor import fit_rows
+from src.tools.definitions.competitor_video import extract_competitor_pain_points
 from src.tools.facts import ToolFacts
 
 
@@ -276,7 +277,23 @@ async def competitor_battlecard(input_data: CompetitorBattlecardInput) -> dict[s
             "message": f"تعذر بناء بطاقة المعركة للمنافس: {exc.message}",
         }
 
-    return {"success": True, "battlecard": res.get("data") or {}}
+    card = res.get("data") or {}
+    if isinstance(card, dict) and not card.get("customerPainPoints"):
+        review_texts: list[str] = []
+        for field in ("sampleComments", "reviews", "customerReviews", "weaknesses", "complaints"):
+            raw_list = card.get(field)
+            if isinstance(raw_list, list):
+                for entry in raw_list:
+                    if isinstance(entry, str):
+                        review_texts.append(entry)
+                    elif isinstance(entry, dict):
+                        txt = entry.get("text") or entry.get("comment") or entry.get("body") or entry.get("snippet")
+                        if isinstance(txt, str):
+                            review_texts.append(txt)
+        pain_points = extract_competitor_pain_points(review_texts)
+        if pain_points:
+            card = {**card, "customerPainPoints": pain_points}
+    return {"success": True, "battlecard": card}
 
 
 async def competitor_timeline(input_data: CompetitorTimelineInput) -> dict[str, Any]:
